@@ -1247,8 +1247,8 @@ paths:
     get:
       summary: The signed-in learner's Career Compass
       description: >-
-        The directory Maple writes (careers, scholarships, career events and the interest activity,
-        pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative
+        The directory Maple writes (careers, scholarships, career events, the interest activity and
+        the University & Programs Directory, pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative
         until each cites its source and date; a sponsored event always says so. Learners only; 404
         until Maple has written the directory.
       responses:
@@ -1257,6 +1257,16 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/CareerCompass" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/universities/:
+    get:
+      summary: The University & Programs Directory (no sign-in), as Maple publishes it
+      description: "The institutions in Maple's order, each with its recognition check, and their programs, each with its accreditation and a year's fees in minor units; a program whose institution isn't listed is left out. With them, the scholarships programs point to and the career events. Pictures as URLs. Not found until Maple publishes institutions."
+      security: []
+      responses:
+        "200":
+          description: The directory
+          content: { application/json: { schema: { $ref: "#/components/schemas/Universities" } } }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/mine/:
     put:
@@ -7984,7 +7994,7 @@ components:
         mine: { $ref: "#/components/schemas/CompassMine" }
     CompassDirectory:
       type: object
-      required: [photos, tiles, areas, options, careers, scholarships, events]
+      required: [photos, tiles, areas, options, careers, scholarships, events, universities, programs]
       properties:
         photos:
           type: object
@@ -8015,6 +8025,63 @@ components:
         careers: { type: array, items: { $ref: "#/components/schemas/CompassCareer" } }
         scholarships: { type: array, items: { $ref: "#/components/schemas/CompassScholarship" } }
         events: { type: array, items: { $ref: "#/components/schemas/CompassEvent" } }
+        universities: { type: array, items: { $ref: "#/components/schemas/CompassUniversity" } }
+        programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
+    Universities:
+      type: object
+      required: [directory_hero, universities, programs, scholarships, events]
+      properties:
+        directory_hero: { type: string, nullable: true }
+        universities: { type: array, items: { $ref: "#/components/schemas/CompassUniversity" } }
+        programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
+        scholarships: { type: array, items: { $ref: "#/components/schemas/CompassScholarship" } }
+        events: { type: array, items: { $ref: "#/components/schemas/CompassEvent" } }
+    CompassUniversity:
+      type: object
+      required: [id, name, type, ownership, students, faculties, town, photo, crest, about, campuses, facilities, verification]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, description: "University, College, Technical Institute or Vocational Provider" }
+        ownership: { type: string, description: "Public or Private" }
+        students: { type: integer }
+        faculties: { type: integer }
+        town: { type: string }
+        photo: { type: string, nullable: true }
+        crest: { type: string, nullable: true }
+        about: { type: string }
+        campuses: { type: array, items: { type: string } }
+        facilities: { type: array, items: { type: string } }
+        verification:
+          type: object
+          description: The institution's recognition check, separate from each program's accreditation
+          required: [status, source, on]
+          properties: { status: { type: string, description: "verified or pending" }, source: { type: string }, on: { type: string, format: date } }
+    CompassProgram:
+      type: object
+      required: [id, university_id, title, award, faculty, campus, years, mode, essentials, minimum, fees_minor, currency, accreditation, deadline, scholarship_ids]
+      properties:
+        id: { type: string }
+        university_id: { type: string }
+        title: { type: string }
+        award: { type: string, description: "Master, Bachelor, Diploma or Certificate" }
+        faculty: { type: string }
+        campus: { type: string }
+        years: { type: string }
+        mode: { type: string, description: "Full-time, Part-time or Blended" }
+        essentials: { type: array, items: { type: string } }
+        minimum: { type: string }
+        fees_minor: { type: integer, format: int64, description: "A year's fees in minor units of currency" }
+        currency: { type: string }
+        accreditation:
+          type: object
+          required: [status, verified_on, evidence]
+          properties:
+            status: { type: string, description: "accredited, pending or not-accredited" }
+            verified_on: { type: string, format: date, nullable: true }
+            evidence: { type: string }
+        deadline: { type: string }
+        scholarship_ids: { type: array, items: { type: string } }
     CompassCareer:
       type: object
       required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, market, advice]

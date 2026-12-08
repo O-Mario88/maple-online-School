@@ -57,5 +57,7 @@
   "/sign-in",
   "/sign-up",
   "/teach/grading",
-  "/teach/grading/[assignmentId]"
+  "/teach/grading/[assignmentId]",
+  "/universities",
+  "/universities/[slug]"
 ]

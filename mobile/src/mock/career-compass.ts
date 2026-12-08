@@ -290,8 +290,8 @@ export interface University {
   students: number;
   faculties: number;
   town: string;
-  photo: number;
-  crest: number;
+  photo: Picture;
+  crest: Picture;
   about: string;
   campuses: readonly string[];
   facilities: readonly string[];

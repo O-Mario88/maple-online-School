@@ -3674,7 +3674,7 @@ export interface paths {
         };
         /**
          * The signed-in learner's Career Compass
-         * @description The directory Maple writes (careers, scholarships, career events and the interest activity, pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative until each cites its source and date; a sponsored event always says so. Learners only; 404 until Maple has written the directory.
+         * @description The directory Maple writes (careers, scholarships, career events, the interest activity and the University & Programs Directory, pictures as URLs) and what the learner keeps there themselves. Career facts are illustrative until each cites its source and date; a sponsored event always says so. Learners only; 404 until Maple has written the directory.
          */
         get: {
             parameters: {
@@ -3696,6 +3696,46 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/universities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The University & Programs Directory (no sign-in), as Maple publishes it
+         * @description The institutions in Maple's order, each with its recognition check, and their programs, each with its accreditation and a year's fees in minor units; a program whose institution isn't listed is left out. With them, the scholarships programs point to and the career events. Pictures as URLs. Not found until Maple publishes institutions.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The directory */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Universities"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
             };
         };
@@ -19332,6 +19372,68 @@ export interface components {
             careers: components["schemas"]["CompassCareer"][];
             scholarships: components["schemas"]["CompassScholarship"][];
             events: components["schemas"]["CompassEvent"][];
+            universities: components["schemas"]["CompassUniversity"][];
+            programs: components["schemas"]["CompassProgram"][];
+        };
+        Universities: {
+            directory_hero: string | null;
+            universities: components["schemas"]["CompassUniversity"][];
+            programs: components["schemas"]["CompassProgram"][];
+            scholarships: components["schemas"]["CompassScholarship"][];
+            events: components["schemas"]["CompassEvent"][];
+        };
+        CompassUniversity: {
+            id: string;
+            name: string;
+            /** @description University, College, Technical Institute or Vocational Provider */
+            type: string;
+            /** @description Public or Private */
+            ownership: string;
+            students: number;
+            faculties: number;
+            town: string;
+            photo: string | null;
+            crest: string | null;
+            about: string;
+            campuses: string[];
+            facilities: string[];
+            /** @description The institution's recognition check, separate from each program's accreditation */
+            verification: {
+                /** @description verified or pending */
+                status: string;
+                source: string;
+                /** Format: date */
+                on: string;
+            };
+        };
+        CompassProgram: {
+            id: string;
+            university_id: string;
+            title: string;
+            /** @description Master, Bachelor, Diploma or Certificate */
+            award: string;
+            faculty: string;
+            campus: string;
+            years: string;
+            /** @description Full-time, Part-time or Blended */
+            mode: string;
+            essentials: string[];
+            minimum: string;
+            /**
+             * Format: int64
+             * @description A year's fees in minor units of currency
+             */
+            fees_minor: number;
+            currency: string;
+            accreditation: {
+                /** @description accredited, pending or not-accredited */
+                status: string;
+                /** Format: date */
+                verified_on: string | null;
+                evidence: string;
+            };
+            deadline: string;
+            scholarship_ids: string[];
         };
         CompassCareer: {
             id: string;

@@ -1,6 +1,8 @@
 // Package compass serves a learner's Career Compass (/learn/careers): the directory Maple writes
-// (careers, scholarships, career events and the interest activity, site_content 'career-compass')
-// and what the learner keeps there themselves (learner_compass), checked against that directory.
+// (careers, scholarships, career events, the interest activity and the University & Programs
+// Directory, site_content 'career-compass') and what the learner keeps there themselves
+// (learner_compass), checked against that directory. The University & Programs Directory is also
+// public (/universities), for anyone, signed in or not.
 package compass
 
 import (
@@ -45,6 +47,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	r.Get(pathUniversities, h.universities)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathCompass, h.get)

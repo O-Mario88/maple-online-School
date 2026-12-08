@@ -15,9 +15,10 @@ import (
 )
 
 // The design's Career Compass (learner.careerCompass, /learn/careers): its careers, scholarships and
-// events become the directory Maple writes (site_content "career-compass"), its pictures site images
-// under careers/, and the sample learner's answers, saves, steps and event sign-ups the design
-// learner's own (learner_compass). Universities, programs, counselors and communities stay out.
+// events, universities and programs become the directory Maple writes (site_content "career-compass"),
+// its pictures (institutions' photos and crests included) site images under careers/, and the sample
+// learner's answers, saves, steps and event sign-ups the design learner's own (learner_compass).
+// Counselors and communities stay out.
 
 type sampleCareer struct {
 	compass.Career
@@ -30,6 +31,27 @@ type sampleEvent struct {
 	Photo    *assetRef `json:"photo"`
 	HostKind string    `json:"hostKind"`
 }
+
+type sampleUniversity struct {
+	compass.University
+	Photo *assetRef `json:"photo"`
+	Crest *assetRef `json:"crest"`
+}
+
+type sampleProgram struct {
+	compass.Program
+	UniversityID   string   `json:"universityId"`
+	FeesUGX        int64    `json:"feesUGX"`
+	ScholarshipIDs []string `json:"scholarshipIds"`
+	Accreditation  struct {
+		Status     string  `json:"status"`
+		VerifiedOn *string `json:"verifiedOn"`
+		Evidence   string  `json:"evidence"`
+	} `json:"accreditation"`
+}
+
+// ugxMinor is how many minor units the API counts in a shilling.
+const ugxMinor = 100
 
 type exportedCompass struct {
 	Photos struct {
@@ -53,6 +75,8 @@ type exportedCompass struct {
 	Careers      []sampleCareer        `json:"careers"`
 	Scholarships []compass.Scholarship `json:"scholarships"`
 	Events       []sampleEvent         `json:"events"`
+	Universities []sampleUniversity    `json:"universities"`
+	Programs     []sampleProgram       `json:"programs"`
 	Answers      compass.Answers       `json:"answers"`
 	Preferences  map[string]int        `json:"preferences"`
 	Saved        struct {
@@ -121,6 +145,22 @@ func compassFromExport(raw json.RawMessage) (compassSeed, error) {
 		event := e.Event
 		event.HostKind, event.Photo = e.HostKind, picture(e.Photo)
 		d.Events = append(d.Events, event)
+	}
+	listed := map[string]bool{}
+	for _, u := range s.Universities {
+		uni := u.University
+		uni.Photo, uni.Crest = picture(u.Photo), picture(u.Crest)
+		d.Universities = append(d.Universities, uni)
+		listed[uni.ID] = true
+	}
+	for _, sp := range s.Programs {
+		if !listed[sp.UniversityID] {
+			return compassSeed{}, fmt.Errorf("the sample program %s is at %q, which the sample doesn't list", sp.ID, sp.UniversityID)
+		}
+		p := sp.Program
+		p.UniversityID, p.FeesMinor, p.Currency, p.ScholarshipIDs = sp.UniversityID, sp.FeesUGX*ugxMinor, "UGX", sp.ScholarshipIDs
+		p.Accreditation = compass.Accreditation{Status: sp.Accreditation.Status, VerifiedOn: sp.Accreditation.VerifiedOn, Evidence: sp.Accreditation.Evidence}
+		d.Programs = append(d.Programs, p)
 	}
 	m := compass.Mine{
 		Answers: s.Answers, Preferences: s.Preferences, SavedCareers: s.Saved.Careers, SavedScholarships: s.Saved.Scholarships,

@@ -5,21 +5,26 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignedInPhoneTop } from '@/components/shell/PhoneTop';
 import { LearnerChrome } from '@/components/shell/LearnerChrome';
+import { Button, EmptyState, Loading } from '@/components/ui';
+import type { CC } from '@/features/learner/careers/useCompass';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
 
+import { useUniversities } from './universities-api';
+
 /** From this width the page is laid out at the reference width and scaled to fit. */
 const DESKTOP_MIN = 1200;
 const REF_WIDTH = 1536;
+const DIRECTORY_TITLE = 'Universities & Programs Directory | Maple';
 
 /**
  * The directory's frame: signed-in learners get the light learner frame (the reference); visitors get
  * the public top bar. The directory is free either way.
  */
-export function DirectoryFrame({ title, description, avatar, children }: { title: string; description: string; avatar?: number; children: (phone: boolean) => ReactNode }) {
+export function DirectoryFrame({ title, description, children }: { title: string; description: string; children: (phone: boolean) => ReactNode }) {
   const { width } = useWindowDimensions();
   const { status } = useAuth();
   const phone = width < DESKTOP_MIN;
@@ -61,6 +66,27 @@ export function DirectoryFrame({ title, description, avatar, children }: { title
         </ScrollView>
       </SafeAreaView>
     </LightOnly>
+  );
+}
+
+/**
+ * A real build's directory page: the institutions and programs Maple published, drawn by children; while
+ * they load, before any are published, or when they don't load, the frame says so.
+ */
+export function LiveDirectory({ title, description, children }: { title: string | ((cc: CC) => string); description: string; children: (cc: CC, phone: boolean) => ReactNode }) {
+  const live = useUniversities();
+  // A profile names its institution once the directory is in; until then the page is the directory's.
+  const named = typeof title === 'string' ? title : live.status === 'ready' ? title(live.cc) : DIRECTORY_TITLE;
+  return (
+    <DirectoryFrame title={named} description={description}>
+      {(phone) => {
+        if (live.status === 'ready') return children(live.cc, phone);
+        if (live.status === 'loading') return <Loading label="Loading the directory" />;
+        if (live.status === 'unpublished')
+          return <EmptyState icon="cap" title="The directory isn’t published yet" body="Maple will list verified universities, colleges and their programs here once they are checked." />;
+        return <EmptyState icon="alert" title="The directory didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={live.retry} />} />;
+      }}
+    </DirectoryFrame>
   );
 }
 

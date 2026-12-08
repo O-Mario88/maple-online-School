@@ -22,8 +22,8 @@ const TABS: readonly { key: View_; label: string }[] = [
 ];
 
 /** An institution's profile: who checked it and when, what it teaches (each program with its own accreditation), and its events. */
-export function UniversityProfile({ cc, id, phone, start }: { cc: CC; id: string; phone: boolean; start?: string }) {
-  const d = useDirectory(cc);
+export function UniversityProfile({ cc, id, phone, start, canSave = true }: { cc: CC; id: string; phone: boolean; start?: string; canSave?: boolean }) {
+  const d = useDirectory(cc, canSave);
   const [tab, setTab] = useState<View_>(start === 'programs' ? 'programs' : 'overview');
   const u = d.uni(id);
   if (!u)
@@ -66,10 +66,12 @@ export function UniversityProfile({ cc, id, phone, start }: { cc: CC; id: string
               <Tag text={`${u.faculties} faculties`} />
             </View>
           </View>
-          <Pressable style={s.save} onPress={() => d.toggleInstitution(u.id)} accessibilityRole="button" accessibilityState={{ selected: saved }}>
-            <Icon name={saved ? 'heartFill' : 'heart'} size={16} color={saved ? Palette.pink500b : BRAND_BLUE} />
-            <Text style={s.saveText}>{saved ? 'Saved' : 'Save'}</Text>
-          </Pressable>
+          {d.canSave ? (
+            <Pressable style={s.save} onPress={() => d.toggleInstitution(u.id)} accessibilityRole="button" accessibilityState={{ selected: saved }}>
+              <Icon name={saved ? 'heartFill' : 'heart'} size={16} color={saved ? Palette.pink500b : BRAND_BLUE} />
+              <Text style={s.saveText}>{saved ? 'Saved' : 'Save'}</Text>
+            </Pressable>
+          ) : null}
         </View>
         <View style={s.tabs} accessibilityRole="tablist">
           {TABS.map((t) => (
@@ -102,7 +104,7 @@ export function UniversityProfile({ cc, id, phone, start }: { cc: CC; id: string
             </View>
           ) : null}
           {tab === 'programs'
-            ? programs.map((pr) => <ProgramRow key={pr.id} p={pr} status={d.status(pr)} fit={d.fit(pr)} saved={d.saves.programs.includes(pr.id)} onSave={() => d.toggleProgram(pr.id)} onOpen={() => d.openProgram(pr.id)} />)
+            ? programs.map((pr) => <ProgramRow key={pr.id} p={pr} status={d.status(pr)} fit={d.fit(pr)} saved={d.saves.programs.includes(pr.id)} onSave={d.saveProgram(pr.id)} onOpen={() => d.openProgram(pr.id)} />)
             : null}
           {tab === 'events' ? (
             events.length ? (
@@ -123,7 +125,7 @@ export function UniversityProfile({ cc, id, phone, start }: { cc: CC; id: string
         </View>
       </View>
       {p ? (
-        <ProgramSheet p={p} u={u} status={d.status(p)} fit={d.fit(p)} scholarships={d.scholarshipsFor(p)} saved={d.saves.programs.includes(p.id)} onSave={() => d.toggleProgram(p.id)} onClose={() => d.openProgram(null)} />
+        <ProgramSheet p={p} u={u} status={d.status(p)} fit={d.fit(p)} scholarships={d.scholarshipsFor(p)} saved={d.saves.programs.includes(p.id)} onSave={d.saveProgram(p.id)} onClose={() => d.openProgram(null)} />
       ) : null}
     </View>
   );

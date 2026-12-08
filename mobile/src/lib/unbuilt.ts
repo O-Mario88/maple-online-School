@@ -39,8 +39,6 @@ export const UNBUILT: readonly string[] = [
   '/qr-login',
   '/qr-sign-in',
   '/shorts',
-  '/universities',
-  '/universities/[slug]',
   '/verify',
 ];
 

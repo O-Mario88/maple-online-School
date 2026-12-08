@@ -1,13 +1,14 @@
 /**
  * Career Compass from the API (GET /api/v1/learner/careers/) in the shape the design draws, and the
  * learner's own Career Compass back in the API's words (PUT /api/v1/learner/careers/mine/). Only what
- * the design can draw is kept; universities, programs, counselors and communities stay empty until
- * Maple has them, and their sections are hidden (lib/careers/sections.ts).
+ * the design can draw is kept; in the learner's Career Compass, universities, programs, counselors and
+ * communities stay empty and their sections hidden (lib/careers/sections.ts). The public University &
+ * Programs Directory (GET /api/v1/universities/) draws the institutions and programs (directoryFromApi).
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { ICON_NAMES, type IconName } from '@/lib/icons';
-import type { Career, CareerArea, CareerEvent, CompassPhotos, Scholarship, StudyLevelName } from '@/mock/career-compass';
+import type { Career, CareerArea, CareerEvent, CompassPhotos, Program, Scholarship, StudyLevelName, University } from '@/mock/career-compass';
 
 import type { Answers } from './careers';
 import type { Preferences } from './profile';
@@ -19,6 +20,9 @@ type ApiMine = components['schemas']['CompassMine'];
 type ApiCareer = components['schemas']['CompassCareer'];
 type ApiScholarship = components['schemas']['CompassScholarship'];
 type ApiEvent = components['schemas']['CompassEvent'];
+type ApiDirectory = components['schemas']['Universities'];
+type ApiUniversity = components['schemas']['CompassUniversity'];
+type ApiProgram = components['schemas']['CompassProgram'];
 
 /** Who is signed in: their name, their class (null before they choose one) and their subjects. */
 export interface CompassLearner {
@@ -35,6 +39,15 @@ const HOSTS: readonly CareerEvent['hostKind'][] = ['maple', 'institution'];
 const FORMATS: readonly CareerEvent['format'][] = ['Virtual', 'In person'];
 const KINDS: readonly CareerEvent['kind'][] = ['Open Day', 'Career Talk', 'Career Fair', 'Group Guidance'];
 const STATUSES: readonly EventStatus[] = ['registered', 'interested'];
+const INSTITUTIONS: readonly University['type'][] = ['University', 'College', 'Technical Institute', 'Vocational Provider'];
+const OWNERSHIPS: readonly University['ownership'][] = ['Public', 'Private'];
+const RECOGNITIONS: readonly University['verification']['status'][] = ['verified', 'pending'];
+const AWARD_LEVELS: readonly Program['award'][] = ['Master', 'Bachelor', 'Diploma', 'Certificate'];
+const MODES: readonly Program['mode'][] = ['Full-time', 'Part-time', 'Blended'];
+const ACCREDITATIONS: readonly Program['accreditation']['status'][] = ['accredited', 'pending', 'not-accredited'];
+/** The directory gives fees in shillings; a program priced in another currency isn't drawn. */
+const SHILLINGS = 'UGX';
+const MINOR_PER_SHILLING = 100;
 
 const oneOf =
   <T extends string>(list: readonly T[]) =>
@@ -48,6 +61,12 @@ const isHost = oneOf(HOSTS);
 const isFormat = oneOf(FORMATS);
 const isKind = oneOf(KINDS);
 const isStatus = oneOf(STATUSES);
+const isInstitution = oneOf(INSTITUTIONS);
+const isOwnership = oneOf(OWNERSHIPS);
+const isRecognition = oneOf(RECOGNITIONS);
+const isAwardLevel = oneOf(AWARD_LEVELS);
+const isMode = oneOf(MODES);
+const isAccreditation = oneOf(ACCREDITATIONS);
 const isIcon = oneOf(ICON_NAMES);
 const iconOr = (v: string, fallback: IconName): IconName => (isIcon(v) ? v : fallback);
 
@@ -97,11 +116,95 @@ function eventOf(e: ApiEvent, pic: Pic): CareerEvent | null {
   return { ...rest, hostKind, format: e.format, kind: e.kind, area: isArea(e.area) ? e.area : null, photo: pic(e.photo) };
 }
 
+function universityOf(u: ApiUniversity, pic: Pic): University | null {
+  const { status, source, on } = u.verification;
+  if (!isInstitution(u.type) || !isOwnership(u.ownership) || !isRecognition(status)) return null;
+  return { ...u, type: u.type, ownership: u.ownership, photo: pic(u.photo), crest: pic(u.crest), verification: { status, source, on } };
+}
+
+function programOf(p: ApiProgram): Program | null {
+  const { status, verified_on: verifiedOn, evidence } = p.accreditation;
+  if (p.currency !== SHILLINGS || !isAwardLevel(p.award) || !isMode(p.mode) || !isAccreditation(status)) return null;
+  return {
+    id: p.id,
+    universityId: p.university_id,
+    title: p.title,
+    award: p.award,
+    faculty: p.faculty,
+    campus: p.campus,
+    years: p.years,
+    mode: p.mode,
+    essentials: p.essentials,
+    minimum: p.minimum,
+    feesUGX: p.fees_minor / MINOR_PER_SHILLING,
+    accreditation: { status, verifiedOn, evidence },
+    deadline: p.deadline,
+    scholarshipIds: p.scholarship_ids,
+  };
+}
+
 const kept = <T>(xs: readonly (T | null)[]): T[] => xs.filter((x): x is T => x !== null);
+
+const picFrom =
+  (base: string): Pic =>
+  (url) =>
+    url ? { uri: `${base}${url}` } : undefined;
+
+/** What a Career Compass holds before anyone has answered, saved or booked anything. */
+const NOTHING_KEPT = {
+  answers: { interests: [], strengths: [], environments: [] },
+  preferences: {},
+  saved: { careers: [], programs: [], scholarships: [], scholarshipPlans: [], communities: [] },
+  viewed: [],
+  actions: [],
+  registrations: {},
+  communities: [],
+  groupSession: { id: '', title: '', host: '', date: '', time: '', photo: undefined },
+  counseling: { included: 0, credits: 0, pricePerSessionUGX: 0, counselors: [], slots: [], booked: [], topics: [] },
+} satisfies Partial<CC>;
+
+/**
+ * The public University & Programs Directory as the design draws it: the institutions Maple
+ * published, their programs (fees in shillings), the scholarships and events they point to, and a
+ * visitor who has kept nothing. Pictures are served from base.
+ */
+export function directoryFromApi(api: ApiDirectory, base: string): CC {
+  const pic = picFrom(base);
+  const universities = kept(api.universities.map((u) => universityOf(u, pic)));
+  const listed = new Set(universities.map((u) => u.id));
+  const photos: CompassPhotos = {
+    hero: undefined,
+    heroPhone: undefined,
+    assessment: undefined,
+    interestsHero: undefined,
+    directoryHero: pic(api.directory_hero),
+    journey: {},
+    heroes: {},
+    art: {},
+    interests: {},
+    careers: {},
+    events: {},
+    communities: {},
+    counselors: {},
+  };
+  return {
+    ...NOTHING_KEPT,
+    photos,
+    tiles: [],
+    areas: [],
+    learner: { name: '', level: '', subjects: [] },
+    careers: [],
+    universities,
+    programs: kept(api.programs.map(programOf)).filter((p) => listed.has(p.universityId)),
+    scholarships: kept(api.scholarships.map(scholarshipOf)),
+    options: { interests: [], strengths: [], environments: [] },
+    events: kept(api.events.map((e) => eventOf(e, pic))),
+  };
+}
 
 /** Career Compass as the design draws it, from the API; pictures are served from base. */
 export function compassFromApi(api: Api, base: string, learner: CompassLearner): CC {
-  const pic: Pic = (url) => (url ? { uri: `${base}${url}` } : undefined);
+  const pic = picFrom(base);
   const pics = (urls: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(urls).map(([k, u]) => [k, pic(u)]));
   const { compass: d, mine } = api;
   const careers = kept(d.careers.map((c) => careerOf(c, pic)));

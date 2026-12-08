@@ -59,6 +59,8 @@ const api = (over: Partial<Api['compass']> = {}, mine: Partial<Api['mine']> = {}
       { id: 'e1', title: 'Open Day', host: 'KLU', host_kind: 'institution', when: 'Sat', date: '2026-12-05', time: '10:00 AM', place: 'Online', format: 'Virtual', kind: 'Open Day', area: 'health', levels: ['S.5'], about: 'Health.', photo: '/api/v1/site/assets/careers/e1.png', sponsored: true },
       { id: 'e2', title: 'Guidance', host: 'Maple', host_kind: 'maple', when: 'Wed', date: '2026-11-18', time: '4:00 PM', place: 'Online', format: 'Virtual', kind: 'Group Guidance', area: null, levels: ['S.3'], about: '', photo: null, sponsored: false },
     ],
+    universities: [],
+    programs: [],
     ...over,
   },
   mine: {

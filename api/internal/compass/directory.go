@@ -8,9 +8,9 @@ import (
 const contentKey = "career-compass"
 
 // Directory is what Maple writes for Career Compass: the careers, scholarships and career events,
-// the interest activity's choices and the page's pictures. Pictures are stored as site image keys
-// and served as their URLs. Universities, programs, counselors and communities are not part of it
-// yet. Career facts are illustrative until each one cites its source and date.
+// the interest activity's choices, the University & Programs Directory and the page's pictures.
+// Pictures are stored as site image keys and served as their URLs. Counselors and communities are
+// not part of it yet. Career facts are illustrative until each one cites its source and date.
 type Directory struct {
 	Photos       Photos        `json:"photos"`
 	Tiles        []Tile        `json:"tiles"`
@@ -19,6 +19,8 @@ type Directory struct {
 	Careers      []Career      `json:"careers"`
 	Scholarships []Scholarship `json:"scholarships"`
 	Events       []Event       `json:"events"`
+	Universities []University  `json:"universities"`
+	Programs     []Program     `json:"programs"`
 }
 
 type Photos struct {
@@ -164,5 +166,11 @@ func served(d Directory) Directory {
 		e.Photo = url(e.Photo)
 		out.Events[i] = e
 	}
+	out.Universities = make([]University, len(d.Universities))
+	for i, u := range d.Universities {
+		u.Photo, u.Crest = url(u.Photo), url(u.Crest)
+		out.Universities[i] = u
+	}
+	out.Programs = append([]Program{}, d.Programs...)
 	return out
 }

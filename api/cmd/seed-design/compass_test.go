@@ -25,8 +25,16 @@ const sampleCompass = `{
     "pathways": [{"level": "Diploma", "title": "Diploma in Nursing", "years": "3 years"}], "progression": ["Registered nurse"],
     "related": ["Midwife"], "programIds": ["klu-bns"], "market": {"note": "Needed.", "source": "Sample data (illustrative)", "date": "Nov 2026"},
     "advice": {"by": "A nurse (sample)", "text": "Volunteer."}}],
-  "universities": [{"id": "kampala-lakes-university"}],
-  "programs": [{"id": "klu-bns"}],
+  "universities": [{"id": "kampala-lakes-university", "name": "Kampala Lakes University", "type": "University", "ownership": "Private",
+    "students": 18400, "faculties": 7, "town": "Kampala", "photo": {"$asset": "src/mock/images/sn-campus-lakeview.jpg"},
+    "crest": {"$asset": "src/mock/images/sn-crest-lakeview.png"}, "about": "Health sciences and engineering.",
+    "campuses": ["Main campus, Kampala"], "facilities": ["Library"],
+    "verification": {"status": "verified", "source": "NCHE recognised institutions directory", "on": "2026-06-10"}}],
+  "programs": [{"id": "klu-bns", "universityId": "kampala-lakes-university", "title": "Bachelor of Nursing Science", "award": "Bachelor",
+    "faculty": "Health Sciences", "campus": "Main campus, Kampala", "years": "4 years", "mode": "Full-time", "essentials": ["Biology"],
+    "minimum": "Two principal passes at UACE", "feesUGX": 2100000,
+    "accreditation": {"status": "accredited", "verifiedOn": "2026-03-01", "evidence": "NCHE program accreditation (sample ref KLU-BNS)"},
+    "deadline": "2027-02-28", "scholarshipIds": ["health-futures"]}],
   "scholarships": [{"id": "health-futures", "title": "Health Futures", "provider": "Kampala Lakes University", "amount": "Full tuition",
     "type": "Full tuition", "eligibility": "UACE.", "deadline": "2027-01-31", "level": "Undergraduate", "area": "health",
     "icon": "cap", "tint": "#EAF0F8", "color": "#2D4A6E"}],
@@ -63,7 +71,7 @@ func TestTheSampleCareerCompassBecomesTheDirectory(t *testing.T) {
 		t.Errorf("a sponsored institution's event: %+v", d.Events[0])
 	}
 	// Every picture is stored once, from the app's sample images.
-	if s.assets["careers/cc-career-nurse.png"] != "src/mock/images/cc-career-nurse.png" || len(s.assets) != 11 {
+	if s.assets["careers/cc-career-nurse.png"] != "src/mock/images/cc-career-nurse.png" || len(s.assets) != 13 {
 		t.Errorf("the pictures to store: %v", s.assets)
 	}
 	// The learner keeps their careers, scholarships, steps and events; saved programs and communities wait.
@@ -83,5 +91,40 @@ func TestTheSampleCareerCompassMustHoldTogether(t *testing.T) {
 	}
 	if _, err := compassFromExport(json.RawMessage(`{"careers": []}`)); err == nil {
 		t.Error("no careers: want an error")
+	}
+}
+
+func TestTheSampleUniversitiesBecomeTheDirectorysInstitutions(t *testing.T) {
+	s, err := compassFromExport(json.RawMessage(sampleCompass))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := s.directory
+	if len(d.Universities) != 1 || d.Universities[0].Name != "Kampala Lakes University" || d.Universities[0].Verification.Status != "verified" {
+		t.Fatalf("the sample institutions and their recognition checks: %+v", d.Universities)
+	}
+	u := d.Universities[0]
+	if u.Photo == nil || *u.Photo != "careers/sn-campus-lakeview.jpg" || u.Crest == nil || *u.Crest != "careers/sn-crest-lakeview.png" {
+		t.Errorf("an institution's pictures are site keys: %v %v", u.Photo, u.Crest)
+	}
+	if s.assets["careers/sn-crest-lakeview.png"] != "src/mock/images/sn-crest-lakeview.png" {
+		t.Errorf("the crest is stored from the app's sample images: %v", s.assets)
+	}
+	if len(d.Programs) != 1 {
+		t.Fatalf("the sample programs: %+v", d.Programs)
+	}
+	p := d.Programs[0]
+	if p.UniversityID != "kampala-lakes-university" || p.FeesMinor != 210_000_000 || p.Currency != "UGX" || p.ScholarshipIDs[0] != "health-futures" {
+		t.Errorf("a program, its fees in minor units and its scholarships: %+v", p)
+	}
+	if p.Accreditation.VerifiedOn == nil || *p.Accreditation.VerifiedOn != "2026-03-01" {
+		t.Errorf("a program's accreditation date: %+v", p.Accreditation)
+	}
+}
+
+func TestASampleProgramNeedsItsInstitution(t *testing.T) {
+	broken := strings.Replace(sampleCompass, `"universityId": "kampala-lakes-university"`, `"universityId": "nowhere"`, 1)
+	if _, err := compassFromExport(json.RawMessage(broken)); err == nil {
+		t.Error("a program at an institution the sample doesn't list: want an error")
 	}
 }

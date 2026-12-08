@@ -21,7 +21,7 @@ type Tone = { fg: string; bg: string };
 const GREEN: Tone = { fg: Maple.successText, bg: Maple.successSoft };
 const AMBER: Tone = { fg: Maple.warningText, bg: Maple.warningSoft };
 const GREY: Tone = { fg: Maple.body, bg: Maple.blueSoft };
-const RED: Tone = { fg: Maple.error, bg: Maple.errorSoft };
+const RED: Tone = { fg: Maple.errorText, bg: Maple.errorSoft };
 
 function Pill({ text, tone, icon }: { text: string; tone: Tone; icon?: 'check' | 'alert' | 'clock' }) {
   return (
@@ -138,16 +138,16 @@ export function ProgramRow({
   status: 'verified' | 'review-due' | 'unverified';
   fit?: { status: 'meets' | 'partly' | 'missing'; missing: readonly string[] };
   saved: boolean;
-  onSave: () => void;
+  /** Saving the program; without it, no save is offered. */
+  onSave?: () => void;
   onOpen: () => void;
 }) {
   return (
     <View>
       <Pressable
-        style={[s.program, s.saveRoom]}
+        style={[s.program, onSave && s.saveRoom]}
         onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${p.title}${u ? `, ${u.name}` : ''}`}>
+        accessibilityRole="button">
         <View style={s.flex}>
           <Text style={s.strong}>{p.title}</Text>
           <Text style={s.small}>
@@ -159,9 +159,11 @@ export function ProgramRow({
           </View>
         </View>
       </Pressable>
-      <View style={s.programSave}>
-        <SaveButton saved={saved} onPress={onSave} label={p.title} />
-      </View>
+      {onSave ? (
+        <View style={s.programSave}>
+          <SaveButton saved={saved} onPress={onSave} label={p.title} />
+        </View>
+      ) : null}
     </View>
   );
 }
