@@ -5,7 +5,6 @@ import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
 import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
 import { SuggestionsCard } from '@/features/ops/SuggestionsCard';
-import { TutoringRequestsCard } from '@/features/ops/TutoringRequestsCard';
 import { AttendanceSection } from '@/features/learner/AttendanceSection';
 import { ChildrenCard } from '@/features/parent/ChildrenCard';
 import {
@@ -22,9 +21,7 @@ import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit'
 import { ReportsSection } from '@/features/shared/ReportsSection';
 import { TodaySection } from '@/features/shared/TodaySection';
 import { ClassesSection } from '@/features/teacher/ClassesSection';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { TEACHER_REF_WIDTH, TeacherHomeDesk, TeacherHomePhone } from '@/features/teacher/home/TeacherHomeViews';
-import { TeacherWorkSection } from '@/features/teacher/TeacherWorkSection';
+import { LiveTeacherHome, SampleTeacherHome } from '@/features/teacher/home/TeacherHome';
 import type { Me } from '@/lib/api/client';
 import { useAuth, useMe } from '@/lib/auth/auth-context';
 import { addressName, greeting, humanize } from '@/lib/home';
@@ -33,8 +30,6 @@ import { usePortal } from '@/lib/portal-context';
 import { homeFor } from '@/lib/roles';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
-
-const TEACHER_BG = { backgroundColor: CANVAS };
 
 // Each portal's home uses the matching role's title and subtitle.
 const PORTAL_ROLE: Readonly<Record<Portal, string>> = {
@@ -77,17 +72,10 @@ export default function HomeScreen() {
     const sample = mockData()?.learner.learnerDashboard;
     return sample ? <SampleDashboard d={sample} /> : <LiveDashboard firstName={firstName} />;
   }
-  const teacherHome = portal === 'teacher' ? mockData()?.teacher.teacherHome : undefined;
-  if (teacherHome) {
-    // Design build: the teacher home reference, top bar and sidebar included (drawn at its pixels, then scaled).
-    if (!wide) return <TeacherHomePhone h={teacherHome} now={now} />;
-    return (
-      <PageScroll style={TEACHER_BG}>
-        <RefScale width={width} refWidth={TEACHER_REF_WIDTH}>
-          <TeacherHomeDesk h={teacherHome} now={now} />
-        </RefScale>
-      </PageScroll>
-    );
+  if (portal === 'teacher') {
+    // The teacher home: standardized to the learner typography & layout, on sample data or the Go API.
+    const sample = mockData()?.teacher.teacherHome;
+    return sample ? <SampleTeacherHome h={sample} /> : <LiveTeacherHome firstName={firstName} />;
   }
   const parentHome = portal === 'parent' ? mockData()?.family.parentHome : undefined;
   if (parentHome) {
@@ -204,18 +192,6 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
         </>
       );
     }
-    case 'teacher':
-      return (
-        <Grid min={380}>
-          <TodaySection />
-          <LearnersEntryCard />
-          <SuggestionsCard title="Suggested next steps" subtitle="From last night’s check: remedial sets and check-ins for your learners" />
-          <TutoringRequestsCard />
-          <ClassesSection />
-          <TeacherWorkSection />
-          <ReportsSection staff />
-        </Grid>
-      );
     case 'parent':
       return (
         <Grid min={380}>

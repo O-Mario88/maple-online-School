@@ -1,284 +1,441 @@
-import { Image } from '@/components/picture';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
 
 import { Icon } from '@/components/icon';
-import { PremiumTiles } from '@/features/portal/Premium';
-import { BLUE, BODY, GREEN, INK, IconTile, LINE, MUTED, Pill, PanelHead, RED, TButton, toneColor } from '@/features/teacher/frame/TeacherParts';
+import { Image } from '@/components/picture';
+import { Avatar, Button, Tap, Type } from '@/components/ui';
+import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Palette } from '@/constants/palette';
+import { IconDisc, Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
-import type { Countdown } from '@/lib/teacher-home';
-import { countdown } from '@/lib/teacher-home';
+import type { IconName } from '@/lib/icons';
+import { type Countdown, countdown } from '@/lib/teacher-home';
 import { toast } from '@/lib/toast';
-import type { Flagged, TeacherHome } from '@/mock/teacher-home';
-import { Maple } from '@/constants/maple';
+
+import type { TeacherDashboard, TeacherFlagged, Tone } from './dashboard';
 
 const TICK_MS = 15_000;
 
-/** Counts down to the next live class from the minutes it starts in when the page opens. */
-export function useNextClassCountdown(minutes: number): Countdown {
-  const [start] = useState(() => Date.now() + minutes * 60_000);
+/** Counts down to the next live class from its start timestamp. */
+export function useNextClassCountdown(startsAtMs: number | null): Countdown | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (startsAtMs === null) return;
     const id = setInterval(() => setNow(Date.now()), TICK_MS);
     return () => clearInterval(id);
-  }, []);
-  return countdown(start, now);
+  }, [startsAtMs]);
+  if (startsAtMs === null) return null;
+  return countdown(startsAtMs, now);
 }
 
-/** One-tap intervention: remembers who has had a support pack sent this visit. */
-export function useIntervene(): { sent: ReadonlySet<string>; intervene: (f: Flagged) => void } {
-  const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
-  const intervene = useCallback((f: Flagged) => {
-    setSent((prev) => new Set(prev).add(f.name));
-    toast(`Support pack sent to ${f.name}: a short video, 5 practice questions and a note to the family.`);
-  }, []);
-  return { sent, intervene };
-}
+export const ugx = (n: number, currency = 'UGX'): string => `${currency} ${n.toLocaleString('en-US')}`;
 
-export const ugx = (n: number): string => `UGX ${n.toLocaleString('en-US')}`;
+const TONE_LOOK: Readonly<Record<Tone, { bg: string; fg: string }>> = {
+  red: { bg: Maple.errorSoft, fg: Maple.errorText },
+  amber: { bg: Maple.warningSoft, fg: Maple.warningText },
+  green: { bg: Maple.successSoft, fg: Maple.successText },
+  blue: { bg: Maple.blueSelected, fg: Maple.blue },
+};
 
-/** The four headline tiles across the top of the page. */
-export function StatRow({ h, cd, phone = false }: { h: TeacherHome; cd: Countdown; phone?: boolean }) {
-  const go = useTeacherGo();
-  const e = h.earnings;
-  if (phone) {
-    return (
-      <PremiumTiles
-        title="Today at a Glance"
-        subtitle="Your next class, grading, learners and earnings."
-        minHeight={150}
-        items={[
-          { icon: 'video', tone: 'blue', value: cd.live ? 'Live' : `${cd.minutes} min`, label: 'Next Class', caption: h.nextClass.subject, onPress: () => go('/teach/host') },
-          { icon: 'notes', tone: 'red', value: String(h.ungraded.count), label: 'To Grade', caption: `${h.ungraded.overdue} overdue`, captionTone: 'red', onPress: () => go('/teach/grading') },
-          { icon: 'people', tone: 'orange', value: String(h.struggling), label: 'Need Help', caption: 'Struggling students', onPress: () => go('analytics') },
-          { icon: 'wallet', tone: 'green', value: `UGX ${Math.round(e.week / 1000)}K`, label: 'This Week', delta: `${e.change}%`, caption: 'from last week', onPress: () => go('/teach/earnings') },
-        ]}
-      />
-    );
-  }
+/** Compact rounded status badge on the learner meta type scale. */
+export function StatusPill({ label, tone, icon }: { label: string; tone: Tone; icon?: IconName }) {
+  const look = TONE_LOOK[tone];
   return (
-    <View style={styles.stats}>
-      <Pressable style={styles.stat} onPress={() => go('/teach/host')} accessibilityRole="button" accessibilityLabel={`Next live class ${cd.label}, ${h.nextClass.subject}`}>
-        <IconTile icon="video" color={BLUE} size={46} />
-        <View style={styles.flex}>
-          <Text style={styles.statStrong}>Next Live Class</Text>
-          <Text style={styles.statBlue}>{cd.live ? 'Live now' : `in ${cd.minutes} minutes`}</Text>
-          <Text style={styles.statSub}>{h.nextClass.subject}</Text>
-        </View>
-      </Pressable>
-      <Pressable style={styles.stat} onPress={() => go('/teach/grading')} accessibilityRole="button" accessibilityLabel={`${h.ungraded.count} ungraded submissions, ${h.ungraded.overdue} overdue`}>
-        <IconTile icon="notes" color={RED} size={46} soft />
-        <View style={styles.flex}>
-          <Text style={styles.statBig}>{h.ungraded.count}</Text>
-          <Text style={styles.statSub}>Ungraded Submissions</Text>
-          <Pill label={`${h.ungraded.overdue} overdue`} tone="red" style={styles.statPill} />
-        </View>
-      </Pressable>
-      <Pressable style={styles.stat} onPress={() => go('analytics')} accessibilityRole="button" accessibilityLabel={`${h.struggling} struggling students need your intervention`}>
-        <IconTile icon="people" color={Maple.warning} size={46} soft />
-        <View style={styles.flex}>
-          <Text style={styles.statBig}>{h.struggling}</Text>
-          <Text style={styles.statSub}>Struggling Students</Text>
-          <Text style={styles.statRed}>Need your intervention</Text>
-        </View>
-        <Icon name="chevronRight" size={16} color={BODY} />
-      </Pressable>
-      <Pressable style={styles.stat} onPress={() => go('/teach/earnings')} accessibilityRole="button" accessibilityLabel={`${ugx(e.week)} this week's earnings, up ${e.change}% from last week`}>
-        <IconTile icon="wallet" color={GREEN} size={46} />
-        <View style={styles.flex}>
-          <Text style={styles.statMoney}>{ugx(e.week)}</Text>
-          <Text style={styles.statSub}>This Week’s Earnings</Text>
-          <Pill label={`↑ ${e.change}% from last week`} tone="green" style={styles.statPill} />
-        </View>
-      </Pressable>
+    <View style={[s.pill, { backgroundColor: look.bg }]}>
+      {icon ? <Icon name={icon} size={12} color={look.fg} /> : null}
+      <Text style={[TypeScale.meta, s.pillText, { color: look.fg }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-/** The next live class with its countdown and "Launch Room". */
-export function NextLiveClass({ h, cd, phone = false }: { h: TeacherHome; cd: Countdown; phone?: boolean }) {
-  const go = useTeacherGo();
-  const [menu, setMenu] = useState(false);
-  const c = h.nextClass;
-  const live = cd.live ? 'Live now' : `Live ${cd.label}`;
+/** Card header matching /teach/earnings typography (bold cardTitle + 600-weight blue action link). */
+export function CardHead({
+  title,
+  icon,
+  iconColor = Maple.navy,
+  linkLabel,
+  onLink,
+}: {
+  title: string;
+  icon: IconName;
+  iconColor?: string;
+  linkLabel?: string;
+  onLink?: () => void;
+}) {
   return (
-    <View>
-      <PanelHead title="Next Live Class" link={phone ? 'View All' : 'View Schedule'} onLink={() => go('/teach/calendar')} />
-      <View style={[styles.nextBox, phone && styles.nextBoxP]}>
-        {phone ? null : <IconTile icon="columns" color={BLUE} size={48} />}
-        <View style={styles.flex}>
-          <View style={styles.nextTitleRow}>
-            <Text style={[styles.nextTitle, phone && styles.nextTitleP]}>{c.subject}</Text>
-            <Pill label={live} tone="green" icon="live" />
-          </View>
-          {phone ? null : <Meta icon="calendar" text="Mon, 26 Oct 2026" />}
-          <Meta icon="clock" text={c.time} phone={phone} />
-          <Meta icon="people" text={phone ? `${c.enrolled} students · ${c.shortTopic}` : `${c.enrolled} students enrolled`} phone={phone} />
-          {phone ? null : <Text style={styles.topic}>{`Topic: ${c.topic}`}</Text>}
-        </View>
-        <Image source={c.thumb} style={phone ? styles.thumbP : styles.thumb} contentFit="cover" accessibilityLabel="A chalkboard with a quadratic graph" />
-      </View>
-      <View style={styles.nextActions}>
-        <TButton label="Launch Room" icon="send" onPress={() => go('/teach/host')} style={phone ? styles.flex : styles.launch} />
-        {phone ? null : (
-          <>
-            <TButton label="View Class Details" variant="outline" onPress={() => go('/teach/calendar')} style={styles.details} />
-            <Pressable style={styles.more} onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel="More class options" accessibilityState={{ expanded: menu }}>
-              <Icon name="more" size={18} color={INK} />
-            </Pressable>
-          </>
-        )}
-      </View>
-      {menu ? (
-        <View style={styles.menu}>
-          <MenuRow label="Copy join link" icon="link" onPress={() => { setMenu(false); toast('Join link copied. Share it with your class.'); }} />
-          <MenuRow label="Reschedule" icon="calendar" onPress={() => { setMenu(false); go('/teach/calendar'); }} />
-          <MenuRow label="Message the class" icon="chat" onPress={() => { setMenu(false); go('/messages/new'); }} />
-        </View>
+    <View style={s.head}>
+      <Icon name={icon} size={IconSize.standard} color={iconColor} />
+      <Text style={[TypeScale.cardTitle, s.headTitle, s.fill]} numberOfLines={1}>
+        {title}
+      </Text>
+      {linkLabel && onLink ? (
+        <Tap onPress={onLink} role="link" label={`${linkLabel}: ${title}`} style={s.headLink}>
+          <Text style={[TypeScale.meta, s.headLinkText]}>{linkLabel}</Text>
+          <Icon name="arrowRight" size={IconSize.inline} color={Maple.blue} />
+        </Tap>
       ) : null}
     </View>
   );
 }
 
-function MenuRow({ label, icon, onPress }: { label: string; icon: 'link' | 'calendar' | 'chat'; onPress: () => void }) {
-  return (
-    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="menuitem">
-      <Icon name={icon} size={15} color={INK} />
-      <Text style={styles.menuText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Meta({ icon, text, phone = false }: { icon: 'calendar' | 'clock' | 'people'; text: string; phone?: boolean }) {
-  return (
-    <View style={styles.meta}>
-      <Icon name={icon} size={phone ? 12 : 15} color={BODY} />
-      <Text style={[styles.metaText, phone && styles.metaTextP]}>{text}</Text>
-    </View>
-  );
-}
-
-/** "Today's Action Queue": the jobs that need the teacher, most urgent first. */
-export function ActionQueue({ h, phone = false }: { h: TeacherHome; phone?: boolean }) {
+/** The four headline stat tiles, styled to match the learner homepage's Stats panel. */
+export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | null; wide: boolean }) {
   const go = useTeacherGo();
-  const items = phone ? h.queue.slice(0, 3) : h.queue;
+  const learnersDest = d.firstClassId !== null ? ({ pathname: '/learners/[id]', params: { id: String(d.firstClassId) } } as const) : 'analytics';
+  const nextVal = !d.nextClass || !cd ? 'None' : cd.live ? 'Live now' : `in ${cd.minutes}m`;
+  const nextSub = d.nextClass ? d.nextClass.subject : 'No class scheduled';
+  const compactMoney =
+    d.earnings.week >= 1_000_000
+      ? `${d.earnings.currency} ${(d.earnings.week / 1_000_000).toFixed(1)}M`
+      : d.earnings.week >= 1_000
+        ? `${d.earnings.currency} ${Math.round(d.earnings.week / 1_000)}K`
+        : ugx(d.earnings.week, d.earnings.currency);
+
+  const tiles = [
+    {
+      key: 'next',
+      icon: 'video' as IconName,
+      label: wide ? 'Next Live Class' : 'Next Class',
+      value: nextVal,
+      sub: nextSub,
+      color: Maple.blue,
+      soft: Maple.blueSoft,
+      onPress: () => go('/learn/live'),
+    },
+    {
+      key: 'ungraded',
+      icon: 'notes' as IconName,
+      label: wide ? 'Ungraded Work' : 'To Grade',
+      value: String(d.ungraded.count),
+      sub: d.ungraded.overdue > 0 ? `${d.ungraded.overdue} overdue` : 'All on track',
+      color: d.ungraded.overdue > 0 ? Maple.errorText : Palette.orange600,
+      soft: d.ungraded.overdue > 0 ? Maple.errorSoft : Palette.orange100,
+      onPress: () => go('/teach/grading'),
+    },
+    {
+      key: 'struggling',
+      icon: 'people' as IconName,
+      label: wide ? 'Flagged Students' : 'Need Help',
+      value: String(d.struggling),
+      sub: d.struggling > 0 ? 'Need support' : 'All doing well',
+      color: Palette.orange600,
+      soft: Palette.orange100,
+      onPress: () => go(learnersDest),
+    },
+    {
+      key: 'earnings',
+      icon: 'wallet' as IconName,
+      label: wide ? 'This Week’s Earnings' : 'This Week',
+      value: compactMoney,
+      sub: d.earnings.changePct !== null ? `${d.earnings.changePct >= 0 ? '↑' : '↓'} ${Math.abs(d.earnings.changePct)}% vs last wk` : 'Ledger total',
+      color: Maple.successText,
+      soft: Maple.successSoft,
+      onPress: () => go('/teach/earnings'),
+    },
+  ];
+
   return (
-    <View>
-      <PanelHead title={phone ? 'Action Queue' : 'Today’s Action Queue'} link={`View All (${h.queueTotal})`} onLink={() => go('/teach/grading')} />
-      <View style={styles.list}>
-        {items.map((q, i) => (
-          <Pressable key={q.title} style={[styles.queueRow, i > 0 && styles.divider]} onPress={() => go(q.go)} accessibilityRole="button" accessibilityLabel={`${q.title}, ${q.detail}, ${q.tag}`}>
-            <IconTile icon={q.icon} color={q.color} size={phone ? 32 : 36} soft />
-            <View style={styles.flex}>
-              <Text style={[styles.rowTitle, phone && styles.rowTitleP]} numberOfLines={phone ? 2 : undefined}>
-                {phone ? (q.phoneTitle ?? q.title) : q.title}
-              </Text>
-              <Text style={[styles.rowSub, phone && q.tone === 'red' && i === 0 && styles.redText]}>{phone ? q.phoneDetail : q.detail}</Text>
-            </View>
-            <Pill label={q.tag} tone={q.tone} small={phone} />
-            <Icon name="chevronRight" size={16} color={BODY} />
-          </Pressable>
-        ))}
-      </View>
-    </View>
+    <Panel style={s.stats}>
+      {tiles.map((t) => (
+        <Tap key={t.key} onPress={t.onPress} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]} label={`${t.label}: ${t.value}, ${t.sub}`}>
+          <Icon name={t.icon} size={wide ? IconSize.feature : IconSize.standard} color={t.color} />
+          <View style={s.statText}>
+            <Text style={[TypeScale.meta, s.kpiLabel]} numberOfLines={1}>
+              {t.label}
+            </Text>
+            <Text style={[TypeScale.cardTitle, s.kpiValue]} numberOfLines={1}>
+              {t.value}
+            </Text>
+            <Text style={[TypeScale.meta, s.kpiSub, { color: t.color }]} numberOfLines={1}>
+              {t.sub}
+            </Text>
+          </View>
+        </Tap>
+      ))}
+    </Panel>
   );
 }
 
-/** Flagged students with a one-tap "Intervene" that sends a support pack. */
-export function FlaggedStudents({ h, sent, intervene, phone = false }: { h: TeacherHome; sent: ReadonlySet<string>; intervene: (f: Flagged) => void; phone?: boolean }) {
+/** Opens the live meeting link if present, otherwise navigates to Live Classes. */
+async function openClassRoom(link: string, fallback: () => void) {
+  if (link && /^https?:\/\//i.test(link)) {
+    try {
+      await Linking.openURL(link);
+      return;
+    } catch {
+      // Fall back to in-app live classes page when external open is unavailable.
+    }
+  }
+  fallback();
+}
+
+/** Copies the live room join link to clipboard on web or opens it when unavailable. */
+async function copyJoinLink(link: string) {
+  if (!link) return;
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('Join link copied.');
+      return;
+    } catch {
+      // Clipboard blocked in non-HTTPS context.
+    }
+  }
+  await Linking.openURL(link).catch(() => {});
+}
+
+/** The next live class card with countdown, real launch action and schedule link. */
+export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | null; wide: boolean }) {
   const go = useTeacherGo();
-  const rows = phone ? h.flagged.slice(0, 3) : h.flagged;
+  const c = d.nextClass;
+  const liveLabel = !cd ? 'Scheduled' : cd.live ? 'Live now' : `Live ${cd.label}`;
+
   return (
-    <View>
-      <PanelHead title={phone ? 'Flagged Students' : `Flagged Students (${h.flagged.length})`} link={phone ? 'See All' : 'View All'} onLink={() => go('analytics')} />
-      <View style={styles.list}>
-        {rows.map((f, i) => {
-          const done = sent.has(f.name);
-          const scoreTone = f.score >= 50 ? 'amber' : 'red';
-          return (
-            <View key={f.name} style={[styles.flagRow, i > 0 && styles.divider]}>
-              <Image source={f.photo} style={styles.face} accessibilityLabel={f.name} />
-              <View style={phone ? styles.flex : styles.flagName}>
-                <Text style={styles.rowTitle}>{f.name}</Text>
-                <Text style={styles.rowSub} numberOfLines={2}>{f.course}</Text>
+    <Panel style={s.cardFill}>
+      <CardHead title="Next Live Class" icon="live" linkLabel={wide ? 'View Schedule' : 'View All'} onLink={() => go('/teach/calendar')} />
+      {!c ? (
+        <View style={s.emptyBox}>
+          <Type role="bodySecondary">No upcoming live classes scheduled yet. Schedule a lesson or open class to see it here.</Type>
+          <View style={s.emptyAction}>
+            <Button label="Open Live Classes" size="compact" variant="secondary" onPress={() => go('/learn/live')} />
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={s.nextBox}>
+            {wide ? <IconDisc icon="video" color={Maple.blue} soft={Maple.blueSoft} size={40} /> : null}
+            <View style={s.fill}>
+              <View style={s.nextTitleRow}>
+                <Type role="cardTitle" style={s.shrink} lines={2}>
+                  {c.subject}
+                </Type>
+                <StatusPill label={liveLabel} tone="green" icon="live" />
               </View>
-              <Pill label={`${f.score}%`} tone={scoreTone} />
-              {phone ? null : (
-                <View style={styles.reason}>
-                  <Icon name="alert" size={13} color={toneColor('red')} />
-                  <Text style={styles.reasonText} numberOfLines={1}>
-                    {f.reason}
-                  </Text>
-                </View>
-              )}
-              <Pressable
-                style={[styles.intervene, done && styles.intervened]}
-                onPress={() => (done ? go('analytics') : intervene(f))}
-                accessibilityRole="button"
-                accessibilityLabel={done ? `Support sent to ${f.name}. View progress` : `Intervene: send ${f.name} a support pack`}>
-                {done ? <Icon name="check" size={13} color={GREEN} /> : null}
-                <Text style={[styles.interveneText, done && styles.intervenedText]}>{done ? 'Sent' : 'Intervene'}</Text>
-              </Pressable>
-              {phone ? null : (
-                <Pressable onPress={() => go('analytics')} accessibilityRole="link" accessibilityLabel={`Open ${f.name}'s progress`} hitSlop={8}>
-                  <Icon name="chevronRight" size={16} color={BODY} />
-                </Pressable>
-              )}
+              <MetaLine icon="calendar" text={c.dayLabel} />
+              <MetaLine icon="clock" text={c.timeRange} />
+              <MetaLine icon="people" text={wide ? `${c.enrolled} students enrolled` : `${c.enrolled} students · ${c.shortTopic}`} />
+              {wide && c.topic && c.topic !== c.subject ? (
+                <Type role="meta" lines={2} style={s.topic}>
+                  {`Topic: ${c.topic}`}
+                </Type>
+              ) : null}
             </View>
-          );
-        })}
-      </View>
+            {c.thumb ? (
+              <Image
+                source={c.thumb}
+                style={wide ? s.thumbWide : s.thumbPhone}
+                contentFit="cover"
+                accessibilityLabel={`${c.subject} preview`}
+              />
+            ) : null}
+          </View>
+          <View style={s.nextActions}>
+            <Button
+              label="Launch Room"
+              icon="send"
+              size="compact"
+              onPress={() => void openClassRoom(c.meetingLink, () => go('/learn/live'))}
+            />
+            {wide ? (
+              <Button label="View Classes" variant="secondary" size="compact" onPress={() => go('/teach/class-spaces')} />
+            ) : null}
+            {wide && c.meetingLink ? (
+              <Button label="Copy Link" variant="ghost" size="compact" icon="link" onPress={() => void copyJoinLink(c.meetingLink)} />
+            ) : null}
+          </View>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function MetaLine({ icon, text }: { icon: 'calendar' | 'clock' | 'people'; text: string }) {
+  if (!text) return null;
+  return (
+    <View style={s.metaLine}>
+      <Icon name={icon} size={IconSize.inline} color={Maple.secondary} />
+      <Type role="meta" lines={1} style={s.fill}>
+        {text}
+      </Type>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, height: 93, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 11, borderRadius: 12, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
-  statStrong: { fontSize: 14, fontWeight: '700', color: INK },
-  statBlue: { fontSize: 17, fontWeight: '800', color: BLUE },
-  statSub: { fontSize: 12.5, color: BODY, marginTop: 1 },
-  statBig: { fontSize: 22, fontWeight: '800', color: INK },
-  statMoney: { fontSize: 19, fontWeight: '800', color: INK },
-  statRed: { fontSize: 11.5, color: RED, marginTop: 3 },
-  statPill: { marginTop: 4 },
-  statsP: { flexDirection: 'row', gap: 8 },
-  statP: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
-  statPValue: { fontSize: 14, fontWeight: '800', color: INK },
-  statPLabel: { fontSize: 10, color: BODY },
-  nextBox: { flexDirection: 'row', gap: 12, marginTop: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: LINE },
-  nextBoxP: { padding: 10, gap: 10 },
-  nextTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 },
-  nextTitle: { fontSize: 17, fontWeight: '800', color: INK, letterSpacing: -0.2 },
-  nextTitleP: { fontSize: 15 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
-  metaText: { fontSize: 12.5, color: Maple.navy },
-  metaTextP: { fontSize: 11 },
-  topic: { marginTop: 8, fontSize: 12.5, color: INK, letterSpacing: -0.1 },
-  thumb: { width: 86, height: 84, borderRadius: 8, alignSelf: 'center' },
-  thumbP: { width: 70, height: 70, borderRadius: 8 },
-  nextActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 13 },
-  launch: { width: 185 },
-  details: { width: 162 },
-  more: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: LINE },
-  menu: { position: 'absolute', right: 0, bottom: 44, width: 190, paddingVertical: 4, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9 },
-  menuText: { fontSize: 13, color: INK },
-  list: { marginTop: 8 },
-  divider: { borderTopWidth: 1, borderColor: Maple.blueSelected },
-  queueRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  rowTitle: { fontSize: 13.5, fontWeight: '600', color: INK },
-  rowTitleP: { fontSize: 12.5 },
-  rowSub: { fontSize: 12, color: MUTED, marginTop: 2 },
-  redText: { color: RED },
-  flagRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4.5 },
-  face: { width: 36, height: 36, borderRadius: 18 },
-  flagName: { width: 122 },
-  reason: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 2 },
-  reasonText: { flex: 1, fontSize: 12, color: Maple.error },
-  intervene: { height: 32, minWidth: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 7, backgroundColor: BLUE },
-  intervened: { backgroundColor: Maple.successSoft },
-  interveneText: { fontSize: 12.5, fontWeight: '600', color: Maple.surface },
-  intervenedText: { color: GREEN },
+/** Today's Action Queue: the highest-priority jobs needing the teacher right now. */
+export function ActionQueue({ d, wide }: { d: TeacherDashboard; wide: boolean }) {
+  const go = useTeacherGo();
+  const items = wide ? d.queue : d.queue.slice(0, 3);
+  return (
+    <Panel style={s.cardFill}>
+      <CardHead
+        title={wide ? 'Today’s Action Queue' : 'Action Queue'}
+        icon="clipboard"
+        linkLabel={d.queueTotal > 0 ? `View All (${d.queueTotal})` : undefined}
+        onLink={d.queueTotal > 0 ? () => go('/teach/grading') : undefined}
+      />
+      {items.length === 0 ? (
+        <Type role="bodySecondary">You’re all caught up. Ungraded work, student messages and upcoming lessons appear here.</Type>
+      ) : (
+        <View style={s.list}>
+          {items.map((q, i) => (
+            <Tap
+              key={q.id}
+              style={[s.queueRow, i > 0 && s.divider]}
+              hoverStyle={s.rowHover}
+              onPress={() => go(q.go)}
+              label={`${q.title}, ${q.detail}, ${q.tag}`}>
+              <IconDisc icon={q.icon} color={q.color} soft={q.soft} size={36} />
+              <View style={s.fill}>
+                <Type role="label" lines={1}>
+                  {wide ? q.title : (q.phoneTitle ?? q.title)}
+                </Type>
+                <Type role="meta" lines={1}>
+                  {wide ? q.detail : q.phoneDetail}
+                </Type>
+              </View>
+              <StatusPill label={q.tag} tone={q.tone} />
+              <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
+            </Tap>
+          ))}
+        </View>
+      )}
+    </Panel>
+  );
+}
+
+/** Flagged students with one-tap persisted intervention (POST /api/v1/teacher/home/intervene/). */
+export function FlaggedStudents({
+  d,
+  busyIds,
+  onIntervene,
+  wide,
+}: {
+  d: TeacherDashboard;
+  busyIds: ReadonlySet<number>;
+  onIntervene: (f: TeacherFlagged) => void;
+  wide: boolean;
+}) {
+  const go = useTeacherGo();
+  const learnersDest = d.firstClassId !== null ? ({ pathname: '/learners/[id]', params: { id: String(d.firstClassId) } } as const) : 'analytics';
+  const rows = wide ? d.flagged.slice(0, 5) : d.flagged.slice(0, 3);
+
+  return (
+    <Panel style={s.cardFill}>
+      <CardHead
+        title={wide ? `Flagged Students (${d.struggling})` : 'Flagged Students'}
+        icon="alert"
+        iconColor={Palette.orange600}
+        linkLabel={d.struggling > 0 ? (wide ? 'View All' : 'See All') : undefined}
+        onLink={d.struggling > 0 ? () => go(learnersDest) : undefined}
+      />
+      {rows.length === 0 ? (
+        <Type role="bodySecondary">No students are currently flagged across your classes.</Type>
+      ) : (
+        <View style={s.list}>
+          {rows.map((f, i) => {
+            const scoreTone: Tone = f.score >= 50 ? 'amber' : 'red';
+            const busy = busyIds.has(f.studentId);
+            const classHref = { pathname: '/learners/[id]', params: { id: String(f.classId) } } as const;
+            return (
+              <View key={`${f.classId}-${f.studentId}`} style={[s.flagRow, i > 0 && s.divider]}>
+                {f.photo ? <Image source={f.photo} style={s.face} accessibilityLabel={f.name} /> : <Avatar name={f.name} size={36} />}
+                <Tap style={s.fill} onPress={() => go(classHref)} label={`Open ${f.name} in ${f.course}`}>
+                  <Text style={[TypeScale.label, s.rowTitle]} numberOfLines={1}>
+                    {f.name}
+                  </Text>
+                  <Text style={[TypeScale.meta, s.rowSub]} numberOfLines={1}>
+                    {wide ? `${f.course} · ${f.reason}` : f.course}
+                  </Text>
+                </Tap>
+                <StatusPill label={`${f.score}%`} tone={scoreTone} />
+                <Button
+                  label={f.intervenedToday ? 'Sent' : busy ? 'Sending…' : 'Intervene'}
+                  icon={f.intervenedToday ? 'check' : undefined}
+                  variant={f.intervenedToday ? 'secondary' : 'primary'}
+                  size="compact"
+                  disabled={busy}
+                  onPress={() => (f.intervenedToday ? go(classHref) : onIntervene(f))}
+                />
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Panel>
+  );
+}
+
+const s = StyleSheet.create({
+  fill: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1 },
+  cardFill: { flex: 1, minWidth: 300 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  headTitle: { color: Maple.navy, fontWeight: '700', letterSpacing: -0.2 },
+  headLink: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
+  headLinkText: { color: Maple.blue, fontWeight: '600' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xxs,
+    alignSelf: 'flex-start',
+    paddingHorizontal: Space.xs,
+    paddingVertical: 2,
+    borderRadius: Radii.control,
+  },
+  pillText: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  kpiLabel: { color: Maple.secondary, fontWeight: '600' },
+  kpiValue: { color: Maple.navy, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
+  kpiSub: { fontWeight: '600' },
+  rowTitle: { color: Maple.navy, fontWeight: '600' },
+  rowSub: { color: Maple.secondary },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, padding: Space.md },
+  stat: {
+    flex: 1,
+    minWidth: 148,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    padding: Space.sm,
+    borderRadius: Radii.card,
+  },
+  statWide: { minWidth: 190, padding: Space.md },
+  statText: { flex: 1, minWidth: 0, gap: 2 },
+  nextBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Space.sm,
+    padding: Space.sm,
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.subtle,
+  },
+  nextTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.xs, marginBottom: Space.xxs },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, marginTop: 2 },
+  topic: { marginTop: Space.xs },
+  thumbWide: { width: 112, height: 84, borderRadius: Radii.control },
+  thumbPhone: { width: 84, height: 68, borderRadius: Radii.control },
+  nextActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+  emptyBox: { gap: Space.sm },
+  emptyAction: { alignSelf: 'flex-start' },
+  list: { gap: Space.xxs },
+  queueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    paddingVertical: Space.xs,
+    paddingHorizontal: Space.xs,
+    borderRadius: Radii.control,
+  },
+  rowHover: { backgroundColor: Maple.subtle },
+  divider: { borderTopWidth: 1, borderTopColor: Maple.border },
+  flagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    paddingVertical: Space.xs,
+  },
+  face: { width: 36, height: 36, borderRadius: Radii.pill },
 });

@@ -1,0 +1,95 @@
+import {
+  criterionMaxes,
+  filterQueue,
+  fromApi,
+  gradeBand,
+  initialRubricFor,
+  sumRubric,
+} from './grading-data';
+
+describe('teacher grading speed-grader helpers', () => {
+  it('scales rubric maximums cleanly to any max score', () => {
+    expect(criterionMaxes(100)).toEqual({ correctness: 40, method: 30, communication: 20, presentation: 10 });
+    expect(criterionMaxes(50)).toEqual({ correctness: 20, method: 15, communication: 10, presentation: 5 });
+  });
+
+  it('computes grade bands cleanly', () => {
+    expect(gradeBand(90, 100).label).toBe('A (Excellent)');
+    expect(gradeBand(75, 100).label).toBe('B (Good)');
+    expect(gradeBand(60, 100).label).toBe('C (Credit)');
+    expect(gradeBand(45, 100).tone).toBe('danger');
+  });
+
+  it('converts API payload, hydrates rubric scores, and filters queue', () => {
+    const vm = fromApi({
+      assignments: [
+        {
+          id: 1,
+          title: 'Quadratic Equations – Problem Set 2',
+          instructions: 'Show all steps.',
+          max_score: 100,
+          due_at: '2026-10-31T23:59:00Z',
+          total_submissions: 2,
+          graded_count: 1,
+        },
+      ],
+      active_assignment: {
+        id: 1,
+        title: 'Quadratic Equations – Problem Set 2',
+        instructions: 'Show all steps.',
+        max_score: 100,
+        due_at: '2026-10-31T23:59:00Z',
+        total_submissions: 2,
+        graded_count: 1,
+      },
+      counts: { to_grade: 1, graded: 1, total: 2 },
+      submissions: [
+        {
+          id: 10,
+          assessment_id: 1,
+          student_id: 101,
+          student_name: 'Amina K.',
+          student_email: 'amina@maple.test',
+          avatar_url: '',
+          status: 'needs_review',
+          submitted_at: '2026-10-28T10:14:00Z',
+          filename: 'Amina.pdf',
+          answer_text: 'Solved all 3 problems.',
+          steps: [],
+          score: null,
+          suggested_score: null,
+          max_score: 100,
+          feedback: '',
+          graded_at: null,
+          rubric_scores: {},
+          quick_comments: [],
+        },
+        {
+          id: 11,
+          assessment_id: 1,
+          student_id: 102,
+          student_name: 'Peter K.',
+          student_email: 'peter@maple.test',
+          avatar_url: '',
+          status: 'graded',
+          submitted_at: '2026-10-28T09:00:00Z',
+          filename: 'Peter.pdf',
+          answer_text: 'Done.',
+          steps: [],
+          score: 82,
+          suggested_score: null,
+          max_score: 100,
+          feedback: 'Well done!',
+          graded_at: '2026-10-28T12:00:00Z',
+          rubric_scores: { correctness: 34, method: 24, communication: 16, presentation: 8 },
+          quick_comments: ['Well done!'],
+        },
+      ],
+    });
+
+    expect(filterQueue(vm.submissions, 'toGrade', '').map((s) => s.studentName)).toEqual(['Amina K.']);
+    expect(filterQueue(vm.submissions, 'graded', '').map((s) => s.studentName)).toEqual(['Peter K.']);
+    expect(filterQueue(vm.submissions, 'all', 'peter').map((s) => s.studentName)).toEqual(['Peter K.']);
+    expect(sumRubric(initialRubricFor(vm.submissions[1]))).toBe(82);
+  });
+});

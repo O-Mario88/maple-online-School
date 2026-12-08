@@ -1,0 +1,1239 @@
+/**
+ * Teacher Marking & Rapid Speed-Grader (/teach/grading and /teach/grading/[assignmentId]).
+ * Standardized to match the learner side's smaller typography (<Type> / TypeScale),
+ * Space, Radii, Tap, Button, Panel, Sheet, and unified white top-bar / sidebar chrome.
+ *
+ * Preserves the parallel Activities of Integration (?tab=activities) and Project Work (?tab=projects)
+ * marking tabs on live API builds alongside the full 3-column Assignment Speed-Grader.
+ */
+import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { Image } from '@/components/picture';
+import { PageScroll } from '@/components/shell/PageScroll';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorText,
+  Field,
+  Loading,
+  Tap,
+  Type,
+  useShell,
+} from '@/components/ui';
+import { Sheet } from '@/components/ui/Sheet';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Panel } from '@/features/learner/home/DashboardKit';
+import { ActivityMarking } from '@/features/teacher/activities/ActivityMarking';
+import { useWaitingActivityWork } from '@/features/teacher/activities/activities-api';
+import { ProjectMarking } from '@/features/teacher/activities/ProjectMarking';
+import { useWaitingTeams } from '@/features/teacher/activities/projects-api';
+import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import { toast } from '@/lib/toast';
+import type { SpeedGrader } from '@/mock/teacher-speed-grader';
+
+import { useSaveTeacherGrade, useTeacherGradingApi } from './grading-api';
+import {
+  criterionMaxes,
+  filterQueue,
+  formatDueLabel,
+  formatSubmittedTime,
+  fromApi,
+  fromMock,
+  gradeBand,
+  initialsOf,
+  initialRubricFor,
+  QUICK_COMMENTS,
+  RUBRIC_DEFS,
+  statusLabel,
+  sumRubric,
+  type GradingStatus,
+  type GradingSubmission,
+  type GradingViewModel,
+  type QueueFilter,
+  type RubricCriterionDef,
+} from './grading-data';
+
+type MarkingTab = 'assignments' | 'activities' | 'projects';
+
+function statusTone(status: GradingStatus): 'good' | 'info' | 'warning' {
+  if (status === 'graded') return 'good';
+  if (status === 'ai_scored') return 'info';
+  return 'warning';
+}
+
+export function LiveTeacherGradingScreen({
+  embedded = false,
+  forcedAssignmentId,
+  onOpenCreate,
+}: {
+  embedded?: boolean;
+  forcedAssignmentId?: number;
+  onOpenCreate?: () => void;
+} = {}) {
+  const params = useLocalSearchParams<{ tab?: string; assignmentId?: string; id?: string }>();
+  const initialAssignmentId = useMemo(() => {
+    if (forcedAssignmentId && forcedAssignmentId > 0) return forcedAssignmentId;
+    const n = Number(params.assignmentId);
+    return Number.isInteger(n) && n > 0 ? n : undefined;
+  }, [forcedAssignmentId, params.assignmentId]);
+  const initialSubmissionId = useMemo(() => {
+    const n = Number(params.id);
+    return Number.isInteger(n) && n > 0 ? n : undefined;
+  }, [params.id]);
+
+  const [pickedAssignmentId, setPickedAssignmentId] = useState<number | undefined>(undefined);
+  const assignmentId = pickedAssignmentId ?? initialAssignmentId;
+  const activeTab: MarkingTab = embedded
+    ? 'assignments'
+    : params.tab === 'activities'
+      ? 'activities'
+      : params.tab === 'projects'
+        ? 'projects'
+        : 'assignments';
+
+  const query = useTeacherGradingApi(assignmentId);
+  const saveGrade = useSaveTeacherGrade();
+  const activityWork = useWaitingActivityWork();
+  const teams = useWaitingTeams();
+
+  const switchTab = (next: MarkingTab) => {
+    router.setParams({
+      tab: next === 'assignments' ? undefined : next,
+      id: undefined,
+      work: undefined,
+      team: undefined,
+    });
+  };
+
+  if (!embedded && (activeTab === 'activities' || activeTab === 'projects')) {
+    return (
+      <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+        <MarkingTopTabs
+          active={activeTab}
+          assignmentsWaiting={query.data?.counts.to_grade ?? 0}
+          activitiesWaiting={activityWork.data?.length ?? 0}
+          projectsWaiting={teams.data?.length ?? 0}
+          onChange={switchTab}
+        />
+        {activeTab === 'activities' ? <ActivityMarking /> : <ProjectMarking />}
+      </PageScroll>
+    );
+  }
+
+  if (query.isPending && !query.data) {
+    if (embedded) return <Loading label="Loading Speed-Grader submissions" />;
+    return (
+      <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+        <MarkingTopTabs
+          active="assignments"
+          assignmentsWaiting={0}
+          activitiesWaiting={activityWork.data?.length ?? 0}
+          projectsWaiting={teams.data?.length ?? 0}
+          onChange={switchTab}
+        />
+        <Loading label="Loading Speed-Grader submissions" />
+      </PageScroll>
+    );
+  }
+
+  if (query.isError && !query.data) {
+    const errPanel = (
+      <Panel>
+        <ErrorText message={query.error.message} />
+        <View style={styles.retryRow}>
+          <Button label="Try again" onPress={() => void query.refetch()} />
+        </View>
+      </Panel>
+    );
+    if (embedded) return errPanel;
+    return (
+      <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+        <MarkingTopTabs
+          active="assignments"
+          assignmentsWaiting={0}
+          activitiesWaiting={activityWork.data?.length ?? 0}
+          projectsWaiting={teams.data?.length ?? 0}
+          onChange={switchTab}
+        />
+        {errPanel}
+      </PageScroll>
+    );
+  }
+
+  const vm = fromApi(query.data);
+
+  return (
+    <TeacherSpeedGraderBoard
+      vm={vm}
+      embedded={embedded}
+      initialSubmissionId={initialSubmissionId}
+      showModeTabs={!embedded}
+      activitiesWaiting={activityWork.data?.length ?? 0}
+      projectsWaiting={teams.data?.length ?? 0}
+      onSwitchModeTab={switchTab}
+      onOpenCreate={onOpenCreate}
+      busy={saveGrade.isPending}
+      onSelectAssignment={(id) => setPickedAssignmentId(id)}
+      onSaveGrade={async (submissionId, body) => {
+        await saveGrade.mutateAsync({ submissionId, body });
+      }}
+    />
+  );
+}
+
+export function SampleTeacherGradingScreen({
+  g,
+  embedded = false,
+  onOpenCreate,
+}: {
+  g: SpeedGrader;
+  embedded?: boolean;
+  onOpenCreate?: () => void;
+}) {
+  const base = useMemo(() => fromMock(g), [g]);
+  const [submissions, setSubmissions] = useState<GradingSubmission[]>([...base.submissions]);
+
+  const vm = useMemo<GradingViewModel>(() => {
+    const graded = submissions.filter((s) => s.status === 'graded').length;
+    return {
+      ...base,
+      counts: { toGrade: submissions.length - graded, graded, total: submissions.length },
+      submissions,
+    };
+  }, [base, submissions]);
+
+  return (
+    <TeacherSpeedGraderBoard
+      vm={vm}
+      embedded={embedded}
+      showModeTabs={false}
+      activitiesWaiting={0}
+      projectsWaiting={0}
+      onOpenCreate={onOpenCreate}
+      busy={false}
+      onSelectAssignment={() => undefined}
+      onSaveGrade={async (submissionId, body) => {
+        const now = new Date().toISOString();
+        setSubmissions((prev) =>
+          prev.map((s) =>
+            s.id === submissionId
+              ? {
+                  ...s,
+                  status: 'graded',
+                  score: body.score,
+                  feedback: body.feedback,
+                  rubricScores: body.rubric_scores ?? {},
+                  quickComments: body.quick_comments ?? [],
+                  gradedAt: now,
+                }
+              : s,
+          ),
+        );
+      }}
+    />
+  );
+}
+
+function MarkingTopTabs({
+  active,
+  assignmentsWaiting,
+  activitiesWaiting,
+  projectsWaiting,
+  onChange,
+}: {
+  active: MarkingTab;
+  assignmentsWaiting: number;
+  activitiesWaiting: number;
+  projectsWaiting: number;
+  onChange: (t: MarkingTab) => void;
+}) {
+  const items: readonly { id: MarkingTab; label: string; count: number; icon: 'clipboard' | 'bulb' | 'target' }[] = [
+    { id: 'assignments', label: 'Assignments', count: assignmentsWaiting, icon: 'clipboard' },
+    { id: 'activities', label: 'Activities of Integration', count: activitiesWaiting, icon: 'bulb' },
+    { id: 'projects', label: 'Project Work', count: projectsWaiting, icon: 'target' },
+  ];
+  return (
+    <Panel style={styles.modeTabPanel}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modeTabList}>
+        {items.map((item) => {
+          const on = active === item.id;
+          return (
+            <Tap
+              key={item.id}
+              role="tab"
+              label={item.label}
+              selected={on}
+              onPress={() => onChange(item.id)}
+              style={[styles.modeTab, on && styles.modeTabOn]}>
+              <Icon name={item.icon} size={14} color={on ? Maple.blue : Maple.muted} />
+              <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.muted }]}>{item.label}</Text>
+              {item.count > 0 ? <Badge label={String(item.count)} tone={on ? 'info' : 'neutral'} /> : null}
+            </Tap>
+          );
+        })}
+      </ScrollView>
+    </Panel>
+  );
+}
+
+interface BoardProps {
+  vm: GradingViewModel;
+  embedded?: boolean;
+  initialSubmissionId?: number;
+  showModeTabs: boolean;
+  activitiesWaiting: number;
+  projectsWaiting: number;
+  onSwitchModeTab?: (t: MarkingTab) => void;
+  onOpenCreate?: () => void;
+  busy: boolean;
+  onSelectAssignment: (id: number) => void;
+  onSaveGrade: (
+    submissionId: number,
+    body: {
+      score: number;
+      feedback: string;
+      rubric_scores?: Record<string, number>;
+      quick_comments?: string[];
+    },
+  ) => Promise<void>;
+}
+
+function TeacherSpeedGraderBoard({
+  vm,
+  embedded = false,
+  initialSubmissionId,
+  showModeTabs,
+  activitiesWaiting,
+  projectsWaiting,
+  onSwitchModeTab,
+  onOpenCreate,
+  busy,
+  onSelectAssignment,
+  onSaveGrade,
+}: BoardProps) {
+  const { wide } = useShell();
+
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>('toGrade');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<number | null>(initialSubmissionId ?? null);
+  const [showHighlights, setShowHighlights] = useState(true);
+  const [studentViewOpen, setStudentViewOpen] = useState(false);
+
+  // Per-submission draft overrides (keyed by submission id; avoids setState-in-effect).
+  const [drafts, setDrafts] = useState<
+    Record<
+      number,
+      {
+        rubric: Record<RubricCriterionDef['key'], number>;
+        feedback: string;
+        quickSelected: Record<string, boolean>;
+      }
+    >
+  >({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const filteredQueue = useMemo(
+    () => filterQueue(vm.submissions, queueFilter, query),
+    [vm.submissions, queueFilter, query],
+  );
+
+  const currentSub = useMemo(() => {
+    if (selectedId !== null) {
+      const exact = vm.submissions.find((s) => s.id === selectedId);
+      if (exact) return exact;
+    }
+    return filteredQueue[0] ?? vm.submissions[0] ?? null;
+  }, [filteredQueue, selectedId, vm.submissions]);
+
+  const currentIdx = useMemo(
+    () => (currentSub ? vm.submissions.findIndex((s) => s.id === currentSub.id) : -1),
+    [currentSub, vm.submissions],
+  );
+
+  const activeDraft = useMemo(() => {
+    if (!currentSub) {
+      return {
+        rubric: { correctness: 0, method: 0, communication: 0, presentation: 0 },
+        feedback: '',
+        quickSelected: {} as Record<string, boolean>,
+      };
+    }
+    const existing = drafts[currentSub.id];
+    if (existing) return existing;
+    const quickMap: Record<string, boolean> = {};
+    for (const q of currentSub.quickComments) quickMap[q] = true;
+    return {
+      rubric: initialRubricFor(currentSub),
+      feedback: currentSub.feedback,
+      quickSelected: quickMap,
+    };
+  }, [currentSub, drafts]);
+
+  const { rubric, feedback, quickSelected } = activeDraft;
+
+  const updateDraft = (
+    updater: (cur: typeof activeDraft) => typeof activeDraft,
+  ) => {
+    if (!currentSub) return;
+    setDrafts((prev) => {
+      const base = prev[currentSub.id] ?? activeDraft;
+      return { ...prev, [currentSub.id]: updater(base) };
+    });
+  };
+
+  const maxScore = currentSub?.maxScore ?? vm.activeAssignment?.maxScore ?? 100;
+  const maxes = useMemo(() => criterionMaxes(maxScore), [maxScore]);
+  const totalScore = sumRubric(rubric);
+  const band = gradeBand(totalScore, maxScore);
+
+  function adjustCriterion(key: RubricCriterionDef['key'], delta: number) {
+    updateDraft((cur) => {
+      const nextVal = Math.min(maxes[key], Math.max(0, (cur.rubric[key] ?? 0) + delta));
+      return { ...cur, rubric: { ...cur.rubric, [key]: nextVal } };
+    });
+  }
+
+  function setFeedbackText(text: string) {
+    updateDraft((cur) => ({ ...cur, feedback: text }));
+  }
+
+  function toggleQuickComment(text: string) {
+    updateDraft((cur) => {
+      const nextOn = !cur.quickSelected[text];
+      const nextFeedback =
+        nextOn && !cur.feedback.includes(text)
+          ? cur.feedback.trim()
+            ? `${cur.feedback.trim()} ${text}`
+            : text
+          : cur.feedback;
+      return {
+        ...cur,
+        feedback: nextFeedback,
+        quickSelected: { ...cur.quickSelected, [text]: nextOn },
+      };
+    });
+  }
+
+  function stepSubmission(delta: number) {
+    if (vm.submissions.length === 0) return;
+    const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextIdx = (baseIdx + delta + vm.submissions.length) % vm.submissions.length;
+    setSelectedId(vm.submissions[nextIdx].id);
+  }
+
+  async function handleSave(advanceNext: boolean) {
+    if (!currentSub) return;
+    setSaveError(null);
+    const chosenQuick = Object.entries(quickSelected)
+      .filter(([, on]) => on)
+      .map(([k]) => k);
+    const finalFeedback =
+      feedback.trim() ||
+      (chosenQuick.length > 0 ? chosenQuick.join(' ') : `Scored ${totalScore}/${maxScore} (${band.label}).`);
+
+    try {
+      await onSaveGrade(currentSub.id, {
+        score: totalScore,
+        feedback: finalFeedback,
+        rubric_scores: rubric,
+        quick_comments: chosenQuick,
+      });
+      if (advanceNext) {
+        const nextUngraded = vm.submissions.find((s) => s.id !== currentSub.id && s.status !== 'graded');
+        if (nextUngraded) {
+          setSelectedId(nextUngraded.id);
+          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Next: ${nextUngraded.studentName}`);
+        } else {
+          toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}) · Queue complete!`);
+        }
+      } else {
+        toast(`Saved ${currentSub.studentName} (${totalScore}/${maxScore}).`);
+      }
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Could not save grade.');
+    }
+  }
+
+  const openCreate = () => {
+    if (onOpenCreate) onOpenCreate();
+    else router.push('/teach/assignments/new' as Href);
+  };
+
+  const inner = (
+    <>
+      {showModeTabs && onSwitchModeTab ? (
+        <MarkingTopTabs
+          active="assignments"
+          assignmentsWaiting={vm.counts.toGrade}
+          activitiesWaiting={activitiesWaiting}
+          projectsWaiting={projectsWaiting}
+          onChange={onSwitchModeTab}
+        />
+      ) : null}
+
+      {/* Header Strip */}
+      <View style={styles.headerRow}>
+        <View style={styles.headerLeft}>
+          <Type role={embedded ? 'cardTitle' : 'sectionTitle'}>Speed-Grader</Type>
+          <Type role="meta">
+            {vm.activeAssignment
+              ? `${vm.activeAssignment.title} · ${formatDueLabel(vm.activeAssignment.dueAt)} · ${vm.counts.graded}/${vm.counts.total} graded`
+              : 'Review student work, apply rubric marks, and share rapid feedback.'}
+          </Type>
+        </View>
+
+        <View style={styles.headerActions}>
+          {vm.submissions.length > 0 ? (
+            <View style={styles.stepperGroup}>
+              <Tap label="Previous student" onPress={() => stepSubmission(-1)} style={styles.stepperBtn}>
+                <Icon name="chevronLeft" size={14} color={Maple.navy} />
+              </Tap>
+              <View style={styles.stepperLabel}>
+                <Type role="meta">
+                  {currentIdx + 1} of {vm.submissions.length}
+                </Type>
+              </View>
+              <Tap label="Next student" onPress={() => stepSubmission(1)} style={styles.stepperBtn}>
+                <Icon name="chevronRight" size={14} color={Maple.navy} />
+              </Tap>
+            </View>
+          ) : null}
+
+          {currentSub ? (
+            <Button
+              label="Student View"
+              icon="cap"
+              variant="secondary"
+              compact
+              onPress={() => setStudentViewOpen(true)}
+            />
+          ) : null}
+
+          {!embedded ? (
+            <Button
+              label="New Assignment"
+              icon="plus"
+              variant="secondary"
+              compact
+              onPress={openCreate}
+            />
+          ) : null}
+        </View>
+      </View>
+
+      {/* Assignment Switcher Chips */}
+      {vm.assignments.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.assignRow}>
+          {vm.assignments.slice(0, 8).map((a) => {
+            const on = vm.activeAssignment?.id === a.id;
+            const waiting = Math.max(0, a.totalSubmissions - a.gradedCount);
+            return (
+              <Tap
+                key={a.id}
+                label={`Switch assignment to ${a.title}`}
+                selected={on}
+                onPress={() => {
+                  onSelectAssignment(a.id);
+                  setSelectedId(null);
+                  setQueueFilter(waiting > 0 ? 'toGrade' : 'all');
+                }}
+                style={[styles.assignPill, on && styles.assignPillOn]}>
+                <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.navy }]} numberOfLines={1}>
+                  {a.title}
+                </Text>
+                <Badge label={`${a.gradedCount}/${a.totalSubmissions}`} tone={waiting > 0 ? 'warning' : 'good'} />
+              </Tap>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      {!vm.activeAssignment || vm.submissions.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon="check"
+            title="No submissions to mark yet"
+            body="When learners hand in work for your assignments, their papers appear here for rapid rubric grading."
+            action={
+              <Button
+                label="Create Assignment"
+                icon="plus"
+                onPress={openCreate}
+              />
+            }
+          />
+        </Panel>
+      ) : (
+        /* Main 3-Column Studio */
+        <View style={[styles.studio, wide && styles.studioWide]}>
+          {/* COLUMN 1: Submissions Queue */}
+          <Panel style={[styles.queuePanel, wide && styles.queuePanelWide]}>
+            <View style={styles.queueTabs}>
+              {(
+                [
+                  { key: 'toGrade', label: `To Grade (${vm.counts.toGrade})` },
+                  { key: 'graded', label: `Graded (${vm.counts.graded})` },
+                  { key: 'all', label: `All (${vm.counts.total})` },
+                ] as const
+              ).map((t) => {
+                const on = queueFilter === t.key;
+                return (
+                  <Tap
+                    key={t.key}
+                    role="tab"
+                    label={t.label}
+                    selected={on}
+                    onPress={() => setQueueFilter(t.key)}
+                    style={[styles.queueTab, on && styles.queueTabOn]}>
+                    <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]} numberOfLines={1}>
+                      {t.label}
+                    </Text>
+                  </Tap>
+                );
+              })}
+            </View>
+
+            <View style={styles.searchWrap}>
+              <Icon name="search" size={14} color={Maple.muted} />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search students..."
+                placeholderTextColor={Maple.muted}
+                accessibilityLabel="Search students in marking queue"
+                style={styles.searchInput}
+              />
+              {query ? (
+                <Tap label="Clear search" onPress={() => setQuery('')}>
+                  <Icon name="close" size={13} color={Maple.muted} />
+                </Tap>
+              ) : null}
+            </View>
+
+            <View style={styles.queueList}>
+              {filteredQueue.length === 0 ? (
+                <View style={styles.emptyQueue}>
+                  <Type role="meta">No submissions in this filter.</Type>
+                  {queueFilter !== 'all' ? (
+                    <Tap label="Show all submissions" onPress={() => setQueueFilter('all')}>
+                      <Text style={[TypeScale.meta, { color: Maple.blue }]}>View all ({vm.counts.total})</Text>
+                    </Tap>
+                  ) : null}
+                </View>
+              ) : (
+                filteredQueue.map((sub) => {
+                  const active = currentSub?.id === sub.id;
+                  return (
+                    <Tap
+                      key={sub.id}
+                      label={`Open ${sub.studentName}'s submission`}
+                      selected={active}
+                      onPress={() => setSelectedId(sub.id)}
+                      style={[styles.subCard, active && styles.subCardActive]}>
+                      {sub.avatar ? (
+                        <Image decorative source={sub.avatar} style={styles.avatar} contentFit="cover" />
+                      ) : (
+                        <View style={styles.avatarFallback}>
+                          <Text style={[TypeScale.meta, { color: Maple.blue }]}>{initialsOf(sub.studentName)}</Text>
+                        </View>
+                      )}
+                      <View style={styles.flexOne}>
+                        <View style={styles.subTopRow}>
+                          <Text
+                            style={[TypeScale.label, styles.flexOne, { color: active ? Maple.blue : Maple.navy }]}
+                            numberOfLines={1}>
+                            {sub.studentName}
+                          </Text>
+                          {sub.score !== null ? (
+                            <Text style={[TypeScale.meta, { color: Maple.navy }]}>
+                              {sub.score}/{sub.maxScore}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.subBottomRow}>
+                          <Badge label={statusLabel(sub.status)} tone={statusTone(sub.status)} />
+                          <Type role="meta" lines={1} style={styles.flexOne}>
+                            {sub.filename || formatSubmittedTime(sub.submittedAt)}
+                          </Type>
+                        </View>
+                      </View>
+                    </Tap>
+                  );
+                })
+              )}
+            </View>
+          </Panel>
+
+          {/* COLUMN 2: Student Work & Worked Steps Viewer */}
+          <Panel style={styles.paperPanel}>
+            {currentSub ? (
+              <>
+                <View style={styles.paperTop}>
+                  <View style={styles.paperHead}>
+                    <View style={styles.flexOne}>
+                      <View style={styles.paperTitleRow}>
+                        <Type role="cardTitle">{currentSub.studentName}</Type>
+                        <Badge label={statusLabel(currentSub.status)} tone={statusTone(currentSub.status)} />
+                      </View>
+                      <Type role="meta">
+                        {formatSubmittedTime(currentSub.submittedAt)}
+                        {currentSub.filename ? ` · ${currentSub.filename}` : ''}
+                      </Type>
+                    </View>
+
+                    <Tap
+                      label="Toggle AI rubric highlights"
+                      selected={showHighlights}
+                      onPress={() => setShowHighlights((v) => !v)}
+                      style={[styles.highlightToggle, showHighlights && styles.highlightToggleOn]}>
+                      <Icon name="sparkle" size={13} color={showHighlights ? Maple.blue : Maple.muted} />
+                      <Text style={[TypeScale.meta, { color: showHighlights ? Maple.blue : Maple.muted }]}>
+                        {showHighlights ? 'Check Hints On' : 'Check Hints Off'}
+                      </Text>
+                    </Tap>
+                  </View>
+
+                  {vm.activeAssignment.instructions ? (
+                    <View style={styles.promptBox}>
+                      <Type role="label">Assignment Prompt</Type>
+                      <Type role="meta">{vm.activeAssignment.instructions}</Type>
+                    </View>
+                  ) : null}
+
+                  {/* Worked Steps Sheet */}
+                  {currentSub.steps.length > 0 ? (
+                    <View style={styles.stepsList}>
+                      {currentSub.steps.map((st, idx) => {
+                        const needsCheck = /check|cannot|sign|error/i.test(st.highlight);
+                        return (
+                          <View key={idx} style={styles.stepCard}>
+                            <Type role="label">{st.question}</Type>
+                            <View style={styles.workingBox}>
+                              <Type role="bodySecondary">{st.working}</Type>
+                            </View>
+                            <View style={styles.answerRow}>
+                              <Type role="meta">Student answer:</Type>
+                              <Text style={[TypeScale.label, { color: Maple.navy }]}>{st.answer}</Text>
+                            </View>
+                            {showHighlights && st.highlight ? (
+                              <View
+                                style={[
+                                  styles.hintBox,
+                                  needsCheck ? styles.hintBoxWarn : styles.hintBoxGood,
+                                ]}>
+                                <Icon
+                                  name={needsCheck ? 'alert' : 'check'}
+                                  size={13}
+                                  color={needsCheck ? Maple.warningText : Maple.successText}
+                                />
+                                <Text
+                                  style={[
+                                    TypeScale.meta,
+                                    styles.flexOne,
+                                    { color: needsCheck ? Maple.warningText : Maple.successText },
+                                  ]}>
+                                  {st.highlight}
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <View style={styles.plainAnswerCard}>
+                      <Type role="label">Submitted Answer</Type>
+                      <Type role="body">
+                        {currentSub.answerText || 'No written answer was included with this submission.'}
+                      </Type>
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.paperFooter}>
+                  <Type role="meta" lines={1} style={styles.flexOne}>
+                    Paper {currentIdx + 1} of {vm.submissions.length}
+                    {currentSub.steps.length > 0
+                      ? ` · ${currentSub.steps.length} worked step${currentSub.steps.length === 1 ? '' : 's'}`
+                      : ''}
+                    {` · Rubric total ${totalScore}/${maxScore}`}
+                  </Type>
+                  <View style={styles.paperFooterActions}>
+                    <Button
+                      label="Previous"
+                      variant="secondary"
+                      compact
+                      onPress={() => stepSubmission(-1)}
+                    />
+                    <Button
+                      label="Next"
+                      variant="secondary"
+                      compact
+                      onPress={() => stepSubmission(1)}
+                    />
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </Panel>
+
+          {/* COLUMN 3: Rubric & Rapid Feedback Studio */}
+          <Panel style={[styles.rubricPanel, wide && styles.rubricPanelWide]}>
+            {currentSub ? (
+              <>
+                <View style={styles.rubricTop}>
+                  {/* Live Score Banner */}
+                  <View style={styles.scoreHero}>
+                    <View style={styles.flexOne}>
+                      <Type role="meta">Total Score</Type>
+                      <View style={styles.scoreNumberRow}>
+                        <Type role="pageTitle">{totalScore}</Type>
+                        <Type role="meta">/ {maxScore}</Type>
+                      </View>
+                    </View>
+                    <Badge label={band.label} tone={band.tone} />
+                  </View>
+
+                  {currentSub.suggestedScore !== null && currentSub.status === 'ai_scored' ? (
+                    <View style={styles.suggestedBar}>
+                      <Icon name="sparkle" size={13} color={Maple.blue} />
+                      <Type role="meta" style={styles.flexOne}>
+                        Pre-scored suggestion: {currentSub.suggestedScore}/{maxScore}. Adjust rubric below to confirm.
+                      </Type>
+                    </View>
+                  ) : null}
+
+                  {/* Rubric Criteria Steppers */}
+                  <View style={styles.rubricList}>
+                    <Type role="label">Rubric Breakdown</Type>
+                    {RUBRIC_DEFS.map((cr) => {
+                      const val = rubric[cr.key] ?? 0;
+                      const max = maxes[cr.key];
+                      const pct = max > 0 ? Math.round((val / max) * 100) : 0;
+                      return (
+                        <View key={cr.key} style={styles.criterionCard}>
+                          <View style={styles.criterionTop}>
+                            <View style={styles.flexOne}>
+                              <Type role="label">{cr.title}</Type>
+                              <Type role="meta">{cr.description}</Type>
+                            </View>
+                            <View style={styles.critStepper}>
+                              <Tap
+                                label={`Decrease ${cr.title}`}
+                                onPress={() => adjustCriterion(cr.key, -2)}
+                                style={styles.critBtn}>
+                                <Text style={[TypeScale.label, { color: Maple.navy }]}>−</Text>
+                              </Tap>
+                              <Text style={[TypeScale.label, styles.critScore, { color: Maple.navy }]}>
+                                {val}/{max}
+                              </Text>
+                              <Tap
+                                label={`Increase ${cr.title}`}
+                                onPress={() => adjustCriterion(cr.key, 2)}
+                                style={styles.critBtn}>
+                                <Text style={[TypeScale.label, { color: Maple.navy }]}>+</Text>
+                              </Tap>
+                            </View>
+                          </View>
+                          <View style={styles.barTrack}>
+                            <View
+                              style={[
+                                styles.barFill,
+                                {
+                                  width: `${pct}%`,
+                                  backgroundColor: pct >= 70 ? Maple.successText : Maple.warning,
+                                },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+
+                  {/* Quick Comment Chips */}
+                  <View style={styles.sectionBlock}>
+                    <Type role="label">Quick Comments</Type>
+                    <View style={styles.quickGrid}>
+                      {QUICK_COMMENTS.map((text) => {
+                        const on = Boolean(quickSelected[text]);
+                        return (
+                          <Tap
+                            key={text}
+                            label={text}
+                            selected={on}
+                            onPress={() => toggleQuickComment(text)}
+                            style={[styles.quickChip, on && styles.quickChipOn]}>
+                            <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{text}</Text>
+                          </Tap>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Written Feedback */}
+                  <Field
+                    label="Teacher feedback"
+                    value={feedback}
+                    onChangeText={setFeedbackText}
+                    multiline
+                    placeholder="Share what went well and one clear next step..."
+                  />
+
+                  <ErrorText message={saveError} />
+                </View>
+
+                <View style={styles.saveActions}>
+                  <Button
+                    label="Save & Next Student"
+                    icon="check"
+                    busy={busy}
+                    onPress={() => void handleSave(true)}
+                  />
+                  <Button
+                    label="Save Only"
+                    variant="secondary"
+                    compact
+                    busy={busy}
+                    onPress={() => void handleSave(false)}
+                  />
+                </View>
+              </>
+            ) : null}
+          </Panel>
+        </View>
+      )}
+
+      {/* Student Feedback Preview Sheet */}
+      <Sheet
+        visible={studentViewOpen}
+        onClose={() => setStudentViewOpen(false)}
+        title={currentSub ? `Student View · ${currentSub.studentName}` : 'Student View'}>
+        {currentSub ? (
+          <View style={styles.sheetBody}>
+            <View style={styles.scoreHero}>
+              <View style={styles.flexOne}>
+                <Type role="meta">{vm.activeAssignment?.title}</Type>
+                <Type role="sectionTitle">
+                  {totalScore} / {maxScore}
+                </Type>
+              </View>
+              <Badge label={band.label} tone={band.tone} />
+            </View>
+            <View style={styles.sectionBlock}>
+              <Type role="label">Rubric Summary</Type>
+              {RUBRIC_DEFS.map((cr) => (
+                <View key={cr.key} style={styles.previewRow}>
+                  <Type role="meta">{cr.title}</Type>
+                  <Text style={[TypeScale.label, { color: Maple.navy }]}>
+                    {rubric[cr.key]}/{maxes[cr.key]}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.sectionBlock}>
+              <Type role="label">Feedback Visible to Student</Type>
+              <Type role="bodySecondary">
+                {feedback.trim() || 'No written feedback entered yet.'}
+              </Type>
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
+    </>
+  );
+
+  if (embedded) return <View style={styles.embeddedWrap}>{inner}</View>;
+
+  return (
+    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+      {inner}
+    </PageScroll>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  container: {
+    width: '100%',
+    maxWidth: PAGE_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: PAGE_GUTTER,
+    paddingVertical: Space.lg,
+    gap: Space.md,
+  },
+  flexOne: { flex: 1, minWidth: 0 },
+  embeddedWrap: { gap: Space.md },
+  retryRow: { marginTop: Space.sm, alignSelf: 'flex-start' },
+
+  modeTabPanel: { paddingVertical: 0, paddingHorizontal: Space.sm },
+  modeTabList: { gap: Space.md },
+  modeTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    paddingVertical: Space.sm,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  modeTabOn: { borderBottomColor: Maple.blue },
+
+  headerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+  },
+  headerLeft: { flex: 1, minWidth: 220, gap: 2 },
+  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Space.xs },
+
+  stepperGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    overflow: 'hidden',
+  },
+  stepperBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  stepperLabel: {
+    paddingHorizontal: Space.sm,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: Maple.border,
+    height: 32,
+    justifyContent: 'center',
+  },
+
+  assignRow: { gap: Space.xs },
+  assignPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    maxWidth: 280,
+    paddingHorizontal: Space.sm,
+    paddingVertical: Space.xs,
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  assignPillOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
+
+  studio: { gap: Space.md },
+  studioWide: { flexDirection: 'row', alignItems: 'stretch' },
+
+  /* Left Queue */
+  queuePanel: { padding: Space.sm, gap: Space.sm },
+  queuePanelWide: { width: 286 },
+  queueTabs: { flexDirection: 'row', gap: Space.xxs },
+  queueTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Space.xxs,
+    paddingVertical: Space.xs,
+    borderRadius: Radii.control,
+  },
+  queueTabOn: { backgroundColor: Maple.blueSelected },
+
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    height: 34,
+    paddingHorizontal: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+    borderWidth: 1,
+    borderColor: Maple.border,
+  },
+  searchInput: {
+    flex: 1,
+    color: Maple.navy,
+    fontSize: TypeScale.meta.fontSize,
+    paddingVertical: 0,
+  },
+
+  queueList: { gap: Space.xs },
+  emptyQueue: { paddingVertical: Space.md, alignItems: 'center', gap: Space.xs },
+  subCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  subCardActive: { backgroundColor: Maple.blueSelected, borderColor: Maple.blue },
+  avatar: { width: 32, height: 32, borderRadius: Radii.pill },
+  avatarFallback: {
+    width: 32,
+    height: 32,
+    borderRadius: Radii.pill,
+    backgroundColor: Maple.blueSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subTopRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  subBottomRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs, marginTop: 2 },
+
+  /* Center Paper */
+  paperPanel: { flex: 1, minWidth: 0, padding: Space.md, gap: Space.md, justifyContent: 'space-between' },
+  paperTop: { gap: Space.md },
+  paperFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    paddingTop: Space.sm,
+    borderTopWidth: 1,
+    borderTopColor: Maple.border,
+  },
+  paperFooterActions: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  paperHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Maple.border,
+    paddingBottom: Space.sm,
+  },
+  paperTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  highlightToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xxs,
+    paddingHorizontal: Space.sm,
+    paddingVertical: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  highlightToggleOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
+
+  promptBox: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+    gap: 2,
+  },
+
+  stepsList: { gap: Space.sm },
+  stepCard: {
+    padding: Space.sm,
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    gap: Space.xs,
+  },
+  workingBox: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+  },
+  answerRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  hintBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+  },
+  hintBoxGood: { backgroundColor: Maple.successSoft },
+  hintBoxWarn: { backgroundColor: Maple.warningSoft },
+  plainAnswerCard: {
+    padding: Space.md,
+    borderRadius: Radii.card,
+    backgroundColor: Maple.canvas,
+    gap: Space.xs,
+  },
+
+  /* Right Rubric */
+  rubricPanel: { padding: Space.md, gap: Space.md, justifyContent: 'space-between' },
+  rubricPanelWide: { width: 330 },
+  rubricTop: { gap: Space.md },
+  scoreHero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    padding: Space.sm,
+    borderRadius: Radii.card,
+    backgroundColor: Maple.blueSoft,
+    borderWidth: 1,
+    borderColor: Maple.blueLine,
+  },
+  scoreNumberRow: { flexDirection: 'row', alignItems: 'baseline', gap: Space.xxs },
+  suggestedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.blueSelected,
+  },
+
+  rubricList: { gap: Space.xs },
+  criterionCard: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+    gap: Space.xs,
+  },
+  criterionTop: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  critStepper: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs },
+  critBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  critScore: { minWidth: 38, textAlign: 'center' },
+  barTrack: {
+    height: 5,
+    borderRadius: Radii.pill,
+    backgroundColor: Maple.border,
+    overflow: 'hidden',
+  },
+  barFill: { height: '100%', borderRadius: Radii.pill },
+
+  sectionBlock: { gap: Space.xs },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  quickChip: {
+    paddingHorizontal: Space.xs,
+    paddingVertical: Space.xxs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  quickChipOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
+
+  saveActions: { gap: Space.xs },
+  sheetBody: { gap: Space.md },
+  previewRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: Space.xxs,
+    borderBottomWidth: 1,
+    borderBottomColor: Maple.canvas,
+  },
+});

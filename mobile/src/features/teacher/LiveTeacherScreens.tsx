@@ -4,21 +4,15 @@ import { Linking } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { ApplicationStatusCard } from '@/features/public/for-teachers/apply/ApplicationStatusCard';
-import { ClassSupportCard } from '@/features/teacher/activities/ClassSupportCard';
-import { CoCurricularPanel } from '@/features/teacher/class-spaces/CoCurricularPanel';
-import { CounsellingPanel } from '@/features/teacher/class-spaces/CounsellingPanel';
 import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
-import { useClassInsight, useIntervene } from '@/lib/insights/queries';
-import { useAssignments, useCreateAssignment } from '@/lib/learning/queries';
+import { useCreateAssignment } from '@/lib/learning/queries';
 import { lessonWhen } from '@/lib/lessons/lessons';
-import { providerFor } from '@/lib/lessons/live';
-import { useAddLiveSession, useLessons, useLiveSessions, usePlanLesson, usePublishLesson } from '@/lib/lessons/queries';
+import { useLessons, useLiveSessions, usePlanLesson, usePublishLesson } from '@/lib/lessons/queries';
 import { itemHref } from '@/lib/library/library';
 import { API_URL } from '@/lib/api/client';
 import { useAddItem, useLibrary, useShareWithClass } from '@/lib/library/queries';
 import { useClasses } from '@/lib/school/queries';
-import { useSlots, useTerms } from '@/lib/school/timetable-queries';
 import { toast } from '@/lib/toast';
 import { useRescueBookings, useTutors, useWallet } from '@/lib/tutoring/queries';
 
@@ -106,130 +100,6 @@ export function LiveTeacherAttendance() {
             title={s.title}
             detail={`${s.subject} · ${s.status}`}
             onPress={() => router.push({ pathname: '/teach/attendance/[sessionId]', params: { sessionId: String(s.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveTeacherCalendar({ initialAdding = false }: { initialAdding?: boolean }) {
-  const terms = useTerms();
-  const activeTerm = (terms.data ?? []).find((t) => t.is_active) ?? (terms.data ?? [])[0];
-  const slots = useSlots(activeTerm?.id ?? null, null);
-  const lessons = useLessons();
-  const sessions = useLiveSessions();
-  const addSession = useAddLiveSession();
-
-  const [adding, setAdding] = useState(initialAdding);
-  const [lessonId, setLessonId] = useState<number | null>(null);
-  const [link, setLink] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-
-  const chosenLesson = lessonId ?? (lessons.data ?? [])[0]?.id ?? null;
-
-  async function schedule() {
-    if (!chosenLesson) {
-      setProblem('Plan a lesson first before attaching a live session.');
-      return;
-    }
-    const provider = providerFor(link);
-    if (!provider) {
-      setProblem('Paste a valid https://meet.google.com or https://zoom.us link.');
-      return;
-    }
-    setProblem(null);
-    const res = await addSession.submit({ lesson: chosenLesson, meeting_link: link.trim(), provider });
-    if (res.status === 'failed') {
-      setProblem(res.error.message);
-      return;
-    }
-    if (res.status === 'done') {
-      setLink('');
-      setAdding(false);
-      toast('Live session scheduled.');
-    }
-  }
-
-  return (
-    <Screen
-      title="Teaching Calendar"
-      subtitle="Your school timetable slots and scheduled live sessions"
-      actions={<Button label={adding ? 'Close form' : 'Schedule live class'} icon="live" compact onPress={() => setAdding(!adding)} />}>
-      {adding ? (
-        <Card title="Schedule a live session" icon="live">
-          <Body muted>Select a lesson and paste its Google Meet or Zoom link.</Body>
-          <ChipRow>
-            {(lessons.data ?? []).slice(0, 8).map((l) => (
-              <Chip key={l.id} label={l.title} selected={l.id === chosenLesson} onPress={() => setLessonId(l.id)} />
-            ))}
-          </ChipRow>
-          <Field label="Meeting link" value={link} onChangeText={setLink} autoCapitalize="none" placeholder="https://meet.google.com/abc-defg-hij" />
-          <ErrorText message={problem} />
-          <Button label="Save live session" icon="check" onPress={() => void schedule()} busy={addSession.busy} />
-        </Card>
-      ) : null}
-      <Card title="Scheduled live sessions" icon="live">
-        {sessions.isPending ? <Loading label="Loading sessions" /> : null}
-        {(sessions.data ?? []).length === 0 && !sessions.isPending ? <Body muted>No live sessions scheduled yet.</Body> : null}
-        {(sessions.data ?? []).map((s) => (
-          <Row
-            key={s.id}
-            icon="live"
-            title={s.title}
-            detail={`${s.subject} · ${s.duration_minutes} min`}
-            badge={<Badge label={s.status} tone={s.status === 'scheduled' ? 'good' : 'info'} />}
-            onPress={() => router.push({ pathname: '/teach/live-host/[sessionId]', params: { sessionId: String(s.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Timetable periods" icon="calendar">
-        {(slots.data ?? []).length === 0 ? <Body muted>No timetable periods set for the active term.</Body> : null}
-        {(slots.data ?? []).map((sl) => (
-          <Row key={sl.id} icon="calendar" title={sl.class_title} detail={`Day ${sl.day_of_week} · ${sl.start_time}–${sl.end_time}`} />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveTeacherClassSpaces() {
-  const classes = useClasses();
-  const assignments = useAssignments();
-
-  return (
-    <Screen title="Class Spaces" subtitle="Your active classes, daily registers and school network spaces">
-      {classes.isPending ? <Loading label="Loading your classes" /> : null}
-      <Card title="Your active classes" icon="school">
-        {(classes.data ?? []).length === 0 && !classes.isPending ? (
-          <EmptyState icon="school" title="No classes yet" body="When your school assigns you to a class, it appears here." />
-        ) : null}
-        {(classes.data ?? []).map((c) => (
-          <Row
-            key={c.id}
-            icon="book"
-            title={c.title}
-            detail={c.class_level_name}
-            badge={
-              <>
-                <Button label="Register" compact variant="secondary" onPress={() => router.push({ pathname: '/register/[id]', params: { id: String(c.id) } })} />
-                <Button label="Marks" compact onPress={() => router.push({ pathname: '/marks/[id]', params: { id: String(c.id) } })} />
-              </>
-            }
-          />
-        ))}
-      </Card>
-      {/* The co-curricular activities the teacher is patron of (docs/curriculum-ncdc.md section 14, N8a). */}
-      <CoCurricularPanel />
-      <CounsellingPanel />
-      <Card title="Recent assignments" icon="clipboard">
-        {(assignments.data ?? []).slice(0, 6).map((a) => (
-          <Row
-            key={a.id}
-            icon="clipboard"
-            title={a.title}
-            detail={`${a.type} · ${a.max_score} marks`}
-            onPress={() => router.push({ pathname: '/teach/grading/[assignmentId]', params: { assignmentId: String(a.id) } })}
           />
         ))}
       </Card>
@@ -354,53 +224,6 @@ export function LiveTeacherHost() {
           />
         ))}
       </Card>
-    </Screen>
-  );
-}
-
-export function LiveTeacherLearners() {
-  const classes = useClasses();
-  const [selectedClass, setSelectedClass] = useState<number | null>(null);
-  const classId = selectedClass ?? (classes.data ?? [])[0]?.id ?? 0;
-  const insight = useClassInsight(classId);
-  const intervene = useIntervene();
-
-  async function logCheckIn(studentId: number, name: string) {
-    if (!classId) return;
-    const res = await intervene.submit({ class: classId, student: studentId, kind: 'note', note: `Follow-up check-in with ${name}.` });
-    if (res.status === 'done') toast(`Check-in recorded for ${name}.`);
-    if (res.status === 'failed') toast(res.error.message);
-  }
-
-  return (
-    <Screen title="Learners & Insights" subtitle="Track class mastery, attendance signals, next steps on each learning outcome and log learner interventions">
-      <ChipRow>
-        {(classes.data ?? []).map((c) => (
-          <Chip key={c.id} label={c.title} selected={c.id === classId} onPress={() => setSelectedClass(c.id)} />
-        ))}
-      </ChipRow>
-      {insight.isPending && classId > 0 ? <Loading label="Loading learner insights" /> : null}
-      {insight.isError ? <ErrorText message={insight.error.message} /> : null}
-      <Card title={insight.data?.class.name ?? 'Class learners'} icon="people">
-        {(insight.data?.learners ?? []).length === 0 && !insight.isPending ? <Body muted>No enrolled learners found for this class.</Body> : null}
-        {(insight.data?.learners ?? []).map((l) => (
-          <Row
-            key={l.student.id}
-            icon="person"
-            title={l.student.name}
-            detail={`Attendance: ${l.days_attended}/${l.days_marked} · Work: ${l.work_done}/${l.work_set}`}
-            badge={
-              <>
-                <Badge label={l.level} tone={l.level === 'high' ? 'warning' : 'good'} />
-                <Button label="Check in" compact variant="secondary" onPress={() => void logCheckIn(l.student.id, l.student.name)} />
-              </>
-            }
-            onPress={() => router.push({ pathname: '/learners/[id]', params: { id: String(l.student.id) } })}
-          />
-        ))}
-      </Card>
-      {/* Who needs support on each learning outcome and what can help (docs/curriculum-cbc.md, 7d). */}
-      <ClassSupportCard classId={classId} />
     </Screen>
   );
 }

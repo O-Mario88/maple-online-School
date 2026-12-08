@@ -1,0 +1,371 @@
+/**
+ * Pure domain types, format templates, rubric generator, and payload builder
+ * for the Teacher Assignment & Rubric Builder (/teach/assignments/new).
+ */
+import { Maple } from '@/constants/maple';
+import type { IconName } from '@/lib/icons';
+
+export type AssessmentFormatKey =
+  | 'homework'
+  | 'quiz'
+  | 'project'
+  | 'essay'
+  | 'presentation'
+  | 'practical'
+  | 'discussion'
+  | 'viva';
+
+export interface AssessmentFormatOption {
+  readonly key: AssessmentFormatKey;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly icon: IconName;
+  readonly tint: string;
+  readonly bg: string;
+}
+
+export interface RubricRow {
+  readonly id: string;
+  readonly criteria: string;
+  readonly description: string;
+  readonly weight: number;
+  readonly levels: 3 | 4 | 5;
+}
+
+export interface AssignmentAttachment {
+  readonly name: string;
+  readonly meta: string;
+  readonly url?: string;
+}
+
+export interface AssignableClass {
+  readonly id: number;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly studentCount: number;
+}
+
+export interface CurriculumAlignmentRef {
+  readonly country: string;
+  readonly class_level_id: number;
+  readonly class_level_name: string;
+  readonly subject_id: number;
+  readonly subject_name: string;
+  readonly topic_id: number | null;
+  readonly topic_name: string | null;
+  readonly outcome_ids: readonly number[];
+  readonly outcome_count: number;
+}
+
+export interface RecentAssignmentItem {
+  readonly id: number;
+  readonly title: string;
+  readonly instructions: string;
+  readonly maxScore: number;
+  readonly isPublished: boolean;
+  readonly dueAt: string | null;
+  readonly format: AssessmentFormatKey;
+  readonly requireViva: boolean;
+  readonly rubricCount: number;
+  readonly curriculum?: CurriculumAlignmentRef;
+}
+
+export interface AssignmentBuilderConfig {
+  readonly format: AssessmentFormatKey;
+  readonly require_viva: boolean;
+  readonly allow_late: boolean;
+  readonly peer_review: boolean;
+  readonly plagiarism_check: boolean;
+  readonly allow_resubmit: boolean;
+  readonly show_model_answer: boolean;
+  readonly time_limit_minutes: number | null;
+  readonly class_ids: readonly number[];
+  readonly attachments: readonly AssignmentAttachment[];
+  readonly rubric: readonly RubricRow[];
+  readonly curriculum?: CurriculumAlignmentRef;
+}
+
+export function curriculumAlignmentLabel(c?: CurriculumAlignmentRef | null): string | null {
+  if (!c || !c.class_level_name || !c.subject_name) return null;
+  const parts = [c.class_level_name, c.subject_name];
+  if (c.topic_name) parts.push(c.topic_name);
+  if (c.outcome_count > 0) parts.push(`${c.outcome_count} outcome${c.outcome_count === 1 ? '' : 's'}`);
+  return parts.join(' · ');
+}
+
+export interface CreateAssignmentPayload {
+  readonly title: string;
+  readonly instructions: string;
+  readonly type: 'assignment' | 'quiz';
+  readonly max_score: string;
+  readonly is_published: boolean;
+  readonly due_at?: string;
+  readonly builder_config: AssignmentBuilderConfig;
+}
+
+export const ASSESSMENT_FORMATS: readonly AssessmentFormatOption[] = [
+  {
+    key: 'homework',
+    title: 'Homework',
+    subtitle: 'Problem sets & written work',
+    icon: 'home',
+    tint: Maple.blue,
+    bg: Maple.blueSelected,
+  },
+  {
+    key: 'quiz',
+    title: 'Quiz',
+    subtitle: 'Short answer, MCQ & drills',
+    icon: 'list',
+    tint: Maple.successText,
+    bg: Maple.successSoft,
+  },
+  {
+    key: 'project',
+    title: 'Project',
+    subtitle: 'Research & creative tasks',
+    icon: 'folder',
+    tint: Maple.warningText,
+    bg: Maple.warningSoft,
+  },
+  {
+    key: 'essay',
+    title: 'Essay',
+    subtitle: 'Structured long-form writing',
+    icon: 'edit',
+    tint: Maple.navy,
+    bg: Maple.blueSoft,
+  },
+  {
+    key: 'presentation',
+    title: 'Presentation',
+    subtitle: 'Slides, video or live talk',
+    icon: 'screen',
+    tint: Maple.blueHover,
+    bg: Maple.blueSelected,
+  },
+  {
+    key: 'practical',
+    title: 'Practical / Lab',
+    subtitle: 'Hands-on work with evidence',
+    icon: 'sparkle',
+    tint: Maple.blue,
+    bg: Maple.blueSoft,
+  },
+  {
+    key: 'discussion',
+    title: 'Discussion',
+    subtitle: 'Prompted class responses',
+    icon: 'chat',
+    tint: Maple.warningText,
+    bg: Maple.warningSoft,
+  },
+  {
+    key: 'viva',
+    title: 'Viva (Oral)',
+    subtitle: 'Spoken reasoning assessment',
+    icon: 'mic',
+    tint: Maple.error,
+    bg: Maple.errorSoft,
+  },
+];
+
+export type DuePreset = 'tomorrow' | 'three_days' | 'one_week' | 'two_weeks' | 'none';
+export type DueTimeChoice = '17:00' | '23:59';
+
+export const DUE_PRESETS: readonly { key: DuePreset; label: string; days: number | null }[] = [
+  { key: 'tomorrow', label: 'Tomorrow', days: 1 },
+  { key: 'three_days', label: 'In 3 days', days: 3 },
+  { key: 'one_week', label: 'In 1 week', days: 7 },
+  { key: 'two_weeks', label: 'In 2 weeks', days: 14 },
+  { key: 'none', label: 'No due date', days: null },
+];
+
+export const TIME_LIMIT_OPTIONS: readonly { label: string; minutes: number | null }[] = [
+  { label: 'No limit', minutes: null },
+  { label: '30 min', minutes: 30 },
+  { label: '45 min', minutes: 45 },
+  { label: '60 min', minutes: 60 },
+];
+
+export function formatOptionByKey(key: string | undefined): AssessmentFormatOption {
+  return ASSESSMENT_FORMATS.find((f) => f.key === key) ?? ASSESSMENT_FORMATS[0];
+}
+
+/** Maps the 8 teacher builder formats to the backend's valid assessment `type` enum. */
+export function apiTypeForFormat(format: AssessmentFormatKey): 'assignment' | 'quiz' {
+  return format === 'quiz' ? 'quiz' : 'assignment';
+}
+
+/** Generates a standards-aligned rubric summing to 100% for the chosen assessment format. */
+export function generateRubricFor(format: AssessmentFormatKey, requireViva: boolean): RubricRow[] {
+  const templates: Record<AssessmentFormatKey, Omit<RubricRow, 'id' | 'levels'>[]> = {
+    homework: [
+      { criteria: 'Correctness', description: 'Accurate solutions and final answers.', weight: 40 },
+      { criteria: 'Working & Method', description: 'Clear, logical step-by-step working.', weight: 25 },
+      { criteria: 'Communication', description: 'Proper notation and clear explanation.', weight: 20 },
+      { criteria: 'Presentation', description: 'Neat, organized, easy to follow.', weight: 15 },
+    ],
+    quiz: [
+      { criteria: 'Concept Recall', description: 'Accurately recalls key definitions and facts.', weight: 45 },
+      { criteria: 'Application', description: 'Applies concepts to short problems.', weight: 35 },
+      { criteria: 'Precision', description: 'Units, symbols, and concise answers.', weight: 20 },
+    ],
+    project: [
+      { criteria: 'Research & Inquiry', description: 'Depth of evidence and topic understanding.', weight: 35 },
+      { criteria: 'Problem Solving', description: 'Applies curriculum competencies creatively.', weight: 30 },
+      { criteria: 'Execution & Craft', description: 'Quality and completeness of deliverables.', weight: 20 },
+      { criteria: 'Reflection', description: 'Clear summary of findings and next steps.', weight: 15 },
+    ],
+    essay: [
+      { criteria: 'Thesis & Argument', description: 'Clear central claim backed by reasoning.', weight: 35 },
+      { criteria: 'Evidence & Examples', description: 'Accurate supporting facts and citations.', weight: 30 },
+      { criteria: 'Structure & Flow', description: 'Coherent paragraphs and transitions.', weight: 20 },
+      { criteria: 'Language Mechanics', description: 'Grammar, vocabulary, and clarity.', weight: 15 },
+    ],
+    presentation: [
+      { criteria: 'Content Mastery', description: 'Accurate coverage of target outcomes.', weight: 35 },
+      { criteria: 'Visual Clarity', description: 'Clean slides, diagrams, and pacing.', weight: 25 },
+      { criteria: 'Delivery & Voice', description: 'Confident, audible, well-timed delivery.', weight: 25 },
+      { criteria: 'Q&A Readiness', description: 'Thoughtful responses to follow-up prompts.', weight: 15 },
+    ],
+    practical: [
+      { criteria: 'Procedure & Safety', description: 'Follows experimental steps accurately.', weight: 30 },
+      { criteria: 'Data & Observations', description: 'Accurate measurements, tables, and graphs.', weight: 35 },
+      { criteria: 'Analysis & Conclusion', description: 'Connects observations to theory.', weight: 25 },
+      { criteria: 'Evidence Quality', description: 'Clear photos or lab notebook pages.', weight: 10 },
+    ],
+    discussion: [
+      { criteria: 'Initial Contribution', description: 'Thoughtful response addressing the prompt.', weight: 45 },
+      { criteria: 'Peer Engagement', description: 'Constructive replies building on classmates.', weight: 35 },
+      { criteria: 'Respectful Tone', description: 'Clear, courteous academic language.', weight: 20 },
+    ],
+    viva: [
+      { criteria: 'Conceptual Understanding', description: 'Explains the core idea in own words.', weight: 40 },
+      { criteria: 'Step-by-Step Reasoning', description: 'Justifies method without reading verbatim.', weight: 35 },
+      { criteria: 'Clarity & Confidence', description: 'Clear pacing within the oral window.', weight: 25 },
+    ],
+  };
+
+  const base = templates[format].map((item, idx) => ({
+    id: `r-${format}-${idx + 1}`,
+    ...item,
+    levels: 4 as const,
+  }));
+
+  if (!requireViva || format === 'viva') return base;
+
+  // Carve 5% off the largest criterion so the 60-Second Viva criterion keeps total = 100%.
+  const adjusted = base.map((row, idx) => (idx === 0 && row.weight >= 15 ? { ...row, weight: row.weight - 5 } : row));
+  return [
+    ...adjusted,
+    {
+      id: `r-${format}-viva`,
+      criteria: '60-Second Viva (Oral)',
+      description: 'Explains one selected question aloud in 60 seconds.',
+      weight: 5,
+      levels: 4,
+    },
+  ];
+}
+
+export function totalRubricWeight(rows: readonly RubricRow[]): number {
+  return rows.reduce((sum, r) => sum + r.weight, 0);
+}
+
+/** Scales criteria proportionally so weights sum cleanly to 100%. */
+export function normalizeRubricWeights(rows: readonly RubricRow[]): RubricRow[] {
+  if (rows.length === 0) return [];
+  const total = totalRubricWeight(rows);
+  if (total === 100) return [...rows];
+  if (total <= 0) {
+    const each = Math.floor(100 / rows.length);
+    const rem = 100 - each * rows.length;
+    return rows.map((r, i) => ({ ...r, weight: each + (i === 0 ? rem : 0) }));
+  }
+  const scaled = rows.map((r) => Math.max(5, Math.round((r.weight / total) * 20) * 5));
+  const diff = 100 - scaled.reduce((a, b) => a + b, 0);
+  if (diff !== 0) scaled[0] = Math.max(5, scaled[0] + diff);
+  return rows.map((r, i) => ({ ...r, weight: scaled[i] }));
+}
+
+export function computeDueDate(preset: DuePreset, timeChoice: DueTimeChoice, now = new Date()): string | null {
+  const entry = DUE_PRESETS.find((p) => p.key === preset);
+  if (!entry || entry.days === null) return null;
+  const d = new Date(now);
+  d.setDate(d.getDate() + entry.days);
+  const [hh, mm] = timeChoice.split(':').map(Number);
+  d.setHours(hh, mm, 0, 0);
+  return d.toISOString();
+}
+
+export function formatDueSummary(iso: string | null): string {
+  if (!iso) return 'Open-ended · No due date';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Scheduled';
+  const day = d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${day} · ${time}`;
+}
+
+export function parseBuilderConfig(raw: unknown): Partial<AssignmentBuilderConfig> {
+  if (!raw || typeof raw !== 'object') return {};
+  return raw as Partial<AssignmentBuilderConfig>;
+}
+
+export function buildAssignmentPayload(input: {
+  title: string;
+  instructions: string;
+  format: AssessmentFormatKey;
+  maxScore: number;
+  isPublished: boolean;
+  dueAt: string | null;
+  requireViva: boolean;
+  allowLate: boolean;
+  peerReview: boolean;
+  plagiarismCheck: boolean;
+  allowResubmit: boolean;
+  showModelAnswer: boolean;
+  timeLimitMinutes: number | null;
+  classIds: readonly number[];
+  attachments: readonly AssignmentAttachment[];
+  rubric: readonly RubricRow[];
+  curriculum?: CurriculumAlignmentRef;
+}): { payload?: CreateAssignmentPayload; error?: string } {
+  const title = input.title.trim();
+  const instructions = input.instructions.trim();
+  if (!title) return { error: 'Enter an assignment title.' };
+  if (!instructions) return { error: 'Add clear instructions for learners.' };
+  if (!Number.isFinite(input.maxScore) || input.maxScore <= 0 || input.maxScore > 999) {
+    return { error: 'Maximum score must be between 1 and 999.' };
+  }
+  const weight = totalRubricWeight(input.rubric);
+  if (input.rubric.length > 0 && weight !== 100) {
+    return { error: `Rubric weights currently total ${weight}%. Normalize or adjust them to 100%.` };
+  }
+
+  return {
+    payload: {
+      title,
+      instructions,
+      type: apiTypeForFormat(input.format),
+      max_score: String(Math.round(input.maxScore)),
+      is_published: input.isPublished,
+      ...(input.dueAt ? { due_at: input.dueAt } : {}),
+      builder_config: {
+        format: input.format,
+        require_viva: input.requireViva,
+        allow_late: input.allowLate,
+        peer_review: input.peerReview,
+        plagiarism_check: input.plagiarismCheck,
+        allow_resubmit: input.allowResubmit,
+        show_model_answer: input.showModelAnswer,
+        time_limit_minutes: input.timeLimitMinutes,
+        class_ids: [...input.classIds],
+        attachments: [...input.attachments],
+        rubric: [...input.rubric],
+        ...(input.curriculum ? { curriculum: input.curriculum } : {}),
+      },
+    },
+  };
+}

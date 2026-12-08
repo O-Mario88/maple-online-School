@@ -14,10 +14,10 @@ import { styles as deskStyles } from './ScheduleLiveModal.styles';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-const THUMB = require('@/mock/images/builder-thumb.jpg') as number;
-const JAMES = require('@/mock/images/teacher-home-daniel.png') as number;
-const GRACE = require('@/mock/images/teacher-home-grace.png') as number;
-const PETER = require('@/mock/images/teacher-home-peter.png') as number;
+const THUMB = require('@/assets/images/mock/builder-thumb.jpg') as number;
+const JAMES = require('@/assets/images/mock/teacher-home-daniel.png') as number;
+const GRACE = require('@/assets/images/mock/teacher-home-grace.png') as number;
+const PETER = require('@/assets/images/mock/teacher-home-peter.png') as number;
 
 interface CohortOption {
   title: string;

@@ -1,33 +1,10 @@
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
-import { CALENDAR_REF_WIDTH, CalendarDesk, CalendarPhone } from '@/features/teacher/calendar/CalendarViews';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherCalendar } from '@/features/teacher/LiveTeacherScreens';
+import { LiveTeacherCalendar, SampleTeacherCalendar } from '@/features/teacher/calendar/TeacherCalendarScreen';
 import { mockData } from '@/lib/mock';
-import { PageScroll } from '@/components/shell/PageScroll';
 
-/** Inventory 41 (/(teacher)/calendar/new-session): Schedule a Live Class / Recurring Series modal over Calendar. */
+/** Inventory 41: Schedule a Live Class / Session (opens the unified calendar with the schedule sheet open). */
 export default function NewSessionScreen() {
-  const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
-  const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherCalendar initialAdding />;
-  const me = mock.teacher.teacherHome.me;
-  const c = mock.teacher.teacherCalendar;
-  if (!wide) return <CalendarPhone c={c} me={me} initialAdding />;
-  return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={CALENDAR_REF_WIDTH}>
-        <CalendarDesk c={c} me={me} initialAdding />
-      </RefScale>
-    </PageScroll>
-  );
+  const sample = useMemo(() => mockData()?.teacher.teacherCalendar, []);
+  return sample ? <SampleTeacherCalendar sample={sample} initialAdding /> : <LiveTeacherCalendar initialAdding />;
 }
-
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});
-

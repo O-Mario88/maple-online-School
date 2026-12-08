@@ -1,20 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
-import {
-  ASSIGNMENT_REF_WIDTH,
-  AssignmentDesk,
-  AssignmentPhone,
-} from '@/features/teacher/assignments/AssignmentViews';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { ActivityBuilder } from '@/features/teacher/activities/ActivityBuilder';
 import { ExerciseBuilder } from '@/features/teacher/activities/ExerciseBuilder';
-import { LiveTeacherNewAssignment } from '@/features/teacher/LiveTeacherScreens';
+import {
+  LiveTeacherAssignmentsHubScreen,
+  SampleTeacherAssignmentsHubScreen,
+} from '@/features/teacher/assignments/TeacherAssignmentsHubScreen';
 import { mockData } from '@/lib/mock';
-import { PageScroll } from '@/components/shell/PageScroll';
 
 /** A whole positive id from the address, or null. */
 function idParam(raw: string | undefined): number | null {
@@ -23,33 +16,34 @@ function idParam(raw: string | undefined): number | null {
 }
 
 /**
- * Inventory 44: Assignment & AI Rubric Builder (`/(teacher)/assignments/new`). In a real build `?type=integration`
- * writes an Activity of Integration, `?type=project` a project and `?type=practical` a practical (`&activity=ID` edits
- * one), `?type=exercise` an exercise (`&exercise=ID` edits one), and anything else the plain assignment.
+ * Create Assignment entry (/teach/assignments/new).
+ * Preserves specialized ActivityBuilder (?type=integration|project|practical) and ExerciseBuilder (?type=exercise)
+ * on live builds; standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
  */
 export default function NewAssignmentScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
-  const { width } = useWindowDimensions();
-  const { type, activity, exercise } = useLocalSearchParams<{ type?: string; activity?: string; exercise?: string }>();
+  const { type, activity, exercise } = useLocalSearchParams<{
+    type?: string;
+    activity?: string;
+    exercise?: string;
+  }>();
+
   if (!mock) {
-    if (type === 'integration' || type === 'project' || type === 'practical') return <ActivityBuilder editing={idParam(activity)} kind={type} />;
-    if (type === 'exercise') return <ExerciseBuilder editing={idParam(exercise)} />;
-    return <LiveTeacherNewAssignment />;
+    if (type === 'integration' || type === 'project' || type === 'practical') {
+      return <ActivityBuilder editing={idParam(activity)} kind={type} />;
+    }
+    if (type === 'exercise') {
+      return <ExerciseBuilder editing={idParam(exercise)} />;
+    }
+    return <LiveTeacherAssignmentsHubScreen initialTab="assignments" initialCreateOpen />;
   }
-  const me = mock.teacher.teacherHome.me;
-  const a = mock.teacher.assignmentBuilder;
-  if (!wide) return <AssignmentPhone a={a} me={me} />;
+
   return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={ASSIGNMENT_REF_WIDTH}>
-        <AssignmentDesk a={a} me={me} />
-      </RefScale>
-    </PageScroll>
+    <SampleTeacherAssignmentsHubScreen
+      builder={mock.teacher.assignmentBuilder}
+      grader={mock.teacher.speedGrader}
+      initialTab="assignments"
+      initialCreateOpen
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});
-

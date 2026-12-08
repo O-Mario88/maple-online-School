@@ -1,36 +1,14 @@
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherStorefront } from '@/features/teacher/LiveTeacherScreens';
 import {
-  STOREFRONT_REF_WIDTH,
-  StorefrontDesk,
-  StorefrontPhone,
-} from '@/features/teacher/storefront/StorefrontViews';
+  LiveTeacherStorefrontScreen,
+  SampleTeacherStorefrontScreen,
+} from '@/features/teacher/storefront/TeacherStorefrontScreen';
 import { mockData } from '@/lib/mock';
-import { PageScroll } from '@/components/shell/PageScroll';
 
-/** Inventory 48 (and 5, the public view): Public @teacher Storefront & Growth Promotions Editor (`/(teacher)/storefront`). */
+/** Teacher Storefront & Growth Promotions Editor (/teach/storefront). */
 export default function StorefrontScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
-  const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherStorefront />;
-  const me = mock.teacher.teacherHome.me;
-  const s = mock.teacher.storefrontEditor;
-  if (!wide) return <StorefrontPhone sf={s} me={me} />;
-  return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={STOREFRONT_REF_WIDTH}>
-        <StorefrontDesk sf={s} me={me} />
-      </RefScale>
-    </PageScroll>
-  );
+  if (!mock) return <LiveTeacherStorefrontScreen />;
+  return <SampleTeacherStorefrontScreen sf={mock.teacher.storefrontEditor} />;
 }
-
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});

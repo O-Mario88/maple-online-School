@@ -1,0 +1,70 @@
+import {
+  buildMatrixCsv,
+  filterStudents,
+  fromApi,
+  initialsOf,
+  lowestCompetencies,
+  scoreTier,
+} from './learners-data';
+
+describe('teacher learners data helpers', () => {
+  it('maps scores to the five heatmap mastery tiers plus none', () => {
+    expect(scoreTier(null)).toBe('none');
+    expect(scoreTier(92)).toBe('darkGreen');
+    expect(scoreTier(74)).toBe('lightGreen');
+    expect(scoreTier(65)).toBe('yellow');
+    expect(scoreTier(56)).toBe('orange');
+    expect(scoreTier(48)).toBe('red');
+  });
+
+  it('extracts initials cleanly', () => {
+    expect(initialsOf('Amina K.')).toBe('AK');
+    expect(initialsOf('Daniel')).toBe('DA');
+    expect(initialsOf('')).toBe('?');
+  });
+
+  it('converts API payload, filters students, finds lowest competencies, and exports CSV', () => {
+    const vm = fromApi({
+      cohorts: [{ id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2 }],
+      active_cohort: { id: 1, title: 'O-Level Mathematics', term: 'Term 3', color_key: 'blue', student_count: 2 },
+      kpis: { total: 2, on_track: 1, needs_support: 0, at_risk: 1, no_data: 0 },
+      overall_avg: 72,
+      competencies: [
+        { id: 10, slug: 'alg', label: 'Number & Algebra', avg: 80, avg_tone: 'green', position: 0 },
+        { id: 11, slug: 'trig', label: 'Trigonometry', avg: 64, avg_tone: 'red', position: 1 },
+      ],
+      students: [
+        {
+          id: 101,
+          name: 'Amina K.',
+          email: 'amina@maple.test',
+          avatar_url: '/api/v1/site/images/a.jpg',
+          scores: [92, 84],
+          overall: 88,
+          status: 'on_track',
+          weakest_competency: 'Trigonometry',
+        },
+        {
+          id: 102,
+          name: 'David M.',
+          email: 'david@maple.test',
+          avatar_url: '',
+          scores: [68, 44],
+          overall: 56,
+          status: 'at_risk',
+          weakest_competency: 'Trigonometry',
+        },
+      ],
+      interventions: [],
+      groups: [],
+    });
+
+    expect(filterStudents(vm.students, '', 'at_risk').map((s) => s.name)).toEqual(['David M.']);
+    expect(filterStudents(vm.students, 'amina', 'all').map((s) => s.name)).toEqual(['Amina K.']);
+    expect(lowestCompetencies(vm.competencies, 1)[0]?.label).toBe('Trigonometry');
+
+    const csv = buildMatrixCsv(vm);
+    expect(csv).toContain('Student,Number & Algebra,Trigonometry,Overall (%),Status');
+    expect(csv).toContain('David M.,68,44,56,At Risk');
+  });
+});

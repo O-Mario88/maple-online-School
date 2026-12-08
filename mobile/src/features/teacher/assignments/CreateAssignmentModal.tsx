@@ -1,0 +1,1166 @@
+/**
+ * Floating Create Assignment & Rubric Builder Modal.
+ * Opens as a centered floating dialog over the Assignments Hub (/teach/assignments)
+ * with sticky header, scrollable 2-column builder form, and sticky Save Draft / Publish footer.
+ */
+import { type Href, router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { Icon } from '@/components/icon';
+import { Badge, Button, ErrorText, Field, Loading, Tap, Type, useShell } from '@/components/ui';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
+import { useTopics } from '@/features/command/alignment/alignment-api';
+import { useTopicOutcomes } from '@/features/teacher/activities/activities-api';
+import { toggled } from '@/lib/curriculum/alignment';
+import { useProgramme } from '@/lib/curriculum/queries';
+import { toast } from '@/lib/toast';
+
+import {
+  ASSESSMENT_FORMATS,
+  type AssessmentFormatKey,
+  type AssignableClass,
+  type AssignmentAttachment,
+  buildAssignmentPayload,
+  computeDueDate,
+  type CreateAssignmentPayload,
+  type CurriculumAlignmentRef,
+  DUE_PRESETS,
+  type DuePreset,
+  type DueTimeChoice,
+  formatDueSummary,
+  formatOptionByKey,
+  generateRubricFor,
+  normalizeRubricWeights,
+  type RubricRow,
+  TIME_LIMIT_OPTIONS,
+  totalRubricWeight,
+} from './assignment-builder-data';
+
+export interface CreateAssignmentDraftSeed {
+  readonly title?: string;
+  readonly instructions?: string;
+  readonly format?: AssessmentFormatKey;
+  readonly maxScore?: number;
+  readonly requireViva?: boolean;
+  readonly attachments?: readonly AssignmentAttachment[];
+}
+
+interface ModalProps {
+  visible: boolean;
+  seed?: CreateAssignmentDraftSeed;
+  classes: readonly AssignableClass[];
+  classesLoading: boolean;
+  libraryItems: readonly AssignmentAttachment[];
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: (payload: CreateAssignmentPayload) => Promise<number>;
+}
+
+export function CreateAssignmentModal({
+  visible,
+  seed,
+  classes,
+  classesLoading,
+  libraryItems,
+  busy,
+  onClose,
+  onSubmit,
+}: ModalProps) {
+  if (!visible) return null;
+  const seedKey = `${seed?.title ?? ''}|${seed?.format ?? 'homework'}|${seed?.maxScore ?? 100}`;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.scrim}>
+        <CreateAssignmentDialogBody
+          key={seedKey}
+          seed={seed}
+          classes={classes}
+          classesLoading={classesLoading}
+          libraryItems={libraryItems}
+          busy={busy}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
+      </View>
+    </Modal>
+  );
+}
+
+function CreateAssignmentDialogBody({
+  seed,
+  classes,
+  classesLoading,
+  libraryItems,
+  busy,
+  onClose,
+  onSubmit,
+}: Omit<ModalProps, 'visible'>) {
+  const { wide } = useShell();
+
+  const initialFmt: AssessmentFormatKey = seed?.format ?? 'homework';
+  const initialViva = seed?.requireViva ?? true;
+
+  const [format, setFormat] = useState<AssessmentFormatKey>(initialFmt);
+  const [title, setTitle] = useState(seed?.title ?? '');
+  const [instructions, setInstructions] = useState(seed?.instructions ?? '');
+  const [duePreset, setDuePreset] = useState<DuePreset>('one_week');
+  const [dueTime, setDueTime] = useState<DueTimeChoice>('23:59');
+  const [attachments, setAttachments] = useState<AssignmentAttachment[]>([...(seed?.attachments ?? [])]);
+
+  const [requireViva, setRequireViva] = useState(initialViva);
+  const [allowLate, setAllowLate] = useState(false);
+  const [peerReview, setPeerReview] = useState(false);
+
+  const [maxScoreText, setMaxScoreText] = useState(String(seed?.maxScore ?? 100));
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | null>(null);
+  const [plagiarismCheck, setPlagiarismCheck] = useState(true);
+  const [allowResubmit, setAllowResubmit] = useState(false);
+  const [showModelAnswer, setShowModelAnswer] = useState(true);
+
+  const [rubric, setRubric] = useState<RubricRow[]>(() => generateRubricFor(initialFmt, initialViva));
+
+  const [classQuery, setClassQuery] = useState('');
+  const [selectedClassIds, setSelectedClassIds] = useState<Record<number, boolean>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Inline sub-forms inside the floating dialog (avoids nested Modals on web/native)
+  const [addingCrit, setAddingCrit] = useState(false);
+  const [critName, setCritName] = useState('');
+  const [critDesc, setCritDesc] = useState('');
+  const [critWeight, setCritWeight] = useState('10');
+  const [critError, setCritError] = useState<string | null>(null);
+
+  const [addingAttach, setAddingAttach] = useState(false);
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  // Uganda NCDC Curriculum Alignment (optional class -> subject -> topic -> outcomes tagging)
+  const programme = useProgramme('UG');
+  const progLevels = useMemo(
+    () => programme.data?.tracks.flatMap((t) => t.levels) ?? [],
+    [programme.data],
+  );
+  const allProgClasses = useMemo(
+    () => progLevels.flatMap((l) => l.classes),
+    [progLevels],
+  );
+  const [currClassId, setCurrClassId] = useState<number | null>(null);
+  const [currSubjectId, setCurrSubjectId] = useState<number | null>(null);
+  const [currTopicId, setCurrTopicId] = useState<number | null>(null);
+  const [currOutcomeIds, setCurrOutcomeIds] = useState<number[]>([]);
+  const selectedProgClass = allProgClasses.find((c) => c.id === currClassId) ?? null;
+  const selectedProgSubject = selectedProgClass?.subjects.find((s) => s.id === currSubjectId) ?? null;
+  const currTopics = useTopics(currClassId, currSubjectId);
+  const selectedProgTopic = (currTopics.data ?? []).find((t) => t.id === currTopicId) ?? null;
+  const currOutcomes = useTopicOutcomes(currTopicId !== null ? [currTopicId] : []);
+
+  const curriculumRef: CurriculumAlignmentRef | undefined =
+    selectedProgClass && selectedProgSubject
+      ? {
+          country: 'UG',
+          class_level_id: selectedProgClass.id,
+          class_level_name: selectedProgClass.name,
+          subject_id: selectedProgSubject.id,
+          subject_name: selectedProgSubject.name,
+          topic_id: selectedProgTopic?.id ?? null,
+          topic_name: selectedProgTopic?.name ?? null,
+          outcome_ids: currOutcomeIds,
+          outcome_count: currOutcomeIds.length,
+        }
+      : undefined;
+
+  const effectiveSelected = useMemo(() => {
+    const hasExplicit = Object.keys(selectedClassIds).length > 0;
+    const map: Record<number, boolean> = {};
+    classes.forEach((c, idx) => {
+      map[c.id] = hasExplicit ? Boolean(selectedClassIds[c.id]) : idx < 2;
+    });
+    return map;
+  }, [classes, selectedClassIds]);
+
+  const chosenClassIds = useMemo(
+    () => classes.filter((c) => effectiveSelected[c.id]).map((c) => c.id),
+    [classes, effectiveSelected],
+  );
+
+  const totalStudentsReached = useMemo(
+    () => classes.filter((c) => effectiveSelected[c.id]).reduce((sum, c) => sum + c.studentCount, 0),
+    [classes, effectiveSelected],
+  );
+
+  const filteredClasses = useMemo(() => {
+    const q = classQuery.trim().toLowerCase();
+    return q ? classes.filter((c) => `${c.title} ${c.subtitle}`.toLowerCase().includes(q)) : classes;
+  }, [classes, classQuery]);
+
+  const allClassesSelected = classes.length > 0 && classes.every((c) => effectiveSelected[c.id]);
+
+  const toggleAllClasses = () => {
+    const nextVal = !allClassesSelected;
+    const map: Record<number, boolean> = {};
+    for (const c of classes) map[c.id] = nextVal;
+    setSelectedClassIds(map);
+  };
+
+  const toggleClass = (id: number) => {
+    setSelectedClassIds({ ...effectiveSelected, [id]: !effectiveSelected[id] });
+  };
+
+  const handleSelectFormat = (next: AssessmentFormatKey) => {
+    setFormat(next);
+    setRubric(generateRubricFor(next, requireViva));
+  };
+
+  const handleToggleViva = (next: boolean) => {
+    setRequireViva(next);
+    setRubric(generateRubricFor(format, next));
+  };
+
+  const adjustWeight = (id: string, delta: number) => {
+    setRubric((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, weight: Math.min(100, Math.max(5, r.weight + delta)) } : r)),
+    );
+  };
+
+  const cycleLevels = (id: string) => {
+    setRubric((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, levels: r.levels === 3 ? 4 : r.levels === 4 ? 5 : 3 } : r,
+      ),
+    );
+  };
+
+  const submitAddCriterion = () => {
+    const name = critName.trim();
+    const w = Number(critWeight);
+    if (!name) {
+      setCritError('Enter a criterion name.');
+      return;
+    }
+    if (!Number.isFinite(w) || w < 5 || w > 100) {
+      setCritError('Enter a weight between 5 and 100.');
+      return;
+    }
+    setCritError(null);
+    setRubric((prev) => [
+      ...prev,
+      {
+        id: `custom-${Date.now()}`,
+        criteria: name,
+        description: critDesc.trim() || 'Demonstrates mastery of this criterion.',
+        weight: Math.round(w),
+        levels: 4,
+      },
+    ]);
+    setCritName('');
+    setCritDesc('');
+    setCritWeight('10');
+    setAddingCrit(false);
+  };
+
+  const addAttachment = (item: AssignmentAttachment) => {
+    if (attachments.some((a) => a.name === item.name)) return;
+    setAttachments((prev) => [...prev, item]);
+    toast(`Attached ${item.name}.`);
+  };
+
+  const addCustomLink = () => {
+    const name = linkTitle.trim();
+    const url = linkUrl.trim();
+    if (!name || !url) {
+      setLinkError('Enter both a resource title and link URL.');
+      return;
+    }
+    setLinkError(null);
+    addAttachment({ name, meta: 'Linked resource', url });
+    setLinkTitle('');
+    setLinkUrl('');
+    setAddingAttach(false);
+  };
+
+  const dueISO = useMemo(() => computeDueDate(duePreset, dueTime), [duePreset, dueTime]);
+  const dueSummary = useMemo(() => formatDueSummary(dueISO), [dueISO]);
+  const totalWeight = totalRubricWeight(rubric);
+  const activeFormat = formatOptionByKey(format);
+
+  const formatRows = useMemo(() => {
+    const size = wide ? 4 : 2;
+    const rows: (typeof ASSESSMENT_FORMATS[number])[][] = [];
+    for (let i = 0; i < ASSESSMENT_FORMATS.length; i += size) {
+      rows.push(ASSESSMENT_FORMATS.slice(i, i + size));
+    }
+    return rows;
+  }, [wide]);
+
+  const handleSave = async (publishNow: boolean) => {
+    setSubmitError(null);
+    const built = buildAssignmentPayload({
+      title,
+      instructions,
+      format,
+      maxScore: Number(maxScoreText),
+      isPublished: publishNow,
+      dueAt: dueISO,
+      requireViva,
+      allowLate,
+      peerReview,
+      plagiarismCheck,
+      allowResubmit,
+      showModelAnswer,
+      timeLimitMinutes,
+      classIds: chosenClassIds,
+      attachments,
+      rubric,
+      curriculum: curriculumRef,
+    });
+    if (built.error || !built.payload) {
+      setSubmitError(built.error ?? 'Check your assignment details.');
+      return;
+    }
+    try {
+      await onSubmit(built.payload);
+      toast(
+        publishNow
+          ? `Published "${built.payload.title}" to ${chosenClassIds.length || 1} class${chosenClassIds.length === 1 ? '' : 'es'}.`
+          : `Saved "${built.payload.title}" as draft.`,
+      );
+      onClose();
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : 'Could not save assignment.');
+    }
+  };
+
+  return (
+    <View style={styles.dialog} accessibilityViewIsModal>
+      {/* Floating Dialog Header */}
+      <View style={styles.dialogHead}>
+        <View style={styles.flexOne}>
+          <View style={styles.headTitleRow}>
+            <Type role="cardTitle">Create Assignment</Type>
+            <Badge label={activeFormat.title} tone="info" />
+          </View>
+          <Type role="meta">
+            Configure format, instructions, rubric, and target classes.
+          </Type>
+        </View>
+        <Tap label="Close Create Assignment" onPress={onClose} style={styles.closeBtn}>
+          <Icon name="close" size={16} color={Maple.navy} />
+        </Tap>
+      </View>
+
+      {/* Scrollable Builder Body */}
+      <ScrollView
+        style={styles.dialogScroll}
+        contentContainerStyle={styles.dialogBody}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        {submitError ? (
+          <View style={styles.errorBox}>
+            <ErrorText message={submitError} />
+          </View>
+        ) : null}
+
+        {/* STEP 1: Format */}
+        <View style={styles.section}>
+          <View style={styles.stepHead}>
+            <View style={styles.stepNum}>
+              <Text style={[TypeScale.meta, { color: Maple.white }]}>1</Text>
+            </View>
+            <Type role="label">Assessment Format</Type>
+          </View>
+          <View style={styles.formatGrid}>
+            {formatRows.map((row, rIdx) => (
+              <View key={rIdx} style={styles.formatRow}>
+                {row.map((item) => {
+                  const on = format === item.key;
+                  return (
+                    <Tap
+                      key={item.key}
+                      label={`Select ${item.title}`}
+                      selected={on}
+                      onPress={() => handleSelectFormat(item.key)}
+                      style={[styles.formatCard, on && styles.formatCardOn]}>
+                      <View style={[styles.formatIcon, { backgroundColor: item.bg }]}>
+                        <Icon name={item.icon} size={13} color={item.tint} />
+                      </View>
+                      <View style={styles.flexOne}>
+                        <Text
+                          style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}
+                          numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <Type role="meta" lines={1}>
+                          {item.subtitle}
+                        </Type>
+                      </View>
+                    </Tap>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Two-Column Split Inside Floating Form */}
+        <View style={[styles.formGrid, wide && styles.formGridWide]}>
+          {/* Left: Details + Rubric */}
+          <View style={styles.formLeft}>
+            {/* STEP 2: Details */}
+            <View style={styles.section}>
+              <View style={styles.stepHead}>
+                <View style={styles.stepNum}>
+                  <Text style={[TypeScale.meta, { color: Maple.white }]}>2</Text>
+                </View>
+                <Type role="label">Assignment Details</Type>
+              </View>
+
+              <Field
+                label="Title"
+                value={title}
+                onChangeText={setTitle}
+                maxLength={255}
+                placeholder="e.g. Quadratic Equations – Problem Set 2"
+              />
+
+              <Field
+                label="Instructions"
+                value={instructions}
+                onChangeText={setInstructions}
+                multiline
+                maxLength={4000}
+                placeholder="Explain what learners should solve, show, or upload..."
+              />
+
+              {/* Uganda NCDC Curriculum Alignment Picker */}
+              {allProgClasses.length > 0 ? (
+                <View style={styles.inlineCard}>
+                  <View style={styles.subHeadRow}>
+                    <Type role="label">Uganda Curriculum Alignment (P4–S6)</Type>
+                    {curriculumRef ? (
+                      <Badge
+                        label={`${curriculumRef.class_level_name} · ${curriculumRef.subject_name}`}
+                        tone="good"
+                      />
+                    ) : (
+                      <Type role="meta">Optional</Type>
+                    )}
+                  </View>
+                  <Type role="meta">
+                    Link this assignment to an official class, subject, topic and learning outcomes.
+                  </Type>
+                  <View style={styles.chipWrap}>
+                    {allProgClasses.map((c) => {
+                      const on = currClassId === c.id;
+                      return (
+                        <Tap
+                          key={c.id}
+                          label={`Class ${c.name}`}
+                          selected={on}
+                          onPress={() => {
+                            setCurrClassId(on ? null : c.id);
+                            setCurrSubjectId(null);
+                            setCurrTopicId(null);
+                            setCurrOutcomeIds([]);
+                          }}
+                          style={[styles.chip, on && styles.chipOn]}>
+                          <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
+                            {c.name}
+                          </Text>
+                        </Tap>
+                      );
+                    })}
+                  </View>
+                  {selectedProgClass ? (
+                    <View style={styles.chipWrap}>
+                      {selectedProgClass.subjects.map((s) => {
+                        const on = currSubjectId === s.id;
+                        return (
+                          <Tap
+                            key={s.id}
+                            label={`Subject ${s.name}`}
+                            selected={on}
+                            onPress={() => {
+                              setCurrSubjectId(on ? null : s.id);
+                              setCurrTopicId(null);
+                              setCurrOutcomeIds([]);
+                            }}
+                            style={[styles.chip, on && styles.chipOn]}>
+                            <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
+                              {s.name}
+                            </Text>
+                          </Tap>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                  {selectedProgSubject && (currTopics.data?.length ?? 0) > 0 ? (
+                    <View style={styles.chipWrap}>
+                      {(currTopics.data ?? []).slice(0, 12).map((t) => {
+                        const on = currTopicId === t.id;
+                        return (
+                          <Tap
+                            key={t.id}
+                            label={`Topic ${t.name}`}
+                            selected={on}
+                            onPress={() => {
+                              setCurrTopicId(on ? null : t.id);
+                              setCurrOutcomeIds([]);
+                            }}
+                            style={[styles.chip, on && styles.chipOn]}>
+                            <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>
+                              {t.name}
+                            </Text>
+                          </Tap>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                  {selectedProgTopic && currOutcomes.outcomes.length > 0 ? (
+                    <View style={styles.chipWrap}>
+                      {currOutcomes.outcomes.slice(0, 8).map((o) => {
+                        const on = currOutcomeIds.includes(o.id);
+                        return (
+                          <Tap
+                            key={o.id}
+                            label={o.description}
+                            selected={on}
+                            onPress={() => setCurrOutcomeIds((prev) => toggled(prev, o.id))}
+                            style={[styles.chip, on && styles.chipOn]}>
+                            <Text
+                              style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}
+                              numberOfLines={1}>
+                              {o.description}
+                            </Text>
+                          </Tap>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                  <View style={styles.chipWrap}>
+                    <Button
+                      label="CBC Activity of Integration"
+                      icon="bulb"
+                      variant="secondary"
+                      compact
+                      onPress={() => {
+                        onClose();
+                        router.push('/teach/assignments/new?type=integration' as Href);
+                      }}
+                    />
+                    <Button
+                      label="Auto-Marked Exercise"
+                      icon="edit"
+                      variant="secondary"
+                      compact
+                      onPress={() => {
+                        onClose();
+                        router.push('/teach/assignments/new?type=exercise' as Href);
+                      }}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={styles.subBlock}>
+                <View style={styles.subHeadRow}>
+                  <Type role="label">Due Schedule</Type>
+                  <Type role="meta">{dueSummary}</Type>
+                </View>
+                <View style={styles.chipWrap}>
+                  {DUE_PRESETS.map((p) => {
+                    const on = duePreset === p.key;
+                    return (
+                      <Tap
+                        key={p.key}
+                        label={p.label}
+                        selected={on}
+                        onPress={() => setDuePreset(p.key)}
+                        style={[styles.chip, on && styles.chipOn]}>
+                        <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{p.label}</Text>
+                      </Tap>
+                    );
+                  })}
+                  {duePreset !== 'none'
+                    ? (
+                        [
+                          { key: '17:00', label: '5:00 PM' },
+                          { key: '23:59', label: '11:59 PM' },
+                        ] as const
+                      ).map((tm) => {
+                        const on = dueTime === tm.key;
+                        return (
+                          <Tap
+                            key={tm.key}
+                            label={tm.label}
+                            selected={on}
+                            onPress={() => setDueTime(tm.key)}
+                            style={[styles.chip, on && styles.chipOn]}>
+                            <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{tm.label}</Text>
+                          </Tap>
+                        );
+                      })
+                    : null}
+                </View>
+              </View>
+
+              {/* Attachments */}
+              <View style={styles.subBlock}>
+                <View style={styles.subHeadRow}>
+                  <Type role="label">Attachments ({attachments.length})</Type>
+                  <Tap
+                    label="Add resource attachment"
+                    onPress={() => {
+                      setLinkError(null);
+                      setAddingAttach((v) => !v);
+                    }}>
+                    <Text style={[TypeScale.meta, { color: Maple.blue }]}>
+                      {addingAttach ? 'Hide' : '+ Attach Resource'}
+                    </Text>
+                  </Tap>
+                </View>
+
+                {attachments.map((att) => (
+                  <View key={att.name} style={styles.attachRow}>
+                    <Icon name="notes" size={13} color={Maple.blue} />
+                    <Type role="meta" lines={1} style={styles.flexOne}>
+                      {att.name} · {att.meta}
+                    </Type>
+                    <Tap
+                      label={`Remove ${att.name}`}
+                      onPress={() => setAttachments((prev) => prev.filter((x) => x.name !== att.name))}>
+                      <Icon name="close" size={12} color={Maple.muted} />
+                    </Tap>
+                  </View>
+                ))}
+
+                {addingAttach ? (
+                  <View style={styles.inlineCard}>
+                    {libraryItems.length > 0 ? (
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+                        {libraryItems.slice(0, 6).map((item) => (
+                          <Tap
+                            key={item.name}
+                            label={`Attach ${item.name}`}
+                            onPress={() => {
+                              addAttachment(item);
+                              setAddingAttach(false);
+                            }}
+                            style={styles.chip}>
+                            <Text style={[TypeScale.meta, { color: Maple.navy }]}>{item.name}</Text>
+                          </Tap>
+                        ))}
+                      </ScrollView>
+                    ) : null}
+                    <Field label="Resource Title" value={linkTitle} onChangeText={setLinkTitle} placeholder="e.g. Worksheet PDF" />
+                    <Field label="URL" value={linkUrl} onChangeText={setLinkUrl} placeholder="https://..." />
+                    <ErrorText message={linkError} />
+                    <Button label="Attach Link" icon="link" variant="secondary" compact onPress={addCustomLink} />
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            {/* STEP 3: Rubric */}
+            <View style={styles.section}>
+              <View style={styles.stepHead}>
+                <View style={styles.stepNum}>
+                  <Text style={[TypeScale.meta, { color: Maple.white }]}>3</Text>
+                </View>
+                <View style={styles.flexOne}>
+                  <Type role="label">Grading & Rubric</Type>
+                </View>
+                <Badge label={`Total ${totalWeight}%`} tone={totalWeight === 100 ? 'good' : 'warning'} />
+              </View>
+
+              <View style={styles.scoreRow}>
+                <View style={styles.scoreInputWrap}>
+                  <Field
+                    label="Max Score"
+                    value={maxScoreText}
+                    onChangeText={setMaxScoreText}
+                    keyboardType="numeric"
+                    placeholder="100"
+                  />
+                </View>
+                <View style={styles.timeWrap}>
+                  <Type role="label">Time Limit</Type>
+                  <View style={styles.chipWrap}>
+                    {TIME_LIMIT_OPTIONS.map((opt) => {
+                      const on = timeLimitMinutes === opt.minutes;
+                      return (
+                        <Tap
+                          key={opt.label}
+                          label={opt.label}
+                          selected={on}
+                          onPress={() => setTimeLimitMinutes(opt.minutes)}
+                          style={[styles.chip, on && styles.chipOn]}>
+                          <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{opt.label}</Text>
+                        </Tap>
+                      );
+                    })}
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.rubricList}>
+                {rubric.map((row) => (
+                  <View key={row.id} style={styles.rubricRow}>
+                    <View style={styles.flexOne}>
+                      <Type role="label" lines={1}>
+                        {row.criteria}
+                      </Type>
+                      <Type role="meta" lines={1}>
+                        {row.description}
+                      </Type>
+                    </View>
+                    <Tap label={`Levels for ${row.criteria}`} onPress={() => cycleLevels(row.id)} style={styles.levelBtn}>
+                      <Text style={[TypeScale.meta, { color: Maple.navy }]}>{row.levels}L</Text>
+                    </Tap>
+                    <View style={styles.stepper}>
+                      <Tap label={`Decrease ${row.criteria}`} onPress={() => adjustWeight(row.id, -5)} style={styles.stepBtn}>
+                        <Text style={[TypeScale.meta, { color: Maple.navy }]}>−</Text>
+                      </Tap>
+                      <Text style={[TypeScale.meta, styles.weightVal, { color: Maple.navy }]}>{row.weight}%</Text>
+                      <Tap label={`Increase ${row.criteria}`} onPress={() => adjustWeight(row.id, 5)} style={styles.stepBtn}>
+                        <Text style={[TypeScale.meta, { color: Maple.navy }]}>+</Text>
+                      </Tap>
+                    </View>
+                    <Tap
+                      label={`Remove ${row.criteria}`}
+                      onPress={() => setRubric((prev) => prev.filter((x) => x.id !== row.id))}>
+                      <Icon name="close" size={12} color={Maple.muted} />
+                    </Tap>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.rubricActions}>
+                <Button
+                  label="Reset Preset"
+                  icon="sparkle"
+                  variant="secondary"
+                  compact
+                  onPress={() => setRubric(generateRubricFor(format, requireViva))}
+                />
+                <Button
+                  label={addingCrit ? 'Cancel' : 'Add Criterion'}
+                  icon="plus"
+                  variant="secondary"
+                  compact
+                  onPress={() => {
+                    setCritError(null);
+                    setAddingCrit((v) => !v);
+                  }}
+                />
+                {totalWeight !== 100 && rubric.length > 0 ? (
+                  <Button
+                    label="Normalize 100%"
+                    variant="secondary"
+                    compact
+                    onPress={() => setRubric((prev) => normalizeRubricWeights(prev))}
+                  />
+                ) : null}
+              </View>
+
+              {addingCrit ? (
+                <View style={styles.inlineCard}>
+                  <Field label="Criterion Name" value={critName} onChangeText={setCritName} placeholder="e.g. Verification" />
+                  <Field label="Description" value={critDesc} onChangeText={setCritDesc} placeholder="What earns full marks?" />
+                  <Field label="Weight (%)" value={critWeight} onChangeText={setCritWeight} keyboardType="numeric" placeholder="10" />
+                  <ErrorText message={critError} />
+                  <Button label="Save Criterion" icon="check" compact onPress={submitAddCriterion} />
+                </View>
+              ) : null}
+            </View>
+          </View>
+
+          {/* Right: Target Classes + Delivery & Submission Policies */}
+          <View style={[styles.formRight, wide && styles.formRightWide]}>
+            {/* STEP 4: Target Classes */}
+            <View style={styles.section}>
+              <View style={styles.stepHead}>
+                <View style={styles.stepNum}>
+                  <Text style={[TypeScale.meta, { color: Maple.white }]}>4</Text>
+                </View>
+                <View style={styles.flexOne}>
+                  <Type role="label">Assign to Classes</Type>
+                  <Type role="meta">
+                    {chosenClassIds.length} classes · {totalStudentsReached} students
+                  </Type>
+                </View>
+                {classes.length > 0 ? (
+                  <Tap label="Toggle all classes" onPress={toggleAllClasses}>
+                    <Text style={[TypeScale.meta, { color: Maple.blue }]}>
+                      {allClassesSelected ? 'Clear' : 'All'}
+                    </Text>
+                  </Tap>
+                ) : null}
+              </View>
+
+              <View style={styles.searchWrap}>
+                <Icon name="search" size={13} color={Maple.muted} />
+                <TextInput
+                  value={classQuery}
+                  onChangeText={setClassQuery}
+                  placeholder="Filter classes..."
+                  placeholderTextColor={Maple.muted}
+                  style={styles.searchInput}
+                />
+              </View>
+
+              {classesLoading ? (
+                <Loading label="Loading classes" />
+              ) : (
+                <View style={styles.classList}>
+                  {filteredClasses.map((c) => {
+                    const checked = Boolean(effectiveSelected[c.id]);
+                    return (
+                      <Tap
+                        key={c.id}
+                        role="checkbox"
+                        checked={checked}
+                        label={`Assign to ${c.title}`}
+                        onPress={() => toggleClass(c.id)}
+                        style={[styles.classRow, checked && styles.classRowOn]}>
+                        <View style={[styles.checkbox, checked && styles.checkboxOn]}>
+                          {checked ? <Icon name="check" size={10} color={Maple.white} /> : null}
+                        </View>
+                        <View style={styles.flexOne}>
+                          <Type role="label" lines={1}>
+                            {c.title}
+                          </Type>
+                          <Type role="meta" lines={1}>
+                            {c.subtitle}
+                          </Type>
+                        </View>
+                      </Tap>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+
+            {/* STEP 5: Policies & Toggles */}
+            <View style={styles.section}>
+              <View style={styles.stepHead}>
+                <View style={styles.stepNum}>
+                  <Text style={[TypeScale.meta, { color: Maple.white }]}>5</Text>
+                </View>
+                <Type role="label">Delivery & Policies</Type>
+              </View>
+
+              <View style={styles.toggles}>
+                <CompactToggle label="60-Second Student Viva" value={requireViva} onChange={handleToggleViva} />
+                <CompactToggle label="Allow Late Submissions" value={allowLate} onChange={setAllowLate} />
+                <CompactToggle label="Enable Peer Review" value={peerReview} onChange={setPeerReview} />
+                <CompactToggle label="AI Originality Check" value={plagiarismCheck} onChange={setPlagiarismCheck} />
+                <CompactToggle label="Allow Resubmission" value={allowResubmit} onChange={setAllowResubmit} />
+                <CompactToggle label="Show Model Answer" value={showModelAnswer} onChange={setShowModelAnswer} />
+              </View>
+            </View>
+
+            {/* Compact Live Summary */}
+            <View style={styles.previewStrip}>
+              <Type role="label" lines={1}>
+                {title.trim() || 'Untitled Assignment'}
+              </Type>
+              <Type role="meta">
+                {activeFormat.title} · {Number(maxScoreText) || 100} marks · {dueSummary}
+                {requireViva ? ' · 60s Viva' : ''}
+              </Type>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Sticky Dialog Footer */}
+      <View style={styles.dialogFoot}>
+        <Button label="Cancel" variant="secondary" compact onPress={onClose} />
+        <View style={styles.footRight}>
+          <Button
+            label="Save Draft"
+            variant="secondary"
+            compact
+            busy={busy}
+            onPress={() => void handleSave(false)}
+          />
+          <Button
+            label="Publish & Assign"
+            icon="send"
+            compact
+            busy={busy}
+            onPress={() => void handleSave(true)}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function CompactToggle({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <View style={styles.toggleRow}>
+      <Type role="meta" style={styles.flexOne}>
+        {label}
+      </Type>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: Maple.blue, false: Maple.border }}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrim: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Space.md,
+    backgroundColor: Overlay.tint080C14A50,
+  },
+  dialog: {
+    width: '100%',
+    maxWidth: 960,
+    maxHeight: '90%',
+    borderRadius: Radii.card,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    overflow: 'hidden',
+  },
+  flexOne: { flex: 1, minWidth: 0 },
+
+  dialogHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    paddingHorizontal: Space.md,
+    paddingVertical: Space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  headTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  dialogScroll: { flex: 1 },
+  dialogBody: { padding: Space.md, gap: Space.md },
+  errorBox: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.errorSoft,
+    borderWidth: 1,
+    borderColor: Maple.error,
+  },
+
+  section: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    gap: Space.sm,
+  },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  stepNum: {
+    width: 22,
+    height: 22,
+    borderRadius: Radii.pill,
+    backgroundColor: Maple.blue,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  formatGrid: { gap: Space.xs },
+  formatRow: { flexDirection: 'row', alignItems: 'stretch', gap: Space.xs },
+  formatCard: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
+  },
+  formatCardOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blue },
+  formatIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: Radii.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  formGrid: { gap: Space.md },
+  formGridWide: { flexDirection: 'row', alignItems: 'flex-start' },
+  formLeft: { flex: 1, minWidth: 0, gap: Space.md },
+  formRight: { gap: Space.md },
+  formRightWide: { width: 320 },
+
+  subBlock: { gap: Space.xs },
+  subHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.xs },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  chipRow: { gap: Space.xs },
+  chip: {
+    paddingHorizontal: Space.xs,
+    paddingVertical: Space.xxs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
+  },
+  chipOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
+
+  attachRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+  },
+  inlineCard: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    gap: Space.xs,
+  },
+
+  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: Space.sm },
+  scoreInputWrap: { width: 120 },
+  timeWrap: { flex: 1, minWidth: 180, gap: Space.xs },
+
+  rubricList: { gap: Space.xs },
+  rubricRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+  },
+  levelBtn: {
+    paddingHorizontal: Space.xs,
+    paddingVertical: 2,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  stepBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weightVal: { minWidth: 30, textAlign: 'center' },
+  rubricActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    height: 32,
+    paddingHorizontal: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    color: Maple.navy,
+    fontSize: TypeScale.meta.fontSize,
+    paddingVertical: 0,
+  },
+  classList: { gap: Space.xs },
+  classRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    padding: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
+  },
+  classRowOn: { backgroundColor: Maple.blueSelected, borderColor: Maple.blueLine },
+  checkbox: {
+    width: 16,
+    height: 16,
+    borderRadius: Radii.control,
+    borderWidth: 1.5,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: Maple.blue, borderColor: Maple.blue },
+
+  toggles: { gap: Space.xs },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.xs,
+    paddingVertical: 2,
+  },
+
+  previewStrip: {
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.blueSoft,
+    borderWidth: 1,
+    borderColor: Maple.blueLine,
+    gap: 2,
+  },
+
+  dialogFoot: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    paddingHorizontal: Space.md,
+    paddingVertical: Space.sm,
+    borderTopWidth: 1,
+    borderTopColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  footRight: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+});
