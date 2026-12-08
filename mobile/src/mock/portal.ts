@@ -12,16 +12,16 @@ import { Maple } from '@/constants/maple';
 type Photo = number;
 
 const face = {
-  daniel: require('./images/pp-daniel.png') as Photo,
-  grace: require('./images/pp-grace.png') as Photo,
-  samuel: require('./images/pp-samuel.png') as Photo,
-  mary: require('./images/pp-mary.png') as Photo,
-  john: require('./images/pp-john.png') as Photo,
-  esther: require('./images/pp-esther.png') as Photo,
-  sarah: require('./images/pp-sarah.png') as Photo,
-  okello: require('./images/pp-okello.png') as Photo,
-  nakato: require('./images/pp-nakato.png') as Photo,
-  kato: require('./images/pp-kato.png') as Photo,
+  daniel: require('@/assets/images/mock/pp-daniel.png') as Photo,
+  grace: require('@/assets/images/mock/pp-grace.png') as Photo,
+  samuel: require('@/assets/images/mock/pp-samuel.png') as Photo,
+  mary: require('@/assets/images/mock/pp-mary.png') as Photo,
+  john: require('@/assets/images/mock/pp-john.png') as Photo,
+  esther: require('@/assets/images/mock/pp-esther.png') as Photo,
+  sarah: require('@/assets/images/mock/pp-sarah.png') as Photo,
+  okello: require('@/assets/images/mock/pp-okello.png') as Photo,
+  nakato: require('@/assets/images/mock/pp-nakato.png') as Photo,
+  kato: require('@/assets/images/mock/pp-kato.png') as Photo,
 };
 
 /** The colours the references give each subject. */
@@ -129,7 +129,7 @@ export const parent = {
       date: '24 Oct',
       duration: '0:20',
       text: 'Good understanding of fractions. Watch the video on mixed numbers for extra practice.',
-      paper: require('./images/pp-paper.png') as Photo,
+      paper: require('@/assets/images/mock/pp-paper.png') as Photo,
     },
     reportCard: { title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026' },
     pastReports: [
@@ -286,7 +286,7 @@ export const parent = {
       { name: 'Mrs. A. Nakato', detail: 'English • Grace (Primary 6)', avatar: face.nakato },
       { name: 'Mr. Kato P.', detail: 'Class Teacher • Samuel (S.2)', avatar: face.kato },
     ],
-    helpArt: require('./images/pp-help-art.png') as Photo,
+    helpArt: require('@/assets/images/mock/pp-help-art.png') as Photo,
   },
   settings: {
     howTo: [
@@ -294,7 +294,7 @@ export const parent = {
       { title: 'Scan or enter the code', body: 'Use your phone camera to scan the QR code, or enter the 6-digit code manually.', icon: 'scan' },
       { title: 'Confirm child details', body: "Verify the child's name and school, then add them to your account.", icon: 'userPlus' },
     ] as readonly { title: string; body: string; icon: IconName }[],
-    qrPhone: require('./images/pp-qr-phone.png') as Photo,
+    qrPhone: require('@/assets/images/mock/pp-qr-phone.png') as Photo,
     guardians: [
       { name: 'Mary N. (You)', role: 'Parent (Primary)', access: 'Full Access', you: true, avatar: face.mary },
       { name: 'John O.', role: 'Guardian (Father)', access: 'View Only', you: false, avatar: face.john },
@@ -310,8 +310,8 @@ export const parent = {
       body: "Receive a weekly summary of your child's progress, upcoming activities, and announcements.",
       phone: '+256 772 345 678',
       note: 'Weekly digest will be sent every Sunday at 7:00 PM.',
-      whatsapp: require('./images/consent-whatsapp.png') as Photo,
-      flag: require('./images/consent-flag-ug.png') as Photo,
+      whatsapp: require('@/assets/images/mock/consent-whatsapp.png') as Photo,
+      flag: require('@/assets/images/mock/consent-flag-ug.png') as Photo,
     },
     alerts: [
       { key: 'announcements', title: 'Important Announcements', body: 'School news, closures and important updates.', icon: 'megaphone' },
@@ -430,15 +430,15 @@ export const school = {
       website: 'https://www.greenvalley.edu.ug',
       primary: Maple.blueHover as string,
       secondary: Maple.warning as string,
-      crest: require('./images/sa-crest.png') as Photo,
-      banner: require('./images/sa-banner.png') as Photo,
+      crest: require('@/assets/images/mock/sa-crest.png') as Photo,
+      banner: require('@/assets/images/mock/sa-banner.png') as Photo,
     },
     curricula: [
-      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum\n(Primary & Secondary)', flag: require('./images/sa-flag-uneb.png') as Photo },
-      { key: 'kcse', name: 'KCSE', body: 'Kenya National Curriculum\n(Primary & Secondary)', flag: require('./images/sa-flag-kcse.png') as Photo },
-      { key: 'waec', name: 'WAEC', body: 'West African Examinations Council\n(Primary & Secondary)', flag: require('./images/sa-flag-waec.png') as Photo },
-      { key: 'igcse', name: 'IGCSE', body: 'Cambridge International\n(Primary & Secondary)', flag: require('./images/sa-flag-igcse.png') as Photo },
-      { key: 'ib', name: 'IB', body: 'International Baccalaureate\n(Primary & Secondary)', flag: require('./images/sa-flag-ib.png') as Photo },
+      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-uneb.png') as Photo },
+      { key: 'kcse', name: 'KCSE', body: 'Kenya National Curriculum\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-kcse.png') as Photo },
+      { key: 'waec', name: 'WAEC', body: 'West African Examinations Council\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-waec.png') as Photo },
+      { key: 'igcse', name: 'IGCSE', body: 'Cambridge International\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-igcse.png') as Photo },
+      { key: 'ib', name: 'IB', body: 'International Baccalaureate\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-ib.png') as Photo },
       { key: 'custom', name: 'Custom', body: 'Create your own\ncurriculum structure', flag: null },
     ] as readonly { key: string; name: string; body: string; flag: Photo | null }[],
     importTabs: ['Students', 'Teachers', 'Classes (Optional)'],
@@ -453,7 +453,7 @@ export const school = {
       const card = planCards.find((c) => c.planId === v.planId);
       return { key: v.planId, name: v.name, body: card?.tagline ?? '', price: v.priceUGX, learners: v.learners, recommended: card?.popular ?? false, features: (card?.features ?? []).slice(0, 5) };
     }),
-    art: require('./images/sa-school-art.png') as Photo,
+    art: require('@/assets/images/mock/sa-school-art.png') as Photo,
   },
   academics: {
     me: { name: 'Mary N.', role: 'School Administrator', avatar: face.mary, initial: 'A', notifications: 3 },

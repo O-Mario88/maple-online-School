@@ -31,14 +31,14 @@ const S = (id: string, subscriber: string, kind: SubRow['kind'], plan: string, b
 export const subs: readonly SubRow[] = [
   S('SCH-00184', 'Green Valley School', 'School', 'enterprise', 'Annual', '2026-01-15', '2027-01-15', 'Active'),
   S('SCH-00126', 'Riverside Academy', 'School', 'growth', 'Annual', '2026-03-01', '2027-03-01', 'Active'),
-  S('LRN-045772', 'Amina N.', 'Learner', 'pro', 'Monthly', '2026-10-02', '2026-11-02', 'Active', { avatar: require('../images/pp-sarah.png') as number }),
-  S('LRN-045889', 'Daniel K.', 'Learner', 'plus', 'Monthly', '2026-10-05', '2026-11-05', 'Active', { avatar: require('../images/pp-john.png') as number }),
+  S('LRN-045772', 'Amina N.', 'Learner', 'pro', 'Monthly', '2026-10-02', '2026-11-02', 'Active', { avatar: require('@/assets/images/mock/pp-sarah.png') as number }),
+  S('LRN-045889', 'Daniel K.', 'Learner', 'plus', 'Monthly', '2026-10-05', '2026-11-05', 'Active', { avatar: require('@/assets/images/mock/pp-john.png') as number }),
   S('SCH-00157', 'Lakeview International', 'School', 'launch', 'Annual', '2026-02-10', '2027-02-10', 'Trial'),
   S('SCH-00211', 'Hope Primary School', 'School', 'launch', 'Termly', '2026-09-01', '2026-11-12', 'Past Due', { failedAttempts: 2 }),
   S('SCH-00198', 'Sunrise Secondary', 'School', 'growth', 'Annual', '2025-11-20', '2026-11-20', 'Active'),
-  S('LRN-046012', 'Grace A.', 'Learner', 'plus', 'Monthly', '2026-09-28', '2026-10-28', 'Past Due', { avatar: require('../images/pp-esther.png') as number }),
+  S('LRN-046012', 'Grace A.', 'Learner', 'plus', 'Monthly', '2026-09-28', '2026-10-28', 'Past Due', { avatar: require('@/assets/images/mock/pp-esther.png') as number }),
   S('SCH-00267', 'Bright Future Academy', 'School', 'enterprise', 'Annual', '2026-05-04', '2027-05-04', 'Active'),
-  S('LRN-045993', 'Brian O.', 'Learner', 'pro', 'Monthly', '2026-08-14', '2026-11-14', 'Cancelled', { avatar: require('../images/pp-kato.png') as number, endsOn: '2026-11-14', cancelReason: 'Finished exam revision' }),
+  S('LRN-045993', 'Brian O.', 'Learner', 'pro', 'Monthly', '2026-08-14', '2026-11-14', 'Cancelled', { avatar: require('@/assets/images/mock/pp-kato.png') as number, endsOn: '2026-11-14', cancelReason: 'Finished exam revision' }),
 ];
 
 export const stats: readonly KpiData[] = [

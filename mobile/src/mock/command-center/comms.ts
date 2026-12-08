@@ -6,19 +6,19 @@ import { face, type KpiData, type Photo, type Tone } from './shared';
 
 export const NOW = '2026-10-26T07:40:00Z';
 const THUMBS: readonly Photo[] = [
-  require('../images/ann-thumb-1.png'),
-  require('../images/ann-thumb-2.png'),
-  require('../images/ann-thumb-3.png'),
-  require('../images/ann-thumb-4.png'),
-  require('../images/ann-thumb-5.png'),
-  require('../images/ann-thumb-6.png'),
-  require('../images/ann-thumb-7.png'),
-  require('../images/ann-thumb-8.png'),
-  require('../images/ann-thumb-9.png'),
-  require('../images/ann-thumb-10.png'),
+  require('@/assets/images/mock/ann-thumb-1.png'),
+  require('@/assets/images/mock/ann-thumb-2.png'),
+  require('@/assets/images/mock/ann-thumb-3.png'),
+  require('@/assets/images/mock/ann-thumb-4.png'),
+  require('@/assets/images/mock/ann-thumb-5.png'),
+  require('@/assets/images/mock/ann-thumb-6.png'),
+  require('@/assets/images/mock/ann-thumb-7.png'),
+  require('@/assets/images/mock/ann-thumb-8.png'),
+  require('@/assets/images/mock/ann-thumb-9.png'),
+  require('@/assets/images/mock/ann-thumb-10.png'),
 ];
 const thumb = (n: number): Photo => THUMBS[(n - 1) % THUMBS.length];
-export const hero = require('../images/ann-hero.png') as Photo;
+export const hero = require('@/assets/images/mock/ann-hero.png') as Photo;
 
 /* ─── Messages ─── */
 

@@ -10,16 +10,16 @@ type Photo = number;
 type Tone = 'blue' | 'red' | 'orange' | 'purple' | 'green' | 'grey';
 
 const face = {
-  mary: require('./images/pp-mary.png') as Photo,
-  daniel: require('./images/pp-daniel.png') as Photo,
-  grace: require('./images/pp-grace.png') as Photo,
-  samuel: require('./images/pp-samuel.png') as Photo,
-  sarah: require('./images/pp-sarah.png') as Photo,
-  okello: require('./images/pp-okello.png') as Photo,
-  nakato: require('./images/pp-nakato.png') as Photo,
-  kato: require('./images/pp-kato.png') as Photo,
-  john: require('./images/pp-john.png') as Photo,
-  esther: require('./images/pp-esther.png') as Photo,
+  mary: require('@/assets/images/mock/pp-mary.png') as Photo,
+  daniel: require('@/assets/images/mock/pp-daniel.png') as Photo,
+  grace: require('@/assets/images/mock/pp-grace.png') as Photo,
+  samuel: require('@/assets/images/mock/pp-samuel.png') as Photo,
+  sarah: require('@/assets/images/mock/pp-sarah.png') as Photo,
+  okello: require('@/assets/images/mock/pp-okello.png') as Photo,
+  nakato: require('@/assets/images/mock/pp-nakato.png') as Photo,
+  kato: require('@/assets/images/mock/pp-kato.png') as Photo,
+  john: require('@/assets/images/mock/pp-john.png') as Photo,
+  esther: require('@/assets/images/mock/pp-esther.png') as Photo,
 };
 
 export const me = { name: 'Mary N.', role: 'School Administrator', avatar: face.mary, initial: 'A', notifications: 3 };
@@ -213,10 +213,10 @@ export const reportCards = {
     average: ['83', 'A'] as const,
     position: '3 / 42',
     comment: 'Daniel has shown excellent effort and steady improvement this term. Keep up the great work!',
-    teacher: { name: 'Mrs. A. Namaganda', date: 'Oct 18, 2026', sig: require('./images/rc-sig-teacher.png') as Photo },
-    head: { name: 'Mr. K. Tumusiime', date: 'Oct 18, 2026', sig: require('./images/rc-sig-head.png') as Photo },
-    seal: require('./images/rc-seal.png') as Photo,
-    qr: require('./images/rc-qr.png') as Photo,
+    teacher: { name: 'Mrs. A. Namaganda', date: 'Oct 18, 2026', sig: require('@/assets/images/mock/rc-sig-teacher.png') as Photo },
+    head: { name: 'Mr. K. Tumusiime', date: 'Oct 18, 2026', sig: require('@/assets/images/mock/rc-sig-head.png') as Photo },
+    seal: require('@/assets/images/mock/rc-seal.png') as Photo,
+    qr: require('@/assets/images/mock/rc-qr.png') as Photo,
     verification: 'MLP-2026-T1-P1A-001',
   },
   activity: [
@@ -240,14 +240,14 @@ export interface Resource {
 }
 
 const covers = [
-  require('./images/lib-cover-1.png') as Photo,
-  require('./images/lib-cover-2.png') as Photo,
-  require('./images/lib-cover-3.png') as Photo,
-  require('./images/lib-cover-4.png') as Photo,
-  require('./images/lib-cover-5.png') as Photo,
-  require('./images/lib-cover-6.png') as Photo,
-  require('./images/lib-cover-7.png') as Photo,
-  require('./images/lib-cover-8.png') as Photo,
+  require('@/assets/images/mock/lib-cover-1.png') as Photo,
+  require('@/assets/images/mock/lib-cover-2.png') as Photo,
+  require('@/assets/images/mock/lib-cover-3.png') as Photo,
+  require('@/assets/images/mock/lib-cover-4.png') as Photo,
+  require('@/assets/images/mock/lib-cover-5.png') as Photo,
+  require('@/assets/images/mock/lib-cover-6.png') as Photo,
+  require('@/assets/images/mock/lib-cover-7.png') as Photo,
+  require('@/assets/images/mock/lib-cover-8.png') as Photo,
 ];
 
 export interface LibraryRequest {
@@ -739,7 +739,7 @@ export const attendance = {
     { label: 'Attendance Reports', icon: 'doc' as IconName },
     { label: 'Notify Parents', icon: 'bell' as IconName },
   ],
-  qrFrame: require('./images/att-qr-frame.png') as Photo,
+  qrFrame: require('@/assets/images/mock/att-qr-frame.png') as Photo,
   modes: ['Gate Entry', 'Gate Exit', 'Lesson Check'] as readonly ScanMode[],
   /** The people the design scanner "reads", in turn: on time, late, then a revoked badge. */
   scanQueue: [

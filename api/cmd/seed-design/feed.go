@@ -20,7 +20,7 @@ func nextKampala(now time.Time, hour int) time.Time {
 }
 
 const (
-	imageDir    = "../mobile/src/mock/images"
+	imageDir    = "../mobile/assets/images/mock"
 	assetDir    = "../mobile/assets/images"
 	learnerRows = 30
 	// sampleAnswers is how many of the learner's level have answered the plants question (the

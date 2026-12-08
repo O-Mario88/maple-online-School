@@ -28,7 +28,7 @@ export interface Unit {
   chapters: readonly { id: string; title: string; start: number; summary: string }[];
 }
 
-export const learner = { id: 'learner-amina', name: 'Amina N.', level: 'Primary 6', avatar: require('./images/pp-sarah.png') as number, notifications: 3 };
+export const learner = { id: 'learner-amina', name: 'Amina N.', level: 'Primary 6', avatar: require('@/assets/images/mock/pp-sarah.png') as number, notifications: 3 };
 
 export const units: readonly Unit[] = [
   {
@@ -62,7 +62,7 @@ export const book = {
   art: 'environment' as const,
   pages: 56,
   offline: true,
-  cover: require('./images/lib-t-our-environment.png') as number,
+  cover: require('@/assets/images/mock/lib-t-our-environment.png') as number,
   about: 'Explains the components, importance and conservation of the environment for Primary 6 learners.',
   chapters: units.flatMap((u) => u.chapters.map((c) => ({ id: c.id, title: c.title.replace(/^Chapter \d+: /, ''), start: c.start }))),
   /** Read aloud length for the open page, in seconds. */
@@ -216,7 +216,7 @@ export const tutorAnswers: readonly { match: RegExp; answer: string }[] = [
 ];
 
 export const related: readonly { title: string; meta: string; kind: 'video' | 'pdf' | 'doc'; thumb?: number }[] = [
-  { title: 'The Environment Around Us', meta: 'Video • 6 min', kind: 'video', thumb: require('./images/sdash-hero-mountain.jpg') as number },
+  { title: 'The Environment Around Us', meta: 'Video • 6 min', kind: 'video', thumb: require('@/assets/images/mock/sdash-hero-mountain.jpg') as number },
   { title: 'Environmental Conservation', meta: 'Article • 4 pages (PDF)', kind: 'pdf' },
   { title: 'Caring for Our Environment', meta: 'Worksheet • 3 pages', kind: 'doc' },
 ];
