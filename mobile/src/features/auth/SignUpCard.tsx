@@ -28,7 +28,8 @@ const ROLES: readonly { key: SignUpRole; title: string; sub: string; icon: IconN
   { key: 'teacher', title: 'Teacher', sub: 'Teach and assign', icon: 'person', tint: Maple.successText, fill: Maple.successSoft },
   { key: 'school', title: 'School', sub: 'Institution account', icon: 'school', tint: Palette.orange500b, fill: Maple.warningSoft },
 ];
-const GRADES = ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6', 'Primary 7', 'Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'];
+/** The classes Maple teaches: Primary 4 to Senior 6, with no Nursery to Primary 3 (docs/curriculum-ncdc.md, N1). */
+const GRADES = ['Primary 4', 'Primary 5', 'Primary 6', 'Primary 7', 'Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'];
 const SOCIAL = [
   { key: 'google', label: 'Google' },
   { key: 'apple', label: 'Apple' },
