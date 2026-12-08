@@ -54,7 +54,7 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
       <Text style={[styles.bookText, phone && styles.bookTextP]}>{phone ? 'Premium' : 'With Premium'}</Text>
     </Pressable>
   ) : booked ? (
-    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => s.join(booked)} accessibilityRole="button" accessibilityLabel={`Join your session with ${t.name}`}>
+    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => s.join(booked)} accessibilityRole="button" accessibilityLabel={`${phone ? 'Join' : 'Join Session'} with ${t.name}`}>
       <Text style={styles.bookText}>{phone ? 'Join' : 'Join Session'}</Text>
     </Pressable>
   ) : (
@@ -244,7 +244,7 @@ export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
         )}
       </View>
       {ongoing ? (
-        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => s.joinCamp(b)} accessibilityRole="button" accessibilityLabel={`Join ${b.title}`}>
+        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => s.joinCamp(b)} accessibilityRole="button" accessibilityLabel={`Join Now: ${b.title}`}>
           <Text style={[styles.classBtnText, styles.white]}>Join Now</Text>
         </Pressable>
       ) : isServed(`/live/${b.slug}`) ? (

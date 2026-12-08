@@ -35,22 +35,13 @@ export interface SubjectLinkOptions {
   key?: string;
   /** Tab to open on the Subject Page ("resources", "overview", "topics", "exercises", "assignments", "assessments", "projects", "progress"). */
   tab?: string;
-  /** Resource ID to open directly in Reference 1 (A4 Reading Workspace) inside the Subject Workspace. */
-  readId?: string;
-  /** Legacy alias for readId. */
-  bookId?: string;
-  /** Title of the book or notes opened from the Digital Library. */
-  bookTitle?: string;
 }
 
-/** Builds a clickable route into /learn/subjects/[key] for any subject or book. */
+/** Builds a clickable route into /learn/subjects/[key] for a subject. */
 export function subjectHrefFor(subjectName: string, opts: SubjectLinkOptions = {}): Href {
   const key = opts.key || subjectSlug(subjectName);
   const params: Record<string, string> = { key };
   if (opts.tab) params.tab = opts.tab;
-  if (opts.readId) params.read = opts.readId;
-  else if (opts.bookId) params.read = opts.bookId;
-  if (opts.bookTitle) params.bookTitle = opts.bookTitle;
   return { pathname: '/learn/subjects/[key]', params } as Href;
 }
 

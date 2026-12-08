@@ -41,17 +41,10 @@ const TAG: Record<string, { bg: string; fg: string }> = {
 export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
 
 /**
- * Opening any subject book from the Digital Library takes the learner directly into Reference Image 1
- * (the spacious A4 Reading Workspace) inside that subject's workspace, preserving curriculum context,
- * reading progress, bookmarks, notes and related resources. Items without a specific subject open in the reader.
+ * Every book opens its own page: a book Maple holds is read there in the reader, a link or video shows
+ * where it opens, and an item with neither says so. A file is never handed to the browser from here.
  */
-const openShelfBook = (b: Book) => {
-  if (b.subject && b.subject !== 'Mixed Subjects') {
-    router.push(subjectHrefFor(b.subject, { readId: b.id, bookTitle: b.title }));
-    return;
-  }
-  openBook(b.id);
-};
+const openShelfBook = (b: Book) => openBook(b.id);
 
 /** The share of a tile its vector icon fills. */
 const ART_ICON_RATIO = 0.46;
@@ -129,7 +122,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
       {hub.subjects.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityLabel={`Open ${x.name} subject resources`}>
+          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
             <ArtBox art={x.icon} style={styles.subjectIcon} />
             <Text style={styles.subjectName} numberOfLines={2}>
               {x.name}
@@ -138,7 +131,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
           </Pressable>
         );
       })}
-      <Pressable style={styles.subject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link" accessibilityLabel="View all subjects">
+      <Pressable style={styles.subject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link">
         <Icon name="chevronRight" size={22} color={BLUE} />
         <Text style={styles.subjectName}>View All</Text>
         <Text style={styles.subjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
@@ -324,7 +317,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
       {shown.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityLabel={`Open ${x.name} subject resources`}>
+          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
             <ArtBox art={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
             <Text style={styles.mySubjectName} numberOfLines={2}>
               {phone ? (x.name === 'Social Studies' ? 'Social\nStudies' : SHORT[x.name] ?? x.name) : x.name === 'Religious Education' ? 'R.E.' : x.name}
@@ -334,7 +327,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
         );
       })}
       {phone ? null : (
-        <Pressable style={styles.mySubject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link" accessibilityLabel="View all subjects">
+        <Pressable style={styles.mySubject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link">
           <Icon name="chevronRight" size={22} color={BLUE} />
           <Text style={[styles.mySubjectName, styles.blue]}>View All</Text>
           <Text style={styles.mySubjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>

@@ -86,16 +86,20 @@ describe('Library on a phone for a new learner', () => {
 });
 
 describe('a book on the Library shelf', () => {
-  it('opens the A4 Reading Workspace inside its Subject Page, not as a bare file', async () => {
+  it("opens in Maple's reader, not as a bare file or on a subject page that drops it", async () => {
     mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await draw();
     await fireEvent.press(screen.getAllByRole('link', { name: /Our Environment/ })[0]);
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/learn/subjects/[key]',
-      params: { key: 'social-studies', read: 'b1', bookTitle: 'Our Environment' },
-    });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b1' } });
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("reads a subject link by its name and count, as the tile shows them", async () => {
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getAllByRole('link', { name: /^Social Studies(, |$)/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /subject resources/ })).toBeNull();
   });
 });
 

@@ -1,11 +1,9 @@
-import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Badge, useShell } from '@/components/ui';
-import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
@@ -168,13 +166,7 @@ function ItemCard({ item, wide }: { item: LibraryItem; wide: boolean }) {
   const cover = coverSource(item.cover, API_URL);
   const placed = item.class_level_name && item.subject_name ? placementLine(item) : null;
   const badge = item.approved ? { label: 'Academically Approved', tone: 'good' as const } : item.review_status === 'submitted' ? reviewBadge(item) : null;
-  const onPress = () => {
-    if (item.subject_name) {
-      router.push(subjectHrefFor(item.subject_name, { readId: item.id, bookTitle: item.title }));
-      return;
-    }
-    void openItem(item);
-  };
+  const onPress = () => void openItem(item);
   return (
     <Pressable style={[styles.itemCard, wide ? styles.itemWide : styles.itemPhone]} onPress={onPress} accessibilityRole="link">
       {cover ? (

@@ -495,14 +495,17 @@ function AssignmentsHubBoard({
 
       {/* Unified Tab Strip */}
       <Panel style={styles.tabPanel}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabList}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabList}
+          accessibilityRole="tablist">
           {tabs.map((t) => {
             const on = activeTab === t.id;
             return (
               <Tap
                 key={t.id}
                 role="tab"
-                label={t.label}
                 selected={on}
                 onPress={() => setActiveTab(t.id)}
                 style={[styles.tabItem, on && styles.tabItemOn]}>
@@ -544,7 +547,7 @@ function AssignmentsHubBoard({
           <Panel style={styles.listPanel}>
             {/* Toolbar: Status Filter Pills + Search */}
             <View style={styles.toolbarRow}>
-              <View style={styles.filterPills}>
+              <View style={styles.filterPills} accessibilityRole="tablist">
                 {(
                   [
                     { key: 'all', label: `All (${assignments.length})` },

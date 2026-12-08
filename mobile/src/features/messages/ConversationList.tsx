@@ -73,7 +73,6 @@ export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = 
         {needsDivider ? <View style={styles.railDivider} /> : null}
         <Tap
           role="tab"
-          label={`${f.label}${count ? ` (${count})` : ''}`}
           selected={on}
           onPress={() => onFolder(f.key)}
           style={[styles.folder, horizontal && styles.folderRow, on && styles.folderOn]}>
@@ -230,8 +229,8 @@ function Row({
     : `${t.student.name} · ${categoryLabel(t.category)}`;
 
   return (
+    // Named by what it shows (WCAG 2.5.3): subject, date, learner, Unread, last message.
     <Tap
-      label={`${t.subject}, ${t.student.name}`}
       selected={on}
       onPress={() => onOpen(t.id)}
       style={[styles.row, on && styles.rowOn]}>
@@ -306,7 +305,7 @@ const styles = StyleSheet.create({
   subjectUnread: { color: Maple.navy, fontWeight: '700' },
   subjectRead: { color: Maple.navy, fontWeight: '600' },
   subjectOn: { color: Maple.blue },
-  rowDate: { color: Maple.muted, fontVariant: ['tabular-nums'] },
+  rowDate: { color: Maple.secondary, fontVariant: ['tabular-nums'] },
   count: {
     minWidth: 20,
     height: 18,

@@ -60,6 +60,7 @@ standing rule).
 | D9 | Curriculum | `useProgramme` imports a 153 KB snapshot of Uganda's programme (`lib/curriculum/uganda-programme.json`) into every build, the deployment build included, and serves it to design builds as "real official NCDC data". The API already serves the programme from the curriculum tables. | High (bundle, provenance) | Not integrated; the API stays the one source |
 | D10 | Sample data | The learner progress sample (`mock/subject-library.ts`) labels its subjects "Uganda NCDC (Primary CBC)" and invents learning outcomes with codes ("M6.2.2", "M6.3.1") and wording. | High (invented curriculum content) | Fix with the progress pages: outcomes only from the curriculum tables |
 | D11 | Subject workspace | (a) Topics with no term were spread across Terms 1–3 by position. (b) With no curriculum named, "Uganda NCDC Curriculum" was shown. (c) A book opened in an "A4" view of one or two pages made from its description and outcomes, and turning to page 2 recorded 95% read in the library's real progress. (d) Notes and bookmarks lived only in the page and "Save Offline" saved nothing, each with a success toast. (e) `/curriculum` was called "the official NCDC syllabus". (f) A reading event went to the mastery ingest that is not integrated (D6). | Critical ((c) false reading progress), High (rest) | Fixed in the workspace commit: no term is guessed (topics without one are listed under Topics); no curriculum label is invented; books, notes and files open in the reader, which keeps real pages, notes, bookmarks and progress; the A4 view is a topic's syllabus page only, without the controls it couldn't keep; the curriculum link says what it opens; no event is sent |
+| D12 | Library | Since the thumbnails change, a subject book on the Library's shelves (and an item with a subject in the full library) went to its subject page with `read` and `bookTitle`, which no page reads: the book never opened. On the teacher's library it led to a learner page. | High (broken journey) | Fixed: a shelf book opens in the reader and a full-library item opens as before; the unused link options and the subject page's "Read …" fallback are removed |
 
 ## Integration plan
 
@@ -84,7 +85,8 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Library thumbnails on screen, reader cover check | Integrated; D1 fixed | `0b24d9f` |
 | Messages folders and read state on screen | Integrated | `f583713` |
 | Home page first load (bundle budget) | Fixed: 443 KB of 445 | `bf7331b` |
-| Subject workspace | Integrated; D2 and D11 fixed | see `git log` |
+| Subject workspace | Integrated; D2 and D11 fixed | `ceeed67` |
+| Axe findings on the pages above; library books open again | Fixed; D12 fixed | see `git log` |
 | Learner progress, plan, billing, assignments, home, explore, shorts; curriculum cards | D7, D9, D10 open; not yet committed | |
 | Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
 
@@ -94,6 +96,6 @@ Before this work the branch's last finished run (`ad4ff5a`) failed the real-buil
 the 273 commits pushed with it, `bdfb12a` added a lint error (fixed in `e00f8a7`), and the bundle check's
 `/welcome` is over its 445 KB budget (462 KB at `87cbd75`, before any of Antigravity's screens; fixed in `bf7331b`).
 
-The real-build axe run on the scratch database finds findings on pages integrated today: `/messages` (label-content-name-mismatch, one color-contrast), `/teach/grading` and `/teach/grading/1` (aria-required-parent, critical), and `/learn/library` and `/learn/live` (label-content-name-mismatch). The subject workspace has none. These are fixed next.
+The real-build axe run on the scratch database found findings on pages integrated today: `/messages` (label-content-name-mismatch, one color-contrast), `/teach/grading` and `/teach/grading/1` (aria-required-parent, critical), and `/learn/library` and `/learn/live` (label-content-name-mismatch). They are fixed: every served page passes `axe.spec.ts` at desktop and phone width on the real build. axe reads a control's visible text by joining its text nodes with nothing between them ("Mathematics" then "2 resources" reads "mathematics2 resources"), and counts the hidden initials circle, so a control whose words sit in more than one text takes its name from its content rather than a label.
 
 Run together, `subject-library.spec.ts` and `cbc-journeys.spec.ts` can race: the CBC journey's arranged items sit on the same topic, so the Topic Explorer step can find two links. Each passes on its own and both passed together once.
