@@ -160,6 +160,8 @@ func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.H
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	// A family's weekly digest link opens without signing in; its token is the key.
+	h.mountDigest(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLibrary, h.library)

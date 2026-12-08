@@ -15240,6 +15240,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/digests/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in the link the family was sent */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A family's weekly digest (no sign-in): one child's week from the link their parent was sent
+         * @description The child's progress as their parent's report reads it (7d), cut to the week the link names: the register from Monday to Friday, the work a teacher assessed and what they wrote that week, the child's subjects and their newest invoice. Only the token's hash is stored. A link lasts two weeks and stops opening once the parent's link to the child is not approved. It never says a child mastered anything.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in the link the family was sent */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The week */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Digest"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/next/": {
         parameters: {
             query?: never;
@@ -17802,27 +17858,29 @@ export interface components {
                 subjects: components["schemas"]["LearnerSubjectProgress"][];
                 to_do: components["schemas"]["LearnerProgress"]["to_do"];
                 /** @description The child's Activities of Integration, projects and practicals that reached a teacher, waiting ones first. */
-                work: {
-                    kind: string;
-                    /** Format: int64 */
-                    activity_id: number;
-                    title: string;
-                    subject_key: string;
-                    subject_name: string;
-                    /** Format: date-time */
-                    due_at: string | null;
-                    /**
-                     * @description Work waiting for a teacher, or assessed; work still to hand in is to_do.
-                     * @enum {string}
-                     */
-                    state: "handed_in" | "assessed";
-                    /** Format: date-time */
-                    assessed_at: string | null;
-                    levels: components["schemas"]["ProgressLevels"] | null;
-                }[];
+                work: components["schemas"]["ChildWork"][];
                 feedback: components["schemas"]["LearnerProgress"]["feedback"];
                 support: components["schemas"]["LearnerProgress"]["recommendations"];
             }[];
+        };
+        /** @description An Activity of Integration, project or practical of a child's that reached a teacher. */
+        ChildWork: {
+            kind: string;
+            /** Format: int64 */
+            activity_id: number;
+            title: string;
+            subject_key: string;
+            subject_name: string;
+            /** Format: date-time */
+            due_at: string | null;
+            /**
+             * @description Work waiting for a teacher, or assessed; work still to hand in is to_do.
+             * @enum {string}
+             */
+            state: "handed_in" | "assessed";
+            /** Format: date-time */
+            assessed_at: string | null;
+            levels: components["schemas"]["ProgressLevels"] | null;
         };
         ClassSupport: {
             class: components["schemas"]["ReportPerson"];
@@ -19456,6 +19514,48 @@ export interface components {
             events: components["schemas"]["CompassEvent"][];
             universities: components["schemas"]["CompassUniversity"][];
             programs: components["schemas"]["CompassProgram"][];
+        };
+        Digest: {
+            learner: components["schemas"]["ReportPerson"];
+            levels: string[];
+            schools: string[];
+            /**
+             * Format: date
+             * @description The week's Monday
+             */
+            week_start: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Monday to Friday, each with its register mark */
+            days: {
+                /** Format: date */
+                date: string;
+                /** @description present, late or absent; empty when no mark was saved */
+                status: string;
+            }[];
+            /** @description Work a teacher assessed that week, newest first */
+            assessed: components["schemas"]["ChildWork"][];
+            feedback: components["schemas"]["LearnerProgress"]["feedback"];
+            subjects: string[];
+            /** @description The child's newest invoice that wasn't voided; null when there is none */
+            fees: {
+                invoice: string;
+                term: string;
+                currency: string;
+                /** Format: int64 */
+                total_minor: number;
+                /** Format: int64 */
+                paid_minor: number;
+                /**
+                 * Format: int64
+                 * @description Bursaries awarded against it
+                 */
+                credited_minor: number;
+                /** Format: int64 */
+                balance_minor: number;
+                /** @enum {string} */
+                status: "issued" | "partially_paid" | "paid";
+            } | null;
         };
         Certificate: {
             code: string;

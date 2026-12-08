@@ -1,0 +1,136 @@
+/**
+ * The family digest (/p/digest/<token>) in the shape its design draws (DigestHero, DigestCards). The sample build
+ * passes mock/public.ts's parentDigest; a real build GET /api/v1/digests/{token}/. The API's week is the child's
+ * register, the work a teacher assessed and what they wrote, their subjects and their newest invoice. What it can't
+ * back is left out, not faked: the voice note, the class photos and a percentage per subject. Nothing says a child
+ * reached a level of competency (that waits on D3 to D6).
+ */
+import type { Picture } from '@/components/picture';
+import type { components } from '@/lib/api/schema';
+import type { IconName } from '@/lib/icons';
+import type { MockData } from '@/mock';
+import { Maple } from '@/constants/maple';
+
+type Sample = MockData['publicPages']['parentDigest'];
+type Api = components['schemas']['Digest'];
+
+export type DayMark = 'present' | 'late' | 'absent' | '';
+
+export interface DigestView {
+  heroPhoto: Picture | null;
+  week: string;
+  validUntil: string;
+  child: { name: string; level: string; school: string; photo: Picture | null };
+  stats: readonly { value: string; label: string; icon: IconName; tint: string }[];
+  quote: { text: string; by: string } | null;
+  attendance: readonly { day: string; date: string; mark: DayMark }[];
+  /** The skills card: the sample's competencies, or the work a teacher assessed this week. */
+  skills: { title: string; items: readonly { title: string; detail: string; icon: IconName; tint: string; badge: string }[] };
+  voice: Sample['voice'] | null;
+  /** A subject's score is a fraction, or null when only the subject is known. */
+  subjects: readonly { name: string; score: number | null; tint: string; icon: IconName }[];
+  highlights: Sample['highlights'];
+  fees: { term: string; currency: string; total: number; paid: number } | null;
+  /** Where Pay Now and View Invoice go. */
+  payHref: string;
+  invoiceHref: string;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+/** The school day's clock (East Africa Time, no daylight saving). */
+const EAT_OFFSET_MS = 3 * 60 * 60 * 1000;
+const NOON = 12;
+const SIGN_IN = '/sign-in';
+
+/** The sample's pay link, for the design build's Pay Now. */
+const SAMPLE_PAY = '/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature';
+
+export function digestFromSample(d: Sample): DigestView {
+  return {
+    heroPhoto: d.heroPhoto,
+    week: d.week,
+    validUntil: d.validUntil,
+    child: { ...d.child },
+    stats: d.stats,
+    quote: d.quote,
+    attendance: d.attendance.map((a) => ({ day: a.day, date: a.date, mark: a.present ? 'present' : 'absent' })),
+    skills: { title: 'Competencies Mastered', items: d.competencies.map((c) => ({ ...c, badge: 'Mastered' })) },
+    voice: d.voice,
+    subjects: d.subjects,
+    highlights: d.highlights,
+    fees: { term: d.fees.term, currency: 'UGX', total: d.fees.totalUGX, paid: d.fees.paidUGX },
+    payHref: SAMPLE_PAY,
+    invoiceHref: '/pay',
+  };
+}
+
+/** A calendar date (YYYY-MM-DD) read at noon UTC, so its day never shifts with the device's zone. */
+const dateOf = (iso: string) => new Date(`${iso}T${NOON}:00:00Z`);
+const dayMonth = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+
+/** "Week of 7 – 11 Dec 2026", or across months "Week of 30 Nov – 4 Dec 2026". */
+export function weekLabel(monday: string): string {
+  const from = dateOf(monday);
+  const to = new Date(from.getTime() + (DAY_NAMES.length - 1) * DAY_MS);
+  const start = from.getUTCMonth() === to.getUTCMonth() ? String(from.getUTCDate()) : dayMonth(from);
+  return `Week of ${start} – ${dayMonth(to)} ${to.getUTCFullYear()}`;
+}
+
+/** "Tue, 22 Dec 2026 · 7:30 PM", in East Africa Time. */
+export function validUntilLabel(at: string): string {
+  const d = new Date(new Date(at).getTime() + EAT_OFFSET_MS);
+  const h = d.getUTCHours();
+  const clock = `${h % NOON || NOON}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < NOON ? 'AM' : 'PM'}`;
+  return `${WEEKDAYS[d.getUTCDay()]}, ${dayMonth(d)} ${d.getUTCFullYear()} · ${clock}`;
+}
+
+/** Each subject once, as the learner may take it in more than one class. */
+const subjectNames = (api: Api) => [...new Set(api.subjects)];
+
+const isMark = (s: string): s is DayMark => s === 'present' || s === 'late' || s === 'absent' || s === '';
+
+function statsOf(api: Api): DigestView['stats'] {
+  const marked = api.days.filter((d) => d.status !== '').length;
+  const attended = api.days.filter((d) => d.status === 'present' || d.status === 'late').length;
+  return [
+    { value: marked ? `${attended}/${marked}` : '–', label: 'Days Attended', icon: 'check', tint: Maple.successText },
+    { value: String(api.assessed.length), label: 'Work Assessed', icon: 'sparkle', tint: Maple.warning },
+    { value: String(subjectNames(api).length), label: 'Subjects', icon: 'star', tint: Maple.warning },
+  ];
+}
+
+export function digestFromApi(api: Api, base: string): DigestView {
+  const newest = api.feedback[0];
+  return {
+    heroPhoto: { uri: `${base}/api/v1/site/assets/digest/hero.jpg` },
+    week: weekLabel(api.week_start),
+    validUntil: validUntilLabel(api.expires_at),
+    child: { name: api.learner.name, level: api.levels.join(', '), school: api.schools.join(', '), photo: null },
+    stats: statsOf(api),
+    quote: newest ? { text: newest.feedback, by: `${newest.by}, on ${newest.title}` } : null,
+    attendance: api.days.map((d, i) => {
+      const date = dateOf(d.date);
+      return { day: DAY_NAMES[i] ?? WEEKDAYS[date.getUTCDay()], date: `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`, mark: isMark(d.status) ? d.status : '' };
+    }),
+    skills: {
+      title: 'Assessed This Week',
+      items: api.assessed.map((w) => ({ title: w.title, detail: w.subject_name, icon: 'check', tint: Maple.blue, badge: 'Assessed' })),
+    },
+    voice: null,
+    subjects: subjectNames(api).map((name) => ({ name, score: null, tint: Maple.blue, icon: 'book' })),
+    highlights: [],
+    fees: api.fees
+      ? {
+          term: api.fees.term || api.fees.invoice,
+          currency: api.fees.currency,
+          total: api.fees.total_minor,
+          paid: api.fees.paid_minor + api.fees.credited_minor,
+        }
+      : null,
+    payHref: SIGN_IN,
+    invoiceHref: SIGN_IN,
+  };
+}

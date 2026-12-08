@@ -178,6 +178,11 @@ func run() error {
 		return fmt.Errorf("certificate: %w", err)
 	}
 	fmt.Printf("Stored the sample certificate %s as the design learner's.\n", certificate)
+	digestWeek, err := seedDigest(ctx, pool, exported, *appRoot, s.accountEmails["parent"], s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("digest link: %w", err)
+	}
+	fmt.Printf("Stored the design parent's digest link for the week of %s.\n", digestWeek.Format("2 Jan 2006"))
 	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)

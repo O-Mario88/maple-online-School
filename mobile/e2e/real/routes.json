@@ -375,6 +375,11 @@
   "role": "NONE"
  },
  {
+  "route": "/p/digest/[token]",
+  "url": "/p/digest/ZTPixHOOMqaSVSNVh50NRjqQ5BSFkSqpP5htPxn0_hk",
+  "role": "NONE"
+ },
+ {
   "route": "/event",
   "url": "/event",
   "role": "NONE"

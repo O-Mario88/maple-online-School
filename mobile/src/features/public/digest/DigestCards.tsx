@@ -1,21 +1,20 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { clockOf } from '@/lib/classroom';
 import { formatMoney } from '@/lib/finance/fees';
-import type { MockData } from '@/mock';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
 
-type Digest = MockData['publicPages']['parentDigest'];
+import type { DayMark, DigestView } from './digest-data';
+
+type Digest = DigestView;
 
 const TICK_MS = 1000;
-// The sample invoice link this digest's Pay Now opens (from the digest's own data in a real build).
-const PAY_LINK = 'eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature';
 // A fixed waveform shape for the voice note (heights in pixels).
 const WAVE = [6, 10, 16, 8, 20, 12, 24, 14, 9, 18, 22, 11, 7, 15, 20, 10, 13, 24, 8, 16, 12, 6, 18, 10, 14, 9, 20, 12, 7, 11];
 
@@ -40,21 +39,30 @@ function ViewAll({ label = 'View all →' }: { label?: string }) {
 }
 
 /** The week's register: a ring for the percentage and a tick for each day. */
+const MARK: Record<DayMark, { tick: string; said: string }> = {
+  present: { tick: '✓', said: 'present' },
+  late: { tick: '✓', said: 'late' },
+  absent: { tick: '✗', said: 'absent' },
+  '': { tick: '–', said: 'not marked' },
+};
+
 export function AttendanceCard({ d }: { d: Digest }) {
-  const present = d.attendance.filter((a) => a.present).length;
-  const pct = Math.round((present / d.attendance.length) * 100);
+  const marked = d.attendance.filter((a) => a.mark !== '');
+  const present = marked.filter((a) => a.mark !== 'absent').length;
+  const pct = marked.length ? Math.round((present / marked.length) * 100) : null;
+  const allWeek = marked.length === d.attendance.length && present === marked.length;
   return (
-    <Card title="Attendance" icon={<Icon name="check" size={18} color={Brand.green} />} action={present === d.attendance.length ? <Text style={styles.pill}>✓ Present all week!</Text> : null}>
+    <Card title="Attendance" icon={<Icon name="check" size={18} color={Brand.green} />} action={allWeek ? <Text style={styles.pill}>✓ Present all week!</Text> : null}>
       <View style={styles.attendRow}>
-        <View style={styles.ring} accessibilityLabel={`${pct}% attendance this week`}>
-          <Text style={styles.ringValue}>{`${pct}%`}</Text>
+        <View style={styles.ring} accessibilityLabel={pct === null ? 'No register marks this week yet' : `${pct}% attendance on the days marked this week`}>
+          <Text style={styles.ringValue}>{pct === null ? '–' : `${pct}%`}</Text>
           <Text style={styles.muted}>Attendance</Text>
         </View>
         <View style={styles.days}>
           {d.attendance.map((a) => (
-            <View key={a.day} style={styles.day} accessibilityLabel={`${a.day} ${a.date}: ${a.present ? 'present' : 'absent'}`}>
-              <View style={[styles.dayDot, !a.present && styles.dayDotOff]}>
-                <Text style={styles.dayTick}>{a.present ? '✓' : '✗'}</Text>
+            <View key={a.day} style={styles.day} accessibilityLabel={`${a.day} ${a.date}: ${MARK[a.mark].said}`}>
+              <View style={[styles.dayDot, a.mark === 'absent' && styles.dayDotOff, a.mark === '' && styles.dayDotNone]}>
+                <Text style={[styles.dayTick, a.mark === '' && styles.dayTickNone]}>{MARK[a.mark].tick}</Text>
               </View>
               <Text style={styles.dayName}>{a.day}</Text>
               <Text style={styles.muted}>{a.date}</Text>
@@ -66,11 +74,12 @@ export function AttendanceCard({ d }: { d: Digest }) {
   );
 }
 
-/** Skills the child mastered this week. */
+/** The week's skills: the sample's competencies, or the work a teacher assessed. */
 export function CompetenciesCard({ d }: { d: Digest }) {
+  if (d.skills.items.length === 0) return null;
   return (
-    <Card title="Competencies Mastered" icon={<Icon name="trophy" size={18} color={Brand.amber} />} action={<ViewAll />}>
-      {d.competencies.map((c) => (
+    <Card title={d.skills.title} icon={<Icon name="trophy" size={18} color={Brand.amber} />}>
+      {d.skills.items.map((c) => (
         <View key={c.title} style={styles.comp}>
           <View style={[styles.compIcon, { backgroundColor: `${c.tint}1A` }]}>
             <Icon name={c.icon} size={20} color={c.tint} />
@@ -79,7 +88,7 @@ export function CompetenciesCard({ d }: { d: Digest }) {
             <Text style={styles.strong}>{c.title}</Text>
             <Text style={styles.muted}>{c.detail}</Text>
           </View>
-          <Text style={styles.mastered}>Mastered</Text>
+          <Text style={styles.mastered}>{c.badge}</Text>
         </View>
       ))}
     </Card>
@@ -88,7 +97,10 @@ export function CompetenciesCard({ d }: { d: Digest }) {
 
 /** The teacher's 20-second voice note with its transcript. */
 export function VoiceNoteCard({ d }: { d: Digest }) {
-  const v = d.voice;
+  return d.voice ? <VoiceNote v={d.voice} /> : null;
+}
+
+function VoiceNote({ v }: { v: NonNullable<Digest['voice']> }) {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -140,18 +152,24 @@ export function VoiceNoteCard({ d }: { d: Digest }) {
 
 /** How the child is doing in each subject. */
 export function SubjectsCard({ d }: { d: Digest }) {
+  if (d.subjects.length === 0) return null;
+  const scored = d.subjects.every((s) => s.score !== null);
   return (
-    <Card title="Subject Progress" action={<ViewAll label="View detailed report →" />}>
+    <Card title={scored ? 'Subject Progress' : 'Subjects'} action={scored ? <ViewAll label="View detailed report →" /> : null}>
       {d.subjects.map((s) => (
-        <View key={s.name} style={styles.subject} accessibilityLabel={`${s.name}: ${Math.round(s.score * 100)}%`}>
+        <View key={s.name} style={styles.subject} accessibilityLabel={s.score === null ? s.name : `${s.name}: ${Math.round(s.score * 100)}%`}>
           <View style={[styles.subjectIcon, { backgroundColor: `${s.tint}1A` }]}>
             <Icon name={s.icon} size={16} color={s.tint} />
           </View>
           <Text style={styles.subjectName}>{s.name}</Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${s.score * 100}%`, backgroundColor: s.tint }]} />
-          </View>
-          <Text style={styles.pct}>{`${Math.round(s.score * 100)}%`}</Text>
+          {s.score === null ? null : (
+            <>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${s.score * 100}%`, backgroundColor: s.tint }]} />
+              </View>
+              <Text style={styles.pct}>{`${Math.round(s.score * 100)}%`}</Text>
+            </>
+          )}
         </View>
       ))}
     </Card>
@@ -160,6 +178,7 @@ export function SubjectsCard({ d }: { d: Digest }) {
 
 /** Photos from the week in class. */
 export function HighlightsCard({ d }: { d: Digest }) {
+  if (d.highlights.length === 0) return null;
   return (
     <Card title="Class Highlights" action={<ViewAll label="View more →" />}>
       <View style={styles.highlights}>
@@ -177,8 +196,9 @@ export function HighlightsCard({ d }: { d: Digest }) {
 /** The term's fees, what's paid, and one tap to pay the balance. */
 export function FeesCard({ d }: { d: Digest }) {
   const f = d.fees;
-  const balance = f.totalUGX - f.paidUGX;
-  const status = balance <= 0 ? 'Paid' : f.paidUGX > 0 ? 'Partially Paid' : 'Not Paid';
+  if (!f) return null;
+  const balance = Math.max(f.total - f.paid, 0);
+  const status = balance <= 0 ? 'Paid' : f.paid > 0 ? 'Partially Paid' : 'Not Paid';
   return (
     <Card title="Fees & Payments" icon={<Icon name="wallet" size={18} color={Brand.blue} />} action={<ViewAll />}>
       <View style={styles.feeBox}>
@@ -188,24 +208,24 @@ export function FeesCard({ d }: { d: Digest }) {
         </View>
         <View style={styles.between}>
           <Text style={styles.body}>Total Amount</Text>
-          <Text style={styles.strong}>{formatMoney(f.totalUGX, 'UGX')}</Text>
+          <Text style={styles.strong}>{formatMoney(f.total, f.currency)}</Text>
         </View>
         <View style={styles.between}>
           <Text style={styles.body}>Amount Paid</Text>
-          <Text style={styles.strong}>{formatMoney(f.paidUGX, 'UGX')}</Text>
+          <Text style={styles.strong}>{formatMoney(f.paid, f.currency)}</Text>
         </View>
         <View style={styles.between}>
           <Text style={styles.body}>Balance</Text>
-          <Text style={[styles.strong, styles.balance]}>{formatMoney(balance, 'UGX')}</Text>
+          <Text style={[styles.strong, styles.balance]}>{formatMoney(balance, f.currency)}</Text>
         </View>
       </View>
       {balance > 0 ? (
-        <Pressable style={styles.pay} onPress={() => router.push(`/pay/${PAY_LINK}`)} accessibilityRole="button">
+        <Pressable style={styles.pay} onPress={() => router.push(d.payHref as Href)} accessibilityRole="button">
           <Icon name="wallet" size={18} color={Brand.surface} />
-          <Text style={styles.payText}>{`Pay Now (${formatMoney(balance, 'UGX')})`}</Text>
+          <Text style={styles.payText}>{`Pay Now (${formatMoney(balance, f.currency)})`}</Text>
         </Pressable>
       ) : null}
-      <Pressable style={styles.invoice} onPress={() => router.push('/pay')} accessibilityRole="button">
+      <Pressable style={styles.invoice} onPress={() => router.push(d.invoiceHref as Href)} accessibilityRole="button">
         <Text style={styles.link}>View Invoice</Text>
       </Pressable>
     </Card>
@@ -227,7 +247,7 @@ export function SupportBar({ d }: { d: Digest }) {
       </View>
       <View style={styles.supportCopy}>
         <Text style={styles.title}>{`Keep Supporting ${first}`}</Text>
-        <Text style={styles.body}>{`Your support makes a big difference. Encourage ${first} to keep practising and completing her weekly assignments.`}</Text>
+        <Text style={styles.body}>{`Your support makes a big difference. Encourage ${first} to keep practising and completing their weekly assignments.`}</Text>
       </View>
       <View style={styles.supportActions}>
         {actions.map((a) => (
@@ -259,7 +279,10 @@ const styles = StyleSheet.create({
   day: { alignItems: 'center', gap: 4 },
   dayDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.green, alignItems: 'center', justifyContent: 'center' },
   dayDotOff: { backgroundColor: Brand.live },
+  // A day not marked yet is neither present nor absent: a grey dot.
+  dayDotNone: { backgroundColor: Brand.line },
   dayTick: { fontSize: 13, fontWeight: '800', color: Brand.surface },
+  dayTickNone: { color: Maple.muted },
   dayName: { fontSize: 12, color: Brand.ink },
   comp: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 10, backgroundColor: Brand.canvas },
   compIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -285,8 +308,8 @@ const styles = StyleSheet.create({
   caption: { fontSize: 11, color: Brand.ink },
   feeBox: { gap: 8, padding: 14, borderRadius: 10, backgroundColor: Brand.canvas },
   feeStatus: { fontSize: 11, fontWeight: '700', color: Maple.warningText, backgroundColor: Brand.amberSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
-  feeStatusPaid: { color: Brand.green, backgroundColor: Brand.greenSoft },
-  balance: { color: Brand.live },
+  feeStatusPaid: { color: Maple.successText, backgroundColor: Brand.greenSoft },
+  balance: { color: Maple.errorText },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 10, backgroundColor: Brand.blue },
   payText: { fontSize: 15, fontWeight: '700', color: Brand.surface },
   invoice: { alignItems: 'center', minHeight: 44, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: Brand.blue },

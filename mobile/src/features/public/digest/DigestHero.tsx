@@ -3,14 +3,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import type { MockData } from '@/mock';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
 
-type Digest = MockData['publicPages']['parentDigest'];
+import type { DigestView } from './digest-data';
+
+type Digest = DigestView;
 
 const NAVY = Palette.blue950f;
 
@@ -36,12 +37,20 @@ export function DigestHeader({ validUntil, wide }: { validUntil: string; wide: b
   );
 }
 
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
 /** "Weekly Learning Digest" over the learner's photo, with the child card, stats and teacher's quote. */
 export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {
   return (
     <View style={[styles.hero, wide && styles.heroWide]}>
       <View style={[styles.banner, wide && styles.bannerWide]}>
-        <Image source={d.heroPhoto} style={[styles.photo, wide && styles.photoWide]} contentFit="cover" accessibilityLabel="A smiling learner in school uniform" />
+        {d.heroPhoto ? <Image source={d.heroPhoto} style={[styles.photo, wide && styles.photoWide]} contentFit="cover" accessibilityLabel="A smiling learner in school uniform" /> : null}
         <LinearGradient colors={[NAVY, Overlay.tint0B1E4DA85, Overlay.tint0B1E4DA0]} locations={[0, 0.45, 0.75]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         <View style={styles.bannerCopy}>
           <Text style={[styles.title, wide && styles.titleWide]} {...PAGE_TITLE}>
@@ -57,10 +66,16 @@ export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {
       </View>
       <View style={[styles.childCard, wide && styles.childCardWide]}>
         <View style={styles.childRow}>
-          <Image source={d.child.photo} style={styles.childPhoto} contentFit="cover" accessibilityLabel={d.child.name} />
+          {d.child.photo ? (
+            <Image source={d.child.photo} style={styles.childPhoto} contentFit="cover" accessibilityLabel={d.child.name} />
+          ) : (
+            <View style={[styles.childPhoto, styles.initials]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text style={styles.initialsText}>{initialsOf(d.child.name)}</Text>
+            </View>
+          )}
           <View style={styles.flexShrink}>
             <Text style={styles.childName}>{d.child.name}</Text>
-            <Text style={styles.muted}>{`${d.child.level}  •  ${d.child.school}`}</Text>
+            <Text style={styles.muted}>{[d.child.level, d.child.school].filter(Boolean).join('  •  ')}</Text>
           </View>
         </View>
         <View style={styles.stats}>
@@ -74,8 +89,12 @@ export function DigestHero({ d, wide }: { d: Digest; wide: boolean }) {
             </View>
           ))}
         </View>
-        <Text style={styles.quote}>{`“${d.quote.text}”`}</Text>
-        <Text style={styles.muted}>{`— ${d.quote.by}`}</Text>
+        {d.quote ? (
+          <>
+            <Text style={styles.quote}>{`“${d.quote.text}”`}</Text>
+            <Text style={styles.muted}>{`— ${d.quote.by}`}</Text>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -108,6 +127,8 @@ const styles = StyleSheet.create({
   childCardWide: { flex: 1, marginLeft: -40, marginVertical: 20 },
   childRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   childPhoto: { width: 58, height: 58, borderRadius: 29 },
+  initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.blue },
+  initialsText: { fontSize: 20, fontWeight: '800', color: Brand.surface },
   childName: { fontSize: 22, fontWeight: '800', color: Brand.ink },
   muted: { fontSize: 12, color: Brand.muted },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

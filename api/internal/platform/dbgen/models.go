@@ -747,6 +747,16 @@ type CurriculumTopiccompetency struct {
 	SourcePages         string
 }
 
+type DigestLink struct {
+	ID        int64
+	TokenHash []byte
+	ParentID  int64
+	StudentID int64
+	WeekStart pgtype.Date
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
 type EducationLevelExam struct {
 	EducationLevelID int64
 	Board            string

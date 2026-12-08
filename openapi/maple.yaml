@@ -5112,6 +5112,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Certificate" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/digests/{token}/:
+    parameters: [{ name: token, in: path, required: true, description: The token in the link the family was sent, schema: { type: string } }]
+    get:
+      summary: "A family's weekly digest (no sign-in): one child's week from the link their parent was sent"
+      description: >-
+        The child's progress as their parent's report reads it (7d), cut to the week the link names: the register from
+        Monday to Friday, the work a teacher assessed and what they wrote that week, the child's subjects and their newest
+        invoice. Only the token's hash is stored. A link lasts two weeks and stops opening once the parent's link to the
+        child is not approved. It never says a child mastered anything.
+      security: []
+      responses:
+        "200":
+          description: The week
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Digest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/bootcamps/next/:
     get:
       summary: "The next live event (no sign-in): the slug of the soonest published bootcamp with a public page that hasn't ended; not found when none is open"
@@ -6285,21 +6306,23 @@ components:
               work:
                 type: array
                 description: The child's Activities of Integration, projects and practicals that reached a teacher, waiting ones first.
-                items:
-                  type: object
-                  required: [kind, activity_id, title, subject_key, subject_name, due_at, state, assessed_at, levels]
-                  properties:
-                    kind: { type: string }
-                    activity_id: { type: integer, format: int64 }
-                    title: { type: string }
-                    subject_key: { type: string }
-                    subject_name: { type: string }
-                    due_at: { type: string, format: date-time, nullable: true }
-                    state: { type: string, enum: [handed_in, assessed], description: "Work waiting for a teacher, or assessed; work still to hand in is to_do." }
-                    assessed_at: { type: string, format: date-time, nullable: true }
-                    levels: { allOf: [{ $ref: "#/components/schemas/ProgressLevels" }], nullable: true }
+                items: { $ref: "#/components/schemas/ChildWork" }
               feedback: { $ref: "#/components/schemas/LearnerProgress/properties/feedback" }
               support: { $ref: "#/components/schemas/LearnerProgress/properties/recommendations" }
+    ChildWork:
+      type: object
+      description: An Activity of Integration, project or practical of a child's that reached a teacher.
+      required: [kind, activity_id, title, subject_key, subject_name, due_at, state, assessed_at, levels]
+      properties:
+        kind: { type: string }
+        activity_id: { type: integer, format: int64 }
+        title: { type: string }
+        subject_key: { type: string }
+        subject_name: { type: string }
+        due_at: { type: string, format: date-time, nullable: true }
+        state: { type: string, enum: [handed_in, assessed], description: "Work waiting for a teacher, or assessed; work still to hand in is to_do." }
+        assessed_at: { type: string, format: date-time, nullable: true }
+        levels: { allOf: [{ $ref: "#/components/schemas/ProgressLevels" }], nullable: true }
     ClassSupport:
       type: object
       required: [class, level_name, subject_name, curriculum, learners, assessed, outcomes, to_support, activities]
@@ -8054,6 +8077,41 @@ components:
         events: { type: array, items: { $ref: "#/components/schemas/CompassEvent" } }
         universities: { type: array, items: { $ref: "#/components/schemas/CompassUniversity" } }
         programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
+    Digest:
+      type: object
+      required: [learner, levels, schools, week_start, expires_at, days, assessed, feedback, subjects, fees]
+      properties:
+        learner: { $ref: "#/components/schemas/ReportPerson" }
+        levels: { type: array, items: { type: string } }
+        schools: { type: array, items: { type: string } }
+        week_start: { type: string, format: date, description: The week's Monday }
+        expires_at: { type: string, format: date-time }
+        days:
+          type: array
+          description: Monday to Friday, each with its register mark
+          items:
+            type: object
+            required: [date, status]
+            properties:
+              date: { type: string, format: date }
+              status: { type: string, description: "present, late or absent; empty when no mark was saved" }
+        assessed: { type: array, description: "Work a teacher assessed that week, newest first", items: { $ref: "#/components/schemas/ChildWork" } }
+        feedback: { $ref: "#/components/schemas/LearnerProgress/properties/feedback" }
+        subjects: { type: array, items: { type: string } }
+        fees:
+          type: object
+          nullable: true
+          description: The child's newest invoice that wasn't voided; null when there is none
+          required: [invoice, term, currency, total_minor, paid_minor, credited_minor, balance_minor, status]
+          properties:
+            invoice: { type: string }
+            term: { type: string }
+            currency: { type: string }
+            total_minor: { type: integer, format: int64 }
+            paid_minor: { type: integer, format: int64 }
+            credited_minor: { type: integer, format: int64, description: Bursaries awarded against it }
+            balance_minor: { type: integer, format: int64 }
+            status: { type: string, enum: [issued, partially_paid, paid] }
     Certificate:
       type: object
       required: [code, holder, title, issuer, issued_on, competencies, status]
