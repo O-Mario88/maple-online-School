@@ -352,13 +352,18 @@ func (a *Achievement) add(level string) {
 // exerciseReading is how the learner's best checked try reads: "" before any try, "check" while their written
 // answers wait for their own check, then secure, developing or gap (5d).
 func exerciseReading(e dbgen.ProgressExercisesRow) string {
+	return readingOf(int(e.Attempts), int(e.Best))
+}
+
+// readingOf is how tries read from how many there were and the best checked one (-1 until one is checked).
+func readingOf(attempts, best int) string {
 	switch {
-	case e.Attempts == 0:
+	case attempts == 0:
 		return ""
-	case e.Best < 0:
+	case best < 0:
 		return readingCheck
 	}
-	return activities.ExerciseStatus(int(e.Best), 100, true)
+	return activities.ExerciseStatus(best, 100, true)
 }
 
 func tsPtr(t pgtype.Timestamptz) *time.Time {

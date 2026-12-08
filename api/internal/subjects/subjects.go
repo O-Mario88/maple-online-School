@@ -170,6 +170,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathProgress, h.progress)
 		r.Get(pathProgress+"subjects/{key}/", h.subjectProgress)
 		r.Get(pathPortfolio, h.portfolio)
+		// A parent's report of each approved child, and a teacher's next steps for a class (7d).
+		r.Get(pathParentProgress, h.parentProgress)
+		r.Get(pathClassSupport, h.classSupport)
 		// Activities of Integration and projects: the learner's under their subject, and the staff routes
 		// (docs/curriculum-cbc.md, 5a and 5b).
 		h.activities.MountLearner(r, pathLibrary+"{key}/", h.place)

@@ -84,8 +84,9 @@ type PostgresStore struct{ pool *pgxpool.Pool }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
 
-// managedClass loads a class the viewer teaches or leads the school of.
-func managedClass(ctx context.Context, q *dbgen.Queries, viewer, classID int64) (dbgen.InsightClassRow, error) {
+// ManagedClass loads a class the viewer teaches or leads the school of; ErrNotFound for any other. Class views in
+// other packages (the next steps of docs/curriculum-cbc.md, 7d) use it so one rule decides who reads a class.
+func ManagedClass(ctx context.Context, q *dbgen.Queries, viewer, classID int64) (dbgen.InsightClassRow, error) {
 	c, err := q.InsightClass(ctx, classID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
@@ -110,7 +111,7 @@ func managedClass(ctx context.Context, q *dbgen.Queries, viewer, classID int64) 
 
 func (s *PostgresStore) Class(ctx context.Context, viewer, classID int64, now time.Time) (ClassInsight, error) {
 	q := dbgen.New(s.pool)
-	c, err := managedClass(ctx, q, viewer, classID)
+	c, err := ManagedClass(ctx, q, viewer, classID)
 	if err != nil {
 		return ClassInsight{}, err
 	}
@@ -159,7 +160,7 @@ func (s *PostgresStore) Intervene(ctx context.Context, viewer int64, viewerName 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := dbgen.New(tx)
-	c, err := managedClass(ctx, q, viewer, in.Class)
+	c, err := ManagedClass(ctx, q, viewer, in.Class)
 	if err != nil {
 		return Intervention{}, err
 	}

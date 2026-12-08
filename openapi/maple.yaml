@@ -1497,6 +1497,41 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPortfolio" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/parent/progress/:
+    get:
+      summary: The signed-in parent's report of each approved child's progress
+      description: >-
+        For each child the parent's link to is approved for (docs/curriculum-cbc.md part 7d; specification §53): the
+        child's own progress (7c), worked out as they see it, with each subject's four measures kept apart, what is
+        still to hand in, where each Activity of Integration, project and practical stands (and, once assessed, the
+        levels its criteria were assessed at), teachers' latest feedback and the outcomes needing support with what can
+        help. Never the child's reflections, answers, portfolio or generic skills, and never a comparison with another
+        learner. Parents only; a parent with no approved link gets no children.
+      responses:
+        "200":
+          description: The report
+          content: { application/json: { schema: { $ref: "#/components/schemas/ParentProgress" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/classes/{id}/support/:
+    get:
+      summary: Next steps for a class from its learners' gaps
+      description: >-
+        For a class (docs/curriculum-cbc.md part 7d; specification §32, §88): each learning outcome on its level's
+        curriculum (its subject's only when the school set one) with the learners a teacher last assessed below
+        Demonstrating competency, and those no teacher has assessed whose practice on it reads a gap, with an exercise
+        on the outcome and an activity on its topic that can help; the learners with most to work on, never ranked by a
+        score; how many of the outcomes any learner has been assessed on; and the activities not every learner has
+        handed in, with who has not and whose work was returned. The class teacher and the school's leaders only;
+        404 for anyone else.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's next steps
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassSupport" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/subjects/{key}/projects/{activity}/:
     get:
       summary: A project in one of the signed-in learner's subjects
@@ -5886,6 +5921,101 @@ components:
                       required: [subject_key]
                       properties:
                         subject_key: { type: string }
+    ReportPerson:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    ParentProgress:
+      type: object
+      required: [children]
+      properties:
+        children:
+          type: array
+          items:
+            type: object
+            required: [learner, context, curriculum, subjects, to_do, work, feedback, support]
+            properties:
+              learner: { $ref: "#/components/schemas/ReportPerson" }
+              context: { $ref: "#/components/schemas/LearnerSubjectLibrary/properties/context" }
+              curriculum: { type: string }
+              subjects: { type: array, items: { $ref: "#/components/schemas/LearnerSubjectProgress" } }
+              to_do: { $ref: "#/components/schemas/LearnerProgress/properties/to_do" }
+              work:
+                type: array
+                description: The child's Activities of Integration, projects and practicals that reached a teacher, waiting ones first.
+                items:
+                  type: object
+                  required: [kind, activity_id, title, subject_key, subject_name, due_at, state, assessed_at, levels]
+                  properties:
+                    kind: { type: string }
+                    activity_id: { type: integer, format: int64 }
+                    title: { type: string }
+                    subject_key: { type: string }
+                    subject_name: { type: string }
+                    due_at: { type: string, format: date-time, nullable: true }
+                    state: { type: string, enum: [handed_in, assessed], description: "Work waiting for a teacher, or assessed; work still to hand in is to_do." }
+                    assessed_at: { type: string, format: date-time, nullable: true }
+                    levels: { allOf: [{ $ref: "#/components/schemas/ProgressLevels" }], nullable: true }
+              feedback: { $ref: "#/components/schemas/LearnerProgress/properties/feedback" }
+              support: { $ref: "#/components/schemas/LearnerProgress/properties/recommendations" }
+    ClassSupport:
+      type: object
+      required: [class, level_name, subject_name, curriculum, learners, assessed, outcomes, to_support, activities]
+      properties:
+        class: { $ref: "#/components/schemas/ReportPerson" }
+        level_name: { type: string }
+        subject_name: { type: string, description: "The class's subject; empty when the school set none." }
+        curriculum: { type: string }
+        learners: { type: integer }
+        assessed: { $ref: "#/components/schemas/ProgressCount" }
+        outcomes:
+          type: array
+          items:
+            type: object
+            required: [subject_name, topic_id, topic_name, outcome, further_practice, developing, practice_gap, demonstrating, not_assessed, exercise, activity]
+            properties:
+              subject_name: { type: string }
+              topic_id: { type: integer, format: int64 }
+              topic_name: { type: string }
+              outcome: { $ref: "#/components/schemas/ProgressOutcomeRef" }
+              further_practice: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
+              developing: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
+              practice_gap:
+                type: array
+                description: Learners no teacher has assessed on the outcome whose practice on its exercise shows a gap.
+                items: { $ref: "#/components/schemas/ReportPerson" }
+              demonstrating: { type: integer }
+              not_assessed: { type: integer, description: Learners not yet assessed and with no practice gap; each learner is in one group. }
+              exercise: { allOf: [{ $ref: "#/components/schemas/ProgressRef" }], nullable: true }
+              activity: { allOf: [{ $ref: "#/components/schemas/ProgressRef" }], nullable: true }
+        to_support:
+          type: array
+          items:
+            type: object
+            required: [learner, further_practice, developing, practice_gap, returned, not_handed_in]
+            properties:
+              learner: { $ref: "#/components/schemas/ReportPerson" }
+              further_practice: { type: integer }
+              developing: { type: integer }
+              practice_gap: { type: integer }
+              returned: { type: integer }
+              not_handed_in: { type: integer }
+        activities:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/ProgressRef"
+              - type: object
+                required: [subject_name, due_at, learners, handed_in, returned, not_handed_in]
+                properties:
+                  subject_name: { type: string }
+                  due_at: { type: string, format: date-time, nullable: true }
+                  learners: { type: integer }
+                  handed_in: { type: integer }
+                  returned: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
+                  not_handed_in: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
     LearnerSubjectProgressPage:
       allOf:
         - $ref: "#/components/schemas/ProgressMeasures"

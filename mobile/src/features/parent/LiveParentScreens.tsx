@@ -2,6 +2,7 @@ import { type Href, router } from 'expo-router';
 
 import { Badge, Body, Button, Card, EmptyState, ErrorText, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { CoCurricularRecord } from '@/features/learner/CoCurricularRecord';
+import { ChildProgressCard } from '@/features/parent/ChildProgressCard';
 import { useMe } from '@/lib/auth/auth-context';
 import { useDecideLink, useFamilyLinks } from '@/lib/family/queries';
 import { formatMoney } from '@/lib/finance/fees';
@@ -25,7 +26,7 @@ export function LiveFamilyAcademics() {
   const publishedReports = (reports.data ?? []).filter((r) => r.is_published);
 
   return (
-    <Screen title="Academics" subtitle="Homework, released marks, teacher feedback, the co-curricular record and report cards for your children">
+    <Screen title="Academics" subtitle="Homework, released marks, learning progress, teacher feedback, the co-curricular record and report cards for your children">
       {me.isPending || assignments.isPending || reports.isPending ? <Loading label="Loading academic records" /> : null}
       <Grid min={180}>
         <Stat label="Linked children" value={String(children.length)} />
@@ -68,6 +69,8 @@ export function LiveFamilyAcademics() {
           />
         ))}
       </Card>
+      {/* Each child's progress in plain words (docs/curriculum-cbc.md, 7d). */}
+      <ChildProgressCard enabled={children.length > 0} />
       <CoCurricularRecord />
       <Card title="Published term report cards" icon="book">
         {publishedReports.length === 0 ? <Body muted>No published report cards yet.</Body> : null}

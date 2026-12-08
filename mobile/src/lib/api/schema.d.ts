@@ -4316,6 +4316,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in parent's report of each approved child's progress
+         * @description For each child the parent's link to is approved for (docs/curriculum-cbc.md part 7d; specification §53): the child's own progress (7c), worked out as they see it, with each subject's four measures kept apart, what is still to hand in, where each Activity of Integration, project and practical stands (and, once assessed, the levels its criteria were assessed at), teachers' latest feedback and the outcomes needing support with what can help. Never the child's reflections, answers, portfolio or generic skills, and never a comparison with another learner. Parents only; a parent with no approved link gets no children.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ParentProgress"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{id}/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next steps for a class from its learners' gaps
+         * @description For a class (docs/curriculum-cbc.md part 7d; specification §32, §88): each learning outcome on its level's curriculum (its subject's only when the school set one) with the learners a teacher last assessed below Demonstrating competency, and those no teacher has assessed whose practice on it reads a gap, with an exercise on the outcome and an activity on its topic that can help; the learners with most to work on, never ranked by a score; how many of the outcomes any learner has been assessed on; and the activities not every learner has handed in, with who has not and whose work was returned. The class teacher and the school's leaders only; 404 for anyone else.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's next steps */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassSupport"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/": {
         parameters: {
             query?: never;
@@ -16765,6 +16849,83 @@ export interface components {
                     subject_key: string;
                 })[];
             }[];
+        };
+        ReportPerson: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        ParentProgress: {
+            children: {
+                learner: components["schemas"]["ReportPerson"];
+                context: components["schemas"]["LearnerSubjectLibrary"]["context"];
+                curriculum: string;
+                subjects: components["schemas"]["LearnerSubjectProgress"][];
+                to_do: components["schemas"]["LearnerProgress"]["to_do"];
+                /** @description The child's Activities of Integration, projects and practicals that reached a teacher, waiting ones first. */
+                work: {
+                    kind: string;
+                    /** Format: int64 */
+                    activity_id: number;
+                    title: string;
+                    subject_key: string;
+                    subject_name: string;
+                    /** Format: date-time */
+                    due_at: string | null;
+                    /**
+                     * @description Work waiting for a teacher, or assessed; work still to hand in is to_do.
+                     * @enum {string}
+                     */
+                    state: "handed_in" | "assessed";
+                    /** Format: date-time */
+                    assessed_at: string | null;
+                    levels: components["schemas"]["ProgressLevels"] | null;
+                }[];
+                feedback: components["schemas"]["LearnerProgress"]["feedback"];
+                support: components["schemas"]["LearnerProgress"]["recommendations"];
+            }[];
+        };
+        ClassSupport: {
+            class: components["schemas"]["ReportPerson"];
+            level_name: string;
+            /** @description The class's subject; empty when the school set none. */
+            subject_name: string;
+            curriculum: string;
+            learners: number;
+            assessed: components["schemas"]["ProgressCount"];
+            outcomes: {
+                subject_name: string;
+                /** Format: int64 */
+                topic_id: number;
+                topic_name: string;
+                outcome: components["schemas"]["ProgressOutcomeRef"];
+                further_practice: components["schemas"]["ReportPerson"][];
+                developing: components["schemas"]["ReportPerson"][];
+                /** @description Learners no teacher has assessed on the outcome whose practice on its exercise shows a gap. */
+                practice_gap: components["schemas"]["ReportPerson"][];
+                demonstrating: number;
+                /** @description Learners not yet assessed and with no practice gap; each learner is in one group. */
+                not_assessed: number;
+                exercise: components["schemas"]["ProgressRef"] | null;
+                activity: components["schemas"]["ProgressRef"] | null;
+            }[];
+            to_support: {
+                learner: components["schemas"]["ReportPerson"];
+                further_practice: number;
+                developing: number;
+                practice_gap: number;
+                returned: number;
+                not_handed_in: number;
+            }[];
+            activities: (components["schemas"]["ProgressRef"] & {
+                subject_name: string;
+                /** Format: date-time */
+                due_at: string | null;
+                learners: number;
+                handed_in: number;
+                returned: components["schemas"]["ReportPerson"][];
+                not_handed_in: components["schemas"]["ReportPerson"][];
+            })[];
         };
         LearnerSubjectProgressPage: components["schemas"]["ProgressMeasures"] & {
             subject: components["schemas"]["LearnerSubject"];

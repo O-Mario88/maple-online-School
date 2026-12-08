@@ -4,6 +4,7 @@ import { Linking } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { ApplicationStatusCard } from '@/features/public/for-teachers/apply/ApplicationStatusCard';
+import { ClassSupportCard } from '@/features/teacher/activities/ClassSupportCard';
 import { CoCurricularPanel } from '@/features/teacher/class-spaces/CoCurricularPanel';
 import { CounsellingPanel } from '@/features/teacher/class-spaces/CounsellingPanel';
 import { useMe } from '@/lib/auth/auth-context';
@@ -372,7 +373,7 @@ export function LiveTeacherLearners() {
   }
 
   return (
-    <Screen title="Learners & Insights" subtitle="Track class mastery, attendance signals and log learner interventions">
+    <Screen title="Learners & Insights" subtitle="Track class mastery, attendance signals, next steps on each learning outcome and log learner interventions">
       <ChipRow>
         {(classes.data ?? []).map((c) => (
           <Chip key={c.id} label={c.title} selected={c.id === classId} onPress={() => setSelectedClass(c.id)} />
@@ -398,6 +399,8 @@ export function LiveTeacherLearners() {
           />
         ))}
       </Card>
+      {/* Who needs support on each learning outcome and what can help (docs/curriculum-cbc.md, 7d). */}
+      <ClassSupportCard classId={classId} />
     </Screen>
   );
 }

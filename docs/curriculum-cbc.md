@@ -95,7 +95,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
-| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, and 7c, learner progress and portfolio, built; 7d, parent reporting and teacher recommendations, next |
+| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, and 7c, learner progress and portfolio, and 7d, parent reporting and teacher recommendations, built; 7e, school academic oversight, next |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
 ## 6. Phase 2a: what this change builds
@@ -879,8 +879,8 @@ evidence. It is built in parts, each its own change, on the pages that already h
 | 7a. Coverage matrix and outcome coverage | §56–57, 78 | For each class, subject and topic, which kinds of resource Maple offers (Available, Partially covered, Missing, Draft, Under review, Requires update, Not applicable) and, for each learning outcome, its resources, practice, assessment and what needs review; on Maple Command › Curriculum review | Built 2026-12-06 |
 | 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Built 2026-12-06 |
 | 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | Built 2026-12-06 |
-| 7d. Parent reporting and teacher recommendations | §53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | Next |
-| 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | After 7d |
+| 7d. Parent reporting and teacher recommendations | §32, 53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | Built 2026-12-08 |
+| 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | Next |
 
 ### 7a: what this change builds
 
@@ -1070,7 +1070,67 @@ their work. Everything is worked out when asked from what earlier phases record;
   feedback and Daniel's reflection, and the exercise with its best try. At phone width a subject's and a topic's
   measures sit two to a row.
 
+### 7d: what this change builds
+
+Parents see homework, released marks and report cards on their Academics page, and a class teacher sees each
+learner's attendance and work on the Learners page. §53 asks that parents also read their child's progress against
+the curriculum in plain language, and §32 and §88 that a teacher be told who needs support on what and what can help.
+Both are worked out when asked from what 7c reads; nothing new is stored, and nobody is ranked or compared.
+
+1. **A child's progress for their parents (§53).** On *Academics*, each approved child gains a *learning progress*
+   card under the linked children: what it means, said once, and then each subject on one line with the four 7c
+   measures kept apart (*Curriculum Coverage: 2 of 13, opened or attended · Practice: 1 of 2 tried, 1 gap · …*);
+   *Where support will help* (an outcome a teacher assessed below *Demonstrating competency*, or a practice gap,
+   in words that never blame the child); *Still to hand in* (assignments and activities not yet handed in or returned
+   to improve, by due date); the Activities of Integration, projects and practicals they handed in, waiting for the
+   teacher or assessed with the levels their criteria reached; and the teachers' latest feedback. Where a child is in
+   more than one level, each subject names its level. A parent never reads the child's reflections, answers,
+   portfolio or generic skills, and a pending link shows nothing.
+2. **A class's next steps for its teacher (§32, §88).** On *Learners & Insights*, under the class's learners, *Next
+   steps for this class* lists each learning outcome any learner needs support on, with how many were assessed. An
+   outcome opens to its learners grouped by need (*Further practice recommended*, *Developing*, *Practice shows a
+   gap*; each learner is in one group, and the groups with *demonstrating* and *not yet assessed* add up to the
+   class), what can help (the outcome's exercise, else writing one, and an activity on its topic) with buttons to
+   open them, and *Record follow-up*, which logs remedial work for that learner in their intervention history with
+   the outcome and the first next step. Below come the learners to support, those with the most to catch up on
+   first (counts, never a score), and the activities not every learner has handed in, with who has not and whose
+   work was returned.
+3. **The API** (`internal/subjects/parent_report.go`, `class_support.go`, `db/queries/progress_reports.sql`):
+   `GET /api/v1/parent/progress/` for a signed-in parent, each approved child's report built as the child's own
+   overview is (7c), and `GET /api/v1/teacher/classes/{id}/support/` for the class's teacher or its school's
+   leaders, by the same rule as the class insights (`insights.ManagedClass`); anyone else is told the class isn't
+   theirs. A class without a subject reads every subject on its level.
+
+### 7d: checks
+
+- Go: `reports_integration_test.go` (an approved parent reads their child's outcome needing further practice, their
+  assessed work with its levels, the feedback and the support item, and no skills or reflection; a pending parent
+  sees no child; the learner and a teacher are refused; the class teacher reads who is developing on an outcome,
+  its exercise and the learners to support, the headteacher may read it, and an outsider, the learner and a subject
+  teacher who does not teach the class are refused), `reports_test.go` (a child's work is what reached a teacher,
+  waiting first; a class's outcome groups its learners by need and the groups add up to the class; learners to
+  support come most in need first; an activity lists who has not handed it in and is left out once everyone has).
+- Apps: `reports.test.ts` (the four measures said of the child and never as a score; a subject on one line, its
+  measures apart, an unchecked try waiting for the child's own check; where work stands; why an outcome needs
+  support without blaming the child; an outcome's groups and next steps; a learner's counts; the follow-up note).
+- Checked in a browser on a copy of the design database at desktop and phone widths, with S3 Mathematics given two
+  Quadratics outcomes, an assessed Activity of Integration (Q1 *Developing* for Daniel Okello), an exercise on each
+  outcome (Daniel's try at the second reading a gap) and a second activity not handed in. As the parent, Daniel's
+  card listed his subjects one line each with their level, both outcomes under *Where support will help*, the
+  activity still to hand in and the one handed in. As Sarah N., *Learners & Insights* for Mathematics showed
+  *Assessed on 1 of 2 learning outcomes*, Q1 with Daniel *Developing* and Q2 with a practice gap; *Record follow-up*
+  saved remedial work naming Q1 and the exercise, and *Open the exercise* opened it in the exercise form placed on
+  S3 Mathematics. At phone width each outcome's badge sits under its text.
+
 ## 12. Held, and why
+
+- A subject teacher who assesses a class's work but is not its class teacher does not see *Next steps for this
+  class*: who reads a class is the class insights' rule (the class teacher and the school's leaders), and widening
+  it to every teacher of a subject is decided with school oversight (7e).
+- A parent's view leaves out the child's portfolio, reflections and generic skills: §52 keeps the portfolio to the
+  learner, and what a parent may read of it waits for a decision with the school (7e).
+- A class with no subject set reads the next steps of every subject on its level, so a form class's teacher sees
+  them all; a school that sets each class's subject sees only that subject's.
 
 - A teacher's or school's view of a learner's portfolio, and moderating its evidence: §52 keeps a portfolio from
   unrelated learners and institutions, so who else reads it and how is decided with school oversight (7e); a
