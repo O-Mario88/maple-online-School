@@ -109,7 +109,7 @@ function RootNavigator() {
       {/* Opened from emailed links, whether or not someone is signed in. */}
       <Stack.Screen name="activate" />
       <Stack.Screen name="reset-password" />
-      {/* Public pages (PUBLIC_PREVIEWS in lib/navigation): open to everyone. */}
+      {/* Public pages (PUBLIC_PREVIEWS in lib/public-previews): open to everyone. */}
       <Stack.Screen name="welcome" />
       <Stack.Screen name="courses/[slug]" />
       <Stack.Screen name="universities/index" />

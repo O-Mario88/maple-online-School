@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,17 +7,19 @@ import { HomeHeroDesktop, HomeHeroPhone } from '@/features/public/HomeHero';
 import { HomeNav } from '@/features/public/HomeNav';
 import { LiveStrip } from '@/features/public/LiveStrip';
 import { RefScale } from '@/features/public/home/RefScale';
-import { TryLesson } from '@/features/public/TryLesson';
 import { HOME_CONTENT } from '@/features/public/home/content';
 import { usePublicLiveClasses } from '@/features/public/home/live-classes';
 import { useSiteHome } from '@/features/public/home/site-home';
 import { Loading } from '@/components/ui';
 import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
-import { PUBLIC_PREVIEWS } from '@/lib/navigation';
+import { PUBLIC_PREVIEWS } from '@/lib/public-previews';
 import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
+
+/** The sample lesson sits below the hero and live classes, so it loads after the page (its own script on the web). */
+const TryLesson = lazy(() => import('@/features/public/TryLesson').then((m) => ({ default: m.TryLesson })));
 
 /** From this width the page is the reference itself, scaled to fit. */
 const DESKTOP_MIN = 1200;
@@ -73,14 +75,18 @@ export default function WelcomeScreen() {
               <HomeHeroDesktop landing={landing} />
               {hasLive ? <LiveStrip classes={landing.liveClasses} /> : null}
               <View style={styles.deskGap} />
-              <TryLesson lesson={landing.sampleLesson} />
+              <Suspense fallback={null}>
+                <TryLesson lesson={landing.sampleLesson} />
+              </Suspense>
             </RefScale>
           ) : (
             <View style={[styles.column, { width: column }]}>
               <HomeHeroPhone landing={landing} width={column} />
               {hasLive ? <LiveStrip classes={landing.liveClasses} phone /> : null}
               <View style={styles.phoneGap} />
-              <TryLesson lesson={landing.sampleLesson} phone />
+              <Suspense fallback={null}>
+                <TryLesson lesson={landing.sampleLesson} phone />
+              </Suspense>
             </View>
           )}
           {mock ? <DesignFooter /> : null}

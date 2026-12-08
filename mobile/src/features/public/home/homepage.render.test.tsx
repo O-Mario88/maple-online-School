@@ -52,7 +52,8 @@ describe('the homepage in a real build', () => {
     for (const missing of [/1M\+/, /10K\+/, /500\+/, /150\+/, /World-class/i, /^IB$/, /Common Core/, /Watch our story/, /Certified teachers/, /Page not found/]) {
       expect(screen.queryByText(missing)).toBeNull();
     }
-    expect(screen.getByText(/Try 3 questions/)).toBeTruthy();
+    // The sample lesson loads after the page (below the fold).
+    expect(await screen.findByText(/Try 3 questions/)).toBeTruthy();
     // No live classes this week: no empty strip.
     expect(screen.queryByText('Live Classes Happening Now')).toBeNull();
   });

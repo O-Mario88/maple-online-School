@@ -3,7 +3,6 @@ import createClient from 'openapi-fetch';
 import { apiUrlForThisBuild } from '@/lib/api/api-url';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
-import { sampleLibraryFetch } from '@/features/learner/reader/sample-api';
 import { mockApi, mockData } from '@/lib/mock';
 
 import type { components, paths } from './schema';
@@ -24,9 +23,13 @@ export function onSignedOut(listener: SignedOutListener): () => void {
 
 const clientFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   // A design build's sample books open in the one reader: their reader addresses are answered from the sample.
+  // It is loaded only then, so a deployment build's first page load leaves the sample reader out.
   const design = mockData();
-  const sample = design && input instanceof Request ? await sampleLibraryFetch(design, input) : null;
-  if (sample) return sample;
+  if (design && input instanceof Request) {
+    const { sampleLibraryFetch } = await import('@/features/learner/reader/sample-api');
+    const sample = await sampleLibraryFetch(design, input);
+    if (sample) return sample;
+  }
   const mock = mockApi();
   if (mock) return mock.shared.mockApiFetch(input, init);
   return fetch(input, init);

@@ -44,6 +44,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@babel/plugin-transform-dynamic-import": "^7.29.17",
     "@playwright/test": "1.64.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
