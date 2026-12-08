@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, ErrorText, Type } from '@/components/ui';
-import { Maple, Space } from '@/constants/maple';
+import { Maple, Space, TypeScale } from '@/constants/maple';
 import { Panel } from '@/features/learner/home/DashboardKit';
 import { FormSheet } from '@/features/shared/FormSheet';
 import { todayISO } from '@/lib/school/cocurricular';
@@ -95,13 +95,13 @@ const styles = StyleSheet.create({
   flexOne: { flex: 1, gap: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, paddingVertical: Space.sm, borderTopWidth: 1, borderTopColor: Maple.blueLine },
-  due: { color: Maple.muted, fontSize: 13 },
+  due: { ...TypeScale.meta, color: Maple.muted },
   late: { color: Maple.errorText, fontWeight: '600' },
-  source: { color: Maple.muted, fontSize: 13, lineHeight: 19 },
+  source: { ...TypeScale.meta, color: Maple.muted },
   section: { gap: 6, paddingTop: Space.sm, borderTopWidth: 1, borderTopColor: Maple.blueLine },
-  sectionTitle: { color: Maple.navy, fontSize: 16, fontWeight: '700' },
+  sectionTitle: { ...TypeScale.cardTitle, color: Maple.navy, fontWeight: '700' },
   point: { flexDirection: 'row', gap: 8 },
-  bullet: { color: Maple.blue, fontSize: 14, lineHeight: 20 },
-  pointText: { flex: 1, color: Maple.body, fontSize: 14, lineHeight: 20 },
-  pages: { color: Maple.muted, fontSize: 12, fontStyle: 'italic' },
+  bullet: { ...TypeScale.bodySecondary, color: Maple.blue },
+  pointText: { ...TypeScale.bodySecondary, flex: 1, color: Maple.body },
+  pages: { ...TypeScale.meta, color: Maple.muted, fontStyle: 'italic' },
 });

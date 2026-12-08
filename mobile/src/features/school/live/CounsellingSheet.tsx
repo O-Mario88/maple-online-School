@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Maple } from '@/constants/maple';
+import { Maple, TypeScale } from '@/constants/maple';
 import { Choice, Choices, FormLabel, FormMessage, OutlineButton } from '@/features/shared/DesignForm';
 import { FormSheet } from '@/features/shared/FormSheet';
 import { dueLine, summaryLine } from '@/lib/school/counselling';
@@ -67,8 +67,8 @@ export function CounsellingSheet({ visible, onClose, school }: Props) {
 }
 
 const styles = StyleSheet.create({
-  note: { color: Maple.muted, fontSize: 13, lineHeight: 19 },
-  body: { color: Maple.body, fontSize: 14, lineHeight: 20 },
+  note: { ...TypeScale.meta, color: Maple.muted },
+  body: { ...TypeScale.bodySecondary, color: Maple.body },
   late: { color: Maple.errorText, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flexOne: { flex: 1 },

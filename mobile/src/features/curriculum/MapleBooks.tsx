@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { TypeScale } from '@/constants/maple';
 import { FORM, FormLabel, OutlineButton } from '@/features/shared/DesignForm';
 import { mapleBooks, type MapleChapter } from '@/lib/curriculum/schemes';
 
@@ -41,6 +42,6 @@ const styles = StyleSheet.create({
   books: { gap: 4, paddingTop: 8, borderTopWidth: 1, borderTopColor: FORM.line },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingVertical: 4 },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 2 },
-  title: { fontSize: 13.5, fontWeight: '600', color: FORM.ink },
-  kind: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
+  title: { ...TypeScale.button, color: FORM.ink },
+  kind: { ...TypeScale.meta, color: FORM.body },
 });

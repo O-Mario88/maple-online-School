@@ -1,6 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui';
+import { TypeScale } from '@/constants/maple';
 import { Choice, Choices, FORM, FormLabel } from '@/features/shared/DesignForm';
 import { type BookPart, isGuide, type PartChoice, partsFor, partsProgress, togglePart } from '@/lib/library/book-parts';
 import { useMapleBooks } from '@/lib/library/queries';
@@ -83,6 +84,6 @@ export function BookPartsFields({ type, parts, onParts, companion, onCompanion, 
 const styles = StyleSheet.create({
   box: { gap: 8, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: FORM.line },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  heading: { flexShrink: 1, fontSize: 15, fontWeight: '800', color: FORM.ink },
-  hint: { fontSize: 12.5, lineHeight: 18, color: FORM.body },
+  heading: { ...TypeScale.body, flexShrink: 1, fontWeight: '800', color: FORM.ink },
+  hint: { ...TypeScale.meta, color: FORM.body },
 });

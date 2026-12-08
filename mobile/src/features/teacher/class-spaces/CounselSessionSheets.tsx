@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { Maple } from '@/constants/maple';
+import { Maple, TypeScale } from '@/constants/maple';
 import { Choice, Choices, FormLabel, FormMessage, FormRow, Input, OutlineButton, PrimaryButton, TextArea } from '@/features/shared/DesignForm';
 import { FormSheet } from '@/features/shared/FormSheet';
 import { todayISO } from '@/lib/school/cocurricular';
@@ -166,7 +166,7 @@ export function SessionSheet({ session, onClose }: { session: CounselSession | n
 }
 
 const styles = StyleSheet.create({
-  note: { color: Maple.muted, fontSize: 13, lineHeight: 19 },
-  line: { color: Maple.navy, fontSize: 15, fontWeight: '600', lineHeight: 21 },
-  body: { color: Maple.body, fontSize: 14, lineHeight: 20 },
+  note: { ...TypeScale.meta, color: Maple.muted },
+  line: { ...TypeScale.body, color: Maple.navy, fontWeight: '600' },
+  body: { ...TypeScale.bodySecondary, color: Maple.body },
 });
