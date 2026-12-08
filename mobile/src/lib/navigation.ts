@@ -103,7 +103,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
     { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
-    p('progress', 'Progress', '/learn/progress', 'chart'),
+    item('progress', 'Progress', '/learn/progress', 'chart'),
     tab(4, library),
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
@@ -115,7 +115,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       p('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
       p('passport', 'Achievements', '/learn/passport', 'trophy'),
       p('squad', 'Study Squads', '/learn/squads', 'people'),
-      p('projects', 'Projects', '/learn/projects', 'folder'),
+      item('projects', 'Projects', '/learn/projects', 'folder'),
       p('account', 'My Account', '/learn/account', 'person'),
       p('billing', 'Billing', '/learn/billing', 'wallet'),
       pricing,

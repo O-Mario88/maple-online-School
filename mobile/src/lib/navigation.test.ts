@@ -287,6 +287,12 @@ describe('the learner menu', () => {
     expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
   });
 
+  test('a real build serves Progress and Projects, which read the API', () => {
+    const real = navFor('learner', false);
+    expect(real.find((i) => i.key === 'progress')).toMatchObject({ href: '/learn/progress' });
+    expect(real.find((i) => i.key === 'projects')).toMatchObject({ href: '/learn/projects', group: 'More' });
+  });
+
   test('has no Offline page: the library is where offline reading belongs', () => {
     expect(items.map((i) => i.href)).not.toContain('/learn/offline');
   });
