@@ -44,6 +44,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(expensesPath+"{ref}/approve/", h.approve)
 		r.Post(expensesPath+"{ref}/pay/", h.pay)
 		r.Post(expensesPath+"{ref}/reject/", h.reject)
+		r.Get(payrollPath, h.payroll)
+		r.Post(payrollPath+"staff/{ref}/salary/", h.salary)
+		r.Post(payrollPath+"runs/", h.newRun)
+		r.Post(payrollPath+"runs/{period}/submit/", h.submitRun)
+		r.Post(payrollPath+"runs/{period}/approve/", h.approveRun)
+		r.Post(payrollPath+"runs/{period}/pay/", h.payRun)
 	})
 }
 

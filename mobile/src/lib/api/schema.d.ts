@@ -3866,6 +3866,319 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/payroll/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Maple's own payroll (platform admins)
+         * @description Maple's staff with this month's payslip under Uganda's rules (PAYE in bands with a 10% surcharge above UGX 10,000,000, NSSF 5% + 10%, 8% employer benefits, 6% withholding tax for contract staff), their salary history, and their pay on the last approved or paid run with the change since (flagged above 10%, or new on the payroll); totals and statutory obligations counted from them; and the newest 24 monthly runs, a draft counted from the staff as they are and a submitted run from the pay it kept. Amounts are whole shillings. No-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple's payroll */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayroll"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/staff/{ref}/salary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: change someone's salary, with the reason
+         * @description Kept in their salary history. 409 needs_approval for a rise above 20% without the name of who approved it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleSalaryNew"];
+                };
+            };
+            responses: {
+                /** @description The payroll */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayroll"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The rise needs an approver */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: start a month's payroll run, as a draft
+         * @description 409 exists when the month has a run.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 2026-12 */
+                        period: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The draft run */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayrollRun"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The month has a run */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/runs/{period}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: submit a draft run for approval
+         * @description Keeps each person's pay on the run, with the signed-in admin as its preparer. 409 not_draft, no_staff, or variance_not_reviewed when someone's pay is flagged and variance_reviewed isn't true.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    period: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        variance_reviewed?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The run, waiting for approval */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayrollRun"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The run can't be submitted */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/runs/{period}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve a submitted run
+         * @description Two different admins other than its preparer approve a run. 409 not_submitted for a draft, not_pending once approved or paid, own_run for its preparer, already_approved for a second approval by the same person.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    period: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayrollRun"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The run can't be approved now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/runs/{period}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: mark an approved run paid
+         * @description 409 not_approved until it has two approvals.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    period: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayrollRun"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The run isn't approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/full-tree/": {
         parameters: {
             query?: never;
@@ -25188,6 +25501,107 @@ export interface components {
             };
             by_category: components["schemas"]["MapleExpenseAmount"][];
             by_month: components["schemas"]["MapleExpenseAmount"][];
+        };
+        MaplePayslip: {
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            paye: number;
+            /** Format: int64 */
+            nssf_employee: number;
+            /**
+             * Format: int64
+             * @description Withholding tax
+             */
+            wht: number;
+            /** Format: int64 */
+            deductions: number;
+            /** Format: int64 */
+            net: number;
+            /** Format: int64 */
+            nssf_employer: number;
+            /** Format: int64 */
+            benefits: number;
+            /**
+             * Format: int64
+             * @description What the month costs Maple
+             */
+            cost: number;
+        };
+        MaplePayrollTotals: components["schemas"]["MaplePayslip"] & {
+            staff: number;
+        };
+        MapleSalaryChange: {
+            /** Format: date */
+            effective_on: string;
+            /** Format: int64 */
+            gross_ugx: number;
+            reason: string;
+            /** @description Who approved a rise above 20%, or empty */
+            approved_by: string;
+            /** @description The admin who made the change, or empty */
+            by: string;
+        };
+        MapleSalaryNew: {
+            /** Format: int64 */
+            gross_ugx: number;
+            /** Format: date */
+            effective_on: string;
+            reason: string;
+            approved_by?: string;
+        };
+        MapleStaffPay: {
+            /** @example MPL-0012 */
+            ref: string;
+            name: string;
+            department: string;
+            /** @enum {string} */
+            employment: "permanent" | "contract";
+            /** Format: int64 */
+            gross_ugx: number;
+            /** @description The photo's address, or empty */
+            photo: string;
+            payslip: components["schemas"]["MaplePayslip"];
+            /**
+             * Format: int64
+             * @description Their pay on the last approved or paid run
+             */
+            previous_gross_ugx: number | null;
+            /** @description The change since */
+            change_pct: number | null;
+            /** @description Why their pay needs a look before the next run, or empty */
+            flag: string;
+            history: components["schemas"]["MapleSalaryChange"][];
+        };
+        MaplePayrollRun: {
+            /** @example 2026-12 */
+            period: string;
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "paid";
+            /** @description Empty until submitted */
+            prepared_by: string;
+            approvals: string[];
+            totals: components["schemas"]["MaplePayrollTotals"];
+        };
+        MaplePayroll: {
+            /** Format: date */
+            as_of: string;
+            staff: components["schemas"]["MapleStaffPay"][];
+            totals: components["schemas"]["MaplePayrollTotals"];
+            statutory: {
+                /** Format: int64 */
+                paye: number;
+                /**
+                 * Format: int64
+                 * @description Employee and employer
+                 */
+                nssf: number;
+                /** Format: int64 */
+                wht: number;
+                /** Format: int64 */
+                total: number;
+            };
+            runs: components["schemas"]["MaplePayrollRun"][];
         };
         PayLinkIssued: {
             /** @description Shown once */

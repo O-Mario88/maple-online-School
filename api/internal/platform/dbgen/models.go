@@ -1509,6 +1509,52 @@ type MapleExpenseStep struct {
 	At        pgtype.Timestamptz
 }
 
+type MaplePayrollApproval struct {
+	ID       int64
+	RunID    int64
+	ByUserID pgtype.Int8
+	ByName   string
+	At       pgtype.Timestamptz
+}
+
+type MaplePayrollLine struct {
+	RunID      int64
+	StaffID    int64
+	Employment string
+	GrossUgx   int64
+}
+
+type MaplePayrollRun struct {
+	ID               int64
+	Period           pgtype.Date
+	Status           string
+	PreparedByUserID pgtype.Int8
+	PreparedBy       string
+	CreatedAt        pgtype.Timestamptz
+}
+
+type MapleSalaryChange struct {
+	ID          int64
+	StaffID     int64
+	EffectiveOn pgtype.Date
+	GrossUgx    int64
+	Reason      string
+	ApprovedBy  string
+	ByUserID    pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleStaff struct {
+	ID         int64
+	Ref        string
+	Name       string
+	Department string
+	Employment string
+	GrossUgx   int64
+	PhotoKey   string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type MarketplacePayoutrequest struct {
 	ID          int64
 	NetPayable  pgtype.Numeric

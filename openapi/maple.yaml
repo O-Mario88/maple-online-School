@@ -1317,6 +1317,112 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The bill can't be rejected now, see the code }
+  /api/v1/command/payroll/:
+    get:
+      summary: "Maple Command: Maple's own payroll (platform admins)"
+      description: >-
+        Maple's staff with this month's payslip under Uganda's rules (PAYE in bands with a 10% surcharge above UGX
+        10,000,000, NSSF 5% + 10%, 8% employer benefits, 6% withholding tax for contract staff), their salary history,
+        and their pay on the last approved or paid run with the change since (flagged above 10%, or new on the
+        payroll); totals and statutory obligations counted from them; and the newest 24 monthly runs, a draft counted
+        from the staff as they are and a submitted run from the pay it kept. Amounts are whole shillings. No-store.
+      responses:
+        "200":
+          description: Maple's payroll
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayroll" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/payroll/staff/{ref}/salary/:
+    post:
+      summary: "Maple Command: change someone's salary, with the reason"
+      description: >-
+        Kept in their salary history. 409 needs_approval for a rise above 20% without the name of who approved it.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string, example: MPL-0012 } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleSalaryNew" } } }
+      responses:
+        "200":
+          description: The payroll
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayroll" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The rise needs an approver }
+  /api/v1/command/payroll/runs/:
+    post:
+      summary: "Maple Command: start a month's payroll run, as a draft"
+      description: 409 exists when the month has a run.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period]
+              properties:
+                period: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$', example: "2026-12" }
+      responses:
+        "201":
+          description: The draft run
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayrollRun" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The month has a run }
+  /api/v1/command/payroll/runs/{period}/submit/:
+    post:
+      summary: "Maple Command: submit a draft run for approval"
+      description: >-
+        Keeps each person's pay on the run, with the signed-in admin as its preparer. 409 not_draft, no_staff, or
+        variance_not_reviewed when someone's pay is flagged and variance_reviewed isn't true.
+      parameters: [{ name: period, in: path, required: true, schema: { type: string, example: "2026-12" } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                variance_reviewed: { type: boolean }
+      responses:
+        "200":
+          description: The run, waiting for approval
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayrollRun" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The run can't be submitted, see the code }
+  /api/v1/command/payroll/runs/{period}/approve/:
+    post:
+      summary: "Maple Command: approve a submitted run"
+      description: >-
+        Two different admins other than its preparer approve a run. 409 not_submitted for a draft, not_pending once
+        approved or paid, own_run for its preparer, already_approved for a second approval by the same person.
+      parameters: [{ name: period, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The run
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayrollRun" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The run can't be approved now, see the code }
+  /api/v1/command/payroll/runs/{period}/pay/:
+    post:
+      summary: "Maple Command: mark an approved run paid"
+      description: 409 not_approved until it has two approvals.
+      parameters: [{ name: period, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The run
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayrollRun" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The run isn't approved }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -12928,6 +13034,83 @@ components:
             paid: { type: integer, format: int64 }
         by_category: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
         by_month: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
+    MaplePayslip:
+      type: object
+      required: [gross, paye, nssf_employee, wht, deductions, net, nssf_employer, benefits, cost]
+      properties:
+        gross: { type: integer, format: int64 }
+        paye: { type: integer, format: int64 }
+        nssf_employee: { type: integer, format: int64 }
+        wht: { type: integer, format: int64, description: Withholding tax, contract staff only }
+        deductions: { type: integer, format: int64 }
+        net: { type: integer, format: int64 }
+        nssf_employer: { type: integer, format: int64 }
+        benefits: { type: integer, format: int64 }
+        cost: { type: integer, format: int64, description: What the month costs Maple }
+    MaplePayrollTotals:
+      allOf:
+        - { $ref: "#/components/schemas/MaplePayslip" }
+        - type: object
+          required: [staff]
+          properties:
+            staff: { type: integer }
+    MapleSalaryChange:
+      type: object
+      required: [effective_on, gross_ugx, reason, approved_by, by]
+      properties:
+        effective_on: { type: string, format: date }
+        gross_ugx: { type: integer, format: int64 }
+        reason: { type: string }
+        approved_by: { type: string, description: "Who approved a rise above 20%, or empty" }
+        by: { type: string, description: "The admin who made the change, or empty" }
+    MapleSalaryNew:
+      type: object
+      required: [gross_ugx, effective_on, reason]
+      properties:
+        gross_ugx: { type: integer, format: int64, minimum: 1 }
+        effective_on: { type: string, format: date }
+        reason: { type: string, maxLength: 200 }
+        approved_by: { type: string, maxLength: 120 }
+    MapleStaffPay:
+      type: object
+      required: [ref, name, department, employment, gross_ugx, photo, payslip, previous_gross_ugx, change_pct, flag, history]
+      properties:
+        ref: { type: string, example: MPL-0012 }
+        name: { type: string }
+        department: { type: string }
+        employment: { type: string, enum: [permanent, contract] }
+        gross_ugx: { type: integer, format: int64 }
+        photo: { type: string, description: "The photo's address, or empty" }
+        payslip: { $ref: "#/components/schemas/MaplePayslip" }
+        previous_gross_ugx: { type: integer, format: int64, nullable: true, description: Their pay on the last approved or paid run }
+        change_pct: { type: number, nullable: true, description: The change since, in percent }
+        flag: { type: string, description: "Why their pay needs a look before the next run, or empty" }
+        history: { type: array, items: { $ref: "#/components/schemas/MapleSalaryChange" } }
+    MaplePayrollRun:
+      type: object
+      required: [period, status, prepared_by, approvals, totals]
+      properties:
+        period: { type: string, example: "2026-12" }
+        status: { type: string, enum: [draft, pending, approved, paid] }
+        prepared_by: { type: string, description: "Empty until submitted" }
+        approvals: { type: array, items: { type: string } }
+        totals: { $ref: "#/components/schemas/MaplePayrollTotals" }
+    MaplePayroll:
+      type: object
+      required: [as_of, staff, totals, statutory, runs]
+      properties:
+        as_of: { type: string, format: date }
+        staff: { type: array, items: { $ref: "#/components/schemas/MapleStaffPay" } }
+        totals: { $ref: "#/components/schemas/MaplePayrollTotals" }
+        statutory:
+          type: object
+          required: [paye, nssf, wht, total]
+          properties:
+            paye: { type: integer, format: int64 }
+            nssf: { type: integer, format: int64, description: Employee and employer }
+            wht: { type: integer, format: int64 }
+            total: { type: integer, format: int64 }
+        runs: { type: array, items: { $ref: "#/components/schemas/MaplePayrollRun" } }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]
