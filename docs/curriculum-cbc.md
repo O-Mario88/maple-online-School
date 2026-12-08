@@ -96,7 +96,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
-| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Planned in parts (§12): 8a, the migration dry run, is next |
+| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, built; 8b, the test register, is next |
 
 ## 6. Phase 2a: what this change builds
 
@@ -1192,13 +1192,61 @@ learners, teachers or schools. It is built in parts, each its own change:
 
 | Part | Specification | Scope | Status |
 |---|---|---|---|
-| 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Next |
-| 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Planned |
+| 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Built 2026-12-08 |
+| 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Next |
 | 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width and the iOS simulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Planned |
 | 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Planned |
 
+### 8a: what this change builds
+
+§65 asks that no live database is migrated before a dry run on a copy, with the records it must keep inventoried
+by their original ids, the results reviewed, integrity checked and a way back prepared. 8a gives Maple that dry
+run as a command; it changes nothing a learner, teacher or school sees.
+
+1. **`go run ./cmd/migration-dryrun`** (`api/cmd/migration-dryrun`, `api/internal/dryrun`). It runs only on a
+   database whose name ends in `_dryrun`, a backup restored for the purpose, and refuses any other. It:
+   - records every row of the tables that hold what §65 keeps, by its primary key and a hash of its columns, in the
+     copy's own `maple_dryrun` schema: accounts, schools and memberships, subject registrations and enrolments, books
+     and other content, past and practice papers, recordings, reading places and engagement, bookmarks, highlights
+     and notes, assignments and submissions, exam and practice attempts, assessment records (competency evidence,
+     activity assessments, grade records, report cards), learning progress, subscriptions and payments, and teacher
+     pay. A table the database does not have is reported as absent, one the migrations make as new;
+   - applies the build's migrations and checks every recorded row is still there, by key. A column a migration
+     adds is not a change; a recorded column that changed is listed for review, a lost row or column fails the run;
+   - counts the resources each level's review covers in §64's seven categories, in the specification's words
+     (phase 3's statuses; a resource never reviewed is unverified), the past papers still unlabelled, and lists
+     the ambiguous ones: marked incorrectly classified, placed under more than one level, or marked aligned with no
+     mapping;
+   - rolls the copy back to where it started and checks every recorded row is again exactly as it was;
+   - writes the report (`-out`), with the migrations applied and how long each way took, and the steps for a live
+     migration, and exits 1 on any failure. `-keep` leaves the copy migrated; `-start N` first takes a copy that
+     already has the migrations (a staging database) back to version N, so each is proved forward and back.
+2. **`postgres.MigrateTo`, `RollbackTo` and `MigrationVersion`** share `Migrate`'s lock and set-up, so a dry run
+   and the API never migrate the same database at once.
+3. **What the first runs found.** On an empty database every migration after 00049 to the newest undoes cleanly
+   back to it. On a copy of the design database, the eighteen migrations from 00073 applied in 147 ms and rolled
+   back in 92 ms, and all 1,207 recorded rows of the kept tables came back unchanged; its six resources are all
+   unverified, its six past papers unlabelled, and none is ambiguous. Rolling the same copy back past 00072 is
+   refused, by 00072 itself, because Maple's Primary adaptation topics and outcomes are imported there: a rollback
+   never throws imported curriculum away. So the way back for a live database is the backup taken before
+   migrating, as the report's last section says, never undoing migrations on live data.
+
+### 8a: checks
+
+- Go: `dryrun_integration_test.go` (a copy at 00049, the last migration before the programme's in every build,
+  holding a learner, their class, a book and a bookmark keeps every one of them through the CBC migrations and back,
+  the book is the one unverified resource, and the copy stands at 00049 again; a migration that deletes a bookmark
+  and renames a learner is caught, names the lost row and fails the run; a database not named as a copy is refused;
+  a copy already up to date is taken back to 00049 first), `report_test.go` (the report's pass and fail wording,
+  each kind of table, §64's categories in the specification's words, a title's bar kept from breaking its row, a
+  copy with nothing to apply), `postgres_test.go` (a database migrates to a version, up to date and back, and a
+  table made after the version is gone).
+- Run on a copy of the design database restored from a dump (`maple_8a_dryrun`, dropped afterwards), as above.
+
 ## 13. Held, and why
 
+- The dry run has been run on the design database, not on a backup of the live one: that needs the backup, an
+  isolated database to restore it to and Edwin's deployment approval (§65), and its report goes into 8d.
 - Curriculum delivery by teacher is by class teacher: a class records one teacher, so a subject teacher's own row
   waits for a record of who teaches which subject in which class (§54 *teacher curriculum delivery*).
 - The class's next steps a teacher reads (7d) list Maple's library activities on the level that no learner has

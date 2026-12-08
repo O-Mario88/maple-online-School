@@ -111,3 +111,41 @@ func TestMigrateBuildsAFreshDatabaseFromNothing(t *testing.T) {
 		t.Errorf("a fresh database takes new users: %v", err)
 	}
 }
+
+// beforeCBC is the last migration every build has before the CBC programme's first (00051).
+const beforeCBC = 49
+
+// A dry run (docs/curriculum-cbc.md, 8a) starts a copy at an older migration, brings it up to date and
+// takes it back: the version reads where it stands at each step, and rolling back undoes only what is newer.
+func TestADatabaseMigratesToAVersionAndRollsBackToIt(t *testing.T) {
+	ctx := context.Background()
+	pool, err := Open(ctx, scratchURL(t, "maple_rollback_"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	if err := MigrateTo(ctx, pool, beforeCBC); err != nil {
+		t.Fatalf("migrate to %d: %v", beforeCBC, err)
+	}
+	if v, err := MigrationVersion(ctx, pool); err != nil || v != beforeCBC {
+		t.Fatalf("version after migrating to %d = %d, %v", beforeCBC, v, err)
+	}
+	if err := Migrate(ctx, pool); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	latest, err := MigrationVersion(ctx, pool)
+	if err != nil || latest <= beforeCBC {
+		t.Fatalf("latest version = %d, %v", latest, err)
+	}
+	if err := RollbackTo(ctx, pool, beforeCBC); err != nil {
+		t.Fatalf("roll back to %d: %v", beforeCBC, err)
+	}
+	if v, err := MigrationVersion(ctx, pool); err != nil || v != beforeCBC {
+		t.Fatalf("version after rolling back = %d, %v", v, err)
+	}
+	var cbc bool
+	if err := pool.QueryRow(ctx, "SELECT to_regclass('public.resource_alignments') IS NOT NULL").Scan(&cbc); err != nil || cbc {
+		t.Errorf("a table made after the version should be gone after rolling back (present %v, %v)", cbc, err)
+	}
+}
