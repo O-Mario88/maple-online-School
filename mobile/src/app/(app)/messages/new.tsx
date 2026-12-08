@@ -1,9 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Body, Button, Card, EmptyState, ErrorText, Field, Loading, Screen, Segmented } from '@/components/ui';
+import { PageScroll } from '@/components/shell/PageScroll';
+import { Button, EmptyState, ErrorText, Field, Loading, Tap, Type } from '@/components/ui';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Panel } from '@/features/learner/home/DashboardKit';
 import { useMe } from '@/lib/auth/auth-context';
-import { useContacts, useStartThread } from '@/lib/messages/queries';
+import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
+import {
+  type MessageCategory,
+  useContacts,
+  useRecipients,
+  useStartThread,
+} from '@/lib/messages/queries';
+import { CATEGORY_OPTIONS } from '@/lib/messages/view';
 
 function humanize(value: string): string {
   const words = value.replace(/_/g, ' ');
@@ -11,84 +22,219 @@ function humanize(value: string): string {
 }
 
 /**
- * Start a conversation about a learner. Parents choose their child and one of
- * the child's teachers or school leaders; staff arrive here from a learner.
+ * Start a conversation about a learner.
+ * Parents choose their child and a teacher/leader; staff pick any enrolled learner (or arrive with ?student=).
  */
 export default function NewConversationScreen() {
   const params = useLocalSearchParams<{ student?: string; name?: string }>();
   const me = useMe();
   const children = me.data?.children ?? [];
-  const isParent = children.length > 0 && !params.student;
-  // The person's own pick, else the learner in the address, else the first child once `me` has loaded
-  // (a state set from `me` on the first render stayed empty when the page was opened directly).
-  const [picked, setChild] = useState<string | null>(null);
-  const child = picked ?? params.student ?? String(children[0]?.user_id ?? '');
-  const student = Number(child) || null;
+  const isStaff = me.data?.memberships.some((m) => m.status === 'active' && m.role !== 'student') ?? false;
+  const isParent = !isStaff && children.length > 0 && !params.student;
+
+  const recipients = useRecipients(isStaff && !params.student);
+  const [pickedStudent, setPickedStudent] = useState<number | null>(null);
+  const paramStudent = Number(params.student) || null;
+  const student =
+    pickedStudent ??
+    paramStudent ??
+    (isParent ? (children[0]?.user_id ?? null) : (recipients.data?.[0]?.id ?? null));
+
   const contacts = useContacts(isParent ? student : null);
-  const [staff, setStaff] = useState<string>('');
+  const [pickedStaff, setPickedStaff] = useState<number | null>(null);
+  const chosenStaff = isParent ? (pickedStaff ?? contacts.data?.[0]?.id ?? null) : null;
+
+  const [category, setCategory] = useState<MessageCategory>('academic');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const start = useStartThread();
 
-  if (!student) {
-    return (
-      <Screen back title="New conversation">
-        <EmptyState
-          icon="people"
-          title="Start from a learner"
-          body="Open a class from “Learners who need you” and choose a learner to write to their family."
-        />
-      </Screen>
-    );
-  }
+  const ready = student !== null && subject.trim() !== '' && body.trim() !== '' && (!isParent || chosenStaff !== null);
 
-  const chosenStaff = isParent ? Number(staff) || contacts.data?.[0]?.id : undefined;
-  const ready = subject.trim() !== '' && body.trim() !== '' && (!isParent || chosenStaff != null);
-
-  // A failure shows under the form (start.error).
   async function send() {
-    const sent = await start.submit({ student: student as number, staff: chosenStaff, subject: subject.trim(), body: body.trim() });
+    if (!ready || student === null) return;
+    const sent = await start.submit({
+      student,
+      staff: chosenStaff ?? undefined,
+      subject: subject.trim(),
+      category,
+      body: body.trim(),
+    });
     if (sent.status === 'done') router.replace({ pathname: '/messages/[id]', params: { id: String(sent.value.id) } });
   }
 
   return (
-    <Screen
-      back
-      title="New conversation"
-      subtitle={isParent ? 'Write to one of your child’s teachers or the school’s leaders' : `Write to ${params.name ?? 'the learner'}’s family`}>
-      <Card>
-        {isParent && children.length > 1 ? (
-          <Segmented
-            label="Your child"
-            options={children.map((c) => ({ value: String(c.user_id), label: c.full_name }))}
-            value={child}
-            onChange={(v) => {
-              setChild(v);
-              setStaff('');
-            }}
-          />
-        ) : null}
-        {isParent ? (
-          contacts.isPending ? (
-            <Loading label="Loading teachers" />
-          ) : contacts.isError ? (
-            <ErrorText message={contacts.error.message} />
-          ) : contacts.data.length === 0 ? (
-            <Body muted>Your child has no teachers to write to yet.</Body>
-          ) : (
-            <Segmented
-              label="Write to"
-              options={contacts.data.map((c) => ({ value: String(c.id), label: `${c.name} · ${humanize(c.role)}` }))}
-              value={String(chosenStaff ?? '')}
-              onChange={setStaff}
+    <PageScroll style={styles.scroll} contentContainerStyle={styles.container}>
+      <View style={styles.headerRow}>
+        <View style={styles.headerLeft}>
+          <Type role="sectionTitle">New Conversation</Type>
+          <Type role="meta">
+            {isParent
+              ? 'Write to one of your child’s teachers or the school’s leaders.'
+              : params.name
+                ? `Write to ${params.name}’s family.`
+                : 'Choose a learner to message their family.'}
+          </Type>
+        </View>
+        <Button label="Back to Messages" icon="chevronLeft" variant="secondary" compact onPress={() => router.replace('/messages')} />
+      </View>
+
+      <Panel style={styles.card}>
+        {isStaff && !paramStudent ? (
+          recipients.isPending ? (
+            <Loading label="Loading learners" />
+          ) : recipients.isError ? (
+            <ErrorText message={recipients.error.message} />
+          ) : recipients.data.length === 0 ? (
+            <EmptyState
+              icon="people"
+              title="No learners available"
+              body="Enrol learners in your active classes to start family conversations."
             />
+          ) : (
+            <View style={styles.fieldGroup}>
+              <Type role="label">Learner & Family</Type>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+                {recipients.data.map((r) => {
+                  const on = student === r.id;
+                  return (
+                    <Tap
+                      key={r.id}
+                      label={r.name}
+                      selected={on}
+                      onPress={() => setPickedStudent(r.id)}
+                      style={[styles.chip, on && styles.chipOn]}>
+                      <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}>{r.name}</Text>
+                      {r.class_name ? (
+                        <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.muted }]}>{r.class_name}</Text>
+                      ) : null}
+                    </Tap>
+                  );
+                })}
+              </ScrollView>
+            </View>
           )
         ) : null}
+
+        {isParent && children.length > 1 ? (
+          <View style={styles.fieldGroup}>
+            <Type role="label">Your child</Type>
+            <View style={styles.wrapRow}>
+              {children.map((c) => {
+                const on = student === c.user_id;
+                return (
+                  <Tap
+                    key={c.user_id}
+                    label={c.full_name}
+                    selected={on}
+                    onPress={() => {
+                      setPickedStudent(c.user_id);
+                      setPickedStaff(null);
+                    }}
+                    style={[styles.chip, on && styles.chipOn]}>
+                    <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}>{c.full_name}</Text>
+                  </Tap>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {isParent ? (
+          <View style={styles.fieldGroup}>
+            <Type role="label">Write to</Type>
+            {contacts.isPending ? (
+              <Loading label="Loading teachers" />
+            ) : contacts.isError ? (
+              <ErrorText message={contacts.error.message} />
+            ) : contacts.data.length === 0 ? (
+              <Type role="meta">Your child has no teachers to write to yet.</Type>
+            ) : (
+              <View style={styles.wrapRow}>
+                {contacts.data.map((c) => {
+                  const on = chosenStaff === c.id;
+                  return (
+                    <Tap
+                      key={c.id}
+                      label={c.name}
+                      selected={on}
+                      onPress={() => setPickedStaff(c.id)}
+                      style={[styles.chip, on && styles.chipOn]}>
+                      <Text style={[TypeScale.label, { color: on ? Maple.blue : Maple.navy }]}>
+                        {c.name} · {humanize(c.role)}
+                      </Text>
+                    </Tap>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        <View style={styles.fieldGroup}>
+          <Type role="label">Folder / Topic</Type>
+          <View style={styles.wrapRow}>
+            {CATEGORY_OPTIONS.map((c) => {
+              const on = category === c.key;
+              return (
+                <Tap
+                  key={c.key}
+                  label={c.label}
+                  selected={on}
+                  onPress={() => setCategory(c.key)}
+                  style={[styles.chip, on && styles.chipOn]}>
+                  <Text style={[TypeScale.meta, { color: on ? Maple.blue : Maple.body }]}>{c.label}</Text>
+                </Tap>
+              );
+            })}
+          </View>
+        </View>
+
         <Field label="Subject" value={subject} onChangeText={setSubject} maxLength={200} placeholder="e.g. Missed days this week" />
-        <Field label="Message" value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="Write your message…" />
+        <Field label="Message" value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="Write your message..." />
         <ErrorText message={start.error?.message} />
-        <Button label="Send" busyLabel="Sending…" icon="check" busy={start.busy} disabled={!ready} onPress={send} />
-      </Card>
-    </Screen>
+        <View style={styles.actions}>
+          <Button label="Send Message" busyLabel="Sending..." icon="send" busy={start.busy} disabled={!ready} onPress={() => void send()} />
+        </View>
+      </Panel>
+    </PageScroll>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: Maple.blueSoft },
+  container: {
+    width: '100%',
+    maxWidth: PAGE_MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: PAGE_GUTTER,
+    paddingVertical: Space.lg,
+    gap: Space.md,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+  },
+  headerLeft: { flex: 1, minWidth: 220, gap: 2 },
+  card: { padding: Space.md, gap: Space.md },
+  fieldGroup: { gap: Space.xs },
+  chipRow: { gap: Space.xs },
+  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.xs },
+  chip: {
+    paddingHorizontal: Space.sm,
+    paddingVertical: Space.xs,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+    gap: 2,
+  },
+  chipOn: {
+    backgroundColor: Maple.blueSelected,
+    borderColor: Maple.blueLine,
+  },
+  actions: { alignSelf: 'flex-start' },
+});

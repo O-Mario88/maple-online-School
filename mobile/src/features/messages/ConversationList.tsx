@@ -1,12 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SearchField } from '@/components/ui';
-import { Maple, TypeScale } from '@/constants/maple';
+import { Tap, Type } from '@/components/ui';
+import { Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { HIDDEN, UNREAD } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
 import type { ThreadSummary } from '@/lib/messages/queries';
-import { type Folder, folderCount, FOLDERS, listDate, type Marks } from '@/lib/messages/view';
+import { categoryLabel, type Folder, folderCount, FOLDERS, isStarred, listDate, type Marks } from '@/lib/messages/view';
 
 const FOLDER_ICON: Readonly<Record<Folder, IconName>> = {
   all: 'chat',
@@ -19,8 +19,19 @@ const FOLDER_ICON: Readonly<Record<Folder, IconName>> = {
   archived: 'folder',
 };
 
-/** Two initials in a circle: navy when it marks the open conversation or the signed-in person. */
-export function Monogram({ name, size = 44, strong = false }: { name: string; size?: number; strong?: boolean }) {
+const TOPIC_START_KEY: Folder = 'academic';
+const ARCHIVE_KEY: Folder = 'archived';
+
+/** Two initials in a compact circle. */
+export function Monogram({
+  name,
+  size = 36,
+  strong = false,
+}: {
+  name: string;
+  size?: number;
+  strong?: boolean;
+}) {
   const letters = name
     .replace(/^(Mr|Mrs|Ms|Dr|Prof)\.?\s+/i, '')
     .split(/\s+/)
@@ -29,8 +40,14 @@ export function Monogram({ name, size = 44, strong = false }: { name: string; si
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
   return (
-    <View style={[styles.mono, strong && styles.monoStrong, { width: size, height: size, borderRadius: size / 2 }]} {...HIDDEN}>
-      <Text style={[styles.monoText, strong && styles.monoTextStrong, { fontSize: Math.round(size * 0.36) }]}>{letters}</Text>
+    <View
+      style={[
+        styles.mono,
+        strong && styles.monoStrong,
+        { width: size, height: size, borderRadius: Radii.pill },
+      ]}
+      {...HIDDEN}>
+      <Text style={[TypeScale.meta, styles.monoText, strong && styles.monoTextStrong]}>{letters || '?'}</Text>
     </View>
   );
 }
@@ -41,77 +58,148 @@ interface RailProps {
   onFolder: (f: Folder) => void;
   marks: Marks;
   me: string;
-  /** A single scrolling row above the list, for narrower windows. */
+  /** Single scrolling row above the list on narrow viewports. */
   horizontal?: boolean;
 }
 
-/** The folders: All, Unread and Starred with their counts, then the topics. */
+/** Compact folder rail: primary inbox folders, topic categories, and archive. */
 export function FolderRail({ threads, folder, onFolder, marks, me, horizontal = false }: RailProps) {
   const items = FOLDERS.map((f) => {
     const on = f.key === folder;
-    const count = f.key === 'all' || f.key === 'unread' ? folderCount(threads, f.key, marks, me) : 0;
+    const count = folderCount(threads, f.key, marks, me);
+    const needsDivider = !horizontal && (f.key === TOPIC_START_KEY || f.key === ARCHIVE_KEY);
     return (
-      <Pressable
-        key={f.key}
-        onPress={() => onFolder(f.key)}
-        style={({ hovered }: { hovered?: boolean }) => [styles.folder, horizontal && styles.folderRow, on ? styles.folderOn : hovered && styles.folderHover]}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}>
-        <Icon name={FOLDER_ICON[f.key]} size={20} color={on ? Maple.white : Maple.navy} />
-        <Text style={[styles.folderText, on && styles.folderTextOn]} numberOfLines={1}>
-          {f.label}
-        </Text>
-        {count ? (
-          <View style={[styles.count, on ? styles.countOn : f.key === 'unread' && styles.countUnread]}>
-            <Text style={[styles.countText, on && styles.countTextOn]}>{count}</Text>
-          </View>
-        ) : null}
-      </Pressable>
+      <View key={f.key}>
+        {needsDivider ? <View style={styles.railDivider} /> : null}
+        <Tap
+          role="tab"
+          label={`${f.label}${count ? ` (${count})` : ''}`}
+          selected={on}
+          onPress={() => onFolder(f.key)}
+          style={[styles.folder, horizontal && styles.folderRow, on && styles.folderOn]}>
+          <Icon name={FOLDER_ICON[f.key]} size={15} color={on ? Maple.blue : Maple.muted} />
+          <Text
+            style={[TypeScale.label, styles.folderText, on ? styles.folderLabelOn : styles.folderLabelOff]}
+            numberOfLines={1}>
+            {f.label}
+          </Text>
+          {count > 0 ? (
+            <View
+              style={[
+                styles.count,
+                on ? styles.countOn : f.key === 'unread' ? styles.countUnread : styles.countDefault,
+              ]}>
+              <Text
+                style={[
+                  TypeScale.meta,
+                  styles.countText,
+                  { color: on ? Maple.white : f.key === 'unread' ? Maple.blue : Maple.muted },
+                ]}>
+                {count}
+              </Text>
+            </View>
+          ) : null}
+        </Tap>
+      </View>
     );
   });
+
   if (horizontal) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railRow} accessibilityRole="tablist">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.railRow}
+        accessibilityRole="tablist">
         {items}
       </ScrollView>
     );
   }
   return (
-    <View style={styles.rail} accessibilityRole="tablist">
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityRole="tablist">
       {items}
-    </View>
+    </ScrollView>
   );
 }
 
 interface ListProps {
   threads: readonly ThreadSummary[];
+  folderLabel: string;
   query: string;
   onQuery: (q: string) => void;
   selected: number | null;
   onOpen: (id: number) => void;
   unread: (t: ThreadSummary) => boolean;
+  marks: Marks;
   empty: string;
   now: Date;
   /** On phones the list grows with the page instead of scrolling on its own. */
   inline?: boolean;
 }
 
-/** Search and the conversations, newest first, the open one tinted gold. */
-export function ConversationList({ threads, query, onQuery, selected, onOpen, unread, empty, now, inline = false }: ListProps) {
-  const rows = threads.map((t, i) => (
-    <Row key={t.id} t={t} on={t.id === selected} dot={unread(t)} last={i === threads.length - 1} onOpen={onOpen} now={now} />
+/** Search field and conversation list rows. */
+export function ConversationList({
+  threads,
+  folderLabel,
+  query,
+  onQuery,
+  selected,
+  onOpen,
+  unread,
+  marks,
+  empty,
+  now,
+  inline = false,
+}: ListProps) {
+  const rows = threads.map((t) => (
+    <Row
+      key={t.id}
+      t={t}
+      on={t.id === selected}
+      dot={unread(t)}
+      starred={isStarred(t, marks)}
+      onOpen={onOpen}
+      now={now}
+    />
   ));
+
   return (
     <View style={[styles.list, inline && styles.listInline]}>
-      <View style={styles.search}>
-        <SearchField label="Search conversations" placeholder="Search conversations..." value={query} onChangeText={onQuery} />
+      <View style={styles.listHeader}>
+        <View style={styles.searchWrap}>
+          <Icon name="search" size={14} color={Maple.muted} />
+          <TextInput
+            value={query}
+            onChangeText={onQuery}
+            placeholder="Search conversations..."
+            placeholderTextColor={Maple.muted}
+            accessibilityLabel="Search conversations"
+            style={styles.searchInput}
+          />
+          {query ? (
+            <Tap label="Clear search" onPress={() => onQuery('')}>
+              <Icon name="close" size={13} color={Maple.muted} />
+            </Tap>
+          ) : null}
+        </View>
+        <View style={styles.listSubRow}>
+          <Type role="meta">{folderLabel}</Type>
+          <Type role="meta">
+            {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
+          </Type>
+        </View>
       </View>
+
       {threads.length === 0 ? (
-        <Text style={styles.empty}>{empty}</Text>
+        <View style={styles.emptyWrap}>
+          <Type role="meta" style={styles.emptyText}>
+            {empty}
+          </Type>
+        </View>
       ) : inline ? (
-        <View>{rows}</View>
+        <View style={styles.rows}>{rows}</View>
       ) : (
-        <ScrollView style={styles.flex} contentContainerStyle={styles.rows}>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.rows} showsVerticalScrollIndicator={false}>
           {rows}
         </ScrollView>
       )}
@@ -119,65 +207,170 @@ export function ConversationList({ threads, query, onQuery, selected, onOpen, un
   );
 }
 
-function Row({ t, on, dot, last, onOpen, now }: { t: ThreadSummary; on: boolean; dot: boolean; last: boolean; onOpen: (id: number) => void; now: Date }) {
-  const preview = t.last_body ? `${t.last_author ? `${t.last_author}: ` : ''}${t.last_body}` : `About ${t.student.name}`;
+function Row({
+  t,
+  on,
+  dot,
+  starred,
+  onOpen,
+  now,
+}: {
+  t: ThreadSummary;
+  on: boolean;
+  dot: boolean;
+  starred: boolean;
+  onOpen: (id: number) => void;
+  now: Date;
+}) {
+  const preview = t.last_body
+    ? `${t.last_author ? `${t.last_author}: ` : ''}${t.last_body}`
+    : `About ${t.student.name}`;
+  const contextLine = t.class_name
+    ? `${t.student.name} · ${t.class_name}`
+    : `${t.student.name} · ${categoryLabel(t.category)}`;
+
   return (
-    <Pressable
+    <Tap
+      label={`${t.subject}, ${t.student.name}`}
+      selected={on}
       onPress={() => onOpen(t.id)}
-      style={({ hovered }: { hovered?: boolean }) => [styles.row, on ? styles.rowOn : hovered && styles.rowHover, !last && !on && styles.rowLine]}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}>
-      <Monogram name={t.student.name} strong={on} />
+      style={[styles.row, on && styles.rowOn]}>
+      <Monogram name={t.student.name} size={36} strong={on} />
       <View style={styles.rowText}>
         <View style={styles.rowTop}>
-          <Text style={styles.subject} numberOfLines={1}>
+          <Text
+            style={[
+              TypeScale.label,
+              styles.subject,
+              dot ? styles.subjectUnread : styles.subjectRead,
+              on && styles.subjectOn,
+            ]}
+            numberOfLines={1}>
             {t.subject}
           </Text>
-          <Text style={styles.date}>{listDate(t.last_message_at, now)}</Text>
+          <Text style={[TypeScale.meta, styles.rowDate]}>{listDate(t.last_message_at, now)}</Text>
         </View>
         <View style={styles.rowTop}>
-          <Text style={styles.preview} numberOfLines={1}>
-            {preview}
-          </Text>
+          <Type role="meta" lines={1} style={styles.flexOne}>
+            {contextLine}
+          </Type>
+          {starred ? <Icon name="star" size={11} color={Maple.warning} /> : null}
           {dot ? <View style={styles.dot} {...UNREAD} /> : null}
         </View>
+        <Text
+          style={[TypeScale.meta, { color: dot ? Maple.navy : Maple.secondary }]}
+          numberOfLines={1}>
+          {preview}
+        </Text>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  flexOne: { flex: 1, minWidth: 0 },
   mono: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
   monoStrong: { backgroundColor: Maple.blue },
-  monoText: { ...TypeScale.label, color: Maple.navy },
+  monoText: { color: Maple.navy },
   monoTextStrong: { color: Maple.white },
-  rail: { gap: 4 },
-  railRow: { gap: 6, paddingBottom: 4 },
-  folder: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 46, paddingHorizontal: 12, borderRadius: 10 },
-  folderRow: { height: 40, gap: 8, paddingHorizontal: 12 },
-  folderOn: { backgroundColor: Maple.blue },
-  folderHover: { backgroundColor: Maple.blueSoft },
-  folderText: { flexShrink: 1, ...TypeScale.nav, color: Maple.navy },
-  folderTextOn: { color: Maple.white },
-  count: { minWidth: 24, height: 22, marginLeft: 'auto', paddingHorizontal: 7, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
-  countOn: { backgroundColor: Maple.white },
-  countUnread: { backgroundColor: Maple.goldSoft },
-  countText: { ...TypeScale.meta, fontWeight: '600', color: Maple.navy },
-  countTextOn: { color: Maple.blue },
-  list: { flex: 1, minWidth: 0 },
+
+  rail: { gap: Space.xxs, paddingBottom: Space.sm },
+  railRow: { gap: Space.xs, alignItems: 'center' },
+  railDivider: {
+    height: 1,
+    backgroundColor: Maple.border,
+    marginVertical: Space.xs,
+  },
+  folder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    paddingHorizontal: Space.sm,
+    paddingVertical: Space.xs,
+    borderRadius: Radii.control,
+  },
+  folderRow: {
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  folderOn: {
+    backgroundColor: Maple.blueSelected,
+    borderColor: Maple.blueLine,
+  },
+  folderText: { flex: 1, minWidth: 0 },
+  folderLabelOn: { color: Maple.blue, fontWeight: '600' },
+  folderLabelOff: { color: Maple.navy, fontWeight: '500' },
+  countText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  subjectUnread: { color: Maple.navy, fontWeight: '700' },
+  subjectRead: { color: Maple.navy, fontWeight: '600' },
+  subjectOn: { color: Maple.blue },
+  rowDate: { color: Maple.muted, fontVariant: ['tabular-nums'] },
+  count: {
+    minWidth: 20,
+    height: 18,
+    paddingHorizontal: Space.xxs,
+    borderRadius: Radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countDefault: { backgroundColor: Maple.canvas },
+  countOn: { backgroundColor: Maple.blue },
+  countUnread: { backgroundColor: Maple.blueSelected },
+
+  list: { flex: 1, minWidth: 0, gap: Space.xs },
   listInline: { flex: 0 },
-  search: { paddingBottom: 12 },
-  rows: { paddingBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12 },
-  rowOn: { backgroundColor: Maple.goldTint },
-  rowHover: { backgroundColor: Maple.subtle },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: Maple.border, borderRadius: 0 },
-  rowText: { flex: 1, minWidth: 0, gap: 4 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  subject: { flex: 1, ...TypeScale.cardTitle, color: Maple.navy },
-  date: { ...TypeScale.meta, color: Maple.secondary },
-  preview: { flex: 1, ...TypeScale.bodySecondary, color: Maple.body },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Maple.blue },
-  empty: { paddingVertical: 28, paddingHorizontal: 12, ...TypeScale.body, color: Maple.secondary },
+  listHeader: { gap: Space.xs },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.xs,
+    height: 34,
+    paddingHorizontal: Space.sm,
+    borderRadius: Radii.control,
+    backgroundColor: Maple.canvas,
+    borderWidth: 1,
+    borderColor: Maple.border,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    color: Maple.navy,
+    fontSize: TypeScale.meta.fontSize,
+    paddingVertical: 0,
+  },
+  listSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Space.xxs,
+  },
+
+  rows: { gap: Space.xs, paddingBottom: Space.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.sm,
+    padding: Space.sm,
+    borderRadius: Radii.control,
+    borderWidth: 1,
+    borderColor: Maple.border,
+    backgroundColor: Maple.surface,
+  },
+  rowOn: {
+    backgroundColor: Maple.blueSelected,
+    borderColor: Maple.blueLine,
+  },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  subject: { flex: 1, minWidth: 0 },
+  dot: { width: 7, height: 7, borderRadius: Radii.pill, backgroundColor: Maple.blue },
+
+  emptyWrap: {
+    paddingVertical: Space.xl,
+    paddingHorizontal: Space.sm,
+    alignItems: 'center',
+  },
+  emptyText: { textAlign: 'center' },
 });
