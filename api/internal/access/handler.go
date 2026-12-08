@@ -56,6 +56,7 @@ type Store interface {
 	PersonSubscription(ctx context.Context, payer string, userID int64) (Subscription, error)
 	SchoolSubscription(ctx context.Context, school int64) (Subscription, error)
 	SchoolStaff(ctx context.Context, userID, school int64) (bool, error)
+	Command(ctx context.Context, today time.Time) (CommandSubscriptions, error)
 }
 
 type PostgresStore struct{ q *dbgen.Queries }
@@ -141,6 +142,7 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handl
 
 func (h *Handler) Mount(r chi.Router) {
 	r.With(h.requireUser).Get(prefix, h.get)
+	r.With(h.requireUser).Get(commandPath, h.command)
 }
 
 // A learner's plan is a student's own, a teacher's a teacher's; parents and Maple staff hold none.

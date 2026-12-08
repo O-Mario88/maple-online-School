@@ -1191,6 +1191,22 @@ paths:
         "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
         "403": { description: School leaders read but don't write }
         "404": { description: Not yours to see }
+  /api/v1/command/subscriptions/:
+    get:
+      summary: "Maple Command: every payer's standing and who pays for each plan (platform admins)"
+      description: >-
+        How many payers are in their free month, paying, or past their free month without paying; the 200 payers whose
+        subscription changed last, with their plan, phase, the day their free month ends and the day they are paid
+        until; and each plan with how many payers it covers today. A payer with no subscription row is in the free
+        month that began when they joined. A school's plan price is per learner each month.
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandSubscriptions" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/teacher-payouts/:
     get:
       summary: "Maple Command: what Maple owes each teacher and the withdrawals they made (platform admins)"
@@ -12234,6 +12250,45 @@ components:
         detail: { type: string }
         receipt_number: { type: string, description: The earlier payment's receipt }
         recorded_at: { type: string, format: date-time, description: When the earlier payment was entered }
+    CommandSubscriptions:
+      type: object
+      required: [today, counts, subscriptions, plans]
+      properties:
+        today: { type: string, format: date }
+        counts:
+          type: object
+          required: [trial, paid, locked]
+          properties:
+            trial: { type: integer, format: int64 }
+            paid: { type: integer, format: int64 }
+            locked: { type: integer, format: int64, description: Past their free month without paying }
+        subscriptions:
+          type: array
+          items:
+            type: object
+            required: [id, payer, name, plan, phase, trial_ends, paid_until]
+            properties:
+              id: { type: integer, format: int64 }
+              payer: { type: string, enum: [learner, teacher, school] }
+              name: { type: string }
+              plan: { type: string, description: The plan's name; empty until they pay for one }
+              phase: { type: string, enum: [trial, paid, locked] }
+              trial_ends: { type: string, format: date }
+              paid_until: { type: string, description: "YYYY-MM-DD while paid, else empty" }
+        plans:
+          type: array
+          items:
+            type: object
+            required: [id, payer, name, tier, monthly_minor, currency, active, paying]
+            properties:
+              id: { type: string }
+              payer: { type: string, enum: [learner, teacher, school] }
+              name: { type: string }
+              tier: { type: string, nullable: true, enum: [basic, pro, premium, null] }
+              monthly_minor: { type: integer, format: int64 }
+              currency: { type: string }
+              active: { type: boolean }
+              paying: { type: integer, format: int64 }
     CommandTeacherPayouts:
       type: object
       required: [currency, totals, teachers, payouts]

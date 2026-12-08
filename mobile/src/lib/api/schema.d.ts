@@ -3512,6 +3512,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: every payer's standing and who pays for each plan (platform admins)
+         * @description How many payers are in their free month, paying, or past their free month without paying; the 200 payers whose subscription changed last, with their plan, phase, the day their free month ends and the day they are paid until; and each plan with how many payers it covers today. A payer with no subscription row is in the free month that began when they joined. A school's plan price is per learner each month.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Subscriptions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptions"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/teacher-payouts/": {
         parameters: {
             query?: never;
@@ -23848,6 +23889,50 @@ export interface components {
              * @description When the earlier payment was entered
              */
             recorded_at: string;
+        };
+        CommandSubscriptions: {
+            /** Format: date */
+            today: string;
+            counts: {
+                /** Format: int64 */
+                trial: number;
+                /** Format: int64 */
+                paid: number;
+                /**
+                 * Format: int64
+                 * @description Past their free month without paying
+                 */
+                locked: number;
+            };
+            subscriptions: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                payer: "learner" | "teacher" | "school";
+                name: string;
+                /** @description The plan's name; empty until they pay for one */
+                plan: string;
+                /** @enum {string} */
+                phase: "trial" | "paid" | "locked";
+                /** Format: date */
+                trial_ends: string;
+                /** @description YYYY-MM-DD while paid, else empty */
+                paid_until: string;
+            }[];
+            plans: {
+                id: string;
+                /** @enum {string} */
+                payer: "learner" | "teacher" | "school";
+                name: string;
+                /** @enum {string|null} */
+                tier: "basic" | "pro" | "premium" | null;
+                /** Format: int64 */
+                monthly_minor: number;
+                currency: string;
+                active: boolean;
+                /** Format: int64 */
+                paying: number;
+            }[];
         };
         CommandTeacherPayouts: {
             /** @example UGX */
