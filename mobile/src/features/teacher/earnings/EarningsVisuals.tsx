@@ -152,7 +152,6 @@ export function KpiGlassCard({ item }: { item: KpiCardModel }) {
   if (item.onPress) {
     return (
       <Tap
-        label={`${item.label}: ${item.value}`}
         selected={item.active}
         onPress={item.onPress}
         style={[styles.kpiCard, { borderColor }, item.active && styles.kpiCardActive]}>
@@ -257,7 +256,6 @@ export function EarningsBarChart({
               return (
                 <Tap
                   key={b.monthKey}
-                  label={`${b.label}: ${formatMoney(total, currency)}`}
                   selected={on}
                   onPress={() => onSelectMonth(b.monthKey)}
                   style={[styles.barCol, on && styles.barColOn]}>
@@ -354,7 +352,7 @@ export function AchievementMedallion({
   const isTenPlus = achievement.title.startsWith('10+');
 
   return (
-    <Tap label={achievement.title} onPress={onPress} style={styles.medallionItem}>
+    <Tap onPress={onPress} style={styles.medallionItem}>
       <View style={styles.medallionOuter}>
         <LinearGradient
           colors={[Palette.yellow400, Maple.gold, Palette.amber400b]}

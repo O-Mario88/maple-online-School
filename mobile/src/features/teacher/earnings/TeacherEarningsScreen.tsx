@@ -543,7 +543,7 @@ function EarningsBoard({
     return (
       <Panel style={[styles.card, showRightRail && styles.cardFill]}>
         <View style={styles.ledgerTopBar}>
-          <View style={styles.ledgerTabRow}>
+          <View style={styles.ledgerTabRow} accessibilityRole="tablist">
             <Tap
               role="tab"
               selected={ledgerTab === 'transactions'}
@@ -598,7 +598,7 @@ function EarningsBoard({
 
         {ledgerTab === 'transactions' ? (
           <>
-            <View style={styles.filterPillsRow}>
+            <View style={styles.filterPillsRow} accessibilityRole="tablist">
               {(
                 [
                   { key: 'all', label: 'All' },
@@ -777,7 +777,7 @@ function EarningsBoard({
                   </Text>
                 </View>
                 <View style={styles.leftNavDivider} />
-                <View style={styles.leftNavList}>
+                <View style={styles.leftNavList} accessibilityRole="tablist">
                   {SIDE_NAV.map((item) => {
                     const on = section === item.id;
                     return (
@@ -998,6 +998,7 @@ function EarningsBoard({
           {!showLeftRail ? (
             <View style={styles.topTabBar}>
               <ScrollView
+                accessibilityRole="tablist"
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 style={styles.noGrowScroll}
@@ -1475,7 +1476,7 @@ function EarningsBoard({
               <View style={styles.withdrawLabelRow}>
                 <Text style={[TypeScale.meta, styles.withdrawLabel]}>Amount to Withdraw</Text>
                 <Tap
-                  label="Fill maximum available balance"
+                  hint="Fills in your whole available balance"
                   onPress={() => {
                     setAmountText(vm.summary.unlockedMinor.toLocaleString('en-US'));
                     setWithdrawError(null);
