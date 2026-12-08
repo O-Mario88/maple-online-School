@@ -7,6 +7,8 @@
  * (GET /api/v1/learner/practice-papers/) are the sample's own past papers, so a subject lists those of the
  * PLE in it. The Mathematics class has one illustrative Activity of Integration (./subject-activities).
  */
+import type { components } from '@/lib/api/schema';
+
 import { learnerAccount } from './learner-account';
 import { sampleActivities, sampleActivityResponse } from './subject-activities';
 import { pastPapers } from './learner';
@@ -25,7 +27,7 @@ const subject = (name: string, i: number) => ({
   level: P6,
   topics: i === 0 ? 3 : 0,
   resources: i === 0 ? 2 : 0,
-  kinds: i === 0 ? { textbook: 2 } : {},
+  kinds: (i === 0 ? { textbook: 2 } : {}) as Record<string, number>,
   lessons: i === 0 ? 3 : 0,
   done: i === 0 ? 1 : 0,
 });
@@ -86,8 +88,78 @@ const practicePapers = {
   })),
 };
 
-/** The sample's answer for a Subject Library address, or null for any other address. */
+type Progress = components['schemas']['LearnerProgress'];
+type SubjectProgress = components['schemas']['LearnerSubjectProgressPage'];
+
+const NO_PRACTICE = { of: 0, tried: 0, secure: 0, developing: 0, gap: 0 };
+const NO_OUTCOMES = { of: 0, demonstrating: 0, developing: 0, further_practice: 0 };
+const HANDED_IN = ['submitted', 'assessed'];
+
+/** Each Mathematics topic's share of the sample: its lessons (watched or not), its books, and the activity on it. */
+function mathsTopics(): SubjectProgress['topics'] {
+  const [work] = sampleActivities();
+  const handedIn = HANDED_IN.includes(work.attempt_status) ? 1 : 0;
+  return mathsPage.topics.map((t) => {
+    const lessons = mathsPage.lessons.filter((l) => l.topic === t.id);
+    const books = mathsPage.resources.filter((r) => r.topic === t.id);
+    // The sample's one activity is on Fractions (./subject-activities).
+    const activities = t.id === 61 ? { done: handedIn, of: 1 } : { done: 0, of: 0 };
+    const coverage = { done: lessons.filter((l) => l.done).length, of: lessons.length + books.length };
+    return { ...t, coverage, activities, practice: NO_PRACTICE, outcomes: NO_OUTCOMES, learning_outcomes: [] };
+  });
+}
+
+const total = (topics: SubjectProgress['topics'], key: 'coverage' | 'activities') =>
+  topics.reduce((sum, t) => ({ done: sum.done + t[key].done, of: sum.of + t[key].of }), { done: 0, of: 0 });
+
+/** One subject's measures: Mathematics from its topics; the sample has nothing on the others. */
+function subjectProgress(found: (typeof SUBJECTS)[number]): SubjectProgress {
+  const topics = found.key === mathsPage.subject.key ? mathsTopics() : [];
+  return {
+    subject: found,
+    curriculum: '',
+    coverage: total(topics, 'coverage'),
+    activities: total(topics, 'activities'),
+    practice: NO_PRACTICE,
+    outcomes: NO_OUTCOMES,
+    constructs: null,
+    topics,
+  };
+}
+
+/**
+ * The sample learner's Progress (GET /api/v1/learner/progress/): only what the sample holds. Its curriculum has no
+ * outcomes and no teacher has assessed anything, so nothing is recommended, evidenced or named as a curriculum.
+ */
+function progress(): Progress {
+  const [work] = sampleActivities();
+  const state = work.attempt_status === 'in_progress' ? 'in_progress' : 'not_started';
+  const toDo: Progress['to_do'] = HANDED_IN.includes(work.attempt_status)
+    ? []
+    : [{ kind: 'integration', activity_id: work.id, title: work.title, subject_key: mathsPage.subject.key, subject_name: mathsPage.subject.name, due_at: work.due_at, state }];
+  return {
+    context: library.context,
+    curriculum: '',
+    subjects: SUBJECTS.map((x) => {
+      const { constructs: _c, topics: _t, ...measures } = subjectProgress(x);
+      return measures;
+    }),
+    to_do: toDo,
+    feedback: [],
+    recommendations: [],
+    skills: [],
+  };
+}
+
+/** The sample's answer for a Subject Library or Progress address, or null for any other address. */
 export function subjectLibraryResponse(path: string, method = 'GET', body?: BodyInit | null): Response | null {
+  if (path === '/api/v1/learner/progress/' && method === 'GET') return json(progress());
+  if (path === '/api/v1/learner/portfolio/' && method === 'GET') return json({ entries: [] });
+  const progressOf = /^\/api\/v1\/learner\/progress\/subjects\/([a-z]+-\d+)\/$/.exec(path);
+  if (progressOf && method === 'GET') {
+    const found = SUBJECTS.find((x) => x.key === progressOf[1]);
+    return found ? json(subjectProgress(found)) : json({ detail: "That subject isn't one of yours." }, 404);
+  }
   if (path === '/api/v1/learner/subjects/') return json(library);
   const work = /^\/api\/v1\/learner\/subjects\/([a-z]+-\d+)\/(activities\/.*)$/.exec(path);
   if (work) return work[1] === mathsPage.subject.key ? sampleActivityResponse(work[2], method, body) : json({ detail: "That subject isn't one of yours." }, 404);

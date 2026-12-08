@@ -1,0 +1,144 @@
+/**
+ * My Learning Progress as the API gives it: the four measures kept apart, nothing invented. The page names no
+ * curriculum the API did not, shows no mastery figure from the service that is not integrated, draws no bar for a
+ * measure at nothing, and reads its tabs and feedback by the words they show.
+ */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import type { LearnerProgress } from '@/lib/curriculum/progress';
+
+import { LearnerProgressScreen } from './LearnerProgressScreen';
+
+const mockSetParams = jest.fn();
+
+const mockProgress = {
+  context: { ready: true, curriculum: '', country: 'UG', levels: [], schools: [] },
+  curriculum: '',
+  subjects: [
+    {
+      subject: {
+        key: 'class-12',
+        name: 'Mathematics',
+        slug: 'mathematics',
+        subject: 1,
+        class: 12,
+        level: { id: 6, name: 'P6', board: 'uneb-ple' },
+        topics: 3,
+        resources: 2,
+        kinds: {},
+        lessons: 3,
+        done: 1,
+      },
+      curriculum: '',
+      coverage: { done: 1, of: 5 },
+      activities: { done: 0, of: 1 },
+      practice: { of: 0, tried: 0, secure: 0, developing: 0, gap: 0 },
+      outcomes: { of: 4, demonstrating: 0, developing: 0, further_practice: 0 },
+    },
+  ],
+  to_do: [],
+  feedback: [
+    {
+      kind: 'integration',
+      activity_id: 501,
+      title: 'Sharing the borehole water fairly',
+      subject_key: 'class-12',
+      subject_name: 'Mathematics',
+      stage: 'assessment',
+      feedback: 'Show your check in a sentence.',
+      by: 'Sarah N.',
+      at: '2026-12-03T10:30:00Z',
+    },
+  ],
+  recommendations: [],
+  skills: [],
+} as unknown as LearnerProgress;
+
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useLocalSearchParams: () => ({}),
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: (...a: unknown[]) => mockSetParams(...a) },
+}));
+jest.mock('@/lib/curriculum/progress-queries', () => ({
+  useLearnerProgress: () => ({ data: mockProgress, isPending: false, isError: false, error: null, refetch: jest.fn() }),
+  usePortfolio: () => ({ data: { entries: [] }, isPending: false, isError: false, error: null, refetch: jest.fn() }),
+  useSubjectProgress: () => ({ data: undefined, isPending: true, isError: false, error: null, refetch: jest.fn() }),
+}));
+jest.mock('@/lib/learning/queries', () => {
+  const none = () => ({ data: [], isPending: false, isError: false, error: null });
+  return { useAssignments: none, useSubmissions: none, useGrades: none };
+});
+jest.mock('@/lib/reports/queries', () => {
+  const none = () => ({ data: [], isPending: false, isError: false, error: null });
+  return { useMySubjectMarks: none, useReports: none };
+});
+
+const draw = () =>
+  render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <LearnerProgressScreen />
+    </SafeAreaProvider>,
+  );
+
+/** A rendered element, as far as walking up to its parents needs. */
+interface Node {
+  parent: Node | null;
+  props: Record<string, unknown>;
+}
+
+function inTabList(node: Node): boolean {
+  for (let p = node.parent; p; p = p.parent) {
+    if (p.props.accessibilityRole === 'tablist' || p.props.role === 'tablist') return true;
+  }
+  return false;
+}
+
+/** A rendered tree as toJSON gives it. */
+interface Json {
+  props?: { style?: unknown };
+  children?: (Json | string)[] | null;
+}
+
+/** Every width a style in the tree sets. */
+function widths(node: Json | Json[] | string | null): unknown[] {
+  if (node === null || typeof node === 'string') return [];
+  if (Array.isArray(node)) return node.flatMap(widths);
+  const own = (StyleSheet.flatten(node.props?.style as never) as { width?: unknown } | undefined)?.width;
+  return [own, ...(node.children ?? []).flatMap(widths)];
+}
+
+describe('My Learning Progress', () => {
+  beforeEach(() => mockSetParams.mockClear());
+
+  it('shows its own views in a tab list, without a mastery view', async () => {
+    await draw();
+    const overview = screen.getByRole('tab', { name: /^Overview/ });
+    expect(inTabList(overview)).toBe(true);
+    expect(overview.props.accessibilityLabel).toBeUndefined();
+    expect(screen.getByRole('tab', { name: /^Subjects/ })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /Mastery/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: /^Portfolio/ }));
+    expect(mockSetParams).toHaveBeenCalledWith({ view: 'portfolio', subject: undefined });
+  });
+
+  it('names no curriculum the API did not', async () => {
+    await draw();
+    expect(screen.queryByText(/NCDC/)).toBeNull();
+    expect(screen.queryByText(/UNEB/)).toBeNull();
+  });
+
+  it('draws no bar for a measure at nothing', async () => {
+    const view = await draw();
+    const all = widths(view.toJSON() as Json | Json[] | null);
+    expect(all).not.toContain('4%');
+    expect(all).toContain('20%');
+  });
+
+  it('reads a teacher’s feedback by what it shows', async () => {
+    await draw();
+    const card = screen.getByRole('link', { name: /Sharing the borehole water fairly.*Show your check in a sentence/s });
+    expect(card.props.accessibilityLabel).toBeUndefined();
+  });
+});
