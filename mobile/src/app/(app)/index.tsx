@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { Badge, Body, Button, Card, ErrorText, Grid, Loading, ProgressBar, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
+import { CommandCurriculumCard } from '@/features/command/CommandCurriculumCard';
 import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
 import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
@@ -18,6 +19,7 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { SchoolCurriculumCard } from '@/features/school/live/SchoolCurriculumCard';
 import { ReportsSection } from '@/features/shared/ReportsSection';
 import { TodaySection } from '@/features/shared/TodaySection';
 import { ClassesSection } from '@/features/teacher/ClassesSection';
@@ -156,6 +158,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
             </Grid>
           ) : null}
           <Grid min={380}>
+            {!mock ? <SchoolCurriculumCard user={user} /> : null}
             <TodaySection />
             <LearnersEntryCard />
             <QuickActions
@@ -252,6 +255,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
                 </Card>
               </>
             ) : null}
+            {!mock ? <CommandCurriculumCard /> : null}
             <QuickActions
               actions={[
                 { title: 'Curriculum', detail: 'National curricula schools start from', href: '/curriculum', icon: 'map' },
