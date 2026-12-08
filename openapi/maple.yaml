@@ -5470,6 +5470,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SiteSchools" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/schools/pricing/:
+    get:
+      summary: The public plans and pricing page for schools (no sign-in), as Maple publishes it
+      description: "Launch, Growth and Enterprise in Maple's order, each a published version with its price per academic term, the learners it includes and its allowances per term. A comparison row that does not give every plan a cell is left out. Not found until Maple publishes the plans, so a real build never shows a price Maple has not set."
+      security: []
+      responses:
+        "200":
+          description: The schools' plans and pricing page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteSchoolsPricing" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/past-papers/{board}/{subject}/{year}/:
     parameters:
       - { name: board, in: path, required: true, schema: { type: string }, description: "The board's address, any letter case (uneb-uce)" }
@@ -8306,6 +8318,86 @@ components:
                   kind: { type: string, enum: [curriculum, school] }
                   name: { type: string }
                   detail: { type: string, description: "A curriculum's country or a school's town" }
+    SiteSchoolsPricing:
+      type: object
+      required: [eyebrow, title, sub, hero_url, campus_url, trust, advantage, pillars, one_of, network, steps, faqs, plans, comparison]
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        sub: { type: string }
+        hero_url: { type: string, nullable: true, description: "The hero picture, e.g. /api/v1/site/assets/schools-pricing/hero.jpg" }
+        campus_url: { type: string, nullable: true }
+        trust: { type: array, items: { $ref: "#/components/schemas/SiteIconLabel" } }
+        advantage:
+          type: array
+          items:
+            type: object
+            required: [icon, title, sub]
+            properties: { icon: { type: string }, title: { type: string }, sub: { type: string } }
+        pillars: { type: array, items: { $ref: "#/components/schemas/SiteIconLabel" } }
+        one_of: { type: array, items: { type: string } }
+        network: { type: array, items: { type: string } }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [title, sub]
+            properties: { title: { type: string }, sub: { type: string } }
+        faqs:
+          type: array
+          items:
+            type: object
+            required: [q, a]
+            properties: { q: { type: string }, a: { type: string } }
+        plans:
+          type: array
+          items:
+            type: object
+            required: [plan_id, version, name, price_minor, currency, learners, live_sessions, storage_gb, streaming_gb, effective, icon, tagline, lead, features, cta, popular]
+            properties:
+              plan_id: { type: string, description: "launch, growth or enterprise" }
+              version: { type: string, description: "The published version a contract names, e.g. 2026-11" }
+              name: { type: string }
+              price_minor: { type: integer, format: int64, description: "Price per academic term in minor units" }
+              currency: { type: string }
+              learners: { type: integer, description: "Active enrolled learners included" }
+              live_sessions: { type: integer, description: "Live sessions per term" }
+              storage_gb: { type: integer }
+              streaming_gb: { type: integer, description: "Video streaming per term" }
+              effective: { type: string, format: date }
+              icon: { type: string }
+              tagline: { type: string }
+              lead: { type: string, nullable: true, description: "\"Everything in Launch, plus:\" on the higher plans" }
+              features: { type: array, items: { type: string } }
+              cta: { type: string }
+              popular: { type: boolean }
+        comparison:
+          type: array
+          items:
+            type: object
+            required: [title, rows]
+            properties:
+              title: { type: string }
+              rows:
+                type: array
+                items:
+                  type: object
+                  required: [feature, cells]
+                  properties:
+                    feature: { type: string }
+                    cells:
+                      type: array
+                      description: One per plan, in the plans' order
+                      items:
+                        type: object
+                        required: [included, text]
+                        properties:
+                          included: { type: boolean }
+                          text: { type: string, nullable: true, description: "What the plan gets, e.g. Starter or 150 GB" }
+    SiteIconLabel:
+      type: object
+      required: [icon, label]
+      properties: { icon: { type: string }, label: { type: string } }
     SitePricing:
       type: object
       required: [eyebrow, title, highlight, sub, photo_url, points, passes, plans, also, questions]

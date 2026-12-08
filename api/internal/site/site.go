@@ -250,6 +250,7 @@ type Store interface {
 	Help(ctx context.Context) (Help, error)
 	Pricing(ctx context.Context) (Pricing, error)
 	Schools(ctx context.Context) (Schools, error)
+	SchoolsPricing(ctx context.Context) (SchoolsPricing, error)
 	Asset(ctx context.Context, key string) (Asset, error)
 }
 
@@ -319,6 +320,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Get("/api/v1/site/help/", h.help)
 	r.Get("/api/v1/site/pricing/", h.pricing)
 	r.Get("/api/v1/site/schools/", h.schools)
+	r.Get("/api/v1/site/schools/pricing/", h.schoolsPricing)
 	r.Get(AssetPrefix+"*", h.asset)
 }
 

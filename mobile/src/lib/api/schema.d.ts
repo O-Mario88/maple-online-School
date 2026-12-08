@@ -16284,6 +16284,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/schools/pricing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public plans and pricing page for schools (no sign-in), as Maple publishes it
+         * @description Launch, Growth and Enterprise in Maple's order, each a published version with its price per academic term, the learners it includes and its allowances per term. A comparison row that does not give every plan a cell is left out. Not found until Maple publishes the plans, so a real build never shows a price Maple has not set.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The schools' plans and pricing page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteSchoolsPricing"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/past-papers/{board}/{subject}/{year}/": {
         parameters: {
             query?: never;
@@ -19569,6 +19609,76 @@ export interface components {
                     detail: string;
                 }[];
             } | null;
+        };
+        SiteSchoolsPricing: {
+            eyebrow: string;
+            title: string;
+            sub: string;
+            /** @description The hero picture, e.g. /api/v1/site/assets/schools-pricing/hero.jpg */
+            hero_url: string | null;
+            campus_url: string | null;
+            trust: components["schemas"]["SiteIconLabel"][];
+            advantage: {
+                icon: string;
+                title: string;
+                sub: string;
+            }[];
+            pillars: components["schemas"]["SiteIconLabel"][];
+            one_of: string[];
+            network: string[];
+            steps: {
+                title: string;
+                sub: string;
+            }[];
+            faqs: {
+                q: string;
+                a: string;
+            }[];
+            plans: {
+                /** @description launch, growth or enterprise */
+                plan_id: string;
+                /** @description The published version a contract names, e.g. 2026-11 */
+                version: string;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description Price per academic term in minor units
+                 */
+                price_minor: number;
+                currency: string;
+                /** @description Active enrolled learners included */
+                learners: number;
+                /** @description Live sessions per term */
+                live_sessions: number;
+                storage_gb: number;
+                /** @description Video streaming per term */
+                streaming_gb: number;
+                /** Format: date */
+                effective: string;
+                icon: string;
+                tagline: string;
+                /** @description "Everything in Launch, plus:" on the higher plans */
+                lead: string | null;
+                features: string[];
+                cta: string;
+                popular: boolean;
+            }[];
+            comparison: {
+                title: string;
+                rows: {
+                    feature: string;
+                    /** @description One per plan, in the plans' order */
+                    cells: {
+                        included: boolean;
+                        /** @description What the plan gets, e.g. Starter or 150 GB */
+                        text: string | null;
+                    }[];
+                }[];
+            }[];
+        };
+        SiteIconLabel: {
+            icon: string;
+            label: string;
         };
         SitePricing: {
             eyebrow: string;

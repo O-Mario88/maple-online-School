@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
@@ -12,7 +12,10 @@ import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 type Admin = MockData['schoolAdmin'];
-export type PricingData = Pick<Admin, 'comparison' | 'institutionPricing' | 'planCards' | 'planVersions'>;
+/** The page as the design draws it: the sample's, or the plans Maple published (with pictures from the API). */
+export type PricingData = Pick<Admin, 'comparison' | 'planCards' | 'planVersions'> & {
+  institutionPricing: Omit<Admin['institutionPricing'], 'hero' | 'campus'> & { hero: Picture | null; campus: Picture | null };
+};
 
 const NAVY = Maple.navyDeep;
 const INK = Maple.navy;
@@ -133,7 +136,7 @@ function Advantage({ d, phone = false }: { d: PricingData; phone?: boolean }) {
           </View>
         </View>
       ))}
-      <Image source={p.campus} style={[s.campus, phone && s.campusP]} contentFit="cover" accessibilityLabel="A Maple-powered school campus" />
+      {p.campus ? <Image source={p.campus} style={[s.campus, phone && s.campusP]} contentFit="cover" accessibilityLabel="A Maple-powered school campus" /> : null}
     </View>
   );
 }
@@ -318,7 +321,9 @@ export function PricingTop({ d }: { d: PricingData }) {
     <View style={s.top}>
       <LinearGradient colors={[Maple.blueSoft, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={s.swoosh} />
-      <Image source={d.institutionPricing.hero} style={s.heroPhoto} contentFit="cover" accessibilityLabel="Teachers and learners using Maple" />
+      {d.institutionPricing.hero ? (
+        <Image source={d.institutionPricing.hero} style={s.heroPhoto} contentFit="cover" accessibilityLabel="Teachers and learners using Maple" />
+      ) : null}
       <View style={s.topRow}>
         <Hero d={d} />
         <View style={s.middle}>
@@ -336,7 +341,9 @@ export function PricingTopPhone({ d }: { d: PricingData }) {
   return (
     <View style={s.topP}>
       <Hero d={d} phone />
-      <Image source={d.institutionPricing.hero} style={s.heroPhotoP} contentFit="cover" accessibilityLabel="Teachers and learners using Maple" />
+      {d.institutionPricing.hero ? (
+        <Image source={d.institutionPricing.hero} style={s.heroPhotoP} contentFit="cover" accessibilityLabel="Teachers and learners using Maple" />
+      ) : null}
       <Plans d={d} phone />
       <Advantage d={d} phone />
       <Pillars d={d} phone />

@@ -5,7 +5,6 @@
 
 /** Path patterns as the route files name them; `[x]` stands for one segment. */
 export const UNBUILT: readonly string[] = [
-  '/classroom/[slug]',
   '/command/finance/accounting',
   '/command/finance/contracts',
   '/command/finance/expenses',
@@ -34,13 +33,11 @@ export const UNBUILT: readonly string[] = [
   '/event',
   '/guardian-consent',
   '/learn/billing',
-  '/learn/live-room',
   '/p/digest/[token]',
   '/pay',
   '/pay/[token]',
   '/qr-login',
   '/qr-sign-in',
-  '/schools/pricing',
   '/shorts',
   '/universities',
   '/universities/[slug]',

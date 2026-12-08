@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ClassRail, type RailItem, type RailKey } from '@/features/classroom/ClassRail';
-import { type ClassLayout, isSheetRail, RailSheet, type SheetRail } from '@/features/classroom/ClassSheets';
+import { isSheetRail, LayoutSheet, RailSheet, SettingsSheet, type SheetRail } from '@/features/classroom/ClassSheets';
 import { ClassroomTopBar } from '@/features/classroom/ClassroomTopBar';
 import { NotesPanel } from '@/features/classroom/NotesPanel';
 import {
@@ -19,6 +19,7 @@ import {
 import { Stage } from '@/features/classroom/Stage';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
+import type { ClassLayout } from '@/lib/classroom';
 import {
   type BoardSnapshot,
   type ExcalidrawDeltaPacket,
@@ -50,6 +51,7 @@ export function ClassroomView({ room }: { room: Room }) {
   const [tab, setTab] = useState<SideTab>('notes');
   const [layout, setLayout] = useState<ClassLayout>('full');
   const [sheet, setSheet] = useState<SheetRail | null>(null);
+  const [barSheet, setBarSheet] = useState<'layout' | 'settings' | null>(null);
   const [teacherOnly, setTeacherOnly] = useState(false);
   const [whiteboardOpen, setWhiteboardOpen] = useState(false);
   const [elements, setElements] = useState<readonly ExcalidrawElement[]>(() => initialFractionElements(room.teacher));
@@ -193,9 +195,10 @@ export function ClassroomView({ room }: { room: Room }) {
           startSeconds={room.elapsedSeconds}
           lengthSeconds={room.lengthSeconds}
           wide={wide}
-          layout={layout}
-          onLayout={setLayout}
+          controls={{ layout, onLayout: setLayout, onOpenLayout: () => setBarSheet('layout'), onOpenSettings: () => setBarSheet('settings') }}
         />
+        <LayoutSheet visible={barSheet === 'layout'} layout={layout} onPick={setLayout} onClose={() => setBarSheet(null)} />
+        <SettingsSheet visible={barSheet === 'settings'} onClose={() => setBarSheet(null)} />
         <RailSheet
           rail={sheet}
           room={room}

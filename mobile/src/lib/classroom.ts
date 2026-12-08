@@ -1,6 +1,8 @@
 /** Small rules for the live classroom: the session clock, the participant list and transcript search. */
 
 export type MicState = 'on' | 'off' | 'muted';
+/** How the classroom is laid out: everything, or the stage alone. */
+export type ClassLayout = 'full' | 'focus';
 export type ParticipantFilter = 'all' | 'hand' | 'teachers';
 
 export interface Participant {

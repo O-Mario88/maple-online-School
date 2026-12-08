@@ -11,6 +11,8 @@ import type { LiveSession } from './live';
 
 type LessonInput = components['schemas']['LessonInput'];
 
+const NOT_FOUND = 404;
+
 function fail(error: { detail?: string } | undefined, fallback: string): never {
   throw new Error(error?.detail ?? fallback);
 }
@@ -64,6 +66,20 @@ export function useLiveSessions() {
       const { data, error } = await api.GET('/api/v1/live-sessions/live-session/');
       if (error || !data) fail(error, 'Could not load live sessions.');
       return data.results;
+    },
+  });
+}
+
+/** One live session the person can see (GET /api/v1/live-sessions/live-session/{id}/); null when there's no such session for them. */
+export function useLiveSession(id: number | null) {
+  return useQuery({
+    queryKey: ['live-sessions', id],
+    enabled: id !== null,
+    queryFn: async (): Promise<LiveSession | null> => {
+      const { data, error, response } = await api.GET('/api/v1/live-sessions/live-session/{id}/', { params: { path: { id: id as number } } });
+      if (response.status === NOT_FOUND) return null;
+      if (error || !data) fail(error, 'Could not load the class.');
+      return data;
     },
   });
 }

@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type ClassLayout, LayoutSheet, SettingsSheet } from '@/features/classroom/ClassSheets';
 import { Brand } from '@/features/public/palette';
-import { clockOf } from '@/lib/classroom';
+import { type ClassLayout, clockOf } from '@/lib/classroom';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 
 const TICK_MS = 1000;
@@ -20,8 +19,17 @@ interface Props {
   startSeconds: number;
   lengthSeconds: number;
   wide: boolean;
+  /** False before the class starts or after it ends: no LIVE badge and no running clock then. */
+  live?: boolean;
+  /** The room's Layout, Settings and Full screen buttons; left out where the room has none (a real build's join stage). */
+  controls?: RoomControls;
+}
+
+export interface RoomControls {
   layout: ClassLayout;
   onLayout: (l: ClassLayout) => void;
+  onOpenLayout: () => void;
+  onOpenSettings: () => void;
 }
 
 /** On the web, full screen is the browser's; in the app it is the board-focus layout. */
@@ -34,19 +42,17 @@ function toggleFullScreen(layout: ClassLayout, onLayout: (l: ClassLayout) => voi
   onLayout(layout === 'focus' ? 'full' : 'focus');
 }
 
-/** Lesson title, LIVE badge, running clock, class facts and the Layout, Settings and Leave buttons. */
-export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto, startSeconds, lengthSeconds, wide, layout, onLayout }: Props) {
+/** Lesson title, LIVE badge, running clock, class facts and the Layout, Settings and Leave buttons (the room draws the sheets they open). */
+export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto, startSeconds, lengthSeconds, wide, live = true, controls }: Props) {
   const [elapsed, setElapsed] = useState(startSeconds);
-  const [sheet, setSheet] = useState<'layout' | 'settings' | null>(null);
   useEffect(() => {
+    if (!live) return undefined;
     const id = setInterval(() => setElapsed((e) => Math.min(e + 1, lengthSeconds)), TICK_MS);
     return () => clearInterval(id);
-  }, [lengthSeconds]);
+  }, [lengthSeconds, live]);
 
   return (
     <View style={[styles.bar, !wide && styles.barNarrow]}>
-      <LayoutSheet visible={sheet === 'layout'} layout={layout} onPick={onLayout} onClose={() => setSheet(null)} />
-      <SettingsSheet visible={sheet === 'settings'} onClose={() => setSheet(null)} />
       {wide ? (
         <Pressable style={styles.brand} onPress={() => router.push('/')} accessibilityRole="link">
           <MapleLogo markStyle={styles.leafImg} />
@@ -57,14 +63,18 @@ export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto,
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
-          <View style={styles.liveBadge}>
-            <Icon name="live" size={12} color={Brand.surface} />
-            <Text style={styles.live}>LIVE</Text>
-          </View>
-          <View style={styles.clockPill}>
-            <Icon name="clock" size={13} color={Brand.body} />
-            <Text style={styles.clock} accessibilityLabel={`${clockOf(elapsed)} of ${clockOf(lengthSeconds)} so far`}>{`${clockOf(elapsed)} / ${clockOf(lengthSeconds)}`}</Text>
-          </View>
+          {live ? (
+            <>
+              <View style={styles.liveBadge}>
+                <Icon name="live" size={12} color={Brand.surface} />
+                <Text style={styles.live}>LIVE</Text>
+              </View>
+              <View style={styles.clockPill}>
+                <Icon name="clock" size={13} color={Brand.body} />
+                <Text style={styles.clock} accessibilityLabel={`${clockOf(elapsed)} of ${clockOf(lengthSeconds)} so far`}>{`${clockOf(elapsed)} / ${clockOf(lengthSeconds)}`}</Text>
+              </View>
+            </>
+          ) : null}
         </View>
         <View style={styles.chips}>
           <View style={styles.chipBox}>
@@ -84,13 +94,13 @@ export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto,
         </View>
       </View>
       <View style={styles.actions}>
-        {wide ? (
+        {wide && controls ? (
           <>
-            <Pressable style={styles.ghost} onPress={() => setSheet('layout')} accessibilityRole="button">
+            <Pressable style={styles.ghost} onPress={controls.onOpenLayout} accessibilityRole="button">
               <Icon name="grid" size={16} color={Brand.ink} />
               <Text style={styles.ghostText}>Layout</Text>
             </Pressable>
-            <Pressable style={styles.ghost} onPress={() => setSheet('settings')} accessibilityRole="button">
+            <Pressable style={styles.ghost} onPress={controls.onOpenSettings} accessibilityRole="button">
               <Icon name="settings" size={16} color={Brand.ink} />
               <Text style={styles.ghostText}>Settings</Text>
             </Pressable>
@@ -100,8 +110,8 @@ export function ClassroomTopBar({ title, board, students, teacher, teacherPhoto,
           <Icon name="logout" size={16} color={Brand.surface} />
           <Text style={styles.leaveText}>{wide ? 'Leave Class' : 'Leave'}</Text>
         </Pressable>
-        {wide ? (
-          <Pressable style={styles.square} onPress={() => toggleFullScreen(layout, onLayout)} accessibilityRole="button" accessibilityLabel="Full screen">
+        {wide && controls ? (
+          <Pressable style={styles.square} onPress={() => toggleFullScreen(controls.layout, controls.onLayout)} accessibilityRole="button" accessibilityLabel="Full screen">
             <Icon name="expand" size={16} color={Brand.ink} />
           </Pressable>
         ) : null}

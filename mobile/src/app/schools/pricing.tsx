@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
-import { PricingDetails, PricingTop, PricingTopPhone } from '@/features/public/schools/InstitutionPricing';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { type PricingData, PricingDetails, PricingTop, PricingTopPhone } from '@/features/public/schools/InstitutionPricing';
+import { useSchoolsPricing } from '@/features/public/schools/schools-api';
+import { Button, EmptyState, Loading } from '@/components/ui';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -17,13 +18,48 @@ import { PageScroll } from '@/components/shell/PageScroll';
 const DESKTOP_MIN = 1200;
 const PHONE_MAX = 720;
 
+/** The page around a state that is not the plans: loading, not loaded, or not published yet. */
+function Holding({ children }: { children: React.ReactNode }) {
+  return (
+    <LightOnly>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <HomeNav active="For Schools" />
+        <PageScroll contentContainerStyle={styles.page}>
+          <View style={styles.phone}>{children}</View>
+        </PageScroll>
+      </SafeAreaView>
+    </LightOnly>
+  );
+}
+
+/** A real build: the plans and the page's words Maple published through the API, in the same design. */
+function LivePricing() {
+  const live = useSchoolsPricing();
+  if (live.status === 'ready') return <PricingPage d={live.page} />;
+  if (live.status === 'loading') return <Holding><Loading label="Loading the plans" /></Holding>;
+  if (live.status === 'unpublished') {
+    return (
+      <Holding>
+        <EmptyState icon="layers" title="School plans aren’t published yet" body="Maple will publish its plans for schools here. Talk to us about your school in the meantime." />
+      </Holding>
+    );
+  }
+  return (
+    <Holding>
+      <EmptyState icon="alert" title="The plans didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={live.retry} />} />
+    </Holding>
+  );
+}
+
 /** Institutional Pricing (`/schools/pricing`): Launch, Growth and Enterprise, the full comparison, how it works and FAQs. */
 export default function InstitutionPricingScreen() {
   const mock = useMemo(() => mockData(), []);
+  if (!mock) return <LivePricing />;
+  return <PricingPage d={mock.schoolAdmin} />;
+}
+
+function PricingPage({ d }: { d: PricingData }) {
   const { width } = useWindowDimensions();
-  // Real builds show the preview placeholder until Maple Command publishes plan configuration through the API.
-  if (!mock) return <PreviewScreen title="Pricing for schools">{() => null}</PreviewScreen>;
-  const d = mock.schoolAdmin;
   const head = (
     <Head>
       <title>Maple for Schools: Plans and Pricing</title>

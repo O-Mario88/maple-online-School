@@ -3,17 +3,21 @@ import { useMemo } from 'react';
 
 import { Button, EmptyState } from '@/components/ui';
 import { ClassroomView } from '@/features/classroom/ClassroomView';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { sessionIdOf } from '@/features/classroom/live-classroom';
+import { LiveClassroom } from '@/features/classroom/LiveClassroom';
 import { LightOnly } from '@/hooks/use-theme';
 import { mockData } from '@/lib/mock';
 
-/** Inventory 25: the live classroom: teacher on stage, everyone in the class, chat, notes, transcript and work. */
+/**
+ * Inventory 25: the live classroom: teacher on stage, everyone in the class, chat, notes, transcript and work.
+ * A real build opens the live session the address names (`/classroom/41`) and its way into the video room.
+ */
 export default function ClassroomScreen() {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const mock = useMemo(() => mockData(), []);
   const room = mock?.shared.classroom;
 
-  if (!mock || !room) return <PreviewScreen title="Live class">{() => null}</PreviewScreen>;
+  if (!mock || !room) return <LiveClassroom id={sessionIdOf(slug)} />;
   if (slug && slug !== room.slug) {
     return (
       <LightOnly>
