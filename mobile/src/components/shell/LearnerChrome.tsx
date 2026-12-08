@@ -294,26 +294,29 @@ function TopTabs() {
   const [open, setOpen] = useState(false);
   const moreOn = more.some((i) => i.key === active);
   return (
-    <View style={s.topTabs} accessibilityRole="tablist">
-      {tabs.map((i) => {
-        const on = i.key === active;
-        return (
-          <Pressable
-            key={i.key}
-            style={({ hovered }) => [s.topTab, on && s.topTabOn, hovered && !on && s.hover]}
-            onPress={() => openMenuPage(i.href as Href)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
-            accessibilityLabel={i.short ?? i.label}>
-            <Icon name={i.icon} size={20} color={on ? C.blue : C.ink} />
-            <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
-              {i.short ?? i.label}
-            </Text>
-            {on ? <View style={s.topLine} /> : null}
-          </Pressable>
-        );
-      })}
+    <View style={s.topTabs}>
+      {/* The tablist holds only the page tabs; More opens a menu, so it sits beside the list, not in it. */}
+      <View style={s.topTabList} accessibilityRole="tablist">
+        {tabs.map((i) => {
+          const on = i.key === active;
+          return (
+            <Pressable
+              key={i.key}
+              style={({ hovered }) => [s.topTab, on && s.topTabOn, hovered && !on && s.hover]}
+              onPress={() => openMenuPage(i.href as Href)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
+              accessibilityLabel={i.short ?? i.label}>
+              <Icon name={i.icon} size={20} color={on ? C.blue : C.ink} />
+              <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
+                {i.short ?? i.label}
+              </Text>
+              {on ? <View style={s.topLine} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
       <Pressable
         style={({ hovered }) => [s.topTab, moreOn && s.topTabOn, hovered && !moreOn && s.hover]}
         onPress={() => setOpen(true)}
@@ -467,6 +470,7 @@ const s = StyleSheet.create({
     borderColor: Maple.disabledBorder,
   },
   topTabs: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  topTabList: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   topTab: { width: TOP_TAB_W, height: 58, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
   topTabOn: { backgroundColor: C.soft },
   topTabText: { fontSize: 11, color: C.ink },

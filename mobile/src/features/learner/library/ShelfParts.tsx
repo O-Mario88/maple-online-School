@@ -137,7 +137,7 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
   return (
     <View style={styles.levels}>
       <Text style={styles.levelsTitle}>Browse by Level</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by Level">
         {hub.levels.map((lv) => {
           const on = lv === s.level;
           return (
@@ -389,8 +389,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headTitle: { fontSize: 14, fontWeight: '700', color: NAVY },
   headSub: { marginTop: 2, fontSize: 11.5, color: BODY },
-  // 24px tall to click (WCAG 2.5.8) without moving the row: the padding is taken back by the margin.
-  link: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24, paddingVertical: 5, marginVertical: -5 },
+  // At least 24px tall and clear of its neighbours, so it meets the target size (WCAG 2.5.8).
+  link: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
   linkText: { fontSize: 11, color: BLUE },
   hero: { height: 180, borderRadius: 10, overflow: 'hidden', backgroundColor: Palette.blue950i },
   heroCopy: { position: 'absolute', left: 268, top: 20, width: 372 },

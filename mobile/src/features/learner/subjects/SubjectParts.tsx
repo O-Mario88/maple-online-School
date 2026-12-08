@@ -81,7 +81,6 @@ export function SubjectRow({ subject, total, selected, onPress, asLink, divided 
     <Tap
       role={asLink ? 'link' : 'button'}
       selected={asLink ? undefined : selected}
-      label={`${subject.name}, ${subject.level.name}`}
       hint={asLink ? 'Opens the subject' : 'Shows the subject'}
       onPress={onPress}
       style={[s.subject, divided && s.divided, selected && s.subjectOn]}
@@ -119,8 +118,8 @@ export function BookCard({ book, percent, curriculum }: { book: SubjectResource;
         </Type>
         <Type role="meta">{line}</Type>
         {percent === null ? null : (
-          <View style={s.meter} accessible accessibilityLabel={`${Math.round(percent)}% read`}>
-            <View style={s.track}>
+          <View style={s.meter}>
+            <View style={s.track} accessible accessibilityRole="progressbar" accessibilityLabel="Read" accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}>
               <View style={[s.fill, { width: `${Math.min(100, Math.max(0, percent))}%` }]} />
             </View>
             <Type role="label">{`${Math.round(percent)}%`}</Type>
@@ -136,7 +135,7 @@ export function BookCard({ book, percent, curriculum }: { book: SubjectResource;
 export function FileTile({ item }: { item: SubjectResource }) {
   const type = typeLabel(item.content_type);
   return (
-    <Tap role="link" label={`${item.title}, ${type}`} hint="Opens it in the reader" onPress={() => openResource({ kind: 'item', id: item.id })} style={s.file} hoverStyle={s.hover}>
+    <Tap role="link" hint="Opens it in the reader" onPress={() => openResource({ kind: 'item', id: item.id })} style={s.file} hoverStyle={s.hover}>
       {item.cover ? <Image decorative source={{ uri: item.cover }} style={s.thumb} contentFit="cover" /> : <ToneTile icon={typeIcon(item.content_type)} size={56} />}
       <View style={s.grow}>
         <Type role="label" lines={2}>
@@ -164,9 +163,8 @@ export function ResourceRow({ id, title, contentType, detail, percent, badge }: 
   const type = typeLabel(contentType);
   const done = percent === null || percent === undefined ? '' : `${Math.round(percent)}% done`;
   const line = [type, detail, done].filter(Boolean).join(' · ');
-  const label = [`${title}, ${line}`, badge?.label].filter(Boolean).join(', ');
   return (
-    <Row label={label} hint={contentType === 'video' ? 'Plays the video' : 'Opens it in the reader'} icon={typeIcon(contentType)} title={title} line={line} onPress={() => openResource({ kind: 'item', id })}>
+    <Row hint={contentType === 'video' ? 'Plays the video' : 'Opens it in the reader'} icon={typeIcon(contentType)} title={title} line={line} onPress={() => openResource({ kind: 'item', id })}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );
@@ -175,7 +173,7 @@ export function ResourceRow({ id, title, contentType, detail, percent, badge }: 
 export function LessonRow({ lesson, topic }: { lesson: SubjectLesson; topic?: string }) {
   const line = ['Recorded lesson', topic, minutes(lesson.seconds)].filter(Boolean).join(' · ');
   return (
-    <Row label={`${lesson.title}, ${line}${lesson.done ? ', attended' : ''}`} hint="Opens the lesson player" icon="play" title={lesson.title} line={line} onPress={() => openResource({ kind: 'lesson', id: lesson.id })}>
+    <Row hint="Opens the lesson player" icon="play" title={lesson.title} line={line} onPress={() => openResource({ kind: 'lesson', id: lesson.id })}>
       {lesson.done ? <Badge label="Attended" tone="good" /> : null}
     </Row>
   );
@@ -190,7 +188,7 @@ export function PaperRow({ paper }: { paper: PracticePaper }) {
   const line = paperLine(paper);
   const kind = paperKind(paper.label);
   return (
-    <Row label={[`${paper.title}, Past paper · ${line}`, kind].filter(Boolean).join(', ')} hint="Opens the paper to practise" icon="doc" title={paper.title} line={line} onPress={() => openResource({ kind: 'paper', id: paper.id })}>
+    <Row hint="Opens the paper to practise" icon="doc" title={paper.title} line={line} onPress={() => openResource({ kind: 'paper', id: paper.id })}>
       {kind ? <Badge label={kind} tone="neutral" /> : null}
       {paper.saved ? <Badge label="Saved" tone="info" /> : null}
     </Row>
@@ -203,7 +201,7 @@ export function QuestionRow({ question }: { question: TopicQuestion }) {
   const line = questionLine(question);
   const kind = paperKind(question.paper.label);
   return (
-    <Row label={[`${title}, ${line}`, kind].filter(Boolean).join(', ')} hint="Opens the past paper" icon="doc" title={title} line={line} onPress={() => router.push(paperHref(question.paper))}>
+    <Row hint="Opens the past paper" icon="doc" title={title} line={line} onPress={() => router.push(paperHref(question.paper))}>
       {kind ? <Badge label={kind} tone="neutral" /> : null}
     </Row>
   );
@@ -216,7 +214,7 @@ export function ActivityRow({ activity, practical = false }: { activity: Activit
   const badge = attemptBadge(activity.attempt_status);
   const open = () => router.setParams(practical ? { practical: String(activity.id) } : { activity: String(activity.id) });
   return (
-    <Row label={[`${activity.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint={practical ? 'Opens the practical' : 'Opens the activity'} icon={practical ? 'flask' : 'bulb'} title={activity.title} line={line} onPress={open}>
+    <Row hint={practical ? 'Opens the practical' : 'Opens the activity'} icon={practical ? 'flask' : 'bulb'} title={activity.title} line={line} onPress={open}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );
@@ -226,7 +224,7 @@ export function ExerciseRow({ exercise }: { exercise: ExerciseSummary }) {
   const line = exerciseLine(exercise);
   const badge = exerciseBadge(exercise);
   return (
-    <Row label={[`${exercise.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the exercise" icon="edit" title={exercise.title} line={line} onPress={() => router.setParams({ exercise: String(exercise.id) })}>
+    <Row hint="Opens the exercise" icon="edit" title={exercise.title} line={line} onPress={() => router.setParams({ exercise: String(exercise.id) })}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );
@@ -236,14 +234,13 @@ export function ProjectRow({ project }: { project: ProjectSummary }) {
   const line = projectLine(project);
   const badge = teamBadge(project.team_status);
   return (
-    <Row label={[`${project.title}, ${line}`, badge?.label].filter(Boolean).join(', ')} hint="Opens the project" icon="target" title={project.title} line={line} onPress={() => router.setParams({ project: String(project.id) })}>
+    <Row hint="Opens the project" icon="target" title={project.title} line={line} onPress={() => router.setParams({ project: String(project.id) })}>
       {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Row>
   );
 }
 
 interface RowProps {
-  label: string;
   hint: string;
   icon: IconName;
   title: string;
@@ -252,9 +249,10 @@ interface RowProps {
   children?: ReactNode;
 }
 
-function Row({ label, hint, icon, title, line, onPress, children }: RowProps) {
+/** A row is read by the title, line and badges it shows (WCAG 2.5.3); what it opens is its hint. */
+function Row({ hint, icon, title, line, onPress, children }: RowProps) {
   return (
-    <Tap role="link" label={label} hint={hint} onPress={onPress} style={s.row} hoverStyle={s.hover}>
+    <Tap role="link" hint={hint} onPress={onPress} style={s.row} hoverStyle={s.hover}>
       <ToneTile icon={icon} />
       <View style={s.rowBody}>
         <View style={s.rowText}>

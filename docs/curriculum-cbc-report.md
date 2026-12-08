@@ -33,7 +33,7 @@ the measurements in this report.
 | 23 | Premium-only offline enforced | Enforced at the API (§79's API checks pass); the protected offline reader, player and sync are Blocked until development builds |
 | 24 | Learning history preserved | Proved on a copy of the design database (8a); not yet on a backup of the live one |
 | 25 | Desktop and mobile work | Yes for the journeys run (§81); physical devices not run |
-| 26 | Critical end-to-end tests executed successfully | Not yet: 3 accessibility checks fail and 14 runs were not made (§81) |
+| 26 | Critical end-to-end tests executed successfully | Not yet: none fails, since the web accessibility findings were fixed, but 14 runs were not made and 10 are Blocked (§81) |
 | 27 | No unresolved critical authorization or integrity issue | None found: every refusal test passes, and the dry run lost or changed no record |
 | 28 | Academic review confirms the mappings | Not done |
 
@@ -237,14 +237,15 @@ No test that was not run is marked Pass.
 | §72–74 CBC, RES and NAV tests (41) | 41 | 0 | 0 | 0 |
 | §75–79 checks (54) | 47 | 1 | 6 | 0 |
 | §80 migration checks (12) | 12 | 0 | 0 | 0 |
-| §81 runs by platform (85) | 58 | 3 | 10 | 14 |
+| §81 runs by platform (85) | 61 | 0 | 10 | 14 |
 
 - The whole Go suite passed: 520 tests in 50 packages, against Postgres.
 - The whole app suite passed: 1,904 Jest tests in 261 suites.
 - The real-build journeys passed at desktop, tablet and phone width.
-- **Fail:**
-  - §76, project evidence uploads;
-  - §81, accessibility on the web (axe findings listed by page in the register).
+- **Fail:** §76, project evidence uploads.
+- **Fixed after 8c:** §81's accessibility on the web failed in 8c's first run. Each finding was fixed by rule, and
+  axe now finds no critical or serious problem on any learner page at the three widths (the register lists the
+  rules and fixes). Gate G13's app-wide limits were lowered to match.
 - **Blocked:**
   - six §79 offline checks;
   - §81's video playback and secure offline;
@@ -308,7 +309,9 @@ These are [curriculum-cbc.md](curriculum-cbc.md) §13, in short:
 
 - **Uploads.** Project evidence uploads and photos wait for upload signing.
 - **Offline.** The protected offline reader, player and sync wait for development builds and the video decision.
-- **Accessibility.** The web learner pages fail axe and are fixed by rule.
+- **Accessibility.** The web learner pages pass axe. Pages outside the learner journey (home, schools, network,
+  plans, messages, school onboarding) still have findings, held at gate G13's limits, and no screen reader has
+  been run on the native apps.
 - **Live migration.** No live backup has been dry-run.
 - **Delivery records.**
   - Delivery is by class teacher until Maple records who teaches which subject in which class.

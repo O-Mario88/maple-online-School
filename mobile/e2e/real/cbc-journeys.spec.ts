@@ -136,7 +136,7 @@ async function axe(page: Page): Promise<Pick<Visit, 'critical' | 'serious' | 'ru
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const visible = (page: Page, text: string) => expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
-const lessonLink = (page: Page, title: string) => page.getByRole('link', { name: new RegExp(`^${escape(title)}, Recorded lesson`) }).first();
+const lessonLink = (page: Page, title: string) => page.getByRole('link', { name: new RegExp(`^${escape(title)} Recorded lesson`) }).first();
 
 /** The learner menu's Subjects: a top-bar item on a desk, a bottom tab or link on a phone or tablet. */
 const subjectsInMenu = (page: Page) =>

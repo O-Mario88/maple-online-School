@@ -148,24 +148,29 @@ function LessonHead({ page, wide }: { page: LessonPage; wide: boolean }) {
 
 interface Face {
   icon: IconName;
+  /** Shown under the title; the card is then read by its title and caption. */
   caption?: string;
-  label: string;
+  /** The name of a card with no caption. */
+  label?: string;
   onPress?: () => void;
 }
 
 /** What the video does in a real build: play the recording, join the live class, or nothing yet. */
 function realFace(page: LessonPage, play: Exclude<LessonPlay, { kind: 'sample' }>, join: (id: number) => void): Face {
   if (play.kind === 'recording') {
-    return { icon: 'playFill', caption: `Play the recording · ${page.length ?? ''} · opens in your browser`, label: `Play the recording of ${page.title}`, onPress: () => void openRecording(play.url) };
+    return { icon: 'playFill', caption: `Play the recording · ${page.length ?? ''} · opens in your browser`, onPress: () => void openRecording(play.url) };
   }
   if (play.kind === 'live') {
     const when = lessonWhen(play.start);
-    return { icon: 'live', caption: `Join the live class · ${when}`, label: `Join the live class for ${page.title}, ${when}`, onPress: () => join(play.sessionId) };
+    return { icon: 'live', caption: `Join the live class · ${when}`, onPress: () => join(play.sessionId) };
   }
-  return { icon: 'playFill', caption: 'No recording yet · it appears here once your teacher adds it', label: `${page.title} has no recording yet` };
+  return { icon: 'playFill', caption: 'No recording yet · it appears here once your teacher adds it' };
 }
 
-/** The video's title card: the lesson's title and a gold rule on the left, the play button in the middle (on phones, beside the title). */
+/**
+ * The video's title card: the lesson's title and a gold rule on the left, the play button in the middle (on phones, beside the title).
+ * It is read by the title and caption it shows (WCAG 2.5.3), or by its label when it has no caption.
+ */
 function Poster({ title, face, wide, disabled = false }: { title: string; face: Face; wide: boolean; disabled?: boolean }) {
   const live = Boolean(face.onPress);
   return (

@@ -18,8 +18,8 @@ describe('text by role', () => {
   test('titles are navy, body text is body ink, meta is secondary, and onDark is white', () => {
     expect(typeRole('pageTitle', 'default').style.color).toBe('#101E45');
     expect(typeRole('body', 'default').style.color).toBe('#253553');
-    expect(typeRole('meta', 'default').style.color).toBe('#617089');
-    expect(typeRole('body', 'muted').style.color).toBe('#617089');
+    expect(typeRole('meta', 'default').style.color).toBe('#596880');
+    expect(typeRole('body', 'muted').style.color).toBe('#596880');
     expect(typeRole('cardTitle', 'onDark').style.color).toBe('#FFFFFF');
   });
 });

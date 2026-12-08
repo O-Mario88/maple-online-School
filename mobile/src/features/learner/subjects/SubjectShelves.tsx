@@ -237,10 +237,10 @@ function Items({ title, icon, items, progress, empty }: ItemsProps) {
 
 const STATUS_LABEL: Readonly<Record<TopicStatus, string>> = { done: 'lessons attended', partial: 'in progress', none: 'not started' };
 
-/** Where the learner is on a topic: a green tick when done, a part-filled ring in progress, an empty ring before. */
+/** Where the learner is on a topic: a green tick when done, a part-filled ring in progress, an empty ring before. Its row's hint says it in words. */
 export function StatusMark({ status }: { status: TopicStatus }) {
   return (
-    <View style={[st.mark, status === 'done' && st.markDone, status === 'partial' && st.markPartial]} accessibilityLabel={STATUS_LABEL[status]}>
+    <View style={[st.mark, status === 'done' && st.markDone, status === 'partial' && st.markPartial]}>
       {status === 'done' ? <Icon name="check" size={IconSize.inline - 4} color={Maple.white} /> : null}
     </View>
   );
@@ -266,7 +266,7 @@ function TopicExplorer({ page, topic, exercise, progress }: { page: SubjectPage;
               const count = on.lessons.length + on.resources.length;
               const status = topicStatus(page, t.id);
               return (
-                <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand}, topic` : 'Topic'} ${number}: ${t.name}${t.school_choice ? `, ${SCHOOL_CHOICE_LABEL}` : ''}`} hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
+                <Tap key={t.id} role="link" hint={statusLabel(status)} onPress={() => router.setParams({ topic: String(t.id) })} style={st.topic} hoverStyle={st.hover}>
                   <View style={st.number}>
                     <Type role="label">{String(number)}</Type>
                   </View>

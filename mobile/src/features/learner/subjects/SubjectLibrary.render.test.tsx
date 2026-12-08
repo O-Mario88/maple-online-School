@@ -95,7 +95,9 @@ test("on a phone the library counts the class's resources, papers and lessons, a
   expect(screen.getByLabelText('Video Lessons: 2')).toBeTruthy();
   expect(screen.getByLabelText('Digital Books: 1')).toBeTruthy();
   expect(screen.getByText('4 resources')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('link', { name: 'Mathematics, P5' }));
+  expect(screen.getByRole('progressbar', { name: '1 of 2 recorded lessons attended' })).toBeTruthy();
+  // Each control is read by the words it shows (WCAG 2.5.3), so voice control finds it by what is on screen.
+  await fireEvent.press(screen.getByRole('link', { name: 'Mathematics 4 resources' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/subjects/[key]', params: { key: 'class-12' } });
 });
 
@@ -105,9 +107,10 @@ test('on a desk the first subject opens beside the list: its book opens in the r
   expect(await screen.findByText('Digital Books (1)')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Open Book' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/library/[id]', params: { id: 'b-1' } });
+  expect(screen.getByRole('button', { name: '1 Digital Book' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('tab', { name: 'Past Papers' }));
   expect(mockSetParams).toHaveBeenCalledWith({ tab: 'papers', topic: undefined });
-  await fireEvent.press(screen.getByRole('button', { name: 'Integrated Science, P5' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Integrated Science 0 resources$/ }));
   expect(mockSetParams).toHaveBeenCalledWith({ subject: 'subject-6', tab: undefined, topic: undefined, q: undefined, page: undefined });
   await fireEvent.press(await screen.findByRole('button', { name: 'Start Lesson' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/lesson', params: { id: '502' } });
@@ -118,7 +121,7 @@ test("the Past Papers tab lists the subject's exam papers, each opening in the e
   mockParams.tab = 'papers';
   await show(desk(<SubjectLibraryScreen />));
   expect(await screen.findByText('Past Papers (1)')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('link', { name: /^PLE mathematics 2022, Past paper · PLE 2023 · Paper 1 · 150 min · 30 questions/ }));
+  await fireEvent.press(screen.getByRole('link', { name: /^PLE mathematics 2022 PLE 2023 · Paper 1 · 150 min · 30 questions/ }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/paper', params: { id: '1' } });
   expect(screen.queryByRole('link', { name: /^PLE mathematics 2021/ })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'All past papers' }));
@@ -130,12 +133,12 @@ test('a subject page plays its recorded lessons, opens the Video Lessons page an
   mockParams.tab = 'videos';
   await show(<SubjectPageScreen subjectKey="class-12" />);
   expect(await screen.findByText('Recorded Lessons (2)')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('link', { name: /^Halves and Quarters, Recorded lesson · Fractions · 10 min, attended/ }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Halves and Quarters Recorded lesson · Fractions · 10 min Attended' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/lesson', params: { id: '501' } });
   await fireEvent.press(screen.getByRole('button', { name: 'Open Video Lessons' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/lessons', params: { subject: 'Mathematics' } });
   mockParams.tab = 'topics';
   await show(<SubjectPageScreen subjectKey="class-12" />);
-  await fireEvent.press(await screen.findByRole('link', { name: 'Topic 1: Fractions' }));
+  await fireEvent.press(await screen.findByRole('link', { name: /^1 Fractions / }));
   expect(mockSetParams).toHaveBeenCalledWith({ topic: '70' });
 });

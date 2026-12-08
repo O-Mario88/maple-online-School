@@ -128,6 +128,9 @@ describe('past papers on a phone', () => {
     expect(screen.getByText('Your Past Papers')).toBeTruthy();
     expect(screen.getByText('1 item')).toBeTruthy();
     expect(screen.getByText('3 sessions')).toBeTruthy();
+    // Each entry is read by the words it shows (WCAG 2.5.3).
+    expect(screen.getByRole('button', { name: 'Saved Papers 1 item' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Practice History 3 sessions' })).toBeTruthy();
     expect(screen.getByText('Recent Practice')).toBeTruthy();
     expect(screen.getByText('UCE Mathematics 2023 – P1')).toBeTruthy();
     expect(screen.getByText('76%')).toBeTruthy();

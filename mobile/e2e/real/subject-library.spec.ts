@@ -10,6 +10,7 @@
  */
 import { expect, type Page, test } from '@playwright/test';
 
+import { levelLabel } from '../../src/features/learner/subjects/subject-library';
 import { accessToken, API, DESKTOP, PHONE, settle, signIn } from './kit';
 import { apiGet, sql } from './records';
 
@@ -114,19 +115,21 @@ async function openLibraryFromMenu(page: Page): Promise<void> {
 /** Picks a class level in My Class, when the learner has more than one and it isn't the one shown. */
 async function chooseLevel(page: Page, w: World, level: Level): Promise<void> {
   if (w.levels.length < 2) return;
-  await page.getByRole('button', { name: /^Class .*, change class$/ }).click();
-  await page.getByRole('button', { name: `Show ${level.name}`, exact: true }).click();
+  await page.getByRole('button', { name: /^My Class / }).click();
+  await page.getByRole('button', { name: levelLabel(level.name), exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`level=${level.id}`));
 }
 
 const TABS = ['Books', 'Past Papers', 'Video Lessons', 'Notes', 'Worksheets', 'Topic Explorer'];
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// A control is read by the words it shows (WCAG 2.5.3): a subject by its name and count of resources.
+const subjectName = (name: string) => new RegExp(`^${escape(name)} \\d+ resources?$`);
 
 test('Subjects opens the library; a subject’s books, topics, lessons and past papers open on their own pages, and Back keeps the place', async ({ browser }) => {
   test.setTimeout(4 * 60_000);
   const w = await arrange();
-  const label = `${w.subject.name}, ${w.subject.level.name}`;
+  const label = subjectName(w.subject.name);
   try {
     const page = await (await browser.newContext(DESKTOP)).newPage();
     await test.step('Subjects in the menu opens the Subject Library on the learner’s own class', async () => {
@@ -136,7 +139,7 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
 
     await test.step('the learner picks their class and a subject, which opens beside the list with its six tabs', async () => {
       await chooseLevel(page, w, w.subject.level);
-      await page.getByRole('button', { name: label, exact: true }).click();
+      await page.getByRole('button', { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`subject=${w.subject.key}`));
       for (const name of TABS) await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     });
@@ -156,17 +159,17 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
 
     await test.step('the Topic Explorer lists the topic with its book', async () => {
       await page.getByRole('tab', { name: 'Topic Explorer', exact: true }).click();
-      await page.getByRole('link', { name: `Topic 1: ${w.topic.name}` }).click();
+      await page.getByRole('link', { name: new RegExp(`^1 ${escape(w.topic.name)} `) }).click();
       await expect(page).toHaveURL(new RegExp(`topic=${w.topic.id}`));
       await expect(page).toHaveURL(/tab=topics/);
-      await expect(page.getByRole('link', { name: new RegExp(`^${escape(w.book.title)}, Textbook`) })).toBeVisible();
+      await expect(page.getByRole('link', { name: new RegExp(`^${escape(w.book.title)} Textbook`) })).toBeVisible();
     });
 
     if (w.lesson) {
       const lesson = w.lesson;
       await test.step('a recorded lesson opens in the lesson player, and the Video Lessons page opens on the subject', async () => {
         await page.getByRole('tab', { name: 'Video Lessons', exact: true }).click();
-        await page.getByRole('link', { name: new RegExp(`^${escape(lesson.title)}, Recorded lesson`) }).first().click();
+        await page.getByRole('link', { name: new RegExp(`^${escape(lesson.title)} Recorded lesson`) }).first().click();
         await expect(page).toHaveURL(new RegExp(`/learn/lesson\\?id=${lesson.id}`));
         await page.goBack();
         await expect(page).toHaveURL(/tab=videos/);
@@ -181,9 +184,9 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
     if (papers) {
       await test.step('a past paper of the class’s exam opens in the exam simulator, and All past papers on the past papers page', async () => {
         await chooseLevel(page, w, papers.subject.level);
-        await page.getByRole('button', { name: `${papers.subject.name}, ${papers.subject.level.name}`, exact: true }).click();
+        await page.getByRole('button', { name: subjectName(papers.subject.name) }).click();
         await page.getByRole('tab', { name: 'Past Papers', exact: true }).click();
-        await page.getByRole('link', { name: new RegExp(`^${escape(papers.paper.title)}, Past paper`) }).click();
+        await page.getByRole('link', { name: new RegExp(`^${escape(papers.paper.title)} `) }).click();
         await expect(page).toHaveURL(new RegExp(`/learn/paper\\?id=${papers.paper.id}`));
         await page.goBack();
         await expect(page).toHaveURL(/tab=papers/);
@@ -199,7 +202,7 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
       await openLibraryFromMenu(phone);
       expect(await overflow(phone)).toBeLessThanOrEqual(0);
       await chooseLevel(phone, w, w.subject.level);
-      await phone.getByRole('link', { name: label, exact: true }).click();
+      await phone.getByRole('link', { name: label }).click();
       await expect(phone).toHaveURL(new RegExp(`/learn/subjects/${w.subject.key}`));
       await expect(phone.getByRole('tab', { name: 'Topic Explorer', exact: true })).toBeVisible();
       expect(await overflow(phone)).toBeLessThanOrEqual(0);

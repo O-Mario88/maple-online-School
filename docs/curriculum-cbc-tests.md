@@ -272,16 +272,16 @@ Integration and projects.
 | Project work | Pass | Pass | Pass | Pass | Pass | |
 | Learning progress | Pass | Pass | Pass | Pass | Pass | |
 | Responsive layout | Pass | Pass | Pass | Pass | Pass | No page scrolled sideways at any width; no native screen was cut off |
-| Accessibility | Fail | Fail | Fail | Not Run | Not Run | axe finds critical or serious problems on every learner page on desktop, and on all but Progress at tablet and phone width, below. No screen reader was run on the native apps |
+| Accessibility | Pass | Pass | Pass | Not Run | Not Run | Failed in 8c's first run; after the fixes below axe finds no critical or serious problem on any learner page at the three widths. No screen reader was run on the native apps |
 | Authorization | Pass | Pass | Pass | Pass | Pass | A teacher's page shows *This page isn't part of your account*; see below for the API |
 | Secure offline functionality | Blocked | Blocked | Blocked | Blocked | Blocked | As §79: the protected reader, player and sync wait for development builds and decision 1 |
 | NAV-12 Return from resource | Pass | Pass | Pass | Pass | Pass | Back from a recorded lesson returns to the subject's Video Lessons tab |
 | NAV-15 Switch learner account | Not Run | Not Run | Not Run | Pass | Not Run | Proved at the app level (§74). On iOS, signing out left an empty sign-in form, and a learner page's address opened only sign-in |
 
-Counted by cell, the 85 runs are 58 Pass, 3 Fail, 10 Blocked and 14 Not Run, and the physical devices are
-Blocked.
+Counted by cell, the 85 runs are 61 Pass, 10 Blocked and 14 Not Run, with none failing, and the physical
+devices are Blocked.
 
-**Accessibility.** axe's critical and serious findings, in nodes, on each learner page:
+**Accessibility.** 8c's first run found these critical and serious axe findings, in nodes, on each learner page:
 
 | Page | Desktop critical | Desktop serious | Tablet serious | Phone serious |
 |---|---|---|---|---|
@@ -304,8 +304,29 @@ Blocked.
   to ten nodes each), an accessible name that does not match the visible label (up to 17 nodes in the desktop
   Subject Library), one prohibited ARIA attribute in the Subject Library and one small touch target in the
   Library.
-- Corrective action: fix by rule, starting with the critical one on every desktop page. Gate G13 (`e2e/real/axe.spec.ts`
-  and `limits.json`) already stops the app-wide counts from growing; lower its limits as each rule is fixed.
+- Corrective action, now taken: each failing element was found and fixed by rule.
+  - `aria-required-children`, the desktop top bar: More sat inside the page tabs' list. The list now holds only
+    the tabs, with More beside it. On Past papers the Library menu marked its links as a menu; it is now a
+    navigation landmark.
+  - `aria-required-parent`, the Library: its class buttons were tabs with no list; the row is now their tablist.
+  - `aria-prohibited-attr`, the Subject Library: the lessons-attended track was a labelled plain box; it is now a
+    progress bar with its value, as is a book's reading meter.
+  - `label-content-name-mismatch`: rows, tiles and cards were read by a label that reworded what they show
+    (*Mathematics, P7* for a row showing *Mathematics 9 resources*). As the shared rows already do, each is now
+    read by the words it shows, and what it opens or a topic's status is its hint. This covers the class picker,
+    subject rows, the subject's resource counts, lesson, paper, activity, exercise, project and file rows, topic
+    rows, the lesson's video card, the past papers' Saved Papers and Practice History, and the phone's paper
+    cards.
+  - `color-contrast`: the secondary text colour (`Maple.secondary`) is a shade darker, `#596880`, so it is
+    4.5:1 or more on white and every soft tint, and a danger badge such as *Overdue* uses the darker error red,
+    as success and warning badges already do.
+  - `target-size`: the Library's *See All* is 24px tall without overlapping the row below.
+- Re-run on the fixed build: axe finds no critical or serious node on any of the 33 scans (the ten pages above
+  and a recorded lesson, at three widths). `cbc-journeys.spec.ts` and `subject-library.spec.ts` pass, with no
+  findings on any of the journey's 30 pages.
+- Gate G13's app-wide limits are lowered to the new counts: desktop critical 42 to 14 and serious 85 to 17,
+  phone serious 22 to 14, phone critical 3. What remains is on pages outside the CBC learner journey: the home
+  page, schools, network, plans, messages and school onboarding.
 
 **Authorization at the API.** In the same run, a learner asking for a class they are not in gets 404. A learner
 writing an exercise gets 403, and 400 (*You don't teach at that school.*) when the request names the class's

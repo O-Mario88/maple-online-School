@@ -127,7 +127,7 @@ export function PaperCards({ rows, onStart, onSave }: ListProps) {
       {rows.map((r) => (
         <View key={r.id} style={styles.card}>
           <View style={styles.cardTop}>
-            <Tap onPress={() => onStart(r)} role="link" label={titleOf(r)} hint="Opens the paper in the exam simulator" style={styles.cardLink}>
+            <Tap onPress={() => onStart(r)} role="link" hint="Opens the paper in the exam simulator" style={styles.cardLink}>
               <SubjectTile subject={r.subject} />
               <View style={styles.grow}>
                 <Text style={styles.title}>{titleOf(r)}</Text>

@@ -256,7 +256,7 @@ function ClassPicker({ library, level }: { library: Library; level: SubjectLevel
   return (
     <View style={st.classCard}>
       {levels.length > 1 ? (
-        <Tap role="button" label={`Class ${level?.name ?? ''}, change class`} onPress={() => setOpen(!open)} style={st.picker} hoverStyle={st.hover}>
+        <Tap role="button" hint="Changes the class shown" onPress={() => setOpen(!open)} style={st.picker} hoverStyle={st.hover}>
           {face}
           <Icon name={open ? 'chevronUp' : 'chevronDown'} size={IconSize.standard} color={Maple.secondary} />
         </Tap>
@@ -265,7 +265,7 @@ function ClassPicker({ library, level }: { library: Library; level: SubjectLevel
       )}
       {open
         ? levels.map((l) => (
-            <Tap key={l.id} role="button" selected={l.id === level?.id} label={`Show ${l.name}`} onPress={() => choose(l)} style={[st.option, l.id === level?.id && st.optionOn]} hoverStyle={st.hover}>
+            <Tap key={l.id} role="button" selected={l.id === level?.id} onPress={() => choose(l)} style={[st.option, l.id === level?.id && st.optionOn]} hoverStyle={st.hover}>
               <Type role="label">{levelLabel(l.name)}</Type>
             </Tap>
           ))
@@ -290,7 +290,7 @@ function LearningProgress({ subjects }: { subjects: readonly LibrarySubject[] })
         <Type role="kpi">{`${Math.round(share * 100)}%`}</Type>
         <Type role="bodySecondary">Lessons attended</Type>
       </View>
-      <View style={st.track} accessible accessibilityLabel={`${done} of ${lessons} recorded lessons attended`}>
+      <View style={st.track} accessible accessibilityRole="progressbar" accessibilityLabel={`${done} of ${lessons} recorded lessons attended`} accessibilityValue={{ min: 0, max: lessons, now: done }}>
         <View style={[st.fill, { width: `${Math.round(share * 100)}%` }]} />
       </View>
     </Panel>

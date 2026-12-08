@@ -29,7 +29,8 @@ export const Maple = {
 
   navy: '#101E45',
   body: '#253553',
-  secondary: '#617089',
+  /** Secondary text; 4.5:1 or more on white and on every soft tint (blueSoft, successSoft, errorSoft, the teal tile). */
+  secondary: '#596880',
   /** Placeholders and quiet captions; meets AA on white for 13px and up. */
   muted: '#667085',
   /** Decorative icons, dividers and inactive dots; never for text that must be read. */

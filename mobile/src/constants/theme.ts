@@ -25,7 +25,8 @@ export const Colors = {
     accentSoft: Maple.blueSoft,
     accentText: Maple.blueText,
     onAccent: Maple.white,
-    danger: Maple.error,
+    // Danger is read as text and icons on white and errorSoft, so it takes the darker error text red, as success and warning do.
+    danger: Maple.errorText,
     dangerSoft: Maple.errorSoft,
     success: Maple.successText,
     successSoft: Maple.successSoft,

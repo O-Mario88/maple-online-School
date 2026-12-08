@@ -88,7 +88,7 @@ function TopicsCard({ page }: { page: SubjectPage }) {
       {strandGroups(page.topics).flatMap((group) => group.topics).slice(0, TOPICS_SHOWN).map(({ topic: t, number }, i) => {
         const status = topicStatus(page, t.id);
         return (
-          <Tap key={t.id} role="link" label={`${t.strand ? `${t.strand} ` : ''}${number}. ${t.name}, ${statusLabel(status)}`} onPress={() => router.setParams({ tab: 'topics', topic: String(t.id) })} style={[st.topic, i > 0 && st.divided, status === 'done' && st.topicDone]} hoverStyle={st.hover}>
+          <Tap key={t.id} role="link" hint={statusLabel(status)} onPress={() => router.setParams({ tab: 'topics', topic: String(t.id) })} style={[st.topic, i > 0 && st.divided, status === 'done' && st.topicDone]} hoverStyle={st.hover}>
             <View style={[st.number, status === 'done' && st.numberDone]}>
               <Type role="label">{String(number)}</Type>
             </View>

@@ -85,7 +85,7 @@ export function PracticeRecordCards({ record, rows, savedOnly, onSavedOnly }: Re
 
 function Entry({ icon, title, count, selected, onPress }: { icon: IconName; title: string; count: string; selected?: boolean; onPress: () => void }) {
   return (
-    <Tap onPress={onPress} label={`${title}, ${count}`} selected={selected} style={[styles.entry, selected && styles.entryOn]} hoverStyle={styles.hover}>
+    <Tap onPress={onPress} selected={selected} style={[styles.entry, selected && styles.entryOn]} hoverStyle={styles.hover}>
       <View style={styles.tile}>
         <Icon name={icon} size={IconSize.standard} color={Maple.blue} />
       </View>

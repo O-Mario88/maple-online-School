@@ -41,7 +41,7 @@ function EntryBody({ e, here }: { e: Entry; here: boolean }) {
 
 export function LibrarySideMenu() {
   return (
-    <View style={styles.menu} accessibilityRole="menu" accessibilityLabel="Library resources">
+    <View style={styles.menu} accessibilityRole="navigation" accessibilityLabel="Library resources">
       <View style={styles.head}>
         <Icon name="library" size={IconSize.section} color={Maple.white} />
         <Text style={styles.headText}>Library</Text>

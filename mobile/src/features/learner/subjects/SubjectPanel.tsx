@@ -78,7 +78,7 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
             const label = n === 1 ? c.one : c.many;
             const colors = toneColors(c.tone);
             return (
-              <Tap key={c.key} role="button" label={`${c.many}: ${n}`} hint="Opens its tab" onPress={() => pick(c.shelf)} style={[st.chip, { backgroundColor: colors.bg }]} hoverStyle={st.chipHover}>
+              <Tap key={c.key} role="button" hint="Opens its tab" onPress={() => pick(c.shelf)} style={[st.chip, { backgroundColor: colors.bg }]} hoverStyle={st.chipHover}>
                 <View style={st.chipIcon}>
                   <Icon name={c.icon} size={IconSize.inline} color={colors.fg} />
                 </View>

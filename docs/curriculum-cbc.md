@@ -1360,8 +1360,10 @@ changes nothing a learner, teacher or school sees.
 - Project evidence uploads (§76) fail in the register until upload signing is built (photos, below). Six offline
   checks (§79) and §81's video playback and secure offline are Blocked until the development builds and the video
   decision.
-- §81's accessibility fails on the web: the critical and serious axe findings on learner pages, listed by page in
-  the register, are to be fixed by rule, with gate G13's limits lowered as each is fixed.
+- §81's accessibility on the web, which failed in 8c, is fixed: each axe finding on the learner pages was fixed
+  by rule (the register lists them), and gate G13's limits were lowered to the new app-wide counts. Pages outside
+  the learner journey (home, schools, network, plans, messages, school onboarding) still have findings, held at
+  those limits, and no screen reader has been run on the native apps.
 - Not run in 8c: attempting a past paper through the screens, the reader with a book Maple holds at tablet width
   and in the native apps, a screen reader on the native apps, and the physical iPhone and Android.
 - The dry run has been run on the design database, not on a backup of the live one: that needs the backup, an
