@@ -564,7 +564,7 @@ const MOCK_CLASSES = [
   },
   {
     id: 3,
-    title: 'Form 3 Advanced Maths',
+    title: 'Senior 5 Mathematics',
     class_level: 3,
     class_level_name: 'Senior 3',
     subject_name: 'Mathematics',
@@ -603,63 +603,343 @@ interface SampleMessage {
 interface SampleSummary {
   id: number;
   subject: string;
+  category: 'academic' | 'admissions' | 'events' | 'announcements';
+  class_name?: string;
   student: { id: number; name: string };
   staff: { id: number; name: string };
   last_message_at: string;
   last_body: string;
   last_author: string;
+  starred: boolean;
+  archived: boolean;
+  unread: boolean;
+  message_count: number;
 }
+
+const minsAgo = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
+
+const SAMPLE_RECIPIENTS = [
+  { id: 201, name: 'Mary N.', class_name: 'O-Level Mathematics', parent_name: 'Grace Namukasa' },
+  { id: 202, name: 'Daniel Okello', class_name: 'O-Level Science', parent_name: 'Grace Namukasa' },
+  { id: 203, name: 'Emmanuel K.', class_name: 'O-Level Mathematics', parent_name: 'Joseph Kato' },
+  { id: 204, name: 'Grace A.', class_name: 'O-Level Science', parent_name: 'Beatrice Akol' },
+  { id: 205, name: 'Peter M.', class_name: 'O-Level English', parent_name: 'Esther Mukasa' },
+  { id: 206, name: 'Aisha N.', class_name: 'O-Level Mathematics', parent_name: 'Hassan Nsubuga' },
+  { id: 207, name: 'Samuel N.', class_name: 'Holiday Bootcamp', parent_name: 'Grace Namukasa' },
+  { id: 208, name: 'Grace N.', class_name: 'Senior 5 Mathematics', parent_name: 'Grace Namukasa' },
+] as const;
 
 const SAMPLE_THREADS: readonly SampleSummary[] = [
   {
     id: 1,
     subject: 'Mary’s weekly progress',
+    category: 'academic',
+    class_name: 'O-Level Mathematics',
     student: { id: 201, name: 'Mary N.' },
     staff: { id: 102, name: 'Ms. Sarah N.' },
-    last_message_at: '2026-10-26T09:42:00Z',
-    last_body: 'Thank you! We are practising 10 minutes of mental maths every evening.',
+    last_message_at: minsAgo(18),
+    last_body: 'She finished the Quadratic Equations worksheet early tonight and asked if she can try the extension problems too!',
     last_author: 'Grace Namukasa',
+    starred: true,
+    archived: false,
+    unread: true,
+    message_count: 3,
   },
   {
-    id: 2,
-    subject: 'Science lab preparation',
-    student: { id: 202, name: 'Daniel O.' },
-    staff: { id: 105, name: 'Mr. Mugisha' },
-    last_message_at: '2026-10-25T16:10:00Z',
-    last_body: 'Remember to review Chapter 4 before Tuesday’s live lab.',
-    last_author: 'Mr. Mugisha',
-  },
-];
-
-const MARY_MESSAGES: readonly SampleMessage[] = [
-  {
-    id: 1,
-    author: { id: 102, name: 'Ms. Sarah N.' },
-    body: 'Mary has been very focused in class this week and is asking great questions. Keep encouraging her!',
-    created_at: '2026-10-26T09:30:00Z',
+    id: 3,
+    subject: 'Question on Quadratic Equations Q2',
+    category: 'academic',
+    class_name: 'O-Level Mathematics',
+    student: { id: 203, name: 'Emmanuel K.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(42),
+    last_body: 'That makes complete sense now—I got (2x - 5)(x + 1) = 0 so x = 2.5 or x = -1. Thank you!',
+    last_author: 'Emmanuel K.',
+    starred: false,
+    archived: false,
+    unread: true,
+    message_count: 3,
   },
   {
-    id: 2,
-    author: { id: 301, name: 'Grace Namukasa' },
-    body: 'Thank you! We are practising 10 minutes of mental maths every evening.',
-    created_at: '2026-10-26T09:42:00Z',
+    id: 4,
+    subject: 'Friday Science Practical — Lab Checklist',
+    category: 'events',
+    class_name: 'O-Level Science',
+    student: { id: 204, name: 'Grace A.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(125),
+    last_body: 'Got it Ms. Sarah! Will we be plotting the cooling curve during the live session or submitting the graph afterwards?',
+    last_author: 'Grace A.',
+    starred: true,
+    archived: false,
+    unread: true,
+    message_count: 2,
+  },
+  {
+    id: 5,
+    subject: 'Term 3 Parent-Teacher Conference Slot',
+    category: 'events',
+    class_name: 'O-Level English',
+    student: { id: 205, name: 'Peter M.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(310),
+    last_body: 'Yes! I have reserved Thursday 4:30–4:45 PM for your family and added the Maple live room link to the calendar.',
+    last_author: 'Ms. Sarah N.',
+    starred: false,
+    archived: false,
+    unread: false,
+    message_count: 2,
+  },
+  {
+    id: 6,
+    subject: 'Trigonometry Small-Group Clinic',
+    category: 'academic',
+    class_name: 'O-Level Mathematics',
+    student: { id: 206, name: 'Aisha N.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(1560),
+    last_body: 'Wonderful initiative, Aisha. Bring two past-paper questions you want us to work through together.',
+    last_author: 'Ms. Sarah N.',
+    starred: true,
+    archived: false,
+    unread: false,
+    message_count: 3,
+  },
+  {
+    id: 7,
+    subject: 'Term 3 Mock Exam Timetable Published',
+    category: 'announcements',
+    class_name: 'O-Level Science',
+    student: { id: 202, name: 'Daniel Okello' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(1800),
+    last_body: 'Thank you for sharing early, Ms. Sarah. We have printed the schedule for Daniel and set up his revision timetable.',
+    last_author: 'Grace Namukasa',
+    starred: false,
+    archived: false,
+    unread: true,
+    message_count: 2,
+  },
+  {
+    id: 8,
+    subject: 'Holiday Revision Bootcamp Placement',
+    category: 'admissions',
+    class_name: 'Holiday Bootcamp',
+    student: { id: 207, name: 'Samuel N.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(4320),
+    last_body: 'Yes, Samuel is confirmed in the Holiday Bootcamp cohort (join code 901 447). His welcome pack will appear under Classes next week.',
+    last_author: 'Ms. Sarah N.',
+    starred: false,
+    archived: false,
+    unread: false,
+    message_count: 2,
+  },
+  {
+    id: 9,
+    subject: 'Term 2 End-of-Term Report Summary',
+    category: 'academic',
+    class_name: 'Senior 5 Mathematics',
+    student: { id: 208, name: 'Grace N.' },
+    staff: { id: 102, name: 'Ms. Sarah N.' },
+    last_message_at: minsAgo(17280),
+    last_body: 'So proud of her progress this term—thank you for the steady support, Ms. Sarah.',
+    last_author: 'Grace Namukasa',
+    starred: false,
+    archived: true,
+    unread: false,
+    message_count: 2,
   },
 ];
 
 const SAMPLE_MESSAGES: Readonly<Record<number, readonly SampleMessage[]>> = {
-  1: MARY_MESSAGES,
-  2: [
+  1: [
+    {
+      id: 1,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Mary has been very focused in class this week and is asking great questions. Keep encouraging her!',
+      created_at: minsAgo(180),
+    },
+    {
+      id: 2,
+      author: { id: 301, name: 'Grace Namukasa' },
+      body: 'Thank you! We are practising 10 minutes of mental maths every evening.',
+      created_at: minsAgo(90),
+    },
     {
       id: 3,
-      author: { id: 105, name: 'Mr. Mugisha' },
-      body: 'Remember to review Chapter 4 before Tuesday’s live lab.',
-      created_at: '2026-10-25T16:10:00Z',
+      author: { id: 301, name: 'Grace Namukasa' },
+      body: 'She finished the Quadratic Equations worksheet early tonight and asked if she can try the extension problems too!',
+      created_at: minsAgo(18),
+    },
+  ],
+  3: [
+    {
+      id: 31,
+      author: { id: 203, name: 'Emmanuel K.' },
+      body: 'Hello Ms. Sarah, in Problem Set 2 Q2 I reached 2x² - 3x - 5 = 0. When I split the middle term should I use -5x + 2x?',
+      created_at: minsAgo(120),
+    },
+    {
+      id: 32,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Spot on, Emmanuel! Since 2 × (-5) = -10 and (-5) + 2 = -3, rewrite it as 2x² - 5x + 2x - 5 = 0, then factor by grouping.',
+      created_at: minsAgo(75),
+    },
+    {
+      id: 33,
+      author: { id: 203, name: 'Emmanuel K.' },
+      body: 'That makes complete sense now—I got (2x - 5)(x + 1) = 0 so x = 2.5 or x = -1. Thank you!',
+      created_at: minsAgo(42),
+    },
+  ],
+  4: [
+    {
+      id: 41,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Hi Grace, reminder that Friday’s O-Level Science practical starts promptly at 10:00 AM. Please bring your lab notebook and graph paper.',
+      created_at: minsAgo(300),
+    },
+    {
+      id: 42,
+      author: { id: 204, name: 'Grace A.' },
+      body: 'Got it Ms. Sarah! Will we be plotting the cooling curve during the live session or submitting the graph afterwards?',
+      created_at: minsAgo(125),
+    },
+  ],
+  5: [
+    {
+      id: 51,
+      author: { id: 205, name: 'Peter M.' },
+      body: 'Good afternoon Ms. Sarah, my mum asked if Thursday at 4:30 PM is still open for the 15-minute progress check-in.',
+      created_at: minsAgo(420),
+    },
+    {
+      id: 52,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Yes! I have reserved Thursday 4:30–4:45 PM for your family and added the Maple live room link to the calendar.',
+      created_at: minsAgo(310),
+    },
+  ],
+  6: [
+    {
+      id: 61,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Hi Aisha, I noticed sine and cosine ratios were tricky on the last quiz. I’m running a 25-minute booster clinic tomorrow at 3:30 PM—would love to have you join.',
+      created_at: minsAgo(1740),
+    },
+    {
+      id: 62,
+      author: { id: 206, name: 'Aisha N.' },
+      body: 'Thank you Ms. Sarah! I’ll be there—I already watched the 10-minute refresher video from the intervention pack.',
+      created_at: minsAgo(1620),
+    },
+    {
+      id: 63,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Wonderful initiative, Aisha. Bring two past-paper questions you want us to work through together.',
+      created_at: minsAgo(1560),
+    },
+  ],
+  7: [
+    {
+      id: 71,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Dear Ms. Namukasa, the Term 3 O-Level Mock Exam timetable is now live in the Library & Schedule tabs. Mathematics Paper 1 is on Monday 19 Oct.',
+      created_at: minsAgo(1980),
+    },
+    {
+      id: 72,
+      author: { id: 301, name: 'Grace Namukasa' },
+      body: 'Thank you for sharing early, Ms. Sarah. We have printed the schedule for Daniel and set up his revision timetable.',
+      created_at: minsAgo(1800),
+    },
+  ],
+  8: [
+    {
+      id: 81,
+      author: { id: 301, name: 'Grace Namukasa' },
+      body: 'Hello Ms. Sarah, we would like to register Samuel for the January Holiday Bootcamp for Mathematics and Science. Is space still available?',
+      created_at: minsAgo(4560),
+    },
+    {
+      id: 82,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Yes, Samuel is confirmed in the Holiday Bootcamp cohort (join code 901 447). His welcome pack will appear under Classes next week.',
+      created_at: minsAgo(4320),
+    },
+  ],
+  9: [
+    {
+      id: 91,
+      author: { id: 102, name: 'Ms. Sarah N.' },
+      body: 'Grace closed Term 2 with 88% in Mathematics and strong participation in group problem solving. Ready for Term 3!',
+      created_at: minsAgo(17460),
+    },
+    {
+      id: 92,
+      author: { id: 301, name: 'Grace Namukasa' },
+      body: 'So proud of her progress this term—thank you for the steady support, Ms. Sarah.',
+      created_at: minsAgo(17280),
     },
   ],
 };
 
+/** The API's lower-secondary scale (api/internal/reports/bands.go), highest first. */
+const MARK_BANDS: readonly (readonly [number, string, string])[] = [
+  [90, 'A*', 'Outstanding'],
+  [80, 'A', 'Excellent'],
+  [70, 'B', 'Very Good'],
+  [60, 'C', 'Good'],
+  [50, 'D', 'Moderate'],
+  [40, 'E', 'Basic'],
+  [30, 'F', 'Below Average'],
+  [0, 'G', 'Ungraded'],
+];
+
+/** One subject mark as the API gives it: the total and its grade worked out, never typed in. */
+function sampleMark(m: { id: number; student: number; name: string; classId: number; title: string; formative: number; summative: number; remarks: string; by: number }) {
+  const total = m.formative + m.summative;
+  const [, grade, descriptor] = MARK_BANDS.find(([min]) => total >= min) ?? MARK_BANDS[MARK_BANDS.length - 1];
+  return {
+    id: m.id,
+    student: m.student,
+    student_name: m.name,
+    assigned_class: m.classId,
+    class_title: m.title,
+    term: 1,
+    term_name: 'Term 3 2026',
+    formative_score: m.formative.toFixed(2),
+    summative_score: m.summative.toFixed(2),
+    total_score: total.toFixed(2),
+    grade_letter: grade,
+    descriptor,
+    teacher_remarks: m.remarks,
+    finalized_by: m.by,
+    finalized_at: '2026-11-27T10:00:00Z',
+  };
+}
+
+/** The sample learner's own subject marks: class, title, formative (of 20), summative (of 80), remarks, teacher. */
+const MY_MARKS: readonly (readonly [number, string, number, number, string, number])[] = [
+  [1, 'Senior 3 Mathematics', 17, 69, 'Strong algebraic reasoning on quadratic equations.', 101],
+  [2, 'Senior 3 Biology', 18, 74, 'Clear practical write-up on respiration and gaseous exchange.', 102],
+  [3, 'Senior 3 Chemistry', 15, 63, 'Accurate titration work; review balancing ionic equations.', 103],
+  [4, 'Senior 3 Physics', 14, 57, 'Good motion graphs; show full SI unit conversions.', 104],
+];
+
+/** One class's learners' marks: learner, name, formative, summative, remarks. */
+const CLASS_MARKS: readonly (readonly [number, string, number, number, string])[] = [
+  [201, 'Mary N.', 16, 70, 'Careful working; keep checking units.'],
+  [202, 'Daniel Okello', 17, 69, 'Strong algebraic reasoning on quadratic equations.'],
+  [203, 'Emmanuel K.', 13, 52, 'Factorises well; practise word problems.'],
+];
+
 /** Replies sent in this visit of a design build, by conversation, so a sent message stays on screen. */
 const sentReplies = new Map<number, readonly SampleMessage[]>();
+
+/** Per-thread state overrides (starred, archived, read) in this visit of a design build. */
+const threadStateOverrides = new Map<number, { starred?: boolean; archived?: boolean; last_read_at?: string }>();
 
 /** Conversations started in this visit of a design build, newest first. */
 let startedThreads: readonly SampleSummary[] = [];
@@ -667,20 +947,35 @@ let startedThreads: readonly SampleSummary[] = [];
 const SAMPLE_STAFF: Readonly<Record<number, string>> = { 102: 'Ms. Sarah N.', 104: 'Dr. James Mukasa', 105: 'Mr. Mugisha' };
 
 /** Starts a conversation from the New conversation form, with its first message, and returns its id. */
-function startSampleThread(sent: { student?: number; staff?: number; subject?: string; body?: string }): number {
+function startSampleThread(sent: {
+  student?: number;
+  staff?: number;
+  subject?: string;
+  category?: 'academic' | 'admissions' | 'events' | 'announcements';
+  body?: string;
+}): number {
   const me = getActiveDemoAccount().me;
   const id = 100 + startedThreads.length + 1;
-  const student = SHARED_CHILDREN.find((c) => c.user_id === sent.student) ?? SHARED_CHILDREN[0];
+  const recipient = SAMPLE_RECIPIENTS.find((r) => r.id === sent.student);
+  const child = SHARED_CHILDREN.find((c) => c.user_id === sent.student);
+  const studentId = recipient?.id ?? child?.user_id ?? SAMPLE_RECIPIENTS[0].id;
+  const studentName = recipient?.name ?? child?.full_name ?? SAMPLE_RECIPIENTS[0].name;
   const staffId = sent.staff ?? 102;
   const first: SampleMessage = { id: Date.now(), author: { id: me.id, name: me.full_name }, body: sent.body ?? '', created_at: new Date().toISOString() };
   const summary: SampleSummary = {
     id,
     subject: sent.subject || 'New conversation',
-    student: { id: student.user_id, name: student.full_name },
-    staff: { id: staffId, name: SAMPLE_STAFF[staffId] ?? 'Ms. Sarah N.' },
+    category: sent.category ?? 'academic',
+    class_name: recipient?.class_name ?? 'O-Level Mathematics',
+    student: { id: studentId, name: studentName },
+    staff: { id: staffId, name: SAMPLE_STAFF[staffId] ?? me.full_name },
     last_message_at: first.created_at,
     last_body: first.body,
     last_author: me.full_name,
+    starred: false,
+    archived: false,
+    unread: false,
+    message_count: 1,
   };
   startedThreads = [summary, ...startedThreads];
   sentReplies.set(id, [first]);
@@ -689,12 +984,40 @@ function startSampleThread(sent: { student?: number; staff?: number; subject?: s
 
 function sampleThread(id: number) {
   const head = [...startedThreads, ...SAMPLE_THREADS].find((t) => t.id === id) ?? SAMPLE_THREADS[0];
-  return { id, subject: head.subject, student: head.student, staff: head.staff, can_reply: true, messages: [...(SAMPLE_MESSAGES[head.id] ?? []), ...(sentReplies.get(id) ?? [])] };
+  const ov = threadStateOverrides.get(head.id);
+  const nowIso = new Date().toISOString();
+  threadStateOverrides.set(head.id, { ...ov, last_read_at: nowIso });
+  return {
+    id: head.id,
+    subject: head.subject,
+    category: head.category,
+    class_name: head.class_name,
+    student: head.student,
+    staff: head.staff,
+    can_reply: true,
+    starred: ov?.starred ?? head.starred,
+    archived: ov?.archived ?? head.archived,
+    last_read_at: nowIso,
+    messages: [...(SAMPLE_MESSAGES[head.id] ?? []), ...(sentReplies.get(head.id) ?? [])],
+  };
 }
 
 function withLatestReply(t: SampleSummary) {
-  const latest = sentReplies.get(t.id)?.at(-1);
-  return latest ? { ...t, last_message_at: latest.created_at, last_body: latest.body, last_author: latest.author.name } : t;
+  const extra = sentReplies.get(t.id) ?? [];
+  const latest = extra.at(-1);
+  const ov = threadStateOverrides.get(t.id);
+  const starred = ov?.starred ?? t.starred;
+  const archived = ov?.archived ?? t.archived;
+  const unread = ov?.last_read_at ? false : latest ? false : t.unread;
+  return {
+    ...t,
+    ...(latest ? { last_message_at: latest.created_at, last_body: latest.body, last_author: latest.author.name } : {}),
+    starred,
+    archived,
+    unread,
+    last_read_at: ov?.last_read_at,
+    message_count: t.message_count + extra.length,
+  };
 }
 
 function listResponse(results: readonly unknown[]): Response {
@@ -849,7 +1172,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         start_time: '15:00',
         end_time: '16:00',
         class_id: 3,
-        class_title: 'Form 3 Advanced Maths',
+        class_title: 'Senior 5 Mathematics',
         room_name: 'Live Studio B',
         teacher_name: 'Sarah N.',
       },
@@ -1079,24 +1402,19 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     });
   }
   if (path === '/api/v1/grading/subjects/') {
-    return listResponse([
-      {
-        id: 1,
-        student: 201,
-        student_name: 'Mary N.',
-        subject_name: 'Mathematics',
-        score: '86',
-        grade_letter: 'A',
-      },
-      {
-        id: 2,
-        student: 202,
-        student_name: 'Daniel O.',
-        subject_name: 'Mathematics',
-        score: '92',
-        grade_letter: 'A+',
-      },
-    ]);
+    const classId = Number(parsed.searchParams.get('class'));
+    if (Number.isInteger(classId) && classId > 0) {
+      return listResponse(
+        CLASS_MARKS.map(([student, name, formative, summative, remarks], i) =>
+          sampleMark({ id: 100 + i, student, name, classId, title: 'Senior 3 Mathematics', formative, summative, remarks, by: 101 }),
+        ),
+      );
+    }
+    return listResponse(
+      MY_MARKS.map(([classId, title, formative, summative, remarks, by], i) =>
+        sampleMark({ id: i + 1, student: 202, name: 'Daniel Okello', classId, title, formative, summative, remarks, by }),
+      ),
+    );
   }
   if (path === '/api/v1/finance/summary/') {
     return jsonResponse({
@@ -1213,11 +1531,32 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
   }
   if (path === '/api/v1/messages/threads/' && method === 'POST') {
     const raw = init?.body ? String(init.body) : input instanceof Request ? await input.clone().text() : '';
-    const sent = JSON.parse(raw || '{}') as { student?: number; staff?: number; subject?: string; body?: string };
-    return jsonResponse(sampleThread(startSampleThread(sent)));
+    const sent = JSON.parse(raw || '{}') as {
+      student?: number;
+      staff?: number;
+      subject?: string;
+      category?: 'academic' | 'admissions' | 'events' | 'announcements';
+      body?: string;
+    };
+    return jsonResponse(sampleThread(startSampleThread(sent)), 201);
   }
   if (path === '/api/v1/messages/threads/') {
     return listResponse([...startedThreads, ...SAMPLE_THREADS].map(withLatestReply));
+  }
+  const stateMatch = /^\/api\/v1\/messages\/threads\/(\d+)\/state\/$/.exec(path);
+  if (stateMatch && method === 'PATCH') {
+    const id = Number(stateMatch[1]);
+    const head = [...startedThreads, ...SAMPLE_THREADS].find((t) => t.id === id) ?? SAMPLE_THREADS[0];
+    const raw = init?.body ? String(init.body) : input instanceof Request ? await input.clone().text() : '';
+    const body = JSON.parse(raw || '{}') as { starred?: boolean; archived?: boolean; mark_read?: boolean };
+    const prev = threadStateOverrides.get(id) ?? {};
+    const next = {
+      starred: body.starred ?? prev.starred ?? head.starred,
+      archived: body.archived ?? prev.archived ?? head.archived,
+      last_read_at: body.mark_read ? new Date().toISOString() : prev.last_read_at,
+    };
+    threadStateOverrides.set(id, next);
+    return jsonResponse({ thread_id: id, ...next });
   }
   const reply = /^\/api\/v1\/messages\/threads\/(\d+)\/messages\/$/.exec(path);
   if (reply && method === 'POST') {
@@ -1228,7 +1567,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     const body = (JSON.parse(raw || '{}') as { body?: string }).body ?? '';
     const sent = { id: Date.now(), author: { id: me.id, name: me.full_name }, body, created_at: new Date().toISOString() };
     sentReplies.set(id, [...(sentReplies.get(id) ?? []), sent]);
-    return jsonResponse(sampleThread(id));
+    return jsonResponse(sampleThread(id), 201);
   }
   if (path.match(/^\/api\/v1\/messages\/threads\/\d+\/$/)) {
     return jsonResponse(sampleThread(Number(path.split('/')[5]) || 1));
@@ -1238,6 +1577,9 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       { id: 102, name: 'Ms. Sarah N.', role: 'Mathematics teacher' },
       { id: 104, name: 'Dr. James Mukasa', role: 'Headteacher' },
     ]);
+  }
+  if (path === '/api/v1/messages/recipients/') {
+    return listResponse(SAMPLE_RECIPIENTS);
   }
   if (path.startsWith('/api/v1/curriculum/programmes/')) {
     // The real programme shape: tracks → levels → classes → subjects, plus the track's rules.

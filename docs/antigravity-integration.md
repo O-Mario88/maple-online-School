@@ -65,6 +65,7 @@ standing rule).
 | D14 | Learner plan | The plan page's real-build path shows a plan no API holds: milestones marked done, "week 7 of 24", a target of October 2027, a weekly schedule, the career "Healthcare & STEM" and the name "Daniel Okello" as a default, with phases called NCDC and UNEB. Each subject's progress is the higher of coverage and outcomes, which mixes engagement with mastery, and a Progress tab reads the mastery service that is not integrated. | Critical (invented plan and figures) | Not integrated: the real build keeps the plan of assignments, upcoming lessons and reading the API does hold. A plan needs its own API first (tracker) |
 | D15 | Billing | The real build shows the design build's sample billing (`mock/billing-hub`): another learner's plan, wallet, receipts, referral code and payment methods, bundled into the deployment build. The page also invents figures (a usage ring of usage + 46%, or 82% with nothing used), an "NCDC Ready" badge, "verified receipts" and "NCDC curriculum access". | Critical (sample account shown to real users) | Not integrated: the real build keeps its unserved billing page and the design build its sample. Billing on the API (wallet, payments, access) is wiring work (tracker) |
 | D16 | Learner assignments | (a) The list could be scoped by `?subject=` and `?topic=` by matching words in an assignment's title and instructions, which no page links to and which guesses. (b) "Uganda NCDC curriculum alignment" in the page's description and "official curriculum topics" in a card. A project whose proposal or final report waits for the teacher was shown "In progress". (c) The projects list had no loading or error state. | Medium | Fixed in the assignments commit: no subject or topic guessing; the teacher's own alignment shown on each piece of work; projects with the badges and line the Projects page already uses, their loading and error shown |
+| D18 | Sample data | The design build's sample subject marks typed their grades in, and four of five disagreed with the API's scale (86 "A Outstanding", 92 "A* Exceptional", 78 and 71 "B Satisfactory"); a class's marks answered with one learner's four subjects; a sample class was called "Form 3", which is not Uganda's naming. (D17 is the rule that a page is one implementation on API data, so the defects skip that number.) | Medium (wrong grades in the sample) | Fixed in the sample messages and marks commit: each total and grade is worked out by the API's scale, a class's marks are that class's learners, and the class is "Senior 5 Mathematics" |
 
 ## Integration plan
 
@@ -94,7 +95,8 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Learner progress (one page on the API in real and design builds, D17) | Integrated without the mastery view; D10 and D13 fixed | `cb5e87f` |
 | Learner plan | Not integrated (D14) | |
 | Learner billing | Not integrated (D15) | |
-| Learner assignments (alignment, project work, subjects) | Integrated; D16 fixed | see `git log` |
+| Learner assignments (alignment, project work, subjects) | Integrated; D16 fixed | `6f02504` |
+| Sample messages (folders, read state, recipients) and subject marks in the API's shape | Integrated; D18 fixed | see `git log` |
 | Learner home, explore, shorts; curriculum cards | D7, D9 open; not yet committed | |
 | Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
 

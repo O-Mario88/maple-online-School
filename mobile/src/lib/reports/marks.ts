@@ -23,7 +23,7 @@ export interface SubjectResult {
 /** The learner's marked subjects, best first; subjects not yet marked are left out. */
 export function mySubjects(marks: readonly SubjectMark[]): SubjectResult[] {
   return marks
-    .filter((m) => m.total_score !== null)
+    .filter((m) => m.total_score != null && Number.isFinite(Number(m.total_score)) && Boolean(m.class_title))
     .map((m) => ({ subject: m.class_title, score: Number(m.total_score), grade: m.grade_letter }))
     .sort((a, b) => b.score - a.score);
 }
@@ -33,7 +33,9 @@ export function mySubjects(marks: readonly SubjectMark[]): SubjectResult[] {
  * card shows (api db/queries/reports.sql StudentTermAverage). Null until a subject is marked.
  */
 export function termAverage(marks: readonly SubjectMark[]): number | null {
-  const scores = marks.filter((m) => m.total_score !== null).map((m) => Number(m.total_score));
+  const scores = marks
+    .filter((m) => m.total_score != null && Number.isFinite(Number(m.total_score)))
+    .map((m) => Number(m.total_score));
   if (scores.length === 0) return null;
   return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
 }
