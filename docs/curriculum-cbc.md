@@ -96,7 +96,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
-| 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
+| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Planned in parts (§12): 8a, the migration dry run, is next |
 
 ## 6. Phase 2a: what this change builds
 
@@ -276,11 +276,11 @@ designs. Phase 5 lands in parts, each its own change:
      the class level's curriculum version, the school's academic term, the situation, supporting information, the
      task's steps, the expected output, available materials, time, the expected evidence, teacher instructions
      (never sent to learners), the rubric, who wrote it (Maple or a school), status (draft, published, archived),
-     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§12).
+     whether learners may improve and resubmit, and an optional due date. A cover picture waits for uploads (§13).
      An archived activity stays readable to a learner who started it, and can't be changed. `learning_activity_topics`, `…_competencies` and `…_elements` record its topics, outcomes, generic skills
      and cross-cutting issues.
    - `activity_attempts`: one per learner and activity: their plan, response, evidence for each expected kind in
-     their own words (photos wait for uploads, §12), their own view of each criterion, their reflection, status (in
+     their own words (photos wait for uploads, §13), their own view of each criterion, their reflection, status (in
      progress, submitted, returned for improvement, assessed), how many times they handed it in, and times.
    - `activity_assessments` and `activity_assessment_criteria`: every assessment a teacher makes, kept: the level,
      marks and comment for each criterion, the overall feedback, and whether the work was returned for improvement.
@@ -375,7 +375,7 @@ designs. Phase 5 lands in parts, each its own change:
    - `project_milestones`: up to twelve, in order, each with a title, what to do, the kind of evidence (research
      notes, observation records, design description, data tables and calculations, progress report, presentation
      notes)
-     and an optional due date. Photographs, sketches and video wait for uploads (§12), so a team describes them in
+     and an optional due date. Photographs, sketches and video wait for uploads (§13), so a team describes them in
      words.
    - `project_teams` and `project_team_members`: a team is one learner, or a group a teacher forms. The proposal
      (title, aim, method, resources), the milestones' work, the journal and the final report are the team's. Each
@@ -1182,7 +1182,22 @@ read; nothing new is stored, no figure is a mark, and no teacher or learner is r
   football pitch path* not handed in. The design database files no resource under a topic, so every class read
   none. At phone width the class cards open the same sheet and the subject cards open nothing.
 
-## 12. Held, and why
+## 12. Phase 8: testing and migration
+
+Each phase above shipped with its own tests. Phase 8 proves the whole: that the CBC migrations can be applied to
+the records Maple already holds without losing or changing any of them, and rolled back; that every test the
+specification lists has been run, on every platform it names, with what happened written down; and a report
+that says honestly what is built, what is verified and what is not. Nothing here changes how Maple works for
+learners, teachers or schools. It is built in parts, each its own change:
+
+| Part | Specification | Scope | Status |
+|---|---|---|---|
+| 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Next |
+| 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Planned |
+| 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width and the iOS simulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Planned |
+| 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Planned |
+
+## 13. Held, and why
 
 - Curriculum delivery by teacher is by class teacher: a class records one teacher, so a subject teacher's own row
   waits for a record of who teaches which subject in which class (§54 *teacher curriculum delivery*).
