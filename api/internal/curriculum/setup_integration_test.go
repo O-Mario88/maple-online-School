@@ -155,6 +155,52 @@ func classSubjects(t *testing.T, w *testkit.World, class string) (track, level i
 	return track, level, byCode, compulsory
 }
 
+// Senior 2 keeps Senior 1's rule of one elective and Senior 4 Senior 3's of one or two, each checked by the
+// server when a learner saves their set-up (CBC-03, CBC-05; NCDC 2019, pp. 11–12).
+func TestSeniorTwoAndSeniorFourFollowTheirClassRules(t *testing.T) {
+	w := setupWorld(t)
+	learner := w.Person("student", "", 0)
+	save := func(track, level int64, ids []int64) (int, map[string]any) {
+		return w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", map[string]any{"country": "UG", "track_id": track, "class_level_id": level, "subject_ids": ids})
+	}
+	plus := func(core []int64, extra ...int64) []int64 { return append(append([]int64{}, core...), extra...) }
+
+	track, s2, s2Subjects, s2Core := classSubjects(t, w, "S2")
+	if len(s2Core) != 11 {
+		t.Fatalf("S2 has eleven compulsory subjects, got %d", len(s2Core))
+	}
+	if code, b := save(track, s2, plus(s2Core, s2Subjects["FRE"])); code != http.StatusOK {
+		t.Errorf("eleven compulsory subjects and one elective at S2 (CBC-03): %d %v", code, b)
+	}
+	for name, ids := range map[string][]int64{
+		"no elective at S2":             s2Core,
+		"two electives at S2":           plus(s2Core, s2Subjects["FRE"], s2Subjects["AGR"]),
+		"a compulsory subject left out": plus(s2Core[1:], s2Subjects["FRE"]),
+	} {
+		if code, b := save(track, s2, ids); code != http.StatusBadRequest {
+			t.Errorf("%s is refused (CBC-03): %d %v", name, code, b)
+		}
+	}
+
+	_, s4, s4Subjects, s4Core := classSubjects(t, w, "S4")
+	if len(s4Core) != 7 {
+		t.Fatalf("S4 has seven compulsory subjects, got %d", len(s4Core))
+	}
+	for _, ids := range [][]int64{plus(s4Core, s4Subjects["ICT"]), plus(s4Core, s4Subjects["ICT"], s4Subjects["KIS"])} {
+		if code, b := save(track, s4, ids); code != http.StatusOK {
+			t.Errorf("seven compulsory subjects and one or two electives at S4 (CBC-05): %d %v", code, b)
+		}
+	}
+	for name, ids := range map[string][]int64{
+		"no elective at S4":     s4Core,
+		"three electives at S4": plus(s4Core, s4Subjects["ICT"], s4Subjects["KIS"], s4Subjects["AGR"]),
+	} {
+		if code, b := save(track, s4, ids); code != http.StatusBadRequest {
+			t.Errorf("%s is refused (CBC-05): %d %v", name, code, b)
+		}
+	}
+}
+
 // A learner's own set-up follows the framework's subject rules (NCDC 2019, pp. 11–12), checked by the server.
 func TestALearnersSubjectsFollowTheLowerSecondaryRules(t *testing.T) {
 	w := setupWorld(t)

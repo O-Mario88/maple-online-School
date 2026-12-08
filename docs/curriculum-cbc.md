@@ -96,7 +96,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
-| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, built; 8b, the test register, is next |
+| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, and 8b, the test register, built; 8c, the cross-platform runs, is next |
 
 ## 6. Phase 2a: what this change builds
 
@@ -1193,8 +1193,8 @@ learners, teachers or schools. It is built in parts, each its own change:
 | Part | Specification | Scope | Status |
 |---|---|---|---|
 | 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Built 2026-12-08 |
-| 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Next |
-| 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width and the iOS simulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Planned |
+| 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Built 2026-12-08 |
+| 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width and the iOS simulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Next |
 | 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Planned |
 
 ### 8a: what this change builds
@@ -1243,8 +1243,53 @@ run as a command; it changes nothing a learner, teacher or school sees.
   table made after the version is gone).
 - Run on a copy of the design database restored from a dump (`maple_8a_dryrun`, dropped afterwards), as above.
 
+### 8b: what this change builds
+
+§71–79 list the tests Maple's CBC work must pass. 8b writes each one down with the automated test that proves it,
+and runs them. It changes nothing a learner, teacher or school sees.
+
+1. **[curriculum-cbc-tests.md](curriculum-cbc-tests.md), the test register.** It has a row for each of the
+   following:
+   - every CBC, RES and NAV test in §72–74;
+   - each check in §75–79;
+   - each §80 migration check, proved by 8a.
+
+   Each row gives what is expected, the tests that prove it and where they run (API or app). It also gives the
+   status, in the specification's four words, and any defect with its corrective action.
+2. **Four tests for gaps no test covered:**
+   - Senior 2 and Senior 4 follow their own subject rules (CBC-03, CBC-05).
+   - A new curriculum version leaves the records made under the old one as they were (CBC-09).
+   - Handing the same activity work in twice makes one record (§75).
+   - Signing out, or the API ending a session, leaves nothing of the last learner in the app for the next one
+     (NAV-15).
+3. **What the run found.** The whole Go suite and the whole app suite pass on a clean copy of the tree.
+   - Of the 41 tests in §72–74, 40 pass. NAV-12, returning from a resource to its subject or topic, is Not Run:
+     it is a journey through screens, so 8c runs it.
+   - Of the 54 checks in §75–79, 47 pass.
+   - One fails: *Evidence uploads work* (§76). A project's evidence is written text, and photos wait for upload
+     signing (§13).
+   - Six offline checks are Blocked. They need the phone app's protected reader, player and sync, and those wait
+     for the development builds and the video decision in [offline-learning.md](offline-learning.md).
+   - All 12 checks in §80 pass on 8a's dry run.
+
+### 8b: checks
+
+- Go: `setup_integration_test.go` TestSeniorTwoAndSeniorFourFollowTheirClassRules.
+  - Senior 2 takes 11 compulsory subjects and one elective. None, two, or a missing compulsory subject is refused.
+  - Senior 4 takes 7 compulsory subjects and one or two electives. None or three is refused.
+- Go: `version_history_integration_test.go` TestANewCurriculumVersionKeepsTheRecordsMadeUnderTheOldOne.
+  - A newer version becomes the level's and the old one is archived.
+  - The learner's competency evidence, with its version, is unchanged, and so are the activity's version and the
+    assessed portfolio entry.
+- Go: `activities_integration_test.go`. A second hand-in is refused and the learner has one attempt.
+- App: `auth-context.render.test.tsx`. After signing out, or after the API ends the session, the query cache holds
+  nothing.
+- The whole run, with each suite's totals, is in the register's *Results*.
+
 ## 13. Held, and why
 
+- Project evidence uploads (§76) fail in the register until upload signing is built (photos, below). Six offline
+  checks (§79) are Blocked until the development builds and the video decision. NAV-12 waits for 8c.
 - The dry run has been run on the design database, not on a backup of the live one: that needs the backup, an
   isolated database to restore it to and Edwin's deployment approval (§65), and its report goes into 8d.
 - Curriculum delivery by teacher is by class teacher: a class records one teacher, so a subject teacher's own row

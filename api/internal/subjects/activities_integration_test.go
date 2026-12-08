@@ -220,6 +220,13 @@ func TestALearnerDoesAnActivityAndATeacherAssessesItAgainstTheRubric(t *testing.
 	if code, _ := aw.learnerCall(http.MethodPut, path+"attempt/", draft); code != http.StatusBadRequest {
 		t.Errorf("changing handed-in work = %d", code)
 	}
+	// §75: handing the same work in again, as a retried request would, makes no second record.
+	if code, _ := aw.learnerCall(http.MethodPost, path+"attempt/submit/", nil); code != http.StatusBadRequest {
+		t.Errorf("handing the same work in again = %d", code)
+	}
+	if n := aw.scalar(`SELECT count(*) FROM activity_attempts WHERE learner_id = $1`, aw.learner); n != 1 {
+		t.Errorf("the learner has %d attempts, want 1", n)
+	}
 
 	_, waiting := aw.staff(aw.teacher2, http.MethodGet, "attempts/", nil)
 	rows := list(waiting["results"])
