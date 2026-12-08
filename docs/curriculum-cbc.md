@@ -95,7 +95,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 4. Learning experience | §38–43, 85 | Topic workspace, subject tabs for Activities of Integration and Project Work, related resources by shared outcome, the design build's sample reader moved to the new reader | Built 2026-12-05 (§8): topic workspace, related resources, paper labels, the sample reader moved. The Activities of Integration and Project Work tabs wait for phase 5's records |
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
-| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, and 7c, learner progress and portfolio, and 7d, parent reporting and teacher recommendations, built; 7e, school academic oversight, next |
+| 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
 | 8. Testing and migration | §63–65, 71–81, 89 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Runs with each phase; the full report at the end |
 
 ## 6. Phase 2a: what this change builds
@@ -880,7 +880,7 @@ evidence. It is built in parts, each its own change, on the pages that already h
 | 7b. Content development queue | §58 | A verified gap becomes a task for a teacher, tracked to approval and publication; nothing generated is published to fill a gap | Built 2026-12-06 |
 | 7c. Learner progress and portfolio | §50–52 | The learner's Progress page by subject, topic and outcome, with curriculum coverage kept apart from competency achievement, and one portfolio of their work and verified evidence | Built 2026-12-06 |
 | 7d. Parent reporting and teacher recommendations | §32, 53, 88 | Progress in plain language for a learner's parents, without rankings; suggested next steps for a teacher from a learner's gaps | Built 2026-12-08 |
-| 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | Next |
+| 7e. School academic oversight | §54 | The coverage matrix and competency progress for a school's own classes, subjects and teachers | Built 2026-12-08 |
 
 ### 7a: what this change builds
 
@@ -1122,18 +1122,89 @@ Both are worked out when asked from what 7c reads; nothing new is stored, and no
   saved remedial work naming Q1 and the exercise, and *Open the exercise* opened it in the exercise form placed on
   S3 Mathematics. At phone width each outcome's badge sits under its text.
 
+### 7e: what this change builds
+
+A school's headteacher, deputy, director of studies, examinations officer and ICT administrator run its academic
+set-up on *Admin › Academics*. §54 asks that they also see how the curriculum is being delivered, class by class
+and subject by subject, from the school's own records. It is worked out when asked from what 6d, 7c and 7d already
+read; nothing new is stored, no figure is a mark, and no teacher or learner is ranked.
+
+1. **What is counted, for a class and each of its subjects (§54).** *Topics taught*: a lesson on the topic has
+   been held, or a week planned on it in the term's scheme of work has been reflected on. *Resourced*: topics with
+   a published resource the class can open (the topic workspace's rule: Maple's, the school's own or shared with
+   the class; never a teacher's guide or an item found misclassified), and how many are the school's own. The
+   lessons held. *Scheme*: whether the term's scheme of work for the class's subject is approved (one expected for
+   each class and subject; the active term, else the latest) and how many of its weeks were reflected on.
+   *Outcomes*: the learning outcomes a teacher has assessed any learner on. *Assessed*: how much of the continuous
+   assessment is done, each learner on each outcome. *Handed in*, by Activities of Integration, projects and
+   practicals: each learner's hand-ins, returned work not counted until handed in again. *Outstanding*: activities
+   not every learner has handed in. *To support*: the learners 7d lists for the class, each once. Of Maple's
+   activity library only the activities someone in the class has started count, so a class never owes the whole
+   library; the school's own always count. A class with no one subject is read for each subject its level teaches
+   and its row adds them up.
+2. **On *Academics*.** A *Curriculum Delivery* part joins the summary strip (its count is the school's classes) and
+   a *Delivery* tab holds two tables: *Curriculum Delivery by Class* (the class teacher, then the counts above) and
+   *Curriculum Delivery by Subject* (how many classes take it, the counts added up, each kind of hand-in apart).
+   *Overview* shows the subject table. A class row's menu, or a class card on a phone, opens the class: what each
+   figure means, said once; each measure spelt out; each subject when the class has no one subject; each topic,
+   taught or not, with its lessons held, scheme weeks, resources and outcomes assessed; and the next steps its
+   teacher reads (7d): the outcomes to support with the learners in each group, the learners to support and the
+   activities not everyone has handed in. Leaders read; the class teacher records the follow-ups. Subject rows open
+   nothing, so a subject named like a class never opens the class.
+3. **The page holds more parts.** With the co-curricular programme, counselling and delivery, a leader's tab row
+   and summary strip no longer fit the design's width, so each scrolls sideways in its card instead of pushing the
+   page or squeezing its labels.
+4. **The API** (`internal/subjects/school_delivery.go`, `db/queries/school_delivery.sql`):
+   `GET /api/v1/curriculum/schools/{school}/delivery/` and `.../delivery/classes/{class}/`, for the school's active
+   leaders only (`roles.Leaders`, as the school's subject offerings check them): anyone else is refused, a school
+   that does not exist is not found, and a class is read only through its own school. Each class is read as its
+   next steps are (7d), with its topics, lessons, resources and schemes of work.
+
+### 7e: checks
+
+- Go: `school_delivery_test.go` (a class reads its topics taught, resourced, lessons, scheme, outcomes, assessment,
+  hand-ins and learners to support; a topic is taught by a held lesson or a reflected scheme week; a scheme not yet
+  approved counts its weeks but not its approval; a class with no subject is read subject by subject and counts a
+  learner to support once; a subject adds up its classes, in name order; Maple's activities no one in the class
+  started are not owed), `delivery_integration_test.go` (the headteacher reads the class taught, assessed and handed
+  in and the subject's row, and the class's topics and next steps; the class teacher, a subject teacher, the learner
+  and another school's headteacher are refused; another school's leader cannot read the class through their own
+  school).
+- Apps: `delivery.test.ts` (counts read as done of the whole and as a share, a dash where there is nothing to count;
+  a class's scheme approved or not, a subject's counted; each table's row; each measure spelt out; a topic taught or
+  not), `academicsShape.test.ts` (the two tables belong to the delivery part, have no buttons and a column for each
+  cell; a subject row opens nothing).
+- Checked in a browser on a copy of the design database as the design school's headteacher, at desktop and phone
+  widths, with S3 Mathematics given the 7d records (two Quadratics outcomes, two activities of the school's own, one
+  assessed for Daniel Okello). Kampala Hill School's twenty classes and eighteen subjects were listed; *Mathematics*
+  read 4 of 4 topics taught with 12 lessons held, 1 of 2 outcomes and 50% assessed, 1 of 2 hand-ins, 1 outstanding
+  and 1 to support, and opened to its topics, Q1 with Daniel *Developing*, Q2 with his practice gap and *The
+  football pitch path* not handed in. The design database files no resource under a topic, so every class read
+  none. At phone width the class cards open the same sheet and the subject cards open nothing.
+
 ## 12. Held, and why
+
+- Curriculum delivery by teacher is by class teacher: a class records one teacher, so a subject teacher's own row
+  waits for a record of who teaches which subject in which class (§54 *teacher curriculum delivery*).
+- The class's next steps a teacher reads (7d) list Maple's library activities on the level that no learner has
+  started, as not handed in; 7e counts only those someone started, and the teacher's list could follow the same
+  rule.
+- A school's delivery reads each class in turn; a school with a few hundred classes may want it read in one pass.
+- The desktop frame lays out the design's width and scales it to the window, so in a narrower window a click on a
+  tab at the right edge can scroll the frame sideways; this belongs to the shell, not to one page.
 
 - A subject teacher who assesses a class's work but is not its class teacher does not see *Next steps for this
   class*: who reads a class is the class insights' rule (the class teacher and the school's leaders), and widening
-  it to every teacher of a subject is decided with school oversight (7e).
+  it to every teacher of a subject waits for a record of who teaches which subject in which class; the school's
+  leaders read every class in 7e.
 - A parent's view leaves out the child's portfolio, reflections and generic skills: §52 keeps the portfolio to the
-  learner, and what a parent may read of it waits for a decision with the school (7e).
+  learner, and what a parent may read of it waits for a decision with schools.
 - A class with no subject set reads the next steps of every subject on its level, so a form class's teacher sees
   them all; a school that sets each class's subject sees only that subject's.
 
 - A teacher's or school's view of a learner's portfolio, and moderating its evidence: §52 keeps a portfolio from
-  unrelated learners and institutions, so who else reads it and how is decided with school oversight (7e); a
+  unrelated learners and institutions, so who else reads it and how waits for a decision with schools (7e reads
+  counts, never a learner's portfolio); a
   learner's parents read progress in plain language in 7d.
 - An exercise counts in practice and the portfolio by its best checked try; a try a teacher picks out as the one
   that counts waits for teachers to review exercise tries.
@@ -1171,10 +1242,10 @@ Both are worked out when asked from what 7c reads; nothing new is stored, and no
 - Copying an approved Maple-wide placement into *Curriculum review*'s mappings: the coverage matrix (7a) reads both
   as they are, so nothing needs copying for coverage; a reviewer wanting one record still maps the item by hand.
 - Curriculum coverage percentages: the coverage matrix (7a) counts outcomes and resources from real reviews and
-  shows no percentage; the reference's percentages are illustrative and are not shown. School coverage, with a
-  school's own items and its teachers' class assignments, is 7e.
-- Recorded lessons in the coverage matrix are Maple-wide videos; a class's recorded live lessons belong to its school
-  and count in 7e.
+  shows no percentage; the reference's percentages are illustrative and are not shown. A school's own coverage is
+  counted in 7e as topics taught and resourced for each class, with the school's own items apart.
+- Recorded lessons in the coverage matrix are Maple-wide videos; a class's live lessons count in 7e as lessons held
+  on a topic, and their recordings are not counted apart.
 - Official timings for a scheme's weeks and §49's time allocations: no NCDC guidance on weeks or periods per topic
   is held, so weeks and periods are the school's own plan, and a scheme says it is not an official national scheme.
 - Schemes for teachers who teach on Maple without a school: a scheme belongs to a school's term, and Maple keeps no

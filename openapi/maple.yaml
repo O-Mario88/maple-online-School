@@ -1532,6 +1532,44 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/ClassSupport" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/schools/{school}/delivery/:
+    get:
+      summary: A school's curriculum delivery, class by class and subject by subject (its leaders)
+      description: >-
+        For each of the school's classes, and each subject across them (docs/curriculum-cbc.md part 7e; specification
+        §54): the topics taught (a lesson on them held, or a scheme of work week on them reflected on) and those with
+        a published resource the class can open; the lessons held; the term's scheme of work approved and the weeks
+        planned in it that were reflected on; the learning outcomes assessed and how much of the class has been
+        assessed on them; the activities not every learner has handed in; each learner's hand-ins of Activities of
+        Integration, projects and practicals; and how many learners need support. A class with no one subject is
+        read for each subject its level teaches. Nothing is stored. The school's active leaders only.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The school's delivery
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolDelivery" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not one of the school's leaders }
+        "404": { description: No such school }
+  /api/v1/curriculum/schools/{school}/delivery/classes/{class}/:
+    get:
+      summary: One of the school's classes, topic by topic, with its next steps (its leaders)
+      description: >-
+        The class's row, each of its subjects when it has no one subject, each topic with its lessons held,
+        resources, scheme of work weeks and outcomes assessed, and the next steps its teacher reads (as
+        /api/v1/teacher/classes/{id}/support/). The school's active leaders only; 404 when the class is not the
+        school's.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: class, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The class's delivery
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassDeliveryDetail" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not one of the school's leaders }
+        "404": { description: No such school, or the class is not the school's }
   /api/v1/learner/subjects/{key}/projects/{activity}/:
     get:
       summary: A project in one of the signed-in learner's subjects
@@ -6016,6 +6054,71 @@ components:
                   handed_in: { type: integer }
                   returned: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
                   not_handed_in: { type: array, items: { $ref: "#/components/schemas/ReportPerson" } }
+    DeliveryCounts:
+      type: object
+      required: [topics, resourced, resources, own_resources, lessons, schemes, scheme_weeks, outcomes, assessment, outstanding, integration, projects, practicals, to_support]
+      properties:
+        topics: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: "Topics taught: a lesson on them held, or a scheme of work week on them reflected on." }
+        resourced: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: Topics with a published resource the class can open. }
+        resources: { type: integer }
+        own_resources: { type: integer, description: Of the resources, the school's own. }
+        lessons: { type: integer, description: Lessons held on the topics. }
+        schemes: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: "The term's schemes of work approved, one expected for each class and subject." }
+        scheme_weeks: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: Weeks planned in them that the teacher reflected on. }
+        outcomes: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: Learning outcomes a teacher has assessed any learner on. }
+        assessment: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: "Continuous assessment done: each learner on each outcome." }
+        outstanding: { type: integer, description: "Activities not every learner has handed in: the school's own, and those of Maple's someone in the class has started." }
+        integration: { allOf: [{ $ref: "#/components/schemas/ProgressCount" }], description: Each learner's hand-ins of each Activity of Integration; returned work is not handed in. }
+        projects: { $ref: "#/components/schemas/ProgressCount" }
+        practicals: { $ref: "#/components/schemas/ProgressCount" }
+        to_support: { type: integer, description: Learners with an outcome to support or work returned; once each. }
+    ClassDelivery:
+      allOf:
+        - { $ref: "#/components/schemas/DeliveryCounts" }
+        - type: object
+          required: [class, level_name, subject_name, teacher, learners]
+          properties:
+            class: { $ref: "#/components/schemas/ReportPerson" }
+            level_name: { type: string }
+            subject_name: { type: string, description: "The class's subject; empty when the school set none." }
+            teacher: { type: string }
+            learners: { type: integer }
+    SubjectDelivery:
+      allOf:
+        - { $ref: "#/components/schemas/DeliveryCounts" }
+        - type: object
+          required: [subject, classes]
+          properties:
+            subject: { $ref: "#/components/schemas/ReportPerson" }
+            classes: { type: integer }
+    SchoolDelivery:
+      type: object
+      required: [classes, subjects]
+      properties:
+        classes: { type: array, items: { $ref: "#/components/schemas/ClassDelivery" } }
+        subjects: { type: array, items: { $ref: "#/components/schemas/SubjectDelivery" } }
+    ClassDeliveryDetail:
+      type: object
+      required: [delivery, subjects, topics, support]
+      properties:
+        delivery: { $ref: "#/components/schemas/ClassDelivery" }
+        subjects: { type: array, description: "Each subject, when the class has no one subject.", items: { $ref: "#/components/schemas/SubjectDelivery" } }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [id, name, subject_name, taught, lessons, resources, own_resources, scheme_weeks, outcomes]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              subject_name: { type: string }
+              taught: { type: boolean }
+              lessons: { type: integer }
+              resources: { type: integer }
+              own_resources: { type: integer }
+              scheme_weeks: { $ref: "#/components/schemas/ProgressCount" }
+              outcomes: { $ref: "#/components/schemas/ProgressCount" }
+        support: { $ref: "#/components/schemas/ClassSupport" }
     LearnerSubjectProgressPage:
       allOf:
         - $ref: "#/components/schemas/ProgressMeasures"

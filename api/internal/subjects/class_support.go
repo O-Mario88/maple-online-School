@@ -293,12 +293,7 @@ func activityOn(rows []dbgen.SupportActivitiesRow, topic int64) *Ref {
 // completionOf lists the activities not every learner has handed in, counting each learner's returned and missing work.
 // Work a teacher returned is not handed in until the learner hands it in again.
 func completionOf(in classInput, per []LearnerSupport) []ActivityCompletion {
-	returned, handedIn := map[learnerOutcome]bool{}, map[learnerOutcome]bool{}
-	for _, a := range in.attempts {
-		key := learnerOutcome{a.LearnerID, a.ActivityID}
-		returned[key] = returned[key] || a.Status == attemptReturned
-		handedIn[key] = handedIn[key] || a.HandedIn
-	}
+	returned, handedIn := attemptStates(in.attempts)
 	subjects := map[int64]string{}
 	for _, o := range in.outcomes {
 		subjects[o.SubjectID] = o.SubjectName
@@ -326,4 +321,15 @@ func completionOf(in classInput, per []LearnerSupport) []ActivityCompletion {
 		}
 	}
 	return out[:min(len(out), maxActivityCompletion)]
+}
+
+// attemptStates is which learners a teacher returned each activity to, and which handed it in.
+func attemptStates(attempts []dbgen.SupportAttemptsRow) (returned, handedIn map[learnerOutcome]bool) {
+	returned, handedIn = map[learnerOutcome]bool{}, map[learnerOutcome]bool{}
+	for _, a := range attempts {
+		key := learnerOutcome{a.LearnerID, a.ActivityID}
+		returned[key] = returned[key] || a.Status == attemptReturned
+		handedIn[key] = handedIn[key] || a.HandedIn
+	}
+	return returned, handedIn
 }

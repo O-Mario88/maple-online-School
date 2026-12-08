@@ -4400,6 +4400,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/schools/{school}/delivery/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A school's curriculum delivery, class by class and subject by subject (its leaders)
+         * @description For each of the school's classes, and each subject across them (docs/curriculum-cbc.md part 7e; specification §54): the topics taught (a lesson on them held, or a scheme of work week on them reflected on) and those with a published resource the class can open; the lessons held; the term's scheme of work approved and the weeks planned in it that were reflected on; the learning outcomes assessed and how much of the class has been assessed on them; the activities not every learner has handed in; each learner's hand-ins of Activities of Integration, projects and practicals; and how many learners need support. A class with no one subject is read for each subject its level teaches. Nothing is stored. The school's active leaders only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school's delivery */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolDelivery"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/curriculum/schools/{school}/delivery/classes/{class}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of the school's classes, topic by topic, with its next steps (its leaders)
+         * @description The class's row, each of its subjects when it has no one subject, each topic with its lessons held, resources, scheme of work weeks and outcomes assessed, and the next steps its teacher reads (as /api/v1/teacher/classes/{id}/support/). The school's active leaders only; 404 when the class is not the school's.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    class: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The class's delivery */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassDeliveryDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not one of the school's leaders */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/{key}/projects/{activity}/": {
         parameters: {
             query?: never;
@@ -16926,6 +17039,67 @@ export interface components {
                 returned: components["schemas"]["ReportPerson"][];
                 not_handed_in: components["schemas"]["ReportPerson"][];
             })[];
+        };
+        DeliveryCounts: {
+            /** @description Topics taught: a lesson on them held, or a scheme of work week on them reflected on. */
+            topics: components["schemas"]["ProgressCount"];
+            /** @description Topics with a published resource the class can open. */
+            resourced: components["schemas"]["ProgressCount"];
+            resources: number;
+            /** @description Of the resources */
+            own_resources: number;
+            /** @description Lessons held on the topics. */
+            lessons: number;
+            /** @description The term's schemes of work approved, one expected for each class and subject. */
+            schemes: components["schemas"]["ProgressCount"];
+            /** @description Weeks planned in them that the teacher reflected on. */
+            scheme_weeks: components["schemas"]["ProgressCount"];
+            /** @description Learning outcomes a teacher has assessed any learner on. */
+            outcomes: components["schemas"]["ProgressCount"];
+            /** @description Continuous assessment done: each learner on each outcome. */
+            assessment: components["schemas"]["ProgressCount"];
+            /** @description Activities not every learner has handed in: the school's own, and those of Maple's someone in the class has started. */
+            outstanding: number;
+            /** @description Each learner's hand-ins of each Activity of Integration; returned work is not handed in. */
+            integration: components["schemas"]["ProgressCount"];
+            projects: components["schemas"]["ProgressCount"];
+            practicals: components["schemas"]["ProgressCount"];
+            /** @description Learners with an outcome to support or work returned; once each. */
+            to_support: number;
+        };
+        ClassDelivery: components["schemas"]["DeliveryCounts"] & {
+            class: components["schemas"]["ReportPerson"];
+            level_name: string;
+            /** @description The class's subject; empty when the school set none. */
+            subject_name: string;
+            teacher: string;
+            learners: number;
+        };
+        SubjectDelivery: components["schemas"]["DeliveryCounts"] & {
+            subject: components["schemas"]["ReportPerson"];
+            classes: number;
+        };
+        SchoolDelivery: {
+            classes: components["schemas"]["ClassDelivery"][];
+            subjects: components["schemas"]["SubjectDelivery"][];
+        };
+        ClassDeliveryDetail: {
+            delivery: components["schemas"]["ClassDelivery"];
+            /** @description Each subject, when the class has no one subject. */
+            subjects: components["schemas"]["SubjectDelivery"][];
+            topics: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                subject_name: string;
+                taught: boolean;
+                lessons: number;
+                resources: number;
+                own_resources: number;
+                scheme_weeks: components["schemas"]["ProgressCount"];
+                outcomes: components["schemas"]["ProgressCount"];
+            }[];
+            support: components["schemas"]["ClassSupport"];
         };
         LearnerSubjectProgressPage: components["schemas"]["ProgressMeasures"] & {
             subject: components["schemas"]["LearnerSubject"];

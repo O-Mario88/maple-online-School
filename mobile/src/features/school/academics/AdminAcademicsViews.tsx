@@ -9,10 +9,9 @@ import { BLUE, BODY, CANVAS, LINE, NAVY, SELECT, TEXT, type Tone, WHITE } from '
 import type { IconName } from '@/lib/icons';
 import { type AcademicsKey, setupProgress } from '@/lib/school/academics-live';
 import { toast } from '@/lib/toast';
-import type { AdminTable } from '@/mock/portal';
 
 import { AcademicsFrame } from './AcademicsFrame';
-import type { AcademicsPage } from './academicsShape';
+import type { AcademicsPage, AcademicsTable } from './academicsShape';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
@@ -66,6 +65,8 @@ const PART: Readonly<Record<string, { icon: IconName; tint: string; ink: string;
   competency: { icon: 'layers', tint: Palette.teal100, ink: Palette.cyan700b, one: 'Competency Area', tab: 'layers', wide: 192 },
   cocurricular: { icon: 'flag', tint: Maple.successSoft, ink: Maple.successText, one: 'Activity', tab: 'flag', wide: 170 },
   counselling: { icon: 'heart', tint: Maple.blueSoft, ink: Maple.blue, one: 'Session', tab: 'heart', wide: 165 },
+  delivery: { icon: 'target', tint: Maple.blueSoft, ink: Maple.blue, one: 'Class', tab: 'target', wide: 175 },
+  'delivery-subjects': { icon: 'layers', tint: Maple.blueSoft, ink: Maple.blue, one: 'Subject', tab: 'target', wide: 175 },
 };
 const TERMS_TILE = { icon: 'calendar' as IconName, tint: Maple.warningSoft, ink: Maple.warning };
 
@@ -78,7 +79,7 @@ function Tile({ icon, tint, ink, size, radius = 12 }: { icon: IconName; tint: st
 }
 
 /** One configuration table: icon, title and its add button, then the rows with a status pill and a ⋯ menu. */
-function TableCard({ t, act }: { t: AdminTable; act?: AcademicsActions }) {
+function TableCard({ t, act }: { t: AcademicsTable; act?: AcademicsActions }) {
   const part = t.key === 'terms' ? TERMS_TILE : (PART[t.key] ?? PART.campuses);
   return (
     <Card style={styles.tableCard}>
@@ -122,15 +123,19 @@ function TableCard({ t, act }: { t: AdminTable; act?: AcademicsActions }) {
                 </Text>
               );
             })}
-            <Pressable
-              style={[styles.menuCol, off(act, `Edit ${r[1]}`) && styles.unavailable]}
-              onPress={() => (act ? act.onAction(`Edit ${r[1]}`) : toast(`Edit or archive ${r[1]}.`))}
-              {...availability(act, `Edit ${r[1]}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Options for ${r[1]}`}
-              hitSlop={6}>
-              <Icon name="more" size={20} color={NAVY} />
-            </Pressable>
+            {t.rowMenu === false ? (
+              <View style={styles.menuCol} />
+            ) : (
+              <Pressable
+                style={[styles.menuCol, off(act, `Edit ${r[1]}`) && styles.unavailable]}
+                onPress={() => (act ? act.onAction(`Edit ${r[1]}`) : toast(`Edit or archive ${r[1]}.`))}
+                {...availability(act, `Edit ${r[1]}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Options for ${r[1]}`}
+                hitSlop={6}>
+                <Icon name="more" size={20} color={NAVY} />
+              </Pressable>
+            )}
           </View>
         ))}
         {t.rows.length === 0 ? <Text style={styles.emptyRows}>Nothing set up yet.</Text> : null}
@@ -139,14 +144,15 @@ function TableCard({ t, act }: { t: AdminTable; act?: AcademicsActions }) {
   );
 }
 
-/** The counts, each on its own card: campuses, years, terms, grade levels, subjects, scales and competency areas, and in real builds the co-curricular activities and counselling sessions. */
+/** The counts, each on its own card: campuses, years, terms, grade levels, subjects, scales and competency areas, and in real builds the co-curricular activities, counselling sessions and classes whose curriculum delivery leaders read. */
 function Stats({ a }: { a: Academics }) {
+  // Each part keeps its designed width; when a school's leaders have more parts than fit, the strip scrolls sideways.
   return (
-    <View style={styles.stats}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroll} contentContainerStyle={styles.stats}>
       {a.sections.map((s) => {
         const part = PART[s.key] ?? PART.campuses;
         return (
-          <View key={s.key} style={[styles.stat, { flex: part.wide }]}>
+          <View key={s.key} style={[styles.stat, { flexGrow: part.wide, minWidth: part.wide }]}>
             <Tile icon={part.icon} tint={part.tint} ink={part.ink} size={56} />
             <View style={styles.flex}>
               <Text style={styles.statNum}>{s.count}</Text>
@@ -155,7 +161,7 @@ function Stats({ a }: { a: Academics }) {
           </View>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -178,10 +184,13 @@ function Hero() {
   );
 }
 
-/** The tab row in its own white card: Overview, then a tab per part, the current one tinted and underlined. */
+/**
+ * The tab row in its own white card: Overview, then a tab per part, the current one tinted and underlined. The tabs
+ * spread across the card; when a leader's school adds more than fit, the row scrolls sideways instead of the page.
+ */
 function Tabs({ a, tab, onTab }: { a: Academics; tab: string; onTab: (t: string) => void }) {
   return (
-    <View style={styles.tabCard} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabCard} contentContainerStyle={styles.tabRow} accessibilityRole="tablist">
       {a.tabs.map((t) => {
         const on = t.label === tab;
         const key = Object.keys(TAB_FOR_TABLE).find((k) => TAB_FOR_TABLE[k] === t.label);
@@ -196,7 +205,7 @@ function Tabs({ a, tab, onTab }: { a: Academics; tab: string; onTab: (t: string)
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -247,7 +256,12 @@ const TAB_FOR_TABLE: Readonly<Record<string, string>> = {
   competency: 'Competency Framework',
   cocurricular: 'Co-curricular',
   counselling: 'Counselling',
+  delivery: 'Delivery',
+  'delivery-subjects': 'Delivery',
 };
+
+/** The tables drawn together under a tab or phone section: curriculum delivery has one by class and one by subject. */
+const tablesWith = (a: Academics, key: string) => a.tables.filter((t) => (TAB_FOR_TABLE[t.key] ?? t.key) === (TAB_FOR_TABLE[key] ?? key));
 
 /** Academic Structure, Terms, Grades & Subject Matrix on the desktop design. */
 export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsActions }) {
@@ -264,12 +278,14 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
       </View>
     );
   };
-  const focused = a.tables.find((t) => TAB_FOR_TABLE[t.key] === tab);
+  const focused = a.tables.filter((t) => TAB_FOR_TABLE[t.key] === tab);
   const grading = table('grading');
   // Real builds add the co-curricular programme for those who run it (N8a); the design sample has none.
   const coCurricular = table('cocurricular');
   // And guidance and counselling for the same three roles (N8c).
   const counselling = table('counselling');
+  // And, for every leader, curriculum delivery by subject; its tab adds the table by class (7e).
+  const delivery = table('delivery-subjects');
   const competency = table('competency');
   const inUse = (grading?.rows ?? []).filter((r) => r[r.length - 1] === 'Active').length;
   const levelsAt = competency?.columns.findIndex((c) => c.label === 'Levels') ?? -1;
@@ -279,9 +295,11 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
     <AcademicsFrame nav={a.nav} active="Academics" school={a.school} me={a.me} progress={progress}>
       <Hero />
       <Tabs a={a} tab={tab} onTab={setTab} />
-      {focused ? (
-        <View style={styles.focus}>
-          <TableCard t={focused} act={act} />
+      {focused.length > 0 ? (
+        <View style={[styles.focus, styles.stack]}>
+          {focused.map((t) => (
+            <TableCard key={t.key} t={t} act={act} />
+          ))}
         </View>
       ) : (
         <>
@@ -290,6 +308,7 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
           {pair('terms', 'streams')}
           {coCurricular ? <TableCard t={coCurricular} act={act} /> : null}
           {counselling ? <TableCard t={counselling} act={act} /> : null}
+          {delivery ? <TableCard t={delivery} act={act} /> : null}
           <View style={styles.row}>
             <Summary
               title="Subjects & Subject Matrix"
@@ -337,26 +356,35 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
   );
 }
 
-/** A configuration table as phone cards: the name in bold, the other columns as labelled lines. */
-function PhoneTable({ t }: { t: AdminTable }) {
+/** A configuration table as phone cards: the name in bold, the other columns as labelled lines; a row opens what its menu does. */
+function PhoneTable({ t, act }: { t: AcademicsTable; act?: AcademicsActions }) {
+  const opens = (r: readonly string[]) => t.rowMenu !== false && act !== undefined && !off(act, `Edit ${r[1]}`);
   return (
     <View style={styles.phoneTable}>
       {t.rows.length === 0 ? <Text style={styles.emptyRows}>Nothing set up yet.</Text> : null}
       {t.rows.map((r) => (
-        <Card key={r.join('|')} style={styles.phoneRow}>
-          <View style={styles.phoneRowHead}>
-            <Text style={styles.phoneRowName}>{r[1]}</Text>
-            {t.columns.map((c, i) => (isStatus(c.label) ? <Pill key={c.label} label={r[i]} tone={statusTone(r[i])} size={13.5} /> : null))}
-          </View>
-          {t.columns.map((c, i) =>
-            i < 2 || isStatus(c.label) ? null : (
-              <View key={c.label} style={styles.phoneKV}>
-                <Text style={styles.phoneKey}>{c.label}</Text>
-                <Text style={styles.phoneValue}>{r[i]}</Text>
-              </View>
-            ),
-          )}
-        </Card>
+        <Pressable
+          key={r.join('|')}
+          disabled={!opens(r)}
+          onPress={() => act?.onAction(`Edit ${r[1]}`)}
+          accessibilityRole={opens(r) ? 'button' : undefined}
+          accessibilityLabel={opens(r) ? `Open ${r[1]}` : undefined}>
+          <Card style={styles.phoneRow}>
+            <View style={styles.phoneRowHead}>
+              <Text style={styles.phoneRowName}>{r[1]}</Text>
+              {t.columns.map((c, i) => (isStatus(c.label) ? <Pill key={c.label} label={r[i]} tone={statusTone(r[i])} size={13.5} /> : null))}
+              {opens(r) ? <Icon name="chevronRight" size={20} color={BLUE} /> : null}
+            </View>
+            {t.columns.map((c, i) =>
+              i < 2 || isStatus(c.label) ? null : (
+                <View key={c.label} style={styles.phoneKV}>
+                  <Text style={styles.phoneKey}>{c.label}</Text>
+                  <Text style={styles.phoneValue}>{r[i]}</Text>
+                </View>
+              ),
+            )}
+          </Card>
+        </Pressable>
       ))}
     </View>
   );
@@ -366,7 +394,7 @@ function PhoneTable({ t }: { t: AdminTable }) {
 export function AdminAcademicsPhone({ a, act }: { a: Academics; act?: AcademicsActions }) {
   const [open, setOpen] = useState<string | null>(null);
   const section = a.sections.find((s) => s.key === open);
-  const t = a.tables.find((x) => x.key === open);
+  const [t, ...more] = open ? tablesWith(a, open) : [];
   if (section && t) {
     return (
       <View style={styles.phoneRoot}>
@@ -383,7 +411,14 @@ export function AdminAcademicsPhone({ a, act }: { a: Academics; act?: AcademicsA
                 <Text style={styles.phoneSub}>{t.subtitle}</Text>
               </View>
             </View>
-            <PhoneTable t={t} />
+            <PhoneTable t={t} act={act} />
+            {more.map((x) => (
+              <View key={x.key} style={styles.phoneMore}>
+                <Text style={styles.phoneSectionTitle}>{x.title}</Text>
+                <Text style={styles.phoneSub}>{x.subtitle}</Text>
+                <PhoneTable t={x} act={act} />
+              </View>
+            ))}
             {t.actions.map((x) => (
               <Btn key={x} label={x} icon={x.startsWith('Add') ? 'plus' : undefined} kind={x.startsWith('Add') ? 'primary' : 'soft'} onPress={() => press(act, x)} height={52} disabled={off(act, x)} hint={off(act, x) ? NOT_YET : undefined} />
             ))}
@@ -448,18 +483,22 @@ const styles = StyleSheet.create({
   heroIcon: { width: 70, height: 70, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSelected },
   title: { fontSize: 38, fontWeight: '800', color: NAVY, letterSpacing: -0.8 },
   subtitle: { marginTop: 4, fontSize: 16, color: TEXT },
-  tabCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 50, marginTop: -2, paddingHorizontal: 2, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  tabCard: { flexGrow: 0, height: 50, marginTop: -2, paddingHorizontal: 2, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  tabRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 13, borderRadius: 10 },
   tabOn: {},
   tabText: { fontSize: 14, color: NAVY },
   tabTextOn: { color: BLUE, fontWeight: '700' },
   tabLine: { position: 'absolute', left: 14, right: 14, bottom: -3, height: 3, borderRadius: 2, backgroundColor: BLUE },
-  stats: { flexDirection: 'row', gap: 12 },
+  statsScroll: { flexGrow: 0 },
+  stats: { flexGrow: 1, flexDirection: 'row', gap: 12 },
   stat: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, height: 88, paddingHorizontal: 14, borderRadius: 14, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   statNum: { fontSize: 24, fontWeight: '800', color: NAVY },
   statLabel: { fontSize: 14, lineHeight: 18, color: TEXT },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 22 },
   focus: { maxWidth: 1100 },
+  stack: { gap: 20 },
+  phoneMore: { gap: 6, marginTop: 10 },
   tableCard: { flex: 1, gap: 14, padding: 16 },
   tableHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   tableTitle: { fontSize: 19, fontWeight: '800', color: NAVY },

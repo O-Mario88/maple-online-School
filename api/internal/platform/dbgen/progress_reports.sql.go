@@ -12,7 +12,7 @@ import (
 )
 
 const supportActivities = `-- name: SupportActivities :many
-SELECT a.id, a.kind, a.title, a.subject_id, a.due_at,
+SELECT a.id, a.kind, a.title, a.subject_id, a.due_at, (a.origin <> 'maple')::boolean AS own,
        COALESCE((SELECT array_agg(t.topic_id ORDER BY t.topic_id) FROM learning_activity_topics t WHERE t.activity_id = a.id), '{}')::bigint[] AS topic_ids
 FROM learning_activities a
 WHERE a.class_level_id = $1 AND a.status = 'published' AND a.kind IN ('integration', 'project', 'practical')
@@ -33,11 +33,12 @@ type SupportActivitiesRow struct {
 	Title     string
 	SubjectID int64
 	DueAt     pgtype.Timestamptz
+	Own       bool
 	TopicIds  []int64
 }
 
 // The published Activities of Integration, projects and practicals on the level (and the class's subject) the
-// school's learners may do, with their topics, earliest due first.
+// school's learners may do, with their topics and whether the school set it (else it is Maple's), earliest due first.
 func (q *Queries) SupportActivities(ctx context.Context, arg SupportActivitiesParams) ([]SupportActivitiesRow, error) {
 	rows, err := q.db.Query(ctx, supportActivities, arg.ClassLevelID, arg.SubjectID, arg.SchoolID)
 	if err != nil {
@@ -53,6 +54,7 @@ func (q *Queries) SupportActivities(ctx context.Context, arg SupportActivitiesPa
 			&i.Title,
 			&i.SubjectID,
 			&i.DueAt,
+			&i.Own,
 			&i.TopicIds,
 		); err != nil {
 			return nil, err

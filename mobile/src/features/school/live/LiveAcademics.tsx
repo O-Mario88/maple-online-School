@@ -17,11 +17,17 @@ import {
   COUNSELLING_SECTION,
   COUNSELLING_TAB,
   COUNSELLING_TABLE,
+  DELIVERY_CLASS_TABLE,
+  DELIVERY_SECTION,
+  DELIVERY_SUBJECT_TABLE,
+  DELIVERY_TAB,
   type AcademicsPage,
 } from '@/features/school/academics/academicsShape';
 import { AdminAcademicsDesk, AdminAcademicsPhone, type AcademicsActions } from '@/features/school/academics/AdminAcademicsViews';
 import { BLUE } from '@/features/portal/tokens';
 import { api } from '@/lib/api/client';
+import { deliveryClassNamed, deliveryClassRows, deliverySubjectRows } from '@/lib/curriculum/delivery';
+import { useSchoolDelivery } from '@/lib/curriculum/delivery-queries';
 import { useMe } from '@/lib/auth/auth-context';
 import { useProgramme } from '@/lib/curriculum/queries';
 import { useUnreadCount } from '@/lib/inbox/queries';
@@ -43,11 +49,12 @@ import { useTerms } from '@/lib/school/timetable-queries';
 import { AddGradeSheet, AddTermSheet } from './AcademicsForms';
 import { ArrangementsSheet } from './ArrangementsSheet';
 import { CounsellingSheet } from './CounsellingSheet';
+import { DeliverySheet } from './DeliverySheet';
 import { OfferingsSheet } from './OfferingsSheet';
 import { ProgrammeSheet } from './ProgrammeSheet';
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = { primary: 'Primary', secondary: 'Secondary', nursery: 'Nursery' };
-type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | 'programme' | 'counselling' | null;
+type Sheet = 'term' | 'grade' | 'matrix' | 'arrangements' | 'programme' | 'counselling' | 'delivery' | null;
 
 /** The designed Academics page on the school's real data. */
 function SchoolAcademics({ school }: { school: SchoolRef }) {
@@ -71,6 +78,8 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   const coProgramme = useCoProgramme(school.id, runsProgramme);
   // So do they see the school's counselling counts and name who counsels (N8c); never what was said or with whom.
   const counselling = useCounselSummary(school.id, runsProgramme);
+  // Every leader reads how the curriculum is being delivered, class by class and subject by subject (7e).
+  const delivery = useSchoolDelivery(school.id, true);
   const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
   const rosters = useQueries({
     queries: schoolClasses.map((c) => ({
@@ -84,6 +93,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
   });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [arrangeFor, setArrangeFor] = useState<number | undefined>(undefined);
+  const [deliveryClass, setDeliveryClass] = useState(0);
   const openArrangements = (subject?: number) => {
     setArrangeFor(subject);
     setSheet('arrangements');
@@ -120,22 +130,32 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       ...ACADEMICS_SECTIONS.map((s) => ({ ...s, count: data.counts[s.key as AcademicsKey] ?? 0 })),
       ...(runsProgramme ? [{ ...CO_CURRICULAR_SECTION, count: coProgramme.data?.activities.length ?? 0 }] : []),
       ...(runsProgramme ? [{ ...COUNSELLING_SECTION, count: counselling.data?.sessions ?? 0 }] : []),
+      { ...DELIVERY_SECTION, count: delivery.data?.classes.length ?? 0 },
     ],
-    tabs: runsProgramme ? [...ACADEMICS_TABS, CO_CURRICULAR_TAB, COUNSELLING_TAB] : ACADEMICS_TABS,
+    tabs: runsProgramme ? [...ACADEMICS_TABS, CO_CURRICULAR_TAB, COUNSELLING_TAB, DELIVERY_TAB] : [...ACADEMICS_TABS, DELIVERY_TAB],
     quickActions: ACADEMICS_QUICK_ACTIONS,
     tables: [
       ...ACADEMICS_TABLES.map((t) => ({ ...t, rows: data.rows[t.key as AcademicsKey] ?? [] })),
       ...(runsProgramme ? [{ ...CO_CURRICULAR_TABLE, rows: coProgramme.data ? programmeRows(coProgramme.data) : [] }] : []),
       ...(runsProgramme ? [{ ...COUNSELLING_TABLE, rows: counselling.data ? counsellorRows(counselling.data) : [] }] : []),
+      { ...DELIVERY_CLASS_TABLE, rows: delivery.data ? deliveryClassRows(delivery.data) : [] },
+      { ...DELIVERY_SUBJECT_TABLE, rows: delivery.data ? deliverySubjectRows(delivery.data) : [] },
     ],
   };
 
   // A General Science or Sign Language row's options open its arrangements, for those who may see them.
   const rowAlternative = (action: string) => (action.startsWith('Edit ') ? alternativeNamed(accommodations.data, action.slice('Edit '.length)) : undefined);
+  // A class row's options open that class's delivery.
+  const rowClass = (action: string) => (action.startsWith('Edit ') ? deliveryClassNamed(delivery.data, action.slice('Edit '.length)) : undefined);
   const act: AcademicsActions = {
     onAction: (action) => {
       const alternative = rowAlternative(action);
       if (alternative) return openArrangements(alternative.subject_id);
+      const classId = rowClass(action);
+      if (classId) {
+        setDeliveryClass(classId);
+        return setSheet('delivery');
+      }
       const target = academicsAction(action);
       if (target === 'curriculum') router.push('/curriculum');
       else if (target === 'programme' || target === 'counselling') setSheet(runsProgramme ? target : null);
@@ -145,7 +165,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
     isAvailable: (action) => {
       const target = academicsAction(action);
       const leadsOnly = target === 'programme' || target === 'counselling';
-      return (leadsOnly ? runsProgramme : target !== null) || rowAlternative(action) !== undefined;
+      return (leadsOnly ? runsProgramme : target !== null) || rowAlternative(action) !== undefined || rowClass(action) !== undefined;
     },
   };
 
@@ -156,6 +176,7 @@ function SchoolAcademics({ school }: { school: SchoolRef }) {
       <OfferingsSheet visible={sheet === 'matrix'} onClose={() => setSheet(null)} school={school.id} onArrangements={(accommodations.data?.alternatives.length ?? 0) > 0 ? () => openArrangements() : undefined} />
       {runsProgramme ? <ProgrammeSheet visible={sheet === 'programme'} onClose={() => setSheet(null)} school={school.id} /> : null}
       {runsProgramme ? <CounsellingSheet visible={sheet === 'counselling'} onClose={() => setSheet(null)} school={school.id} /> : null}
+      <DeliverySheet visible={sheet === 'delivery'} onClose={() => setSheet(null)} school={school.id} classId={deliveryClass} />
       {arranges ? <ArrangementsSheet key={arrangeFor ?? 0} visible={sheet === 'arrangements'} onClose={() => setSheet(null)} school={school.id} subject={arrangeFor} /> : null}
       <AddGradeSheet
         visible={sheet === 'grade'}
