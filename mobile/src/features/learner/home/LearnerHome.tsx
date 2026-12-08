@@ -8,9 +8,10 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Image } from '@/components/picture';
-import { Chip, ChipRow, ErrorText, Type, useShell } from '@/components/ui';
+import { Button, Chip, ChipRow, ErrorText, Type, useShell } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Maple, Radii, Space } from '@/constants/maple';
+import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
 import { API_URL } from '@/lib/api/client';
 import { useInbox } from '@/lib/inbox/queries';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
@@ -39,6 +40,8 @@ interface ViewProps {
   onSaveGoal: (target: number) => Promise<unknown>;
   /** Shown above the page when part of it didn't load. */
   problem?: string | null;
+  /** The learner has not chosen a class and subjects yet: the page asks them to. */
+  needsClass?: boolean;
 }
 
 function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; current: number | null; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
@@ -119,7 +122,7 @@ function Phone({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['
 }
 
 /** The home itself, from whichever data the build has. */
-export function DashboardView({ d, onJoin, onSaveGoal, problem = null }: ViewProps) {
+export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClass = false }: ViewProps) {
   const { wide } = useShell();
   const [editing, setEditing] = useState(false);
   const edit = () => setEditing(true);
@@ -130,9 +133,27 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null }: ViewPro
           <ErrorText message={problem} />
         </View>
       ) : null}
+      {needsClass ? (
+        <View style={wide ? s.problemWide : s.problem}>
+          <SetUpLearning />
+        </View>
+      ) : null}
       {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} />}
       {editing ? <GoalSheet visible current={d.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
     </PageScroll>
+  );
+}
+
+/** Asks a learner with no class yet to choose it and their subjects, which the rest of the page draws from. */
+function SetUpLearning() {
+  return (
+    <View style={s.setup}>
+      <View style={s.setupText}>
+        <Type role="cardTitle">Choose your class and subjects</Type>
+        <Type role="meta">Pick your class (P4–S6) and subjects, and your lessons, library and work follow them.</Type>
+      </View>
+      <Button label="Set up learning" compact onPress={() => go('/get-started')} />
+    </View>
   );
 }
 
@@ -154,6 +175,7 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
   const lessons = useLessons();
   const marks = useMySubjectMarks();
   const inbox = useInbox();
+  const library = useSubjectLibrary();
   const room = useOpenLiveRoom();
   const target = useSetTermTarget();
 
@@ -171,7 +193,15 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
     now,
   );
   const join = (live: DashboardLive) => (live.session === null ? go('/learn/live') : void room.open(live.session));
-  return <DashboardView d={d} onJoin={join} onSaveGoal={(t) => target.mutateAsync(t)} problem={home.isError ? home.error.message : null} />;
+  return (
+    <DashboardView
+      d={d}
+      onJoin={join}
+      onSaveGoal={(t) => target.mutateAsync(t)}
+      problem={home.isError ? home.error.message : null}
+      needsClass={library.data?.context.ready === false}
+    />
+  );
 }
 
 const s = StyleSheet.create({
@@ -188,4 +218,17 @@ const s = StyleSheet.create({
   workArt: { width: '34%', borderRadius: Radii.panel },
   problem: { paddingHorizontal: Space.md },
   problemWide: { width: '100%', maxWidth: PAGE_CONTENT_MAX_WIDTH, marginBottom: Space.md },
+  setup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    padding: Space.md,
+    borderRadius: Radii.panel,
+    borderWidth: 1,
+    borderColor: Maple.blueSelected,
+    backgroundColor: Maple.surface,
+  },
+  setupText: { flex: 1, minWidth: 220, gap: Space.xxs },
 });
