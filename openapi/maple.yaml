@@ -1222,6 +1222,22 @@ paths:
               schema: { $ref: "#/components/schemas/CommandTeacherPayouts" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/transactions/:
+    get:
+      summary: "Maple Command: every school's fee payments (platform admins)"
+      description: >-
+        How many fee payments succeeded, wait on the payer, failed or were reversed across every school, what was
+        collected in UGX (whole shillings), and the 100 newest payments: the school, invoice number, method, provider,
+        amount, state, receipt and why one failed. The payer's number, the learner and the provider's reference are
+        left out.
+      responses:
+        "200":
+          description: Fee payments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandTransactions" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -12329,6 +12345,38 @@ components:
               status: { type: string, enum: [completed, processing] }
               reference: { type: string }
               created_at: { type: string, format: date-time }
+    CommandTransactions:
+      type: object
+      required: [currency, totals, transactions]
+      properties:
+        currency: { type: string, example: UGX }
+        totals:
+          type: object
+          required: [collected_minor, successful, pending, failed, reversed]
+          properties:
+            collected_minor: { type: integer, format: int64, description: Successful payments in the currency above }
+            successful: { type: integer, format: int64 }
+            pending: { type: integer, format: int64 }
+            failed: { type: integer, format: int64 }
+            reversed: { type: integer, format: int64 }
+        transactions:
+          type: array
+          items:
+            type: object
+            required: [id, school, invoice, method, provider, amount_minor, currency, status, receipt, failure_reason, created_at, completed_at]
+            properties:
+              id: { type: integer, format: int64 }
+              school: { type: string }
+              invoice: { type: string, description: "The invoice number, or empty" }
+              method: { type: string, enum: [mtn_momo, airtel_money, card, cash, bank] }
+              provider: { type: string, description: "The provider that collected it, or empty when the school recorded it" }
+              amount_minor: { type: integer, format: int64 }
+              currency: { type: string }
+              status: { type: string, enum: [pending, successful, failed, reversed] }
+              receipt: { type: string, nullable: true }
+              failure_reason: { type: string }
+              created_at: { type: string, format: date-time }
+              completed_at: { type: string, format: date-time, nullable: true }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]

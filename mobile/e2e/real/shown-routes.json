@@ -16,6 +16,7 @@
   "/command/finance/payouts",
   "/command/finance/subscriptions",
   "/command/finance/teacher-payables",
+  "/command/finance/transactions",
   "/command/payouts",
   "/command/revenue",
   "/curriculum",

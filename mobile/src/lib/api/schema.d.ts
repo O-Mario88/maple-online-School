@@ -3594,6 +3594,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/transactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: every school's fee payments (platform admins)
+         * @description How many fee payments succeeded, wait on the payer, failed or were reversed across every school, what was collected in UGX (whole shillings), and the 100 newest payments: the school, invoice number, method, provider, amount, state, receipt and why one failed. The payer's number, the learner and the provider's reference are left out.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Fee payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactions"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/full-tree/": {
         parameters: {
             query?: never;
@@ -23986,6 +24027,47 @@ export interface components {
                 reference: string;
                 /** Format: date-time */
                 created_at: string;
+            }[];
+        };
+        CommandTransactions: {
+            /** @example UGX */
+            currency: string;
+            totals: {
+                /**
+                 * Format: int64
+                 * @description Successful payments in the currency above
+                 */
+                collected_minor: number;
+                /** Format: int64 */
+                successful: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                failed: number;
+                /** Format: int64 */
+                reversed: number;
+            };
+            transactions: {
+                /** Format: int64 */
+                id: number;
+                school: string;
+                /** @description The invoice number, or empty */
+                invoice: string;
+                /** @enum {string} */
+                method: "mtn_momo" | "airtel_money" | "card" | "cash" | "bank";
+                /** @description The provider that collected it, or empty when the school recorded it */
+                provider: string;
+                /** Format: int64 */
+                amount_minor: number;
+                currency: string;
+                /** @enum {string} */
+                status: "pending" | "successful" | "failed" | "reversed";
+                receipt: string | null;
+                failure_reason: string;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                completed_at: string | null;
             }[];
         };
         PayLinkIssued: {

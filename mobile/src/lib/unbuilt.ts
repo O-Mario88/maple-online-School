@@ -19,7 +19,6 @@ export const UNBUILT: readonly string[] = [
   '/command/finance/revenue-recognition',
   '/command/finance/settlements',
   '/command/finance/tax',
-  '/command/finance/transactions',
   // Old addresses that only redirect into a held page.
   '/command/revenue',
   '/consent',
