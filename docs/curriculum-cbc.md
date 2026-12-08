@@ -96,7 +96,7 @@ Each phase maps to the specification's parts. A phase is done only when its test
 | 5. Competency-based activities | §25–30, 35–36, 86 | Exercises, the Activity of Integration workspace (the Dec 2026 "Solving Our School's Water Problem" design: scenario, task, generic skills, expected evidence, Save Draft, Start Activity), the Project Work workspace (milestones, evidence, journal, feedback), practical activities, a rubric engine, competency evidence | Built in parts (§9): 5a, Activities of Integration with the rubric engine and competency evidence, 5b, Project Work, 5c, practicals with teacher verification, and 5d, exercises. Official rules wait for §3's guidance |
 | 6. Teacher and school workflows | §9, 44–48, 87 | Curriculum-first publishing, alignment review, school subject offerings, approved accommodations (General Science, Sign Language), schemes of work, lesson plans | Built in parts (§10): 6a, school subject offerings, 6b, approved accommodations, 6c, curriculum-first publishing and review, and 6d, schemes of work and lesson plans |
 | 7. Analytics and portfolios | §50–58, 88 | Coverage matrix (resource types and outcomes per topic), content development queue, learner portfolio, competency progress kept apart from completion, parent and school reporting | In parts (§11): 7a, the coverage matrix and learning-outcome coverage, 7b, the content development queue, 7c, learner progress and portfolio, 7d, parent reporting and teacher recommendations, and 7e, school academic oversight, built |
-| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | In parts (§12): 8a, the migration dry run, 8b, the test register, and 8c, the cross-platform runs, built; 8d, the implementation report, is next |
+| 8. Testing and migration | §63–65, 71–81, 89, 92 | Migration dry run with mapping tables and rollback, the CBC/RES/NAV test tables on desk, phone web and devices, the implementation report | Built in parts (§12): 8a, the migration dry run, 8b, the test register, 8c, the cross-platform runs, and 8d, the implementation report ([curriculum-cbc-report.md](curriculum-cbc-report.md)). Academic review and the live rollout stay with Edwin |
 
 ## 6. Phase 2a: what this change builds
 
@@ -1195,7 +1195,7 @@ learners, teachers or schools. It is built in parts, each its own change:
 | 8a. Migration dry run | §63–65, 80, 89 | A command run on a restored copy of the database, never the live one: it records every record §65 keeps (learners, schools, subject registrations, teachers, content, reading places, bookmarks, notes, assignments, exam attempts, assessments, progress, subscriptions, teacher pay) by id, applies the build's migrations, checks each record is still there and unchanged where it must be, counts the resources by §64 status and lists the ambiguous ones, rolls back to where it started and checks again, and writes the report §65 asks for | Built 2026-12-08 |
 | 8b. Test register | §71–79 | Every CBC, RES and NAV test and each check in §75–79 with the automated test that proves it, new tests where none does, and its result; a test not run is never marked passed | Built 2026-12-08 |
 | 8c. Cross-platform runs | §81 | The critical journeys on desktop web, phone web, tablet width, the iOS simulator and an Android emulator, each recorded per platform with evidence; physical iPhone and Android stay Blocked until run on devices | Built 2026-12-08 |
-| 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Next |
+| 8d. Implementation report | §89, 92 | The report §92 asks for, from the dry run's counts, the register and the runs: sources, versions, rules, counts of topics, outcomes and resources by status, changes made, results, measurements, screenshots, limits and the questions still open, with the rollout and rollback steps. Academic review and production approval stay with Edwin | Built 2026-12-08: [curriculum-cbc-report.md](curriculum-cbc-report.md) |
 
 ### 8a: what this change builds
 
@@ -1326,6 +1326,34 @@ section *§81 Cross-platform runs*. It changes nothing a learner, teacher or sch
   passed. All three ran against the committed API on a scratch copy of the design database, dropped afterwards.
 - iOS simulator (iPhone 18 Pro, iOS 27.0) and Android emulator (Android 16), each step read from its screenshot.
   The register gives the result for each.
+
+### 8d: what this change builds
+
+§92 asks for a report at the end. [curriculum-cbc-report.md](curriculum-cbc-report.md) is that report. It
+changes nothing a learner, teacher or school sees.
+
+1. **Against §91.** It says where Maple stands on each of §91's 28 requirements. The programme is not complete
+   in §91's sense: there has been no academic review, the accessibility checks fail, some runs were not made, and
+   no live backup has been dry-run.
+2. **What is held.**
+   - The sources, the one Lower Secondary version and the verified subject rules.
+   - 12 syllabuses imported over S1–S4, with 464 topics and 1,888 learning outcomes, each verified against its
+     source and none yet reviewed.
+   - The resources by status: the design database's 6 are unverified, and the live catalogue is counted by the
+     live dry run.
+3. **What changed.** The gaps, the database changes (29 migrations), the API, the frontend, teacher workflows,
+   assessment, Activities of Integration, Project Work and coverage, each pointing to its phase above.
+4. **Results.** The migration and test results from 8a–8c, the security results and what was not run, and new
+   performance measurements of the main CBC routes.
+5. **What is left.** Screenshots, limitations, the open curriculum questions (R1–R7, NR1–NR18), and the steps
+   for a live deployment and its rollback.
+
+### 8d: checks
+
+- The topic and outcome counts were taken from the syllabus files in `api/internal/curriculum/syllabus/data`
+  (464 topics and 1,888 outcomes in Lower Secondary, the same count both ways).
+- The migration list is the committed files from 00051, and each has a down migration.
+- The timings were made on the committed API over a scratch copy of the design database, dropped afterwards.
 
 ## 13. Held, and why
 

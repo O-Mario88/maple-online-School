@@ -3,8 +3,8 @@
 This register records every test in specification §72–74, each check in §75–79, and the §80 migration checks. For
 each one it gives the automated test that proves it, where that test runs and what happened when it ran. It is
 part 8b of [curriculum-cbc.md](curriculum-cbc.md) §12. Part 8c adds §81, a learner's journeys run through the
-screens on desktop web, phone web, tablet width, the iOS simulator and an Android emulator. Part 8d's report is
-built from this register.
+screens on desktop web, phone web, tablet width, the iOS simulator and an Android emulator. Part 8d's report,
+[curriculum-cbc-report.md](curriculum-cbc-report.md), is built from this register.
 
 ## How to read it
 
