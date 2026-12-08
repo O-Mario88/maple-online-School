@@ -87,6 +87,7 @@ type Store interface {
 	Sessions(ctx context.Context, learner int64, from, to time.Time) ([]Session, error)
 	Join(ctx context.Context, learner, session int64, now time.Time) (string, error)
 	Page(ctx context.Context, slug string, now time.Time) (BootcampPage, error)
+	Next(ctx context.Context, now time.Time) (string, error)
 }
 
 type PostgresStore struct {
@@ -239,6 +240,7 @@ func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handl
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	r.Get(prefix+"next/", h.next)
 	r.Get(prefix+"{slug}/", h.page)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)

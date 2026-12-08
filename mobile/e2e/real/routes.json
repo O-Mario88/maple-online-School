@@ -1011,7 +1011,7 @@
  },
  {
   "route": "/verify",
-  "url": "/verify",
+  "url": "/verify?id=CERT-7F3K-21",
   "role": "NONE"
  },
  {

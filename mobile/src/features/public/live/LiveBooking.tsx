@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   seatsP: { paddingHorizontal: 14, paddingTop: 13, paddingBottom: 11, borderRadius: 10 },
   seatsHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fire: { fontSize: 12 },
-  seatsTitle: { fontSize: 11, fontWeight: '700', color: Maple.error },
+  seatsTitle: { fontSize: 11, fontWeight: '700', color: Maple.errorText },
   seatsTitleP: { fontSize: 13 },
   track: { height: 6, marginTop: 10, borderRadius: 3, backgroundColor: Maple.errorSoft, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },

@@ -5100,6 +5100,33 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The live class is fully booked (code full)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/certificates/{code}/:
+    parameters: [{ name: code, in: path, required: true, description: The ID printed on the certificate and in its QR (any case), schema: { type: string } }]
+    get:
+      summary: "Check a Maple certificate (no sign-in): what it was awarded for, to whom (their account's name), when, and whether Maple has withdrawn it"
+      security: []
+      responses:
+        "200":
+          description: The certificate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Certificate" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/bootcamps/next/:
+    get:
+      summary: "The next live event (no sign-in): the slug of the soonest published bootcamp with a public page that hasn't ended; not found when none is open"
+      security: []
+      responses:
+        "200":
+          description: The next live event's page address
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slug]
+                properties:
+                  slug: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/bootcamps/{slug}/:
     parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
     get:
@@ -8027,6 +8054,17 @@ components:
         events: { type: array, items: { $ref: "#/components/schemas/CompassEvent" } }
         universities: { type: array, items: { $ref: "#/components/schemas/CompassUniversity" } }
         programs: { type: array, items: { $ref: "#/components/schemas/CompassProgram" } }
+    Certificate:
+      type: object
+      required: [code, holder, title, issuer, issued_on, competencies, status]
+      properties:
+        code: { type: string }
+        holder: { type: string, description: The holder's name on their Maple account }
+        title: { type: string }
+        issuer: { type: string }
+        issued_on: { type: string, format: date }
+        competencies: { type: array, items: { type: string } }
+        status: { type: string, enum: [valid, withdrawn] }
     Universities:
       type: object
       required: [directory_hero, universities, programs, scholarships, events]

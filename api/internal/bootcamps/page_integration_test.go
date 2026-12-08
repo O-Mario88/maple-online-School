@@ -112,3 +112,35 @@ func TestABootcampFillsUp(t *testing.T) {
 		t.Errorf("still two booked: %v", b["bootcamp"])
 	}
 }
+
+func TestVisitorsFindTheNextLiveEvent(t *testing.T) {
+	w, q := newWorld(t)
+	ctx := context.Background()
+	host := w.Person("teacher", "", 0)
+	stamp := time.Now().UnixNano()
+	soon, _ := camp(t, q, host, fmt.Sprintf("next-soon-%d", stamp), 30000, time.Minute)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO bootcamp_pages (bootcamp_id) VALUES ($1)`, soon); err != nil {
+		t.Fatal(err)
+	}
+
+	code, b := w.Call(0, http.MethodGet, "/api/v1/bootcamps/next/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor asks for the next live event: %d %v", code, b)
+	}
+	// The soonest published bootcamp with a public page that hasn't ended, whatever else the database holds.
+	var want string
+	err := w.Pool.QueryRow(ctx, `
+		SELECT b.slug FROM bootcamps b
+		JOIN bootcamp_sessions s ON s.bootcamp_id = b.id
+		JOIN bootcamp_pages p ON p.bootcamp_id = b.id
+		WHERE b.published
+		GROUP BY b.id
+		HAVING max(s.starts_at + make_interval(mins => s.minutes)) > now()
+		ORDER BY min(s.starts_at), b.id LIMIT 1`).Scan(&want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b["slug"] != want {
+		t.Errorf("the next live event: got %v, want %v", b["slug"], want)
+	}
+}

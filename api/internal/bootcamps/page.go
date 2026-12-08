@@ -183,6 +183,35 @@ func (s *PostgresStore) more(ctx context.Context, bootcamp int64, now time.Time)
 	return out, nil
 }
 
+// noBootcamp asks MoreBootcamps for every bootcamp with a page: no bootcamp has id 0.
+const noBootcamp = 0
+
+// Next is the slug of the soonest published bootcamp with a public page that hasn't ended: the live
+// event the public /event address opens.
+func (s *PostgresStore) Next(ctx context.Context, now time.Time) (string, error) {
+	rows, err := s.q.MoreBootcamps(ctx, dbgen.MoreBootcampsParams{Bootcamp: noBootcamp, Now: at(now)})
+	if err != nil {
+		return "", fmt.Errorf("next bootcamp: %w", err)
+	}
+	if len(rows) == 0 {
+		return "", errNotFound
+	}
+	return rows[0].Slug, nil
+}
+
+func (h *Handler) next(w http.ResponseWriter, r *http.Request) {
+	slug, err := h.store.Next(r.Context(), time.Now())
+	if errors.Is(err, errNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "No live event is open right now.")
+		return
+	}
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"slug": slug})
+}
+
 func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	p, err := h.store.Page(r.Context(), chi.URLParam(r, "slug"), time.Now())
 	if errors.Is(err, errNotFound) {

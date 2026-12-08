@@ -370,6 +370,18 @@ type CatalogueReview struct {
 	Comment   string
 }
 
+type Certificate struct {
+	ID           int64
+	Code         string
+	HolderID     int64
+	Title        string
+	Issuer       string
+	IssuedOn     pgtype.Date
+	Competencies []string
+	WithdrawnAt  pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+}
+
 type ClassesClass struct {
 	ID                   int64
 	Title                string

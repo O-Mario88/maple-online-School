@@ -30,7 +30,6 @@ export const UNBUILT: readonly string[] = [
   '/counseling/[session]',
   '/design-system',
   '/digest',
-  '/event',
   '/guardian-consent',
   '/learn/billing',
   '/p/digest/[token]',
@@ -39,7 +38,6 @@ export const UNBUILT: readonly string[] = [
   '/qr-login',
   '/qr-sign-in',
   '/shorts',
-  '/verify',
 ];
 
 function matches(pattern: string, path: string): boolean {

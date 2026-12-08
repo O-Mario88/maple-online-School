@@ -150,3 +150,25 @@ export function useLiveClass(slug: string | undefined, enabled = true): LiveStat
   if (query.data === undefined) return { status: 'loading' };
   return { status: 'ready', page: query.data };
 }
+
+export type NextEventState = { status: 'loading' } | { status: 'none' } | { status: 'failed'; retry: () => void } | { status: 'ready'; slug: string };
+
+/** The next live event Maple has published (GET /api/v1/bootcamps/next/): its page's slug, or none open. */
+export function useNextLiveEvent(enabled = true): NextEventState {
+  const query = useQuery({
+    enabled,
+    queryKey: ['bootcamps', 'next'],
+    queryFn: async (): Promise<string | null> => {
+      const { data, error, response } = await api.GET('/api/v1/bootcamps/next/');
+      if (response.status === 404) return null;
+      if (error || !data) throw new Error('Could not find the next live event.');
+      return data.slug;
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
+  if (query.isError) return { status: 'failed', retry: () => void query.refetch() };
+  if (query.data === undefined) return { status: 'loading' };
+  if (query.data === null) return { status: 'none' };
+  return { status: 'ready', slug: query.data };
+}

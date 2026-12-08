@@ -15197,6 +15197,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/certificates/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID printed on the certificate and in its QR (any case) */
+                code: string;
+            };
+            cookie?: never;
+        };
+        /** Check a Maple certificate (no sign-in): what it was awarded for, to whom (their account's name), when, and whether Maple has withdrawn it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The ID printed on the certificate and in its QR (any case) */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The certificate */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Certificate"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/next/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The next live event (no sign-in): the slug of the soonest published bootcamp with a public page that hasn't ended; not found when none is open */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The next live event's page address */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            slug: string;
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/{slug}/": {
         parameters: {
             query?: never;
@@ -19374,6 +19456,18 @@ export interface components {
             events: components["schemas"]["CompassEvent"][];
             universities: components["schemas"]["CompassUniversity"][];
             programs: components["schemas"]["CompassProgram"][];
+        };
+        Certificate: {
+            code: string;
+            /** @description The holder's name on their Maple account */
+            holder: string;
+            title: string;
+            issuer: string;
+            /** Format: date */
+            issued_on: string;
+            competencies: string[];
+            /** @enum {string} */
+            status: "valid" | "withdrawn";
         };
         Universities: {
             directory_hero: string | null;
