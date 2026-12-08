@@ -10,6 +10,7 @@ import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
 import { useMe } from '@/lib/auth/auth-context';
 import { isLiveSection } from '@/lib/careers/sections';
+import { useUnreadCount } from '@/lib/inbox/queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 import { useCanOpen } from '@/lib/access/use-role';
@@ -59,6 +60,7 @@ const TOP_RIGHT = 330;
 export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
   const me = useMe();
   const switcher = useSwitcher();
+  const unread = useUnreadCount().data ?? 0;
   const { width } = useWindowDimensions();
   const name = me.data?.full_name ?? 'Learner';
   const avatar = mockData()?.learner.learnerHome.avatar;
@@ -104,10 +106,10 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
           style={s.bell}
           onPress={() => openMenuPage('/inbox')}
           accessibilityRole="button"
-          accessibilityLabel="Notifications"
+          accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
           hitSlop={8}>
           <Icon name="bell" size={22} color={C.ink} />
-          <View style={s.bellDot} />
+          {unread > 0 ? <View style={s.bellDot} /> : null}
         </Pressable>
         <Pressable
           style={s.me}
