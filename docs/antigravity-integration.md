@@ -50,13 +50,16 @@ standing rule).
 | # | Part | Defect | Severity | Action |
 |---|---|---|---|---|
 | D1 | Reader | `readerFor` now treats a cover that is not a number as an API book. Jest's image stub is an object, so every sample book is refused under test (`sample-book`, `sample-api`); an uploaded cover is `{ uri }`. | High (tests) | Refuse only `null` and `{ uri }` covers |
-| D2 | Subject workspace | The subject page is replaced by the new workspace; the Subject Library render test and the real-build journeys (`cbc-journeys`, `subject-library`) find topics and resources by the old page's names. | High | Bring the workspace in with its tests and the journeys re-run, or keep the verified page until then |
+| D2 | Subject workspace | The subject page is replaced by the new workspace; the Subject Library render test and the real-build journeys (`cbc-journeys`, `subject-library`) find topics and resources by the old page's names. | High | Fixed: the tests and journeys find the workspace's tabs and curriculum tree; both journeys pass at desk, tablet and phone |
 | D3 | Mastery | `parentChildIntelligence` sends Python a made-up learner ("Daniel", Senior 3, 66 → 71%, fixed counts); `institutionIntelligence` sends two invented learner records and defaults to `school-1`. | Critical (fabricated academic data) | Not integrated until computed from the database |
 | D4 | Mastery | `isTeacherAuthorized` lets any `institution`/`institution_admin` role read any learner's intelligence, with no school check: independent learners and other schools' learners are exposed. | Critical (cross-tenant) | Not integrated until scoped to the school's own enrolments |
 | D5 | Mastery | `gatherAuthoritativeSnapshot` reads every topic in the curriculum (not the learner's subjects), fixes each evidence plan at 2/2/2 published, labels everything `uganda-ncdc` `2020-revised` with "Senior 3" and "Term 1" defaults, and attaches every submission to the first topic. | Critical (wrong mastery) | Rebuild on the CBC engine's versions, topics and evidence |
 | D6 | Mastery | `ingestLearningEvent` discards the database error and answers 202; `event_type` and the payload are not validated. | High (fake success) | Return the error; validate type and size |
 | D7 | Sample data | A sample library video is relabelled "Physics: Linear Motion & Forces (S3)" with `publisher: 'NCDC'`: a sample item labelled as an NCDC publication. | High (provenance) | Remove the NCDC label from sample items |
 | D8 | Teacher calendar | The schedule modal offers three invented co-teachers ("James O.", "Grace A.", "Peter M.") with sample photos. It did so at HEAD too; the picture move now bundles their photos into the deployment build. | Medium (mock in production) | Wire co-teachers to the school's staff (tracker) |
+| D9 | Curriculum | `useProgramme` imports a 153 KB snapshot of Uganda's programme (`lib/curriculum/uganda-programme.json`) into every build, the deployment build included, and serves it to design builds as "real official NCDC data". The API already serves the programme from the curriculum tables. | High (bundle, provenance) | Not integrated; the API stays the one source |
+| D10 | Sample data | The learner progress sample (`mock/subject-library.ts`) labels its subjects "Uganda NCDC (Primary CBC)" and invents learning outcomes with codes ("M6.2.2", "M6.3.1") and wording. | High (invented curriculum content) | Fix with the progress pages: outcomes only from the curriculum tables |
+| D11 | Subject workspace | (a) Topics with no term were spread across Terms 1–3 by position. (b) With no curriculum named, "Uganda NCDC Curriculum" was shown. (c) A book opened in an "A4" view of one or two pages made from its description and outcomes, and turning to page 2 recorded 95% read in the library's real progress. (d) Notes and bookmarks lived only in the page and "Save Offline" saved nothing, each with a success toast. (e) `/curriculum` was called "the official NCDC syllabus". (f) A reading event went to the mastery ingest that is not integrated (D6). | Critical ((c) false reading progress), High (rest) | Fixed in the workspace commit: no term is guessed (topics without one are listed under Topics); no curriculum label is invented; books, notes and files open in the reader, which keeps real pages, notes, bookmarks and progress; the A4 view is a topic's syllabus page only, without the controls it couldn't keep; the curriculum link says what it opens; no event is sent |
 
 ## Integration plan
 
@@ -80,11 +83,17 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Teacher platform screens (without the support-case panel) | Integrated; D8 open | `4c740b6` |
 | Library thumbnails on screen, reader cover check | Integrated; D1 fixed | `0b24d9f` |
 | Messages folders and read state on screen | Integrated | `f583713` |
-| Learner pages, subject workspace, curriculum cards | D2, D7 open; not yet committed | |
+| Home page first load (bundle budget) | Fixed: 443 KB of 445 | `bf7331b` |
+| Subject workspace | Integrated; D2 and D11 fixed | see `git log` |
+| Learner progress, plan, billing, assignments, home, explore, shorts; curriculum cards | D7, D9, D10 open; not yet committed | |
 | Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
 
 ## CI on `quality-phase-0`
 
 Before this work the branch's last finished run (`ad4ff5a`) failed the real-build `pages` and `controls` jobs. Of
 the 273 commits pushed with it, `bdfb12a` added a lint error (fixed in `e00f8a7`), and the bundle check's
-`/welcome` is over its 445 KB budget (462 KB at `87cbd75`, before any of Antigravity's screens).
+`/welcome` is over its 445 KB budget (462 KB at `87cbd75`, before any of Antigravity's screens; fixed in `bf7331b`).
+
+The real-build axe run on the scratch database finds findings on pages integrated today: `/messages` (label-content-name-mismatch, one color-contrast), `/teach/grading` and `/teach/grading/1` (aria-required-parent, critical), and `/learn/library` and `/learn/live` (label-content-name-mismatch). The subject workspace has none. These are fixed next.
+
+Run together, `subject-library.spec.ts` and `cbc-journeys.spec.ts` can race: the CBC journey's arranged items sit on the same topic, so the Topic Explorer step can find two links. Each passes on its own and both passed together once.

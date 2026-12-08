@@ -8,16 +8,21 @@
  * subject's activities, each opening where it is listed to be read, done and handed in; Project Work lists the
  * subject's projects, each opening where it is listed to be planned, carried out and reported on.
  */
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, ErrorText, Grid, Loading, Tap, Type } from '@/components/ui';
+import { Badge, Button, ErrorText, Grid, Loading, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { curriculumAlignmentLabel, parseBuilderConfig } from '@/features/teacher/assignments/assignment-builder-data';
 import { SCHOOL_CHOICE_LABEL } from '@/lib/curriculum/topic-choice';
+import { dueLabel } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
+import { useAssignments } from '@/lib/learning/queries';
+import { mockData } from '@/lib/mock';
 
 import { isDigitalBook, onTopic, plural, type PracticePaper, shelfOf, type ShelfKey, strandGroups, type SubjectPage, type SubjectResource, type TopicStatus, topicStatus } from './subject-library';
+import { subjectSlug } from './subject-nav';
 import { ActivityWorkspace } from './ActivityWorkspace';
 import { ExerciseWorkspace } from './ExerciseWorkspace';
 import { ProjectWorkspace } from './ProjectWorkspace';
@@ -61,7 +66,7 @@ export function Shelf({ shelf, page, papers, progress, topic, exercise, activity
     case 'notes':
       return <Items title="Notes" icon="notes" items={on('notes')} progress={progress} empty="No notes for this subject yet." />;
     case 'worksheets':
-      return <Items title="Worksheets" icon="list" items={on('worksheets')} progress={progress} empty="No worksheets for this subject yet." />;
+      return <WorksheetsAndAssignments page={page} items={on('worksheets')} progress={progress} />;
     case 'topics':
       return <TopicExplorer page={page} topic={topic} exercise={exercise} progress={progress} />;
     case 'exercises':
@@ -209,6 +214,114 @@ function Videos({ page, videos, progress }: { page: SubjectPage; videos: readonl
         </View>
       ) : null}
       {videos.length > 0 ? <Items title="Videos" icon="video" items={videos} progress={progress} empty="" /> : null}
+    </View>
+  );
+}
+
+interface SubjectAssignmentRow {
+  id: string;
+  title: string;
+  detail: string;
+  badge: string;
+  tone: 'warning' | 'info' | 'neutral' | 'good';
+  href: Href;
+}
+
+function WorksheetsAndAssignments({ page, items, progress }: { page: SubjectPage; items: readonly SubjectResource[]; progress: ReadonlyMap<string, number> }) {
+  const mock = mockData();
+  return (
+    <View style={st.stack}>
+      {mock ? (
+        <MockSubjectAssignments subjectName={page.subject.name} />
+      ) : (
+        <LiveSubjectAssignments subjectName={page.subject.name} classId={page.subject.class} />
+      )}
+      <Items
+        title="Worksheets"
+        icon="list"
+        items={items}
+        progress={progress}
+        empty="No worksheets for this subject yet."
+      />
+    </View>
+  );
+}
+
+function MockSubjectAssignments({ subjectName }: { subjectName: string }) {
+  const mock = mockData();
+  const wanted = subjectSlug(subjectName);
+  const rows: SubjectAssignmentRow[] = (mock?.learner.assignments ?? [])
+    .filter((a) => subjectSlug(a.subject) === wanted)
+    .map((a) => ({
+      id: a.id,
+      title: a.title,
+      detail: `${a.subject} · ${a.due}`,
+      badge: a.state === 'graded' && 'score' in a ? `${a.score}/${a.max}` : a.state === 'due' ? 'Due' : a.state === 'draft' ? 'Draft' : a.state === 'submitted' ? 'Submitted' : 'Marked',
+      tone: a.state === 'graded' ? 'good' : a.state === 'due' ? 'warning' : a.state === 'draft' ? 'info' : 'neutral',
+      href: (a.state === 'graded'
+        ? { pathname: '/learn/assignments/[id]/feedback', params: { id: a.id } }
+        : { pathname: '/learn/assignments/[id]', params: { id: a.id } }) as Href,
+    }));
+  return <AssignmentSection rows={rows} />;
+}
+
+function LiveSubjectAssignments({ subjectName, classId }: { subjectName: string; classId: number | null }) {
+  const assignments = useAssignments();
+  const wanted = subjectSlug(subjectName);
+  const rows: SubjectAssignmentRow[] = (assignments.data ?? [])
+    .filter((a) => {
+      if (classId !== null && a.target_group === classId) return true;
+      const cfg = parseBuilderConfig((a as { builder_config?: unknown }).builder_config);
+      if (cfg.curriculum?.subject_name && subjectSlug(cfg.curriculum.subject_name) === wanted) return true;
+      const text = `${a.title} ${a.instructions ?? ''}`.toLowerCase();
+      return text.includes(wanted.replace(/-/g, ' ')) || text.includes(subjectName.toLowerCase());
+    })
+    .map((a) => {
+      const cfg = parseBuilderConfig((a as { builder_config?: unknown }).builder_config);
+      const aligned = curriculumAlignmentLabel(cfg.curriculum);
+      const due = a.due_at ? dueLabel(a.due_at) : null;
+      return {
+        id: String(a.id),
+        title: a.title,
+        detail: [aligned, due].filter(Boolean).join(' · ') || 'Class assignment',
+        badge: a.max_score ? `${a.max_score} marks` : 'Open',
+        tone: 'info',
+        href: { pathname: '/learn/assignments/[id]', params: { id: String(a.id) } } as Href,
+      };
+    });
+  return <AssignmentSection rows={rows} />;
+}
+
+function AssignmentSection({ rows }: { rows: readonly SubjectAssignmentRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <View style={st.stack}>
+      <Heading
+        icon="clipboard"
+        title={`Assignments (${rows.length})`}
+        action={<Button label="All assignments" variant="secondary" size="compact" icon="clipboard" onPress={() => router.push('/learn/assignments' as Href)} />}
+      />
+      <RowList>
+        {rows.map((a) => (
+          <Tap
+            key={a.id}
+            role="link"
+            label={`${a.title}, ${a.detail}`}
+            onPress={() => router.push(a.href)}
+            style={st.topic}
+            hoverStyle={st.hover}>
+            <View style={st.number}>
+              <Icon name="clipboard" size={IconSize.inline} color={Maple.blueText} />
+            </View>
+            <View style={st.grow}>
+              <Type role="label">{a.title}</Type>
+              <Type role="meta">{a.detail}</Type>
+            </View>
+            <Badge label={a.badge} tone={a.tone} />
+            <Icon name="chevronRight" size={IconSize.inline} color={Maple.secondary} />
+          </Tap>
+        ))}
+      </RowList>
     </View>
   );
 }

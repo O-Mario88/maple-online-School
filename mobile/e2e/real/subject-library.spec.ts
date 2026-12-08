@@ -204,7 +204,8 @@ test('Subjects opens the library; a subject’s books, topics, lessons and past 
       await chooseLevel(phone, w, w.subject.level);
       await phone.getByRole('link', { name: label }).click();
       await expect(phone).toHaveURL(new RegExp(`/learn/subjects/${w.subject.key}`));
-      await expect(phone.getByRole('tab', { name: 'Topic Explorer', exact: true })).toBeVisible();
+      // The subject's own page is its workspace, with the subject's tabs.
+      await expect(phone.getByRole('tab', { name: 'Topics & Terms', exact: true })).toBeVisible();
       expect(await overflow(phone)).toBeLessThanOrEqual(0);
       await phone.getByRole('link', { name: 'Back to Subjects' }).click();
       await expect(phone).toHaveURL(/\/learn\/subjects(\?|$)/);

@@ -12,9 +12,10 @@ import { Icon } from '@/components/icon';
 import { iconArt, Image, type Tone } from '@/components/picture';
 import { Badge, type BadgeTone, Button, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
+import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { paperKind } from '@/lib/curriculum/alignment';
-import { typeLabel } from '@/lib/library/library';
+import { coverSource, typeLabel } from '@/lib/library/library';
 
 import { activityLine, type ActivitySummary, attemptBadge } from './activity';
 import { exerciseBadge, exerciseLine, type ExerciseSummary } from './exercise';
@@ -101,11 +102,12 @@ export function SubjectRow({ subject, total, selected, onPress, asLink, divided 
 export function BookCard({ book, percent, curriculum }: { book: SubjectResource; percent: number | null; curriculum: string }) {
   const line = ['Digital Book', curriculum && `${curriculum} Curriculum`, book.topic_name].filter(Boolean).join(' · ');
   const open = () => openResource({ kind: 'item', id: book.id });
+  const cover = coverSource(book.cover, API_URL);
   return (
     <View style={s.book}>
       <Tap role="link" label={`${book.title}, ${line}`} hint="Opens it in the reader" onPress={open}>
-        {book.cover ? (
-          <Image decorative source={{ uri: book.cover }} style={s.cover} contentFit="cover" />
+        {cover ? (
+          <Image decorative source={cover} style={s.cover} contentFit="cover" />
         ) : (
           <View style={[s.cover, s.coverBlank]}>
             <Icon name="book" size={IconSize.feature} color={Maple.blue} />
@@ -134,9 +136,10 @@ export function BookCard({ book, percent, curriculum }: { book: SubjectResource;
 /** A file of the books shelf (a PDF, slides, a document): its cover or icon and type; it opens in the reader. */
 export function FileTile({ item }: { item: SubjectResource }) {
   const type = typeLabel(item.content_type);
+  const cover = coverSource(item.cover, API_URL);
   return (
     <Tap role="link" hint="Opens it in the reader" onPress={() => openResource({ kind: 'item', id: item.id })} style={s.file} hoverStyle={s.hover}>
-      {item.cover ? <Image decorative source={{ uri: item.cover }} style={s.thumb} contentFit="cover" /> : <ToneTile icon={typeIcon(item.content_type)} size={56} />}
+      {cover ? <Image decorative source={cover} style={s.thumb} contentFit="cover" /> : <ToneTile icon={typeIcon(item.content_type)} size={56} />}
       <View style={s.grow}>
         <Type role="label" lines={2}>
           {item.title}

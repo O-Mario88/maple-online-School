@@ -173,7 +173,8 @@ async function journey(page: Page, width: string, w: World, visits: Visit[]): Pr
   });
   await test.step(`${width}: a subject opens with its tabs (subject selection, resource discovery)`, async () => {
     await page.goto(subjectPage);
-    await expect(page.getByRole('tab', { name: 'Topic Explorer', exact: true }).first()).toBeVisible();
+    // The subject's own page is its workspace, with the subject's tabs.
+    await expect(page.getByRole('tab', { name: 'Topics & Terms', exact: true }).first()).toBeVisible();
     await record('Subject page');
   });
   await test.step(`${width}: a recorded lesson opens in the lesson player, and Back returns to Video Lessons (NAV-12)`, async () => {

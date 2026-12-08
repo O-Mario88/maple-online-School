@@ -10,7 +10,8 @@ import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
 import { Button, ProgressBar, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
-import { typeLabel } from '@/lib/library/library';
+import { API_URL } from '@/lib/api/client';
+import { coverSource, typeLabel } from '@/lib/library/library';
 
 import { continueFor, type LibrarySubject, minutes, strandGroups, type SubjectPage, topicStatus } from './subject-library';
 import { Panel, typeIcon } from './SubjectParts';
@@ -57,11 +58,12 @@ function ContinueCard({ page, progress }: { page: SubjectPage; progress: Readonl
     );
   }
   const r = next.resource;
+  const cover = coverSource(r.cover, API_URL);
   return (
     <Panel title="Continue Learning" icon="play" band>
       <View style={st.item}>
-        {r.cover ? (
-          <Image decorative source={{ uri: r.cover }} style={st.thumb} contentFit="cover" />
+        {cover ? (
+          <Image decorative source={cover} style={st.thumb} contentFit="cover" />
         ) : (
           <View style={st.thumbBlank}>
             <Icon name={typeIcon(r.content_type)} size={IconSize.section} color={Maple.blue} />

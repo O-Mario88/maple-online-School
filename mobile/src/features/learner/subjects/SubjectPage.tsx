@@ -1,54 +1,69 @@
 /**
- * One subject of the Subject Library on its own page (/learn/subjects/[key]): where a subject opens on a
- * phone, or from a link. It shows the same subject panel as the library's middle column on a desk, with
- * Continue Learning and the subject's topics under it. A subject the learner doesn't have is not found.
+ * One subject of the Subject Library on its own dedicated Workspace (/learn/subjects/[key]):
+ * Opens the integrated Subject Resources Hub (Reference Image 2) by default — All Terms, All Topics,
+ * All Resources — and opens Reference Image 1 (Spacious A4 Reading Workspace) whenever a learner
+ * selects a digital book, class notes, or topic notes.
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
-import { Button, ErrorText, Loading, Screen, Tap, Type } from '@/components/ui';
-import { IconSize, Maple, Space } from '@/constants/maple';
-import { usePracticePapers } from '@/lib/learning/queries';
+import { Button, ErrorText, Loading, Screen } from '@/components/ui';
+import { Space } from '@/constants/maple';
 
-import { SubjectPanel } from './SubjectPanel';
-import { SubjectSide } from './SubjectSide';
-import { useSubjectLibrary, useSubjectPage } from './subjects-api';
+import { resolveSubjectKey } from './subject-nav';
+import { openResource, useSubjectLibrary, useSubjectPage } from './subjects-api';
+import { SubjectWorkspace } from './SubjectWorkspace';
 
-function backToLibrary() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/learn/subjects');
-}
+const API_KEY = /^(class|subject)-[1-9]\d{0,17}$/;
 
 export function SubjectPageScreen({ subjectKey }: { subjectKey: string }) {
-  const page = useSubjectPage(subjectKey);
+  const params = useLocalSearchParams<{ read?: string; book?: string; bookTitle?: string }>();
   const library = useSubjectLibrary();
-  const papers = usePracticePapers();
-  if (page.isPending) return <Loading label="Loading the subject" />;
+  const isApiKey = API_KEY.test(subjectKey);
+  const resolvedKey = isApiKey
+    ? subjectKey
+    : (resolveSubjectKey(subjectKey, library.data?.subjects ?? []) ?? subjectKey);
+  const page = useSubjectPage(resolvedKey, isApiKey || !library.isPending);
+
+  if ((!isApiKey && library.isPending) || page.isPending) {
+    return <Loading label="Loading the subject" />;
+  }
+
   if (page.isError) {
+    const bookId =
+      (typeof params.read === 'string' && params.read ? params.read : null) ??
+      (typeof params.book === 'string' && params.book ? params.book : null);
+    const bookTitle =
+      typeof params.bookTitle === 'string' && params.bookTitle ? params.bookTitle : 'this book';
     return (
       <Screen title="Subject" back width="wide">
         <ErrorText message={page.error.message} />
-        <Button label="Back to Subjects" variant="secondary" onPress={() => router.replace('/learn/subjects')} />
+        <View style={st.actions}>
+          {bookId ? (
+            <Button
+              label={`Read ${bookTitle}`}
+              icon="book"
+              onPress={() => openResource({ kind: 'item', id: bookId })}
+            />
+          ) : null}
+          <Button
+            label="Back to Subjects"
+            variant="secondary"
+            onPress={() => router.replace('/learn/subjects')}
+          />
+        </View>
       </Screen>
     );
   }
-  const index = { list: papers.data ?? [], pending: papers.isPending, error: papers.error ? papers.error.message : null };
+
   return (
-    <Screen width="wide">
-      <View style={st.backRow}>
-        <Tap role="link" label="Back to Subjects" onPress={backToLibrary} style={st.back}>
-          <Icon name="chevronLeft" size={IconSize.inline} color={Maple.blueText} />
-          <Type role="label">Back to Subjects</Type>
-        </Tap>
-      </View>
-      <SubjectPanel subject={page.data.subject} curriculum={library.data?.context.curriculum ?? ''} papers={index} />
-      <SubjectSide subject={page.data.subject} />
-    </Screen>
+    <SubjectWorkspace
+      page={page.data}
+      curriculum={library.data?.context.curriculum ?? ''}
+    />
   );
 }
 
 const st = StyleSheet.create({
-  backRow: { flexDirection: 'row' },
-  back: { flexDirection: 'row', alignItems: 'center', gap: Space.xxs, paddingVertical: Space.xxs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
 });

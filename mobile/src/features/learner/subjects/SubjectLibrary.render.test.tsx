@@ -128,7 +128,7 @@ test("the Past Papers tab lists the subject's exam papers, each opening in the e
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/past-papers' });
 });
 
-test('a subject page plays its recorded lessons, opens the Video Lessons page and explores its topics', async () => {
+test('a subject workspace plays its recorded lessons, opens the Video Lessons page and opens a topic from its curriculum tree', async () => {
   answer(LIBRARY);
   mockParams.tab = 'videos';
   await show(<SubjectPageScreen subjectKey="class-12" />);
@@ -139,6 +139,8 @@ test('a subject page plays its recorded lessons, opens the Video Lessons page an
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/lessons', params: { subject: 'Mathematics' } });
   mockParams.tab = 'topics';
   await show(<SubjectPageScreen subjectKey="class-12" />);
-  await fireEvent.press(await screen.findByRole('link', { name: /^1 Fractions / }));
-  expect(mockSetParams).toHaveBeenCalledWith({ topic: '70' });
+  // On a phone the workspace's curriculum tree opens in a sheet; picking a topic opens it.
+  await fireEvent.press(await screen.findByRole('button', { name: 'Open Curriculum Structure' }));
+  await fireEvent.press(await screen.findByRole('link', { name: /^Topic 1: Fractions, / }));
+  expect(mockSetParams).toHaveBeenCalledWith(expect.objectContaining({ topic: '70' }));
 });

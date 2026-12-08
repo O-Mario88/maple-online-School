@@ -21,7 +21,7 @@ import { parseExercise } from './exercise';
 import { parseProject } from './project';
 import { subjectLook } from './SubjectParts';
 import { Shelf } from './SubjectShelves';
-import { useProgress, useSubjectPage } from './subjects-api';
+import { openResource, useProgress, useSubjectPage } from './subjects-api';
 
 /** Every past paper the past papers page offers, as it loads. */
 export interface PaperIndex {
@@ -47,7 +47,7 @@ const pick = (tab: ShelfKey) => router.setParams({ tab, topic: undefined, exerci
 export function SubjectPanel({ subject, curriculum, papers }: { subject: LibrarySubject; curriculum: string; papers: PaperIndex }) {
   const page = useSubjectPage(subject.key);
   const progress = useProgress();
-  const params = useLocalSearchParams<{ tab?: string; topic?: string; exercise?: string; activity?: string; practical?: string; project?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; topic?: string; exercise?: string; activity?: string; practical?: string; project?: string; book?: string; bookTitle?: string }>();
   const activities = page.data?.activities ?? [];
   const practicals = page.data?.practicals ?? [];
   const projects = page.data?.projects ?? [];
@@ -59,6 +59,10 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
   const total = subjectTotal(page.data?.subject ?? subject, mine.length);
   const course = subject.class;
   const look = subjectLook(subject.name);
+  const openedBookId = typeof params.book === 'string' && params.book ? params.book : null;
+  const openedBookMatch = openedBookId ? page.data?.resources.find((r) => r.id === openedBookId) : undefined;
+  const openedBookTitle = openedBookMatch?.title ?? (typeof params.bookTitle === 'string' && params.bookTitle ? params.bookTitle : 'Selected Book');
+  const openedBookDetail = [subject.name, openedBookMatch?.topic_name ?? levelLabel(subject.level.name)].filter(Boolean).join(' · ');
   return (
     <View style={st.stack}>
       <View style={st.panel}>
@@ -70,7 +74,15 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
             <Type role="displayCard">{subject.name}</Type>
             <Type role="bodySecondary">{[`${levelLabel(subject.level.name)} Curriculum`, `${total} ${total === 1 ? 'Resource' : 'Resources'}`].join(' • ')}</Type>
           </View>
-          {course === null ? null : <Button label="Subject Overview" variant="secondary" size="compact" icon="info" onPress={() => router.push({ pathname: '/learn/course', params: { id: String(course) } })} />}
+          <View style={st.bookActions}>
+            <Button
+              label="Open Subject Hub"
+              size="compact"
+              icon="layers"
+              onPress={() => openResource({ kind: 'subject', key: subject.key })}
+            />
+            {course === null ? null : <Button label="Subject Overview" variant="secondary" size="compact" icon="info" onPress={() => router.push({ pathname: '/learn/course', params: { id: String(course) } })} />}
+          </View>
         </View>
         <View style={st.chips}>
           {CHIPS.map((c) => {
@@ -96,6 +108,22 @@ export function SubjectPanel({ subject, curriculum, papers }: { subject: Library
           <Tabs items={tabsFor(work)} active={shelf} onChange={pick} scroll label={`${subject.name} resources`} />
         </View>
       </View>
+      {openedBookId ? (
+        <View style={st.bookBanner}>
+          <View style={st.bookIcon}>
+            <Icon name="book" size={IconSize.standard} color={Maple.white} />
+          </View>
+          <View style={st.grow}>
+            <Type role="meta">OPENED FROM DIGITAL LIBRARY</Type>
+            <Type role="cardTitle">{openedBookTitle}</Type>
+            <Type role="bodySecondary">{`${openedBookDetail} — explore notes, videos, exercises and projects below or open the reader now.`}</Type>
+          </View>
+          <View style={st.bookActions}>
+            <Button label="Read Book Now" icon="book" size="compact" onPress={() => openResource({ kind: 'item', id: openedBookId })} />
+            <Button label="Dismiss" variant="secondary" size="compact" onPress={() => router.setParams({ book: undefined, bookTitle: undefined })} />
+          </View>
+        </View>
+      ) : null}
       <View style={[st.panel, st.shelf]}>
         {page.isPending ? <Loading label="Loading the subject" /> : null}
         {page.isError ? (
@@ -128,5 +156,8 @@ const st = StyleSheet.create({
   chipText: { flex: 1, minWidth: 0 },
   chipHover: { opacity: 0.85 },
   tabs: { paddingHorizontal: Space.md, paddingTop: Space.xs },
+  bookBanner: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space.md, padding: Space.md, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueLine, borderRadius: Radii.panel },
+  bookIcon: { width: Space.xxl, height: Space.xxl, borderRadius: Radii.card, backgroundColor: Maple.blue, alignItems: 'center', justifyContent: 'center' },
+  bookActions: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   shelf: { padding: Space.lg, gap: Space.md },
 });

@@ -43,9 +43,10 @@ export function useSubjectLibrary() {
   });
 }
 
-export function useSubjectPage(key: string) {
+export function useSubjectPage(key: string, enabled = true) {
   return useQuery({
     queryKey: ['learner', 'subjects', key],
+    enabled: enabled && Boolean(key),
     queryFn: async (): Promise<SubjectPage> => {
       const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/', { params: { path: { key } } });
       if (error || !data) throw new Error(problem(error, 'Could not load this subject.'));
