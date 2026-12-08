@@ -3512,6 +3512,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/teacher-payouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: what Maple owes each teacher and the withdrawals they made (platform admins)
+         * @description Every teacher with earnings: what they earned once escrow released, what waits in escrow, what they withdrew, and what Maple still owes them; then the 100 newest withdrawals. A withdrawal's destination shows only its last four letters or digits. Maple pays teachers in UGX, in whole shillings.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Teacher payouts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTeacherPayouts"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/full-tree/": {
         parameters: {
             query?: never;
@@ -23807,6 +23848,60 @@ export interface components {
              * @description When the earlier payment was entered
              */
             recorded_at: string;
+        };
+        CommandTeacherPayouts: {
+            /** @example UGX */
+            currency: string;
+            totals: {
+                /**
+                 * Format: int64
+                 * @description What Maple owes teachers who are owed anything
+                 */
+                owed_minor: number;
+                /** Format: int64 */
+                escrow_minor: number;
+                /** Format: int64 */
+                paid_out_minor: number;
+                /** Format: int64 */
+                teachers_owed: number;
+            };
+            teachers: {
+                /** Format: int64 */
+                teacher: number;
+                name: string;
+                /**
+                 * Format: int64
+                 * @description Earnings released from escrow
+                 */
+                earned_minor: number;
+                /** Format: int64 */
+                escrow_minor: number;
+                /** Format: int64 */
+                paid_out_minor: number;
+                /**
+                 * Format: int64
+                 * @description Earned less paid out
+                 */
+                owed_minor: number;
+            }[];
+            payouts: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                teacher: number;
+                name: string;
+                /** @enum {string} */
+                provider: "mtn" | "airtel" | "mpesa" | "bank";
+                /** @example •••• 3456 */
+                destination: string;
+                /** Format: int64 */
+                amount_minor: number;
+                /** @enum {string} */
+                status: "completed" | "processing";
+                reference: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
         };
         PayLinkIssued: {
             /** @description Shown once */

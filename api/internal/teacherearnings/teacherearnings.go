@@ -126,6 +126,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post("/api/v1/teacher/earnings/withdraw/", h.withdraw)
 		r.Post("/api/v1/teacher/earnings/methods/", h.addMethod)
 		r.Delete("/api/v1/teacher/earnings/methods/{id}/", h.deleteMethod)
+		r.Get(commandPayoutsPath, h.commandPayouts)
 	})
 }
 

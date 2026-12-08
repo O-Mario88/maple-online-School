@@ -1191,6 +1191,21 @@ paths:
         "201": { description: The conversation, content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } } }
         "403": { description: School leaders read but don't write }
         "404": { description: Not yours to see }
+  /api/v1/command/teacher-payouts/:
+    get:
+      summary: "Maple Command: what Maple owes each teacher and the withdrawals they made (platform admins)"
+      description: >-
+        Every teacher with earnings: what they earned once escrow released, what waits in escrow, what they withdrew,
+        and what Maple still owes them; then the 100 newest withdrawals. A withdrawal's destination shows only its last
+        four letters or digits. Maple pays teachers in UGX, in whole shillings.
+      responses:
+        "200":
+          description: Teacher payouts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommandTeacherPayouts" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -12219,6 +12234,46 @@ components:
         detail: { type: string }
         receipt_number: { type: string, description: The earlier payment's receipt }
         recorded_at: { type: string, format: date-time, description: When the earlier payment was entered }
+    CommandTeacherPayouts:
+      type: object
+      required: [currency, totals, teachers, payouts]
+      properties:
+        currency: { type: string, example: UGX }
+        totals:
+          type: object
+          required: [owed_minor, escrow_minor, paid_out_minor, teachers_owed]
+          properties:
+            owed_minor: { type: integer, format: int64, description: What Maple owes teachers who are owed anything }
+            escrow_minor: { type: integer, format: int64 }
+            paid_out_minor: { type: integer, format: int64 }
+            teachers_owed: { type: integer, format: int64 }
+        teachers:
+          type: array
+          items:
+            type: object
+            required: [teacher, name, earned_minor, escrow_minor, paid_out_minor, owed_minor]
+            properties:
+              teacher: { type: integer, format: int64 }
+              name: { type: string }
+              earned_minor: { type: integer, format: int64, description: Earnings released from escrow }
+              escrow_minor: { type: integer, format: int64 }
+              paid_out_minor: { type: integer, format: int64 }
+              owed_minor: { type: integer, format: int64, description: Earned less paid out }
+        payouts:
+          type: array
+          items:
+            type: object
+            required: [id, teacher, name, provider, destination, amount_minor, status, reference, created_at]
+            properties:
+              id: { type: integer, format: int64 }
+              teacher: { type: integer, format: int64 }
+              name: { type: string }
+              provider: { type: string, enum: [mtn, airtel, mpesa, bank] }
+              destination: { type: string, example: "•••• 3456" }
+              amount_minor: { type: integer, format: int64 }
+              status: { type: string, enum: [completed, processing] }
+              reference: { type: string }
+              created_at: { type: string, format: date-time }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]

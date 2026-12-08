@@ -243,6 +243,11 @@ func run() error {
 		return fmt.Errorf("teacher grading: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's Speed-Grader queue (%d submissions).\n", gradingSubs)
+	earningRows, err := seedTeacherEarnings(ctx, pool, exported, s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher earnings: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's earnings ledger (%d records).\n", earningRows)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

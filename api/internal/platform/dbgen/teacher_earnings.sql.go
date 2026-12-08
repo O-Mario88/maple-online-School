@@ -20,6 +20,159 @@ func (q *Queries) ClearTeacherPrimaryPayoutMethods(ctx context.Context, teacherI
 	return err
 }
 
+const commandTeacherBalances = `-- name: CommandTeacherBalances :many
+
+WITH earned AS (
+    SELECT teacher_id,
+           COALESCE(SUM(amount_minor) FILTER (WHERE status = 'completed'), 0)::bigint AS earned_minor,
+           COALESCE(SUM(amount_minor) FILTER (WHERE status = 'in_escrow'), 0)::bigint AS escrow_minor
+    FROM teacher_earning_records
+    WHERE currency = 'UGX'
+    GROUP BY teacher_id
+), paid AS (
+    SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
+    FROM teacher_payout_requests
+    WHERE currency = 'UGX'
+    GROUP BY teacher_id
+)
+SELECT e.teacher_id, u.full_name, e.earned_minor, e.escrow_minor, COALESCE(p.paid_out_minor, 0)::bigint AS paid_out_minor
+FROM earned e
+JOIN accounts_user u ON u.id = e.teacher_id
+LEFT JOIN paid p ON p.teacher_id = e.teacher_id
+ORDER BY e.earned_minor - COALESCE(p.paid_out_minor, 0) DESC, u.full_name, e.teacher_id
+LIMIT 500
+`
+
+type CommandTeacherBalancesRow struct {
+	TeacherID    int64
+	FullName     string
+	EarnedMinor  int64
+	EscrowMinor  int64
+	PaidOutMinor int64
+}
+
+// Maple Command's view of every teacher (internal/teacherearnings/command.go). Maple pays teachers in UGX.
+func (q *Queries) CommandTeacherBalances(ctx context.Context) ([]CommandTeacherBalancesRow, error) {
+	rows, err := q.db.Query(ctx, commandTeacherBalances)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CommandTeacherBalancesRow{}
+	for rows.Next() {
+		var i CommandTeacherBalancesRow
+		if err := rows.Scan(
+			&i.TeacherID,
+			&i.FullName,
+			&i.EarnedMinor,
+			&i.EscrowMinor,
+			&i.PaidOutMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const commandTeacherPayouts = `-- name: CommandTeacherPayouts :many
+SELECT p.id, p.teacher_id, u.full_name, p.provider, p.destination, p.amount_minor, p.status, p.reference, p.created_at
+FROM teacher_payout_requests p
+JOIN accounts_user u ON u.id = p.teacher_id
+WHERE p.currency = 'UGX'
+ORDER BY p.created_at DESC, p.id DESC
+LIMIT 100
+`
+
+type CommandTeacherPayoutsRow struct {
+	ID          int64
+	TeacherID   int64
+	FullName    string
+	Provider    string
+	Destination string
+	AmountMinor int64
+	Status      string
+	Reference   string
+	CreatedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) CommandTeacherPayouts(ctx context.Context) ([]CommandTeacherPayoutsRow, error) {
+	rows, err := q.db.Query(ctx, commandTeacherPayouts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CommandTeacherPayoutsRow{}
+	for rows.Next() {
+		var i CommandTeacherPayoutsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeacherID,
+			&i.FullName,
+			&i.Provider,
+			&i.Destination,
+			&i.AmountMinor,
+			&i.Status,
+			&i.Reference,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const commandTeacherTotals = `-- name: CommandTeacherTotals :one
+WITH earned AS (
+    SELECT teacher_id,
+           COALESCE(SUM(amount_minor) FILTER (WHERE status = 'completed'), 0)::bigint AS earned_minor,
+           COALESCE(SUM(amount_minor) FILTER (WHERE status = 'in_escrow'), 0)::bigint AS escrow_minor
+    FROM teacher_earning_records
+    WHERE currency = 'UGX'
+    GROUP BY teacher_id
+), paid AS (
+    SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
+    FROM teacher_payout_requests
+    WHERE currency = 'UGX'
+    GROUP BY teacher_id
+), balances AS (
+    SELECT e.escrow_minor, e.earned_minor - COALESCE(p.paid_out_minor, 0) AS owed_minor
+    FROM earned e
+    LEFT JOIN paid p ON p.teacher_id = e.teacher_id
+)
+SELECT COALESCE(SUM(owed_minor) FILTER (WHERE owed_minor > 0), 0)::bigint AS owed_minor,
+       COALESCE(SUM(escrow_minor), 0)::bigint AS escrow_minor,
+       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX')::bigint AS paid_out_minor,
+       COUNT(*) FILTER (WHERE owed_minor > 0)::bigint AS teachers_owed
+FROM balances
+`
+
+type CommandTeacherTotalsRow struct {
+	OwedMinor    int64
+	EscrowMinor  int64
+	PaidOutMinor int64
+	TeachersOwed int64
+}
+
+func (q *Queries) CommandTeacherTotals(ctx context.Context) (CommandTeacherTotalsRow, error) {
+	row := q.db.QueryRow(ctx, commandTeacherTotals)
+	var i CommandTeacherTotalsRow
+	err := row.Scan(
+		&i.OwedMinor,
+		&i.EscrowMinor,
+		&i.PaidOutMinor,
+		&i.TeachersOwed,
+	)
+	return i, err
+}
+
 const deleteTeacherPayoutMethod = `-- name: DeleteTeacherPayoutMethod :execrows
 DELETE FROM teacher_payout_methods
 WHERE id = $1 AND teacher_id = $2

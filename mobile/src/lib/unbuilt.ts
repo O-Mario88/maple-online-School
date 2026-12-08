@@ -11,7 +11,6 @@ export const UNBUILT: readonly string[] = [
   '/command/finance/forecast',
   '/command/finance/integrations',
   '/command/finance/invoices',
-  '/command/finance/payouts',
   '/command/finance/payroll',
   '/command/finance/profitability',
   '/command/finance/receivables',
@@ -21,10 +20,8 @@ export const UNBUILT: readonly string[] = [
   '/command/finance/settlements',
   '/command/finance/subscriptions',
   '/command/finance/tax',
-  '/command/finance/teacher-payables',
   '/command/finance/transactions',
   // Old addresses that only redirect into a held page.
-  '/command/payouts',
   '/command/revenue',
   '/consent',
   '/counseling/[session]',
