@@ -7,8 +7,8 @@ describe('Career Compass sections', () => {
 
   test('a real build leaves out the sections Maple has no service for yet', () => {
     const keys = liveSections(false).map((s) => s.key);
-    expect(keys).toEqual(['home', 'interests', 'explorer', 'scholarships', 'events']);
-    // Counselors, universities and programs (and the planner that plans them) and communities wait.
-    for (const held of ['counselor', 'programs', 'applications', 'communities']) expect(keys).not.toContain(held);
+    expect(keys).toEqual(['home', 'interests', 'explorer', 'counselor', 'scholarships', 'events']);
+    // Universities and programs (and the planner that plans them) and communities wait.
+    for (const held of ['programs', 'applications', 'communities']) expect(keys).not.toContain(held);
   });
 });

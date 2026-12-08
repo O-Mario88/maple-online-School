@@ -39,15 +39,19 @@ function useCounselorPage(x: Compass) {
     setPage(1);
   };
   const upcoming = [...x.counseling.sessions].filter((b) => b.at > x.now).sort((a, b) => a.at.localeCompare(b.at));
-  return { c, view, setView, f, set, sort, setSort, pageInfo: paginate(found, page, PAGE), setPage, booking, setBooking, profile, setProfile, info, setInfo, upcoming, who: (id: string) => c.counselors.find((p) => p.id === id) };
+  const first = c.counselors[0];
+  const bookFirst = () => {
+    if (first) setBooking({ counselorId: first.id });
+  };
+  return { c, view, setView, f, set, sort, setSort, pageInfo: paginate(found, page, PAGE), setPage, booking, setBooking, bookFirst, profile, setProfile, info, setInfo, upcoming, who: (id: string) => c.counselors.find((p) => p.id === id) };
 }
 type CP = ReturnType<typeof useCounselorPage>;
 
-function Avatar({ p, size }: { p: Person; size: 'large' | 'medium' | 'small' }) {
+function Avatar({ p, size, online = true }: { p: Person; size: 'large' | 'medium' | 'small'; online?: boolean }) {
   return (
     <View style={s.avatarWrap}>
       <Image decorative source={p.photo} style={AVATAR[size]} contentFit="cover" />
-      <View style={[s.online, size === 'large' ? s.onlineBig : s.onlineSmall]} />
+      {online ? <View style={[s.online, size === 'large' ? s.onlineBig : s.onlineSmall]} /> : null}
     </View>
   );
 }
@@ -56,7 +60,7 @@ function CounselorCard({ x, p, cp, phone }: { x: Compass; p: Person; cp: CP; pho
   const times = nextTimes(cp.c.slots, x.counseling, p.id, x.now);
   return (
     <View style={[s.card, phone && s.cardP]}>
-      <Avatar p={p} size={phone ? 'medium' : 'large'} />
+      <Avatar p={p} size={phone ? 'medium' : 'large'} online={!x.served} />
       <View style={s.flex}>
         <View style={s.nameRow}>
           <Text style={s.name}>{p.name}</Text>
@@ -72,10 +76,13 @@ function CounselorCard({ x, p, cp, phone }: { x: Compass; p: Person; cp: CP; pho
           <View style={s.flex}>
             <Text style={cs.body}>{p.about}</Text>
             <View style={s.meta}>
-              <View style={s.metaItem}>
-                <Icon name="star" size={14} color={Maple.warning} />
-                <Text style={s.metaText}>{`${p.rating} (${p.sessions} sessions)`}</Text>
-              </View>
+              {/* Maple keeps no ratings, so a real build shows none. */}
+              {!x.served ? (
+                <View style={s.metaItem}>
+                  <Icon name="star" size={14} color={Maple.warning} />
+                  <Text style={s.metaText}>{`${p.rating} (${p.sessions} sessions)`}</Text>
+                </View>
+              ) : null}
               <View style={s.metaItem}>
                 <Icon name="globe" size={14} color={L.ink} />
                 <Text style={s.metaText}>{p.languages.join(', ')}</Text>
@@ -114,7 +121,7 @@ function CounselorCard({ x, p, cp, phone }: { x: Compass; p: Person; cp: CP; pho
               <Text style={s.solidText}>Book a Session</Text>
               <Icon name="arrowRight" size={13} color={L.white} />
             </Pressable>
-            <Pressable style={s.outline} onPress={() => cp.setProfile(p.id)} accessibilityRole="button" accessibilityLabel={`View ${p.name}'s profile`}>
+            <Pressable style={s.outline} onPress={() => cp.setProfile(p.id)} accessibilityRole="button" accessibilityLabel={`View Profile of ${p.name}`}>
               <Icon name="person" size={14} color={BRAND_BLUE} />
               <Text style={s.outlineText}>View Profile</Text>
             </Pressable>
@@ -155,6 +162,7 @@ function FindTab({ x, cp, phone }: { x: Compass; cp: CP; phone: boolean }) {
         ) : (
           filters
         )}
+        {!x.served ? (
         <View style={s.row}>
           <Text style={cs.small}>Sort by:</Text>
           <Picker
@@ -169,6 +177,7 @@ function FindTab({ x, cp, phone }: { x: Compass; cp: CP; phone: boolean }) {
             onChange={cp.setSort}
           />
         </View>
+        ) : null}
       </View>
       {cp.pageInfo.items.length ? (
         cp.pageInfo.items.map((p) => <CounselorCard key={p.id} x={x} p={p} cp={cp} phone={phone} />)
@@ -191,7 +200,7 @@ function MineTab({ x, cp }: { x: Compass; cp: CP }) {
           const p = cp.who(b.counselorId);
           return (
             <View key={b.id} style={s.session}>
-              {p ? <Avatar p={p} size="small" /> : null}
+              {p ? <Avatar p={p} size="small" online={!x.served} /> : null}
               <View style={s.flex}>
                 <Text style={s.name}>{slotLabel(b.at)}</Text>
                 <Text style={cs.body}>{`${p?.name ?? ''} · ${b.topic}`}</Text>
@@ -214,7 +223,7 @@ function MineTab({ x, cp }: { x: Compass; cp: CP }) {
           <Text style={cs.small}>Find a counselor and pick a time that suits you.</Text>
         </View>
       )}
-      <Text style={cs.note}>{`Cancel or move a session at least ${FREE_CANCEL_HOURS} hours ahead to keep it. Session notes are private: schools, universities and sponsors never see them.`}</Text>
+      <Text style={cs.note}>{`${x.served ? 'Cancel or move a session any time before it starts.' : `Cancel or move a session at least ${FREE_CANCEL_HOURS} hours ahead to keep it.`} Session notes are private: schools, universities and sponsors never see them.`}</Text>
     </View>
   );
 }
@@ -271,7 +280,7 @@ function NextSession({ x, cp }: { x: Compass; cp: CP }) {
       ) : (
         <>
           <Text style={cs.small}>No session booked yet.</Text>
-          <Pressable style={s.block} onPress={() => cp.setBooking({ counselorId: cp.c.counselors[0].id })} accessibilityRole="button">
+          <Pressable style={s.block} onPress={() => cp.bookFirst()} accessibilityRole="button">
             <Text style={s.solidText}>Book a Session</Text>
           </Pressable>
         </>
@@ -395,6 +404,12 @@ function BuySessions({ x, cp }: { x: Compass; cp: CP }) {
   );
 }
 
+/** What booking or moving costs: an included session in the sample; in a real build, the one-at-a-time rule. */
+function bookingNote(x: Compass, moving: boolean): string {
+  if (x.served) return moving ? 'Your session moves to the new time.' : 'You can have one session coming at a time. Your counselor sees your topic, not your grades.';
+  return moving ? `Moving at least ${FREE_CANCEL_HOURS} hours ahead is free.` : `This uses one of your ${x.counseling.credits} included sessions. Your counselor sees your topic, not your grades.`;
+}
+
 function Sheets({ x, cp }: { x: Compass; cp: CP }) {
   const [pick, setPick] = useState<string | null>(null);
   const [topic, setTopic] = useState(x.topic);
@@ -417,7 +432,7 @@ function Sheets({ x, cp }: { x: Compass; cp: CP }) {
               <Chips options={cp.c.topics} on={[topic]} onPress={setTopic} />
             </>
           ) : null}
-          <Text style={cs.small}>{cp.booking?.replacing ? `Moving at least ${FREE_CANCEL_HOURS} hours ahead is free.` : `This uses one of your ${x.counseling.credits} included sessions. Your counselor sees your topic, not your grades.`}</Text>
+          <Text style={cs.small}>{bookingNote(x, !!cp.booking?.replacing)}</Text>
           <Pressable
             style={[s.block, !pick && s.disabled]}
             disabled={!pick}
@@ -441,7 +456,7 @@ function Sheets({ x, cp }: { x: Compass; cp: CP }) {
             <View style={s.flex}>
               <Text style={s.role}>{prof.title}</Text>
               <Text style={cs.small}>{`${prof.location} · ${prof.languages.join(', ')}`}</Text>
-              <Text style={cs.small}>{`Rated ${prof.rating} out of 5 from ${prof.sessions} sessions`}</Text>
+              {!x.served ? <Text style={cs.small}>{`Rated ${prof.rating} out of 5 from ${prof.sessions} sessions`}</Text> : null}
             </View>
           </View>
           <Text style={cs.body}>{prof.about}</Text>
@@ -458,7 +473,7 @@ function Sheets({ x, cp }: { x: Compass; cp: CP }) {
               'Choose a topic, so your counselor can prepare.',
               'Join by video from My Sessions when it’s time; it opens 10 minutes before.',
               'Agree next steps together; they appear in My Plan.',
-              `Move or cancel at least ${FREE_CANCEL_HOURS} hours ahead to keep your session.`,
+              x.served ? 'Move or cancel any time before it starts.' : `Move or cancel at least ${FREE_CANCEL_HOURS} hours ahead to keep your session.`,
             ]}
           />
           <Text style={cs.note}>Session notes stay between you and your counselor. Parents see them only if you choose to share.</Text>
@@ -494,7 +509,7 @@ export function CounselorSection({ x, phone }: { x: Compass; phone: boolean }) {
         sub="Talk one-to-one with a verified career counselor, get clarity on your options, and take confident steps toward your future."
         photo={x.cc.photos.heroes.counselor}
         buttons={[
-          { label: 'Book a Session', icon: 'calendar', onPress: () => cp.setBooking({ counselorId: cp.c.counselors[0].id }) },
+          { label: 'Book a Session', icon: 'calendar', onPress: cp.bookFirst },
           { label: 'How It Works', icon: 'playFill', onPress: () => cp.setInfo('how') },
         ]}
       />
@@ -518,7 +533,8 @@ export function CounselorSection({ x, phone }: { x: Compass; phone: boolean }) {
   );
   const side = (
     <>
-      <Balance x={x} cp={cp} />
+      {/* A real build has no session balance or bought sessions: a learner has one session coming at a time. */}
+      {!x.served ? <Balance x={x} cp={cp} /> : null}
       <NextSession x={x} cp={cp} />
       <Tips />
       <HowCard x={x} cp={cp} />

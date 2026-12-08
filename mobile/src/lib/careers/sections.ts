@@ -18,8 +18,8 @@ export type CompassSection = (typeof COMPASS_SECTIONS)[number]['key'];
 
 export const isCompassSection = (v: unknown): v is CompassSection => COMPASS_SECTIONS.some((x) => x.key === v);
 
-/** Sections a real build leaves out until Maple has them: counselors, universities and programs (and the planner that plans them), and communities. */
-const HELD: readonly CompassSection[] = ['counselor', 'programs', 'applications', 'communities'];
+/** Sections a real build leaves out until Maple has them: universities and programs (and the planner that plans them), and communities. */
+const HELD: readonly CompassSection[] = ['programs', 'applications', 'communities'];
 
 /** The sections a build shows: all of them in a sample build, the ones Maple can serve in a real one. */
 export const liveSections = (sample: boolean) => (sample ? COMPASS_SECTIONS : COMPASS_SECTIONS.filter((x) => !HELD.includes(x.key)));

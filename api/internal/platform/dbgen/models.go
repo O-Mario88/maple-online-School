@@ -313,6 +313,38 @@ type BootcampSession struct {
 	ReplayUrl   pgtype.Text
 }
 
+type CareerCounsellingBooking struct {
+	ID          int64
+	SlotID      int64
+	LearnerID   int64
+	Topic       string
+	Room        string
+	CreatedAt   pgtype.Timestamptz
+	CancelledAt pgtype.Timestamptz
+}
+
+type CareerCounsellingSlot struct {
+	ID           int64
+	CounsellorID int64
+	StartsAt     pgtype.Timestamptz
+	Minutes      int32
+}
+
+type CareerCounsellor struct {
+	ID         int64
+	Name       string
+	Title      string
+	About      string
+	Location   string
+	Languages  []string
+	Focus      []string
+	Areas      []string
+	PhotoKey   string
+	VerifiedOn pgtype.Date
+	Active     bool
+	CreatedAt  pgtype.Timestamptz
+}
+
 type CareerRequest struct {
 	ID        int64
 	UserID    int64

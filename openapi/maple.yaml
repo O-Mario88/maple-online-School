@@ -1305,6 +1305,70 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/counselling/:
+    get:
+      summary: Career counselling for the signed-in learner
+      description: >-
+        The counsellors Maple has checked (photos as asset paths, the month Maple checked them), their free times in
+        the next 28 days, the learner's own sessions that aren't cancelled, the topics a learner may choose, and how
+        many sessions a learner may have coming at once. No ratings or session counts. Learners only; no-store.
+      responses:
+        "200":
+          description: Counsellors, free times and the learner's sessions
+          content: { application/json: { schema: { $ref: "#/components/schemas/Counselling" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/counselling/sessions/:
+    post:
+      summary: Book a counselling session
+      description: >-
+        Books a free time with one of Maple's topics. 404 when the time has passed or isn't offered; 409 taken when
+        someone else just booked it, or 409 one_upcoming when the learner already has a session coming.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slot, topic]
+              additionalProperties: false
+              properties:
+                slot: { type: integer, format: int64 }
+                topic: { type: string }
+                replaces: { type: integer, format: int64, description: "A session of the learner's to move to this time; kept if the move fails" }
+      responses:
+        "201":
+          description: The session booked
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounsellingBooked" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The time was just taken, or the learner already has a session coming
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/learner/counselling/sessions/{id}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: One of the learner's counselling sessions
+      description: >-
+        Who it is with, when, the topic, and whether its room is open (from ten minutes before until it ends). The
+        private room's link (Jitsi) is given only while it is open.
+      responses:
+        "200":
+          description: The session
+          content: { application/json: { schema: { $ref: "#/components/schemas/CounsellingSession" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Cancel a counselling session that hasn't started
+      responses:
+        "204": { description: Cancelled }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/universities/:
     get:
       summary: The University & Programs Directory (no sign-in), as Maple publishes it
@@ -8588,6 +8652,67 @@ components:
         interests: { type: array, items: { type: string } }
         strengths: { type: array, items: { type: string } }
         environments: { type: array, items: { type: string } }
+    Counselling:
+      type: object
+      required: [counsellors, slots, sessions, topics, upcoming_limit]
+      properties:
+        counsellors:
+          type: array
+          items:
+            type: object
+            required: [id, name, title, about, location, languages, focus, areas, photo, verified]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              title: { type: string }
+              about: { type: string }
+              location: { type: string }
+              languages: { type: array, items: { type: string } }
+              focus: { type: array, items: { type: string } }
+              areas: { type: array, items: { type: string } }
+              photo: { type: string, description: "An asset path (/api/v1/site/assets/…), or empty" }
+              verified: { type: string, description: "The month Maple checked them (YYYY-MM), or empty" }
+        slots:
+          type: array
+          items:
+            type: object
+            required: [id, counsellor_id, starts_at, minutes]
+            properties:
+              id: { type: integer, format: int64 }
+              counsellor_id: { type: integer, format: int64 }
+              starts_at: { type: string, format: date-time }
+              minutes: { type: integer }
+        sessions: { type: array, items: { $ref: "#/components/schemas/CounsellingBooked" } }
+        topics: { type: array, items: { type: string } }
+        upcoming_limit: { type: integer }
+    CounsellingBooked:
+      type: object
+      required: [id, counsellor_id, starts_at, minutes, topic]
+      properties:
+        id: { type: integer, format: int64 }
+        counsellor_id: { type: integer, format: int64 }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        topic: { type: string }
+    CounsellingSession:
+      type: object
+      required: [id, topic, starts_at, minutes, opens_at, state, join_url, counsellor]
+      properties:
+        id: { type: integer, format: int64 }
+        topic: { type: string }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        opens_at: { type: string, format: date-time }
+        state: { type: string, enum: [early, open, ended] }
+        join_url: { type: string, nullable: true }
+        counsellor:
+          type: object
+          required: [id, name, title, photo]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            title: { type: string }
+            photo: { type: string }
     CompassMine:
       type: object
       description: The learner's own Career Compass, private to them.

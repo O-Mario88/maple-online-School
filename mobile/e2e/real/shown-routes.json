@@ -20,6 +20,7 @@
   "/command/payouts",
   "/command/revenue",
   "/consent",
+  "/counseling/[session]",
   "/curriculum",
   "/curriculums",
   "/design-system",

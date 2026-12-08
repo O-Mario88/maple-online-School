@@ -353,7 +353,7 @@ export function ColorTiles({ items, phone = false }: { items: readonly { key: st
   const row = (
     <View style={h.tiles}>
       {items.map((t) => (
-        <Pressable key={t.key} style={[h.tile, phone ? h.tileP : h.tileD, { backgroundColor: t.tint }]} onPress={t.onPress} accessibilityRole="button" accessibilityLabel={`${t.title}: ${t.sub}`}>
+        <Pressable key={t.key} style={[h.tile, phone ? h.tileP : h.tileD, { backgroundColor: t.tint }]} onPress={t.onPress} accessibilityRole="button">
           <Icon name={t.icon} size={phone ? 24 : 30} color={t.color} />
           <Text style={h.tileTitle}>{t.title}</Text>
           <Text style={[s.small, h.center]}>{t.sub}</Text>

@@ -1,15 +1,18 @@
 import { Image } from '@/components/picture';
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { todayISO } from '@/lib/today';
 
 import { JOIN_EARLY_MINUTES, joinState, SESSION_MINUTES, slotLabel } from './compass';
+import { useCounsellingSession } from './counselling-api';
+import { sessionFromApi } from './counselling-data';
 import { addAction, seedCounseling, seedSaves, toggleAction, useCareerSaves, useCounseling } from './saved';
 import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
@@ -45,6 +48,109 @@ function Control({ icon, label, on = true, danger = false, onPress }: { icon: Ic
   );
 }
 
+const CHECKS = [
+  ['video', 'Camera', 'Your browser or phone will ask to use it when you join. You can keep it off.'],
+  ['mic', 'Microphone', 'Use earphones if you can, for a clearer call.'],
+  ['pulse', 'Connection', 'A steady mobile data or Wi-Fi connection works best.'],
+  ['lock', 'Private', 'Your room has its own link, given only to you and your counselor. Maple doesn’t record sessions.'],
+] as const;
+
+function Checks() {
+  return (
+    <View style={s.checks}>
+      {CHECKS.map(([icon, t, d]) => (
+        <View key={t} style={s.check}>
+          <Icon name={icon} size={18} color={SOFT} />
+          <View style={s.flex}>
+            <Text style={s.checkTitle}>{t}</Text>
+            <Text style={s.small}>{d}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function NotBooked() {
+  return (
+    <SafeAreaView style={s.root}>
+      <Back />
+      <View style={s.center}>
+        <Text style={s.title}>This session isn’t booked</Text>
+        <Text style={s.soft}>It may have been moved or cancelled. Check My Sessions.</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/**
+ * A real build: the session from the API. The design's waiting room until the room opens ten minutes before; then
+ * the learner joins the session's private video room (Jitsi), which opens in their browser or the Jitsi Meet app.
+ * The design's in-app stand-in call, its chat and its next-steps panel aren't shown: nothing would carry them.
+ */
+export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
+  const q = useCounsellingSession(sessionId);
+  if (q.isError)
+    return (
+      <SafeAreaView style={s.root}>
+        <Back />
+        <View style={s.center}>
+          <Text style={s.title}>This session didn’t load</Text>
+          <Text style={s.soft}>Check your connection and try again.</Text>
+          <Pressable style={s.primary} onPress={() => void q.refetch()} accessibilityRole="button">
+            <Text style={s.primaryText}>Try again</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  if (q.isLoading || q.data === undefined)
+    return (
+      <SafeAreaView style={s.root}>
+        <View style={s.center}>
+          <ActivityIndicator color={Maple.surface} accessibilityLabel="Loading your session" />
+        </View>
+      </SafeAreaView>
+    );
+  if (!q.data) return <NotBooked />;
+  const session = sessionFromApi(q.data, API_URL);
+  const who = session.counselor;
+  if (session.state === 'ended')
+    return (
+      <SafeAreaView style={s.root}>
+        <Back />
+        <View style={s.center}>
+          <Image decorative source={who.photo} style={s.bigPhoto} contentFit="cover" />
+          <Text style={s.title}>This session has ended</Text>
+          <Text style={s.soft}>{`Write the next steps you agreed with ${who.name} in My Plan. Session notes stay between you and your counselor.`}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  const open = session.state === 'open' && session.joinUrl;
+  const minutesToOpen = joinState(session.at, nowLocal()).minutesToOpen;
+  return (
+    <SafeAreaView style={s.root}>
+      <Back />
+      <ScrollView contentContainerStyle={s.waiting}>
+        <Image decorative source={who.photo} style={s.bigPhoto} contentFit="cover" />
+        <Text style={s.title}>{`Your session with ${who.name}`}</Text>
+        <Text style={s.soft}>{`${slotLabel(session.at)} · ${session.minutes} minutes · ${session.topic}`}</Text>
+        <View style={s.notice}>
+          <Icon name={open ? 'video' : 'clock'} size={18} color={Palette.yellow400b} />
+          <Text style={s.noticeText}>
+            {open ? 'Your room is open. The call opens in Jitsi Meet, in your browser or its app.' : `The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${wait(minutesToOpen)}.`}
+          </Text>
+        </View>
+        <Checks />
+        {open ? (
+          <Pressable style={s.primary} onPress={() => void Linking.openURL(session.joinUrl ?? '')} accessibilityRole="button">
+            <Text style={s.primaryText}>Join the video call</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 /** A one-to-one counseling call: waiting room, the call, and the end. Video comes from Maple's live service when the API issues the room. */
 export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string }) {
   seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
@@ -63,16 +169,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
   const session = counseling.sessions.find((b) => b.id === sessionId);
   const who = cc.counseling.counselors.find((p) => p.id === session?.counselorId);
 
-  if (!session || !who)
-    return (
-      <SafeAreaView style={s.root}>
-        <Back />
-        <View style={s.center}>
-          <Text style={s.title}>This session isn’t booked</Text>
-          <Text style={s.soft}>It may have been moved or cancelled. Check My Sessions.</Text>
-        </View>
-      </SafeAreaView>
-    );
+  if (!session || !who) return <NotBooked />;
 
   const now = nowLocal();
   const j = joinState(session.at, now);
@@ -102,24 +199,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
             <Icon name="clock" size={18} color={Palette.yellow400b} />
             <Text style={s.noticeText}>{`The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${wait(j.minutesToOpen)}.`}</Text>
           </View>
-          <View style={s.checks}>
-            {(
-              [
-                ['video', 'Camera', 'Your browser or phone will ask to use it when you join. You can keep it off.'],
-                ['mic', 'Microphone', 'Use earphones if you can, for a clearer call.'],
-                ['pulse', 'Connection', 'A steady mobile data or Wi-Fi connection works best.'],
-                ['lock', 'Private', 'Sessions are never recorded. Only you and your counselor are in the room.'],
-              ] as const
-            ).map(([icon, t, d]) => (
-              <View key={t} style={s.check}>
-                <Icon name={icon} size={18} color={SOFT} />
-                <View style={s.flex}>
-                  <Text style={s.checkTitle}>{t}</Text>
-                  <Text style={s.small}>{d}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
+          <Checks />
           <Pressable style={s.primary} onPress={() => setPreview(true)} accessibilityRole="button">
             <Text style={s.primaryText}>Preview the room</Text>
           </Pressable>

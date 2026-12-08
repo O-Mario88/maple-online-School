@@ -3830,6 +3830,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/counselling/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Career counselling for the signed-in learner
+         * @description The counsellors Maple has checked (photos as asset paths, the month Maple checked them), their free times in the next 28 days, the learner's own sessions that aren't cancelled, the topics a learner may choose, and how many sessions a learner may have coming at once. No ratings or session counts. Learners only; no-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Counsellors, free times and the learner's sessions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Counselling"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/counselling/sessions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book a counselling session
+         * @description Books a free time with one of Maple's topics. 404 when the time has passed or isn't offered; 409 taken when someone else just booked it, or 409 one_upcoming when the learner already has a session coming.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        slot: number;
+                        topic: string;
+                        /**
+                         * Format: int64
+                         * @description A session of the learner's to move to this time; kept if the move fails
+                         */
+                        replaces?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The session booked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounsellingBooked"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The time was just taken, or the learner already has a session coming */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/counselling/sessions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * One of the learner's counselling sessions
+         * @description Who it is with, when, the topic, and whether its room is open (from ten minutes before until it ends). The private room's link (Jitsi) is given only while it is open.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The session */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CounsellingSession"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Cancel a counselling session that hasn't started */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/universities/": {
         parameters: {
             query?: never;
@@ -20528,6 +20703,65 @@ export interface components {
             interests: string[];
             strengths: string[];
             environments: string[];
+        };
+        Counselling: {
+            counsellors: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                title: string;
+                about: string;
+                location: string;
+                languages: string[];
+                focus: string[];
+                areas: string[];
+                /** @description An asset path (/api/v1/site/assets/…), or empty */
+                photo: string;
+                /** @description The month Maple checked them (YYYY-MM), or empty */
+                verified: string;
+            }[];
+            slots: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                counsellor_id: number;
+                /** Format: date-time */
+                starts_at: string;
+                minutes: number;
+            }[];
+            sessions: components["schemas"]["CounsellingBooked"][];
+            topics: string[];
+            upcoming_limit: number;
+        };
+        CounsellingBooked: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            counsellor_id: number;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            topic: string;
+        };
+        CounsellingSession: {
+            /** Format: int64 */
+            id: number;
+            topic: string;
+            /** Format: date-time */
+            starts_at: string;
+            minutes: number;
+            /** Format: date-time */
+            opens_at: string;
+            /** @enum {string} */
+            state: "early" | "open" | "ended";
+            join_url: string | null;
+            counsellor: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                title: string;
+                photo: string;
+            };
         };
         /** @description The learner's own Career Compass, private to them. */
         CompassMine: {

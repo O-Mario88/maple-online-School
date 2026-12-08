@@ -14,6 +14,7 @@ import { careerProfile, type Preferences, withPreferences } from './profile';
 import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import { addCareerStep } from './CareerPath';
 import { mineOf } from './compass-data';
+import type { CounsellingActions } from './counselling-api';
 import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling } from './saved';
 
 export type CC = MockData['learner']['careerCompass'];
@@ -22,6 +23,8 @@ export type CC = MockData['learner']['careerCompass'];
 export interface CompassKeeper {
   owner: string;
   save: (mine: components['schemas']['CompassMine']) => void;
+  /** Counselling on the API: the sessions come from `cc.counseling`, and booking, moving and cancelling go here. */
+  counselling?: CounsellingActions;
 }
 const ANY = 'all';
 const STEPS: readonly InterestStep[] = ['interests', 'work', 'skills', 'preferences', 'results'];
@@ -66,9 +69,11 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   // The interest activity's answers are kept when the learner finishes it, not while they pick.
   const [kept, setKept] = useState<{ answers: Answers; preferences: Preferences }>({ answers: cc.answers, preferences: cc.preferences });
   seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations }, keeper?.owner);
-  seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
+  const served = keeper?.counselling;
+  if (!served) seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
   const saves = useCareerSaves();
-  const counseling = useCounseling();
+  const stored = useCounseling();
+  const counseling = served ? { credits: cc.counseling.credits, sessions: cc.counseling.booked } : stored;
   const today = todayISO();
   useKeep(keeper, { ...kept, viewed, saves });
 
@@ -126,6 +131,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   // Career steps live in My Plan's Career Path, not a separate roadmap.
   const plan = (text: string, due: string) => addCareerStep(saves.actions, text, due);
   const book = (slot: Slot, about: string = topic) => {
+    if (served) return counseling.credits > 0 ? served.book(slot.id, about) : toast('You already have a session coming. You can book another after it.');
     const r = bookSession(counseling, slot, about);
     if (!r.ok) return toast(r.reason === 'taken' ? 'That time was just taken. Pick another.' : 'No included sessions left. You can book a paid session.');
     setCounseling(r.next);
@@ -134,6 +140,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   /** Moves a session to another time: free a day or more ahead, otherwise it uses a new session. */
   const reschedule = (id: string, slot: Slot) => {
     const old = counseling.sessions.find((b) => b.id === id);
+    if (served) return served.book(slot.id, old?.topic ?? topic, id);
     const freed = cancelSession(counseling, id, nowLocal());
     const r = bookSession(freed.next, slot, old?.topic ?? topic);
     if (!r.ok) return toast(r.reason === 'taken' ? 'That time was just taken. Pick another.' : 'Less than a day’s notice and no sessions left, so this can’t be moved.');
@@ -141,6 +148,7 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
     toast(freed.refunded ? 'Session moved.' : 'Session moved. With less than a day’s notice, it used another session.');
   };
   const cancel = (id: string) => {
+    if (served) return served.cancel(id);
     const r = cancelSession(counseling, id, nowLocal());
     setCounseling(r.next);
     toast(r.refunded ? 'Session cancelled. Your session credit is back.' : 'Session cancelled. Less than a day’s notice, so the credit is used.');
@@ -246,6 +254,8 @@ export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
     book,
     reschedule,
     cancel,
+    /** Counselling comes from the API: no price, ratings or bought sessions to show. */
+    served: !!served,
     now: nowLocal(),
     today,
   };
