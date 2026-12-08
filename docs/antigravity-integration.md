@@ -66,6 +66,7 @@ standing rule).
 | D15 | Billing | The real build shows the design build's sample billing (`mock/billing-hub`): another learner's plan, wallet, receipts, referral code and payment methods, bundled into the deployment build. The page also invents figures (a usage ring of usage + 46%, or 82% with nothing used), an "NCDC Ready" badge, "verified receipts" and "NCDC curriculum access". | Critical (sample account shown to real users) | Not integrated: the real build keeps its unserved billing page and the design build its sample. Billing on the API (wallet, payments, access) is wiring work (tracker) |
 | D16 | Learner assignments | (a) The list could be scoped by `?subject=` and `?topic=` by matching words in an assignment's title and instructions, which no page links to and which guesses. (b) "Uganda NCDC curriculum alignment" in the page's description and "official curriculum topics" in a card. A project whose proposal or final report waits for the teacher was shown "In progress". (c) The projects list had no loading or error state. | Medium | Fixed in the assignments commit: no subject or topic guessing; the teacher's own alignment shown on each piece of work; projects with the badges and line the Projects page already uses, their loading and error shown |
 | D18 | Sample data | The design build's sample subject marks typed their grades in, and four of five disagreed with the API's scale (86 "A Outstanding", 92 "A* Exceptional", 78 and 71 "B Satisfactory"); a class's marks answered with one learner's four subjects; a sample class was called "Form 3", which is not Uganda's naming. (D17 is the rule that a page is one implementation on API data, so the defects skip that number.) | Medium (wrong grades in the sample) | Fixed in the sample messages and marks commit: each total and grade is worked out by the API's scale, a class's marks are that class's learners, and the class is "Senior 5 Mathematics" |
+| D19 | Sample data | Sample material was relabelled as NCDC's or UNEB's: the Shorts page "aligned to Uganda NCDC subjects", video lesson levels "Senior 2 (NCDC)" and "Primary 7 (Maple CBC)" and a lesson "(NCDC Practical)", the exam simulator's crumbs "Uganda NCDC › UNEB UCE" and "UNEB UCE construct exam", sample projects "Aligned to … the NCDC Cross-Cutting Issue", and a sample assignment's feedback "Strong NCDC competency working" (its subject field also held a class and topic). | High (provenance, as D7) | The Shorts subject filter, its subject link and the sample clips and video lessons by class are integrated with plain labels ("Senior 2"); the exam simulator, sample projects and sample assignment changes are not integrated |
 
 ## Integration plan
 
@@ -96,8 +97,9 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Learner plan | Not integrated (D14) | |
 | Learner billing | Not integrated (D15) | |
 | Learner assignments (alignment, project work, subjects) | Integrated; D16 fixed | `6f02504` |
-| Sample messages (folders, read state, recipients) and subject marks in the API's shape | Integrated; D18 fixed | see `git log` |
-| Learner home, explore, shorts; curriculum cards | D7, D9 open; not yet committed | |
+| Sample messages (folders, read state, recipients) and subject marks in the API's shape | Integrated; D18 fixed | `1c1e867` |
+| Shorts subject filter; sample clips and video lessons by class | Integrated with D19's labels removed; the sample exam, projects and assignments not integrated (D19) | see `git log` |
+| Learner home, explore; curriculum cards | D7, D9 open; not yet committed | |
 | Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
 
 ## CI on `quality-phase-0`

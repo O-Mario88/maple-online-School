@@ -179,10 +179,10 @@ export const pastPaperRecord = {
 };
 
 export const shorts = [
-  { id: 's1', title: 'Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
-  { id: 's2', title: 'Why leaves are green: chlorophyll', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },
-  { id: 's3', title: 'PLE composition: the perfect opening line', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410 },
-  { id: 's4', title: 'Moles made easy', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740 },
+  { id: 's1', title: 'S3 · Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
+  { id: 's2', title: 'S2 · Photosynthesis & chlorophyll explained', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },
+  { id: 's3', title: 'P7 · PLE composition opening techniques', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410 },
+  { id: 's4', title: 'S3 · Acids, bases & the mole concept', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740 },
 ];
 
 export const live = [
