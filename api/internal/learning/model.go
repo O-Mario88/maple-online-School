@@ -49,8 +49,9 @@ type Assessment struct {
 	Topic        *int64    `json:"topic"`
 	Window       *int64    `json:"window"`
 	// DueAt is when the work is due; null for open-ended work.
-	DueAt     *time.Time `json:"due_at"`
-	Questions []Question `json:"questions"`
+	DueAt         *time.Time      `json:"due_at"`
+	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
+	Questions     []Question      `json:"questions"`
 }
 
 type Submission struct {
@@ -82,13 +83,14 @@ type Grade struct {
 
 // NewAssessment is what a teacher sends to create an assignment.
 type NewAssessment struct {
-	Title        string
-	Instructions string
-	Type         string
-	MaxScore     float64
-	IsPublished  bool
-	CreatedBy    int64
-	DueAt        *time.Time
+	Title         string
+	Instructions  string
+	Type          string
+	MaxScore      float64
+	IsPublished   bool
+	CreatedBy     int64
+	DueAt         *time.Time
+	BuilderConfig json.RawMessage
 }
 
 // ---- decimals ---------------------------------------------------------------

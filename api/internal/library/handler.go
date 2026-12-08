@@ -43,6 +43,8 @@ type Store interface {
 	StudyNext(ctx context.Context, student int64, asOf time.Time) ([]StudyTopic, error)
 	SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error
 	File(ctx context.Context, item pgtype.UUID) (StoredFile, error)
+	SaveThumbnail(ctx context.Context, item pgtype.UUID, key string) error
+	ThumbnailKey(ctx context.Context, item pgtype.UUID) (string, error)
 	Notes(ctx context.Context, user int64, item pgtype.UUID) ([]Note, error)
 	AddNote(ctx context.Context, user int64, item pgtype.UUID, page int32, body string) (Note, error)
 	EditNote(ctx context.Context, user int64, note pgtype.UUID, body string) (Note, error)
@@ -93,12 +95,14 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"assigned/", h.assigned)
 		r.Get(prefix+"study-next/", h.studyNext)
 		r.Put(itemsPrefix+"{id}/file/", h.putFile)
+		r.Put(itemsPrefix+"{id}/thumbnail/", h.putThumbnail)
 		h.mountNotes(r)
 		h.mountHighlights(r)
 		h.mountRelated(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)
+	r.Get(itemsPrefix+"{id}/thumbnail/", h.serveThumbnail)
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
 	})

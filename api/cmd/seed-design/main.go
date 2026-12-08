@@ -198,6 +198,31 @@ func run() error {
 		return fmt.Errorf("book reader: %w", err)
 	}
 	fmt.Printf("Stored the design learner's place in %s.\n", book)
+	flagged, err := seedTeacherHome(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher home: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's home (%d flagged learners).\n", flagged)
+	calEvents, err := seedTeacherCalendar(ctx, pool, exported, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher calendar: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's calendar (%d weekly events).\n", calEvents)
+	learners, err := seedTeacherLearners(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher learners: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's mastery heatmap (%d learners in primary cohort).\n", learners)
+	classSpaces, err := seedTeacherClassSpaces(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher class spaces: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's class spaces (%d spaces).\n", classSpaces)
+	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher grading: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's Speed-Grader queue (%d submissions).\n", gradingSubs)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

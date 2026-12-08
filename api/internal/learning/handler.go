@@ -129,6 +129,8 @@ type createAssessmentRequest struct {
 	IsPublished  bool            `json:"is_published"`
 	// DueAt is optional; when given it must be an RFC 3339 time that hasn't passed.
 	DueAt *string `json:"due_at"`
+	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
+	BuilderConfig json.RawMessage `json:"builder_config"`
 	// Accepted for compatibility with the Django API and ignored.
 	Source json.RawMessage `json:"source"`
 }
@@ -189,7 +191,15 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 	if problem != "" {
 		return NewAssessment{}, problem
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author, DueAt: due}, ""
+	var cfg json.RawMessage
+	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
+		var obj map[string]any
+		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
+			return NewAssessment{}, "Builder configuration must be a valid JSON object."
+		}
+		cfg = req.BuilderConfig
+	}
+	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author, DueAt: due, BuilderConfig: cfg}, ""
 }
 
 // dueGrace lets a due time a moment in the past through (a slow phone, a clock a little behind).

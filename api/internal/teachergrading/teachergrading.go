@@ -1,0 +1,451 @@
+// Package teachergrading serves the Teacher Rapid Speed-Grader (/teach/grading):
+// lists a teacher's assignments and student submissions, extracts worked answer steps,
+// and persists grades, rubric breakdowns, quick comments, and teacher feedback into
+// grading_graderecord + assessments_submission. Works for independent and school teachers.
+package teachergrading
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+)
+
+const (
+	pathGrading      = "/api/v1/teacher/grading/"
+	pathSubmissionID = pathGrading + "submissions/{id}/"
+)
+
+type AssignmentSummary struct {
+	ID               int64      `json:"id"`
+	Title            string     `json:"title"`
+	Instructions     string     `json:"instructions"`
+	MaxScore         int        `json:"max_score"`
+	DueAt            *time.Time `json:"due_at"`
+	TotalSubmissions int        `json:"total_submissions"`
+	GradedCount      int        `json:"graded_count"`
+}
+
+type Counts struct {
+	ToGrade int `json:"to_grade"`
+	Graded  int `json:"graded"`
+	Total   int `json:"total"`
+}
+
+type AnswerStep struct {
+	Question  string `json:"question"`
+	Working   string `json:"working"`
+	Answer    string `json:"answer"`
+	Highlight string `json:"highlight"`
+}
+
+type SubmissionItem struct {
+	ID            int64          `json:"id"`
+	AssessmentID  int64          `json:"assessment_id"`
+	StudentID     int64          `json:"student_id"`
+	StudentName   string         `json:"student_name"`
+	StudentEmail  string         `json:"student_email"`
+	AvatarURL     string         `json:"avatar_url"`
+	Status        string         `json:"status"`
+	SubmittedAt   *time.Time     `json:"submitted_at"`
+	Filename      string         `json:"filename"`
+	AnswerText    string         `json:"answer_text"`
+	Steps         []AnswerStep   `json:"steps"`
+	Score         *int           `json:"score"`
+	Suggested     *int           `json:"suggested_score"`
+	MaxScore      int            `json:"max_score"`
+	Feedback      string         `json:"feedback"`
+	GradedAt      *time.Time     `json:"graded_at"`
+	RubricScores  map[string]int `json:"rubric_scores"`
+	QuickComments []string       `json:"quick_comments"`
+}
+
+type GradingResponse struct {
+	Assignments      []AssignmentSummary `json:"assignments"`
+	ActiveAssignment *AssignmentSummary  `json:"active_assignment"`
+	Counts           Counts              `json:"counts"`
+	Submissions      []SubmissionItem    `json:"submissions"`
+}
+
+type SavedGradeResponse struct {
+	SubmissionID  int64          `json:"submission_id"`
+	Score         int            `json:"score"`
+	Feedback      string         `json:"feedback"`
+	RubricScores  map[string]int `json:"rubric_scores"`
+	QuickComments []string       `json:"quick_comments"`
+	GradedAt      time.Time      `json:"graded_at"`
+}
+
+type Handler struct {
+	pool        *pgxpool.Pool
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(pathGrading, h.get)
+		r.Put(pathSubmissionID, h.saveGrade)
+	})
+}
+
+func (h *Handler) authorizeTeacher(ctx context.Context, w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user := identity.UserFrom(r.Context())
+	if user.Role == "teacher" {
+		return user, true
+	}
+	hasSchool, err := dbgen.New(h.pool).TeacherHasActiveSchool(ctx, dbgen.TeacherHasActiveSchoolParams{
+		UserID:     user.ID,
+		StaffRoles: roles.Staff,
+	})
+	if err != nil {
+		failed(w, err)
+		return identity.User{}, false
+	}
+	if !hasSchool {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only teachers can mark assignments.")
+		return identity.User{}, false
+	}
+	return user, true
+}
+
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user, ok := h.authorizeTeacher(ctx, w, r)
+	if !ok {
+		return
+	}
+	q := dbgen.New(h.pool)
+	aRows, err := q.ListTeacherGradingAssignments(ctx, pgtype.Int8{Int64: user.ID, Valid: true})
+	if err != nil {
+		failed(w, err)
+		return
+	}
+
+	assignments := make([]AssignmentSummary, 0, len(aRows))
+	for _, a := range aRows {
+		var due *time.Time
+		if a.DueAt.Valid {
+			t := a.DueAt.Time
+			due = &t
+		}
+		maxScore := int(math.Round(a.MaxScore))
+		if maxScore <= 0 {
+			maxScore = 100
+		}
+		assignments = append(assignments, AssignmentSummary{
+			ID:               a.ID,
+			Title:            a.Title,
+			Instructions:     a.Instructions,
+			MaxScore:         maxScore,
+			DueAt:            due,
+			TotalSubmissions: int(a.TotalSubmissions),
+			GradedCount:      int(a.GradedCount),
+		})
+	}
+
+	resp := GradingResponse{
+		Assignments: assignments,
+		Submissions: []SubmissionItem{},
+	}
+
+	if len(assignments) == 0 {
+		httpx.WriteJSON(w, http.StatusOK, resp)
+		return
+	}
+
+	activeIdx := 0
+	if raw := strings.TrimSpace(r.URL.Query().Get("assignment")); raw != "" {
+		wantID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || wantID <= 0 {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid assignment id.")
+			return
+		}
+		found := -1
+		for i, a := range assignments {
+			if a.ID == wantID {
+				found = i
+				break
+			}
+		}
+		if found < 0 {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "Assignment not found.")
+			return
+		}
+		activeIdx = found
+	} else {
+		// Default to the assignment with the most submissions waiting if available.
+		bestScore := -1
+		for i, a := range assignments {
+			weight := (a.TotalSubmissions-a.GradedCount)*10 + a.TotalSubmissions
+			if weight > bestScore {
+				bestScore = weight
+				activeIdx = i
+			}
+		}
+	}
+
+	active := assignments[activeIdx]
+	resp.ActiveAssignment = &active
+
+	subRows, err := q.ListAssignmentSubmissionsForGrading(ctx, active.ID)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+
+	submissions := make([]SubmissionItem, 0, len(subRows))
+	for _, sr := range subRows {
+		name := strings.TrimSpace(sr.StudentName)
+		if name == "" {
+			name = sr.StudentEmail
+		}
+		var submittedAt, gradedAt *time.Time
+		if sr.SubmittedAt.Valid {
+			t := sr.SubmittedAt.Time
+			submittedAt = &t
+		}
+		if sr.GradedAt.Valid {
+			t := sr.GradedAt.Time
+			gradedAt = &t
+		}
+
+		parsed := parseAnswersData(sr.AnswersData)
+
+		status := "needs_review"
+		var score *int
+		var suggested *int
+		if sr.GradeID.Valid {
+			status = "graded"
+			v := int(math.Round(sr.GradeScore))
+			score = &v
+			resp.Counts.Graded++
+		} else {
+			resp.Counts.ToGrade++
+			if parsed.aiSuggested != nil {
+				status = "ai_scored"
+				suggested = parsed.aiSuggested
+				v := *parsed.aiSuggested
+				score = &v
+			} else if sr.TotalScore >= 0 {
+				v := int(math.Round(sr.TotalScore))
+				suggested = &v
+			}
+		}
+		resp.Counts.Total++
+
+		rubric := map[string]int{}
+		_ = json.Unmarshal(sr.RubricScores, &rubric)
+		if rubric == nil {
+			rubric = map[string]int{}
+		}
+		quick := []string{}
+		_ = json.Unmarshal(sr.QuickComments, &quick)
+		if quick == nil {
+			quick = []string{}
+		}
+
+		avatarURL := ""
+		if parsed.avatarKey != "" {
+			avatarURL = "/api/v1/site/images/" + strings.TrimPrefix(parsed.avatarKey, "/")
+		}
+
+		submissions = append(submissions, SubmissionItem{
+			ID:            sr.ID,
+			AssessmentID:  sr.AssessmentID,
+			StudentID:     sr.StudentID,
+			StudentName:   name,
+			StudentEmail:  sr.StudentEmail,
+			AvatarURL:     avatarURL,
+			Status:        status,
+			SubmittedAt:   submittedAt,
+			Filename:      parsed.filename,
+			AnswerText:    parsed.answerText,
+			Steps:         parsed.steps,
+			Score:         score,
+			Suggested:     suggested,
+			MaxScore:      active.MaxScore,
+			Feedback:      sr.TeacherFeedback,
+			GradedAt:      gradedAt,
+			RubricScores:  rubric,
+			QuickComments: quick,
+		})
+	}
+
+	resp.Submissions = submissions
+	httpx.WriteJSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user, ok := h.authorizeTeacher(ctx, w, r)
+	if !ok {
+		return
+	}
+	subID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || subID <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid submission id.")
+		return
+	}
+	var in struct {
+		Score         int            `json:"score"`
+		Feedback      string         `json:"feedback"`
+		RubricScores  map[string]int `json:"rubric_scores"`
+		QuickComments []string       `json:"quick_comments"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid grade payload.")
+		return
+	}
+
+	sub, err := dbgen.New(h.pool).GetSubmissionForTeacherGrading(ctx, dbgen.GetSubmissionForTeacherGradingParams{
+		ID:          subID,
+		CreatedByID: pgtype.Int8{Int64: user.ID, Valid: true},
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "Submission not found.")
+			return
+		}
+		failed(w, err)
+		return
+	}
+	maxScore := int(math.Round(sub.MaxScore))
+	if maxScore <= 0 {
+		maxScore = 100
+	}
+	if in.Score < 0 || in.Score > maxScore {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Score must be between 0 and %d.", maxScore))
+		return
+	}
+
+	feedback := strings.TrimSpace(in.Feedback)
+	if len(feedback) > 5000 {
+		feedback = feedback[:5000]
+	}
+	if in.RubricScores == nil {
+		in.RubricScores = map[string]int{}
+	}
+	if in.QuickComments == nil {
+		in.QuickComments = []string{}
+	}
+	rubricJSON, _ := json.Marshal(in.RubricScores)
+	quickJSON, _ := json.Marshal(in.QuickComments)
+
+	var numScore pgtype.Numeric
+	if err := numScore.Scan(strconv.Itoa(in.Score)); err != nil {
+		failed(w, err)
+		return
+	}
+
+	var saved SavedGradeResponse
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		tq := dbgen.New(tx)
+		row, err := tq.UpsertTeacherGradeRecord(ctx, dbgen.UpsertTeacherGradeRecordParams{
+			SubmissionID:    subID,
+			Score:           numScore,
+			TeacherFeedback: pgtype.Text{String: feedback, Valid: true},
+			RubricScores:    rubricJSON,
+			QuickComments:   quickJSON,
+		})
+		if err != nil {
+			return fmt.Errorf("upsert grade record: %w", err)
+		}
+		if err := tq.MarkTeacherSubmissionGraded(ctx, dbgen.MarkTeacherSubmissionGradedParams{
+			ID:         subID,
+			TotalScore: numScore,
+		}); err != nil {
+			return fmt.Errorf("mark submission graded: %w", err)
+		}
+		saved = SavedGradeResponse{
+			SubmissionID:  row.SubmissionID,
+			Score:         int(math.Round(row.Score)),
+			Feedback:      row.TeacherFeedback,
+			RubricScores:  in.RubricScores,
+			QuickComments: in.QuickComments,
+			GradedAt:      row.GradedAt.Time,
+		}
+		return nil
+	})
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, saved)
+}
+
+type parsedAnswer struct {
+	answerText  string
+	filename    string
+	avatarKey   string
+	aiSuggested *int
+	steps       []AnswerStep
+}
+
+func parseAnswersData(raw []byte) parsedAnswer {
+	out := parsedAnswer{steps: []AnswerStep{}}
+	if len(raw) == 0 {
+		return out
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return out
+	}
+	str := func(key string) string {
+		v, ok := m[key]
+		if !ok {
+			return ""
+		}
+		var s string
+		if json.Unmarshal(v, &s) == nil {
+			return strings.TrimSpace(s)
+		}
+		return ""
+	}
+	for _, k := range []string{"essay", "text", "answer", "work", "body"} {
+		if s := str(k); s != "" {
+			out.answerText = s
+			break
+		}
+	}
+	out.filename = str("filename")
+	out.avatarKey = str("avatar_key")
+	if rawSug, ok := m["ai_suggested_score"]; ok {
+		var n int
+		if json.Unmarshal(rawSug, &n) == nil && n >= 0 {
+			out.aiSuggested = &n
+		}
+	}
+	if rawSteps, ok := m["steps"]; ok {
+		var steps []AnswerStep
+		if json.Unmarshal(rawSteps, &steps) == nil && len(steps) > 0 {
+			out.steps = steps
+		}
+	}
+	return out
+}
+
+func failed(w http.ResponseWriter, err error) {
+	slog.Error("teacher grading error", "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not complete that request.")
+}

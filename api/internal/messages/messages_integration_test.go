@@ -163,3 +163,48 @@ func TestStaffWhoLeaveLoseAccess(t *testing.T) {
 		t.Errorf("or list it: %v", list)
 	}
 }
+
+func TestThreadCategoryStateAndTeacherRecipients(t *testing.T) {
+	s := newSchool(t)
+
+	// Teacher lists students they can message.
+	code, recs := s.w.Call(s.teacher, http.MethodGet, "/api/v1/messages/recipients/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("recipients: %d %v", code, recs)
+	}
+	rlist := recs["results"].([]any)
+	if len(rlist) != 1 || int64(rlist[0].(map[string]any)["id"].(float64)) != s.student {
+		t.Fatalf("teacher should see only enrolled student: %v", rlist)
+	}
+
+	// Teacher starts an events thread.
+	code, th := s.w.Call(s.teacher, http.MethodPost, threadsURL, map[string]any{
+		"student": s.student, "subject": "Parent-Teacher Conference", "category": "events", "body": "Would Thursday 4 PM work?",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("start events thread: %d %v", code, th)
+	}
+	if th["category"] != "events" {
+		t.Errorf("want category events, got %v", th["category"])
+	}
+	id := testkit.ID(th)
+
+	// Teacher stars and archives the thread; state persists on list.
+	code, st := s.w.Call(s.teacher, http.MethodPatch, s.thread(id)+"state/", map[string]any{
+		"starred": true, "archived": true,
+	})
+	if code != http.StatusOK || st["starred"] != true || st["archived"] != true {
+		t.Fatalf("patch state: %d %v", code, st)
+	}
+
+	_, list := s.w.Call(s.teacher, http.MethodGet, threadsURL, nil)
+	item := list["results"].([]any)[0].(map[string]any)
+	if item["starred"] != true || item["archived"] != true || item["category"] != "events" {
+		t.Errorf("list should reflect persisted state: %v", item)
+	}
+
+	// Outsider cannot patch state.
+	if code, _ := s.w.Call(s.otherTeacher, http.MethodPatch, s.thread(id)+"state/", map[string]any{"starred": true}); code != http.StatusNotFound {
+		t.Errorf("outsider patch state: want 404, got %d", code)
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -43,19 +45,41 @@ var (
 	ErrBadTarget = errors.New("staff member can't be messaged about this learner")
 )
 
+var validCategories = map[string]bool{
+	"academic":      true,
+	"admissions":    true,
+	"events":        true,
+	"announcements": true,
+}
+
+func normalizeCategory(raw string) string {
+	c := strings.ToLower(strings.TrimSpace(raw))
+	if validCategories[c] {
+		return c
+	}
+	return "academic"
+}
+
 type Person struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
 }
 
 type ThreadSummary struct {
-	ID            int64     `json:"id"`
-	Subject       string    `json:"subject"`
-	Student       Person    `json:"student"`
-	Staff         Person    `json:"staff"`
-	LastMessageAt time.Time `json:"last_message_at"`
-	LastBody      string    `json:"last_body"`
-	LastAuthor    string    `json:"last_author"`
+	ID            int64      `json:"id"`
+	Subject       string     `json:"subject"`
+	Category      string     `json:"category"`
+	ClassName     string     `json:"class_name,omitempty"`
+	Student       Person     `json:"student"`
+	Staff         Person     `json:"staff"`
+	LastMessageAt time.Time  `json:"last_message_at"`
+	LastBody      string     `json:"last_body"`
+	LastAuthor    string     `json:"last_author"`
+	Starred       bool       `json:"starred"`
+	Archived      bool       `json:"archived"`
+	Unread        bool       `json:"unread"`
+	LastReadAt    *time.Time `json:"last_read_at,omitempty"`
+	MessageCount  int        `json:"message_count"`
 }
 
 type Message struct {
@@ -66,19 +90,46 @@ type Message struct {
 }
 
 type Thread struct {
-	ID       int64     `json:"id"`
-	Subject  string    `json:"subject"`
-	Student  Person    `json:"student"`
-	Staff    Person    `json:"staff"`
-	CanReply bool      `json:"can_reply"`
-	Messages []Message `json:"messages"`
+	ID         int64      `json:"id"`
+	Subject    string     `json:"subject"`
+	Category   string     `json:"category"`
+	ClassName  string     `json:"class_name,omitempty"`
+	Student    Person     `json:"student"`
+	Staff      Person     `json:"staff"`
+	CanReply   bool       `json:"can_reply"`
+	Starred    bool       `json:"starred"`
+	Archived   bool       `json:"archived"`
+	LastReadAt *time.Time `json:"last_read_at,omitempty"`
+	Messages   []Message  `json:"messages"`
 }
 
 type NewThread struct {
-	Student int64  `json:"student"`
-	Staff   int64  `json:"staff"`
-	Subject string `json:"subject"`
-	Body    string `json:"body"`
+	Student  int64  `json:"student"`
+	Staff    int64  `json:"staff"`
+	Subject  string `json:"subject"`
+	Category string `json:"category"`
+	Body     string `json:"body"`
+}
+
+type ThreadStateInput struct {
+	Starred  *bool `json:"starred"`
+	Archived *bool `json:"archived"`
+	MarkRead bool  `json:"mark_read"`
+}
+
+type ThreadState struct {
+	ThreadID   int64      `json:"thread_id"`
+	Starred    bool       `json:"starred"`
+	Archived   bool       `json:"archived"`
+	LastReadAt *time.Time `json:"last_read_at,omitempty"`
+}
+
+// Recipient is a learner whose family a teacher or leader can start a conversation with.
+type Recipient struct {
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	ClassName  string `json:"class_name,omitempty"`
+	ParentName string `json:"parent_name,omitempty"`
 }
 
 // ---- store -------------------------------------------------------------------
@@ -151,12 +202,22 @@ func (s *PostgresStore) Start(ctx context.Context, viewer int64, viewerName stri
 		}
 		return 0, ErrNotFound
 	}
-	id, err := q.CreateThread(ctx, dbgen.CreateThreadParams{SchoolID: school, StudentID: in.Student, StaffID: staff, Subject: in.Subject, CreatedBy: viewer})
+	id, err := q.CreateThread(ctx, dbgen.CreateThreadParams{
+		SchoolID:  school,
+		StudentID: in.Student,
+		StaffID:   staff,
+		Subject:   in.Subject,
+		Category:  normalizeCategory(in.Category),
+		CreatedBy: viewer,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("create thread: %w", err)
 	}
 	if err := post(ctx, q, id, viewer, viewerName, in.Body); err != nil {
 		return 0, err
+	}
+	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {
+		return 0, fmt.Errorf("mark read: %w", err)
 	}
 	return id, tx.Commit(ctx)
 }
@@ -247,9 +308,31 @@ func (s *PostgresStore) Thread(ctx context.Context, viewer, id int64) (Thread, e
 	if err != nil {
 		return Thread{}, fmt.Errorf("messages: %w", err)
 	}
+	// Mark read as viewer opens the conversation.
+	_ = q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer})
+	st, stErr := q.GetThreadState(ctx, dbgen.GetThreadStateParams{ThreadID: id, UserID: viewer})
+	var starred, archived bool
+	var lastRead *time.Time
+	if stErr == nil {
+		starred = st.Starred
+		archived = st.Archived
+		if st.LastReadAt.Valid {
+			tm := st.LastReadAt.Time
+			lastRead = &tm
+		}
+	}
 	out := Thread{
-		ID: t.ID, Subject: t.Subject, Student: Person{t.StudentID, t.StudentName}, Staff: Person{t.StaffID, t.StaffName},
-		CanReply: a == participant, Messages: make([]Message, 0, len(rows)),
+		ID:         t.ID,
+		Subject:    t.Subject,
+		Category:   normalizeCategory(t.Category),
+		ClassName:  t.ClassName,
+		Student:    Person{t.StudentID, t.StudentName},
+		Staff:      Person{t.StaffID, t.StaffName},
+		CanReply:   a == participant,
+		Starred:    starred,
+		Archived:   archived,
+		LastReadAt: lastRead,
+		Messages:   make([]Message, 0, len(rows)),
 	}
 	for _, r := range rows {
 		out.Messages = append(out.Messages, Message{ID: r.ID, Author: Person{r.AuthorID, r.AuthorName}, Body: r.Body, CreatedAt: r.CreatedAt.Time})
@@ -284,7 +367,53 @@ func (s *PostgresStore) Reply(ctx context.Context, viewer int64, viewerName stri
 	if err := post(ctx, q, id, viewer, viewerName, body); err != nil {
 		return err
 	}
+	if err := q.MarkThreadRead(ctx, dbgen.MarkThreadReadParams{ThreadID: id, UserID: viewer}); err != nil {
+		return fmt.Errorf("mark read: %w", err)
+	}
 	return tx.Commit(ctx)
+}
+
+func (s *PostgresStore) UpdateState(ctx context.Context, viewer, id int64, in ThreadStateInput) (ThreadState, error) {
+	q := dbgen.New(s.pool)
+	t, err := q.GetThread(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ThreadState{}, ErrNotFound
+	}
+	if err != nil {
+		return ThreadState{}, fmt.Errorf("get thread: %w", err)
+	}
+	a, err := accessTo(ctx, q, viewer, t)
+	if err != nil {
+		return ThreadState{}, fmt.Errorf("check access: %w", err)
+	}
+	if a == noAccess {
+		return ThreadState{}, ErrNotFound
+	}
+	params := dbgen.UpsertThreadStateParams{
+		ThreadID: id,
+		UserID:   viewer,
+		MarkRead: in.MarkRead,
+	}
+	if in.Starred != nil {
+		params.Starred = pgtype.Bool{Bool: *in.Starred, Valid: true}
+	}
+	if in.Archived != nil {
+		params.Archived = pgtype.Bool{Bool: *in.Archived, Valid: true}
+	}
+	row, err := q.UpsertThreadState(ctx, params)
+	if err != nil {
+		return ThreadState{}, fmt.Errorf("update state: %w", err)
+	}
+	out := ThreadState{
+		ThreadID: id,
+		Starred:  row.Starred,
+		Archived: row.Archived,
+	}
+	if row.LastReadAt.Valid {
+		tm := row.LastReadAt.Time
+		out.LastReadAt = &tm
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) Threads(ctx context.Context, viewer int64, page httpx.Page) ([]ThreadSummary, int64, error) {
@@ -303,9 +432,28 @@ func (s *PostgresStore) Threads(ctx context.Context, viewer int64, page httpx.Pa
 	}
 	out := make([]ThreadSummary, 0, len(rows))
 	for _, r := range rows {
+		var lastRead *time.Time
+		if r.LastReadAt.Valid {
+			tm := r.LastReadAt.Time
+			lastRead = &tm
+		}
+		unread := r.LastAuthorID != 0 && r.LastAuthorID != viewer &&
+			(!r.LastReadAt.Valid || r.LastReadAt.Time.Before(r.LastMessageAt.Time))
 		out = append(out, ThreadSummary{
-			ID: r.ID, Subject: r.Subject, Student: Person{r.StudentID, r.StudentName}, Staff: Person{r.StaffID, r.StaffName},
-			LastMessageAt: r.LastMessageAt.Time, LastBody: preview(r.LastBody), LastAuthor: r.LastAuthor,
+			ID:            r.ID,
+			Subject:       r.Subject,
+			Category:      normalizeCategory(r.Category),
+			ClassName:     r.ClassName,
+			Student:       Person{r.StudentID, r.StudentName},
+			Staff:         Person{r.StaffID, r.StaffName},
+			LastMessageAt: r.LastMessageAt.Time,
+			LastBody:      preview(r.LastBody),
+			LastAuthor:    r.LastAuthor,
+			Starred:       r.Starred,
+			Archived:      r.Archived,
+			Unread:        unread,
+			LastReadAt:    lastRead,
+			MessageCount:  int(r.MessageCount),
 		})
 	}
 	return out, n, nil
@@ -339,6 +487,35 @@ func (s *PostgresStore) Contacts(ctx context.Context, viewer, student int64) ([]
 	return out, nil
 }
 
+// Recipients lists learners a teacher or school leader can start a conversation about.
+func (s *PostgresStore) Recipients(ctx context.Context, viewer int64) ([]Recipient, error) {
+	q := dbgen.New(s.pool)
+	leads, err := leaderSchools(ctx, q, viewer)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.StaffMessageRecipients(ctx, dbgen.StaffMessageRecipientsParams{
+		Viewer:        viewer,
+		LeaderSchools: leads,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("recipients: %w", err)
+	}
+	out := make([]Recipient, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, Recipient{
+			ID:         r.ID,
+			Name:       r.FullName,
+			ClassName:  r.ClassName,
+			ParentName: r.ParentName,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+	})
+	return out, nil
+}
+
 // ---- handler -----------------------------------------------------------------
 
 // Store is what the handler needs from the database.
@@ -346,8 +523,10 @@ type Store interface {
 	Start(ctx context.Context, viewer int64, viewerName string, in NewThread) (int64, error)
 	Thread(ctx context.Context, viewer, id int64) (Thread, error)
 	Reply(ctx context.Context, viewer int64, viewerName string, id int64, body string) error
+	UpdateState(ctx context.Context, viewer, id int64, in ThreadStateInput) (ThreadState, error)
 	Threads(ctx context.Context, viewer int64, page httpx.Page) ([]ThreadSummary, int64, error)
 	Contacts(ctx context.Context, viewer, student int64) ([]Contact, error)
+	Recipients(ctx context.Context, viewer int64) ([]Recipient, error)
 }
 
 type Handler struct {
@@ -366,7 +545,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix, h.start)
 		r.Get(prefix+"{id}/", h.get)
 		r.With(httpx.RateLimit(writeLimit, time.Minute)).Post(prefix+"{id}/messages/", h.reply)
+		r.With(httpx.RateLimit(writeLimit, time.Minute)).Patch(prefix+"{id}/state/", h.state)
 		r.Get("/api/v1/messages/contacts/", h.contacts)
+		r.Get("/api/v1/messages/recipients/", h.recipients)
 	})
 	r.HandleFunc("/api/v1/messages/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")
@@ -470,6 +651,24 @@ func (h *Handler) reply(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *Handler) state(w http.ResponseWriter, r *http.Request) {
+	var in ThreadStateInput
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send starred, archived, or mark_read.")
+		return
+	}
+	user := identity.UserFrom(r.Context())
+	st, err := h.store.UpdateState(r.Context(), user.ID, threadID(r), in)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+	case err != nil:
+		serverError(w, "state", err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, st)
+	}
+}
+
 func (h *Handler) contacts(w http.ResponseWriter, r *http.Request) {
 	student, err := strconv.ParseInt(r.URL.Query().Get("student"), 10, 64)
 	if err != nil || student <= 0 {
@@ -485,6 +684,15 @@ func (h *Handler) contacts(w http.ResponseWriter, r *http.Request) {
 	default:
 		httpx.WritePage(w, r, httpx.Page{Number: 1}, int64(len(items)), items)
 	}
+}
+
+func (h *Handler) recipients(w http.ResponseWriter, r *http.Request) {
+	items, err := h.store.Recipients(r.Context(), identity.UserFrom(r.Context()).ID)
+	if err != nil {
+		serverError(w, "recipients", err)
+		return
+	}
+	httpx.WritePage(w, r, httpx.Page{Number: 1}, int64(len(items)), items)
 }
 
 func serverError(w http.ResponseWriter, action string, err error) {

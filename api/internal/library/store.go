@@ -296,7 +296,7 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 		CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, PublishedAt: optTime(r.PublishedAt),
 		ClassLevel: optID(r.ClassLevelID), OwnerInstitution: optID(r.OwnerInstitutionID), Subject: optID(r.SubjectID),
 		Topic: optID(r.TopicID), UploadedBy: r.UploadedByID, UploaderName: r.UploaderName,
-		Cover:       cover(r.Thumbnail),
+		Cover:       cover(uuidString(r.ID), r.Thumbnail),
 		SubjectName: r.SubjectName, TopicName: r.TopicName, ClassLevelName: r.ClassLevelName,
 		Parts: []string{}, StageReviews: []Review{},
 	}
@@ -362,8 +362,13 @@ func decimal(n pgtype.Numeric) string {
 	return strconv.FormatFloat(f.Float64, 'f', 2, 64)
 }
 
-// cover is where a cover stored as a site picture is served; anything else has no cover.
-func cover(key string) *string {
+// cover is where an item's thumbnail is served: an uploaded library thumbnail or a site picture.
+func cover(itemID, key string) *string {
+	if strings.HasPrefix(key, thumbPrefix) {
+		version := strings.TrimPrefix(key, thumbPrefix)
+		u := itemsPrefix + itemID + "/thumbnail/?v=" + version
+		return &u
+	}
 	if !site.ValidAssetKey(key) {
 		return nil
 	}

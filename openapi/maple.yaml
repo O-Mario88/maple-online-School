@@ -2254,6 +2254,259 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/home/:
+    get:
+      summary: The signed-in teacher's home (/)
+      description: >-
+        Works for independent teachers (no school membership required) and school teachers alike:
+        next live class, schedule for the chosen Kampala date, ungraded and overdue submissions,
+        flagged learners with whether an intervention was already sent today, unread messages,
+        pending tutoring requests, tomorrow's lesson and earnings from the wallet ledger.
+      parameters:
+        - in: query
+          name: date
+          required: false
+          description: Kampala calendar date (YYYY-MM-DD) to load the day's schedule for; defaults to today.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: The teacher's home
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherHome" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/home/intervene/:
+    post:
+      summary: Record a one-tap support pack intervention for a flagged learner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeacherInterventionRequest" }
+      responses:
+        "201":
+          description: The recorded intervention
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherInterventionResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/calendar/:
+    get:
+      summary: The signed-in teacher's zero-collision calendar (/teach/calendar)
+      parameters:
+        - in: query
+          name: week
+          required: false
+          description: Any Kampala date (YYYY-MM-DD) inside the desired week; snaps to that week's Monday.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: The teacher's calendar week, settings, upcoming events, meeting links and recurring rules
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCalendar" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/calendar/settings/:
+    put:
+      summary: Update the teacher's availability, timezone, slot duration and buffer settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TeacherCalendarSettings" }
+      responses:
+        "200":
+          description: Saved settings
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCalendarSettings" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/calendar/events/:
+    post:
+      summary: Add a collision-checked event to the teacher's calendar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewTeacherCalendarEvent" }
+      responses:
+        "201":
+          description: Created event
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCalendarEvent" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Time collision with an existing event
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  /api/v1/teacher/calendar/events/{id}/:
+    delete:
+      summary: Remove a custom event from the teacher's calendar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/:
+    get:
+      summary: Teacher Mastery Heatmap & 1-Click Intervention Centre (/teach/learners)
+      parameters:
+        - in: query
+          name: cohort
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: Active cohort mastery matrix, KPIs, interventions, and small groups
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLearnersPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/cohorts/:
+    post:
+      summary: Create a new teacher cohort for mastery tracking
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherCohort" } } }
+      responses:
+        "201":
+          description: Created cohort
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCohortSummary" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/learners/interventions/:
+    post:
+      summary: Send a 1-click intervention pack, parent update, small-group assignment, or check-in
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherLearnerInterventions" } } }
+      responses:
+        "201":
+          description: Logged interventions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [interventions]
+                properties:
+                  interventions:
+                    type: array
+                    items: { $ref: "#/components/schemas/TeacherLearnerIntervention" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/learners/scores/:
+    put:
+      summary: Record or update a student's competency mastery score
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UpsertTeacherMasteryScore" } } }
+      responses:
+        "200":
+          description: Saved score
+          content: { application/json: { schema: { $ref: "#/components/schemas/UpsertTeacherMasteryScore" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/class-spaces/:
+    get:
+      summary: Teacher Class Spaces Manager (/teach/class-spaces)
+      responses:
+        "200":
+          description: Active, draft, and archived class spaces with counts and referral link
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherClassSpacesPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Create a new teacher class space with a 6-digit join code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherClassSpace" } } }
+      responses:
+        "201":
+          description: Created class space
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherClassSpace" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/class-spaces/{id}/:
+    patch:
+      summary: Update a teacher class space, change status, or rotate its join code
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PatchTeacherClassSpace" } } }
+      responses:
+        "200":
+          description: Updated class space
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherClassSpace" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Delete a teacher class space
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/:
+    get:
+      summary: Teacher Rapid Speed-Grader (/teach/grading)
+      parameters:
+        - in: query
+          name: assignment
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: Teacher assignments and submissions for the active assignment
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherGradingPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/grading/submissions/{id}/:
+    put:
+      summary: Save or update a submission grade, rubric breakdown, and feedback
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SaveTeacherGrade" } } }
+      responses:
+        "200":
+          description: Saved grade record
+          content: { application/json: { schema: { $ref: "#/components/schemas/SavedTeacherGrade" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -3096,7 +3349,7 @@ paths:
         "400": { description: Not a gap, a kind teachers don't write, outcomes the gap doesn't leave, an unapproved teacher, a short brief or a past date }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: A teacher is already working on that kind of the topic, or on that chapter of the book }
+        "409": { description: A teacher is already working on that kind of the topic }
   /api/v1/curriculum/book-plans/classes/{class}/:
     get:
       summary: A class's book plans (platform admins)
@@ -7531,6 +7784,186 @@ components:
       required: [target]
       properties:
         target: { type: integer, minimum: 50, maximum: 100 }
+    TeacherHome:
+      type: object
+      required: [date, week, weeks, independent, first_class_id, next_class, ungraded, struggling, unread_messages, pending_tutoring, tomorrow_lesson, earnings, flagged, schedule]
+      properties:
+        date: { type: string, format: date }
+        week: { type: integer }
+        weeks: { type: integer }
+        independent: { type: boolean }
+        first_class_id: { type: integer, format: int64, nullable: true }
+        next_class:
+          type: object
+          nullable: true
+          required: [id, source, subject, topic, starts_at, duration_minutes, enrolled, meeting_link, thumb]
+          properties:
+            id: { type: integer, format: int64 }
+            source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+            subject: { type: string }
+            topic: { type: string }
+            starts_at: { type: string, format: date-time }
+            duration_minutes: { type: integer }
+            enrolled: { type: integer }
+            meeting_link: { type: string }
+            thumb: { type: string, nullable: true }
+        ungraded:
+          type: object
+          required: [count, overdue]
+          properties:
+            count: { type: integer }
+            overdue: { type: integer }
+        struggling: { type: integer }
+        unread_messages: { type: integer }
+        pending_tutoring: { type: integer }
+        tomorrow_lesson:
+          type: object
+          nullable: true
+          required: [title, subject, starts_at]
+          properties:
+            title: { type: string }
+            subject: { type: string }
+            starts_at: { type: string, format: date-time }
+        earnings:
+          type: object
+          required: [currency, week_minor, change_pct, month_minor, all_time_minor, days]
+          properties:
+            currency: { type: string }
+            week_minor: { type: integer, format: int64 }
+            change_pct: { type: integer, nullable: true }
+            month_minor: { type: integer, format: int64 }
+            all_time_minor: { type: integer, format: int64 }
+            days:
+              type: array
+              items:
+                type: object
+                required: [day, amount_minor]
+                properties:
+                  day: { type: string }
+                  amount_minor: { type: integer, format: int64 }
+        flagged:
+          type: array
+          items:
+            type: object
+            required: [student_id, class_id, name, course, score, reason, level, intervened_today, photo]
+            properties:
+              student_id: { type: integer, format: int64 }
+              class_id: { type: integer, format: int64 }
+              name: { type: string }
+              course: { type: string }
+              score: { type: integer }
+              reason: { type: string }
+              level: { type: string, enum: [high, medium] }
+              intervened_today: { type: boolean }
+              photo: { type: string, nullable: true }
+        schedule:
+          type: array
+          items:
+            type: object
+            required: [id, source, title, subject, kind, starts_at, duration_minutes, now]
+            properties:
+              id: { type: string }
+              source: { type: string, enum: [live_session, open_class, bootcamp_session, tutoring] }
+              title: { type: string }
+              subject: { type: string }
+              kind: { type: string }
+              starts_at: { type: string, format: date-time }
+              duration_minutes: { type: integer }
+              now: { type: boolean }
+    TeacherInterventionRequest:
+      type: object
+      required: [class_id, student_id]
+      properties:
+        class_id: { type: integer, format: int64 }
+        student_id: { type: integer, format: int64 }
+        note: { type: string }
+    TeacherInterventionResult:
+      type: object
+      required: [id, class_id, student_id, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        class_id: { type: integer, format: int64 }
+        student_id: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+    TeacherCalendarSettings:
+      type: object
+      required: [available_now, timezone, session_minutes, daily_hours, buffer_minutes]
+      properties:
+        available_now: { type: boolean }
+        timezone: { type: string }
+        session_minutes: { type: integer, minimum: 5, maximum: 120 }
+        daily_hours: { type: string }
+        buffer_minutes: { type: integer, minimum: 0, maximum: 60 }
+    TeacherCalendarEvent:
+      type: object
+      required: [id, event_id, source, editable, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link]
+      properties:
+        id: { type: string }
+        event_id: { type: integer, format: int64, nullable: true }
+        source: { type: string }
+        editable: { type: boolean }
+        title: { type: string }
+        subtitle: { type: string }
+        category: { type: string, enum: [school, tutoring, instant, tasks, content, external] }
+        starts_at: { type: string, format: date-time }
+        duration_minutes: { type: integer }
+        weekly: { type: boolean }
+        meeting_link: { type: string }
+    NewTeacherCalendarEvent:
+      type: object
+      required: [title, category, starts_at, duration_minutes]
+      properties:
+        title: { type: string }
+        subtitle: { type: string }
+        category: { type: string, enum: [school, tutoring, instant, tasks, content, external] }
+        starts_at: { type: string, format: date-time }
+        duration_minutes: { type: integer, minimum: 15, maximum: 480 }
+        weekly: { type: boolean }
+        meeting_link: { type: string }
+    TeacherCalendar:
+      type: object
+      required: [week_start, today, settings, events, upcoming, meeting_links, recurring_rules]
+      properties:
+        week_start: { type: string, format: date }
+        today: { type: string, format: date }
+        settings: { $ref: "#/components/schemas/TeacherCalendarSettings" }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/TeacherCalendarEvent" }
+        upcoming:
+          type: array
+          items:
+            type: object
+            required: [id, title, category, starts_at, duration_minutes, meeting_link]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              category: { type: string, enum: [school, tutoring, instant, tasks, content, external] }
+              starts_at: { type: string, format: date-time }
+              duration_minutes: { type: integer }
+              meeting_link: { type: string }
+        meeting_links:
+          type: array
+          items:
+            type: object
+            required: [id, label, url, active]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              url: { type: string }
+              active: { type: boolean }
+        recurring_rules:
+          type: array
+          items:
+            type: object
+            required: [id, title, schedule, category, day_of_week, duration_minutes]
+            properties:
+              id: { type: integer, format: int64 }
+              title: { type: string }
+              schedule: { type: string }
+              category: { type: string, enum: [school, tutoring, instant, tasks, content, external] }
+              day_of_week: { type: integer }
+              duration_minutes: { type: integer }
     CareerCompass:
       type: object
       required: [compass, mine]
@@ -11500,3 +11933,253 @@ components:
         collected_minor: { type: integer, format: int64 }
         outstanding_minor: { type: integer, format: int64 }
         pending_payments: { type: integer }
+    TeacherCohortSummary:
+      type: object
+      required: [id, title, term, color_key, student_count]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        term: { type: string }
+        color_key: { type: string, enum: [blue, green, amber, red] }
+        student_count: { type: integer }
+    TeacherLearnersKPIs:
+      type: object
+      required: [total, on_track, needs_support, at_risk, no_data]
+      properties:
+        total: { type: integer }
+        on_track: { type: integer }
+        needs_support: { type: integer }
+        at_risk: { type: integer }
+        no_data: { type: integer }
+    TeacherCompetency:
+      type: object
+      required: [id, slug, label, avg, avg_tone, position]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        label: { type: string }
+        avg: { type: [integer, "null"] }
+        avg_tone: { type: string, enum: [green, yellow, red, muted] }
+        position: { type: integer }
+    TeacherMasteryStudent:
+      type: object
+      required: [id, name, email, avatar_url, scores, overall, status, weakest_competency]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        email: { type: string }
+        avatar_url: { type: string }
+        scores:
+          type: array
+          items: { type: [integer, "null"] }
+        overall: { type: [integer, "null"] }
+        status: { type: string, enum: [on_track, needs_support, at_risk, no_data] }
+        weakest_competency: { type: string }
+    TeacherLearnerIntervention:
+      type: object
+      required: [id, cohort_id, student_id, student_name, kind, summary, competency_label, group_name, include_video, include_questions, auto_assign, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        cohort_id: { type: integer, format: int64 }
+        student_id: { type: integer, format: int64 }
+        student_name: { type: string }
+        kind: { type: string, enum: [intervention_pack, parent_update, small_group, check_in] }
+        summary: { type: string }
+        competency_label: { type: string }
+        group_name: { type: string }
+        include_video: { type: boolean }
+        include_questions: { type: boolean }
+        auto_assign: { type: boolean }
+        created_at: { type: string, format: date-time }
+    TeacherInterventionGroup:
+      type: object
+      required: [name, competency_label, student_ids, student_names, updated_at]
+      properties:
+        name: { type: string }
+        competency_label: { type: string }
+        student_ids: { type: array, items: { type: integer, format: int64 } }
+        student_names: { type: array, items: { type: string } }
+        updated_at: { type: string, format: date-time }
+    TeacherLearnersPage:
+      type: object
+      required: [cohorts, active_cohort, kpis, overall_avg, competencies, students, interventions, groups]
+      properties:
+        cohorts: { type: array, items: { $ref: "#/components/schemas/TeacherCohortSummary" } }
+        active_cohort:
+          oneOf:
+            - { $ref: "#/components/schemas/TeacherCohortSummary" }
+            - { type: "null" }
+        kpis: { $ref: "#/components/schemas/TeacherLearnersKPIs" }
+        overall_avg: { type: [integer, "null"] }
+        competencies: { type: array, items: { $ref: "#/components/schemas/TeacherCompetency" } }
+        students: { type: array, items: { $ref: "#/components/schemas/TeacherMasteryStudent" } }
+        interventions: { type: array, items: { $ref: "#/components/schemas/TeacherLearnerIntervention" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/TeacherInterventionGroup" } }
+    NewTeacherCohort:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        term: { type: string }
+        color_key: { type: string, enum: [blue, green, amber, red] }
+        competencies: { type: array, items: { type: string } }
+    NewTeacherLearnerInterventions:
+      type: object
+      required: [cohort_id, student_ids, kind, summary]
+      properties:
+        cohort_id: { type: integer, format: int64 }
+        student_ids: { type: array, items: { type: integer, format: int64 } }
+        kind: { type: string, enum: [intervention_pack, parent_update, small_group, check_in] }
+        summary: { type: string }
+        competency_label: { type: string }
+        group_name: { type: string }
+        include_video: { type: boolean }
+        include_questions: { type: boolean }
+        auto_assign: { type: boolean }
+    UpsertTeacherMasteryScore:
+      type: object
+      required: [cohort_id, student_id, competency_id, score]
+      properties:
+        cohort_id: { type: integer, format: int64 }
+        student_id: { type: integer, format: int64 }
+        competency_id: { type: integer, format: int64 }
+        score: { type: [integer, "null"] }
+    TeacherClassSpaceCounts:
+      type: object
+      required: [active, draft, archived, total_students, subjects_count, avg_coverage]
+      properties:
+        active: { type: integer }
+        draft: { type: integer }
+        archived: { type: integer }
+        total_students: { type: integer }
+        subjects_count: { type: integer }
+        avg_coverage: { type: integer }
+    TeacherClassSpace:
+      type: object
+      required: [id, title, grade_level, subject, term_title, term_dates, capacity, students_count, curriculum_coverage, join_method, join_code, join_url, status, thumb_url, created_at, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        grade_level: { type: string }
+        subject: { type: string }
+        term_title: { type: string }
+        term_dates: { type: string }
+        capacity: { type: integer }
+        students_count: { type: integer }
+        curriculum_coverage: { type: integer }
+        join_method: { type: string, enum: [code, whatsapp] }
+        join_code: { type: string }
+        join_url: { type: string }
+        status: { type: string, enum: [active, draft, archived] }
+        thumb_url: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    TeacherClassSpacesPage:
+      type: object
+      required: [counts, spaces, referral_url]
+      properties:
+        counts: { $ref: "#/components/schemas/TeacherClassSpaceCounts" }
+        spaces: { type: array, items: { $ref: "#/components/schemas/TeacherClassSpace" } }
+        referral_url: { type: string }
+    NewTeacherClassSpace:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        grade_level: { type: string }
+        subject: { type: string }
+        term_title: { type: string }
+        term_dates: { type: string }
+        capacity: { type: integer }
+        join_method: { type: string, enum: [code, whatsapp] }
+        status: { type: string, enum: [active, draft, archived] }
+    PatchTeacherClassSpace:
+      type: object
+      properties:
+        title: { type: string }
+        grade_level: { type: string }
+        subject: { type: string }
+        term_title: { type: string }
+        term_dates: { type: string }
+        capacity: { type: integer }
+        curriculum_coverage: { type: integer }
+        join_method: { type: string, enum: [code, whatsapp] }
+        status: { type: string, enum: [active, draft, archived] }
+        regenerate_code: { type: boolean }
+    TeacherGradingAssignment:
+      type: object
+      required: [id, title, instructions, max_score, due_at, total_submissions, graded_count]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        instructions: { type: string }
+        max_score: { type: integer }
+        due_at: { type: [string, "null"], format: date-time }
+        total_submissions: { type: integer }
+        graded_count: { type: integer }
+    TeacherGradingCounts:
+      type: object
+      required: [to_grade, graded, total]
+      properties:
+        to_grade: { type: integer }
+        graded: { type: integer }
+        total: { type: integer }
+    TeacherAnswerStep:
+      type: object
+      required: [question, working, answer, highlight]
+      properties:
+        question: { type: string }
+        working: { type: string }
+        answer: { type: string }
+        highlight: { type: string }
+    TeacherGradingSubmission:
+      type: object
+      required: [id, assessment_id, student_id, student_name, student_email, avatar_url, status, submitted_at, filename, answer_text, steps, score, suggested_score, max_score, feedback, graded_at, rubric_scores, quick_comments]
+      properties:
+        id: { type: integer, format: int64 }
+        assessment_id: { type: integer, format: int64 }
+        student_id: { type: integer, format: int64 }
+        student_name: { type: string }
+        student_email: { type: string }
+        avatar_url: { type: string }
+        status: { type: string, enum: [needs_review, ai_scored, graded] }
+        submitted_at: { type: [string, "null"], format: date-time }
+        filename: { type: string }
+        answer_text: { type: string }
+        steps: { type: array, items: { $ref: "#/components/schemas/TeacherAnswerStep" } }
+        score: { type: [integer, "null"] }
+        suggested_score: { type: [integer, "null"] }
+        max_score: { type: integer }
+        feedback: { type: string }
+        graded_at: { type: [string, "null"], format: date-time }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        quick_comments: { type: array, items: { type: string } }
+    TeacherGradingPage:
+      type: object
+      required: [assignments, active_assignment, counts, submissions]
+      properties:
+        assignments: { type: array, items: { $ref: "#/components/schemas/TeacherGradingAssignment" } }
+        active_assignment:
+          oneOf:
+            - { $ref: "#/components/schemas/TeacherGradingAssignment" }
+            - { type: "null" }
+        counts: { $ref: "#/components/schemas/TeacherGradingCounts" }
+        submissions: { type: array, items: { $ref: "#/components/schemas/TeacherGradingSubmission" } }
+    SaveTeacherGrade:
+      type: object
+      required: [score, feedback]
+      properties:
+        score: { type: integer }
+        feedback: { type: string }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        quick_comments: { type: array, items: { type: string } }
+    SavedTeacherGrade:
+      type: object
+      required: [submission_id, score, feedback, rubric_scores, quick_comments, graded_at]
+      properties:
+        submission_id: { type: integer, format: int64 }
+        score: { type: integer }
+        feedback: { type: string }
+        rubric_scores: { type: object, additionalProperties: { type: integer } }
+        quick_comments: { type: array, items: { type: string } }
+        graded_at: { type: string, format: date-time }

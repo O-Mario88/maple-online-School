@@ -133,21 +133,23 @@ func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleA
 }
 
 const createAssessment = `-- name: CreateAssessment :one
-INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8)
+INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at, builder_config)
+VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
-          created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at
+          created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
+          builder_config
 `
 
 type CreateAssessmentParams struct {
-	Title        string
-	Instructions string
-	Type         string
-	Source       string
-	MaxScore     pgtype.Numeric
-	IsPublished  bool
-	CreatedByID  pgtype.Int8
-	DueAt        pgtype.Timestamptz
+	Title         string
+	Instructions  string
+	Type          string
+	Source        string
+	MaxScore      pgtype.Numeric
+	IsPublished   bool
+	CreatedByID   pgtype.Int8
+	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
 }
 
 type CreateAssessmentRow struct {
@@ -165,6 +167,7 @@ type CreateAssessmentRow struct {
 	TopicID       pgtype.Int8
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
 }
 
 func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentParams) (CreateAssessmentRow, error) {
@@ -177,6 +180,7 @@ func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentPara
 		arg.IsPublished,
 		arg.CreatedByID,
 		arg.DueAt,
+		arg.BuilderConfig,
 	)
 	var i CreateAssessmentRow
 	err := row.Scan(
@@ -194,6 +198,7 @@ func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentPara
 		&i.TopicID,
 		&i.WindowID,
 		&i.DueAt,
+		&i.BuilderConfig,
 	)
 	return i, err
 }
@@ -278,7 +283,8 @@ func (q *Queries) GetSubmissionForGrading(ctx context.Context, arg GetSubmission
 
 const getVisibleAssessment = `-- name: GetVisibleAssessment :one
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
-       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config
 FROM assessments_assessment a
 WHERE a.id = $1
   AND (a.created_by_id = $2
@@ -310,6 +316,7 @@ type GetVisibleAssessmentRow struct {
 	TopicID       pgtype.Int8
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
 }
 
 func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssessmentParams) (GetVisibleAssessmentRow, error) {
@@ -335,6 +342,7 @@ func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssess
 		&i.TopicID,
 		&i.WindowID,
 		&i.DueAt,
+		&i.BuilderConfig,
 	)
 	return i, err
 }
@@ -640,7 +648,8 @@ func (q *Queries) ListStudentSubmissions(ctx context.Context, arg ListStudentSub
 
 const listVisibleAssessments = `-- name: ListVisibleAssessments :many
 SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_published,
-       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at
+       a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
+       a.builder_config
 FROM assessments_assessment a
 WHERE (a.created_by_id = $1
        OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
@@ -674,6 +683,7 @@ type ListVisibleAssessmentsRow struct {
 	TopicID       pgtype.Int8
 	WindowID      pgtype.Int8
 	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
 }
 
 func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAssessmentsParams) ([]ListVisibleAssessmentsRow, error) {
@@ -706,6 +716,7 @@ func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAss
 			&i.TopicID,
 			&i.WindowID,
 			&i.DueAt,
+			&i.BuilderConfig,
 		); err != nil {
 			return nil, err
 		}

@@ -1,0 +1,87 @@
+-- Queries for the Teacher Rapid Speed-Grader (/teach/grading).
+-- Works for both independent teachers (created_by_id = teacher) and school teachers.
+
+-- name: ListTeacherGradingAssignments :many
+SELECT
+    a.id,
+    a.title,
+    a.instructions,
+    a.max_score::float8 AS max_score,
+    a.due_at,
+    a.created_at,
+    (SELECT COUNT(*)::int FROM assessments_submission s WHERE s.assessment_id = a.id) AS total_submissions,
+    (SELECT COUNT(*)::int
+     FROM assessments_submission s
+     JOIN grading_graderecord g ON g.submission_id = s.id
+     WHERE s.assessment_id = a.id) AS graded_count
+FROM assessments_assessment a
+WHERE a.created_by_id = $1
+ORDER BY
+    (SELECT COUNT(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.status <> 'graded') DESC,
+    a.created_at DESC,
+    a.id ASC
+LIMIT 40;
+
+-- name: GetTeacherGradingAssignmentByID :one
+SELECT
+    a.id,
+    a.title,
+    a.instructions,
+    a.max_score::float8 AS max_score,
+    a.due_at,
+    a.created_at
+FROM assessments_assessment a
+WHERE a.id = $1 AND a.created_by_id = $2;
+
+-- name: ListAssignmentSubmissionsForGrading :many
+SELECT
+    s.id,
+    s.assessment_id,
+    s.student_id,
+    u.full_name AS student_name,
+    u.email AS student_email,
+    s.status,
+    s.submitted_at,
+    s.answers_data,
+    COALESCE(s.total_score, -1)::float8 AS total_score,
+    g.id AS grade_id,
+    COALESCE(g.score, 0)::float8 AS grade_score,
+    COALESCE(g.teacher_feedback, '')::text AS teacher_feedback,
+    g.graded_at,
+    COALESCE(g.rubric_scores, '{}'::jsonb) AS rubric_scores,
+    COALESCE(g.quick_comments, '[]'::jsonb) AS quick_comments
+FROM assessments_submission s
+JOIN accounts_user u ON u.id = s.student_id
+LEFT JOIN grading_graderecord g ON g.submission_id = s.id
+WHERE s.assessment_id = $1
+ORDER BY
+    CASE WHEN g.id IS NULL THEN 0 ELSE 1 END ASC,
+    s.submitted_at ASC NULLS LAST,
+    s.id ASC;
+
+-- name: GetSubmissionForTeacherGrading :one
+SELECT
+    s.id,
+    s.assessment_id,
+    a.max_score::float8 AS max_score,
+    a.created_by_id
+FROM assessments_submission s
+JOIN assessments_assessment a ON a.id = s.assessment_id
+WHERE s.id = $1 AND a.created_by_id = $2;
+
+-- name: UpsertTeacherGradeRecord :one
+INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at, rubric_scores, quick_comments)
+VALUES ($1, $2, $3, now(), $4, $5)
+ON CONFLICT (submission_id) DO UPDATE
+SET score = EXCLUDED.score,
+    teacher_feedback = EXCLUDED.teacher_feedback,
+    graded_at = now(),
+    rubric_scores = EXCLUDED.rubric_scores,
+    quick_comments = EXCLUDED.quick_comments
+RETURNING id, submission_id, score::float8 AS score, COALESCE(teacher_feedback, '')::text AS teacher_feedback, graded_at, rubric_scores, quick_comments;
+
+-- name: MarkTeacherSubmissionGraded :exec
+UPDATE assessments_submission
+SET status = 'graded',
+    total_score = $2
+WHERE id = $1;

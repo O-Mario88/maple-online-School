@@ -186,6 +186,7 @@ type AssessmentsAssessment struct {
 	IsPublished   bool
 	Title         string
 	DueAt         pgtype.Timestamptz
+	BuilderConfig []byte
 }
 
 type AssessmentsAssessmentwindow struct {
@@ -931,6 +932,8 @@ type GradingGraderecord struct {
 	TeacherFeedback pgtype.Text
 	GradedAt        pgtype.Timestamptz
 	SubmissionID    int64
+	RubricScores    []byte
+	QuickComments   []byte
 }
 
 type GradingReportcard struct {
@@ -1440,6 +1443,16 @@ type MsgThread struct {
 	CreatedBy     int64
 	CreatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
+	Category      string
+}
+
+type MsgThreadState struct {
+	ThreadID   int64
+	UserID     int64
+	Starred    bool
+	Archived   bool
+	LastReadAt pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type NetAnswer struct {
@@ -2335,6 +2348,139 @@ type TeacherApplicationDocument struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type TeacherCalendarEvent struct {
+	ID              int64
+	UserID          int64
+	Title           string
+	Subtitle        string
+	Category        string
+	StartsAt        pgtype.Timestamptz
+	DurationMinutes int32
+	Weekly          bool
+	MeetingLink     string
+	CreatedAt       pgtype.Timestamptz
+}
+
+type TeacherCalendarSetting struct {
+	UserID         int64
+	AvailableNow   bool
+	Timezone       string
+	SessionMinutes int32
+	DailyHours     string
+	BufferMinutes  int32
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type TeacherClassSpace struct {
+	ID                 int64
+	TeacherID          int64
+	ClassID            pgtype.Int8
+	Title              string
+	GradeLevel         string
+	Subject            string
+	TermTitle          string
+	TermDates          string
+	Capacity           int32
+	StudentsCount      int32
+	JoinMethod         string
+	JoinCode           string
+	Status             string
+	ThumbKey           string
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+	CurriculumCoverage int32
+}
+
+type TeacherClassSpaceMember struct {
+	SpaceID   int64
+	StudentID int64
+	JoinedAt  pgtype.Timestamptz
+}
+
+type TeacherCohort struct {
+	ID        int64
+	TeacherID int64
+	ClassID   pgtype.Int8
+	Title     string
+	Term      string
+	ColorKey  string
+	CreatedAt pgtype.Timestamptz
+}
+
+type TeacherCohortCompetency struct {
+	ID       int64
+	CohortID int64
+	Slug     string
+	Label    string
+	Position int32
+}
+
+type TeacherCohortMastery struct {
+	CohortID     int64
+	StudentID    int64
+	CompetencyID int64
+	Score        pgtype.Int4
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type TeacherCohortStudent struct {
+	CohortID   int64
+	StudentID  int64
+	AvatarKey  string
+	EnrolledAt pgtype.Timestamptz
+}
+
+type TeacherEarningRecord struct {
+	ID           int64
+	TeacherID    int64
+	SourceType   string
+	Description  string
+	StudentCount int32
+	AmountMinor  int64
+	Currency     string
+	Status       string
+	EarnedAt     pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+}
+
+type TeacherLearnerIntervention struct {
+	ID               int64
+	TeacherID        int64
+	CohortID         int64
+	StudentID        int64
+	Kind             string
+	Summary          string
+	CompetencyLabel  string
+	GroupName        string
+	IncludeVideo     bool
+	IncludeQuestions bool
+	AutoAssign       bool
+	CreatedAt        pgtype.Timestamptz
+}
+
+type TeacherPayoutMethod struct {
+	ID            int64
+	TeacherID     int64
+	Provider      string
+	Label         string
+	AccountDetail string
+	IsPrimary     bool
+	CreatedAt     pgtype.Timestamptz
+}
+
+type TeacherPayoutRequest struct {
+	ID          int64
+	TeacherID   int64
+	MethodID    pgtype.Int8
+	Provider    string
+	Destination string
+	AmountMinor int64
+	Currency    string
+	Status      string
+	Reference   string
+	CreatedAt   pgtype.Timestamptz
+}
+
 type TeacherStorefront struct {
 	UserID        int64
 	Handle        string
@@ -2350,6 +2496,7 @@ type TeacherStorefront struct {
 	Credentials   []byte
 	Published     bool
 	UpdatedAt     pgtype.Timestamptz
+	EditorConfig  []byte
 }
 
 type TutorBooking struct {

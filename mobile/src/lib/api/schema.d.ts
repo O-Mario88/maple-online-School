@@ -6298,6 +6298,670 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/home/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in teacher's home (/)
+         * @description Works for independent teachers (no school membership required) and school teachers alike: next live class, schedule for the chosen Kampala date, ungraded and overdue submissions, flagged learners with whether an intervention was already sent today, unread messages, pending tutoring requests, tomorrow's lesson and earnings from the wallet ledger.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Kampala calendar date (YYYY-MM-DD) to load the day's schedule for; defaults to today. */
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The teacher's home */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherHome"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/home/intervene/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a one-tap support pack intervention for a flagged learner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeacherInterventionRequest"];
+                };
+            };
+            responses: {
+                /** @description The recorded intervention */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherInterventionResult"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in teacher's zero-collision calendar (/teach/calendar) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Any Kampala date (YYYY-MM-DD) inside the desired week; snaps to that week's Monday. */
+                    week?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The teacher's calendar week, settings, upcoming events, meeting links and recurring rules */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherCalendar"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/calendar/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update the teacher's availability, timezone, slot duration and buffer settings */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeacherCalendarSettings"];
+                };
+            };
+            responses: {
+                /** @description Saved settings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherCalendarSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/calendar/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a collision-checked event to the teacher's calendar */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherCalendarEvent"];
+                };
+            };
+            responses: {
+                /** @description Created event */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherCalendarEvent"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Time collision with an existing event */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/calendar/events/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a custom event from the teacher's calendar */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/learners/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher Mastery Heatmap & 1-Click Intervention Centre (/teach/learners) */
+        get: {
+            parameters: {
+                query?: {
+                    cohort?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Active cohort mastery matrix, KPIs, interventions, and small groups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLearnersPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/learners/cohorts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new teacher cohort for mastery tracking */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherCohort"];
+                };
+            };
+            responses: {
+                /** @description Created cohort */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherCohortSummary"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/learners/interventions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a 1-click intervention pack, parent update, small-group assignment, or check-in */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherLearnerInterventions"];
+                };
+            };
+            responses: {
+                /** @description Logged interventions */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            interventions: components["schemas"]["TeacherLearnerIntervention"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/learners/scores/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record or update a student's competency mastery score */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpsertTeacherMasteryScore"];
+                };
+            };
+            responses: {
+                /** @description Saved score */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpsertTeacherMasteryScore"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/class-spaces/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher Class Spaces Manager (/teach/class-spaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Active, draft, and archived class spaces with counts and referral link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherClassSpacesPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Create a new teacher class space with a 6-digit join code */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherClassSpace"];
+                };
+            };
+            responses: {
+                /** @description Created class space */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherClassSpace"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/class-spaces/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a teacher class space */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update a teacher class space, change status, or rotate its join code */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatchTeacherClassSpace"];
+                };
+            };
+            responses: {
+                /** @description Updated class space */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherClassSpace"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher Rapid Speed-Grader (/teach/grading) */
+        get: {
+            parameters: {
+                query?: {
+                    assignment?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Teacher assignments and submissions for the active assignment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherGradingPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/grading/submissions/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save or update a submission grade, rubric breakdown, and feedback */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTeacherGrade"];
+                };
+            };
+            responses: {
+                /** @description Saved grade record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedTeacherGrade"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -18428,6 +19092,168 @@ export interface components {
         LearnerGoal: {
             target: number;
         };
+        TeacherHome: {
+            /** Format: date */
+            date: string;
+            week: number;
+            weeks: number;
+            independent: boolean;
+            /** Format: int64 */
+            first_class_id: number | null;
+            next_class: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring";
+                subject: string;
+                topic: string;
+                /** Format: date-time */
+                starts_at: string;
+                duration_minutes: number;
+                enrolled: number;
+                meeting_link: string;
+                thumb: string | null;
+            } | null;
+            ungraded: {
+                count: number;
+                overdue: number;
+            };
+            struggling: number;
+            unread_messages: number;
+            pending_tutoring: number;
+            tomorrow_lesson: {
+                title: string;
+                subject: string;
+                /** Format: date-time */
+                starts_at: string;
+            } | null;
+            earnings: {
+                currency: string;
+                /** Format: int64 */
+                week_minor: number;
+                change_pct: number | null;
+                /** Format: int64 */
+                month_minor: number;
+                /** Format: int64 */
+                all_time_minor: number;
+                days: {
+                    day: string;
+                    /** Format: int64 */
+                    amount_minor: number;
+                }[];
+            };
+            flagged: {
+                /** Format: int64 */
+                student_id: number;
+                /** Format: int64 */
+                class_id: number;
+                name: string;
+                course: string;
+                score: number;
+                reason: string;
+                /** @enum {string} */
+                level: "high" | "medium";
+                intervened_today: boolean;
+                photo: string | null;
+            }[];
+            schedule: {
+                id: string;
+                /** @enum {string} */
+                source: "live_session" | "open_class" | "bootcamp_session" | "tutoring";
+                title: string;
+                subject: string;
+                kind: string;
+                /** Format: date-time */
+                starts_at: string;
+                duration_minutes: number;
+                now: boolean;
+            }[];
+        };
+        TeacherInterventionRequest: {
+            /** Format: int64 */
+            class_id: number;
+            /** Format: int64 */
+            student_id: number;
+            note?: string;
+        };
+        TeacherInterventionResult: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            class_id: number;
+            /** Format: int64 */
+            student_id: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TeacherCalendarSettings: {
+            available_now: boolean;
+            timezone: string;
+            session_minutes: number;
+            daily_hours: string;
+            buffer_minutes: number;
+        };
+        TeacherCalendarEvent: {
+            id: string;
+            /** Format: int64 */
+            event_id: number | null;
+            source: string;
+            editable: boolean;
+            title: string;
+            subtitle: string;
+            /** @enum {string} */
+            category: "school" | "tutoring" | "instant" | "tasks" | "content" | "external";
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes: number;
+            weekly: boolean;
+            meeting_link: string;
+        };
+        NewTeacherCalendarEvent: {
+            title: string;
+            subtitle?: string;
+            /** @enum {string} */
+            category: "school" | "tutoring" | "instant" | "tasks" | "content" | "external";
+            /** Format: date-time */
+            starts_at: string;
+            duration_minutes: number;
+            weekly?: boolean;
+            meeting_link?: string;
+        };
+        TeacherCalendar: {
+            /** Format: date */
+            week_start: string;
+            /** Format: date */
+            today: string;
+            settings: components["schemas"]["TeacherCalendarSettings"];
+            events: components["schemas"]["TeacherCalendarEvent"][];
+            upcoming: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                category: "school" | "tutoring" | "instant" | "tasks" | "content" | "external";
+                /** Format: date-time */
+                starts_at: string;
+                duration_minutes: number;
+                meeting_link: string;
+            }[];
+            meeting_links: {
+                id: string;
+                label: string;
+                url: string;
+                active: boolean;
+            }[];
+            recurring_rules: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                schedule: string;
+                /** @enum {string} */
+                category: "school" | "tutoring" | "instant" | "tasks" | "content" | "external";
+                day_of_week: number;
+                duration_minutes: number;
+            }[];
+        };
         CareerCompass: {
             compass: components["schemas"]["CompassDirectory"];
             mine: components["schemas"]["CompassMine"];
@@ -22410,6 +23236,248 @@ export interface components {
             /** Format: int64 */
             outstanding_minor: number;
             pending_payments: number;
+        };
+        TeacherCohortSummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            term: string;
+            /** @enum {string} */
+            color_key: "blue" | "green" | "amber" | "red";
+            student_count: number;
+        };
+        TeacherLearnersKPIs: {
+            total: number;
+            on_track: number;
+            needs_support: number;
+            at_risk: number;
+            no_data: number;
+        };
+        TeacherCompetency: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            label: string;
+            avg: number | null;
+            /** @enum {string} */
+            avg_tone: "green" | "yellow" | "red" | "muted";
+            position: number;
+        };
+        TeacherMasteryStudent: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            email: string;
+            avatar_url: string;
+            scores: (number | null)[];
+            overall: number | null;
+            /** @enum {string} */
+            status: "on_track" | "needs_support" | "at_risk" | "no_data";
+            weakest_competency: string;
+        };
+        TeacherLearnerIntervention: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            cohort_id: number;
+            /** Format: int64 */
+            student_id: number;
+            student_name: string;
+            /** @enum {string} */
+            kind: "intervention_pack" | "parent_update" | "small_group" | "check_in";
+            summary: string;
+            competency_label: string;
+            group_name: string;
+            include_video: boolean;
+            include_questions: boolean;
+            auto_assign: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TeacherInterventionGroup: {
+            name: string;
+            competency_label: string;
+            student_ids: number[];
+            student_names: string[];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TeacherLearnersPage: {
+            cohorts: components["schemas"]["TeacherCohortSummary"][];
+            active_cohort: components["schemas"]["TeacherCohortSummary"] | null;
+            kpis: components["schemas"]["TeacherLearnersKPIs"];
+            overall_avg: number | null;
+            competencies: components["schemas"]["TeacherCompetency"][];
+            students: components["schemas"]["TeacherMasteryStudent"][];
+            interventions: components["schemas"]["TeacherLearnerIntervention"][];
+            groups: components["schemas"]["TeacherInterventionGroup"][];
+        };
+        NewTeacherCohort: {
+            title: string;
+            term?: string;
+            /** @enum {string} */
+            color_key?: "blue" | "green" | "amber" | "red";
+            competencies?: string[];
+        };
+        NewTeacherLearnerInterventions: {
+            /** Format: int64 */
+            cohort_id: number;
+            student_ids: number[];
+            /** @enum {string} */
+            kind: "intervention_pack" | "parent_update" | "small_group" | "check_in";
+            summary: string;
+            competency_label?: string;
+            group_name?: string;
+            include_video?: boolean;
+            include_questions?: boolean;
+            auto_assign?: boolean;
+        };
+        UpsertTeacherMasteryScore: {
+            /** Format: int64 */
+            cohort_id: number;
+            /** Format: int64 */
+            student_id: number;
+            /** Format: int64 */
+            competency_id: number;
+            score: number | null;
+        };
+        TeacherClassSpaceCounts: {
+            active: number;
+            draft: number;
+            archived: number;
+            total_students: number;
+            subjects_count: number;
+            avg_coverage: number;
+        };
+        TeacherClassSpace: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            grade_level: string;
+            subject: string;
+            term_title: string;
+            term_dates: string;
+            capacity: number;
+            students_count: number;
+            curriculum_coverage: number;
+            /** @enum {string} */
+            join_method: "code" | "whatsapp";
+            join_code: string;
+            join_url: string;
+            /** @enum {string} */
+            status: "active" | "draft" | "archived";
+            thumb_url: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TeacherClassSpacesPage: {
+            counts: components["schemas"]["TeacherClassSpaceCounts"];
+            spaces: components["schemas"]["TeacherClassSpace"][];
+            referral_url: string;
+        };
+        NewTeacherClassSpace: {
+            title: string;
+            grade_level?: string;
+            subject?: string;
+            term_title?: string;
+            term_dates?: string;
+            capacity?: number;
+            /** @enum {string} */
+            join_method?: "code" | "whatsapp";
+            /** @enum {string} */
+            status?: "active" | "draft" | "archived";
+        };
+        PatchTeacherClassSpace: {
+            title?: string;
+            grade_level?: string;
+            subject?: string;
+            term_title?: string;
+            term_dates?: string;
+            capacity?: number;
+            curriculum_coverage?: number;
+            /** @enum {string} */
+            join_method?: "code" | "whatsapp";
+            /** @enum {string} */
+            status?: "active" | "draft" | "archived";
+            regenerate_code?: boolean;
+        };
+        TeacherGradingAssignment: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            instructions: string;
+            max_score: number;
+            /** Format: date-time */
+            due_at: string | null;
+            total_submissions: number;
+            graded_count: number;
+        };
+        TeacherGradingCounts: {
+            to_grade: number;
+            graded: number;
+            total: number;
+        };
+        TeacherAnswerStep: {
+            question: string;
+            working: string;
+            answer: string;
+            highlight: string;
+        };
+        TeacherGradingSubmission: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            assessment_id: number;
+            /** Format: int64 */
+            student_id: number;
+            student_name: string;
+            student_email: string;
+            avatar_url: string;
+            /** @enum {string} */
+            status: "needs_review" | "ai_scored" | "graded";
+            /** Format: date-time */
+            submitted_at: string | null;
+            filename: string;
+            answer_text: string;
+            steps: components["schemas"]["TeacherAnswerStep"][];
+            score: number | null;
+            suggested_score: number | null;
+            max_score: number;
+            feedback: string;
+            /** Format: date-time */
+            graded_at: string | null;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            quick_comments: string[];
+        };
+        TeacherGradingPage: {
+            assignments: components["schemas"]["TeacherGradingAssignment"][];
+            active_assignment: components["schemas"]["TeacherGradingAssignment"] | null;
+            counts: components["schemas"]["TeacherGradingCounts"];
+            submissions: components["schemas"]["TeacherGradingSubmission"][];
+        };
+        SaveTeacherGrade: {
+            score: number;
+            feedback: string;
+            rubric_scores?: {
+                [key: string]: number;
+            };
+            quick_comments?: string[];
+        };
+        SavedTeacherGrade: {
+            /** Format: int64 */
+            submission_id: number;
+            score: number;
+            feedback: string;
+            rubric_scores: {
+                [key: string]: number;
+            };
+            quick_comments: string[];
+            /** Format: date-time */
+            graded_at: string;
         };
     };
     responses: {

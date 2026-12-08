@@ -15,7 +15,9 @@ import (
 func newWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool)).Mount(r)
+	h := NewHandler(NewPostgresStore(w.Pool))
+	h.Mount(r)
+	h.MountEditor(r, w.Auth.RequireUser)
 	w.Router = r
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -124,5 +126,60 @@ func TestAStorefrontWithoutTutoringHasNoOffer(t *testing.T) {
 	}
 	if len(s["reviews"].([]any)) != 0 || len(s["courses"].([]any)) != 0 || len(s["badges"].([]any)) != 0 {
 		t.Errorf("empty lists, not null: %v", s)
+	}
+}
+
+func TestTeacherEditsAndPublishesOwnStorefront(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	other := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-ed-%d", teacher)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM tutor_profiles WHERE user_id IN ($1, $2)`, teacher, other)
+	})
+
+	// Initial GET returns sensible defaults before saving.
+	code, initial := w.Call(teacher, http.MethodGet, "/api/v1/teacher/storefront/", nil)
+	if code != http.StatusOK || initial["handle"] == "" {
+		t.Fatalf("get initial storefront: %d %v", code, initial)
+	}
+
+	// Teacher saves handle, bio, tutoring rate, and editor_config.
+	code, saved := w.Call(teacher, http.MethodPut, "/api/v1/teacher/storefront/", map[string]any{
+		"handle":    handle,
+		"title":     "Mathematics Teacher & Online Tutor",
+		"about":     []string{"Making mathematics simple and engaging."},
+		"tags":      []string{"O-Level", "Exam Prep"},
+		"published": true,
+		"editor_config": map[string]any{
+			"timezone": "East Africa Time (EAT)",
+			"subjects": []map[string]any{{"id": "s1", "title": "O-Level Mathematics", "featured": true}},
+		},
+		"tutoring": map[string]any{
+			"subject":     "O-Level Mathematics",
+			"price_minor": 40000,
+			"currency":    "UGX",
+			"minutes":     60,
+			"available":   true,
+		},
+	})
+	if code != http.StatusOK || saved["handle"] != handle || saved["title"] != "Mathematics Teacher & Online Tutor" {
+		t.Fatalf("save storefront: %d %v", code, saved)
+	}
+	if cfg := saved["editor_config"].(map[string]any); cfg["timezone"] != "East Africa Time (EAT)" {
+		t.Errorf("editor_config persisted: %v", cfg)
+	}
+
+	// Public storefront immediately serves the saved profile.
+	code, pub := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if code != http.StatusOK || pub["title"] != "Mathematics Teacher & Online Tutor" {
+		t.Fatalf("public storefront after save: %d %v", code, pub)
+	}
+
+	// Another teacher cannot claim the same handle.
+	if code, _ := w.Call(other, http.MethodPut, "/api/v1/teacher/storefront/", map[string]any{
+		"handle": handle, "title": "Other", "published": true,
+	}); code != http.StatusConflict {
+		t.Errorf("duplicate handle: want 409, got %d", code)
 	}
 }

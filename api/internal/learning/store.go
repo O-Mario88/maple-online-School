@@ -98,10 +98,14 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if err != nil {
 		return Assessment{}, err
 	}
+	cfg := in.BuilderConfig
+	if len(cfg) == 0 {
+		cfg = json.RawMessage(`{}`)
+	}
 	row, err := s.q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
-		DueAt: dueTime(in.DueAt),
+		DueAt: dueTime(in.DueAt), BuilderConfig: cfg,
 	})
 	if err != nil {
 		return Assessment{}, fmt.Errorf("create assignment: %w", err)
@@ -318,12 +322,16 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 // ---- row conversion -----------------------------------------------------------
 
 func toAssessment(r dbgen.ListVisibleAssessmentsRow) Assessment {
+	var cfg json.RawMessage
+	if len(r.BuilderConfig) > 0 && string(r.BuilderConfig) != "{}" {
+		cfg = json.RawMessage(r.BuilderConfig)
+	}
 	return Assessment{
 		ID: r.ID, Title: r.Title, Instructions: r.Instructions, Type: r.Type, Source: r.Source,
 		MaxScore: decimalString(r.MaxScore), IsPublished: r.IsPublished, CreatedAt: r.CreatedAt.Time,
 		CreatedBy: optionalID(r.CreatedByID), TargetGroup: optionalID(r.TargetGroupID),
 		Term: optionalID(r.TermID), Topic: optionalID(r.TopicID), Window: optionalID(r.WindowID),
-		DueAt: optionalTime(r.DueAt),
+		DueAt: optionalTime(r.DueAt), BuilderConfig: cfg,
 	}
 }
 

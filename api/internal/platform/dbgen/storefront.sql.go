@@ -11,10 +11,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const handleTakenByOther = `-- name: HandleTakenByOther :one
+SELECT EXISTS (
+  SELECT 1 FROM teacher_storefronts WHERE handle = $1 AND user_id <> $2
+)
+`
+
+type HandleTakenByOtherParams struct {
+	Handle string
+	UserID int64
+}
+
+func (q *Queries) HandleTakenByOther(ctx context.Context, arg HandleTakenByOtherParams) (bool, error) {
+	row := q.db.QueryRow(ctx, handleTakenByOther, arg.Handle, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const storefrontByHandle = `-- name: StorefrontByHandle :one
 
 SELECT s.user_id, s.handle, s.title, s.banner_asset, s.avatar_asset, s.intro_video_url, s.quotes, s.tags, s.about,
-       s.highlights, s.badges, s.credentials, u.full_name,
+       s.highlights, s.badges, s.credentials, s.editor_config, u.full_name,
        t.subject AS tutor_subject, t.price_minor AS tutor_price_minor, t.currency AS tutor_currency,
        t.session_minutes AS tutor_minutes, COALESCE(t.available, false)::boolean AS tutor_available
 FROM teacher_storefronts s
@@ -36,6 +54,7 @@ type StorefrontByHandleRow struct {
 	Highlights      []string
 	Badges          []byte
 	Credentials     []byte
+	EditorConfig    []byte
 	FullName        string
 	TutorSubject    pgtype.Text
 	TutorPriceMinor pgtype.Int8
@@ -44,7 +63,7 @@ type StorefrontByHandleRow struct {
 	TutorAvailable  bool
 }
 
-// A teacher's public storefront (internal/storefront).
+// A teacher's public storefront and authenticated storefront editor (internal/storefront).
 // A published storefront with the teacher's name and their tutoring offer, when they tutor.
 func (q *Queries) StorefrontByHandle(ctx context.Context, handle string) (StorefrontByHandleRow, error) {
 	row := q.db.QueryRow(ctx, storefrontByHandle, handle)
@@ -62,6 +81,72 @@ func (q *Queries) StorefrontByHandle(ctx context.Context, handle string) (Storef
 		&i.Highlights,
 		&i.Badges,
 		&i.Credentials,
+		&i.EditorConfig,
+		&i.FullName,
+		&i.TutorSubject,
+		&i.TutorPriceMinor,
+		&i.TutorCurrency,
+		&i.TutorMinutes,
+		&i.TutorAvailable,
+	)
+	return i, err
+}
+
+const storefrontByUser = `-- name: StorefrontByUser :one
+SELECT s.user_id, s.handle, s.title, s.banner_asset, s.avatar_asset, s.intro_video_url, s.quotes, s.tags, s.about,
+       s.highlights, s.badges, s.credentials, s.published, s.editor_config, s.updated_at, u.full_name,
+       t.subject AS tutor_subject, t.price_minor AS tutor_price_minor, t.currency AS tutor_currency,
+       t.session_minutes AS tutor_minutes, COALESCE(t.available, false)::boolean AS tutor_available
+FROM teacher_storefronts s
+JOIN accounts_user u ON u.id = s.user_id
+LEFT JOIN tutor_profiles t ON t.user_id = s.user_id
+WHERE s.user_id = $1
+`
+
+type StorefrontByUserRow struct {
+	UserID          int64
+	Handle          string
+	Title           string
+	BannerAsset     pgtype.Text
+	AvatarAsset     pgtype.Text
+	IntroVideoUrl   pgtype.Text
+	Quotes          []string
+	Tags            []string
+	About           []string
+	Highlights      []string
+	Badges          []byte
+	Credentials     []byte
+	Published       bool
+	EditorConfig    []byte
+	UpdatedAt       pgtype.Timestamptz
+	FullName        string
+	TutorSubject    pgtype.Text
+	TutorPriceMinor pgtype.Int8
+	TutorCurrency   pgtype.Text
+	TutorMinutes    pgtype.Int4
+	TutorAvailable  bool
+}
+
+// The signed-in teacher's storefront (published or draft) with their account and tutoring profile.
+func (q *Queries) StorefrontByUser(ctx context.Context, userID int64) (StorefrontByUserRow, error) {
+	row := q.db.QueryRow(ctx, storefrontByUser, userID)
+	var i StorefrontByUserRow
+	err := row.Scan(
+		&i.UserID,
+		&i.Handle,
+		&i.Title,
+		&i.BannerAsset,
+		&i.AvatarAsset,
+		&i.IntroVideoUrl,
+		&i.Quotes,
+		&i.Tags,
+		&i.About,
+		&i.Highlights,
+		&i.Badges,
+		&i.Credentials,
+		&i.Published,
+		&i.EditorConfig,
+		&i.UpdatedAt,
 		&i.FullName,
 		&i.TutorSubject,
 		&i.TutorPriceMinor,
@@ -189,4 +274,137 @@ func (q *Queries) StorefrontReviews(ctx context.Context, tutorID int64) ([]Store
 		return nil, err
 	}
 	return items, nil
+}
+
+const storefrontUserInfo = `-- name: StorefrontUserInfo :one
+SELECT u.id, u.full_name, u.email,
+       t.subject AS tutor_subject, t.price_minor AS tutor_price_minor, t.currency AS tutor_currency,
+       t.session_minutes AS tutor_minutes, COALESCE(t.available, false)::boolean AS tutor_available
+FROM accounts_user u
+LEFT JOIN tutor_profiles t ON t.user_id = u.id
+WHERE u.id = $1
+`
+
+type StorefrontUserInfoRow struct {
+	ID              int64
+	FullName        string
+	Email           string
+	TutorSubject    pgtype.Text
+	TutorPriceMinor pgtype.Int8
+	TutorCurrency   pgtype.Text
+	TutorMinutes    pgtype.Int4
+	TutorAvailable  bool
+}
+
+// Fallback user & tutoring profile when a teacher opens the storefront editor before saving once.
+func (q *Queries) StorefrontUserInfo(ctx context.Context, id int64) (StorefrontUserInfoRow, error) {
+	row := q.db.QueryRow(ctx, storefrontUserInfo, id)
+	var i StorefrontUserInfoRow
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.Email,
+		&i.TutorSubject,
+		&i.TutorPriceMinor,
+		&i.TutorCurrency,
+		&i.TutorMinutes,
+		&i.TutorAvailable,
+	)
+	return i, err
+}
+
+const upsertTeacherStorefront = `-- name: UpsertTeacherStorefront :exec
+INSERT INTO teacher_storefronts (
+  user_id, handle, title, intro_video_url, tags, about, highlights, published, editor_config, updated_at
+)
+VALUES (
+  $1::bigint,
+  $2::text,
+  $3::text,
+  $4::text,
+  $5::text[],
+  $6::text[],
+  $7::text[],
+  $8::boolean,
+  $9::jsonb,
+  now()
+)
+ON CONFLICT (user_id) DO UPDATE SET
+  handle = EXCLUDED.handle,
+  title = EXCLUDED.title,
+  intro_video_url = EXCLUDED.intro_video_url,
+  tags = EXCLUDED.tags,
+  about = EXCLUDED.about,
+  highlights = EXCLUDED.highlights,
+  published = EXCLUDED.published,
+  editor_config = EXCLUDED.editor_config,
+  updated_at = now()
+`
+
+type UpsertTeacherStorefrontParams struct {
+	UserID        int64
+	Handle        string
+	Title         string
+	IntroVideoUrl pgtype.Text
+	Tags          []string
+	About         []string
+	Highlights    []string
+	Published     bool
+	EditorConfig  []byte
+}
+
+func (q *Queries) UpsertTeacherStorefront(ctx context.Context, arg UpsertTeacherStorefrontParams) error {
+	_, err := q.db.Exec(ctx, upsertTeacherStorefront,
+		arg.UserID,
+		arg.Handle,
+		arg.Title,
+		arg.IntroVideoUrl,
+		arg.Tags,
+		arg.About,
+		arg.Highlights,
+		arg.Published,
+		arg.EditorConfig,
+	)
+	return err
+}
+
+const upsertTeacherTutorOffer = `-- name: UpsertTeacherTutorOffer :exec
+INSERT INTO tutor_profiles (user_id, subject, price_minor, currency, session_minutes, meeting_link, available)
+VALUES (
+  $1::bigint,
+  $2::text,
+  $3::bigint,
+  $4::text,
+  $5::int,
+  $6::text,
+  $7::boolean
+)
+ON CONFLICT (user_id) DO UPDATE SET
+  subject = EXCLUDED.subject,
+  price_minor = EXCLUDED.price_minor,
+  session_minutes = EXCLUDED.session_minutes,
+  available = EXCLUDED.available
+`
+
+type UpsertTeacherTutorOfferParams struct {
+	UserID         int64
+	Subject        string
+	PriceMinor     int64
+	Currency       string
+	SessionMinutes int32
+	MeetingLink    string
+	Available      bool
+}
+
+func (q *Queries) UpsertTeacherTutorOffer(ctx context.Context, arg UpsertTeacherTutorOfferParams) error {
+	_, err := q.db.Exec(ctx, upsertTeacherTutorOffer,
+		arg.UserID,
+		arg.Subject,
+		arg.PriceMinor,
+		arg.Currency,
+		arg.SessionMinutes,
+		arg.MeetingLink,
+		arg.Available,
+	)
+	return err
 }
