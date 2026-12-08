@@ -15,13 +15,14 @@ const WEIGHT: Record<Rating, number> = { again: 0, hard: 0.5, good: 1, easy: 1 }
 export interface ShelfFilter {
   subject?: string;
   level?: string;
+  topic?: string;
   query?: string;
   types?: readonly string[];
   languages?: readonly string[];
   publishers?: readonly string[];
 }
 
-type Book = { title: string; subject: string; level: string; type: string; language: string; publisher: string };
+type Book = { title: string; subject: string; level: string; topic?: string; type: string; language: string; publisher: string };
 
 /** Books matching every filter; an empty tick list means "any", and a book with no level is for every level. */
 export function filterBooks<T extends Book>(books: readonly T[], f: ShelfFilter): T[] {
@@ -31,7 +32,8 @@ export function filterBooks<T extends Book>(books: readonly T[], f: ShelfFilter)
     (b) =>
       (!f.subject || b.subject === f.subject) &&
       (!f.level || !b.level || b.level === f.level) &&
-      (!q || `${b.title} ${b.subject}`.toLowerCase().includes(q)) &&
+      (!f.topic || b.topic === f.topic) &&
+      (!q || `${b.title} ${b.subject} ${b.topic ?? ''}`.toLowerCase().includes(q)) &&
       any(f.types, b.type) &&
       any(f.languages, b.language) &&
       any(f.publishers, b.publisher),

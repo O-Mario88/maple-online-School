@@ -3,17 +3,22 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Button, ErrorText, Type } from '@/components/ui';
+import { Sheet } from '@/components/ui/Sheet';
+import { ThumbnailUploadField } from '@/features/learner/library/ThumbnailUploadField';
+import { Choice, Choices, Input } from '@/features/shared/DesignForm';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
+import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
 import type { LibraryFileCard, TeacherLibrary } from '@/mock/teacher-library';
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 
 export { TEACHER_LIBRARY_REF_WIDTH };
 
@@ -30,6 +35,38 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [inspectorTab, setInspectorTab] = useState<'Details' | 'Share' | 'Versions'>('Details');
   const [selectedFileTitle, setSelectedFileTitle] = useState(lib.selectedFile.title);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadTitle, setUploadTitle] = useState('');
+  const [uploadType, setUploadType] = useState<'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam'>('textbook');
+  const [uploadThumb, setUploadThumb] = useState<ChosenThumbnail | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const submitUpload = () => {
+    if (!uploadTitle.trim()) {
+      setUploadError('Enter a title for this resource.');
+      return;
+    }
+    if (uploadThumb) {
+      const err = validateThumbnail(uploadType, {
+        sizeBytes: uploadThumb.sizeBytes,
+        width: uploadThumb.width,
+        height: uploadThumb.height,
+      });
+      if (err) {
+        setUploadError(err);
+        return;
+      }
+    }
+    setUploadError(null);
+    toast(
+      uploadThumb
+        ? `Uploaded "${uploadTitle.trim()}" with ${uploadType === 'video' ? 'landscape' : 'portrait'} thumbnail.`
+        : `Uploaded "${uploadTitle.trim()}" to the library.`,
+    );
+    setUploadTitle('');
+    setUploadThumb(null);
+    setUploadOpen(false);
+  };
 
   const filteredFiles = lib.files.filter(
     (f) =>
@@ -96,7 +133,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
               </Pressable>
               <Pressable
                 style={s.uploadTopBtn}
-                onPress={() => toast('Uploading teaching resources to O-Level Mathematics...')}>
+                onPress={() => setUploadOpen(true)}>
                 <Icon name="upload" size={12} color={Maple.surface} />
                 <Text style={s.uploadTopBtnText}>Upload Files</Text>
               </Pressable>
@@ -558,6 +595,43 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
           </Panel>
         </View>
       </View>
+
+      <Sheet visible={uploadOpen} title="Upload Content & Thumbnail" onClose={() => setUploadOpen(false)}>
+        <View style={{ gap: Space.sm }}>
+          <Input
+            label="Title"
+            value={uploadTitle}
+            onChangeText={setUploadTitle}
+            placeholder="e.g. Senior 3 Mathematics Textbook"
+          />
+          <Type role="label">Content Type</Type>
+          <Choices>
+            {(
+              [
+                { value: 'textbook', label: 'Book / Textbook' },
+                { value: 'notes', label: 'Class Notes' },
+                { value: 'video', label: 'Video Lesson' },
+                { value: 'worksheet', label: 'Worksheet' },
+                { value: 'mock_exam', label: 'Past Paper' },
+              ] as const
+            ).map((t) => (
+              <Choice
+                key={t.value}
+                label={t.label}
+                on={uploadType === t.value}
+                onPress={() => setUploadType(t.value)}
+              />
+            ))}
+          </Choices>
+          <ThumbnailUploadField
+            contentType={uploadType}
+            value={uploadThumb}
+            onChange={setUploadThumb}
+          />
+          {uploadError ? <ErrorText message={uploadError} /> : null}
+          <Button label="Upload Resource" icon="upload" onPress={submitUpload} />
+        </View>
+      </Sheet>
     </View>
   );
 }

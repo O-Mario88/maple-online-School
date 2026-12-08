@@ -1,16 +1,28 @@
+import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Image } from '@/components/picture';
 import { Badge, useShell } from '@/components/ui';
+import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
+import { useProgramme } from '@/lib/curriculum/queries';
 import type { IconName } from '@/lib/icons';
-import { dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from '@/lib/library/library';
+import { coverSource, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from '@/lib/library/library';
 import { useAssignedReading, useContinue, useLibrary, useRecordProgress } from '@/lib/library/queries';
+import { placementLine, reviewBadge } from '@/lib/library/review';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
+import {
+  CurriculumLibraryBar,
+  EMPTY_LIBRARY_FILTER,
+  filterLibraryByCurriculum,
+  hasActiveLibraryFilter,
+  type LibraryCurriculumFilter,
+} from './CurriculumLibraryBar';
 import { LibraryStaff } from './LibraryStaff';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -153,24 +165,48 @@ function AssignedList({ learner }: { learner: boolean }) {
 
 function ItemCard({ item, wide }: { item: LibraryItem; wide: boolean }) {
   const t = tileFor(item.content_type);
+  const cover = coverSource(item.cover, API_URL);
+  const placed = item.class_level_name && item.subject_name ? placementLine(item) : null;
+  const badge = item.approved ? { label: 'Academically Approved', tone: 'good' as const } : item.review_status === 'submitted' ? reviewBadge(item) : null;
+  const onPress = () => {
+    if (item.subject_name) {
+      router.push(subjectHrefFor(item.subject_name, { readId: item.id, bookTitle: item.title }));
+      return;
+    }
+    void openItem(item);
+  };
   return (
-    <Pressable style={[styles.itemCard, wide ? styles.itemWide : styles.itemPhone]} onPress={() => openItem(item)} accessibilityRole="button">
-      <View style={[styles.cover, { backgroundColor: t.tint }]}>
-        <Icon name={t.icon} size={30} color={Maple.surface} />
-        <Text style={styles.coverType}>{typeLabel(item.content_type)}</Text>
-      </View>
+    <Pressable style={[styles.itemCard, wide ? styles.itemWide : styles.itemPhone]} onPress={onPress} accessibilityRole="link">
+      {cover ? (
+        <View style={styles.coverWrap}>
+          <Image decorative source={cover} style={styles.coverImage} contentFit="cover" />
+          <View style={styles.coverBadge}>
+            <Text style={styles.coverType}>{typeLabel(item.content_type)}</Text>
+          </View>
+        </View>
+      ) : (
+        <View style={[styles.cover, { backgroundColor: t.tint }]}>
+          <Icon name={t.icon} size={30} color={Maple.surface} />
+          <Text style={styles.coverType}>{typeLabel(item.content_type)}</Text>
+        </View>
+      )}
       <Text style={styles.cardTitle} numberOfLines={2}>
         {item.title}
       </Text>
+      {placed ? (
+        <Text style={styles.link} numberOfLines={1}>
+          {placed}
+        </Text>
+      ) : null}
       <Text style={styles.muted} numberOfLines={2}>
         {itemDetail(item)}
       </Text>
-      {item.approved ? <Badge label="Academically Approved" tone="good" /> : null}
+      {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
     </Pressable>
   );
 }
 
-/** The library on the real API: continue reading, assigned reading, and search across everything the learner can see. */
+/** The library on the real API: continue reading, assigned reading, curriculum filtering, and staff publishing/review. */
 export function LiveLibrary() {
   const { wide } = useShell();
   const me = useMe();
@@ -178,28 +214,46 @@ export function LiveLibrary() {
   const learner = role === 'student';
   const staff = me.data ? isStaff(me.data.memberships) || role === 'teacher' || role === 'admin' : false;
   const [search, setSearch] = useState('');
+  const [currFilter, setCurrFilter] = useState<LibraryCurriculumFilter>(EMPTY_LIBRARY_FILTER);
   const items = useLibrary(search);
+  const programme = useProgramme('UG');
+  const levels = programme.data?.tracks.flatMap((t) => t.levels) ?? [];
+  const allItems = items.data ?? [];
+  const filteredItems = filterLibraryByCurriculum(allItems, currFilter, levels);
   const searching = search.trim() !== '';
+  const filtering = searching || hasActiveLibraryFilter(currFilter);
   return (
     <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
       <View style={styles.hero}>
         <Text style={styles.h1} {...PAGE_TITLE}>
           Library
         </Text>
-        <Text style={styles.body}>Notes, textbooks, past papers and videos from your teachers and Maple.</Text>
+        <Text style={styles.body}>Curriculum-aligned notes, textbooks, past papers and videos from your teachers and Maple.</Text>
         <View style={styles.search}>
           <Icon name="search" size={18} color={BODY} />
-          <TextInput style={styles.searchInput} value={search} onChangeText={setSearch} placeholder="Search by title or topic" placeholderTextColor={Maple.faint} autoCorrect={false} accessibilityLabel="Search the library" />
+          <TextInput style={styles.searchInput} value={search} onChangeText={setSearch} placeholder="Search by title, subject or topic" placeholderTextColor={Maple.faint} autoCorrect={false} accessibilityLabel="Search the library" />
         </View>
       </View>
+      <CurriculumLibraryBar
+        filter={currFilter}
+        onChange={setCurrFilter}
+        totalCount={allItems.length}
+        shownCount={filteredItems.length}
+      />
       {searching || !learner ? null : <ContinueRow />}
       {searching || !(learner || role === 'parent') ? null : <AssignedList learner={learner} />}
-      <Section title={searching ? `Results for “${search.trim()}”` : 'Browse the Library'}>
+      <Section title={searching ? `Results for “${search.trim()}”` : hasActiveLibraryFilter(currFilter) ? `Matching Resources (${filteredItems.length})` : 'Browse the Library'}>
         {items.isPending ? <ActivityIndicator color={BLUE} accessibilityLabel="Searching the library" /> : null}
         {items.error ? <Text style={styles.error}>{items.error.message}</Text> : null}
-        {items.data?.length === 0 ? <Text style={styles.body}>{searching ? 'Nothing matches that search.' : 'The library is empty for now.'}</Text> : null}
+        {!items.isPending && filteredItems.length === 0 ? (
+          <Text style={styles.body}>
+            {filtering
+              ? 'No library items match the current search or curriculum filters.'
+              : 'The library is empty for now.'}
+          </Text>
+        ) : null}
         <View style={styles.grid}>
-          {items.data?.map((item) => (
+          {filteredItems.map((item) => (
             <ItemCard key={item.id} item={item} wide={wide} />
           ))}
         </View>
@@ -242,5 +296,8 @@ const styles = StyleSheet.create({
   itemWide: { width: 200 },
   itemPhone: { width: '47%' },
   cover: { height: 110, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 8 },
+  coverWrap: { height: 110, borderRadius: 8, overflow: 'hidden', backgroundColor: Maple.blueSoft },
+  coverImage: { width: '100%', height: '100%' },
+  coverBadge: { position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, backgroundColor: Maple.navy },
   coverType: { fontSize: 11.5, fontWeight: '700', color: Maple.surface, letterSpacing: 0.4, textTransform: 'uppercase' },
 });

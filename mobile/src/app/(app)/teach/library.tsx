@@ -9,7 +9,7 @@ import {
   TeacherLibraryDesk,
   TeacherLibraryPhone,
 } from '@/features/teacher/library/TeacherLibraryViews';
-import { LiveTeacherLibrary } from '@/features/teacher/LiveTeacherScreens';
+import { LiveLibrary } from '@/features/learner/library/LiveLibrary';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,7 +18,7 @@ export default function TeacherLibraryScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherLibrary />;
+  if (!mock) return <LiveLibrary />;
   const me = mock.teacher.teacherHome.me;
   const l = mock.teacher.teacherLibrary;
   if (!wide) return <TeacherLibraryPhone lib={l} me={me} />;

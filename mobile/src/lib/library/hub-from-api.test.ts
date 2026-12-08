@@ -84,6 +84,20 @@ describe('libraryHubFrom', () => {
     expect(shelf.books.find((x) => x.id === 'e')?.approved).toBe(false);
   });
 
+  it('resolves uploaded thumbnails onto books and continue/completed side-panel items', () => {
+    const withThumb = item('t1', { cover: '/api/v1/site/assets/library/p6-math.png' });
+    const shelf = libraryHubFrom({
+      items: [withThumb],
+      continueReading: [progress('t1', '35.00')],
+      assigned: [assigned('t1', true)],
+      apiBase: 'https://api.maple.test',
+    });
+    const expected = { uri: 'https://api.maple.test/api/v1/site/assets/library/p6-math.png' };
+    expect(shelf.books[0]?.cover).toEqual(expected);
+    expect(shelf.continue[0]?.thumb).toEqual(expected);
+    expect(shelf.completed[0]?.thumb).toEqual(expected);
+  });
+
   it('files an item without a subject under General and names Maple as the publisher of its own items', () => {
     const c = hub.books.find((x) => x.id === 'c');
     expect(c).toMatchObject({ subject: 'General', tag: 'General', publisher: 'Maple', language: 'French', level: '' });

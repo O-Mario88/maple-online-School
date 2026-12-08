@@ -10,14 +10,16 @@ import { useAnswerTask } from '@/lib/curriculum/content-queries';
 import { parseLessonTime } from '@/lib/lessons/lessons';
 import { type BookPart, needsParts, partsInput, partsProblem } from '@/lib/library/book-parts';
 import { checkNewLink, type LibraryChoice, type LibraryItem } from '@/lib/library/library';
-import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass } from '@/lib/library/queries';
+import { useAddItem, useLibrary, useReviewQueue, useReviseItem, useShareWithClass, useUploadThumbnail } from '@/lib/library/queries';
 import { currentReview, type Destination, emptyPlacement, mySubmissions, needsPlacement, type Placement, placementInput, placementLine, placementOf, placementProblem, reviewBadge, reviewLine, saveAction, savedMessage, waitsForReview } from '@/lib/library/review';
+import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { useClasses } from '@/lib/school/queries';
 
 import { BookPartsFields } from './BookPartsFields';
 import { ContentRequests } from './ContentRequests';
 import { LibraryReview } from './LibraryReview';
 import { PlacementFields } from './PlacementFields';
+import { ThumbnailUploadField } from './ThumbnailUploadField';
 
 const TYPES: readonly { value: string; label: string }[] = [
   { value: 'notes', label: 'Notes' },
@@ -56,9 +58,11 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
   const add = useAddItem();
   const answer = useAnswerTask();
   const revise = useReviseItem();
+  const uploadThumb = useUploadThumbnail();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [link, setLink] = useState(editing?.external_url ?? '');
   const [type, setType] = useState(editing?.content_type ?? (task ? starterType(task.kind, task.book) : 'notes'));
+  const [thumbnail, setThumbnail] = useState<ChosenThumbnail | null>(null);
   const [where, setWhere] = useState<Where>(editing ? whereOf(editing) : task ? { scope: 'global' } : choices[0] ? { scope: 'institution', school: choices[0].id } : { scope: 'private' });
   const [placement, setPlacement] = useState<Placement>(editing ? placementOf(editing) : task ? taskPlacement(task) : emptyPlacement());
   const [parts, setParts] = useState<BookPart[]>(editing?.parts ?? []);
@@ -69,34 +73,51 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
   const confirming = needsParts(where.scope, type);
   const outcomes = useTopicOutcomes(placing && !placement.supplementary && placement.topic !== null ? [placement.topic] : []);
   const fileOnly = editing !== null && !editing.external_url;
-  const busy = add.busy || revise.busy || answer.isPending;
+  const busy = add.busy || revise.busy || answer.isPending || uploadThumb.isPending;
   // Which of the author's schools review what they add, so the button says so before they save.
   const reviewed = useReviewQueue(true).data?.reviewed_libraries ?? [];
 
   const save = async () => {
     const linkProblem = fileOnly ? (title.trim() ? null : 'Give the item a title.') : checkNewLink(title, link);
-    const message = linkProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0) ?? partsProblem(where.scope, type, parts);
+    const thumbProblem = thumbnail
+      ? validateThumbnail(type, {
+          sizeBytes: thumbnail.sizeBytes,
+          width: thumbnail.width,
+          height: thumbnail.height,
+        })
+      : null;
+    const message = linkProblem ?? thumbProblem ?? placementProblem(placement, where.scope, outcomes.outcomes.length > 0) ?? partsProblem(where.scope, type, parts);
     setProblem(message);
     if (message) return;
     const audience = where.scope === 'institution' ? { visibility_scope: 'institution' as const, owner_institution: where.school } : { visibility_scope: where.scope };
     const body = { title: title.trim(), content_type: type, ...(fileOnly ? {} : { external_url: link.trim() }), ...audience, ...(placing ? placementInput(placement) : {}), ...partsInput(where.scope, type, parts, companion) };
     const done = editing ? await revise.submit({ id: editing.id, body }) : await add.submit(body);
     if (done.status !== 'done') return;
+    let finalItem = done.value;
+    if (thumbnail) {
+      try {
+        finalItem = await uploadThumb.mutateAsync({ id: done.value.id, blob: thumbnail.blob, name: thumbnail.name });
+      } catch (e) {
+        setProblem(e instanceof Error ? e.message : 'Item saved, but the thumbnail could not be uploaded.');
+        return;
+      }
+    }
     if (task) {
-      const sent = await answer.mutateAsync({ id: task.id, item: done.value.id }).then(
+      const sent = await answer.mutateAsync({ id: task.id, item: finalItem.id }).then(
         () => true,
         () => false,
       );
       if (sent) onDone();
       return;
     }
-    setSaved(savedMessage(done.value));
+    setSaved(savedMessage(finalItem));
     if (editing) {
       onDone();
       return;
     }
     setTitle('');
     setLink('');
+    setThumbnail(null);
     setPlacement(emptyPlacement());
     setParts([]);
     setCompanion(null);
@@ -120,6 +141,12 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
           <Choice key={t.value} label={t.label} on={type === t.value} onPress={() => setType(t.value)} />
         ))}
       </Choices>
+      <ThumbnailUploadField
+        contentType={type}
+        value={thumbnail}
+        existingCover={editing?.cover}
+        onChange={setThumbnail}
+      />
       {task ? null : <FormLabel>Who can see it</FormLabel>}
       {task ? null : (
       <Choices>
@@ -132,7 +159,7 @@ function AddItem({ choices, admin, editing, task, onDone }: AddItemProps) {
       )}
       {placing ? <PlacementFields placement={placement} onChange={setPlacement} outcomes={outcomes.outcomes} outcomesLoading={outcomes.loading} /> : null}
       {confirming ? <BookPartsFields type={type} parts={parts} onParts={setParts} companion={companion} onCompanion={setCompanion} classLevel={placement.classLevel} subject={placement.subject} /> : null}
-      <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? answer.error?.message} />
+      <FormMessage text={problem ?? add.error?.message ?? revise.error?.message ?? uploadThumb.error?.message ?? answer.error?.message} />
       <FormMessage text={saved} good />
       <PrimaryButton label={action} busy={busy} onPress={save} />
       {editing || task ? (

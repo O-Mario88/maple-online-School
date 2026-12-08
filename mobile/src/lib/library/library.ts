@@ -33,6 +33,12 @@ export function apiAddress(path: string, apiBase: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : apiBase.replace(/\/+$/, '') + path;
 }
 
+/** Resolves an uploaded thumbnail/cover URL from the API into an Image source, or null when absent. */
+export function coverSource(cover: string | null | undefined, apiBase: string): { uri: string } | null {
+  if (!cover || !cover.trim()) return null;
+  return { uri: apiAddress(cover.trim(), apiBase) };
+}
+
 /**
  * The address to open: the file Maple holds, by the short-lived signed link the API handed out with the item
  * (relative to the API), or else the item's web address.

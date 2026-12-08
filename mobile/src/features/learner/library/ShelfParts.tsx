@@ -5,12 +5,13 @@ import { type ImageStyle, Pressable, ScrollView, StyleSheet, Text, TextInput, Vi
 
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
+import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { ContentStats } from '@/features/shared/ContentStats';
 import type { IconName } from '@/lib/icons';
 import type { Art } from '@/lib/library/hub';
 
 import type { Book, Hub, ShelfState } from './useShelf';
-import { Maple } from '@/constants/maple';
+import { Maple, TypeScale } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -22,7 +23,13 @@ const BLUE = Maple.blue;
 const TAG: Record<string, { bg: string; fg: string }> = {
   Mathematics: { bg: Maple.blueSelected, fg: Maple.blueHover },
   English: { bg: Maple.successSoft, fg: Maple.successText },
+  Biology: { bg: Maple.successSoft, fg: Maple.successText },
+  Chemistry: { bg: Maple.warningSoft, fg: Maple.warningText },
+  Physics: { bg: Maple.blueSelected, fg: Maple.blue },
+  'Integrated Science': { bg: Maple.blueSelected, fg: Maple.blue },
   Science: { bg: Maple.blueSelected, fg: Maple.blue },
+  Geography: { bg: Maple.warningSoft, fg: Maple.warningText },
+  History: { bg: Maple.warningSoft, fg: Maple.warningText },
   'Social Studies': { bg: Maple.warningSoft, fg: Maple.warningText },
   ICT: { bg: Maple.blueSelected, fg: Maple.blueHover },
   'R.E.': { bg: Maple.warningSoft, fg: Maple.warningText },
@@ -34,10 +41,17 @@ const TAG: Record<string, { bg: string; fg: string }> = {
 export const openBook = (id: string) => router.push({ pathname: '/learn/library/[id]', params: { id } });
 
 /**
- * Every book opens its own page: a book Maple holds is read there in the reader, a link or video shows
- * where it opens, and an item with neither says so. A file is never handed to the browser from here.
+ * Opening any subject book from the Digital Library takes the learner directly into Reference Image 1
+ * (the spacious A4 Reading Workspace) inside that subject's workspace, preserving curriculum context,
+ * reading progress, bookmarks, notes and related resources. Items without a specific subject open in the reader.
  */
-const openShelfBook = (b: Book) => openBook(b.id);
+const openShelfBook = (b: Book) => {
+  if (b.subject && b.subject !== 'Mixed Subjects') {
+    router.push(subjectHrefFor(b.subject, { readId: b.id, bookTitle: b.title }));
+    return;
+  }
+  openBook(b.id);
+};
 
 /** The share of a tile its vector icon fills. */
 const ART_ICON_RATIO = 0.46;
@@ -95,8 +109,8 @@ export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
         <Text style={styles.heroTitle} {...PAGE_TITLE}>
           Digital Library
         </Text>
-        <Text style={styles.heroTag}>Read. Explore. Learn. Grow.</Text>
-        <Text style={styles.heroText}>E-books, articles, videos and resources organized by subject and level to support your learning journey.</Text>
+        <Text style={styles.heroTag}>Uganda NCDC Curriculum · P4–S6</Text>
+        <Text style={styles.heroText}>NCDC-aligned textbooks, notes, past papers and videos organized by level, class, subject and topic.</Text>
         <View style={styles.heroSearch}>
           <Icon name="search" size={15} color={BODY} />
           <TextInput style={styles.heroInput} value={s.query} onChangeText={s.setQuery} placeholder="Search books, topics, or authors..." placeholderTextColor={Maple.secondary} accessibilityLabel="Search the library" />
@@ -115,7 +129,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
       {hub.subjects.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+          <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityLabel={`Open ${x.name} subject resources`}>
             <ArtBox art={x.icon} style={styles.subjectIcon} />
             <Text style={styles.subjectName} numberOfLines={2}>
               {x.name}
@@ -124,7 +138,7 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
           </Pressable>
         );
       })}
-      <Pressable style={styles.subject} onPress={() => s.setSubject(undefined)} accessibilityRole="button">
+      <Pressable style={styles.subject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link" accessibilityLabel="View all subjects">
         <Icon name="chevronRight" size={22} color={BLUE} />
         <Text style={styles.subjectName}>View All</Text>
         <Text style={styles.subjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
@@ -134,10 +148,15 @@ export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
 }
 
 export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
+  const band = s.level.startsWith('Primary')
+    ? 'Primary (P4–P7 · Maple CBC)'
+    : s.level === 'Senior 5' || s.level === 'Senior 6'
+      ? 'Advanced Secondary (S5–S6 · UNEB)'
+      : 'Lower Secondary (S1–S4 · NCDC)';
   return (
     <View style={styles.levels}>
-      <Text style={styles.levelsTitle}>Browse by Level</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by Level">
+      <Text style={styles.levelsTitle}>{`Browse by Class · ${band}`}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by Class">
         {hub.levels.map((lv) => {
           const on = lv === s.level;
           return (
@@ -147,11 +166,26 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
           );
         })}
       </ScrollView>
+      {s.topics.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow}>
+          <Pressable style={[styles.level, !s.topic && styles.levelOn]} onPress={() => s.setTopic(undefined)} accessibilityRole="tab" accessibilityState={{ selected: !s.topic }}>
+            <Text style={[styles.levelText, !s.topic && styles.white]}>All topics</Text>
+          </Pressable>
+          {s.topics.map((tp) => {
+            const on = tp === s.topic;
+            return (
+              <Pressable key={tp} style={[styles.level, on && styles.levelOn]} onPress={() => s.setTopic(tp)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                <Text style={[styles.levelText, on && styles.white]}>{tp}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
 
-/** The "Recommended for You" card: landscape thumbnail, title, subject tag, rating and type. Every shelf row uses it. */
+/** The "Recommended for You" card: landscape thumbnail, title, NCDC topic & level, subject tag, rating and type. */
 export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
   return (
     <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openShelfBook(b)} accessibilityRole="link">
@@ -159,6 +193,11 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
       <Text style={[styles.cardTitle, small && styles.cardTitleS]} numberOfLines={2}>
         {b.title}
       </Text>
+      {b.topic ? (
+        <Text style={styles.uploader} numberOfLines={1}>
+          {`${b.level} · ${b.topic}`}
+        </Text>
+      ) : null}
       <View style={styles.cardTags}>
         <Tag text={b.tag} />
         {small ? null : <Text style={styles.cardType}>{typeLabel(b.type)}</Text>}
@@ -166,17 +205,17 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
       <View style={styles.cardStats}>
         {/* Books from the API have no views or ratings yet: only who uploaded them. */}
         {b.source ? (
-          <Text style={[styles.uploader, { fontSize: small ? 8.5 : 9 }]} numberOfLines={1}>
+          <Text style={styles.uploader} numberOfLines={1}>
             {b.uploader}
           </Text>
         ) : (
-          <ContentStats e={b} size={small ? 8.5 : 9} />
+          <ContentStats e={b} size={small ? 9.5 : 10.5} />
         )}
       </View>
       {b.approved ? (
         <View style={styles.approved}>
-          <Icon name="check" size={small ? 9 : 10} color={Maple.successText} />
-          <Text style={[styles.approvedText, { fontSize: small ? 8.5 : 9 }]}>Academically Approved</Text>
+          <Icon name="check" size={small ? 10 : 11} color={Maple.successText} />
+          <Text style={styles.approvedText}>Academically Approved</Text>
         </View>
       ) : null}
     </Pressable>
@@ -209,7 +248,7 @@ export function Shelf({ title, sub, books, leaf = false, icon = 'book', color = 
   );
 }
 
-export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number; thumb: number | null }) {
+export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number; thumb: Art }) {
   const pct = Math.round(progress * 100);
   return (
     <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link">
@@ -230,7 +269,7 @@ export function ContinueItem({ b, progress, thumb }: { b: Book; progress: number
   );
 }
 
-export function CompletedItem({ b, on, thumb }: { b: Book; on: string; thumb: number | null }) {
+export function CompletedItem({ b, on, thumb }: { b: Book; on: string; thumb: Art }) {
   return (
     <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={on ? `${b.title}, completed ${on}` : `${b.title}, completed`}>
       <ArtBox art={thumb} style={styles.contCover} />
@@ -277,15 +316,15 @@ const SHORT: Record<string, string> = { Mathematics: 'Math', 'Religious Educatio
 
 /** "My Subjects": tiles with counts; the last tile shows every subject. */
 export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState; phone?: boolean }) {
-  const order = ['Mathematics', 'English', 'Science', 'Social Studies', 'ICT', 'Life Skills', 'Religious Education', 'Languages'];
+  const order = ['Mathematics', 'English', 'Integrated Science', 'Science', 'Biology', 'Physics', 'Chemistry', 'Social Studies', 'Geography', 'History', 'ICT', 'Religious Education'];
   const list = order.map((n) => hub.subjects.find((x) => x.name === n)).filter((x): x is Hub['subjects'][number] => x != null);
-  const shown = phone ? list.slice(0, 5) : list;
+  const shown = phone ? list.slice(0, 5) : list.slice(0, 8);
   return (
     <View style={phone ? styles.mySubjectsP : styles.mySubjects}>
       {shown.map((x) => {
         const on = s.subject === x.name;
         return (
-          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => s.setSubject(x.name)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+          <Pressable key={x.name} style={[phone ? styles.mySubjectP : styles.mySubject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityLabel={`Open ${x.name} subject resources`}>
             <ArtBox art={x.icon} style={phone ? styles.mySubjectIconP : styles.mySubjectIcon} />
             <Text style={styles.mySubjectName} numberOfLines={2}>
               {phone ? (x.name === 'Social Studies' ? 'Social\nStudies' : SHORT[x.name] ?? x.name) : x.name === 'Religious Education' ? 'R.E.' : x.name}
@@ -295,7 +334,7 @@ export function MySubjects({ hub, s, phone = false }: { hub: Hub; s: ShelfState;
         );
       })}
       {phone ? null : (
-        <Pressable style={styles.mySubject} onPress={() => s.setSubject(undefined)} accessibilityRole="button">
+        <Pressable style={styles.mySubject} onPress={() => router.push('/learn/subjects')} accessibilityRole="link" accessibilityLabel="View all subjects">
           <Icon name="chevronRight" size={22} color={BLUE} />
           <Text style={[styles.mySubjectName, styles.blue]}>View All</Text>
           <Text style={styles.mySubjectCount}>{`${hub.subjects.length} ${hub.subjects.length === 1 ? 'Subject' : 'Subjects'}`}</Text>
@@ -385,68 +424,76 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   white: { color: Maple.surface },
   fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  tag: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, fontSize: 9.5, overflow: 'hidden' },
+  tag: {
+    ...TypeScale.meta,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    fontWeight: '600',
+    overflow: 'hidden',
+  },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headTitle: { fontSize: 14, fontWeight: '700', color: NAVY },
-  headSub: { marginTop: 2, fontSize: 11.5, color: BODY },
+  headTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy, letterSpacing: -0.2 },
+  headSub: { ...TypeScale.meta, marginTop: 2, color: Maple.secondary },
   // At least 24px tall and clear of its neighbours, so it meets the target size (WCAG 2.5.8).
   link: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
-  linkText: { fontSize: 11, color: BLUE },
+  linkText: { ...TypeScale.meta, fontWeight: '600', color: BLUE },
   hero: { height: 180, borderRadius: 10, overflow: 'hidden', backgroundColor: Palette.blue950i },
-  heroCopy: { position: 'absolute', left: 268, top: 20, width: 372 },
-  heroTitle: { fontSize: 39, lineHeight: 44, fontWeight: '800', color: Maple.surface, letterSpacing: -0.6 },
-  heroTag: { marginTop: 2, fontSize: 17.5, color: Maple.surface },
-  heroText: { marginTop: 9, fontSize: 12.5, lineHeight: 17, color: Maple.surface },
-  heroSearch: { height: 33, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingLeft: 10, borderRadius: 4, backgroundColor: Maple.surface, overflow: 'hidden' },
-  heroInput: { flex: 1, height: 32, paddingVertical: 0, fontSize: 11.5, color: INK },
-  heroBtn: { width: 38, height: 33, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue },
+  heroCopy: { position: 'absolute', left: 268, top: 18, width: 390 },
+  heroTitle: { ...TypeScale.pageTitle, fontWeight: '800', color: Maple.surface, letterSpacing: -0.4 },
+  heroTag: { ...TypeScale.cardTitle, marginTop: 2, fontWeight: '600', color: Palette.yellow400 },
+  heroText: { ...TypeScale.bodySecondary, marginTop: 6, color: Maple.onBlueMuted },
+  heroSearch: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingLeft: 10, borderRadius: 4, backgroundColor: Maple.surface, overflow: 'hidden' },
+  heroInput: { ...TypeScale.meta, flex: 1, height: 32, paddingVertical: 0, color: INK },
+  heroBtn: { width: 38, height: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue },
   subjects: { flexDirection: 'row', gap: 6 },
-  subject: { flex: 1, height: 74, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueSelected },
+  subject: { flex: 1, height: 78, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: Maple.blueSelected },
   subjectOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
-  subjectIcon: { width: 28, height: 28, marginBottom: 6 },
-  subjectName: { fontSize: 10.5, color: INK },
-  subjectCount: { fontSize: 9, color: BODY },
+  subjectIcon: { width: 28, height: 28, marginBottom: 4 },
+  subjectName: { ...TypeScale.meta, fontWeight: '600', color: INK, textAlign: 'center' },
+  subjectCount: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
   levels: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  levelsTitle: { flexShrink: 0, fontSize: 13.5, fontWeight: '700', color: NAVY },
+  levelsTitle: { ...TypeScale.cardTitle, flexShrink: 0, fontWeight: '700', color: Maple.navy, letterSpacing: -0.2 },
   levelRow: { gap: 6 },
-  level: { height: 24, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 5, backgroundColor: Maple.blueSelected },
+  level: { height: 26, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 5, backgroundColor: Maple.blueSelected },
   levelOn: { backgroundColor: Maple.blue },
-  levelText: { fontSize: 9.5, color: NAVY },
+  levelText: { ...TypeScale.meta, fontWeight: '600', color: Maple.navy },
   card: { width: 126, padding: 4, paddingBottom: 7, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   cardS: { width: 98, padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   cover: { width: 116, height: 88, borderRadius: 5 },
   artTile: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft, overflow: 'hidden' },
   artBlank: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blue, overflow: 'hidden' },
-  uploader: { fontWeight: '500', color: BODY },
+  uploader: { ...TypeScale.meta, fontWeight: '500', color: Maple.secondary },
   coverS: { width: 98, height: 78, borderRadius: 5 },
-  cardTitle: { marginTop: 8, minHeight: 28, paddingHorizontal: 1, fontSize: 10, lineHeight: 14, letterSpacing: -0.25, fontWeight: '500', color: NAVY },
-  cardTitleS: { minHeight: 26, paddingHorizontal: 0, fontSize: 10, lineHeight: 13 },
+  cardTitle: { ...TypeScale.meta, marginTop: 6, minHeight: 34, paddingHorizontal: 1, fontWeight: '600', color: Maple.navy },
+  cardTitleS: { ...TypeScale.meta, minHeight: 32, paddingHorizontal: 0, fontWeight: '600', color: Maple.navy },
   cardTags: { flexDirection: 'row', alignItems: 'center', marginTop: 3, paddingHorizontal: 2 },
-  cardLevel: { fontSize: 9, color: BODY },
+  cardLevel: { ...TypeScale.meta, color: Maple.secondary },
   cardStats: { marginTop: 6, paddingHorizontal: 2 },
-  approved: { flexDirection: 'row', alignItems: 'flex-start', gap: 3, marginTop: 4, paddingHorizontal: 2 },
-  approvedText: { flexShrink: 1, fontWeight: '600', color: Maple.successText },
-  cardType: { marginLeft: 'auto', fontSize: 10, color: INK },
+  approved: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, paddingHorizontal: 2 },
+  approvedText: { ...TypeScale.meta, flexShrink: 1, fontWeight: '600', color: Maple.successText },
+  cardType: { ...TypeScale.meta, marginLeft: 'auto', color: Maple.secondary },
   cont: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   contCover: { width: 46, height: 44, borderRadius: 4 },
-  contSub: { marginTop: 2, fontSize: 9.5, color: BODY, letterSpacing: -0.15 },
+  contSub: { ...TypeScale.meta, marginTop: 2, color: Maple.secondary },
   contBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 7 },
-  contPct: { fontSize: 10.5, color: BODY },
+  contPct: { ...TypeScale.meta, fontWeight: '700', color: Maple.navy, fontVariant: ['tabular-nums'] },
   panelHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 8 },
-  panelTitle: { fontSize: 14.5, fontWeight: '700', color: NAVY },
+  panelTitle: { ...TypeScale.cardTitle, fontWeight: '700', color: Maple.navy, letterSpacing: -0.2 },
   my: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   myIcon: { width: 34, height: 34 },
-  myTitle: { fontSize: 11.5, fontWeight: '500', color: NAVY },
-  myMeta: { marginTop: 2, fontSize: 10, color: BODY },
+  myTitle: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
+  myMeta: { ...TypeScale.meta, marginTop: 2, color: Maple.secondary },
   group: { paddingTop: 8, marginTop: 4, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
-  groupTitle: { marginBottom: 6, fontSize: 11.5, fontWeight: '600', color: NAVY },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 22 },
+  groupTitle: { ...TypeScale.label, marginBottom: 6, fontWeight: '700', color: Maple.navy },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 24 },
   box: { width: 15, height: 15, alignItems: 'center', justifyContent: 'center', borderRadius: 3, borderWidth: 1.5, borderColor: Maple.faint },
   boxOn: { borderColor: Maple.blue, backgroundColor: Maple.blue },
-  checkText: { flex: 1, fontSize: 11, color: INK },
+  checkText: { ...TypeScale.meta, flex: 1, fontWeight: '500', color: INK },
   blue: { color: BLUE },
   headLeaf: { width: 18, height: 18 },
-  contTitle: { fontSize: 10.5, letterSpacing: -0.15, fontWeight: '500', color: NAVY },
+  contTitle: { ...TypeScale.label, fontWeight: '600', color: Maple.navy },
   shelf: { paddingTop: 12, paddingHorizontal: 12, paddingBottom: 10, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   shelfP: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   shelfRow: { gap: 7.5, marginTop: 10, paddingRight: 8 },
@@ -459,8 +506,8 @@ const styles = StyleSheet.create({
   mySubjects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   mySubject: { width: 60, height: 58, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: 6, backgroundColor: Maple.blueSoft },
   mySubjectIcon: { width: 24, height: 24, marginBottom: 3 },
-  mySubjectName: { fontSize: 9.5, color: NAVY, textAlign: 'center' },
-  mySubjectCount: { fontSize: 9, color: BODY },
+  mySubjectName: { ...TypeScale.meta, fontWeight: '600', color: Maple.navy, textAlign: 'center' },
+  mySubjectCount: { ...TypeScale.meta, color: Maple.secondary, fontVariant: ['tabular-nums'] },
   mySubjectsP: { flexDirection: 'row', justifyContent: 'space-between' },
   mySubjectP: { width: 58, alignItems: 'center', gap: 4 },
   mySubjectIconP: { width: 34, height: 34 },

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '@/lib/api/client';
+import { api, API_URL, session } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
 import type { components } from '@/lib/api/schema';
 
@@ -79,6 +79,28 @@ export function useAddItem() {
     },
     () => client.invalidateQueries({ queryKey: ['library'] }),
   );
+}
+
+/** Uploads a portrait (books/notes) or landscape (videos) thumbnail image for a library item. */
+export function useUploadThumbnail() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, blob, name }: { id: string; blob: Blob; name: string }): Promise<LibraryItem> => {
+      const form = new FormData();
+      form.append('file', blob, name);
+      const url = `${API_URL.replace(/\/+$/, '')}/api/v1/library/items/${encodeURIComponent(id)}/thumbnail/`;
+      const res = await session.fetch(new Request(url, { method: 'PUT', body: form }));
+      if (!res.ok) {
+        const body = (await res.json().catch(() => undefined)) as { detail?: string } | undefined;
+        fail(body, 'Could not upload the thumbnail.');
+      }
+      return (await res.json()) as LibraryItem;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['library'] });
+      void client.invalidateQueries({ queryKey: ['learner', 'subjects'] });
+    },
+  });
 }
 
 /** The author revises their item; one returned or approved at a reviewing school is submitted again. */

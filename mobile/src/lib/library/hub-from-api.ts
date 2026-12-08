@@ -8,7 +8,7 @@
 import type { IconName } from '@/lib/icons';
 
 import type { LibraryHub, ShelfBook, ShelfType } from './hub';
-import { type AssignedReading, type ContinueItem, itemHref, type LibraryItem } from './library';
+import { type AssignedReading, type ContinueItem, coverSource, itemHref, type LibraryItem } from './library';
 
 /** Books on each curated shelf and in the side column. */
 const SHELF_SIZE = 6;
@@ -80,10 +80,11 @@ function toBook(item: LibraryItem, apiBase: string): ShelfBook {
     subject,
     tag: SUBJECT_TAG[subject] ?? subject,
     level: shelfLevel(item.class_level_name),
+    topic: item.topic_name || item.supplementary_topic || undefined,
     type: TYPE_OF[item.content_type] ?? 'Articles',
     language: LANGUAGE[item.language] ?? 'Other',
     publisher: item.owner_type === 'platform_admin' ? 'Maple' : 'Your school',
-    cover: null,
+    cover: coverSource(item.cover, apiBase),
     uploader: item.uploader_name,
     views: 0,
     rating: 0,
@@ -117,6 +118,7 @@ interface LibrarySources {
 
 export function libraryHubFrom({ items, continueReading, assigned, apiBase }: LibrarySources): LibraryHub {
   const books = items.map((i) => toBook(i, apiBase));
+  const booksById = new Map(books.map((b) => [b.id, b]));
   const known = new Set(books.map((b) => b.id));
   const featuredFirst = [...items].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
   const toRead = assigned.filter((a) => !a.is_completed);
@@ -131,8 +133,8 @@ export function libraryHubFrom({ items, continueReading, assigned, apiBase }: Li
     newArrivals: [...items].sort((a, b) => newest(b) - newest(a)).slice(0, SHELF_SIZE).map((i) => i.id),
     popular: [],
     teacherPicks: firstSeen(assigned.map((a) => a.item).filter((id) => known.has(id))).slice(0, SHELF_SIZE),
-    continue: unfinished.slice(0, SHELF_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: null })),
-    completed: finished.slice(0, SHELF_SIZE).map((a) => ({ id: a.item, on: '', thumb: null })),
+    continue: unfinished.slice(0, SHELF_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
+    completed: finished.slice(0, SHELF_SIZE).map((a) => ({ id: a.item, on: '', thumb: booksById.get(a.item)?.cover ?? null })),
     myLibrary: [
       { title: 'All Resources', meta: plural(books.length, 'item'), icon: 'library' },
       { title: 'Assigned Reading', meta: `${toRead.length} to read`, icon: 'clipboard' },

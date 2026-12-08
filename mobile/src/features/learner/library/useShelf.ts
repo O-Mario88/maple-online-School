@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { filterBooks } from '@/lib/library/shelf';
 import type { LibraryHub, ShelfBook } from '@/lib/library/hub';
@@ -9,30 +9,63 @@ export type Book = ShelfBook;
 /** The design build's library, with the in-app reader and flashcards (no API serves those yet). */
 export type SampleHub = MockData['learner']['libraryHub'];
 
-const DEFAULT_LEVEL = 'Primary 6';
+const DEFAULT_LEVEL = 'Senior 3';
 const DEFAULT_LANGUAGES: readonly string[] = ['English'];
 
 const toggle = (list: readonly string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** The library page: subject, level, search and the left-hand filters. Curated rows show until a filter changes. */
+/**
+ * The library page organized natively by Uganda NCDC:
+ * Level/Class (P4–S6) → Official Subject → Official Topic + Resource Type / Language / Publisher.
+ */
 export function useShelf(hub: Hub, start: { subject?: string; query?: string; publisher?: string; type?: string } = {}) {
-  const [subject, setSubject] = useState<string | undefined>(start.subject);
-  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const defaultLevel = hub.levels.includes(DEFAULT_LEVEL) ? DEFAULT_LEVEL : (hub.levels[0] ?? '');
+  const [subject, setSubjectState] = useState<string | undefined>(start.subject);
+  const [level, setLevelState] = useState<string>(defaultLevel);
+  const [topic, setTopicState] = useState<string | undefined>(undefined);
   const [query, setQuery] = useState(start.query ?? '');
   const [types, setTypes] = useState<readonly string[]>(start.type ? [start.type] : []);
   const [languages, setLanguages] = useState<readonly string[]>(DEFAULT_LANGUAGES);
   const [publishers, setPublishers] = useState<readonly string[]>(start.publisher ? [start.publisher] : []);
 
+  const setSubject = (v: string | undefined) => {
+    setSubjectState((s) => (s === v ? undefined : v));
+    setTopicState(undefined);
+  };
+  const setLevel = (v: string) => {
+    setLevelState(v);
+    setTopicState(undefined);
+  };
+  const setTopic = (v: string | undefined) => {
+    setTopicState((t) => (t === v ? undefined : v));
+  };
+
+  /** Topics available for the active class level (and subject if selected). */
+  const topics = useMemo(() => {
+    const matching = filterBooks(hub.books, { subject, level });
+    return [...new Set(matching.map((b) => b.topic).filter((t): t is string => Boolean(t)))];
+  }, [hub.books, subject, level]);
+
   const byId = (id: string) => hub.books.find((b) => b.id === id);
   const pick = (ids: readonly string[]) => ids.map(byId).filter((b): b is Book => b != null);
-  const searching = subject != null || query.trim() !== '' || level !== DEFAULT_LEVEL || types.length > 0 || publishers.length > 0 || languages.join() !== DEFAULT_LANGUAGES.join();
-  const results = filterBooks(hub.books, { subject, level, query, types, languages, publishers });
+  const searching =
+    subject != null ||
+    topic != null ||
+    query.trim() !== '' ||
+    level !== defaultLevel ||
+    types.length > 0 ||
+    publishers.length > 0 ||
+    languages.join() !== DEFAULT_LANGUAGES.join();
+  const results = filterBooks(hub.books, { subject, level, topic, query, types, languages, publishers });
 
   return {
     subject,
-    setSubject: (v: string | undefined) => setSubject((s) => (s === v ? undefined : v)),
+    setSubject,
     level,
     setLevel,
+    topic,
+    setTopic,
+    topics,
     query,
     setQuery,
     types,
@@ -43,8 +76,9 @@ export function useShelf(hub: Hub, start: { subject?: string; query?: string; pu
     publishers,
     togglePublisher: (v: string) => setPublishers((t) => toggle(t, v)),
     reset: () => {
-      setSubject(undefined);
-      setLevel(DEFAULT_LEVEL);
+      setSubjectState(undefined);
+      setLevelState(defaultLevel);
+      setTopicState(undefined);
       setQuery('');
       setTypes([]);
       setLanguages(DEFAULT_LANGUAGES);
