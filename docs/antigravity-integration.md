@@ -56,6 +56,7 @@ standing rule).
 | D5 | Mastery | `gatherAuthoritativeSnapshot` reads every topic in the curriculum (not the learner's subjects), fixes each evidence plan at 2/2/2 published, labels everything `uganda-ncdc` `2020-revised` with "Senior 3" and "Term 1" defaults, and attaches every submission to the first topic. | Critical (wrong mastery) | Rebuild on the CBC engine's versions, topics and evidence |
 | D6 | Mastery | `ingestLearningEvent` discards the database error and answers 202; `event_type` and the payload are not validated. | High (fake success) | Return the error; validate type and size |
 | D7 | Sample data | A sample library video is relabelled "Physics: Linear Motion & Forces (S3)" with `publisher: 'NCDC'`: a sample item labelled as an NCDC publication. | High (provenance) | Remove the NCDC label from sample items |
+| D8 | Teacher calendar | The schedule modal offers three invented co-teachers ("James O.", "Grace A.", "Peter M.") with sample photos. It did so at HEAD too; the picture move now bundles their photos into the deployment build. | Medium (mock in production) | Wire co-teachers to the school's staff (tracker) |
 
 ## Integration plan
 
@@ -72,10 +73,18 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 
 ## Status
 
-| Part | Status |
-|---|---|
-| Teacher platform | Reviewed in part; not yet committed |
-| Messages folders, library thumbnails | Not yet reviewed |
-| Sample pictures, reader | D1, D7 open |
-| Learner pages, subject workspace | D2 open |
-| Mastery and collaborative intelligence | Blocked on D3–D6 |
+| Part | Status | Commit |
+|---|---|---|
+| Sample pictures' move | Integrated | `f3a1187` |
+| Teacher platform API, messages folders, assessment builder config, storefront editor, library thumbnails API | Integrated (without 00088, 00090) | `87cbd75` |
+| Teacher platform screens (without the support-case panel) | Integrated; D8 open | `4c740b6` |
+| Library thumbnails on screen, reader cover check | Integrated; D1 fixed | `0b24d9f` |
+| Messages folders and read state on screen | Integrated | `f583713` |
+| Learner pages, subject workspace, curriculum cards | D2, D7 open; not yet committed | |
+| Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
+
+## CI on `quality-phase-0`
+
+Before this work the branch's last finished run (`ad4ff5a`) failed the real-build `pages` and `controls` jobs. Of
+the 273 commits pushed with it, `bdfb12a` added a lint error (fixed in `e00f8a7`), and the bundle check's
+`/welcome` is over its 445 KB budget (462 KB at `87cbd75`, before any of Antigravity's screens).
