@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ShellContext } from '@/components/ui/screen';
 import type { LearnerProgress } from '@/lib/curriculum/progress';
 
 import { LearnerProgressScreen } from './LearnerProgressScreen';
@@ -75,10 +76,12 @@ jest.mock('@/lib/reports/queries', () => {
   return { useMySubjectMarks: none, useReports: none };
 });
 
-const draw = () =>
+const draw = (wide = false) =>
   render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 1280, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <LearnerProgressScreen />
+      <ShellContext.Provider value={{ inShell: true, wide }}>
+        <LearnerProgressScreen />
+      </ShellContext.Provider>
     </SafeAreaProvider>,
   );
 
@@ -121,6 +124,13 @@ describe('My Learning Progress', () => {
     expect(screen.queryByRole('tab', { name: /Mastery/ })).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: /^Portfolio/ }));
     expect(mockSetParams).toHaveBeenCalledWith({ view: 'portfolio', subject: undefined });
+  });
+
+  it.each([false, true])('names its title as the page’s one h1 (wide: %s)', async (wide) => {
+    await draw(wide);
+    const ones = screen.getAllByRole('header').filter((h) => h.props['aria-level'] === 1);
+    expect(ones).toHaveLength(1);
+    expect(ones[0]).toHaveTextContent('My Learning Progress');
   });
 
   it('names no curriculum the API did not', async () => {

@@ -12,6 +12,8 @@ interface TypeProps {
   lines?: number;
   /** Layout only (margins, alignment): never font size or colour. */
   style?: StyleProp<Omit<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'color'>>;
+  /** The page's h1 whatever its size, for a page whose title is drawn as a display title. */
+  pageTitle?: boolean;
   children: ReactNode;
 }
 
@@ -19,8 +21,9 @@ interface TypeProps {
  * Maple's text. New screens write `<Type role="body">` instead of a font size, so type stays on one
  * scale. A page title is the page's h1; section and card titles are headings.
  */
-export function Type({ role, tone = 'default', lines, style, children }: TypeProps) {
-  const { style: base, heading } = typeRole(role, tone);
+export function Type({ role, tone = 'default', lines, style, pageTitle = false, children }: TypeProps) {
+  const { style: base, heading: own } = typeRole(role, tone);
+  const heading = pageTitle ? 1 : own;
   const a11y = heading === 1 ? PAGE_TITLE : heading === 2 ? { accessibilityRole: 'header' as const } : null;
   return (
     <Text style={[base, style]} numberOfLines={lines} {...a11y}>

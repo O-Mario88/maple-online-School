@@ -113,7 +113,7 @@ export function WeekEarnings({ d }: { d: TeacherDashboard }) {
               key={day.day}
               style={s.barCol}
               onPress={() => setPicked(day.day)}
-              label={`${day.day}: ${ugx(day.amount, e.currency)}`}>
+              hint={ugx(day.amount, e.currency)}>
               <Tinted role="meta" color={on ? Maple.navy : Maple.secondary} lines={1}>
                 {compactAmount(day.amount)}
               </Tinted>
@@ -124,7 +124,7 @@ export function WeekEarnings({ d }: { d: TeacherDashboard }) {
         })}
       </View>
       <View style={s.totals}>
-        <Tap style={s.totalBox} hoverStyle={s.rowHover} onPress={() => go('/teach/earnings')} label={`${ugx(e.month, e.currency)} this month`}>
+        <Tap style={s.totalBox} hoverStyle={s.rowHover} onPress={() => go('/teach/earnings')}>
           <IconDisc icon="calendar" color={Maple.blue} soft={Maple.blueSoft} size={36} />
           <View style={s.fill}>
             <Type role="label" lines={1}>
@@ -133,7 +133,7 @@ export function WeekEarnings({ d }: { d: TeacherDashboard }) {
             <Type role="meta">This Month</Type>
           </View>
         </Tap>
-        <Tap style={s.totalBox} hoverStyle={s.rowHover} onPress={() => go('/teach/earnings')} label={`${ugx(e.allTime, e.currency)} all-time earnings`}>
+        <Tap style={s.totalBox} hoverStyle={s.rowHover} onPress={() => go('/teach/earnings')}>
           <IconDisc icon="wallet" color={Maple.successText} soft={Maple.successSoft} size={36} />
           <View style={s.fill}>
             <Type role="label" lines={1}>
@@ -169,7 +169,7 @@ export function TodaySchedule({ d }: { d: TeacherDashboard }) {
                 <View style={s.slotTop}>
                   <IconDisc icon={slot.icon} color={slot.color} soft={slot.soft} size={28} />
                   <View style={s.fill}>
-                    <Type role="meta" lines={1}>
+                    <Type role="meta">
                       {slot.time}
                     </Type>
                     <Type role="label" lines={2}>
@@ -181,7 +181,7 @@ export function TodaySchedule({ d }: { d: TeacherDashboard }) {
                   {slot.live ? (
                     <StatusPill label={slot.live} tone={slot.now ? 'green' : 'blue'} icon="live" />
                   ) : (
-                    <Type role="meta" lines={1}>
+                    <Type role="meta">
                       {slot.kind}
                     </Type>
                   )}

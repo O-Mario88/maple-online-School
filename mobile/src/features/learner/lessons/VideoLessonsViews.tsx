@@ -152,7 +152,7 @@ function LessonCard({ v, l, width }: { v: V; l: VideoLessonItem; width: number }
       <Pressable onPress={() => v.open(l)} accessibilityRole="button" accessibilityLabel={`Lesson ${l.n}: ${l.title}${locked ? ', locked' : ''}`}>
         <ChalkThumb l={l} height={88} />
         <View style={s.cardBody}>
-          <Text style={s.cardTitle} numberOfLines={2}>
+          <Text style={s.cardTitle} numberOfLines={3}>
             {l.title}
           </Text>
           <Text style={s.cardMeta}>{`Lesson ${l.n} • ${Math.round(l.seconds / 60)} min`}</Text>

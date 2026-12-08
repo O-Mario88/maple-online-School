@@ -67,7 +67,7 @@ export function CardHead({
   return (
     <View style={s.head}>
       <Icon name={icon} size={IconSize.standard} color={iconColor} />
-      <Text style={[TypeScale.cardTitle, s.headTitle, s.fill]} numberOfLines={1}>
+      <Text style={[TypeScale.cardTitle, s.headTitle, s.fill]}>
         {title}
       </Text>
       {linkLabel && onLink ? (
@@ -110,7 +110,7 @@ export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | 
       label: wide ? 'Ungraded Work' : 'To Grade',
       value: String(d.ungraded.count),
       sub: d.ungraded.overdue > 0 ? `${d.ungraded.overdue} overdue` : 'All on track',
-      color: d.ungraded.overdue > 0 ? Maple.errorText : Palette.orange600,
+      color: d.ungraded.overdue > 0 ? Maple.errorText : Palette.orange700,
       soft: d.ungraded.overdue > 0 ? Maple.errorSoft : Palette.orange100,
       onPress: () => go('/teach/grading'),
     },
@@ -120,7 +120,7 @@ export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | 
       label: wide ? 'Flagged Students' : 'Need Help',
       value: String(d.struggling),
       sub: d.struggling > 0 ? 'Need support' : 'All doing well',
-      color: Palette.orange600,
+      color: Palette.orange700,
       soft: Palette.orange100,
       onPress: () => go(learnersDest),
     },
@@ -139,16 +139,16 @@ export function StatRow({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | 
   return (
     <Panel style={s.stats}>
       {tiles.map((t) => (
-        <Tap key={t.key} onPress={t.onPress} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]} label={`${t.label}: ${t.value}, ${t.sub}`}>
+        <Tap key={t.key} onPress={t.onPress} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]}>
           <Icon name={t.icon} size={wide ? IconSize.feature : IconSize.standard} color={t.color} />
           <View style={s.statText}>
-            <Text style={[TypeScale.meta, s.kpiLabel]} numberOfLines={1}>
+            <Text style={[TypeScale.meta, s.kpiLabel]}>
               {t.label}
             </Text>
             <Text style={[TypeScale.cardTitle, s.kpiValue]} numberOfLines={1}>
               {t.value}
             </Text>
-            <Text style={[TypeScale.meta, s.kpiSub, { color: t.color }]} numberOfLines={1}>
+            <Text style={[TypeScale.meta, s.kpiSub, { color: t.color }]}>
               {t.sub}
             </Text>
           </View>
@@ -256,7 +256,7 @@ function MetaLine({ icon, text }: { icon: 'calendar' | 'clock' | 'people'; text:
   return (
     <View style={s.metaLine}>
       <Icon name={icon} size={IconSize.inline} color={Maple.secondary} />
-      <Type role="meta" lines={1} style={s.fill}>
+      <Type role="meta" style={s.fill}>
         {text}
       </Type>
     </View>
@@ -284,14 +284,13 @@ export function ActionQueue({ d, wide }: { d: TeacherDashboard; wide: boolean })
               key={q.id}
               style={[s.queueRow, i > 0 && s.divider]}
               hoverStyle={s.rowHover}
-              onPress={() => go(q.go)}
-              label={`${q.title}, ${q.detail}, ${q.tag}`}>
+              onPress={() => go(q.go)}>
               <IconDisc icon={q.icon} color={q.color} soft={q.soft} size={36} />
               <View style={s.fill}>
-                <Type role="label" lines={1}>
+                <Type role="label">
                   {wide ? q.title : (q.phoneTitle ?? q.title)}
                 </Type>
-                <Type role="meta" lines={1}>
+                <Type role="meta">
                   {wide ? q.detail : q.phoneDetail}
                 </Type>
               </View>
@@ -341,11 +340,11 @@ export function FlaggedStudents({
             return (
               <View key={`${f.classId}-${f.studentId}`} style={[s.flagRow, i > 0 && s.divider]}>
                 {f.photo ? <Image source={f.photo} style={s.face} accessibilityLabel={f.name} /> : <Avatar name={f.name} size={36} />}
-                <Tap style={s.fill} onPress={() => go(classHref)} label={`Open ${f.name} in ${f.course}`}>
-                  <Text style={[TypeScale.label, s.rowTitle]} numberOfLines={1}>
+                <Tap style={s.fill} onPress={() => go(classHref)} hint="Opens their class">
+                  <Text style={[TypeScale.label, s.rowTitle]}>
                     {f.name}
                   </Text>
-                  <Text style={[TypeScale.meta, s.rowSub]} numberOfLines={1}>
+                  <Text style={[TypeScale.meta, s.rowSub]}>
                     {wide ? `${f.course} · ${f.reason}` : f.course}
                   </Text>
                 </Tap>

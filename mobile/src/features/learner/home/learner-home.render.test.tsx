@@ -1,6 +1,7 @@
 /**
  * The learner's home asks a learner who has not chosen a class and subjects to set up learning, and opens the
  * set-up from there; a learner with a class sees no such prompt. Nothing names a curriculum the API did not.
+ * Its greeting is the page's one h1.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -38,5 +39,12 @@ describe('the learner’s home', () => {
   it('does not ask a learner who has a class', async () => {
     await draw(false);
     expect(screen.queryByText('Choose your class and subjects')).toBeNull();
+  });
+
+  it('names its greeting as the page’s one h1', async () => {
+    await draw(false);
+    const ones = screen.getAllByRole('header').filter((h) => h.props['aria-level'] === 1);
+    expect(ones).toHaveLength(1);
+    expect(ones[0]).toHaveTextContent(/^Good (morning|afternoon|evening), .+ 👋$/);
   });
 });

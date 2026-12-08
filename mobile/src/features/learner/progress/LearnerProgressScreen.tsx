@@ -88,7 +88,7 @@ export function LearnerProgressScreen() {
                 {eyebrow}
               </Type>
             ) : null}
-            <Type role={wide ? 'displayTitle' : 'pageTitle'} tone="onDark">
+            <Type role={wide ? 'displayTitle' : 'pageTitle'} tone="onDark" pageTitle>
               My Learning Progress
             </Type>
             <Type role="bodySecondary" tone="onDark">

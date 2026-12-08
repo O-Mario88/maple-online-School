@@ -29,7 +29,7 @@ export function Hero({ d, wide }: { d: D; wide: boolean }) {
         <Type role="eyebrow" tone="onDark">
           {d.date}
         </Type>
-        <Type role={wide ? 'displayTitle' : 'displayTitlePhone'} tone="onDark">
+        <Type role={wide ? 'displayTitle' : 'displayTitlePhone'} tone="onDark" pageTitle>
           {`${d.greeting} 👋`}
         </Type>
         <Type role={wide ? 'lead' : 'bodySecondary'} tone="onDark">
@@ -89,11 +89,11 @@ export function Stats({ d, wide }: { d: D; wide: boolean }) {
         <Tap key={t.key} onPress={() => go(t.href)} style={[s.stat, wide && s.statWide, { backgroundColor: t.soft }]}>
           <Icon name={t.icon} size={wide ? IconSize.feature : IconSize.standard} color={t.color} />
           <View style={s.statText}>
-            <Type role="meta" lines={1}>
+            <Type role="meta">
               {t.label}
             </Type>
             <Type role="kpi">{t.value}</Type>
-            <Tinted role="meta" lines={1} color={t.color}>
+            <Tinted role="meta" color={t.color}>
               {t.sub}
             </Tinted>
           </View>
@@ -114,7 +114,7 @@ export function WorkCard({ d, wide }: { d: D; wide: boolean }) {
           <Tap key={w.id} onPress={() => go(w.href)} style={s.row} hoverStyle={s.rowHover}>
             <Icon name="clipboard" size={IconSize.standard} color={Maple.secondary} />
             <View style={s.rowText}>
-              <Type role="label" lines={1}>
+              <Type role="label">
                 {w.title}
               </Type>
               {w.due ? <Type role="meta">{w.due}</Type> : null}
@@ -165,7 +165,7 @@ function LiveLine({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={s.liveLine}>
       <Icon name={icon} size={IconSize.inline} color={Maple.white} />
-      <Type role="meta" tone="onDark" lines={1}>
+      <Type role="meta" tone="onDark">
         {text}
       </Type>
     </View>
@@ -178,7 +178,7 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
     return (
       <View key={sub.subject} style={[s.subject, wide ? s.subjectWide : s.subjectPhone]}>
         <IconDisc icon={look.icon} color={look.color} soft={look.soft} />
-        <Type role="meta" lines={1}>
+        <Type role="meta">
           {sub.subject}
         </Type>
         <Type role="meta" style={s.subjectScore}>{`${sub.score}%`}</Type>
@@ -290,7 +290,7 @@ const s = StyleSheet.create({
   subjectsRow: { gap: Space.xs },
   subjectsCard: { flexGrow: 2, flexBasis: 0, minWidth: 420 },
   subject: { alignItems: 'center', gap: Space.xxs, padding: Space.xs, borderRadius: Radii.card, borderWidth: 1, borderColor: Maple.border },
-  subjectWide: { flexGrow: 1, flexBasis: 0, minWidth: 84 },
+  subjectWide: { flexGrow: 1, flexBasis: 0, minWidth: 96 },
   subjectPhone: { width: 104 },
   subjectScore: { alignSelf: 'flex-end' },
   reading: { flexGrow: 1, flexBasis: 0, minWidth: 300 },

@@ -242,7 +242,7 @@ test.describe('on a phone', () => {
     await page.goto('/messages/new?as=parent');
     await shown(page.getByRole('textbox', { name: 'Subject' })).fill('Homework this week');
     await shown(page.getByRole('textbox', { name: 'Message' })).fill('Could we talk about the maths homework?');
-    await shown(page.getByRole('button', { name: 'Send', exact: true })).click();
+    await shown(page.getByRole('button', { name: 'Send Message', exact: true })).click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/messages\/\d+$/);
     await expect(shown(page.getByRole('heading', { name: 'Homework this week' }))).toBeVisible();
     await expect(shown(page.getByText('Could we talk about the maths homework?', { exact: true }))).toBeVisible();

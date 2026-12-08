@@ -534,7 +534,7 @@ function TeacherSpeedGraderBoard({
             return (
               <Tap
                 key={a.id}
-                label={`Switch assignment to ${a.title}`}
+                hint="Switches to this assignment"
                 selected={on}
                 onPress={() => {
                   onSelectAssignment(a.id);
@@ -572,7 +572,7 @@ function TeacherSpeedGraderBoard({
         <View style={[styles.studio, wide && styles.studioWide]}>
           {/* COLUMN 1: Submissions Queue */}
           <Panel style={[styles.queuePanel, wide && styles.queuePanelWide]}>
-            <View style={styles.queueTabs}>
+            <View style={styles.queueTabs} accessibilityRole="tablist">
               {(
                 [
                   { key: 'toGrade', label: `To Grade (${vm.counts.toGrade})` },
@@ -619,7 +619,7 @@ function TeacherSpeedGraderBoard({
                 <View style={styles.emptyQueue}>
                   <Type role="meta">No submissions in this filter.</Type>
                   {queueFilter !== 'all' ? (
-                    <Tap label="Show all submissions" onPress={() => setQueueFilter('all')}>
+                    <Tap hint="Shows every submission" onPress={() => setQueueFilter('all')}>
                       <Text style={[TypeScale.meta, { color: Maple.blue }]}>View all ({vm.counts.total})</Text>
                     </Tap>
                   ) : null}
@@ -630,7 +630,7 @@ function TeacherSpeedGraderBoard({
                   return (
                     <Tap
                       key={sub.id}
-                      label={`Open ${sub.studentName}'s submission`}
+                      hint="Opens their submission"
                       selected={active}
                       onPress={() => setSelectedId(sub.id)}
                       style={[styles.subCard, active && styles.subCardActive]}>
@@ -686,7 +686,7 @@ function TeacherSpeedGraderBoard({
                     </View>
 
                     <Tap
-                      label="Toggle AI rubric highlights"
+                      hint="Turns the rubric highlights on or off"
                       selected={showHighlights}
                       onPress={() => setShowHighlights((v) => !v)}
                       style={[styles.highlightToggle, showHighlights && styles.highlightToggleOn]}>

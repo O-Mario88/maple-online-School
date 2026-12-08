@@ -311,7 +311,7 @@ function NewConversationSheet({
                   return (
                     <Tap
                       key={r.id}
-                      label={`Message about ${r.name}`}
+                      hint="Writes about this learner"
                       selected={on}
                       onPress={() => setStudentId(r.id)}
                       style={[styles.choiceChip, on && styles.choiceChipOn]}>
@@ -412,14 +412,14 @@ function NewConversationSheet({
           onChangeText={setBody}
           multiline
           maxLength={4000}
-          placeholder="Write your message..."
+          placeholder="Write your message…"
         />
 
         <ErrorText message={start.error?.message} />
 
         <Button
           label="Send Message"
-          busyLabel="Sending..."
+          busyLabel="Sending…"
           icon="send"
           busy={start.busy}
           disabled={!ready}

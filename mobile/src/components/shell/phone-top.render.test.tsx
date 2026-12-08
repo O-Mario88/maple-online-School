@@ -1,11 +1,15 @@
 /**
  * The signed-in phone bar (Dec 2026 reference): every signed-in phone page shows the same bar, the menu,
  * the logo, search, messages and notifications with their unread counts, the language and the profile.
+ * A count is said in its button's name, so the red badge that draws it is hidden from screen readers:
+ * "9+" is not in "Messages, 11 unread", which axe reports as a label that leaves out what it shows.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SwitcherContext } from '@/lib/switcher-context';
+
+import { labelsMissingTheirWords } from '../../../test/label-in-name';
 
 let mockWidth = 390;
 let mockMessages = 3;
@@ -58,8 +62,8 @@ describe('the signed-in phone bar', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Messages, 3 unread' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notifications, 5 unread' })).toBeTruthy();
-    expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByText('3', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('5', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Language/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Amina Akello, Learner. Account and mode' })).toBeTruthy();
   });
@@ -69,8 +73,17 @@ describe('the signed-in phone bar', () => {
     mockNotifications = 14;
     await draw();
     expect(screen.getByRole('button', { name: 'Messages' })).toBeTruthy();
-    expect(screen.queryByText('0')).toBeNull();
-    expect(screen.getByText('9+')).toBeTruthy();
+    expect(screen.queryByText('0', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText('9+', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('says a count in the button’s name and hides the badge that repeats it', async () => {
+    mockMessages = 11;
+    await draw();
+    expect(screen.getByRole('button', { name: 'Messages, 11 unread' })).toBeTruthy();
+    expect(screen.queryByText('9+')).toBeNull();
+    expect(screen.queryByText('5')).toBeNull();
+    expect(labelsMissingTheirWords()).toEqual([]);
   });
 
   it('opens the full menu, messages, notifications, search and the account menu', async () => {

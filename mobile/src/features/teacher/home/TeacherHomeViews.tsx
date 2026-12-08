@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Type } from '@/components/ui';
 import { IconSize, Maple, Space, TypeScale } from '@/constants/maple';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 import { greeting } from '@/lib/home';
 import { PAGE_CONTENT_MAX_WIDTH } from '@/lib/layout';
 
@@ -32,7 +33,7 @@ export function TeacherHomeContent({ d, now, wide, busyIds, onIntervene, onChang
     <View style={wide ? s.desk : s.phone}>
       <View style={wide ? s.headerWide : s.headerPhone}>
         <View style={s.fill}>
-          <Text style={[wide ? TypeScale.pageTitle : TypeScale.sectionTitle, s.pageTitle]}>
+          <Text style={[wide ? TypeScale.pageTitle : TypeScale.sectionTitle, s.pageTitle]} {...PAGE_TITLE}>
             {`${greeting(now)}, ${d.firstName}!`}
           </Text>
           {wide ? (

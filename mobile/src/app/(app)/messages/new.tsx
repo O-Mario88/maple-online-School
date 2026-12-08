@@ -100,7 +100,6 @@ export default function NewConversationScreen() {
                   return (
                     <Tap
                       key={r.id}
-                      label={r.name}
                       selected={on}
                       onPress={() => setPickedStudent(r.id)}
                       style={[styles.chip, on && styles.chipOn]}>
@@ -191,10 +190,10 @@ export default function NewConversationScreen() {
         </View>
 
         <Field label="Subject" value={subject} onChangeText={setSubject} maxLength={200} placeholder="e.g. Missed days this week" />
-        <Field label="Message" value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="Write your message..." />
+        <Field label="Message" value={body} onChangeText={setBody} multiline maxLength={4000} placeholder="Write your message…" />
         <ErrorText message={start.error?.message} />
         <View style={styles.actions}>
-          <Button label="Send Message" busyLabel="Sending..." icon="send" busy={start.busy} disabled={!ready} onPress={() => void send()} />
+          <Button label="Send Message" busyLabel="Sending…" icon="send" busy={start.busy} disabled={!ready} onPress={() => void send()} />
         </View>
       </Panel>
     </PageScroll>

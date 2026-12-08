@@ -89,7 +89,6 @@ export function TeacherCurriculumPulse() {
         {tiles.map((t) => (
           <Tap
             key={t.label}
-            label={`${t.label}: ${t.value}`}
             onPress={() => router.push(t.href)}
             style={styles.tile}>
             <Icon name={t.icon} size={15} color={Maple.blue} />

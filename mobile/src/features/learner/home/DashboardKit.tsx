@@ -40,7 +40,7 @@ export function PanelHead({ title, icon, iconColor = Maple.navy, link }: HeadPro
   return (
     <View style={s.head}>
       <Icon name={icon} size={IconSize.standard} color={iconColor} />
-      <Type role="cardTitle" style={s.headTitle} lines={1}>
+      <Type role="cardTitle" style={s.headTitle}>
         {title}
       </Type>
       {link ? (

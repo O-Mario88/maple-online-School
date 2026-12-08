@@ -7,6 +7,7 @@ import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';
 import { Maple, Radii } from '@/constants/maple';
 import { useMe } from '@/lib/auth/auth-context';
+import { HIDDEN } from '@/lib/hidden';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { useUnreadMessages } from '@/lib/messages/unread';
 import { usePortal } from '@/lib/portal-context';
@@ -35,7 +36,8 @@ function IconButton({ icon, label, count = 0, small, onPress }: { icon: BarIcon;
     <Pressable style={[styles.iconButton, small && styles.iconButtonSmall]} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} onPress={onPress}>
       <Icon name={icon} size={small ? 18 : 20} color={INK} />
       {count > 0 ? (
-        <View style={styles.badge}>
+        // The count is in the button's name; the badge only draws it, and a capped badge would not match the name's count.
+        <View style={styles.badge} {...HIDDEN}>
           <Text style={styles.badgeText}>{count > MAX_SHOWN ? `${MAX_SHOWN}+` : count}</Text>
         </View>
       ) : null}

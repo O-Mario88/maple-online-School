@@ -32,7 +32,7 @@ export function GoalCard({ d, onEdit, compact = false }: GoalProps) {
     <Panel style={compact && s.fill}>
       <View style={s.goalHead}>
         <Icon name="target" size={IconSize.standard} color={Maple.navy} />
-        <Type role="cardTitle" style={s.fill} lines={1}>
+        <Type role="cardTitle" style={s.fill}>
           My Learning Goal
         </Type>
         {d.goal !== null ? (
@@ -113,10 +113,10 @@ export function NoticesCard({ d }: { d: D }) {
           <Tap key={n.id} onPress={() => go(n.href)} style={s.notice} hoverStyle={s.hover}>
             <IconDisc icon={n.icon} color={Maple.blue} soft={Maple.blueSoft} size={36} />
             <View style={s.fill}>
-              <Type role="label" lines={1}>
+              <Type role="label">
                 {n.title}
               </Type>
-              <Type role="meta" lines={1}>
+              <Type role="meta">
                 {n.detail}
               </Type>
             </View>
@@ -166,7 +166,7 @@ export function QuickLinks({ wide }: { wide: boolean }) {
           {PHONE_LINKS.map((l) => (
             <Tap key={l.label} onPress={() => go(l.href)} role="link" label={l.label} style={s.quickTile} hoverStyle={s.hover}>
               <Icon name={l.icon} size={IconSize.section} color={Maple.blue} />
-              <Type role="meta" lines={1}>
+              <Type role="meta">
                 {l.label}
               </Type>
             </Tap>

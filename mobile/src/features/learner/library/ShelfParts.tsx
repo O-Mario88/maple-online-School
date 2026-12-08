@@ -183,7 +183,7 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
   return (
     <Pressable style={[styles.card, small && styles.cardS]} onPress={() => openShelfBook(b)} accessibilityRole="link">
       <ArtBox art={b.cover} style={small ? styles.coverS : styles.cover} />
-      <Text style={[styles.cardTitle, small && styles.cardTitleS]} numberOfLines={2}>
+      <Text style={[styles.cardTitle, small && styles.cardTitleS]} numberOfLines={3}>
         {b.title}
       </Text>
       {b.topic ? (
@@ -267,11 +267,11 @@ export function CompletedItem({ b, on, thumb }: { b: Book; on: string; thumb: Ar
     <Pressable style={styles.cont} onPress={() => openShelfBook(b)} accessibilityRole="link" accessibilityLabel={on ? `${b.title}, completed ${on}` : `${b.title}, completed`}>
       <ArtBox art={thumb} style={styles.contCover} />
       <View style={styles.flex}>
-        <Text style={styles.contTitle} numberOfLines={2}>
+        <Text style={styles.contTitle} numberOfLines={3}>
           {b.title}
         </Text>
-        <Text style={styles.contSub} numberOfLines={1}>{`${b.level} • ${b.subject}`}</Text>
-        <Text style={styles.contSub} numberOfLines={1}>{on ? `Completed ${on}` : 'Completed'}</Text>
+        <Text style={styles.contSub}>{`${b.level} • ${b.subject}`}</Text>
+        <Text style={styles.contSub}>{on ? `Completed ${on}` : 'Completed'}</Text>
       </View>
       <View style={[styles.done, styles.doneSmall]}>
         <Icon name="check" size={12} color={Maple.surface} />
