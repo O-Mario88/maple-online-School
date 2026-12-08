@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Loading, Row, Screen, Segmented } from '@/components/ui';
 import { InvitePeopleCard } from '@/features/school/InvitePeopleCard';
+import { BadgesCard } from '@/features/school/live/BadgesCard';
 import { useMe } from '@/lib/auth/auth-context';
 import { countOf } from '@/lib/plural';
 import { leaderSchools, type SchoolRef } from '@/lib/roles';
@@ -129,6 +130,7 @@ function SchoolRoster({ school, me }: { school: SchoolRef; me: number }) {
         ))}
       </Card>
       {tab === 'learners' ? <EnrolCard classes={schoolClasses} learners={g.learners} /> : null}
+      {tab === 'learners' ? <BadgesCard school={school.id} learners={g.learners} /> : null}
       <InvitePeopleCard school={school.id} name={school.name} />
     </>
   );

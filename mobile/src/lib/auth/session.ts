@@ -20,7 +20,7 @@ export interface SessionOptions {
   onSignedOut?: () => void;
 }
 
-interface TokenPair {
+export interface TokenPair {
   access: string;
   refresh: string;
 }
@@ -53,6 +53,11 @@ export class SessionManager {
       throw new Error(await errorMessage(res, 'Could not sign in. Please try again.'));
     }
     await this.accept((await res.json()) as TokenPair);
+  }
+
+  /** Takes over the tokens a quick sign-in (a phone approving this computer, or a school badge) handed over. */
+  async adopt(pair: TokenPair): Promise<void> {
+    await this.accept(pair);
   }
 
   /** Restores a session from the stored refresh token. Returns whether it worked. */

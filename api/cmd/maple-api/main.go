@@ -48,6 +48,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/pastpapers"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/postgres"
 	"github.com/O-Mario88/maple-online-School/api/internal/practice"
+	"github.com/O-Mario88/maple-online-School/api/internal/quicksignin"
 	"github.com/O-Mario88/maple-online-School/api/internal/reminders"
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
@@ -141,6 +142,8 @@ func run() error {
 	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, teacherhome.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, teachercalendar.NewHandler(pool, signedIn).Mount, teacherlearners.NewHandler(pool, signedIn).Mount, teacherclasses.NewHandler(pool, signedIn).Mount, teacherearnings.NewHandler(pool, signedIn).Mount, teachergrading.NewHandler(pool, signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, certificates.NewHandler(certificates.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefrontH.Mount, func(r chi.Router) { storefrontH.MountEditor(r, signedIn) }, ops.NewHandler(ops.NewPostgresStore(pool), signedIn).Mount, applications.Mount, saved.Mount}
 	// A learner under 18 asks a parent or guardian, who agrees from a private link (guardian consent, T-44).
 	modules = append(modules, func(r chi.Router) { join.MountConsent(r, signedIn) })
+	// Signing in without a password: a phone approves a shared computer's code, and a learner uses their school badge.
+	modules = append(modules, quicksignin.NewHandler(pool, tokens, signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

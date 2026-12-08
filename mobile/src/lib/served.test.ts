@@ -28,7 +28,7 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
   });
 
   it('matches paths, dynamic segments and query strings', () => {
-    expect(isServed('/qr-login')).toBe(false);
+    expect(isServed('/design-system')).toBe(false);
     expect(isServed('/help')).toBe(true);
     expect(isServed('/counseling/session-12')).toBe(false);
     expect(isServed('/pay/abc123')).toBe(true);

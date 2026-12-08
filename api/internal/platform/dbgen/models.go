@@ -1147,6 +1147,19 @@ type InterventionsStudentriskalert struct {
 	StudentID     int64
 }
 
+type LearnerBadge struct {
+	ID            int64
+	LearnerID     int64
+	InstitutionID int64
+	CodeHash      []byte
+	PinHash       string
+	IssuedBy      pgtype.Int8
+	CreatedAt     pgtype.Timestamptz
+	RevokedAt     pgtype.Timestamptz
+	FailedPins    int32
+	LockedUntil   pgtype.Timestamptz
+}
+
 type LearnerCompass struct {
 	AccountID int64
 	State     []byte
@@ -1950,6 +1963,17 @@ type ProjectTeamMember struct {
 	Responsibility string
 	Contribution   string
 	JoinedAt       pgtype.Timestamptz
+}
+
+type QrSignIn struct {
+	ID         int64
+	Code       string
+	PollHash   []byte
+	CreatedAt  pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	ApprovedBy pgtype.Int8
+	ApprovedAt pgtype.Timestamptz
+	ConsumedAt pgtype.Timestamptz
 }
 
 type ResourceAlignment struct {

@@ -60,6 +60,8 @@
   "/pay/[token]",
   "/plans",
   "/pricing",
+  "/qr-login",
+  "/qr-sign-in",
   "/register/[id]",
   "/report/[id]",
   "/reset-password",

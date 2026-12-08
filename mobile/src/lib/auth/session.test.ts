@@ -41,6 +41,17 @@ describe('SessionManager', () => {
     expect(session.hasSession()).toBe(true);
   });
 
+  it('takes over tokens a quick sign-in handed over, without a password', async () => {
+    const { session, store, calls } = setup(() => json(200, { ok: true }));
+
+    await session.adopt({ access: 'q1', refresh: 'qr1' });
+    await session.fetch(new Request('http://api.test/api/v1/auth/me/'));
+
+    expect(store.value).toBe('qr1');
+    expect(session.hasSession()).toBe(true);
+    expect(calls[0].headers.get('Authorization')).toBe('Bearer q1');
+  });
+
   it('turns a 401 on sign-in into a readable error', async () => {
     const { session, store } = setup(() =>
       json(401, { detail: 'No active account found with the given credentials' }),

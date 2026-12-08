@@ -13,6 +13,7 @@ jest.mock('@/lib/api/client', () => ({
   session: {
     restore: jest.fn(async () => true),
     signIn: jest.fn(async () => undefined),
+    adopt: jest.fn(async () => undefined),
     signOut: jest.fn(async () => undefined),
   },
   onSignedOut: (fn: () => void) => {
@@ -27,12 +28,16 @@ import { AuthProvider, useAuth } from './auth-context';
 
 const PROGRESS = ['learner', 'progress'];
 /** The provider's sign-out, kept by the probe after each render (in an effect, so rendering stays pure). */
-const latest: { signOut: () => Promise<void> } = { signOut: async () => {} };
+const latest: { signOut: () => Promise<void>; signInWithTokens: (pair: { access: string; refresh: string }) => Promise<void> } = {
+  signOut: async () => {},
+  signInWithTokens: async () => {},
+};
 
 function Probe() {
   const auth = useAuth();
   useEffect(() => {
     latest.signOut = auth.signOut;
+    latest.signInWithTokens = auth.signInWithTokens;
   });
   return <Text>{auth.status}</Text>;
 }
@@ -64,4 +69,21 @@ test('a session the API ends is emptied the same way', async () => {
   await act(async () => mockEndSession());
   expect(screen.getByText('signedOut')).toBeTruthy();
   expect(client.getQueryData(PROGRESS)).toBeUndefined();
+});
+
+test('a quick sign-in takes over the tokens it was handed and signs the visitor in', async () => {
+  const { session } = jest.requireMock('@/lib/api/client') as { session: { restore: jest.Mock; adopt: jest.Mock } };
+  session.restore.mockResolvedValueOnce(false);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await render(
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('signedOut')).toBeTruthy();
+  await act(async () => latest.signInWithTokens({ access: 'a', refresh: 'r' }));
+  expect(session.adopt).toHaveBeenCalledWith({ access: 'a', refresh: 'r' });
+  expect(screen.getByText('signedIn')).toBeTruthy();
 });

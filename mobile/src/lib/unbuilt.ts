@@ -24,8 +24,6 @@ export const UNBUILT: readonly string[] = [
   '/counseling/[session]',
   '/design-system',
   '/learn/billing',
-  '/qr-login',
-  '/qr-sign-in',
   '/shorts',
 ];
 

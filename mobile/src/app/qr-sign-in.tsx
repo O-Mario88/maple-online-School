@@ -1,11 +1,18 @@
+import { router } from 'expo-router';
+import Head from 'expo-router/head';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Body, Button, Card, Row } from '@/components/ui';
-import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { useStyles } from '@/hooks/use-styles';
-import { router } from 'expo-router';
+import { Body, Button, Card, EmptyState, Loading, Row, Screen } from '@/components/ui';
 import { Maple } from '@/constants/maple';
+import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
+import { useQrSignIn } from '@/features/auth/quick/quick-api';
+import { PreviewScreen, PublicFrame } from '@/features/preview/PreviewScreen';
+import { useStyles } from '@/hooks/use-styles';
+import { mockData } from '@/lib/mock';
+
+const TITLE = 'Sign in with your phone';
+const SUBTITLE = 'No password typed on a shared computer';
 
 const GRID = 11;
 const CELL = 18;
@@ -22,11 +29,75 @@ function isDark(i: number): boolean {
   return ((i * 2654435761) >>> 0) % 7 < 3;
 }
 
-/** Inventory 4: sign in on a shared computer by scanning a code with your phone, no password typed. */
+/** Seconds until the code runs out, counted down once a second. */
+function useSecondsLeft(expiresAt: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(tick);
+  }, []);
+  return Math.max(0, Math.ceil((expiresAt - now) / 1_000));
+}
+
+function ShownCode({ code, expiresAt }: { code: string; expiresAt: number }) {
+  const { styles } = useStyles(makeStyles);
+  const left = useSecondsLeft(expiresAt);
+  return (
+    <Card title="Your sign-in code" icon="qr">
+      <Text style={styles.code} accessibilityLabel={`Sign-in code ${code.split('').join(' ')}`}>
+        {code}
+      </Text>
+      <Body>On your phone, open Maple, go to More, choose “Sign in on a computer” and type this code.</Body>
+      <Body muted>{left > 0 ? `The code works for ${left} more seconds.` : 'Checking whether your phone approved it…'}</Body>
+    </Card>
+  );
+}
+
+/** A real build: a code from the API that a signed-in phone approves; this computer is then signed in as that person. */
+function LiveQrSignIn() {
+  const { state, renew } = useQrSignIn();
+  useEffect(() => {
+    if (state.status === 'signedIn') router.replace('/');
+  }, [state.status]);
+  let body;
+  if (state.status === 'showing') body = <ShownCode code={state.code} expiresAt={state.expiresAt} />;
+  else if (state.status === 'expired')
+    body = <EmptyState icon="clock" title="This code ran out" body="Codes last 90 seconds. Show a new one and type it on your phone." action={<Button label="Show a new code" onPress={renew} />} />;
+  else if (state.status === 'failed')
+    body = <EmptyState icon="alert" title="We couldn’t get a code" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={renew} />} />;
+  else body = <Loading label={state.status === 'signedIn' ? 'Signing you in' : 'Getting a code'} />;
+  return (
+    <PublicFrame>
+      <Head>
+        <title>Sign in with your phone | Maple</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
+      <Screen title={TITLE} subtitle={SUBTITLE} width="narrow">
+        {body}
+        <Card title="Signing in on a phone?" icon="lock">
+          <Row icon="person" title="Use your email and password instead" />
+          <Button label="Back to sign in" variant="secondary" compact onPress={() => router.replace('/sign-in')} />
+        </Card>
+      </Screen>
+    </PublicFrame>
+  );
+}
+
+/**
+ * Inventory 4: sign in on a shared computer with your phone, no password typed. A design build draws the sample
+ * with its stand-in QR pattern; a real build shows a code from the API to type on the phone (no QR image: Maple has
+ * no QR library yet, and a pattern nobody can scan would mislead).
+ */
 export default function QrSignInScreen() {
+  const mock = useMemo(() => mockData(), []);
+  if (!mock) return <LiveQrSignIn />;
+  return <SampleQrSignIn />;
+}
+
+function SampleQrSignIn() {
   const { styles } = useStyles(makeStyles);
   return (
-    <PreviewScreen publicNav back title="Sign in with your phone" subtitle="No password typed on a shared computer" width="narrow">
+    <PreviewScreen publicNav back title={TITLE} subtitle={SUBTITLE} width="narrow">
       {(m) => {
         const q = m.publicPages.qrSignIn;
         return (

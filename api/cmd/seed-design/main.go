@@ -193,6 +193,10 @@ func run() error {
 		return fmt.Errorf("guardian consent link: %w", err)
 	}
 	fmt.Printf("Stored the design guardian consent link for %s.\n", consentChild)
+	if err := seedQuickSignIn(ctx, pool, exported, *appRoot); err != nil {
+		return fmt.Errorf("badge login pictures: %w", err)
+	}
+	fmt.Println("Stored the badge login page's pictures.")
 	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)

@@ -4019,6 +4019,125 @@ paths:
           description: The link was replaced, already used or has expired
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/auth/qr-sessions/:
+    post:
+      summary: "A shared computer asks for a code to show (no sign-in); it lasts 90 seconds"
+      security: []
+      responses:
+        "201":
+          description: The code to show and the secret to poll with (kept only as a hash)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, poll, expires_at]
+                properties:
+                  code: { type: string, pattern: "^MPL-[A-Z2-9]{4}$" }
+                  poll: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/auth/qr-sessions/approve/:
+    post:
+      summary: A signed-in phone approves the code a computer shows, signing that computer in as its user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, description: "MPL-XXXX, in any case, with or without the MPL- prefix" }
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [approved] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The code was used, approved already or has run out
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/auth/qr-sessions/{poll}/:
+    parameters: [{ name: poll, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: "The computer asks whether its code was approved (no sign-in); the tokens are handed over once"
+      security: []
+      responses:
+        "200":
+          description: Approved; the computer is signed in
+          content: { application/json: { schema: { $ref: "#/components/schemas/TokenPair" } } }
+        "202":
+          description: Waiting for a phone
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [pending] }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The code was used or has run out
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/auth/badge/:
+    post:
+      summary: "A learner signs in with their school badge's code and PIN (no password); five wrong PINs rest it 15 minutes"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [badge, pin]
+              properties:
+                badge: { type: string, description: "12 letters and numbers, in any case, spaces and hyphens ignored" }
+                pin: { type: string, pattern: "^[0-9]{4}$" }
+      responses:
+        "200":
+          description: Signed in
+          content: { application/json: { schema: { $ref: "#/components/schemas/TokenPair" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "423":
+          description: Too many wrong PINs; the badge rests for 15 minutes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/schools/{school}/learners/{learner}/badge/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+    post:
+      summary: The school's leaders, registrar or class teachers make a learner a badge, replacing the old one; the code and PIN are shown once
+      responses:
+        "201":
+          description: The badge's code and PIN (only their hashes are kept)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [badge, pin]
+                properties:
+                  badge: { type: string, pattern: "^[A-Z2-9]{12}$" }
+                  pin: { type: string, pattern: "^[0-9]{4}$" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: The school takes a learner's badge away
+      responses:
+        "204": { description: Taken away }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/auth/activate/:
     post:
       summary: Verify an email address with the emailed link
