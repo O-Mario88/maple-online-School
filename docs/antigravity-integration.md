@@ -72,6 +72,7 @@ standing rule).
 | D22 | Curriculum cards | (a) The school card was subtitled "Uganda NCDC (P4–S6)" and spoke of "NCDC electives"; the Command card was "Uganda NCDC Curriculum Operations" with an "Official NCDC Source Library" row badged "UG · NCDC", a "9-point academic approval" no checklist has, and tasks "assigned to qualified teachers". (b) While their data loaded, both cards showed zeros as facts ("Up to date", "Clear", "0 of 0 classes"), and a failed load was not shown; a school with no schemes was "Up to date". (c) The new quick actions repeated the cards' links in NCDC wording ("Configure NCDC electives", "inspect NCDC syllabuses", "official NCDC documents"). | High (a), Medium (b, c) | Fixed in the curriculum cards commit: Maple's wording, loading and errors shown before any count, no schemes said as such; the quick actions stay as they were |
 | D23 | Shell and navigation | (a) Teachers were given the learner's top bar and the learner's sidebar, and their menu was cut to seven tabs with the rest under More; the approved design keeps the top bar for learners and the sidebar for every other role. (b) The shell, auth, access, portal and switcher contexts were moved onto `createAppContext` from `lib/dev-context.ts`, a file another session keeps uncommitted. | High (a: design), Medium (b) | Not integrated. Only the learner menu's change is: Progress and Projects, both on the API now, are served in real builds |
 | D24 | Panels, reader | (a) A parent's Academics, the school's Academics and the teacher's interventions each gained a panel that reads the mastery and collaborative intelligence service (D3–D6), and the parent's panel falls back to learner 202 when the parent has no child linked. (b) The reader's desk was narrowed to the page width with side borders; the approved reader runs the full width. (c) The plan gained a Progress tab (D14). | Critical (a), Medium (b) | Not integrated. The learner's wide header takes only Antigravity's unread count: its bell is marked, and named with the count, only when notifications are unread, as the phone bar already does; before, it always showed a dot |
+| D25 | Sample data | The rest of the sample data relabels Maple's samples as NCDC's or UNEB's, as D7 and D19 do: the live classes hub "aligned to Uganda NCDC … official syllabus topics", the learner home's sample "SENIOR 3 · UGANDA NCDC" and "32 of 47 NCDC topics" (an invented count), the library's sample books published by "NCDC" with `approved: true`, the explore and plan samples' NCDC badges and phases, the exam simulator's "Uganda NCDC" crumbs and the sample projects' "NCDC Cross-Cutting Issue". | High (provenance) | Not integrated, nor D7's sample video with it |
 
 ## Integration plan
 
@@ -108,9 +109,15 @@ What is not yet integrated stays uncommitted in the checkout, untouched.
 | Explore: class filter, All Subjects link | Integrated; the rest not integrated (D21) | `af4d5ca` |
 | Curriculum cards on the school and Command homes | Integrated; D22 fixed | `96f4517` |
 | Learner menu: Progress and Projects served in real builds | Integrated; the teacher chrome and contexts not integrated (D23) | `39c4319` |
-| Learner header: notifications marked only when unread | Integrated; the panels and reader framing not integrated (D24) | see `git log` |
-| Remaining sample data; API config | D7, D9 open; not yet committed | |
-| Mastery and collaborative intelligence | Blocked on D3–D6; not committed | |
+| Learner header: notifications marked only when unread | Integrated; the panels and reader framing not integrated (D24) | `27ea385` |
+| Remaining sample data (`mock/live-hub`, `learner-dashboard`, `learner-explore`, `learner-plan`, `library-hub`, `exam`, `projects`, the rest of `learner`) | Not integrated (D7, D19, D25) | |
+| Uganda programme snapshot in `useProgramme` | Not integrated (D9): the API stays the one source | |
+| Mastery and collaborative intelligence: migrations 00088 and 00090, `api/internal/mastery`, its wiring in `main.go`, `config.go`, `dbgen/models.go` and `docker-compose.yml`, the `analytics/` service, `lib/mastery` and its panels | Blocked on D3–D6; not committed | |
+
+Every part of Antigravity's working tree is now settled: what passed review is committed with its tests, and the
+rest is recorded above with why. Antigravity's own versions of the files that were changed on the way in are kept,
+untouched, outside the repository; what was not integrated stays uncommitted in the checkout as Antigravity left it,
+for its owner to keep or discard.
 
 ## CI on `quality-phase-0`
 
