@@ -351,9 +351,11 @@ func (s *seeder) hubTutors(learner int64) error {
 
 // hubSchoolClasses puts the sample's school classes on the learner's timetable as live classes:
 // one class per subject and teacher in the learner's school, each session a lesson with its room.
+// They are Senior 1 classes: the sample's topics (ratios, percentages, cells and tissues, spreadsheets)
+// are Lower Secondary ones, and Biology and ICT are taught from Senior 1.
 func (s *seeder) hubSchoolClasses(learner int64, shift int) error {
 	school := s.schools[1]
-	level, err := s.level("Primary 1")
+	level, err := s.level("Senior 1")
 	if err != nil {
 		return err
 	}

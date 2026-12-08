@@ -60,9 +60,9 @@ func paidOn(day string, issued, now time.Time) *time.Time {
 	return &at
 }
 
-// designAppliesToPrimaryOne: the fee structures that apply to Primary 1 (its own and "All Grades").
-func designAppliesToPrimaryOne(grade string) bool {
-	return grade == "Primary 1" || grade == "All Grades"
+// designAppliesToPrimaryFour: the fee structures that apply to Primary 4 (its own and "All Grades").
+func designAppliesToPrimaryFour(grade string) bool {
+	return grade == "Primary 4" || grade == "All Grades"
 }
 
 // method maps the designs' payment methods to the API's.
@@ -196,11 +196,11 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 	return nil
 }
 
-// designFinance: every fee structure the fees design lists, Primary 1A–1C billed for the ones that
-// apply to Primary 1, and the payments it lists (their balances are the design's arrears).
+// designFinance: every fee structure the fees design lists, Primary 4A–4C billed for the ones that
+// apply to Primary 4, and the payments it lists (their balances are the design's arrears).
 func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
 	school := s.schools[1]
-	var primaryOne []finance.FeeItem
+	var primaryFour []finance.FeeItem
 	for _, st := range s.data.School.Fees.Structures {
 		var level *int64
 		if strings.HasPrefix(st.Grade, "Primary") || strings.HasPrefix(st.Grade, "Secondary") {
@@ -212,8 +212,8 @@ func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
 		if err != nil {
 			return err
 		}
-		if designAppliesToPrimaryOne(st.Grade) {
-			primaryOne = append(primaryOne, item)
+		if designAppliesToPrimaryFour(st.Grade) {
+			primaryFour = append(primaryFour, item)
 		}
 	}
 	now := time.Now()
@@ -224,7 +224,7 @@ func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
 	// Each invoice falls due with the plan's last installment; arrears follow the plan before then.
 	due := installmentDue(start, len(s.data.School.Fees.Installments)-1)
 	for _, title := range s.data.School.Timetable.Classes {
-		if err := s.bill(fin, s.designClasses[title], head, primaryOne, &due); err != nil {
+		if err := s.bill(fin, s.designClasses[title], head, primaryFour, &due); err != nil {
 			return err
 		}
 	}

@@ -194,7 +194,7 @@ func (s *seeder) subjectGrade(student, class, by int64, total float64) error {
 		student, class, s.terms[s.classSchool[class]], formative, summative, band.Total, band.Grade, band.Descriptor, by)
 }
 
-// seedMarks: the fake API's subject marks and published report cards, and the Primary 1A marks
+// seedMarks: the fake API's subject marks and published report cards, and the Primary 4A marks
 // from the report-cards design.
 func (s *seeder) seedMarks() error {
 	cards, err := apiList[apiReport](s.data, "/api/v1/grading/reports/")
@@ -255,7 +255,7 @@ func (s *seeder) reportCard(c apiReport, class int64) error {
 }
 
 func (s *seeder) designMarks() error {
-	class := s.designClasses["Primary 1A"]
+	class := s.designClasses["Primary 4A"]
 	teacher, err := s.classTeacher(class)
 	if err != nil {
 		return err

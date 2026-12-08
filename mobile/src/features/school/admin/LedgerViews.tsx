@@ -110,7 +110,7 @@ export function LedgerDesk({ a }: { a: Admin }) {
   const [year, setYear, years] = useChoice(a.years);
   const [term, setTerm, terms] = useChoice(a.terms);
   const [grade, setGrade, grades] = useChoice(['All Grades', 'Primary', 'Secondary']);
-  const [cls, setCls, classes] = useChoice(['All Classes', 'Primary 1A', 'Primary 1B']);
+  const [cls, setCls, classes] = useChoice(['All Classes', 'Primary 4A', 'Primary 4B']);
   const [allTerms, setAllTerms, termsAll] = useChoice(['All Terms', 'Term 1', 'Term 2']);
   const [txType, setTxType, txTypes] = useChoice(['All Transactions', 'Payments', 'Invoices', 'Adjustments']);
   const [txMethod, setTxMethod, txMethods] = useChoice(['All Payment Methods', 'Mobile Money', 'Bank Transfer', 'Card']);
@@ -268,7 +268,7 @@ export function LedgerPhone({ a }: { a: Admin }) {
         <Face source={s.avatar} size={64} />
         <View style={styles.flex}>
           <Text style={styles.studentName}>{s.name}</Text>
-          <Text style={styles.meta}>{`P1A  •  ${s.code}`}</Text>
+          <Text style={styles.meta}>{`P4A  •  ${s.code}`}</Text>
         </View>
         <Pill label="Active" tone="green" icon="check" size={13} />
       </Card>

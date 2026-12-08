@@ -91,7 +91,7 @@ function Details({ a, tt, p, l, onDelete, onSubstitute }: { a: Admin; tt: TT; p:
   const t = toneOf(a, l.subject);
   const [from, to] = tt.slots[p.slot].time.split(' – ');
   const rows: readonly [string, string][] = [
-    ['Class', 'Primary 1A'],
+    ['Class', 'Primary 4A'],
     ['Subject', l.label ?? l.subject],
     ['Teacher', l.teacher],
     ['Room', l.room],
@@ -240,7 +240,7 @@ export function TimetableDesk({ a }: { a: Admin }) {
                       <MiniBtn label="Schedule" onPress={() => s.schedule(u.label)} />
                     </View>
                   ))
-                : <Text style={styles.empty}>Everything for Primary 1A is scheduled.</Text>
+                : <Text style={styles.empty}>Everything for Primary 4A is scheduled.</Text>
               : null}
             {panel === 'Conflicts'
               ? tt.conflicts.map((c) => (
@@ -250,7 +250,7 @@ export function TimetableDesk({ a }: { a: Admin }) {
                       <Text style={styles.unschedTitle}>{c.title}</Text>
                       <Text style={styles.unschedMeta}>{c.body}</Text>
                     </View>
-                    <MiniBtn label="Resolve" onPress={() => toast('Moved P2B Science to Lab 2. No collisions remain.')} />
+                    <MiniBtn label="Resolve" onPress={() => toast('Moved P5B Science to Lab 2. No collisions remain.')} />
                   </View>
                 ))
               : null}

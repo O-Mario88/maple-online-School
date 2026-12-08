@@ -33,8 +33,8 @@ type seeder struct {
 	terms         map[int64]int64   // school id -> its current term
 	classes       map[int64]int64   // fake API class id -> id
 	classSchool   map[int64]int64   // class id -> school id
-	designClasses map[string]int64  // "Primary 1A" -> id
-	levels        map[string]int64  // "P1" -> curriculum class level id
+	designClasses map[string]int64  // "Primary 4A" -> id
+	levels        map[string]int64  // "P4" -> curriculum class level id
 	subjects      map[string]int64  // subject name -> curriculum subject id
 	fakeStudents  map[int64]string  // fake API learner id -> canonical name
 	lessons       map[int64]int64   // fake API lesson id -> id

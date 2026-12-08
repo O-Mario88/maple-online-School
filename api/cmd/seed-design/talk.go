@@ -41,7 +41,7 @@ func (s *seeder) seedLibrary() error {
 	return nil
 }
 
-// seedMessages: the fake API's two conversations between staff and the demo parent.
+// seedMessages: the fake API's conversations between a teacher and a learner or their parent.
 func (s *seeder) seedMessages() error {
 	threads, err := apiList[apiThread](s.data, "/api/v1/messages/threads/")
 	if err != nil {
@@ -59,8 +59,10 @@ func (s *seeder) seedMessages() error {
 	return nil
 }
 
+// thread seeds one conversation. Its learner is made if no other sample names them, as the
+// conversations name learners of the teacher's other classes.
 func (s *seeder) thread(t apiThread) error {
-	student, err := s.user(t.Student.Name)
+	student, err := s.person(t.Student.Name, "student", "")
 	if err != nil {
 		return err
 	}

@@ -38,7 +38,7 @@ function useSampleBoard(a: Admin): FeesBoard {
   const [campus, setCampus, campuses] = useChoice(a.campuses);
   const [trendTerm, setTrendTerm, trendTerms] = useChoice(['Term 1, 2026', 'Term 3, 2025']);
   const [gradeAll, setGradeAll, gradeAlls] = useChoice(['All Grades', 'Primary', 'Secondary']);
-  const [level, setLevel, levels] = useChoice(['All Grades', 'Primary 1', 'Secondary 1']);
+  const [level, setLevel, levels] = useChoice(['All Grades', 'Primary 4', 'Secondary 1']);
   const [instTerm, setInstTerm, instTerms] = useChoice(['Term 1, 2026', 'Term 2, 2026']);
   const [phoneTerm, setPhoneTerm, phoneTerms] = useChoice(['Term 1, 2026', 'Term 2, 2026', 'Term 3, 2026']);
   return {

@@ -43,7 +43,7 @@ export interface RosterRow {
 }
 
 export const roster = {
-  file: { name: 'Primary 1 Students.csv', size: '12,450 KB', rows: 320 },
+  file: { name: 'Primary 4 Students.csv', size: '12,450 KB', rows: 320 },
   steps: [
     { title: 'Upload File', body: 'CSV or Excel' },
     { title: 'Map Columns', body: 'Match your columns' },
@@ -63,16 +63,16 @@ export const roster = {
   summary: { total: 320, ready: 280, review: 32, duplicates: 8, missing: 0 },
   templates: ['Student Roster Template (CSV)', 'Teacher Roster Template (CSV)', 'Parent Roster Template (CSV)'],
   rows: [
-    { n: 1, first: 'Daniel', last: 'Okello', cls: 'P1A', dob: '2018-03-12', gender: 'Male', phone: '+256 772 123 456', email: 'daniel.okello@gmail.com', status: 'Ready' },
-    { n: 2, first: 'Mary', last: 'Atim', cls: 'P1A', dob: '2018-07-21', gender: 'Female', phone: '+256 704 987 321', email: 'mary.atim@gmail.com', status: 'Ready' },
-    { n: 3, first: 'John', last: 'Achieng', cls: 'P1B', dob: '2018-11-05', gender: 'Male', phone: '+256 701 234 567', email: '', status: 'Missing email' },
-    { n: 4, first: 'Sarah', last: 'Nabwire', cls: 'P1B', dob: '2018-01-30', gender: 'Female', phone: '+256 783 456 789', email: 'sarah.nabwire@gmail.com', status: 'Ready' },
-    { n: 5, first: 'Peter', last: 'Opio', cls: 'P1C', dob: '2017-09-14', gender: 'Male', phone: '+256 700 112 233', email: 'peter.opio@gmail.com', status: 'Duplicate' },
-    { n: 6, first: 'Grace', last: 'Akol', cls: 'P1C', dob: '2018-06-18', gender: 'Female', phone: '+256 778 998 877', email: 'grace.akol@gmail.com', status: 'Ready' },
-    { n: 7, first: 'James', last: 'Otim', cls: 'P1A', dob: '2018-04-10', gender: 'Male', phone: '+256 705 667 788', email: '', status: 'Missing email' },
+    { n: 1, first: 'Daniel', last: 'Okello', cls: 'P4A', dob: '2015-03-12', gender: 'Male', phone: '+256 772 123 456', email: 'daniel.okello@gmail.com', status: 'Ready' },
+    { n: 2, first: 'Mary', last: 'Atim', cls: 'P4A', dob: '2015-07-21', gender: 'Female', phone: '+256 704 987 321', email: 'mary.atim@gmail.com', status: 'Ready' },
+    { n: 3, first: 'John', last: 'Achieng', cls: 'P4B', dob: '2015-11-05', gender: 'Male', phone: '+256 701 234 567', email: '', status: 'Missing email' },
+    { n: 4, first: 'Sarah', last: 'Nabwire', cls: 'P4B', dob: '2015-01-30', gender: 'Female', phone: '+256 783 456 789', email: 'sarah.nabwire@gmail.com', status: 'Ready' },
+    { n: 5, first: 'Peter', last: 'Opio', cls: 'P4C', dob: '2014-09-14', gender: 'Male', phone: '+256 700 112 233', email: 'peter.opio@gmail.com', status: 'Duplicate' },
+    { n: 6, first: 'Grace', last: 'Akol', cls: 'P4C', dob: '2015-06-18', gender: 'Female', phone: '+256 778 998 877', email: 'grace.akol@gmail.com', status: 'Ready' },
+    { n: 7, first: 'James', last: 'Otim', cls: 'P4A', dob: '2015-04-10', gender: 'Male', phone: '+256 705 667 788', email: '', status: 'Missing email' },
   ] as RosterRow[],
   recent: [
-    { name: 'Primary 1 Students.csv', when: 'Today, 10:24 AM', status: 'Completed', detail: '120 records' },
+    { name: 'Primary 4 Students.csv', when: 'Today, 10:24 AM', status: 'Completed', detail: '120 records' },
     { name: 'New Admissions.csv', when: 'Oct 25, 2026', status: 'Completed', detail: '45 records' },
     { name: 'Student Updates.csv', when: 'Oct 20, 2026', status: 'Completed (with errors)', detail: '3 errors' },
   ],
@@ -120,8 +120,8 @@ export const timetable = {
   ],
   views: ['Weekly View', 'List View', 'Teacher View', 'Room View'],
   sections: ['Primary', 'Secondary'],
-  grades: ['Primary 1', 'Primary 2', 'Primary 3'],
-  classes: ['Primary 1A', 'Primary 1B', 'Primary 1C'],
+  grades: ['Primary 4', 'Primary 5', 'Primary 6'],
+  classes: ['Primary 4A', 'Primary 4B', 'Primary 4C'],
   slots: [
     { time: '8:00 – 8:40', lessons: [L('English', 'Room 1', 'Mrs. A. Namaganda'), L('Mathematics', 'Room 1', 'Mr. J. Ochieng'), L('English', 'Room 1', 'Mrs. A. Namaganda'), L('Science', 'Lab 1', 'Mr. P. Otim'), L('Mathematics', 'Room 1', 'Mr. J. Ochieng')] },
     { time: '8:40 – 9:20', lessons: [L('Mathematics', 'Room 1', 'Mr. J. Ochieng'), L('English', 'Room 1', 'Mrs. A. Namaganda'), L('Mathematics', 'Room 1', 'Mr. J. Ochieng'), L('English', 'Room 1', 'Mrs. A. Namaganda'), L('Science', 'Lab 1', 'Mr. P. Otim')] },
@@ -135,11 +135,11 @@ export const timetable = {
     { time: '1:40 – 2:20', lessons: [L('P.E.', 'Playground', 'Mr. T. Mugisha', 'Physical Education'), L('Library', 'Room 1', 'Mrs. A. Namaganda'), L('P.E.', 'Playground', 'Mr. T. Mugisha', 'Physical Education'), L('Guidance', 'Room 1', 'Mrs. L. Atim'), L('P.E.', 'Playground', 'Mr. T. Mugisha', 'Physical Education')] },
   ] as readonly Slot[],
   unscheduled: [
-    { subject: 'Art' as Subject, label: 'Art', cls: 'Primary 1A', periods: '2 periods/week' },
-    { subject: 'Guidance' as Subject, label: 'Guidance', cls: 'Primary 1A', periods: '1 period/week' },
-    { subject: 'Music' as Subject, label: 'Computing', cls: 'Primary 1A', periods: '1 period/week' },
+    { subject: 'Art' as Subject, label: 'Art', cls: 'Primary 4A', periods: '2 periods/week' },
+    { subject: 'Guidance' as Subject, label: 'Guidance', cls: 'Primary 4A', periods: '1 period/week' },
+    { subject: 'Music' as Subject, label: 'Computing', cls: 'Primary 4A', periods: '1 period/week' },
   ],
-  conflicts: [{ title: 'Mr. P. Otim is double-booked', body: 'Wed 10:20 – Science for P1A and P2B, both in Lab 1' }],
+  conflicts: [{ title: 'Mr. P. Otim is double-booked', body: 'Wed 10:20 – Science for P4A and P5B, both in Lab 1' }],
   substitutes: [
     { name: 'Mr. D. Kato', subjects: 'ICT, Mathematics', free: 'Free Mon 8:00 – 9:20' },
     { name: 'Mrs. L. Atim', subjects: 'English, Social Studies', free: 'Free Mon 8:00 – 8:40' },
@@ -168,19 +168,19 @@ export const reportCards = {
     { title: 'Approval', body: 'Head teacher approval' },
     { title: 'Publish', body: 'Issue to parents' },
   ],
-  grades: ['Primary 1', 'Primary 2', 'Primary 3'],
-  classes: ['Primary 1A', 'Primary 1B'],
+  grades: ['Primary 4', 'Primary 5', 'Primary 6'],
+  classes: ['Primary 4A', 'Primary 4B'],
   subjects: ['Mathematics', 'English', 'Science', 'Social Studies'],
   tabs: ['Marks Entry', 'Moderation', 'Approval', 'Publish', 'Learning Passport'],
   marks: [
-    { n: 1, name: 'Daniel Okello', adm: 'P1A-001', cls: 'P1A', marks: 86, grade: 'A', status: 'Submitted' },
-    { n: 2, name: 'Sarah Nabwire', adm: 'P1A-002', cls: 'P1A', marks: 78, grade: 'B', status: 'Submitted' },
-    { n: 3, name: 'James Opio', adm: 'P1A-003', cls: 'P1A', marks: 92, grade: 'A+', status: 'Submitted' },
-    { n: 4, name: 'Grace Akol', adm: 'P1A-004', cls: 'P1A', marks: 65, grade: 'C', status: 'Submitted' },
-    { n: 5, name: 'Peter Atim', adm: 'P1A-005', cls: 'P1A', marks: 48, grade: 'D', status: 'Needs Review' },
-    { n: 6, name: 'Mary Achieng', adm: 'P1A-006', cls: 'P1A', marks: 73, grade: 'B', status: 'Submitted' },
-    { n: 7, name: 'John Otim', adm: 'P1A-007', cls: 'P1A', marks: 58, grade: 'C', status: 'Pending' },
-    { n: 8, name: 'Ruth Adong', adm: 'P1A-008', cls: 'P1A', marks: 90, grade: 'A', status: 'Submitted' },
+    { n: 1, name: 'Daniel Okello', adm: 'P4A-001', cls: 'P4A', marks: 86, grade: 'A', status: 'Submitted' },
+    { n: 2, name: 'Sarah Nabwire', adm: 'P4A-002', cls: 'P4A', marks: 78, grade: 'B', status: 'Submitted' },
+    { n: 3, name: 'James Opio', adm: 'P4A-003', cls: 'P4A', marks: 92, grade: 'A+', status: 'Submitted' },
+    { n: 4, name: 'Grace Akol', adm: 'P4A-004', cls: 'P4A', marks: 65, grade: 'C', status: 'Submitted' },
+    { n: 5, name: 'Peter Atim', adm: 'P4A-005', cls: 'P4A', marks: 48, grade: 'D', status: 'Needs Review' },
+    { n: 6, name: 'Mary Achieng', adm: 'P4A-006', cls: 'P4A', marks: 73, grade: 'B', status: 'Submitted' },
+    { n: 7, name: 'John Otim', adm: 'P4A-007', cls: 'P4A', marks: 58, grade: 'C', status: 'Pending' },
+    { n: 8, name: 'Ruth Adong', adm: 'P4A-008', cls: 'P4A', marks: 90, grade: 'A', status: 'Submitted' },
   ] as MarkRow[],
   moderation: [
     { title: 'Subject Moderation', body: 'Adjust marks and add remarks', status: 'In Progress', tone: 'blue' as Tone, icon: 'check' as IconName, iconTone: 'green' as Tone },
@@ -198,8 +198,8 @@ export const reportCards = {
     year: 'ACADEMIC YEAR 2026',
     student: [
       ['Student Name:', 'Daniel Okello'],
-      ['Admission No:', 'P1A-001'],
-      ['Class:', 'Primary 1A'],
+      ['Admission No:', 'P4A-001'],
+      ['Class:', 'Primary 4A'],
       ['Term:', 'Term 1, 2026'],
     ] as const,
     rows: [
@@ -217,10 +217,10 @@ export const reportCards = {
     head: { name: 'Mr. K. Tumusiime', date: 'Oct 18, 2026', sig: require('@/assets/images/mock/rc-sig-head.png') as Photo },
     seal: require('@/assets/images/mock/rc-seal.png') as Photo,
     qr: require('@/assets/images/mock/rc-qr.png') as Photo,
-    verification: 'MLP-2026-T1-P1A-001',
+    verification: 'MLP-2026-T1-P4A-001',
   },
   activity: [
-    { title: 'Primary 1A marks submitted', when: 'Today, 10:24 AM', icon: 'check' as IconName, tone: 'green' as Tone },
+    { title: 'Primary 4A marks submitted', when: 'Today, 10:24 AM', icon: 'check' as IconName, tone: 'green' as Tone },
     { title: 'Moderation completed', when: 'Today, 3:15 PM', icon: 'check' as IconName, tone: 'green' as Tone },
     { title: 'Reports published', when: 'Oct 18, 2026, 9:00 AM', icon: 'megaphone' as IconName, tone: 'purple' as Tone },
   ],
@@ -285,11 +285,11 @@ export const library = {
     { id: 'r1', title: 'Primary 5 Mathematics Learner’s Book', format: 'PDF', size: '12.5 MB', kind: 'Textbook', cover: covers[0] },
     { id: 'r2', title: 'P7 English Past Paper 2024', format: 'PDF', size: '4.2 MB', kind: 'Past Paper', cover: covers[1] },
     { id: 'r3', title: 'LS Science Textbook Form 1', format: 'PDF', size: '18.3 MB', kind: 'Textbook', cover: covers[2] },
-    { id: 'r4', title: 'Primary 3 English Lesson Plan - Term 1', format: 'DOC', size: '1.1 MB', kind: 'Lesson Plan', cover: covers[3] },
+    { id: 'r4', title: 'Primary 6 English Lesson Plan - Term 1', format: 'DOC', size: '1.1 MB', kind: 'Lesson Plan', cover: covers[3] },
     { id: 'r5', title: 'O’Level Mathematics Past Papers (2020-2024)', format: 'PDF', size: '28.4 MB', kind: 'Past Paper', cover: covers[4] },
     { id: 'r6', title: 'Primary School Schemes of Work', format: 'XLSX', size: '2.3 MB', kind: 'Scheme of Work', cover: covers[5] },
     { id: 'r7', title: 'A’Level Biology Student’s Book', format: 'PDF', size: '16.7 MB', kind: 'Textbook', cover: covers[6] },
-    { id: 'r8', title: 'CRE Lesson Plans Primary 1 – 7', format: 'PDF', size: '3.6 MB', kind: 'Lesson Plan', cover: covers[7] },
+    { id: 'r8', title: 'CRE Lesson Plans Primary 4 – 7', format: 'PDF', size: '3.6 MB', kind: 'Lesson Plan', cover: covers[7] },
   ] as Resource[],
   /** Maple's public library: free resources any school can recommend to its learners. */
   publicResources: [
@@ -389,9 +389,9 @@ export const fees = {
     { label: 'Generate Fee Statements', icon: 'doc' as IconName },
   ],
   structures: [
-    { n: 1, item: 'Tuition Fee', grade: 'Primary 1', amount: 450000, freq: 'Termly', to: 'All Students' },
+    { n: 1, item: 'Tuition Fee', grade: 'Primary 4', amount: 450000, freq: 'Termly', to: 'All Students' },
     { n: 2, item: 'Boarding Fee', grade: 'Secondary 1', amount: 1200000, freq: 'Termly', to: 'Boarding Students' },
-    { n: 3, item: 'Lunch Fee', grade: 'Primary 1', amount: 150000, freq: 'Termly', to: 'All Students' },
+    { n: 3, item: 'Lunch Fee', grade: 'Primary 4', amount: 150000, freq: 'Termly', to: 'All Students' },
     { n: 4, item: 'Examination Fee', grade: 'Primary 7', amount: 200000, freq: 'Termly', to: 'All Students' },
     { n: 5, item: 'Development Fee', grade: 'All Grades', amount: 100000, freq: 'Termly', to: 'All Students' },
     { n: 6, item: 'ICT Fee', grade: 'Secondary', amount: 250000, freq: 'Termly', to: 'All Students' },
@@ -408,14 +408,14 @@ export const fees = {
     { n: 4, title: 'Final Installment', due: 'Due: May 31, 2026', pct: '10%', tone: 'blue' as Tone },
   ],
   payments: [
-    { n: 1, date: 'Oct 10, 2026', name: 'Daniel Okello', grade: 'P1A', amount: 450000, method: 'Mobile Money', ref: 'MTN123456', when: 'Today, 10:24 AM', cls: 'Primary 1A' },
-    { n: 2, date: 'Oct 10, 2026', name: 'Sarah Nabwire', grade: 'P3', amount: 320000, method: 'Bank Transfer', ref: 'UTB789012', when: 'Today, 9:15 AM', cls: 'Primary 3' },
+    { n: 1, date: 'Oct 10, 2026', name: 'Daniel Okello', grade: 'P4A', amount: 450000, method: 'Mobile Money', ref: 'MTN123456', when: 'Today, 10:24 AM', cls: 'Primary 4A' },
+    { n: 2, date: 'Oct 10, 2026', name: 'Sarah Nabwire', grade: 'P6', amount: 320000, method: 'Bank Transfer', ref: 'UTB789012', when: 'Today, 9:15 AM', cls: 'Primary 6' },
     { n: 3, date: 'Oct 09, 2026', name: 'James Opio', grade: 'P5', amount: 600000, method: 'Mobile Money', ref: 'AIRTEL34567', when: 'Yesterday', cls: 'Primary 5' },
     { n: 4, date: 'Oct 08, 2026', name: 'Grace Akol', grade: 'S2', amount: 1200000, method: 'Bank Transfer', ref: 'UTB888901', when: 'Oct 08', cls: 'Senior 2' },
     { n: 5, date: 'Oct 08, 2026', name: 'Peter Atim', grade: 'P4', amount: 300000, method: 'Cash', ref: 'RCPT-00452', when: 'Oct 08', cls: 'Primary 4' },
   ],
   arrears: [
-    { n: 1, name: 'Ruth Adong', grade: 'P2', amount: 450000, days: 45, level: 'High' },
+    { n: 1, name: 'Ruth Adong', grade: 'P5', amount: 450000, days: 45, level: 'High' },
     { n: 2, name: 'John Otim', grade: 'P6', amount: 300000, days: 32, level: 'High' },
     { n: 3, name: 'Mary Achieng', grade: 'S1', amount: 600000, days: 28, level: 'Medium' },
     { n: 4, name: 'Grace Akol', grade: 'P4', amount: 200000, days: 20, level: 'Medium' },
@@ -447,7 +447,7 @@ export interface LedgerTx {
 }
 
 export const ledger = {
-  student: { name: 'Daniel Okello', adm: 'P1A-001', code: 'ADM00123', cls: 'Primary 1A', type: 'Day Scholar', avatar: face.daniel },
+  student: { name: 'Daniel Okello', adm: 'P4A-001', code: 'ADM00123', cls: 'Primary 4A', type: 'Day Scholar', avatar: face.daniel },
   totals: { fees: 1200000, paid: 920000, outstanding: 280000, adjusted: 100000, refunded: 0 },
   tabs: ['Ledger', 'Invoices & Receipts', 'Payments', 'Adjustments', 'Statements', 'Reconciliation', 'Audit Log'],
   breakdown: [
@@ -542,7 +542,7 @@ export const accounting = {
     { label: 'All Reports', icon: 'doc' as IconName, tone: 'purple' as Tone },
   ],
   recent: [
-    { title: 'School Fees Collection', body: 'P1A – Daniel Okello', when: 'Oct 10, 2026', amount: '+ UGX 450,000', in: true, icon: 'arrowRight' as IconName },
+    { title: 'School Fees Collection', body: 'P4A – Daniel Okello', when: 'Oct 10, 2026', amount: '+ UGX 450,000', in: true, icon: 'arrowRight' as IconName },
     { title: 'Supplier Payment', body: 'ABC Stationery', when: 'Oct 9, 2026', amount: '- UGX 1,200,000', in: false, icon: 'arrowLeft' as IconName },
     { title: 'Bank Transfer', body: 'Stanbic Bank', when: 'Oct 8, 2026', amount: '+ UGX 3,000,000', in: true, icon: 'swap' as IconName },
     { title: 'Utility Bill Payment', body: 'UMEME', when: 'Oct 7, 2026', amount: '- UGX 850,000', in: false, icon: 'bolt' as IconName },
@@ -632,8 +632,8 @@ export const settings = {
     method: 'MTN Mobile Money (****3456)',
   },
   log: [
-    { n: 1, when: 'Oct 18, 10:24 AM', user: 'Mary N.', action: 'Updated student record', detail: 'Daniel Okello (P1A)', ip: '41.220.15.8' },
-    { n: 2, when: 'Oct 18, 09:15 AM', user: 'Peter O.', action: 'Created new class', detail: 'Primary 2B', ip: '41.220.15.8' },
+    { n: 1, when: 'Oct 18, 10:24 AM', user: 'Mary N.', action: 'Updated student record', detail: 'Daniel Okello (P4A)', ip: '41.220.15.8' },
+    { n: 2, when: 'Oct 18, 09:15 AM', user: 'Peter O.', action: 'Created new class', detail: 'Primary 5B', ip: '41.220.15.8' },
     { n: 3, when: 'Oct 18, 08:30 AM', user: 'Bursar', action: 'Approved payment', detail: 'Supplier: ABC Stationery', ip: '41.220.15.8' },
     { n: 4, when: 'Oct 17, 04:12 PM', user: 'John O.', action: 'Updated timetable', detail: 'Classroom 3A', ip: '41.220.15.8' },
     { n: 5, when: 'Oct 17, 02:11 PM', user: 'Sarah N.', action: 'Generated report', detail: 'Term 1 attendance', ip: '41.220.15.8' },
@@ -688,9 +688,9 @@ export const attendance = {
     { who: 'Teachers', pct: 98.3, delta: '↑ +0.8%', tone: 'blue' as Tone, icon: 'person' as IconName },
   ],
   byClass: [
-    { grade: 'Primary 1', enrolled: 162, present: 156, late: 4, absent: 2, rate: '96.3%' },
-    { grade: 'Primary 2', enrolled: 148, present: 140, late: 6, absent: 2, rate: '94.6%' },
-    { grade: 'Primary 3', enrolled: 155, present: 147, late: 5, absent: 3, rate: '94.8%' },
+    { grade: 'Primary 4', enrolled: 162, present: 156, late: 4, absent: 2, rate: '96.3%' },
+    { grade: 'Primary 5', enrolled: 148, present: 140, late: 6, absent: 2, rate: '94.6%' },
+    { grade: 'Primary 6', enrolled: 155, present: 147, late: 5, absent: 3, rate: '94.8%' },
     { grade: 'Primary 4', enrolled: 142, present: 137, late: 3, absent: 2, rate: '96.5%' },
     { grade: 'Primary 5', enrolled: 138, present: 129, late: 6, absent: 3, rate: '93.5%' },
     { grade: 'Senior 1', enrolled: 220, present: 208, late: 7, absent: 5, rate: '94.5%' },
@@ -711,10 +711,10 @@ export const attendance = {
   live: [
     { name: 'Daniel Okello', detail: 'Primary 4A • Student', time: '7:18 AM', status: 'In', avatar: face.daniel },
     { name: 'Mr. James Otim', detail: 'Mathematics Teacher', time: '7:16 AM', status: 'In', avatar: face.okello },
-    { name: 'Grace Akol', detail: 'Primary 3B • Student', time: '7:15 AM', status: 'Late', avatar: face.grace },
+    { name: 'Grace Akol', detail: 'Primary 6B • Student', time: '7:15 AM', status: 'Late', avatar: face.grace },
   ],
   alerts: [
-    { title: '23 students arrived late this morning', body: 'Most from Primary 2 (6) and Primary 5 (5)', when: '7:30 AM', icon: 'clock' as IconName, tone: 'red' as Tone },
+    { title: '23 students arrived late this morning', body: 'Most from Primary 5 (6) and Primary 7 (5)', when: '7:30 AM', icon: 'clock' as IconName, tone: 'red' as Tone },
     { title: 'Grace Akol – Late (3rd time this week)', body: 'Auto alert sent to parent', when: '7:15 AM', icon: 'alert' as IconName, tone: 'orange' as Tone },
     { title: 'Mr. Henry Ochan – No lesson check-in (P.2)', body: 'Reminder sent to teacher', when: '9:45 AM', icon: 'clock' as IconName, tone: 'blue' as Tone },
     { title: '2 teachers on approved leave today', body: 'Mrs. Nambooze, Mr. Lwanyaga', when: '6:00 AM', icon: 'calendar' as IconName, tone: 'purple' as Tone },
@@ -744,7 +744,7 @@ export const attendance = {
   /** The people the design scanner "reads", in turn: on time, late, then a revoked badge. */
   scanQueue: [
     { id: 's1', name: 'Daniel Okello', detail: 'Primary 4A • Adm P4A-018', kind: 'Student', avatar: face.daniel, result: 'ok', message: 'On time • Parent notified' },
-    { id: 's2', name: 'Grace Akol', detail: 'Primary 3B • Adm P3B-007', kind: 'Student', avatar: face.grace, result: 'late', message: 'Late by 12 min • 3rd time this week • Parent alerted' },
+    { id: 's2', name: 'Grace Akol', detail: 'Primary 6B • Adm P6B-007', kind: 'Student', avatar: face.grace, result: 'late', message: 'Late by 12 min • 3rd time this week • Parent alerted' },
     { id: 's3', name: 'Samuel Kato', detail: 'Senior 2 • Adm S2-044', kind: 'Student', avatar: face.samuel, result: 'denied', message: 'Badge revoked on Mar 2 • Send to the front office' },
     { id: 's4', name: 'Mr. James Otim', detail: 'Mathematics Teacher • Staff 0042', kind: 'Teacher', avatar: face.okello, result: 'ok', message: 'Reported 7:16 AM • Due 7:30 AM' },
     { id: 's5', name: 'Mrs. A. Nakato', detail: 'English Teacher • Staff 0031', kind: 'Teacher', avatar: face.nakato, result: 'late', message: 'P5 English started 8:46 (6 min late)' },

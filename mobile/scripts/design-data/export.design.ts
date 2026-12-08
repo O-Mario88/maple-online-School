@@ -36,7 +36,7 @@ function assetPath(v: object): string | null {
   return v.testUri.replace(/^(\.\.\/)+/, '');
 }
 
-/** The fake API's read endpoints the live app calls, with every class and thread the samples name. */
+/** The fake API's read endpoints the live app calls, with every class the samples name (each thread is added from the list). */
 const ENDPOINTS: readonly string[] = [
   '/api/v1/classes/',
   ...[1, 2, 3, 4].map((id) => `/api/v1/classes/${id}/roster/`),
@@ -52,7 +52,6 @@ const ENDPOINTS: readonly string[] = [
   '/api/v1/finance/invoices/',
   '/api/v1/library/items/',
   '/api/v1/messages/threads/',
-  ...[1, 2].map((id) => `/api/v1/messages/threads/${id}/`),
   '/api/v1/inbox/',
   '/api/v1/attendance/daily/',
 ];
@@ -71,6 +70,10 @@ test('export the design data', async () => {
   setActiveDemoAccount('institution');
   const api: Record<string, unknown> = {};
   for (const url of ENDPOINTS) api[url] = await get(url);
+  // Every conversation the list names, so the seed has each one's messages.
+  const threads = api['/api/v1/messages/threads/'] as { results: { id: number }[] };
+  expect(threads.results.length).toBeGreaterThan(0);
+  for (const { id } of threads.results) api[`/api/v1/messages/threads/${id}/`] = await get(`/api/v1/messages/threads/${id}/`);
 
   const school = {
     timetable: schoolAdmin.timetable,
@@ -103,7 +106,7 @@ test('export the design data', async () => {
 
   mkdirSync(path.dirname(OUT), { recursive: true });
   writeFileSync(OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), accounts, api, school, access: accessData, hub }, null, 2)}\n`);
-  expect(Object.keys(api)).toHaveLength(ENDPOINTS.length);
+  expect(Object.keys(api)).toHaveLength(ENDPOINTS.length + threads.results.length);
 });
 
 test('export every sample page as it is', () => {

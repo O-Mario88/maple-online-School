@@ -11,7 +11,11 @@ var schoolNames = map[int64]string{1: "Kampala Hill School", 2: "Lakeview Intern
 
 // The school-admin designs' classes have no class teacher; these are taken from the teachers
 // on their timetable so each class has one.
-var designClassTeachers = map[string]string{"Primary 1A": "Mrs. A. Namaganda", "Primary 1B": "Mr. J. Ochieng", "Primary 1C": "Mrs. L. Atim"}
+var designClassTeachers = map[string]string{"Primary 4A": "Mrs. A. Namaganda", "Primary 4B": "Mr. J. Ochieng", "Primary 4C": "Mrs. L. Atim"}
+
+// notTaught are the class levels Maple no longer teaches (docs/curriculum-ncdc.md, N1): their rows stay
+// in the curriculum for earlier records, and the seed makes nothing on them.
+var notTaught = map[string]bool{"P1": true, "P2": true, "P3": true}
 
 // designSubjects maps the designs' short subject labels to Uganda's curriculum names.
 var designSubjects = map[string]string{
@@ -82,7 +86,10 @@ func (s *seeder) loadCurriculum() error {
 func (s *seeder) level(name string) (int64, error) {
 	short := strings.NewReplacer("Primary ", "P", "Senior ", "S").Replace(name)
 	if len(short) > 2 {
-		short = short[:2] // "P1A" -> "P1"
+		short = short[:2] // "P4A" -> "P4"
+	}
+	if notTaught[short] {
+		return 0, fmt.Errorf("class level %q (from %q) is not one Maple teaches", short, name)
 	}
 	id, ok := s.levels[short]
 	if !ok {
@@ -150,11 +157,11 @@ func (s *seeder) seedClasses() error {
 	return s.seedDesignClasses()
 }
 
-// seedDesignClasses makes Primary 1A, 1B and 1C and puts each design learner in one of them (the
+// seedDesignClasses makes Primary 4A, 4B and 4C and puts each design learner in one of them (the
 // samples sometimes list a learner in two classes; the first one named wins).
 func (s *seeder) seedDesignClasses() error {
 	school := s.schools[1]
-	level, err := s.level("Primary 1")
+	level, err := s.level("Primary 4")
 	if err != nil {
 		return err
 	}

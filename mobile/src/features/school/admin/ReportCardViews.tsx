@@ -47,7 +47,7 @@ export function ReportCard({ rc, student }: { rc: RC; student: MarkRow }) {
   const info: readonly (readonly [string, string])[] = [
     ['Student Name:', student.name],
     ['Admission No:', student.adm],
-    ['Class:', 'Primary 1A'],
+    ['Class:', 'Primary 4A'],
     ['Term:', 'Term 1, 2026'],
   ];
   return (

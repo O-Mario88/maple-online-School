@@ -110,10 +110,10 @@ type apiReport struct {
 	IsPublished        bool   `json:"is_published"`
 }
 
+// apiSubjectGrade is one of the sample's subject marks, in the API's shape: the mark is its total.
 type apiSubjectGrade struct {
-	Student     int64  `json:"student"`
-	SubjectName string `json:"subject_name"`
-	Score       string `json:"score"`
+	Student int64  `json:"student"`
+	Score   string `json:"total_score"`
 }
 
 type apiFeeItem struct {

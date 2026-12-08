@@ -72,7 +72,7 @@ func (s *seeder) slot(class int64, day int, start, end, roomName, teacherName st
 // designDay is the timetable API's day for the designs' n-th weekday column (0 = Monday, as the API counts).
 func designDay(column int) int { return column }
 
-// seedTimetable: the fake API's three Monday lessons, and Primary 1A's whole designed week.
+// seedTimetable: the fake API's three Monday lessons, and Primary 4A's whole designed week.
 func (s *seeder) seedTimetable() error {
 	slots, err := apiList[apiSlot](s.data, "/api/v1/scheduling/timetable/")
 	if err != nil {
@@ -83,7 +83,7 @@ func (s *seeder) seedTimetable() error {
 			return err
 		}
 	}
-	class := s.designClasses["Primary 1A"]
+	class := s.designClasses["Primary 4A"]
 	for _, row := range s.data.School.Timetable.Slots {
 		if row.Label != "" {
 			continue // Break and Lunch
@@ -101,7 +101,7 @@ func (s *seeder) seedTimetable() error {
 	return nil
 }
 
-// Primary 1A's register for the last school week: everyone present, one late arrival and one absence.
+// Primary 4A's register for the last school week: everyone present, one late arrival and one absence.
 var weekExceptions = map[int]map[string]string{2: {"Peter Atim": "late"}, 4: {"John Otim": "absent"}}
 
 func (s *seeder) seedAttendance() error {
@@ -127,12 +127,12 @@ func (s *seeder) seedAttendance() error {
 }
 
 func (s *seeder) seedDesignWeek(school int64) error {
-	teacher, err := s.user(designClassTeachers["Primary 1A"])
+	teacher, err := s.user(designClassTeachers["Primary 4A"])
 	if err != nil {
 		return err
 	}
 	rows, err := s.pool.Query(s.ctx, `SELECT u.id, u.full_name FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
-		WHERE e.enrolled_class_id = $1`, s.designClasses["Primary 1A"])
+		WHERE e.enrolled_class_id = $1`, s.designClasses["Primary 4A"])
 	if err != nil {
 		return err
 	}
