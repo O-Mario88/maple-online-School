@@ -206,6 +206,7 @@ type schoolDesigns struct {
 			Item   string `json:"item"`
 			Grade  string `json:"grade"`
 			Amount int64  `json:"amount"`
+			To     string `json:"to"`
 		} `json:"structures"`
 		Payments []struct {
 			Date   string `json:"date"`

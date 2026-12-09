@@ -354,6 +354,11 @@ func run() error {
 		return fmt.Errorf("admissions: %w", err)
 	}
 	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
+	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("fees and finance: %w", err)
+	}
+	fmt.Printf("Stored %d Fees & Finance figures brought forward for the open term, so it adds up to the design's.\n", feeFigures)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

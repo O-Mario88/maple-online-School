@@ -87,17 +87,47 @@ func (s *seeder) seedFinance() error {
 	if err != nil {
 		return err
 	}
+	// The design's fee structures are set up first, so the page lists them in the design's order.
+	primaryFour, err := s.designFeeItems(fin)
+	if err != nil {
+		return err
+	}
 	if err := s.fakeFinance(fin, head); err != nil {
 		return err
 	}
-	return s.designFinance(fin, head)
+	return s.designFinance(fin, head, primaryFour)
+}
+
+// feeAudience is who the design says pays a fee ("Boarding Students"), as the API keeps it.
+func feeAudience(to string) string {
+	switch to {
+	case "Boarding Students":
+		return "boarding"
+	case "Day Scholars", "Day Students":
+		return "day"
+	default:
+		return "all"
+	}
+}
+
+// feeGroup is the design's grade when it names every primary or every secondary class rather than one level.
+func feeGroup(grade string) *string {
+	if grade != "Primary" && grade != "Secondary" {
+		return nil
+	}
+	return &grade
 }
 
 func (s *seeder) feeItem(fin *finance.PostgresStore, school int64, name string, amountMinor int64, level *int64) (finance.FeeItem, error) {
-	term := s.terms[school]
-	item, err := fin.CreateFeeItem(s.ctx, finance.FeeItem{School: school, Name: name, AmountMinor: amountMinor, Currency: currency, Term: &term, ClassLevel: level})
+	return s.feeItemFor(fin, finance.FeeItem{School: school, Name: name, AmountMinor: amountMinor, ClassLevel: level})
+}
+
+func (s *seeder) feeItemFor(fin *finance.PostgresStore, f finance.FeeItem) (finance.FeeItem, error) {
+	term := s.terms[f.School]
+	f.Currency, f.Term = currency, &term
+	item, err := fin.CreateFeeItem(s.ctx, f)
 	if err != nil {
-		return finance.FeeItem{}, fmt.Errorf("fee item %s: %w", name, err)
+		return finance.FeeItem{}, fmt.Errorf("fee item %s: %w", f.Name, err)
 	}
 	return item, nil
 }
@@ -196,26 +226,35 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 	return nil
 }
 
-// designFinance: every fee structure the fees design lists, Primary 4A–4C billed for the ones that
-// apply to Primary 4, and the payments it lists (their balances are the design's arrears).
-func (s *seeder) designFinance(fin *finance.PostgresStore, head int64) error {
+// designFeeItems sets up every fee structure the fees design lists, saying who pays each, and answers the ones that
+// apply to Primary 4.
+func (s *seeder) designFeeItems(fin *finance.PostgresStore) ([]finance.FeeItem, error) {
 	school := s.schools[1]
 	var primaryFour []finance.FeeItem
 	for _, st := range s.data.School.Fees.Structures {
 		var level *int64
-		if strings.HasPrefix(st.Grade, "Primary") || strings.HasPrefix(st.Grade, "Secondary") {
+		if strings.HasPrefix(st.Grade, "Primary ") || strings.HasPrefix(st.Grade, "Secondary ") {
 			if id, err := s.level(strings.Replace(st.Grade, "Secondary", "Senior", 1)); err == nil {
 				level = &id
 			}
 		}
-		item, err := s.feeItem(fin, school, st.Item, minor(st.Amount), level)
+		item, err := s.feeItemFor(fin, finance.FeeItem{
+			School: school, Name: st.Item, AmountMinor: minor(st.Amount), ClassLevel: level, AppliesTo: feeAudience(st.To), GradeGroup: feeGroup(st.Grade),
+		})
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if designAppliesToPrimaryFour(st.Grade) {
 			primaryFour = append(primaryFour, item)
 		}
 	}
+	return primaryFour, nil
+}
+
+// designFinance: Primary 4A–4C billed for the design's fee structures that apply to Primary 4, and the payments it
+// lists (their balances are the design's arrears).
+func (s *seeder) designFinance(fin *finance.PostgresStore, head int64, primaryFour []finance.FeeItem) error {
+	school := s.schools[1]
 	now := time.Now()
 	start := termStart(now)
 	if err := s.seedPlan(fin, school, start); err != nil {
