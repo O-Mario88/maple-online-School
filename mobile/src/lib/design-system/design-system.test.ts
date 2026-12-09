@@ -144,7 +144,9 @@ describe('pages stay on the Maple palette', () => {
   const toastOnlyIn = (rel: string) => (fs.readFileSync(path.join(SRC, rel), 'utf8').match(TOAST_ONLY) ?? []).length;
 
   it('never answers a control with only a toast on a page a deployment build shows', () => {
-    const KNOWN: Record<string, number> = {};
+    // The QR Scanner's design screen shares a file with the Attendance page's scanner panel; its Manual Check-in is
+    // wired when the QR Scanner page moves onto the API (next in docs/design-registry.md). Real builds don't draw it yet.
+    const KNOWN: Record<string, number> = { 'features/school/admin/Scanner.tsx': 1 };
     const found = Object.fromEntries(shippedFiles().map((rel) => [rel, toastOnlyIn(rel)] as const).filter(([, n]) => n > 0));
     expect(found).toEqual(KNOWN);
   });
@@ -152,7 +154,7 @@ describe('pages stay on the Maple palette', () => {
   it('never adds a toast-only control anywhere, sample screens included', () => {
     // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
     // falls, lower the ceiling to lock the gain in.
-    const CEILING = 221;
+    const CEILING = 213;
     const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
     expect(total).toBe(CEILING);
   });

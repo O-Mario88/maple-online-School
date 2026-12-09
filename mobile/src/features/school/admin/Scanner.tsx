@@ -9,7 +9,7 @@ import { Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
-import type { ScanMode, ScanResult } from '@/mock/school-admin';
+import type { ScanMode, ScanPerson, ScanResult } from '@/mock/school-admin';
 
 import { initialScanState, type ScanLog, scanReducer } from './scanState';
 import { Maple } from '@/constants/maple';
@@ -28,8 +28,7 @@ const RESULT: Readonly<Record<ScanResult, { color: string; soft: string; icon: '
 };
 
 /** The scanner on screen. A design build has no camera: each "scan" reads the next badge in the sample queue. */
-export function useScanner(a: Admin) {
-  const queue = a.attendance.scanQueue;
+export function useScanner(queue: readonly ScanPerson[]) {
   const [state, dispatch] = useReducer(scanReducer, initialScanState);
   const scan = (again = false) => dispatch({ type: 'scan', queue, at: new Date(), again });
   const sync = () => {
@@ -50,7 +49,7 @@ export function useScanner(a: Admin) {
 }
 
 /** The camera window: corner brackets and a sweeping line; tapping it reads the next badge. */
-function Viewfinder({ onScan, tint, big = false }: { onScan: () => void; tint: string | null; big?: boolean }) {
+function Viewfinder({ onScan, tint, big = false, hint }: { onScan: () => void; tint: string | null; big?: boolean; hint?: string }) {
   const [sweep] = useState(() => new Animated.Value(0));
   const still = useReducedMotion();
   useEffect(() => {
@@ -64,7 +63,7 @@ function Viewfinder({ onScan, tint, big = false }: { onScan: () => void; tint: s
   }, [sweep, still]);
   const size = big ? 260 : 170;
   return (
-    <Pressable style={[styles.finder, { height: size + 40 }, big && styles.finderBig, tint ? { borderColor: tint } : null]} onPress={onScan} accessibilityRole="button" accessibilityLabel="Scan a QR badge">
+    <Pressable style={[styles.finder, { height: size + 40 }, big && styles.finderBig, tint ? { borderColor: tint } : null]} onPress={onScan} accessibilityRole="button" accessibilityLabel={hint ?? 'Scan a QR badge'}>
       <View style={[styles.frame, { width: size, height: size }]}>
         {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
           <View key={c} style={[styles.corner, styles[c], tint ? { borderColor: tint } : null]} />
@@ -73,7 +72,7 @@ function Viewfinder({ onScan, tint, big = false }: { onScan: () => void; tint: s
         <Animated.View style={[styles.sweep, { width: size - 24, transform: [{ translateY: sweep.interpolate({ inputRange: [0, 1], outputRange: [12, size - 12] }) }] }, tint ? { backgroundColor: tint } : null]} />
       </View>
       <Text style={[styles.finderHint, big && styles.finderHintBig]} numberOfLines={1}>
-        {big ? 'Point at a badge · tap the frame to simulate a scan' : 'Tap the frame to simulate a scan'}
+        {hint ?? (big ? 'Point at a badge · tap the frame to simulate a scan' : 'Tap the frame to simulate a scan')}
       </Text>
     </Pressable>
   );
@@ -128,19 +127,21 @@ function Modes({ modes, mode, onChange, dark = false, compact = false }: { modes
 }
 
 /** The desktop scanner card (the reference's right-hand panel). */
-export function ScannerPanel({ a }: { a: Admin }) {
-  const s = useScanner(a);
+export function ScannerPanel({ modes, queue, live = false }: { modes: readonly ScanMode[]; queue: readonly ScanPerson[]; live?: boolean }) {
+  const s = useScanner(queue);
+  // Real builds scan with the camera on the QR Scanner page; the panel's frame and buttons open it.
+  const open = () => router.push('/admin/scan' as never);
   return (
     <Card style={styles.panel}>
-      <Modes modes={a.attendance.modes} mode={s.mode} onChange={s.setMode} compact />
-      <Viewfinder onScan={() => s.scan()} tint={s.last ? RESULT[s.last.result].color : null} />
+      <Modes modes={modes} mode={s.mode} onChange={s.setMode} compact />
+      <Viewfinder onScan={live ? open : () => s.scan()} tint={s.last ? RESULT[s.last.result].color : null} hint={live ? 'Tap the frame to open the scanner' : undefined} />
       <Text style={styles.panelTitle}>Scan Student or Teacher QR</Text>
       <Text style={styles.meta}>Entry • Lesson • Exit</Text>
       {s.last ? <ResultCard s={s.last} onAgain={() => s.scan(true)} /> : null}
       <Btn label="Start Scanning" icon="camera" onPress={() => router.push('/admin/scan' as never)} height={48} style={styles.stretch} />
       <View style={styles.panelBtns}>
-        <Btn label="Manual Check-in" kind="outline" onPress={() => toast('Search a learner or teacher and record why they had no badge. A reason is required.')} height={42} style={styles.flex} textStyle={styles.tiny} />
-        <Btn label="Print QR IDs" icon="qr" kind="outline" onPress={() => toast('Printing signed, revocable QR badges…')} height={42} style={styles.flex} textStyle={styles.tiny} />
+        <Btn label="Manual Check-in" kind="outline" onPress={live ? open : () => toast('Search a learner or teacher and record why they had no badge. A reason is required.')} height={42} style={styles.flex} textStyle={styles.tiny} />
+        <Btn label="Print QR IDs" icon="qr" kind="outline" onPress={live ? open : () => toast('Printing signed, revocable QR badges…')} height={42} style={styles.flex} textStyle={styles.tiny} />
       </View>
     </Card>
   );
@@ -148,7 +149,7 @@ export function ScannerPanel({ a }: { a: Admin }) {
 
 /** The full-screen mobile scanner for gate and academic-office staff. */
 export function ScannerScreen({ a }: { a: Admin }) {
-  const s = useScanner(a);
+  const s = useScanner(a.attendance.scanQueue);
   const insets = useSafeAreaInsets();
   const lesson = a.attendance.lessonNow;
   const counts = { ok: s.log.filter((x) => x.result === 'ok').length, late: s.log.filter((x) => x.result === 'late').length, denied: s.log.filter((x) => x.result === 'denied').length };

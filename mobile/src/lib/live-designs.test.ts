@@ -19,6 +19,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/growth')).toBe(true);
   });
 
+  it('includes Attendance & QR Access, which draws the school day from the attendance API', () => {
+    expect(isLiveDesign('/admin/attendance')).toBe(true);
+  });
+
   it('includes Fees & Finance, which runs on the finance API', () => {
     expect(isLiveDesign('/admin/finance/fees')).toBe(true);
   });

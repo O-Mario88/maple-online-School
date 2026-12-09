@@ -422,7 +422,7 @@ export function ListRow({ lead, title, body, right, last = false, onPress }: { l
 }
 
 /** A round photo. */
-export function Face({ source, size = 36 }: { source: number; size?: number }) {
+export function Face({ source, size = 36 }: { source: number | { uri: string } | null; size?: number }) {
   return <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 

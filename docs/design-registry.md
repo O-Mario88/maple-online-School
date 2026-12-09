@@ -20,11 +20,11 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | | Route-and-role pairs |
 |---|---|
 | Audited | 134 |
-| Pass on desktop and phone | 15 |
-| Design deviation identified | 119 |
+| Pass on desktop and phone | 16 |
+| Design deviation identified | 118 |
 | Blocked | 0 |
 
-Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 23. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
+Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 24. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
 
 
 ## Home (every role)
@@ -76,7 +76,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | Page | Role | Live route | Approved design (version) | Live implementation | Sample data | Desktop | Phone | Status |
 |---|---|---|---|---|---|---|---|---|
 | Admissions & Leads : consent-based inquiries, the pipeline, applications, enrolments and campaigns. */ | School admin | `/admin/admissions` | AdmissionsDesk, AdmissionsPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveAdmissions | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
-| /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAttendanceMonitor | – | Fail: 16% controls, 20.1% px | Fail: 29% controls, 23.8% px | Design deviation identified |
+| /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveAttendance | – | Pass: 97% controls, 0.4% px | Pass: 92% controls, 0.6% px | Design parity verified |
 | Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveChart | – | Fail: 12% controls, 28% px | Fail: 23% controls, 43.8% px | Design deviation identified |
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
@@ -364,6 +364,31 @@ The design's controls the live page does not show (first 12), desktop.
   - The term figures the records can't yet reproduce (the design's 320 inquiries, 2,048 applications and the funnel) are
     stored as brought-forward figures (`school_brought_forward`) and added to what Maple's records count.
   - The old hand-made Admissions screen (`LiveAdminAdmissions`) is retired.
+- **`/admin/attendance` (Attendance & QR Access), restored 2026-12-10.** Measured on the real build against the design
+  database: 97% of the design's controls and 0.4% of pixels different on desktop (the scanner frame is labelled for
+  what it does in a real build, opening the QR Scanner); 92% and 0.6% on phone (the phone's account menu and unread
+  badge, the accepted frame differences). Proven by `e2e/real/attendance.spec.ts`:
+  - New records: QR gate and lesson scans (`school_gate_scans`), approved staff leave (`school_staff_leave`) and
+    attendance notices to parents, teachers and the office (`school_attendance_notices`), migration 00124.
+  - `GET /api/v1/schools/{school}/attendance/?date=` (new, leaders and registrar) serves a school day: learners from the
+    class registers, teachers from their first gate scan and leave, gate and lesson check-ins, the gate check-in rate
+    and punctuality beside the same day a week before, five weeks' trend, grades by each learner's home class, the
+    latest scans with faces, the day's alerts, each teacher's day and the notices sent. Each figure is the records plus
+    what was brought forward for that day (`school_brought_forward`, page `attendance`, measures `day:YYYY-MM-DD:key`).
+  - The seed stores the design's three morning scans, Mr. James Otim (a Mathematics teacher, added), the two teachers
+    on leave, the four alerts and the announcement as records for the day it runs, and brings the rest forward.
+  - Controls: the date picker loads the school day before; View All lists every grade, every alert and each teacher's
+    day; Attendance Reports saves `attendance-report.csv` (totals, grades and teachers, no learner named); Notify
+    Parents opens Communication; the scanner panel's frame, Manual Check-in and Print QR IDs open the QR Scanner.
+  - Where the design's sample contradicts itself, the records follow Maple's rules (flagged to Edwin 10 Dec 2026):
+    the grade table's repeated Primary 4 and Primary 5 rows are Primary 7 and Senior 2, sorted by grade; the trend's
+    last point is the day's own rate (94.6%, the design draws 95.1%); the legend averages are computed (94.7% and
+    97.7%, the design prints 94.2% and 97.6%); Grace Akol's class is her real one (Primary 4A, the design says 6B);
+    the day shown is today, not Mar 10. Bus, commute, discipline and health figures are brought forward only:
+    Maple has no transport, conduct or health records yet. The campus picker has the one campus Maple keeps.
+  - Not built yet: "Last 4 Weeks / This Term" changes only its label; the QR Scanner page itself (next) still shows
+    the class-register check-in, and its design screen's Manual Check-in is the one toast-only control the guard names.
+  - The old hand-made `LiveAttendanceMonitor` screen and its `attendance-day` helper are retired.
 - **`/admin/growth` (School Growth), restored 2026-12-10.** Measured on the real build against the design database:
   100% of the design's controls and 0.1% of pixels different on desktop; 93% of controls and 0.3% on phone (the
   phone's account menu and unread badge, the accepted frame differences). Proven by `e2e/real/growth.spec.ts`:

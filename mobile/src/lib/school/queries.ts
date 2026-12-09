@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
@@ -115,4 +115,18 @@ export function useSaveRegister() {
     },
     () => client.invalidateQueries({ queryKey: ['marks'] }),
   );
+}
+
+/** Attendance & QR Access for one school day (today in Kampala when day is null). */
+export function useAttendancePage(school: number, day: string | null) {
+  return useQuery({
+    queryKey: ['school', school, 'attendance', day],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const query = day === null ? {} : { date: day };
+      const { data, error } = await api.GET('/api/v1/schools/{school}/attendance/', { params: { path: { school }, query } });
+      if (error || !data) throw new Error('Could not load attendance.');
+      return data;
+    },
+  });
 }

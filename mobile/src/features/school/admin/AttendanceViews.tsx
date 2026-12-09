@@ -7,6 +7,8 @@ import { Bar, Btn, Card, CardHead, IconTile, Pill } from '@/features/portal/Port
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
+import type { StaffRow } from '@/lib/school/attendance-design';
+import type { ScanMode, ScanPerson } from '@/mock/school-admin';
 
 import { AdminDesk, AdminPhone, BigButton, Cell, type Column, DataTable, Face, Legend, ListCard, ListRow, PageHead, SelectBox, Segments, type Stat, StatGrid, useChoice } from '../kit/AdminKit';
 import { Donut, DonutLabel, LineChart } from '../kit/Charts';
@@ -16,6 +18,43 @@ import { Maple } from '@/constants/maple';
 type Admin = MockData['schoolAdmin'];
 type Att = Admin['attendance'];
 type ClassRow = Att['byClass'][number];
+type Pic = number | { uri: string } | null;
+
+/** The page's figures: the design's sample in design builds, the API's day in real builds. */
+export type AttendanceSample = Omit<Att, 'live' | 'quick' | 'qrFrame' | 'lessonNow' | 'modes' | 'scanQueue'> & {
+  live: (Omit<Att['live'][number], 'avatar'> & { avatar: Pic })[];
+  modes: readonly ScanMode[];
+  scanQueue: readonly ScanPerson[];
+};
+export interface AttendanceData {
+  me: Omit<Admin['me'], 'avatar'> & { avatar?: number };
+  campuses: readonly string[];
+  attendance: AttendanceSample;
+}
+/** Real builds: the day shown is the API's, and the picker loads another. */
+export interface AttendanceLive {
+  dates: readonly { label: string; day: string }[];
+  setDate: (label: string) => void;
+  legend: readonly [string, string];
+  allGrades: readonly ClassRow[];
+  allAlerts: AttendanceSample['alerts'];
+  staff: readonly StaffRow[];
+  /** Saves the day as a report. */
+  exportReport: () => void;
+}
+
+const goMessages = () => router.push('/messages' as never);
+
+/** View All under the teachers' figures: each teacher's day, by name. */
+function StaffList({ staff }: { staff: readonly StaffRow[] }) {
+  return (
+    <>
+      {staff.map((t, i) => (
+        <ListRow key={`${t.name}-${i}`} last={i === staff.length - 1} title={t.name} body={t.status} right={<Pill label={t.time || t.status} tone={t.tone} size={12} />} />
+      ))}
+    </>
+  );
+}
 
 const goScan = () => router.push('/admin/scan' as never);
 
@@ -41,8 +80,13 @@ function TopStat({ s }: { s: Att['stats'][number] }) {
 }
 
 /** Attendance & QR Access on the desktop reference. */
-export function AttendanceDesk({ a }: { a: Admin }) {
+export function AttendanceDesk({ a, live }: { a: AttendanceData; live?: AttendanceLive }) {
   const at = a.attendance;
+  const [allGrades, setAllGrades] = useState(false);
+  const [allAlerts, setAllAlerts] = useState(false);
+  const [allStaff, setAllStaff] = useState(false);
+  const grades = live && allGrades ? live.allGrades : at.byClass;
+  const alerts = live && allAlerts ? live.allAlerts : at.alerts;
   const [who, setWho] = useState('All');
   const [campus, setCampus, campuses] = useChoice(a.campuses);
   const [weeks, setWeeks, weekOpts] = useChoice(['Last 4 Weeks', 'This Term']);
@@ -64,7 +108,12 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           <>
             <Segments items={['All', 'Students', 'Teachers']} active={who} onChange={setWho} />
             <SelectBox value={campus} options={campuses} onChange={setCampus} width={170} />
-            <SelectBox value={at.date} options={[at.date, 'Mon, Mar 9, 2026']} onChange={() => toast('Showing Monday, Mar 9, 2026.')} width={180} />
+            <SelectBox
+              value={at.date}
+              options={live ? live.dates.map((d) => d.label) : [at.date, 'Mon, Mar 9, 2026']}
+              onChange={live ? live.setDate : () => toast('Showing Monday, Mar 9, 2026.')}
+              width={180}
+            />
           </>
         }
       />
@@ -114,8 +163,8 @@ export function AttendanceDesk({ a }: { a: Admin }) {
                 format={(n) => `${Math.round(n)}%`}
               />
               <View style={styles.legendRow}>
-                <Legend color={Maple.blue} label="Students (Avg. 94.2%)" />
-                <Legend color={Maple.blue} label="Teachers (Avg. 97.6%)" />
+                <Legend color={Maple.blue} label={live ? live.legend[0] : 'Students (Avg. 94.2%)'} />
+                <Legend color={Maple.blue} label={live ? live.legend[1] : 'Teachers (Avg. 97.6%)'} />
               </View>
             </Card>
             <Card style={[styles.block, styles.flex]}>
@@ -139,11 +188,21 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           </View>
           <View style={styles.row}>
             <Card style={[styles.block, styles.colClass]}>
-              <CardHead title="Attendance by Grade/Class" size={17} link="View All" onLink={() => toast('Every class, with this week and term-to-date.')} />
-              <DataTable columns={cCols} rows={at.byClass} rowKey={(x) => x.grade} dense />
+              <CardHead
+                title="Attendance by Grade/Class"
+                size={17}
+                link={live && allGrades ? 'Show Less' : 'View All'}
+                onLink={live ? () => setAllGrades((v) => !v) : () => toast('Every class, with this week and term-to-date.')}
+              />
+              <DataTable columns={cCols} rows={grades} rowKey={(x) => x.grade} dense />
             </Card>
             <Card style={[styles.block, styles.flex]}>
-              <CardHead title="Teacher Attendance & Punctuality" size={17} link="View All" onLink={() => toast('Gate arrival, lesson starts and leave, by teacher.')} />
+              <CardHead
+                title="Teacher Attendance & Punctuality"
+                size={17}
+                link={live && allStaff ? 'Show Less' : 'View All'}
+                onLink={live ? () => setAllStaff((v) => !v) : () => toast('Gate arrival, lesson starts and leave, by teacher.')}
+              />
               {at.teachers.map((t) => (
                 <View key={t.status} style={styles.tRow}>
                   <IconTile icon={t.icon} tone={t.tone} solid size={26} radius={13} iconSize={15} />
@@ -153,6 +212,7 @@ export function AttendanceDesk({ a }: { a: Admin }) {
                   <Bar value={t.value} color={TONES[t.tone].solid} height={8} style={styles.tBar} />
                 </View>
               ))}
+              {live && allStaff ? <StaffList staff={live.staff} /> : null}
             </Card>
             <Card style={[styles.block, styles.colGate]}>
               <CardHead title="Gate & Campus Activity" size={17} />
@@ -167,9 +227,14 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           </View>
           <View style={styles.row}>
             <Card style={[styles.block, styles.colAlerts]}>
-              <CardHead title="Recent Alerts & Actions" size={17} link="View All" onLink={() => toast('All exceptions: lateness, missed scans, early exits and corrections.')} />
-              {at.alerts.map((x, i) => (
-                <ListRow key={x.title} last={i === at.alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={x.body} right={<Text style={styles.when}>{x.when}</Text>} />
+              <CardHead
+                title="Recent Alerts & Actions"
+                size={17}
+                link={live && allAlerts ? 'Show Less' : 'View All'}
+                onLink={live ? () => setAllAlerts((v) => !v) : () => toast('All exceptions: lateness, missed scans, early exits and corrections.')}
+              />
+              {alerts.map((x, i) => (
+                <ListRow key={`${x.title}-${i}`} last={i === alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={x.body} right={<Text style={styles.when}>{x.when}</Text>} />
               ))}
             </Card>
             <Card style={[styles.block, styles.flex]}>
@@ -188,7 +253,7 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           </View>
         </View>
         <View style={styles.side}>
-          <ScannerPanel a={a} />
+          <ScannerPanel modes={at.modes} queue={at.scanQueue} live={Boolean(live)} />
           <Card style={styles.block}>
             <CardHead title="Live Gate Activity" size={17} right={<Pill label="Live" tone="green" icon="live" size={12} />} />
             {at.live.map((p, i) => (
@@ -227,9 +292,11 @@ export function AttendanceDesk({ a }: { a: Admin }) {
 }
 
 /** The phone dashboard: today's counts, Start Scanning, then the overview, alerts and live gate feed. */
-export function AttendancePhone({ a }: { a: Admin }) {
+export function AttendancePhone({ a, live }: { a: AttendanceData; live?: AttendanceLive }) {
   const at = a.attendance;
   const [who, setWho] = useState('All');
+  const [allAlerts, setAllAlerts] = useState(false);
+  const alerts = live && allAlerts ? live.allAlerts : at.alerts;
   const o = at.overview;
   const stats: readonly Stat[] = at.stats.slice(0, 4).map((s) => ({ value: s.value, label: s.label, sub: s.short, subTone: s.subTone, icon: s.icon, tone: s.tone }));
   return (
@@ -240,9 +307,9 @@ export function AttendancePhone({ a }: { a: Admin }) {
       <BigButton label="Start Scanning" icon="scan" onPress={goScan} />
       <View style={styles.phoneQuick}>
         {[
-          { label: 'Manual Check-in', icon: 'userPlus' as const, run: () => toast('Search a learner or teacher and record why they had no badge.') },
-          { label: 'Print QR IDs', icon: 'qr' as const, run: () => toast('Printing signed QR badges for 12 new learners…') },
-          { label: 'Notify Parents', icon: 'bell' as const, run: () => toast('Late-arrival alerts sent to 23 families by WhatsApp.') },
+          { label: 'Manual Check-in', icon: 'userPlus' as const, run: live ? goScan : () => toast('Search a learner or teacher and record why they had no badge.') },
+          { label: 'Print QR IDs', icon: 'qr' as const, run: live ? goScan : () => toast('Printing signed QR badges for 12 new learners…') },
+          { label: 'Notify Parents', icon: 'bell' as const, run: live ? goMessages : () => toast('Late-arrival alerts sent to 23 families by WhatsApp.') },
         ].map((q) => (
           <Pressable key={q.label} style={styles.phoneQuickBtn} onPress={q.run} accessibilityRole="button" accessibilityLabel={q.label}>
             <Icon name={q.icon} size={24} color={BLUE} />
@@ -277,9 +344,9 @@ export function AttendancePhone({ a }: { a: Admin }) {
           <ListRow key={p.name} last={i === at.live.length - 1} lead={<Face source={p.avatar} size={40} />} title={p.name} body={`${p.detail}  •  ${p.time}`} right={<Pill label={p.status} tone={p.status === 'Late' ? 'orange' : 'green'} size={12} />} />
         ))}
       </ListCard>
-      <ListCard title="Alerts & Exceptions" onAll={() => toast('All exceptions this week.')}>
-        {at.alerts.map((x, i) => (
-          <ListRow key={x.title} last={i === at.alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={`${x.body}  •  ${x.when}`} />
+      <ListCard title="Alerts & Exceptions" onAll={live ? () => setAllAlerts((v) => !v) : () => toast('All exceptions this week.')}>
+        {alerts.map((x, i) => (
+          <ListRow key={`${x.title}-${i}`} last={i === alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={`${x.body}  •  ${x.when}`} />
         ))}
       </ListCard>
       <Card style={styles.block}>
@@ -292,7 +359,13 @@ export function AttendancePhone({ a }: { a: Admin }) {
           </View>
         ))}
       </Card>
-      <Btn label="Attendance Reports" icon="doc" kind="outline" onPress={() => toast('Daily, weekly and termly reports by learner, teacher, class or campus.')} height={50} />
+      <Btn
+        label="Attendance Reports"
+        icon="doc"
+        kind="outline"
+        onPress={live ? live.exportReport : () => toast('Daily, weekly and termly reports by learner, teacher, class or campus.')}
+        height={50}
+      />
     </AdminPhone>
   );
 }
