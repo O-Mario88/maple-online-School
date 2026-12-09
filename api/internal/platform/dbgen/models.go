@@ -1509,6 +1509,62 @@ type MapleExpenseStep struct {
 	At        pgtype.Timestamptz
 }
 
+type MapleInvoice struct {
+	ID          int64
+	Number      string
+	Kind        string
+	Customer    string
+	Place       string
+	Description string
+	Contact     string
+	Notes       string
+	IssuedOn    pgtype.Date
+	DueOn       pgtype.Date
+	Draft       bool
+	DiscountUgx int64
+	TaxPct      int16
+	LearnerAge  pgtype.Int2
+	Guardian    string
+	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleInvoiceCredit struct {
+	ID        int64
+	InvoiceID int64
+	Number    string
+	AmountUgx int64
+	Reason    string
+	IssuedOn  pgtype.Date
+}
+
+type MapleInvoiceEvent struct {
+	ID        int64
+	InvoiceID int64
+	ByUserID  pgtype.Int8
+	ByName    string
+	Kind      string
+	Action    string
+	At        pgtype.Timestamptz
+}
+
+type MapleInvoiceLine struct {
+	ID           int64
+	InvoiceID    int64
+	Position     int16
+	Description  string
+	Qty          int32
+	UnitPriceUgx int64
+}
+
+type MapleInvoicePayment struct {
+	ID        int64
+	InvoiceID int64
+	Receipt   string
+	AmountUgx int64
+	Method    string
+	PaidOn    pgtype.Date
+}
+
 type MaplePayrollApproval struct {
 	ID       int64
 	RunID    int64

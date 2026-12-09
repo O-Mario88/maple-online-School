@@ -50,6 +50,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(payrollPath+"runs/{period}/submit/", h.submitRun)
 		r.Post(payrollPath+"runs/{period}/approve/", h.approveRun)
 		r.Post(payrollPath+"runs/{period}/pay/", h.payRun)
+		r.Get(invoicesPath, h.invoices)
+		r.Post(invoicesPath, h.raise)
+		r.Post(invoicesPath+"{number}/issue/", h.issueInvoice)
+		r.Post(invoicesPath+"{number}/payments/", h.payInvoice)
+		r.Post(invoicesPath+"{number}/credits/", h.creditInvoice)
 	})
 }
 

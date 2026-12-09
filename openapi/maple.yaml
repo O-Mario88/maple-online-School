@@ -1423,6 +1423,84 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The run isn't approved }
+  /api/v1/command/invoices/:
+    get:
+      summary: "Maple Command: the invoices Maple raises (platform admins)"
+      description: >-
+        What Maple bills schools and independent learners, in UGX, newest first (at most 1,000), each with its lines,
+        payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) and the status
+        worked out: Draft, Paid, Overdue (past its due date), Partially Paid or Pending. The figures count issued
+        invoices only. No-store.
+      responses:
+        "200":
+          description: Maple's invoices
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoices" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: raise an invoice, or save it as a draft"
+      description: >-
+        Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. A learner under 18 is billed to their
+        parent or guardian, so their name is needed (400 otherwise); an invoice needs at least one item.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoiceNew" } } }
+      responses:
+        "201":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoice" } } }
+        "400": { description: The details don't add up }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/invoices/{number}/issue/:
+    post:
+      summary: "Maple Command: issue a draft invoice"
+      description: It is dated today and falls due in 14 days; 409 not_draft once issued.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoice" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: It has already been issued }
+  /api/v1/command/invoices/{number}/payments/:
+    post:
+      summary: "Maple Command: record a payment received, full or part"
+      description: >-
+        Gives it the receipt RCT-YYYYMMDD-NNN-n. 409 draft on a draft and more_than_balance above what is owed.
+        Records money already received; it takes no payment itself.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoicePaymentNew" } } }
+      responses:
+        "200":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoice" } } }
+        "400": { description: No amount, or an unknown method }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A draft, or more than the balance }
+  /api/v1/command/invoices/{number}/credits/:
+    post:
+      summary: "Maple Command: issue a credit note"
+      description: Takes an amount off what is owed, numbered CN-YYYYMMDD-NNN-n; it needs a reason. 409 as for payments.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleCreditNoteNew" } } }
+      responses:
+        "200":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoice" } } }
+        "400": { description: No amount or no reason }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A draft, or more than the balance }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -13111,6 +13189,119 @@ components:
             wht: { type: integer, format: int64 }
             total: { type: integer, format: int64 }
         runs: { type: array, items: { $ref: "#/components/schemas/MaplePayrollRun" } }
+    MapleInvoiceLine:
+      type: object
+      required: [description, qty, unit_price_ugx]
+      properties:
+        description: { type: string, maxLength: 160 }
+        qty: { type: integer, format: int32, minimum: 1 }
+        unit_price_ugx: { type: integer, format: int64, minimum: 0 }
+    MapleInvoiceNew:
+      type: object
+      required: [kind, customer, lines]
+      properties:
+        kind: { type: string, enum: [Institution, Student] }
+        customer: { type: string, maxLength: 120 }
+        place: { type: string, maxLength: 60 }
+        description: { type: string, maxLength: 160 }
+        contact: { type: string, maxLength: 160 }
+        notes: { type: string, maxLength: 400 }
+        draft: { type: boolean }
+        discount_ugx: { type: integer, format: int64, minimum: 0 }
+        tax_pct: { type: integer, enum: [0, 18] }
+        learner_age: { type: integer, minimum: 5, maximum: 99, description: An independent learner's age }
+        guardian: { type: string, maxLength: 120, description: Who a learner under 18 is billed to }
+        lines: { type: array, items: { $ref: "#/components/schemas/MapleInvoiceLine" } }
+    MapleInvoicePaymentNew:
+      type: object
+      required: [amount_ugx, method]
+      properties:
+        amount_ugx: { type: integer, format: int64, minimum: 1 }
+        method: { type: string, enum: ["Mobile Money (MoMo)", "Airtel Money", "Bank Transfer", "Card (Flutterwave)", "Cash"] }
+    MapleCreditNoteNew:
+      type: object
+      required: [amount_ugx, reason]
+      properties:
+        amount_ugx: { type: integer, format: int64, minimum: 1 }
+        reason: { type: string, maxLength: 300 }
+    MapleInvoice:
+      type: object
+      required: [number, kind, customer, place, description, contact, notes, issued_on, due_on, draft, discount_ugx, tax_pct, guardian, lines, payments, credits, events, totals, status]
+      properties:
+        number: { type: string, example: INV-20261209-001 }
+        kind: { type: string, enum: [Institution, Student] }
+        customer: { type: string }
+        place: { type: string }
+        description: { type: string }
+        contact: { type: string }
+        notes: { type: string }
+        issued_on: { type: string, format: date }
+        due_on: { type: string, format: date }
+        draft: { type: boolean }
+        discount_ugx: { type: integer, format: int64 }
+        tax_pct: { type: integer }
+        learner_age: { type: integer }
+        guardian: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/MapleInvoiceLine" } }
+        payments:
+          type: array
+          items:
+            type: object
+            required: [receipt, amount_ugx, method, paid_on]
+            properties:
+              receipt: { type: string }
+              amount_ugx: { type: integer, format: int64 }
+              method: { type: string }
+              paid_on: { type: string, format: date }
+        credits:
+          type: array
+          items:
+            type: object
+            required: [number, amount_ugx, reason, issued_on]
+            properties:
+              number: { type: string }
+              amount_ugx: { type: integer, format: int64 }
+              reason: { type: string }
+              issued_on: { type: string, format: date }
+        events:
+          type: array
+          description: Newest first
+          items:
+            type: object
+            required: [by, kind, action, at]
+            properties:
+              by: { type: string }
+              kind: { type: string, enum: [created, issued, payment, credit] }
+              action: { type: string }
+              at: { type: string, format: date-time }
+        totals:
+          type: object
+          required: [subtotal_ugx, discount_ugx, tax_ugx, total_ugx, paid_ugx, credited_ugx, balance_ugx]
+          properties:
+            subtotal_ugx: { type: integer, format: int64 }
+            discount_ugx: { type: integer, format: int64 }
+            tax_ugx: { type: integer, format: int64 }
+            total_ugx: { type: integer, format: int64 }
+            paid_ugx: { type: integer, format: int64 }
+            credited_ugx: { type: integer, format: int64 }
+            balance_ugx: { type: integer, format: int64 }
+        status: { type: string, enum: [Draft, Pending, Partially Paid, Paid, Overdue] }
+    MapleInvoices:
+      type: object
+      required: [as_of, invoices, figures]
+      properties:
+        as_of: { type: string, format: date }
+        invoices: { type: array, items: { $ref: "#/components/schemas/MapleInvoice" } }
+        figures:
+          type: object
+          required: [invoiced_ugx, paid_ugx, pending_ugx, overdue_ugx, institutions, learners]
+          properties:
+            invoiced_ugx: { type: integer, format: int64 }
+            paid_ugx: { type: integer, format: int64 }
+            pending_ugx: { type: integer, format: int64 }
+            overdue_ugx: { type: integer, format: int64 }
+            institutions: { type: integer, description: Institutions with an invoice }
+            learners: { type: integer, description: Independent learners with an invoice }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]

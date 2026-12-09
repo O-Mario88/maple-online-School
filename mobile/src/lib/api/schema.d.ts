@@ -4179,6 +4179,258 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/invoices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the invoices Maple raises (platform admins)
+         * @description What Maple bills schools and independent learners, in UGX, newest first (at most 1,000), each with its lines, payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) and the status worked out: Draft, Paid, Overdue (past its due date), Partially Paid or Pending. The figures count issued invoices only. No-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple's invoices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoices"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: raise an invoice, or save it as a draft
+         * @description Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. A learner under 18 is billed to their parent or guardian, so their name is needed (400 otherwise); an invoice needs at least one item.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleInvoiceNew"];
+                };
+            };
+            responses: {
+                /** @description The invoice */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoice"];
+                    };
+                };
+                /** @description The details don't add up */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/issue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: issue a draft invoice
+         * @description It is dated today and falls due in 14 days; 409 not_draft once issued.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoice"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description It has already been issued */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/payments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record a payment received, full or part
+         * @description Gives it the receipt RCT-YYYYMMDD-NNN-n. 409 draft on a draft and more_than_balance above what is owed. Records money already received; it takes no payment itself.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleInvoicePaymentNew"];
+                };
+            };
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoice"];
+                    };
+                };
+                /** @description No amount */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: issue a credit note
+         * @description Takes an amount off what is owed, numbered CN-YYYYMMDD-NNN-n; it needs a reason. 409 as for payments.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleCreditNoteNew"];
+                };
+            };
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoice"];
+                    };
+                };
+                /** @description No amount or no reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/full-tree/": {
         parameters: {
             query?: never;
@@ -25602,6 +25854,127 @@ export interface components {
                 total: number;
             };
             runs: components["schemas"]["MaplePayrollRun"][];
+        };
+        MapleInvoiceLine: {
+            description: string;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int64 */
+            unit_price_ugx: number;
+        };
+        MapleInvoiceNew: {
+            /** @enum {string} */
+            kind: "Institution" | "Student";
+            customer: string;
+            place?: string;
+            description?: string;
+            contact?: string;
+            notes?: string;
+            draft?: boolean;
+            /** Format: int64 */
+            discount_ugx?: number;
+            /** @enum {integer} */
+            tax_pct?: 0 | 18;
+            /** @description An independent learner's age */
+            learner_age?: number;
+            /** @description Who a learner under 18 is billed to */
+            guardian?: string;
+            lines: components["schemas"]["MapleInvoiceLine"][];
+        };
+        MapleInvoicePaymentNew: {
+            /** Format: int64 */
+            amount_ugx: number;
+            /** @enum {string} */
+            method: "Mobile Money (MoMo)" | "Airtel Money" | "Bank Transfer" | "Card (Flutterwave)" | "Cash";
+        };
+        MapleCreditNoteNew: {
+            /** Format: int64 */
+            amount_ugx: number;
+            reason: string;
+        };
+        MapleInvoice: {
+            /** @example INV-20261209-001 */
+            number: string;
+            /** @enum {string} */
+            kind: "Institution" | "Student";
+            customer: string;
+            place: string;
+            description: string;
+            contact: string;
+            notes: string;
+            /** Format: date */
+            issued_on: string;
+            /** Format: date */
+            due_on: string;
+            draft: boolean;
+            /** Format: int64 */
+            discount_ugx: number;
+            tax_pct: number;
+            learner_age?: number;
+            guardian: string;
+            lines: components["schemas"]["MapleInvoiceLine"][];
+            payments: {
+                receipt: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                method: string;
+                /** Format: date */
+                paid_on: string;
+            }[];
+            credits: {
+                number: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                reason: string;
+                /** Format: date */
+                issued_on: string;
+            }[];
+            /** @description Newest first */
+            events: {
+                by: string;
+                /** @enum {string} */
+                kind: "created" | "issued" | "payment" | "credit";
+                action: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            totals: {
+                /** Format: int64 */
+                subtotal_ugx: number;
+                /** Format: int64 */
+                discount_ugx: number;
+                /** Format: int64 */
+                tax_ugx: number;
+                /** Format: int64 */
+                total_ugx: number;
+                /** Format: int64 */
+                paid_ugx: number;
+                /** Format: int64 */
+                credited_ugx: number;
+                /** Format: int64 */
+                balance_ugx: number;
+            };
+            /** @enum {string} */
+            status: "Draft" | "Pending" | "Partially Paid" | "Paid" | "Overdue";
+        };
+        MapleInvoices: {
+            /** Format: date */
+            as_of: string;
+            invoices: components["schemas"]["MapleInvoice"][];
+            figures: {
+                /** Format: int64 */
+                invoiced_ugx: number;
+                /** Format: int64 */
+                paid_ugx: number;
+                /** Format: int64 */
+                pending_ugx: number;
+                /** Format: int64 */
+                overdue_ugx: number;
+                /** @description Institutions with an invoice */
+                institutions: number;
+                /** @description Independent learners with an invoice */
+                learners: number;
+            };
         };
         PayLinkIssued: {
             /** @description Shown once */
