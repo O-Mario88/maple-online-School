@@ -1,0 +1,176 @@
+/**
+ * Design parity, pixel by pixel (owner's directive of 9 Dec 2026, sections 20 and 23).
+ *
+ * The approved design build (sample data) is the baseline. For every page in e2e/design-pages.json it
+ * draws the design page and the real page on the design database, signed in as the same design
+ * account, at the same viewport, time zone, locale and motion settings, takes a full-page picture of
+ * each and counts the pixels that differ. The pages scroll inside their own frame, so on most of them the
+ * picture is the first screen. parity.spec.ts checks the controls; this checks the look.
+ *
+ * It needs the real build and the design API, so it skips unless PARITY_LIVE_URL is set:
+ *   npm run db:design, start the design API (8088), serve a real build (8098) and a design build
+ *   (NAV_TEST_PORT, 8089), then
+ *   PARITY_LIVE_URL=http://localhost:8098 npx playwright test e2e/design-parity.spec.ts
+ * Pictures go to test-results/design-parity/.
+ *
+ * e2e/design-parity-limits.json holds today's share of differing pixels per page, which may only come
+ * down: a restored page is held at MAX_DIFF_PCT (antialiasing, the signed-in person's own name and
+ * today's dates; the restored Command pages measure 0.1–2.2%). Never raise a limit to make a failing page pass: fix the page.
+ * DESIGN_PARITY_RECORD=1 writes the measured shares next to the pictures for review, not into the limits.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { expect, type Page, test } from '@playwright/test';
+
+const LIVE = process.env.PARITY_LIVE_URL;
+const SAMPLE = process.env.PARITY_SAMPLE_URL ?? `http://localhost:${process.env.NAV_TEST_PORT ?? 8089}`;
+const API = process.env.PARITY_API_URL ?? 'http://localhost:8088';
+const OUT = path.join(__dirname, '..', 'test-results', 'design-parity');
+const ACCOUNTS = process.env.DESIGN_ACCOUNTS_FILE ?? path.join(__dirname, '..', '..', '.local', 'design-accounts.env');
+
+/** Share of differing pixels a restored page may still show. */
+const MAX_DIFF_PCT = 2.5;
+/** How far the three colour channels together may move before a pixel counts as different. */
+const PIXEL_THRESHOLD = 48;
+/** Long pages are compared down to this height. */
+const MAX_COMPARED_HEIGHT = 4000;
+
+type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ADMIN' | 'NONE';
+type DesignPage = { route: string; url: string; role: Role };
+
+const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
+const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
+const AS: Record<Role, string | null> = {
+  STUDENT: 'learner',
+  TEACHER: 'teacher',
+  PARENT: 'parent',
+  INSTITUTION: 'school',
+  ADMIN: 'command',
+  NONE: null,
+};
+
+const SIZES = [
+  { name: 'desktop', viewport: { width: 1536, height: 1024 } },
+  { name: 'phone', viewport: { width: 390, height: 844 } },
+] as const;
+
+function accounts(): Record<string, string> {
+  return Object.fromEntries(
+    readFileSync(ACCOUNTS, 'utf8')
+      .split('\n')
+      .map((line) => /^([A-Z_]+)=(.*)$/.exec(line.trim()))
+      .filter((m): m is RegExpExecArray => m !== null)
+      .map((m) => [m[1], m[2].replace(/^['"]|['"]$/g, '')]),
+  );
+}
+
+/** The design API allows 10 sign-ins a minute; each role signs in once per size. */
+const SIGN_IN_WAIT_MS = 61_000;
+const SIGN_IN_TRIES = 3;
+
+async function refreshToken(role: Role): Promise<string> {
+  const a = accounts();
+  const password = process.env.DESIGN_PASSWORD ?? a.DESIGN_PASSWORD;
+  if (!password) throw new Error('Set DESIGN_PASSWORD (the password the design database was seeded with).');
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`${API}/api/v1/auth/token/`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: a[`DESIGN_${role}_EMAIL`], password }),
+    });
+    if (res.status === 429 && attempt < SIGN_IN_TRIES) {
+      await new Promise((r) => setTimeout(r, SIGN_IN_WAIT_MS));
+      continue;
+    }
+    if (!res.ok) throw new Error(`The design API refused ${role}'s sign-in (${res.status}). Is it running on ${API}?`);
+    return ((await res.json()) as { refresh: string }).refresh;
+  }
+}
+
+async function settle(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => document.body.innerText.length), { timeout: 120_000 }).toBeGreaterThan(150);
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText(/^(Bundling|Loading)/).filter({ visible: true })).toHaveCount(0);
+}
+
+/** Percentage of the picture that differs: differing pixels over the overlap, or the height gap if larger. */
+function diffPct(page: Page, a: Buffer, b: Buffer): Promise<number> {
+  // The browser decodes both pictures, so the test needs no image library.
+  return page.evaluate(
+    async ({ a64, b64, threshold, maxHeight }) => {
+      const load = async (data: string) => createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const [A, B] = await Promise.all([load(a64), load(b64)]);
+      const w = Math.min(A.width, B.width);
+      const h = Math.min(A.height, B.height, maxHeight);
+      const pixels = (img: ImageBitmap) => {
+        const canvas = new OffscreenCanvas(w, h);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('No 2D canvas to compare the pictures on.');
+        ctx.drawImage(img, 0, 0);
+        return ctx.getImageData(0, 0, w, h).data;
+      };
+      const pa = pixels(A);
+      const pb = pixels(B);
+      let differing = 0;
+      for (let i = 0; i < pa.length; i += 4)
+        if (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2]) > threshold) differing++;
+      // A page much taller or shorter than its design has a changed layout, whatever the overlap shows.
+      const heightGap = Math.abs(A.height - B.height) / Math.max(A.height, B.height);
+      return Math.max((100 * differing) / (w * h), 100 * heightGap);
+    },
+    { a64: a.toString('base64'), b64: b.toString('base64'), threshold: PIXEL_THRESHOLD, maxHeight: MAX_COMPARED_HEIGHT },
+  );
+}
+
+const measured: Record<string, number> = {};
+
+for (const size of SIZES)
+  for (const role of [...new Set(PAGES.map((p) => p.role))])
+    test.describe(`approved design and real page look the same: ${role.toLowerCase()} (${size.name})`, () => {
+      test.skip(!LIVE, 'Set PARITY_LIVE_URL to a real build on the design database (see the header).');
+      test.describe.configure({ mode: 'serial' });
+      let sample: Page;
+      let live: Page;
+
+      test.beforeAll(async ({ browser }) => {
+        const ctx = await browser.newContext({
+          viewport: size.viewport,
+          deviceScaleFactor: 1,
+          timezoneId: 'Africa/Kampala',
+          locale: 'en-GB',
+          reducedMotion: 'reduce',
+          ...(size.name === 'phone' ? { isMobile: true, hasTouch: true } : {}),
+        });
+        sample = await ctx.newPage();
+        live = await ctx.newPage();
+        if (role === 'NONE') return;
+        const token = await refreshToken(role);
+        await live.goto(`${LIVE}/sign-in`);
+        await settle(live);
+        await live.evaluate((t) => sessionStorage.setItem('maple.refresh', t), token);
+      });
+
+      for (const p of PAGES.filter((x) => x.role === role)) {
+        const key = `${p.url} ${role}${size.name === 'phone' ? ' (phone)' : ''}`;
+        test(key, async () => {
+          mkdirSync(OUT, { recursive: true });
+          const slug = `${p.url.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home'}-${role.toLowerCase()}-${size.name}`;
+          const as = AS[role];
+          await sample.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
+          await settle(sample);
+          const a = await sample.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
+          await live.goto(`${LIVE}${p.url}`);
+          await settle(live);
+          const b = await live.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-live.png`) });
+          const pct = Math.round((await diffPct(live, a, b)) * 10) / 10;
+          measured[key] = pct;
+          expect(pct, `${p.url} differs from its approved design on ${pct}% of the page`).toBeLessThanOrEqual(LIMITS[key] ?? MAX_DIFF_PCT);
+        });
+      }
+
+      test.afterAll(() => {
+        if (process.env.DESIGN_PARITY_RECORD)
+          writeFileSync(path.join(OUT, `measured-${role.toLowerCase()}-${size.name}.json`), `${JSON.stringify(measured, null, 2)}\n`);
+      });
+    });
