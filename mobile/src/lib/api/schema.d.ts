@@ -20534,6 +20534,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/brought-forward/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A term's Fees & Finance figures from before the school's records
+         * @description What the school brought forward for the term (collected, outstanding, billed, learners, payment status and the collection trend by month), by measure. The page adds these to what its records count.
+         */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                    term: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The term's brought-forward figures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            school: number;
+                            /** Format: int64 */
+                            term: number;
+                            figures: {
+                                [key: string]: number;
+                            };
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/export.csv": {
         parameters: {
             query?: never;
@@ -29570,6 +29622,16 @@ export interface components {
             term: number | null;
             /** Format: int64 */
             class_level: number | null;
+            /**
+             * @description Who pays it (all learners
+             * @enum {string}
+             */
+            applies_to: "all" | "boarding" | "day";
+            /**
+             * @description For an item without a class level
+             * @enum {string|null}
+             */
+            grade_group: "Primary" | "Secondary" | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -29585,6 +29647,13 @@ export interface components {
             term?: number;
             /** Format: int64 */
             class_level?: number;
+            /**
+             * @description Who pays it; all learners when left out
+             * @enum {string}
+             */
+            applies_to?: "all" | "boarding" | "day";
+            /** @enum {string} */
+            grade_group?: "Primary" | "Secondary";
         };
         InvoiceLine: {
             /** Format: int64 */

@@ -7273,6 +7273,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FinanceSummary" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/finance/brought-forward/:
+    get:
+      summary: A term's Fees & Finance figures from before the school's records
+      description: >-
+        What the school brought forward for the term (collected, outstanding, billed, learners, payment status and the
+        collection trend by month), by measure. The page adds these to what its records count.
+      parameters: [{ name: school, in: query, required: true, schema: { type: integer, format: int64 } }, { name: term, in: query, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The term's brought-forward figures
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [school, term, figures]
+                properties:
+                  school: { type: integer, format: int64 }
+                  term: { type: integer, format: int64 }
+                  figures: { type: object, additionalProperties: { type: integer, format: int64 } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/finance/export.csv:
     get:
       summary: The school's journal as CSV for QuickBooks or Xero
@@ -14414,7 +14435,7 @@ components:
         last_accessed: { type: [string, "null"], format: date-time }
     FeeItem:
       type: object
-      required: [id, school, name, amount_minor, currency, term, class_level, created_at]
+      required: [id, school, name, amount_minor, currency, term, class_level, applies_to, grade_group, created_at]
       properties:
         id: { type: integer, format: int64 }
         school: { type: integer, format: int64 }
@@ -14423,6 +14444,8 @@ components:
         currency: { type: string }
         term: { type: [integer, "null"], format: int64 }
         class_level: { type: [integer, "null"], format: int64 }
+        applies_to: { type: string, enum: [all, boarding, day], description: Who pays it (all learners, boarders or day scholars) }
+        grade_group: { type: [string, "null"], enum: [Primary, Secondary, null], description: For an item without a class level, the classes it is for }
         created_at: { type: string, format: date-time }
     FeeItemInput:
       type: object
@@ -14434,6 +14457,8 @@ components:
         currency: { type: string, default: UGX }
         term: { type: integer, format: int64 }
         class_level: { type: integer, format: int64 }
+        applies_to: { type: string, enum: [all, boarding, day], description: Who pays it; all learners when left out }
+        grade_group: { type: string, enum: [Primary, Secondary] }
     InvoiceLine:
       type: object
       required: [id, fee_item, description, amount_minor]

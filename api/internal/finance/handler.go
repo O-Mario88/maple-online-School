@@ -58,6 +58,7 @@ type Store interface {
 	Statement(ctx context.Context, school, student int64) (Statement, error)
 	Summary(ctx context.Context, school int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
+	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
 }
 
 // Handler serves school finance.
@@ -98,6 +99,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"bursaries/{id}/awards/", h.awardBursary)
 		r.Get(prefix+"students/{id}/statement/", h.statement)
 		r.Get(prefix+"summary/", h.summary)
+		r.Get(prefix+"brought-forward/", h.broughtForward)
 		r.Get(prefix+"export.csv", h.export)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
@@ -171,12 +173,14 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		School      int64  `json:"school"`
-		Name        string `json:"name"`
-		AmountMinor int64  `json:"amount_minor"`
-		Currency    string `json:"currency"`
-		Term        *int64 `json:"term"`
-		ClassLevel  *int64 `json:"class_level"`
+		School      int64   `json:"school"`
+		Name        string  `json:"name"`
+		AmountMinor int64   `json:"amount_minor"`
+		Currency    string  `json:"currency"`
+		Term        *int64  `json:"term"`
+		ClassLevel  *int64  `json:"class_level"`
+		AppliesTo   string  `json:"applies_to"`
+		GradeGroup  *string `json:"grade_group"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		badRequest(w, "Send school, name, amount_minor and currency.")
@@ -187,6 +191,9 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	if in.AppliesTo == "" {
+		in.AppliesTo = "all"
+	}
 	in.Currency = strings.ToUpper(strings.TrimSpace(in.Currency))
 	if in.Currency == "" {
 		in.Currency = defaultCurrency
@@ -201,9 +208,16 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 	case !currencyCode.MatchString(in.Currency):
 		badRequest(w, "currency must be a three-letter code such as UGX.")
 		return
+	case !slices.Contains(feeAudiences, in.AppliesTo):
+		badRequest(w, "applies_to is all, boarding or day.")
+		return
+	case in.GradeGroup != nil && !slices.Contains(feeGroups, *in.GradeGroup):
+		badRequest(w, "grade_group is Primary or Secondary.")
+		return
 	}
 	item, err := h.store.CreateFeeItem(r.Context(), FeeItem{
 		School: in.School, Name: in.Name, AmountMinor: in.AmountMinor, Currency: in.Currency, Term: in.Term, ClassLevel: in.ClassLevel,
+		AppliesTo: in.AppliesTo, GradeGroup: in.GradeGroup,
 	})
 	if err != nil {
 		serverError(w, "create fee item", err)
@@ -731,6 +745,34 @@ func (h *Handler) summary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, sum)
+}
+
+// broughtForward answers a term's Fees & Finance figures from before the school's records (?school=&term=); the page
+// adds them to what the records count.
+func (h *Handler) broughtForward(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	school, ok := h.schoolParam(w, r, v)
+	if !ok {
+		return
+	}
+	term, err := strconv.ParseInt(r.URL.Query().Get("term"), 10, 64)
+	if err != nil || term <= 0 {
+		badRequest(w, "Choose a term (?term=).")
+		return
+	}
+	figures, err := h.store.BroughtForward(r.Context(), school, term)
+	if errors.Is(err, errNoFeesTerm) {
+		badRequest(w, "That term isn't this school's.")
+		return
+	}
+	if err != nil {
+		serverError(w, "brought-forward figures", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"school": school, "term": term, "figures": figures})
 }
 
 // export writes the school's journal as CSV for QuickBooks or Xero.

@@ -35,17 +35,17 @@ SELECT pg_advisory_xact_lock(hashtextextended('school-ledger:' || sqlc.arg(schoo
 -- ---- fee items --------------------------------------------------------------------
 
 -- name: CreateFeeItem :one
-INSERT INTO fin_fee_items (school_id, name, amount_minor, currency, term_id, class_level_id)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at;
+INSERT INTO fin_fee_items (school_id, name, amount_minor, currency, term_id, class_level_id, applies_to, grade_group)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING *;
 
 -- name: ListFeeItems :many
-SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
+SELECT *
 FROM fin_fee_items WHERE school_id = ANY(sqlc.arg(school_ids)::bigint[]) AND active
 ORDER BY school_id, id; -- the order the school set its fees up in (tuition first, as it added them)
 
 -- name: FeeItemsByID :many
-SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
+SELECT *
 FROM fin_fee_items WHERE id = ANY(sqlc.arg(ids)::bigint[]) AND active;
 
 -- ---- invoices -----------------------------------------------------------------------

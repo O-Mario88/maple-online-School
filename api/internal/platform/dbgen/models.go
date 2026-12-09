@@ -1179,6 +1179,8 @@ type FinFeeItem struct {
 	ClassLevelID pgtype.Int8
 	Active       bool
 	CreatedAt    pgtype.Timestamptz
+	AppliesTo    string
+	GradeGroup   pgtype.Text
 }
 
 type FinInstallment struct {

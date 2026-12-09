@@ -61,15 +61,27 @@ func accountFor(method string) string {
 }
 
 type FeeItem struct {
-	ID          int64     `json:"id"`
-	School      int64     `json:"school"`
-	Name        string    `json:"name"`
-	AmountMinor int64     `json:"amount_minor"`
-	Currency    string    `json:"currency"`
-	Term        *int64    `json:"term"`
-	ClassLevel  *int64    `json:"class_level"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          int64  `json:"id"`
+	School      int64  `json:"school"`
+	Name        string `json:"name"`
+	AmountMinor int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+	Term        *int64 `json:"term"`
+	ClassLevel  *int64 `json:"class_level"`
+	// AppliesTo is who pays it: "all" learners, "boarding" or "day" scholars.
+	AppliesTo string `json:"applies_to"`
+	// GradeGroup, for an item without a class level, is "Primary" or "Secondary" when it is for one of them only.
+	GradeGroup *string   `json:"grade_group"`
+	CreatedAt  time.Time `json:"created_at"`
 }
+
+// The audiences a fee item can apply to, and the groups of classes it can cover.
+var (
+	feeAudiences  = []string{"all", "boarding", "day"}
+	feeGroups     = []string{"Primary", "Secondary"}
+	feesPage      = "fees"
+	errNoFeesTerm = errors.New("term is not the school's")
+)
 
 type Line struct {
 	ID          int64  `json:"id"`

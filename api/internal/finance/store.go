@@ -101,9 +101,12 @@ func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (
 // ---- fee items ----------------------------------------------------------------------
 
 func (s *PostgresStore) CreateFeeItem(ctx context.Context, f FeeItem) (FeeItem, error) {
+	if f.AppliesTo == "" {
+		f.AppliesTo = "all"
+	}
 	r, err := s.q.CreateFeeItem(ctx, dbgen.CreateFeeItemParams{
 		SchoolID: f.School, Name: f.Name, AmountMinor: f.AmountMinor, Currency: f.Currency,
-		TermID: id(f.Term), ClassLevelID: id(f.ClassLevel),
+		TermID: id(f.Term), ClassLevelID: id(f.ClassLevel), AppliesTo: f.AppliesTo, GradeGroup: textOf(f.GradeGroup),
 	})
 	if err != nil {
 		return FeeItem{}, fmt.Errorf("create fee item: %w", err)
@@ -801,8 +804,38 @@ func stamp(t *time.Time) pgtype.Timestamptz {
 }
 
 func toFeeItem(r dbgen.FinFeeItem) FeeItem {
-	return FeeItem{ID: r.ID, School: r.SchoolID, Name: r.Name, AmountMinor: r.AmountMinor, Currency: r.Currency,
-		Term: optID(r.TermID), ClassLevel: optID(r.ClassLevelID), CreatedAt: r.CreatedAt.Time}
+	item := FeeItem{ID: r.ID, School: r.SchoolID, Name: r.Name, AmountMinor: r.AmountMinor, Currency: r.Currency,
+		Term: optID(r.TermID), ClassLevel: optID(r.ClassLevelID), AppliesTo: r.AppliesTo, CreatedAt: r.CreatedAt.Time}
+	item.GradeGroup = optText(r.GradeGroup)
+	return item
+}
+
+func textOf(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *s, Valid: true}
+}
+
+// BroughtForward is the school's Fees & Finance figures for a term from before its records, by measure. The term
+// must be the school's (errNoFeesTerm otherwise).
+func (s *PostgresStore) BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error) {
+	owner, err := s.TermSchool(ctx, term)
+	if errors.Is(err, ErrNotFound) || (err == nil && owner != school) {
+		return nil, errNoFeesTerm
+	}
+	if err != nil {
+		return nil, fmt.Errorf("load term: %w", err)
+	}
+	rows, err := s.q.BroughtForward(ctx, dbgen.BroughtForwardParams{SchoolID: school, Page: feesPage, TermID: term})
+	if err != nil {
+		return nil, fmt.Errorf("load brought-forward figures: %w", err)
+	}
+	figures := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		figures[r.Measure] = r.Amount
+	}
+	return figures, nil
 }
 
 func mapItems(rows []dbgen.FinFeeItem) []FeeItem {

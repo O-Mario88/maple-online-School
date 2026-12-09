@@ -277,9 +277,9 @@ func (q *Queries) CreateBursaryAward(ctx context.Context, arg CreateBursaryAward
 
 const createFeeItem = `-- name: CreateFeeItem :one
 
-INSERT INTO fin_fee_items (school_id, name, amount_minor, currency, term_id, class_level_id)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
+INSERT INTO fin_fee_items (school_id, name, amount_minor, currency, term_id, class_level_id, applies_to, grade_group)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at, applies_to, grade_group
 `
 
 type CreateFeeItemParams struct {
@@ -289,6 +289,8 @@ type CreateFeeItemParams struct {
 	Currency     string
 	TermID       pgtype.Int8
 	ClassLevelID pgtype.Int8
+	AppliesTo    string
+	GradeGroup   pgtype.Text
 }
 
 // ---- fee items --------------------------------------------------------------------
@@ -300,6 +302,8 @@ func (q *Queries) CreateFeeItem(ctx context.Context, arg CreateFeeItemParams) (F
 		arg.Currency,
 		arg.TermID,
 		arg.ClassLevelID,
+		arg.AppliesTo,
+		arg.GradeGroup,
 	)
 	var i FinFeeItem
 	err := row.Scan(
@@ -312,6 +316,8 @@ func (q *Queries) CreateFeeItem(ctx context.Context, arg CreateFeeItemParams) (F
 		&i.ClassLevelID,
 		&i.Active,
 		&i.CreatedAt,
+		&i.AppliesTo,
+		&i.GradeGroup,
 	)
 	return i, err
 }
@@ -476,7 +482,7 @@ func (q *Queries) FailPayment(ctx context.Context, arg FailPaymentParams) error 
 
 const feeItemsByID = `-- name: FeeItemsByID :many
 
-SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
+SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at, applies_to, grade_group
 FROM fin_fee_items WHERE id = ANY($1::bigint[]) AND active
 `
 
@@ -500,6 +506,8 @@ func (q *Queries) FeeItemsByID(ctx context.Context, ids []int64) ([]FinFeeItem, 
 			&i.ClassLevelID,
 			&i.Active,
 			&i.CreatedAt,
+			&i.AppliesTo,
+			&i.GradeGroup,
 		); err != nil {
 			return nil, err
 		}
@@ -760,7 +768,7 @@ func (q *Queries) JournalExport(ctx context.Context, schoolID int64) ([]JournalE
 }
 
 const listFeeItems = `-- name: ListFeeItems :many
-SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at
+SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at, applies_to, grade_group
 FROM fin_fee_items WHERE school_id = ANY($1::bigint[]) AND active
 ORDER BY school_id, id
 `
@@ -784,6 +792,8 @@ func (q *Queries) ListFeeItems(ctx context.Context, schoolIds []int64) ([]FinFee
 			&i.ClassLevelID,
 			&i.Active,
 			&i.CreatedAt,
+			&i.AppliesTo,
+			&i.GradeGroup,
 		); err != nil {
 			return nil, err
 		}
