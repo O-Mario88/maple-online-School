@@ -1696,6 +1696,11 @@ type MapleLinkPayment struct {
 	CompletedAt       pgtype.Timestamptz
 }
 
+type MapleOfficerTitle struct {
+	UserID int64
+	Title  string
+}
+
 type MaplePayment struct {
 	ID             int64
 	Reference      string
@@ -2897,6 +2902,47 @@ type TeacherLearnerIntervention struct {
 	CreatedAt        pgtype.Timestamptz
 }
 
+type TeacherPayableAccount struct {
+	TeacherID     int64
+	Seq           pgtype.Int8
+	Code          string
+	Subject       string
+	PhotoKey      string
+	ReserveUgx    int64
+	DisputeUgx    int64
+	DisputeReason string
+	Hold          string
+	CreatedAt     pgtype.Timestamptz
+}
+
+type TeacherPayableEntry struct {
+	ID            int64
+	TeacherID     int64
+	Kind          string
+	AmountUgx     int64
+	EarnedUgx     int64
+	DebitAccount  string
+	CreditAccount string
+	Reason        string
+	ByUser        pgtype.Int8
+	At            pgtype.Timestamptz
+}
+
+type TeacherPayoutBatch struct {
+	ID             int64
+	Reference      string
+	ScheduledOn    pgtype.Date
+	Status         string
+	Teachers       int32
+	AmountUgx      int64
+	PaidTeachers   int32
+	PaidUgx        int64
+	Channel        string
+	ApprovedBy     pgtype.Int8
+	SecondApprover string
+	PaidAt         pgtype.Timestamptz
+}
+
 type TeacherPayoutMethod struct {
 	ID            int64
 	TeacherID     int64
@@ -2918,6 +2964,8 @@ type TeacherPayoutRequest struct {
 	Status      string
 	Reference   string
 	CreatedAt   pgtype.Timestamptz
+	BatchID     pgtype.Int8
+	PaidBy      pgtype.Int8
 }
 
 type TeacherStorefront struct {

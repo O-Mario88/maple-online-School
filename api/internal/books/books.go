@@ -110,6 +110,15 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(transactionsPath+"{id}/refund/", h.refundPayment)
 		r.Post(transactionsPath+"{id}/retry/", h.retryTransaction)
 		r.Post(transactionsPath+"{id}/receipt/", h.emailReceipt)
+		r.Get(teacherPayablesPath, h.teacherPayables)
+		r.Post(teacherPayablesPath+"payouts/", h.payTeacherBatch)
+		r.Post(teacherPayablesPath+"{id}/earnings/", h.recordTeacherEarning)
+		r.Post(teacherPayablesPath+"{id}/adjustments/", h.adjustTeacherEarnings)
+		r.Post(teacherPayablesPath+"{id}/payouts/", h.payTeacher)
+		r.Post(teacherPayablesPath+"{id}/disputes/", h.openTeacherDispute)
+		r.Post(teacherPayablesPath+"{id}/disputes/resolve/", h.resolveTeacherDispute)
+		r.Post(teacherPayablesPath+"{id}/hold/clear/", h.clearTeacherHold)
+		r.Post(teacherPayablesPath+"{id}/reserve/release/", h.releaseTeacherReserve)
 	})
 }
 

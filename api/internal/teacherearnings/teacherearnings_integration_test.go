@@ -84,3 +84,42 @@ func TestTeacherEarningsPayoutsAndMethods(t *testing.T) {
 		t.Errorf("delete method: want 204, got %d", code)
 	}
 }
+
+func TestAWithdrawalLeavesWhatMapleHoldsBack(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	teacher := w.Person("teacher", "", 0)
+	ctx := context.Background()
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, status)
+		VALUES ($1, 'byos_class', 'Physics', 1000000, 'completed')`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	// Maple holds back a 50,000 reserve and 200,000 under dispute, and took 100,000 off for a refunded class.
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_payable_accounts (teacher_id, code, reserve_ugx, dispute_ugx)
+		VALUES ($1::bigint, 'TCH-' || lpad($1::bigint::text, 6, '0'), 50000, 200000)`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_payable_entries (teacher_id, kind, amount_ugx, earned_ugx, reason)
+		VALUES ($1, 'adjustment', 100000, -100000, 'Class refunded')`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	withdraw := func(amount int64) (int, map[string]any) {
+		return w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/withdraw/", map[string]any{
+			"amount_minor": amount, "provider": "mtn", "destination": "+256 772 123 456"})
+	}
+	_, dash := w.Call(teacher, http.MethodGet, "/api/v1/teacher/earnings/?range=30d", nil)
+	if got := dash["summary"].(map[string]any)["unlocked_minor"]; got != float64(650000) {
+		t.Errorf("what can be withdrawn leaves the reserve, the dispute and the adjustment: %v", got)
+	}
+	if code, out := withdraw(700000); code != http.StatusBadRequest {
+		t.Errorf("withdrawing held-back money: %d %v", code, out)
+	}
+	if _, err := w.Pool.Exec(ctx, `UPDATE teacher_payable_accounts SET hold = 'Tax ID (TIN) not on file' WHERE teacher_id = $1`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := withdraw(100000); code != http.StatusConflict || out["detail"] != "Your payouts are on hold: Tax ID (TIN) not on file." {
+		t.Errorf("withdrawing while on hold: %d %v", code, out)
+	}
+}

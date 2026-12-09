@@ -4105,6 +4105,569 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/teacher-payables/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the Teacher Payables & Liability Register (platform admins)
+         * @description Every teacher with earnings, payouts or a register account: what they earned (completed earnings plus adjustments) and were paid to date, what Maple owes them, and what is held back (a rolling reserve, earnings under dispute, a hold for a missing requirement). The figures are this year to today (and the same days last year) with what Maple counted before its records brought forward; the trend is the twelve months to this one; then the payout batches waiting or paid this week and the other admins who can second a batch. Amounts are whole shillings.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayablesPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/payouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: pay a batch of teachers
+         * @description Pays everyone listed (everyone on the register when none are) who can withdraw and is paid by the channel chosen, each through their saved payout method (sandbox in development); the rest are skipped. A batch above UGX 2,000,000 names a second approver, another of Maple's admins. Naming a waiting batch marks it paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        teachers?: number[];
+                        /** @description Mobile Money or Bank Transfer */
+                        channel: string;
+                        second_approver?: string;
+                        batch?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Paid */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            batch: string;
+                            channel: string;
+                            paid_teachers: number;
+                            /** Format: int64 */
+                            paid_ugx: number;
+                            skipped: number;
+                        };
+                    };
+                };
+                /** @description No channel */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Nobody can be paid */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take a payout */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider for a payout method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/earnings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record a teacher's earning
+         * @description Posts Dr 5100 Teacher Earnings, Cr 2300 Teacher Payables and holds 5% back as the rolling reserve.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        description?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/adjustments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: adjust a teacher's earnings
+         * @description A signed amount (negative reduces earnings, never below what is awaiting release) with a reason that goes on the journal entry.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/payouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: pay a teacher out
+         * @description Up to what they can withdraw (all of it when the amount is 0), through their saved payout method. 409 on hold, in dispute or with no payout method.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The teacher can't be paid */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take the payout */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider for the payout method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/disputes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: hold a teacher's earnings in dispute
+         * @description Up to what is awaiting release; it stays owed in the register.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/disputes/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: resolve a teacher's dispute
+         * @description For the teacher, the earnings are payable again; against them, they are reversed (Dr 2300 Teacher Payables, Cr 5100 Teacher Earnings). 409 when no dispute is open.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        teacher_wins: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No dispute is open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/hold/clear/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: clear a teacher's hold
+         * @description The missing requirement was received. 409 when they are not on hold.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not on hold */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/{id}/reserve/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: release a teacher's reserve
+         * @description Part of it, or all of it when the amount is 0, to their payable balance. 409 when no reserve is held.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the teacher now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherPayableAnswer"];
+                    };
+                };
+                /** @description Refused */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No reserve is held */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/transactions/": {
         parameters: {
             query?: never;
@@ -27567,6 +28130,107 @@ export interface components {
             settled: boolean;
             has_email: boolean;
             through_gateway: boolean;
+        };
+        PayableTeacher: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            subject: string;
+            photo_url: string;
+            /** Format: int64 */
+            sessions: number;
+            /** Format: int64 */
+            earned_ugx: number;
+            /** Format: int64 */
+            paid_ugx: number;
+            /** Format: int64 */
+            owed_ugx: number;
+            /** Format: int64 */
+            awaiting_ugx: number;
+            /** Format: int64 */
+            reserve_ugx: number;
+            /** Format: int64 */
+            dispute_ugx: number;
+            hold: string;
+            /** @enum {string} */
+            status: "Eligible" | "Below Minimum" | "On Hold" | "Dispute";
+            /** Format: int64 */
+            withdrawable_ugx: number;
+            /** @description Mobile Money, Bank Transfer, M-Pesa, or empty when none is saved */
+            method: string;
+        };
+        TeacherPayableAnswer: {
+            teacher: components["schemas"]["PayableTeacher"];
+            journal: {
+                account: string;
+                /** Format: int64 */
+                debit: number;
+                /** Format: int64 */
+                credit: number;
+            }[];
+        };
+        TeacherPayablesPage: {
+            /** Format: date */
+            as_of: string;
+            figures: {
+                /** Format: int64 */
+                earned_ugx: number;
+                /** Format: int64 */
+                paid_ugx: number;
+                /** Format: int64 */
+                previous_earned_ugx: number;
+                /** Format: int64 */
+                previous_paid_ugx: number;
+                /** Format: int64 */
+                awaiting_ugx: number;
+                /** Format: int64 */
+                reserve_ugx: number;
+                /** Format: int64 */
+                dispute_ugx: number;
+                /** Format: int64 */
+                liability_ugx: number;
+                /** Format: int64 */
+                teachers: number;
+                /** Format: int64 */
+                eligible: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                on_hold: number;
+            };
+            trend: {
+                /** @description YYYY-MM */
+                month: string;
+                label: string;
+                /** Format: int64 */
+                earnings_ugx: number;
+                /** Format: int64 */
+                payouts_ugx: number;
+                /** Format: int64 */
+                outstanding_ugx: number;
+            }[];
+            batches: {
+                reference: string;
+                /** Format: date */
+                scheduled_on: string;
+                /** @enum {string} */
+                status: "Draft" | "Scheduled" | "Paid";
+                teachers: number;
+                /** Format: int64 */
+                amount_ugx: number;
+                paid_teachers: number;
+                /** Format: int64 */
+                paid_ugx: number;
+                channel: string;
+            }[];
+            approvers: string[];
+            teachers: components["schemas"]["PayableTeacher"][];
+            /** Format: int64 */
+            min_payout_ugx: number;
+            reserve_rate: number;
+            /** Format: int64 */
+            dual_approval_above_ugx: number;
         };
         CommandTransactionAnswer: {
             transaction: components["schemas"]["CommandTransaction"];

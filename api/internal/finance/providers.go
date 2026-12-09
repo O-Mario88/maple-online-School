@@ -66,6 +66,17 @@ func (Sandbox) Refund(_ context.Context, _ string, _ int64, _ string) (string, e
 	return sandboxReference("sbx_rf_")
 }
 
+// Payer is a provider that can send money out, such as a teacher's payout to their mobile money number.
+type Payer interface {
+	// Payout sends amountMinor to destination and answers the payout's reference.
+	Payout(ctx context.Context, destination string, amountMinor int64, currency string) (string, error)
+}
+
+// Payout accepts every payout without moving money.
+func (Sandbox) Payout(_ context.Context, _ string, _ int64, _ string) (string, error) {
+	return sandboxReference("sbx_po_")
+}
+
 func sandboxReference(prefix string) (string, error) {
 	b := make([]byte, 12)
 	if _, err := rand.Read(b); err != nil {

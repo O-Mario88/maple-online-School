@@ -266,10 +266,11 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange 
 		})
 	}
 
-	unlocked := completedAll - summary.WithdrawnMinor
-	if unlocked < 0 {
-		unlocked = 0
+	held, err := q.TeacherPayableHoldback(ctx, teacherID)
+	if err != nil {
+		return Dashboard{}, fmt.Errorf("held back: %w", err)
 	}
+	unlocked := withdrawable(completedAll, summary.WithdrawnMinor, held)
 	summary.UnlockedMinor = unlocked
 
 	methodList := make([]PayoutMethod, 0, len(methods))
@@ -353,7 +354,17 @@ func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
 		return
 	}
-	available := completed - withdrawn
+	held, err := q.TeacherPayableHoldback(r.Context(), user.ID)
+	if err != nil {
+		slog.Error("teacherearnings: held back", "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
+		return
+	}
+	if held.Hold != "" {
+		httpx.WriteError(w, http.StatusConflict, "on_hold", fmt.Sprintf("Your payouts are on hold: %s.", held.Hold))
+		return
+	}
+	available := withdrawable(completed, withdrawn, held)
 	if in.AmountMinor > available {
 		httpx.WriteError(w, http.StatusBadRequest, "insufficient_balance",
 			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", in.AmountMinor, available))
@@ -493,4 +504,10 @@ func (h *Handler) deleteMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// withdrawable is what a teacher may take out now: their completed earnings and Maple's adjustments, less what they
+// withdrew and what Maple Command holds back (the rolling reserve and earnings under dispute).
+func withdrawable(completed, withdrawn int64, held dbgen.TeacherPayableHoldbackRow) int64 {
+	return max(0, completed+held.AdjustedUgx-withdrawn-held.ReserveUgx-held.DisputeUgx)
 }

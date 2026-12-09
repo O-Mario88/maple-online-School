@@ -313,6 +313,12 @@ func run() error {
 		return fmt.Errorf("teacher earnings: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's earnings ledger (%d records).\n", earningRows)
+	// After the teachers' own earnings: the register counts every teacher's records before it brings the rest forward.
+	payables, err := seedTeacherPayables(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the teacher payables register: %w", err)
+	}
+	fmt.Printf("Stored %d teachers on the payables register, the payout batches and the register's figures.\n", payables)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

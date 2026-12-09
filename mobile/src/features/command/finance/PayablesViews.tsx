@@ -5,7 +5,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { adjust, awaiting, batchFor, disburse, type Eligibility, eligibility, type EntryLine, liability, MIN_PAYOUT, openDispute, owed, recordEarning, releaseReserve, resolveDispute, withdrawable } from '@/features/command/logic/payables';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, RED, TONES, type Tone } from '@/features/portal/tokens';
@@ -15,15 +14,66 @@ import { toast } from '@/lib/toast';
 import type { PayableRow } from '@/mock/command-center/pf-commercial';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, SumLine, ugx } from './FinKit';
+import { FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, SumLine, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['commercial'];
+/** A teacher as the register draws them: the sample's picture is a bundled image, a real one a link. A real teacher
+ * also carries their account and how they are paid. */
+export type PayableLine = Omit<PayableRow, 'photo'> & { photo?: number | string; apiId?: number; method?: string };
+type Batch = { id: string; teachers: number; amount: number; date: string; status: 'Scheduled' | 'Draft' | 'Paid' };
+type TrendLine = { labels: readonly string[]; earnings: readonly number[]; payouts: readonly number[]; outstanding: readonly number[] };
+
+/** What the page draws: the sample's register, or Maple's own from the API, which also gives the trend for each range. */
+export interface PayablesBooks {
+  teachers: readonly PayableLine[];
+  tpStats: readonly Kpi[];
+  tpTotals: { teachers: number; awaiting: number; reserve: number; dispute: number; eligible: number; pending: number; onHold: number };
+  tpTrend: TrendLine;
+  tpRanges?: Readonly<Record<string, TrendLine>>;
+  tpBatches: readonly Batch[];
+}
+
+export interface PayablesData {
+  platformFinance: { me: FinMe; commercial: PayablesBooks; corporate: { approvers: readonly string[] } };
+}
+
+/** What the API answered: its refusal, or the journal it posted. */
+export interface PayableOutcome {
+  error?: string;
+  journal?: readonly EntryLine[];
+}
+
+export interface BatchOutcome {
+  error?: string;
+  paid?: number;
+  teachers?: number;
+}
+
+/** A real build's controls: each goes to the API, which then answers with the register again. */
+export interface PayablesLive {
+  earning: (t: PayableLine, amount: number) => Promise<PayableOutcome>;
+  adjust: (t: PayableLine, amount: number, reason: string) => Promise<PayableOutcome>;
+  payout: (t: PayableLine, amount: number) => Promise<PayableOutcome>;
+  dispute: (t: PayableLine, amount: number) => Promise<PayableOutcome>;
+  resolve: (t: PayableLine, teacherWins: boolean) => Promise<PayableOutcome>;
+  clearHold: (t: PayableLine) => Promise<PayableOutcome>;
+  releaseReserve: (t: PayableLine, amount: number) => Promise<PayableOutcome>;
+  payBatch: (p: { teachers: readonly PayableLine[] | null; channel: string; second: string; batch?: string }) => Promise<BatchOutcome>;
+  exportRows: (rows: readonly PayableLine[]) => void;
+}
+
+type D = PayablesBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'Teacher Payables', 'Payouts', 'Reserves & Holds', 'Disputes', 'Liability Register', 'Reports', 'Settings'] as const;
 const STATUS_TONE: Readonly<Record<Eligibility, Tone>> = { Eligible: 'green', 'Below Minimum': 'grey', 'On Hold': 'orange', Dispute: 'red' };
-const PROMO: Promo = { icon: 'people', color: Maple.blue, title: 'Teacher Payables', body: 'Track teacher earnings, payouts, reserves, disputes and liabilities.' };
+export const PAYABLES_PROMO: Promo = { icon: 'people', color: Maple.blue, title: 'Teacher Payables', body: 'Track teacher earnings, payouts, reserves, disputes and liabilities.' };
+export const PAYABLES_SEARCH = 'Search by teacher, class, subject, payout, or reference...';
 const RANGES = ['Last 10 Months', 'This Quarter', 'Year to Date'];
+const SAMPLE_EARNED = 3_486_750_000;
+const SAMPLE_PAID = 2_764_600_000;
+const CHOOSE = 'Choose approver';
+const TREND_TOP = 400;
+const TREND_STEP = 100;
 const FILTERS = { subject: ['All Subjects', 'Mathematics', 'Physics', 'English', 'Chemistry', 'Biology', 'ICT', 'Primary'], status: ['All Statuses', 'Eligible', 'Below Minimum', 'On Hold', 'Dispute'] } as const;
 const PARTS = [
   { key: 'awaiting', label: 'Awaiting Release', color: Maple.blue },
@@ -33,8 +83,17 @@ const PARTS = [
 
 const journalText = (e: readonly EntryLine[]) => e.map((l) => `${l.debit ? 'Dr' : 'Cr'} ${l.account} ${num(l.debit || l.credit)}`).join(', ');
 
-function usePayables(d: D, approvers: readonly string[]) {
-  const [list, setList] = useState<readonly PayableRow[]>(d.teachers);
+/** Sends a control to the API and says what it did in the page's words, or hands back its refusal. */
+const send = (answer: Promise<PayableOutcome>, say: (journal: string) => string) =>
+  answer.then((out) => {
+    if (out.error) return out.error;
+    toast(say(journalText(out.journal ?? [])));
+    return undefined;
+  });
+
+function usePayables(d: D, approvers: readonly string[], live?: PayablesLive) {
+  const [kept, setList] = useState<readonly PayableLine[]>(d.teachers);
+  const list = live ? d.teachers : kept;
   const [tab, setTab] = useState<string>(TABS[0]);
   const [subject, setSubject] = useState<string>(FILTERS.subject[0]);
   const [status, setStatus] = useState<string>(FILTERS.status[0]);
@@ -45,7 +104,7 @@ function usePayables(d: D, approvers: readonly string[]) {
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inTab = (t: PayableRow) => {
+    const inTab = (t: PayableLine) => {
       if (tab === 'Payouts') return withdrawable(t) > 0;
       if (tab === 'Reserves & Holds') return t.reserve > 0 || Boolean(t.hold);
       if (tab === 'Disputes') return t.dispute > 0;
@@ -57,11 +116,11 @@ function usePayables(d: D, approvers: readonly string[]) {
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const update = (t: PayableRow) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+  const update = (t: PayableLine) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
   const find = (label: string | undefined) => list.find((t) => label?.endsWith(t.id));
-  const pickList = (xs: readonly PayableRow[]) => xs.map((t) => `${t.name} • ${t.id}`);
+  const pickList = (xs: readonly PayableLine[]) => xs.map((t) => `${t.name} • ${t.id}`);
 
-  const adjustment = (only?: PayableRow) =>
+  const adjustment = (only?: PayableLine) =>
     setAsk({
       title: 'Record adjustment',
       body: 'Adjustments go through a journal entry against 2300 Teacher Payables. Use a negative amount to reduce earnings.',
@@ -78,12 +137,13 @@ function usePayables(d: D, approvers: readonly string[]) {
         const n = raw.startsWith('-') ? -amount(raw.slice(1)) : amount(raw);
         const r = adjust(t, n, v.reason ?? '');
         if (r.error || !r.payable) return r.error;
+        if (live) return send(live.adjust(t, n, (v.reason ?? '').trim()), (j) => `Adjustment posted for ${t.name}: ${j}.`);
         update(r.payable);
         toast(`Adjustment posted for ${t.name}: ${journalText(r.entry ?? [])}.`);
         return undefined;
       },
     });
-  const payBatch = (targets: readonly PayableRow[], label: string) => {
+  const payBatch = (targets: readonly PayableLine[], label: string, everyone = false, batch?: string) => {
     const b = batchFor(targets);
     if (!b.teachers) return toast('Nobody in this selection can be paid: they are on hold, in dispute or below the minimum payout.');
     setAsk({
@@ -91,11 +151,19 @@ function usePayables(d: D, approvers: readonly string[]) {
       body: `${b.teachers} teacher${b.teachers > 1 ? 's' : ''} • ${ugx(b.total)}. ${b.skipped ? `${b.skipped} skipped (hold, dispute or below ${ugx(MIN_PAYOUT)}). ` : ''}Payouts above UGX 2,000,000 need a second approver.`,
       fields: [
         { key: 'channel', label: 'Pay by', kind: 'choice', options: ['Mobile Money (MTN / Airtel)', 'Bank Transfer'] },
-        { key: 'second', label: 'Second approver', kind: 'choice', options: ['Choose approver', ...approvers] },
+        { key: 'second', label: 'Second approver', kind: 'choice', options: [CHOOSE, ...approvers] },
       ],
       confirm: 'Approve & Pay',
       onSubmit: (v) => {
-        if (b.total > 2_000_000 && v.second === 'Choose approver') return 'Choose the second approver for this batch.';
+        if (b.total > 2_000_000 && v.second === CHOOSE) return 'Choose the second approver for this batch.';
+        if (live) {
+          const second = v.second === CHOOSE ? '' : (v.second ?? '');
+          return live.payBatch({ teachers: everyone ? null : targets, channel: v.channel ?? '', second, batch }).then((out) => {
+            if (out.error) return out.error;
+            toast(`${ugx(out.paid ?? 0)} sent to ${out.teachers ?? 0} teachers by ${v.channel}. Journal: Dr 2300 Teacher Payables, Cr 1100 Bank – Payouts.`);
+            return undefined;
+          });
+        }
         const paid = targets.map((t) => {
           const r = disburse(t, withdrawable(t));
           return r.payable ?? t;
@@ -108,8 +176,9 @@ function usePayables(d: D, approvers: readonly string[]) {
     });
   };
   const bulk = () => payBatch(selected.size ? list.filter((t) => selected.has(t.id)) : shown, selected.size ? `Pay ${selected.size} selected teachers` : 'Bulk payout (this view)');
-  const processAll = () => payBatch(list, 'Process payouts • Batch #PB-2026-041');
-  const manage = (t: PayableRow) => {
+  const open = d.tpBatches.find((b) => b.status !== 'Paid');
+  const processAll = () => (live ? payBatch(list, open ? `Process payouts • Batch #${open.id}` : 'Process payouts', true, open?.id) : payBatch(list, 'Process payouts • Batch #PB-2026-041'));
+  const manage = (t: PayableLine) => {
     const s = eligibility(t);
     const options = [
       ...(s === 'Eligible' ? ['Pay out now'] : []),
@@ -132,6 +201,7 @@ function usePayables(d: D, approvers: readonly string[]) {
         if (v.action === 'Pay out now') {
           const r = disburse(t, n || withdrawable(t));
           if (r.error || !r.payable) return r.error;
+          if (live) return send(live.payout(t, n || withdrawable(t)), (j) => `${ugx(n || withdrawable(t))} paid to ${t.name}. ${j}.`);
           update(r.payable);
           toast(`${ugx(n || withdrawable(t))} paid to ${t.name}. ${journalText(r.entry ?? [])}.`);
           return undefined;
@@ -139,24 +209,28 @@ function usePayables(d: D, approvers: readonly string[]) {
         if (v.action === 'Open dispute') {
           const r = openDispute(t, n);
           if (r.error || !r.payable) return r.error;
+          if (live) return send(live.dispute(t, n), () => `${ugx(n)} of ${t.name}'s earnings held in dispute. It stays in the liability register.`);
           update(r.payable);
           toast(`${ugx(n)} of ${t.name}'s earnings held in dispute. It stays in the liability register.`);
           return undefined;
         }
         if (v.action?.startsWith('Resolve dispute')) {
           const wins = v.action.endsWith('teacher is right');
+          if (live) return send(live.resolve(t, wins), (j) => (wins ? `Dispute closed in ${t.name}'s favour; ${ugx(t.dispute)} is payable again.` : `Dispute closed; ${ugx(t.dispute)} reversed. ${j}.`));
           const r = resolveDispute(t, wins);
           update(r.payable);
           toast(wins ? `Dispute closed in ${t.name}'s favour; ${ugx(t.dispute)} is payable again.` : `Dispute closed; ${ugx(t.dispute)} reversed. ${journalText(r.entry ?? [])}.`);
           return undefined;
         }
         if (v.action === 'Requirement received: clear hold') {
+          if (live) return send(live.clearHold(t), () => `${t.name}'s hold is cleared (${t.hold}). ${ugx(awaiting(t))} is now eligible.`);
           update({ ...t, hold: undefined });
           toast(`${t.name}'s hold is cleared (${t.hold}). ${ugx(awaiting(t))} is now eligible.`);
           return undefined;
         }
         if (v.action === 'Release reserve') {
           const next = releaseReserve(t, n || t.reserve);
+          if (live) return send(live.releaseReserve(t, n || t.reserve), () => `${ugx(t.reserve - next.reserve)} of reserve released to ${t.name}'s payable balance.`);
           update(next);
           toast(`${ugx(t.reserve - next.reserve)} of reserve released to ${t.name}'s payable balance.`);
           return undefined;
@@ -164,6 +238,7 @@ function usePayables(d: D, approvers: readonly string[]) {
         if (v.action === 'Record earning') {
           if (!n) return 'Enter the earning amount.';
           const r = recordEarning(t, n);
+          if (live) return send(live.earning(t, n), (j) => `Earning of ${ugx(n)} recorded for ${t.name}; ${ugx(r.payable.reserve - t.reserve)} held in reserve. ${j}.`);
           update(r.payable);
           toast(`Earning of ${ugx(n)} recorded for ${t.name}; ${ugx(r.payable.reserve - t.reserve)} held in reserve. ${journalText(r.entry)}.`);
           return undefined;
@@ -173,26 +248,29 @@ function usePayables(d: D, approvers: readonly string[]) {
       },
     });
   };
-  const exportList = () => toast(`Teacher liability register exported: ${shown.length} teachers (CSV).`);
+  const exportList = () => (live ? live.exportRows(shown) : toast(`Teacher liability register exported: ${shown.length} teachers (CSV).`));
 
   // Platform totals plus what this session changed on the sample teachers.
-  const live = liability(list);
+  const counted = liability(list);
   const seed = liability(d.teachers);
   const t0 = d.tpTotals;
-  const sums = { awaiting: t0.awaiting + live.awaiting - seed.awaiting, reserve: t0.reserve + live.reserve - seed.reserve, dispute: t0.dispute + live.dispute - seed.dispute };
+  const sums = { awaiting: t0.awaiting + counted.awaiting - seed.awaiting, reserve: t0.reserve + counted.reserve - seed.reserve, dispute: t0.dispute + counted.dispute - seed.dispute };
   const total = sums.awaiting + sums.reserve + sums.dispute;
-  const sum = (xs: readonly PayableRow[], f: (t: PayableRow) => number) => xs.reduce((s, t) => s + f(t), 0);
+  const sum = (xs: readonly PayableLine[], f: (t: PayableLine) => number) => xs.reduce((s, t) => s + f(t), 0);
   const earnedDelta = sum(list, (t) => t.earned) - sum(d.teachers, (t) => t.earned);
   const paidDelta = sum(list, (t) => t.paid) - sum(d.teachers, (t) => t.paid);
-  const stats: readonly Kpi[] = [
-    { ...d.tpStats[0], value: ugx(3_486_750_000 + earnedDelta) },
-    { ...d.tpStats[1], value: ugx(2_764_600_000 + paidDelta) },
+  // A real build's tiles come from the API, which already counts every teacher.
+  const stats: readonly Kpi[] = live
+    ? d.tpStats
+    : [
+    { ...d.tpStats[0], value: ugx(SAMPLE_EARNED + earnedDelta) },
+    { ...d.tpStats[1], value: ugx(SAMPLE_PAID + paidDelta) },
     { ...d.tpStats[2], value: ugx(sums.awaiting) },
     { ...d.tpStats[3], value: ugx(sums.reserve) },
     { ...d.tpStats[4], value: ugx(sums.dispute) },
     { ...d.tpStats[5], value: ugx(total) },
-  ];
-  const count = (xs: readonly PayableRow[], s: Eligibility | Eligibility[]) => xs.filter((t) => (Array.isArray(s) ? s : [s]).includes(eligibility(t))).length;
+      ];
+  const count = (xs: readonly PayableLine[], s: Eligibility | Eligibility[]) => xs.filter((t) => (Array.isArray(s) ? s : [s]).includes(eligibility(t))).length;
   const elig = {
     eligible: t0.eligible + count(list, 'Eligible') - count(d.teachers, 'Eligible'),
     pending: t0.pending + count(list, 'Below Minimum') - count(d.teachers, 'Below Minimum'),
@@ -206,7 +284,7 @@ function usePayables(d: D, approvers: readonly string[]) {
 }
 type U = ReturnType<typeof usePayables>;
 
-function cols(): readonly Column<PayableRow>[] {
+function cols(): readonly Column<PayableLine>[] {
   const money = (n: number, red = false) => <Text style={[styles.cell, styles.right, red && n > 0 && styles.red]} numberOfLines={1}>{num(n)}</Text>;
   return [
     {
@@ -235,8 +313,9 @@ function cols(): readonly Column<PayableRow>[] {
 }
 
 function Trend({ d, phone = false }: { d: D; phone?: boolean }) {
-  const f = d.tpTrend;
   const [range, setRange] = useState(RANGES[0]);
+  const f = d.tpRanges?.[range] ?? d.tpTrend;
+  const top = Math.max(TREND_TOP, Math.ceil(Math.max(...f.earnings, ...f.payouts, ...f.outstanding) / TREND_STEP) * TREND_STEP);
   return (
     <FinPanel icon="chart" title="Teacher Earnings & Payouts Trend" style={!phone && styles.trend} right={phone ? undefined : <RangeBox value={range} options={RANGES} onChange={setRange} width={176} />}>
       <ComboChart
@@ -246,8 +325,8 @@ function Trend({ d, phone = false }: { d: D; phone?: boolean }) {
           { name: 'Payouts', color: Maple.blueLine, values: f.payouts },
         ]}
         line={{ name: 'Outstanding Payables', color: Maple.successText, values: f.outstanding, dots: true }}
-        max={400}
-        lineMax={400}
+        max={top}
+        lineMax={top}
         rightAxis={false}
         every={phone ? 2 : 1}
         height={phone ? 190 : 162}
@@ -303,7 +382,7 @@ function Batches({ u }: { u: U }) {
   return (
     <FinPanel icon="calendar" title="Upcoming Payout Batches" onAll={() => u.setTab('Payouts')}>
       {u.d.tpBatches.map((b, i) => {
-        const done = i === 0 && u.processed;
+        const done = (i === 0 && u.processed) || b.status === 'Paid';
         return (
           <View key={b.id} style={styles.line}>
             <Icon name="calendar" size={18} color={TONES.blue.solid} />
@@ -346,10 +425,10 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Teacher Payables & Liability Register on the desktop reference. */
-export function PayablesDesk({ c }: { c: CommandData }) {
-  const u = usePayables(c.platformFinance.commercial, c.platformFinance.corporate.approvers);
+export function PayablesDesk({ c, live }: { c: PayablesData; live?: PayablesLive }) {
+  const u = usePayables(c.platformFinance.commercial, c.platformFinance.corporate.approvers, live);
   return (
-    <FinDesk c={c} sub="Teacher Payables" search="Search by teacher, class, subject, payout, or reference..." promo={PROMO}>
+    <FinDesk c={c} sub="Teacher Payables" search={PAYABLES_SEARCH} promo={PAYABLES_PROMO}>
       <FinHead
         icon="people"
         title="Teacher Payables & Liability Register"
@@ -389,8 +468,8 @@ export function PayablesDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: liability tiles, eligibility, the register as cards. */
-export function PayablesPhone({ c }: { c: CommandData }) {
-  const u = usePayables(c.platformFinance.commercial, c.platformFinance.corporate.approvers);
+export function PayablesPhone({ c, live }: { c: PayablesData; live?: PayablesLive }) {
+  const u = usePayables(c.platformFinance.commercial, c.platformFinance.corporate.approvers, live);
   return (
     <FinPhone c={c} title="Teacher Payables" subtitle="Earnings, payouts, reserves, disputes and liability.">
       <FinStats items={u.stats} phone title="Liability at a Glance" />

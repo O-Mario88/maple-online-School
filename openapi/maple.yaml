@@ -1371,6 +1371,205 @@ paths:
               schema: { $ref: "#/components/schemas/CommandTeacherPayouts" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/teacher-payables/:
+    get:
+      summary: "Maple Command: the Teacher Payables & Liability Register (platform admins)"
+      description: >-
+        Every teacher with earnings, payouts or a register account: what they earned (completed earnings plus
+        adjustments) and were paid to date, what Maple owes them, and what is held back (a rolling reserve, earnings
+        under dispute, a hold for a missing requirement). The figures are this year to today (and the same days last
+        year) with what Maple counted before its records brought forward; the trend is the twelve months to this one;
+        then the payout batches waiting or paid this week and the other admins who can second a batch. Amounts are
+        whole shillings.
+      responses:
+        "200":
+          description: The register
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherPayablesPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/teacher-payables/payouts/:
+    post:
+      summary: "Maple Command: pay a batch of teachers"
+      description: >-
+        Pays everyone listed (everyone on the register when none are) who can withdraw and is paid by the channel
+        chosen, each through their saved payout method (sandbox in development); the rest are skipped. A batch above
+        UGX 2,000,000 names a second approver, another of Maple's admins. Naming a waiting batch marks it paid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                teachers: { type: array, items: { type: integer, format: int64 } }
+                channel: { type: string, description: "Mobile Money or Bank Transfer" }
+                second_approver: { type: string }
+                batch: { type: string }
+      responses:
+        "200":
+          description: Paid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [batch, channel, paid_teachers, paid_ugx, skipped]
+                properties:
+                  batch: { type: string }
+                  channel: { type: string }
+                  paid_teachers: { type: integer }
+                  paid_ugx: { type: integer, format: int64 }
+                  skipped: { type: integer }
+        "400": { description: No channel, or no second approver above the limit }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Nobody can be paid, or the batch isn't waiting }
+        "502": { description: The provider didn't take a payout }
+        "503": { description: No provider for a payout method }
+  /api/v1/command/teacher-payables/{id}/earnings/:
+    post:
+      summary: "Maple Command: record a teacher's earning"
+      description: >-
+        Posts Dr 5100 Teacher Earnings, Cr 2300 Teacher Payables and holds 5% back as the rolling reserve.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+                description: { type: string }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/teacher-payables/{id}/adjustments/:
+    post:
+      summary: "Maple Command: adjust a teacher's earnings"
+      description: >-
+        A signed amount (negative reduces earnings, never below what is awaiting release) with a reason that goes on the journal entry.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+                reason: { type: string }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/teacher-payables/{id}/payouts/:
+    post:
+      summary: "Maple Command: pay a teacher out"
+      description: >-
+        Up to what they can withdraw (all of it when the amount is 0), through their saved payout method. 409 on hold, in dispute or with no payout method.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The teacher can't be paid }
+        "502": { description: The provider didn't take the payout }
+        "503": { description: No provider for the payout method }
+  /api/v1/command/teacher-payables/{id}/disputes/:
+    post:
+      summary: "Maple Command: hold a teacher's earnings in dispute"
+      description: >-
+        Up to what is awaiting release; it stays owed in the register.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+                reason: { type: string }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/teacher-payables/{id}/disputes/resolve/:
+    post:
+      summary: "Maple Command: resolve a teacher's dispute"
+      description: >-
+        For the teacher, the earnings are payable again; against them, they are reversed (Dr 2300 Teacher Payables,
+        Cr 5100 Teacher Earnings). 409 when no dispute is open.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_wins]
+              properties:
+                teacher_wins: { type: boolean }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No dispute is open }
+  /api/v1/command/teacher-payables/{id}/hold/clear/:
+    post:
+      summary: "Maple Command: clear a teacher's hold"
+      description: >-
+        The missing requirement was received. 409 when they are not on hold.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not on hold }
+  /api/v1/command/teacher-payables/{id}/reserve/release/:
+    post:
+      summary: "Maple Command: release a teacher's reserve"
+      description: >-
+        Part of it, or all of it when the amount is 0, to their payable balance. 409 when no reserve is held.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+      responses:
+        "200": { description: Where the teacher now stands, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherPayableAnswer" } } } }
+        "400": { description: Refused, in the page's words }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No reserve is held }
   /api/v1/command/transactions/:
     get:
       summary: "Maple Command: the Payment Transactions Centre (platform admins)"
@@ -13702,6 +13901,91 @@ components:
         settled: { type: boolean }
         has_email: { type: boolean }
         through_gateway: { type: boolean }
+    PayableTeacher:
+      type: object
+      required: [id, code, name, subject, photo_url, sessions, earned_ugx, paid_ugx, owed_ugx, awaiting_ugx, reserve_ugx, dispute_ugx, hold, status, withdrawable_ugx, method]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        photo_url: { type: string }
+        sessions: { type: integer, format: int64 }
+        earned_ugx: { type: integer, format: int64 }
+        paid_ugx: { type: integer, format: int64 }
+        owed_ugx: { type: integer, format: int64 }
+        awaiting_ugx: { type: integer, format: int64 }
+        reserve_ugx: { type: integer, format: int64 }
+        dispute_ugx: { type: integer, format: int64 }
+        hold: { type: string }
+        status: { type: string, enum: [Eligible, Below Minimum, On Hold, Dispute] }
+        withdrawable_ugx: { type: integer, format: int64 }
+        method: { type: string, description: "Mobile Money, Bank Transfer, M-Pesa, or empty when none is saved" }
+    TeacherPayableAnswer:
+      type: object
+      required: [teacher, journal]
+      properties:
+        teacher: { $ref: "#/components/schemas/PayableTeacher" }
+        journal:
+          type: array
+          items:
+            type: object
+            required: [account, debit, credit]
+            properties:
+              account: { type: string }
+              debit: { type: integer, format: int64 }
+              credit: { type: integer, format: int64 }
+    TeacherPayablesPage:
+      type: object
+      required: [as_of, figures, trend, batches, approvers, teachers, min_payout_ugx, reserve_rate, dual_approval_above_ugx]
+      properties:
+        as_of: { type: string, format: date }
+        figures:
+          type: object
+          required: [earned_ugx, paid_ugx, previous_earned_ugx, previous_paid_ugx, awaiting_ugx, reserve_ugx, dispute_ugx, liability_ugx, teachers, eligible, pending, on_hold]
+          properties:
+            earned_ugx: { type: integer, format: int64 }
+            paid_ugx: { type: integer, format: int64 }
+            previous_earned_ugx: { type: integer, format: int64 }
+            previous_paid_ugx: { type: integer, format: int64 }
+            awaiting_ugx: { type: integer, format: int64 }
+            reserve_ugx: { type: integer, format: int64 }
+            dispute_ugx: { type: integer, format: int64 }
+            liability_ugx: { type: integer, format: int64 }
+            teachers: { type: integer, format: int64 }
+            eligible: { type: integer, format: int64 }
+            pending: { type: integer, format: int64 }
+            on_hold: { type: integer, format: int64 }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [month, label, earnings_ugx, payouts_ugx, outstanding_ugx]
+            properties:
+              month: { type: string, description: YYYY-MM }
+              label: { type: string }
+              earnings_ugx: { type: integer, format: int64 }
+              payouts_ugx: { type: integer, format: int64 }
+              outstanding_ugx: { type: integer, format: int64 }
+        batches:
+          type: array
+          items:
+            type: object
+            required: [reference, scheduled_on, status, teachers, amount_ugx, paid_teachers, paid_ugx, channel]
+            properties:
+              reference: { type: string }
+              scheduled_on: { type: string, format: date }
+              status: { type: string, enum: [Draft, Scheduled, Paid] }
+              teachers: { type: integer }
+              amount_ugx: { type: integer, format: int64 }
+              paid_teachers: { type: integer }
+              paid_ugx: { type: integer, format: int64 }
+              channel: { type: string }
+        approvers: { type: array, items: { type: string } }
+        teachers: { type: array, items: { $ref: "#/components/schemas/PayableTeacher" } }
+        min_payout_ugx: { type: integer, format: int64 }
+        reserve_rate: { type: number }
+        dual_approval_above_ugx: { type: integer, format: int64 }
     CommandTransactionAnswer:
       type: object
       required: [transaction]
