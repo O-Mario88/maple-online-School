@@ -1,14 +1,13 @@
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Body, Button, Card, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { useAccess } from '@/lib/access/access-context';
 import { api } from '@/lib/api/client';
 import { saveCsv } from '@/lib/files/save-csv';
 import { formatMoney } from '@/lib/finance/fees';
 import { fetchJournalCsv, useSchoolInvoices, useSchoolPayments, useSummary } from '@/lib/finance/queries';
-import { useNetworkSchools } from '@/lib/network/queries';
 import { useClasses, useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
@@ -78,39 +77,6 @@ export function LiveAdminAccounting({ section = 'overview' }: { section?: 'overv
             badge={<Badge label={inv.status} />}
           />
         ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveAdminGrowth() {
-  const schools = useSchools();
-  const networkSchools = useNetworkSchools();
-  const classes = useClasses();
-  const members = useMembers();
-  const school = (schools.data ?? [])[0];
-  const listing = (networkSchools.data ?? []).find((s) => s.id === school?.id);
-
-  return (
-    <Screen title="School Growth & Network" subtitle="Your visibility on the Maple School Network and school activity">
-      {schools.isPending || members.isPending ? <Loading label="Loading school growth metrics" /> : null}
-      <Grid min={180}>
-        <Stat label="Active members" value={String((members.data ?? []).filter((m) => m.status === 'active').length)} />
-        <Stat label="Active classes" value={String((classes.data ?? []).length)} />
-        <Stat label="Network listing" value={listing ? 'Published' : 'Unlisted'} />
-      </Grid>
-      <Card title="School Network presence" icon="globe">
-        {listing ? (
-          <Row
-            icon="school"
-            title={listing.name}
-            detail={`${listing.district || listing.town} · ${listing.levels.join(', ')}`}
-            badge={<Badge label="Verified" tone="good" />}
-            onPress={() => router.push('/network/school' as Href)}
-          />
-        ) : (
-          <EmptyState icon="school" title="Not yet listed publicly" body="Publish and verify your school profile to appear in the School Network directory." />
-        )}
       </Card>
     </Screen>
   );

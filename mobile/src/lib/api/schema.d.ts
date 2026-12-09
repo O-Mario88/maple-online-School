@@ -17359,6 +17359,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/growth/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School Growth
+         * @description A term's School Network figures for the school's own leaders and registrar: profile views, recommendation impressions and clicks, likes, saves and approved comments with the term before for comparison; the admissions funnel and unique profile visitors; profile views and applications started in each of the six whole months up to the term's end (or last month while it runs); why families were shown the school, with every group under min_cohort merged into Other; views of each part of the public profile; insights drawn from the profile and the figures; and the school's campaigns. Each figure is what Maple's records count plus what was brought forward. Totals only: no visitor is ever identified.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term to show; the active term by default */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The School Growth page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GrowthPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The school has no terms yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/admissions/inquiries/{id}/advance/": {
         parameters: {
             query?: never;
@@ -28847,6 +28901,62 @@ export interface components {
             unique_visitors: components["schemas"]["NowBefore"];
             inquiries: components["schemas"]["AdmissionsInquiry"][];
             campaigns: components["schemas"]["AdmissionsCampaign"][];
+        };
+        GrowthPage: {
+            /** Format: int64 */
+            school: number;
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                active: boolean;
+            }[];
+            /**
+             * Format: int64
+             * @description The term shown
+             */
+            term: number;
+            kpis: {
+                views: components["schemas"]["NowBefore"];
+                impressions: components["schemas"]["NowBefore"];
+                clicks: components["schemas"]["NowBefore"];
+                likes: components["schemas"]["NowBefore"];
+                saves: components["schemas"]["NowBefore"];
+                comments: components["schemas"]["NowBefore"];
+            };
+            funnel: {
+                /** @enum {string} */
+                key: "impressions" | "visits" | "admissions_visits" | "started" | "submitted" | "enrolled";
+                /** Format: int64 */
+                count: number;
+            }[];
+            unique_visitors: components["schemas"]["NowBefore"];
+            trend: {
+                /** @description The month, as 2026-11 */
+                month: string;
+                /** Format: int64 */
+                views: number;
+                /** Format: int64 */
+                applications: number;
+            }[];
+            /** @description Most first; Other (no icon) gathers every group under min_cohort */
+            reasons: {
+                label: string;
+                icon: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+            sections: {
+                label: string;
+                /** Format: int64 */
+                views: number;
+            }[];
+            insights: {
+                text: string;
+                done: boolean;
+            }[];
+            campaigns: components["schemas"]["AdmissionsCampaign"][];
+            min_cohort: number;
         };
         NowBefore: {
             /** Format: int64 */

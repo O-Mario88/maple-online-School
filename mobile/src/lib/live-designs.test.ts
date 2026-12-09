@@ -16,6 +16,7 @@ describe('isLiveDesign', () => {
   it('includes the Roster Manager, which imports through the roster API', () => {
     expect(isLiveDesign('/admin/rosters')).toBe(true);
     expect(isLiveDesign('/admin/admissions')).toBe(true);
+    expect(isLiveDesign('/admin/growth')).toBe(true);
   });
 
   it('includes Fees & Finance, which runs on the finance API', () => {

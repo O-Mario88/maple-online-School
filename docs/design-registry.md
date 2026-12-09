@@ -20,11 +20,11 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | | Route-and-role pairs |
 |---|---|
 | Audited | 134 |
-| Pass on desktop and phone | 14 |
-| Design deviation identified | 120 |
+| Pass on desktop and phone | 15 |
+| Design deviation identified | 119 |
 | Blocked | 0 |
 
-Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 22. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
+Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 23. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
 
 
 ## Home (every role)
@@ -82,7 +82,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveJournals | – | Fail: 16% controls, 27.9% px | Fail: 23% controls, 36.3% px | Design deviation identified |
 | Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveLedger | – | Fail: 14% controls, 18.5% px | Fail: 33% controls, 27.8% px | Design deviation identified |
-| School Growth : privacy-safe School Network totals, recommendations and admissions conversions. */ | School admin | `/admin/growth` | GrowthDesk, GrowthPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminGrowth | – | Fail: 24% controls, 13.9% px | Fail: 28% controls, 39.3% px | Design deviation identified |
+| School Growth : privacy-safe School Network totals, recommendations and admissions conversions. */ | School admin | `/admin/growth` | GrowthDesk, GrowthPhone (f6a5e305 (2026-11-07)) | Live page replaced (design component on the API): LiveGrowth | – | Pass: 100% controls, 0.1% px | Pass: 93% controls, 0.3% px | Design parity verified |
 | Real builds keep one library for everyone: staff add items to the school's private library there. */ | School admin | `/admin/library` | LibraryDesk, LibraryPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveLibrary | – | Fail: 4% controls, 26.4% px | Fail: 25% controls, 20.3% px | Design deviation identified |
 | the 15-Minute Self-Service School Onboarding Wizard  */ | School admin | `/admin/onboarding` | OnboardingDesk, OnboardingPhone (1c4872a6 (2026-12-02)) | Separate hand-made live screen: LiveSetup | portal.school | Fail: 25% controls, 15.5% px | Fail: 47% controls, 16.1% px | Design deviation identified |
 | Term Examinations, Moderation & Report Card Publisher  */ | School admin | `/admin/report-cards` | ReportCardsDesk, ReportCardsPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveReportCards | – | Fail: 21% controls, 21.3% px | Fail: 32% controls, 22.8% px | Design deviation identified |
@@ -364,6 +364,23 @@ The design's controls the live page does not show (first 12), desktop.
   - The term figures the records can't yet reproduce (the design's 320 inquiries, 2,048 applications and the funnel) are
     stored as brought-forward figures (`school_brought_forward`) and added to what Maple's records count.
   - The old hand-made Admissions screen (`LiveAdminAdmissions`) is retired.
+- **`/admin/growth` (School Growth), restored 2026-12-10.** Measured on the real build against the design database:
+  100% of the design's controls and 0.1% of pixels different on desktop; 93% of controls and 0.3% on phone (the
+  phone's account menu and unread badge, the accepted frame differences). Proven by `e2e/real/growth.spec.ts`:
+  - `GET /api/v1/schools/{school}/growth/` (new) serves the term's profile views, recommendation impressions and
+    clicks, likes, saves and approved comments with the term before, the admissions funnel, the six whole months'
+    views and applications, why families were shown the school (every group under 10 merged into Other on the
+    server), views of each profile section and the insights. Each is Maple's records plus what was brought forward
+    (`school_brought_forward`, page `growth`; views, impressions and the funnel stay the Admissions page's own).
+  - The insights are computed, not stored: profile completeness over twelve parts (six gallery photos count as one),
+    the change in views and clicks, photos, an admissions deadline within two weeks, and any programme families were
+    recommended the school for that its description doesn't mention. On the design's sample they read exactly as
+    the design's six lines.
+  - The seed gives Kampala Hill School the School Profile sample as its network profile (verified, not published, so
+    no learner's listings change) with its four gallery photos (`network_profiles.gallery`, new).
+  - The term picker loads that term; Export Report saves `school-growth-report.csv` with the term's totals only.
+  - The trend charts whole months (Jun–Nov while Term 3 runs), the same months as the design.
+  - The old hand-made `LiveAdminGrowth` screen is retired.
 - **`/admin/finance/fees` (Fees & Finance), restored 2026-12-09.** Measured on the real build against the design database:
   100% of the design's controls and 0.3% of pixels different on desktop, 0.2% on phone (the phone's account menu and
   unread badge are the accepted differences). Proven by `e2e/real/fees.spec.ts` against the Go API:

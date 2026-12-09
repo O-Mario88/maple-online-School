@@ -74,3 +74,17 @@ export function useAdmissionsActions(school: number): AdmissionsActions {
     };
   }, [client, school]);
 }
+
+/** A term's School Growth page; the active term when term is null. */
+export function useGrowthPage(school: number, term: number | null) {
+  return useQuery({
+    queryKey: ['school', school, 'growth', term],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const query = term === null ? {} : { term };
+      const { data, error } = await api.GET('/api/v1/schools/{school}/growth/', { params: { path: { school }, query } });
+      if (error || !data) throw new Error('Could not load School Growth.');
+      return data;
+    },
+  });
+}
