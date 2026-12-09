@@ -7,6 +7,8 @@
  * Afterwards the test deletes the learners and the import it made, and puts the seeded sample import back as it
  * was, so the design database still matches the design.
  */
+import { readFileSync } from 'node:fs';
+
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { DESKTOP, PHONE, settle, signIn } from './kit';
@@ -101,11 +103,20 @@ test.describe('the Roster Manager on the API', () => {
     expect(sql(`SELECT full_name FROM accounts_user WHERE id = ${ruth}`).trim()).toBe('Ruth Atim');
     expect(sql(`SELECT count(*) FROM institutions_institutionmembership WHERE user_id = ${ruth} AND status = 'active'`).trim()).toBe('1');
 
-    // Her parent's claim card is saved to print.
+    // Her parent's claim card is saved to print, with a QR code that opens the claim page with her code filled in.
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Print QR Codes' }).click();
-    expect((await download).suggestedFilename()).toBe('parent-claim-cards.csv');
+    const cards = await download;
+    expect(cards.suggestedFilename()).toBe('parent-claim-cards.html');
     expect(sql(`SELECT count(*) FROM parent_claim_codes WHERE student_id = ${ruth}`).trim()).toBe('1');
+    const html = readFileSync(await cards.path(), 'utf8');
+    expect(html).toContain('Ruth Atim');
+    const code = /class="code">([A-Z0-9-]+)</.exec(html)?.[1] ?? '';
+    expect(code).not.toBe('');
+    expect(html).toMatch(/<svg [^>]*viewBox="0 0 \d+ \d+"/);
+    expect(html).toContain('/claim-child');
+    await page.goto(`/claim-child?code=${encodeURIComponent(code)}`);
+    await expect(page.getByLabel('Claim code')).toHaveValue(code.replace(/[^A-Z0-9]/gi, '').toUpperCase());
     await context.close();
   });
 

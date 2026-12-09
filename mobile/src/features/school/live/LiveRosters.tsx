@@ -4,18 +4,20 @@
  * saves the file it names. While the page loads, or when it doesn't, the frame stays and says so.
  */
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { RosterDesk, type RosterLive, RosterPhone } from '@/features/school/admin/RosterViews';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { saveFile } from '@/lib/files/save-file';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { pickUpload } from '@/lib/pick-file';
 import { admissionsSchools, type SchoolRef } from '@/lib/roles';
 import { adminMe } from '@/lib/school/admin-me';
-import { audienceKey, claimCardsCsv, errorsCsv, importHistory, rosterDesign, templateCsv } from '@/lib/school/roster-import';
+import { claimCardsHtml } from '@/lib/school/claim-cards';
+import { audienceKey, errorsCsv, importHistory, rosterDesign, templateCsv } from '@/lib/school/roster-import';
 import { type Outcome, useRosterActions, useRosterPage } from '@/lib/school/roster-import-queries';
 import { toast } from '@/lib/toast';
 
@@ -30,6 +32,14 @@ const NO_PICKER = 'Upload a roster from Maple on the web: this app can’t open 
 const save = (name: string, csv: string, done: string) =>
   saveCsv(name, csv)
     .then(() => toast(done))
+    .catch(() => toast(SAVE_FAILED));
+const CLAIM_CARDS = 'parent-claim-cards.html';
+/** Where Maple is served, so a card's QR code opens its claim page: this site on the web, the configured one on phones. */
+const siteOrigin = () =>
+  Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : (process.env.EXPO_PUBLIC_SITE_URL ?? '');
+const saveCards = (html: string, done: string) =>
+  saveFile(CLAIM_CARDS, new TextEncoder().encode(html).buffer as ArrayBuffer, 'text/html')
+    .then((problem) => toast(problem ?? done))
     .catch(() => toast(SAVE_FAILED));
 const say = (p: Promise<Outcome>) => void p.then((r) => toast(r.detail));
 const sayIfRefused = (p: Promise<Outcome>) => void p.then((r) => (r.ok ? undefined : toast(r.detail)));
@@ -74,7 +84,8 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
         if (claimFrom === null) return toast('Import learners first: claim codes are for learners already on Maple.');
         void act.claimCodes(claimFrom, send, []).then(({ outcome, codes }) => {
           if (!outcome.ok || send === 'sms') return toast(outcome.detail);
-          void save('parent-claim-cards.csv', claimCardsCsv(codes), `${outcome.detail} Saved as parent-claim-cards.csv to print.`);
+          const html = claimCardsHtml(codes, { school: school.name, origin: siteOrigin() });
+          void saveCards(html, `${outcome.detail} Saved as ${CLAIM_CARDS}: open it to print the cards.`);
         });
       },
       downloadTemplate: (name) => {
@@ -91,7 +102,7 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
       history: () => toast(importHistory(data.recent)),
       addIndividual: setAdding,
     };
-  }, [design, page.data, act]);
+  }, [design, page.data, act, school.name]);
 
   const sheet = <AddRosterPersonSheet audience={adding} onClose={() => setAdding(null)} onAdd={(fields) => act.addRow(audienceKey(adding ?? 'Students'), fields)} />;
   if (design && live) {

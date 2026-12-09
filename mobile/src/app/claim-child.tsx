@@ -1,5 +1,5 @@
 import { Image, type Picture } from '@/components/picture';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -66,9 +66,12 @@ function cleanCode(v: string, length: number): string {
   return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, length);
 }
 
+/** A Parent Claim card's QR code opens this page with its code (?code=ABCD-EFGH), so the code is filled in. */
 function useClaim(c: Claim, claimer: Claimer, signedOut: boolean) {
-  const [tab, setTab] = useState<'scan' | 'code'>(canScan(c) ? 'scan' : 'code');
-  const [code, setCode] = useState('');
+  const given = useLocalSearchParams<{ code?: string }>().code;
+  const scanned = typeof given === 'string' ? cleanCode(given, c.codeLength) : '';
+  const [tab, setTab] = useState<'scan' | 'code'>(canScan(c) && !scanned ? 'scan' : 'code');
+  const [code, setCode] = useState(scanned);
   const [stage, setStage] = useState<Stage>('enter');
   const [preview, setPreview] = useState<ClaimPreview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

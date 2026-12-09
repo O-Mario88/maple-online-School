@@ -1,6 +1,6 @@
 import type { components } from '@/lib/api/schema';
 
-import { claimCardsCsv, errorsCsv, importHistory, rosterDesign, templateCsv } from './roster-import';
+import { errorsCsv, importHistory, rosterDesign, templateCsv } from './roster-import';
 
 type Page = components['schemas']['RosterPage'];
 
@@ -115,14 +115,7 @@ describe('the roster’s files', () => {
   });
 });
 
-describe('parent claim cards and the import history', () => {
-  it('lists each family’s code with when it runs out', () => {
-    const csv = claimCardsCsv([
-      { n: 1, learner: 'Daniel Okello', class: 'P4A', phone: '+256 772 123 456', email: 'd@x.co', code: 'ABCD-EFGH', expires_at: '2027-01-08T12:00:00Z' },
-    ]);
-    expect(csv).toBe('Learner,Class,Parent Phone,Parent Email,Claim Code,Use By\nDaniel Okello,P4A,+256 772 123 456,d@x.co,ABCD-EFGH,2027-01-08\n');
-  });
-
+describe('the import history', () => {
   it('sums the finished imports', () => {
     expect(importHistory(PAGE.recent)).toBe('3 imports in the last 120 days: 165 records added, 3 errors.');
     expect(importHistory([])).toBe('No finished imports in the last 120 days.');

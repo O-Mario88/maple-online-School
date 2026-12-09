@@ -9,7 +9,6 @@ import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 type Page = components['schemas']['RosterPage'];
 type Template = Page['templates'][number];
 type Recent = Page['recent'][number];
-type ClaimCard = NonNullable<components['schemas']['RosterClaimCodes']['codes']>[number];
 type ApiStatus = components['schemas']['RosterImport']['rows'][number]['status'];
 
 /** The import as the design's Roster Manager reads it. */
@@ -91,12 +90,6 @@ export function errorsCsv(rows: readonly RosterRow[]): string {
   const head = ['Row', 'First Name', 'Last Name', 'Class', 'Date of Birth', 'Gender', 'Parent Phone', 'Parent Email', 'Status'];
   const bad = rows.filter((r) => r.status !== 'Ready');
   return csv([head, ...bad.map((r) => [r.n, r.first, r.last, r.cls, r.dob, r.gender, r.phone, r.email, r.status])]);
-}
-
-/** The Parent Claim cards: each learner's code for their parent, and the day it stops working. */
-export function claimCardsCsv(cards: readonly ClaimCard[]): string {
-  const head = ['Learner', 'Class', 'Parent Phone', 'Parent Email', 'Claim Code', 'Use By'];
-  return csv([head, ...cards.map((c) => [c.learner, c.class, c.phone, c.email, c.code, c.expires_at.slice(0, 10)])]);
 }
 
 /** The school's finished imports in a line. */

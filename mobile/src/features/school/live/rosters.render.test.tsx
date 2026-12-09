@@ -72,6 +72,8 @@ const mockToast = jest.fn();
 jest.mock('@/lib/toast', () => ({ toast: (m: string) => mockToast(m) }));
 const mockSaveCsv = jest.fn();
 jest.mock('@/lib/files/save-csv', () => ({ saveCsv: (...a: unknown[]) => mockSaveCsv(...a) }));
+const mockSaveFile = jest.fn();
+jest.mock('@/lib/files/save-file', () => ({ saveFile: (...a: unknown[]) => mockSaveFile(...a) }));
 
 // eslint-disable-next-line import/first -- the page must load after the mocks above
 import { LiveRosters } from './LiveRosters';
@@ -92,6 +94,7 @@ describe('the Roster Manager on the design’s own page', () => {
     mockQuery = { data: PAGE, isError: false };
     mockToast.mockReset();
     mockSaveCsv.mockReset().mockResolvedValue(undefined);
+    mockSaveFile.mockReset().mockResolvedValue(undefined);
     Object.values(mockActions).forEach((f) => f.mockReset().mockImplementation(() => done('Done.')));
     mockActions.claimCodes.mockImplementation(() =>
       Promise.resolve({
@@ -153,12 +156,17 @@ describe('the Roster Manager on the design’s own page', () => {
     expect(mockActions.remove).toHaveBeenCalledWith(9, [2]);
   });
 
-  it('saves the parent claim cards to print, and texts them from the sandbox', async () => {
+  it('saves the parent claim cards to print, each with its QR code, and texts them from the sandbox', async () => {
     await draw();
     await press('Print QR Codes');
     await settle();
     expect(mockActions.claimCodes).toHaveBeenCalledWith(9, 'print', []);
-    expect(mockSaveCsv).toHaveBeenCalledWith('parent-claim-cards.csv', expect.stringContaining('ABCD-EFGH'));
+    expect(mockSaveFile).toHaveBeenCalledWith('parent-claim-cards.html', expect.any(ArrayBuffer), 'text/html');
+    const html = new TextDecoder().decode(mockSaveFile.mock.calls[0][1]);
+    expect(html).toContain('ABCD-EFGH');
+    expect(html).toContain('<svg ');
+    expect(html).toContain('Kampala Hill School');
+    expect(mockToast).toHaveBeenCalledWith('Parent Claim cards ready for 2 families. Saved as parent-claim-cards.html: open it to print the cards.');
     await press('Send via SMS');
     await settle();
     expect(mockActions.claimCodes).toHaveBeenCalledWith(9, 'sms', []);
