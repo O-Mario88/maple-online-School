@@ -32,6 +32,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/designpages"
 	"github.com/O-Mario88/maple-online-School/api/internal/family"
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
+	"github.com/O-Mario88/maple-online-School/api/internal/gate"
 	"github.com/O-Mario88/maple-online-School/api/internal/idempotency"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
@@ -171,6 +172,8 @@ func run() error {
 	// The Roster Manager: a school's CSV and Excel imports of students, teachers and parents, and their parents' claim codes.
 	modules = append(modules, rosterimport.NewHandler(pool, signedIn, institutions.NewPostgresStore(pool), invites, family.NewPostgresStore(pool)).Mount)
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
+	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
+	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

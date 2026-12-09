@@ -17359,6 +17359,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/attendance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendance & QR Access
+         * @description A school day's attendance for the school's own leaders and registrar: learners present, late and absent from the class registers; teachers on time, late, absent and on approved leave; gate and lesson check-ins from QR scans; the gate check-in rate and punctuality with the same day a week before; five weeks of the day's attendance; attendance by grade (each learner's home class); the latest gate scans with faces; the day's attendance alerts; each teacher's arrival or leave; and the notices sent. Each figure is what Maple's records count plus what was brought forward for the day. Rates are percentages to one decimal, or null when there is nothing to divide by.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The day to show (YYYY-MM-DD); today in Kampala by default */
+                    date?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Attendance & QR Access page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendancePage"];
+                    };
+                };
+                /** @description The date is not a YYYY-MM-DD day (bad_date) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/growth/": {
         parameters: {
             query?: never;
@@ -28901,6 +28954,146 @@ export interface components {
             unique_visitors: components["schemas"]["NowBefore"];
             inquiries: components["schemas"]["AdmissionsInquiry"][];
             campaigns: components["schemas"]["AdmissionsCampaign"][];
+        };
+        AttendanceRate: {
+            /** Format: double */
+            now: number | null;
+            /** Format: double */
+            before: number | null;
+        };
+        AttendancePage: {
+            /** Format: int64 */
+            school: number;
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date
+             * @description The school day before
+             */
+            previous: string;
+            students: {
+                /** Format: int64 */
+                total: number;
+                /** Format: int64 */
+                present: number;
+                /** Format: int64 */
+                late: number;
+                /** Format: int64 */
+                absent: number;
+            };
+            teachers: {
+                /** Format: int64 */
+                total: number;
+                /** Format: int64 */
+                on_time: number;
+                /** Format: int64 */
+                late: number;
+                /** Format: int64 */
+                absent: number;
+                /** Format: int64 */
+                on_leave: number;
+            };
+            /**
+             * Format: int64
+             * @description People checked in anywhere (gate or lesson)
+             */
+            check_ins: number;
+            gate_rate: components["schemas"]["AttendanceRate"];
+            /** @description The day and the same weekday in each of the four weeks before, oldest first */
+            trend: {
+                /** Format: date */
+                date: string;
+                /** Format: double */
+                students: number | null;
+                /** Format: double */
+                teachers: number | null;
+            }[];
+            punctuality: {
+                students: components["schemas"]["AttendanceRate"];
+                teachers: components["schemas"]["AttendanceRate"];
+            };
+            grades: {
+                grade: string;
+                /** Format: int64 */
+                enrolled: number;
+                /** Format: int64 */
+                present: number;
+                /** Format: int64 */
+                late: number;
+                /** Format: int64 */
+                absent: number;
+            }[];
+            gate: {
+                /** Format: int64 */
+                entries: number;
+                /** Format: int64 */
+                exits: number;
+                /** Format: int64 */
+                on_campus: number;
+                /** Format: int64 */
+                bus_arrivals: number;
+                /** Format: int64 */
+                bus_departures: number;
+            };
+            live: {
+                name: string;
+                /** @enum {string} */
+                role: "student" | "teacher";
+                /** @description A learner's class, or a teacher's subject */
+                place: string;
+                /** @enum {string} */
+                mode: "entry" | "exit" | "lesson";
+                /** @enum {string} */
+                result: "ok" | "late" | "denied";
+                /** Format: date-time */
+                at: string;
+                photo_url: string | null;
+            }[];
+            alerts: {
+                /** @enum {string} */
+                kind: "late" | "absent" | "lesson" | "leave" | "early_exit" | "denied" | "update";
+                /**
+                 * @description Who the alert went to
+                 * @enum {string}
+                 */
+                audience: "parent" | "teacher" | "office";
+                title: string;
+                body: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            /** @description Each of the school's teaching staff on the day, by name, with their first gate entry or their leave */
+            staff: {
+                name: string;
+                /** @enum {string} */
+                status: "on_time" | "late" | "leave" | "not_in";
+                /** Format: date-time */
+                arrived: string | null;
+            }[];
+            insights: {
+                lesson: components["schemas"]["AttendanceRate"];
+                commute: components["schemas"]["AttendanceRate"];
+                clocked_out: components["schemas"]["AttendanceRate"];
+                /** Format: int64 */
+                on_leave: number;
+                /** Format: int64 */
+                absent: number;
+                incidents: {
+                    /** Format: int64 */
+                    now: number;
+                    /** Format: int64 */
+                    before: number;
+                };
+                /** Format: int64 */
+                health_reports: number;
+            };
+            comms: {
+                /** Format: int64 */
+                parents: number;
+                /** Format: int64 */
+                teachers: number;
+                announcement: string | null;
+            };
         };
         GrowthPage: {
             /** Format: int64 */

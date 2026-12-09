@@ -2916,6 +2916,17 @@ type SchoolAccommodation struct {
 	WithdrawnAt   pgtype.Timestamptz
 }
 
+type SchoolAttendanceNotice struct {
+	ID       int64
+	SchoolID int64
+	Audience string
+	Kind     string
+	Title    string
+	Body     string
+	PersonID pgtype.Int8
+	SentAt   pgtype.Timestamptz
+}
+
 type SchoolBroughtForward struct {
 	SchoolID int64
 	Page     string
@@ -2937,6 +2948,20 @@ type SchoolCampaign struct {
 	Position     int32
 	CreatedBy    pgtype.Int8
 	CreatedAt    pgtype.Timestamptz
+}
+
+type SchoolGateScan struct {
+	ID           int64
+	SchoolID     int64
+	PersonID     int64
+	PersonRole   string
+	Mode         string
+	Result       string
+	ClassID      pgtype.Int8
+	ManualReason pgtype.Text
+	ScannedAt    pgtype.Timestamptz
+	ScannedBy    pgtype.Int8
+	ClientKey    string
 }
 
 type SchoolInquiry struct {
@@ -2981,6 +3006,17 @@ type SchoolOfferingClass struct {
 	ClassLevelID  int64
 	UpdatedBy     pgtype.Int8
 	UpdatedAt     pgtype.Timestamptz
+}
+
+type SchoolStaffLeave struct {
+	ID         int64
+	SchoolID   int64
+	TeacherID  int64
+	StartsOn   pgtype.Date
+	EndsOn     pgtype.Date
+	Reason     string
+	ApprovedBy pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
 }
 
 type SchoolSubjectOffering struct {

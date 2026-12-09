@@ -6144,6 +6144,26 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The school has no terms yet }
+  /api/v1/schools/{school}/attendance/:
+    get:
+      summary: Attendance & QR Access
+      description: >-
+        A school day's attendance for the school's own leaders and registrar: learners present, late and absent from
+        the class registers; teachers on time, late, absent and on approved leave; gate and lesson check-ins from QR
+        scans; the gate check-in rate and punctuality with the same day a week before; five weeks of the day's
+        attendance; attendance by grade (each learner's home class); the latest gate scans with faces; the day's
+        attendance alerts; each teacher's arrival or leave; and the notices sent. Each figure is what Maple's records count plus what was brought
+        forward for the day. Rates are percentages to one decimal, or null when there is nothing to divide by.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: date, in: query, required: false, schema: { type: string, format: date }, description: "The day to show (YYYY-MM-DD); today in Kampala by default" }
+      responses:
+        "200":
+          description: The Attendance & QR Access page
+          content: { application/json: { schema: { $ref: "#/components/schemas/AttendancePage" } } }
+        "400": { description: The date is not a YYYY-MM-DD day (bad_date) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/growth/:
     get:
       summary: School Growth
@@ -13701,6 +13721,131 @@ components:
         unique_visitors: { $ref: "#/components/schemas/NowBefore" }
         inquiries: { type: array, items: { $ref: "#/components/schemas/AdmissionsInquiry" } }
         campaigns: { type: array, items: { $ref: "#/components/schemas/AdmissionsCampaign" } }
+    AttendanceRate:
+      type: object
+      required: [now, before]
+      properties:
+        now: { type: number, format: double, nullable: true }
+        before: { type: number, format: double, nullable: true }
+    AttendancePage:
+      type: object
+      required: [school, date, previous, students, teachers, check_ins, gate_rate, trend, punctuality, grades, gate, live, alerts, staff, insights, comms]
+      properties:
+        school: { type: integer, format: int64 }
+        date: { type: string, format: date }
+        previous: { type: string, format: date, description: The school day before }
+        students:
+          type: object
+          required: [total, present, late, absent]
+          properties:
+            total: { type: integer, format: int64 }
+            present: { type: integer, format: int64 }
+            late: { type: integer, format: int64 }
+            absent: { type: integer, format: int64 }
+        teachers:
+          type: object
+          required: [total, on_time, late, absent, on_leave]
+          properties:
+            total: { type: integer, format: int64 }
+            on_time: { type: integer, format: int64 }
+            late: { type: integer, format: int64 }
+            absent: { type: integer, format: int64 }
+            on_leave: { type: integer, format: int64 }
+        check_ins: { type: integer, format: int64, description: People checked in anywhere (gate or lesson) }
+        gate_rate: { $ref: "#/components/schemas/AttendanceRate" }
+        trend:
+          type: array
+          description: The day and the same weekday in each of the four weeks before, oldest first
+          items:
+            type: object
+            required: [date, students, teachers]
+            properties:
+              date: { type: string, format: date }
+              students: { type: number, format: double, nullable: true }
+              teachers: { type: number, format: double, nullable: true }
+        punctuality:
+          type: object
+          required: [students, teachers]
+          properties:
+            students: { $ref: "#/components/schemas/AttendanceRate" }
+            teachers: { $ref: "#/components/schemas/AttendanceRate" }
+        grades:
+          type: array
+          items:
+            type: object
+            required: [grade, enrolled, present, late, absent]
+            properties:
+              grade: { type: string }
+              enrolled: { type: integer, format: int64 }
+              present: { type: integer, format: int64 }
+              late: { type: integer, format: int64 }
+              absent: { type: integer, format: int64 }
+        gate:
+          type: object
+          required: [entries, exits, on_campus, bus_arrivals, bus_departures]
+          properties:
+            entries: { type: integer, format: int64 }
+            exits: { type: integer, format: int64 }
+            on_campus: { type: integer, format: int64 }
+            bus_arrivals: { type: integer, format: int64 }
+            bus_departures: { type: integer, format: int64 }
+        live:
+          type: array
+          items:
+            type: object
+            required: [name, role, place, mode, result, at, photo_url]
+            properties:
+              name: { type: string }
+              role: { type: string, enum: [student, teacher] }
+              place: { type: string, description: "A learner's class, or a teacher's subject" }
+              mode: { type: string, enum: [entry, exit, lesson] }
+              result: { type: string, enum: [ok, late, denied] }
+              at: { type: string, format: date-time }
+              photo_url: { type: string, nullable: true }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [kind, audience, title, body, at]
+            properties:
+              kind: { type: string, enum: [late, absent, lesson, leave, early_exit, denied, update] }
+              audience: { type: string, enum: [parent, teacher, office], description: Who the alert went to }
+              title: { type: string }
+              body: { type: string }
+              at: { type: string, format: date-time }
+        staff:
+          type: array
+          description: Each of the school's teaching staff on the day, by name, with their first gate entry or their leave
+          items:
+            type: object
+            required: [name, status, arrived]
+            properties:
+              name: { type: string }
+              status: { type: string, enum: [on_time, late, leave, not_in] }
+              arrived: { type: string, format: date-time, nullable: true }
+        insights:
+          type: object
+          required: [lesson, commute, clocked_out, on_leave, absent, incidents, health_reports]
+          properties:
+            lesson: { $ref: "#/components/schemas/AttendanceRate" }
+            commute: { $ref: "#/components/schemas/AttendanceRate" }
+            clocked_out: { $ref: "#/components/schemas/AttendanceRate" }
+            on_leave: { type: integer, format: int64 }
+            absent: { type: integer, format: int64 }
+            incidents:
+              type: object
+              required: [now, before]
+              properties:
+                now: { type: integer, format: int64 }
+                before: { type: integer, format: int64 }
+            health_reports: { type: integer, format: int64 }
+        comms:
+          type: object
+          required: [parents, teachers, announcement]
+          properties:
+            parents: { type: integer, format: int64 }
+            teachers: { type: integer, format: int64 }
+            announcement: { type: string, nullable: true }
     GrowthPage:
       type: object
       required: [school, terms, term, kpis, funnel, unique_visitors, trend, reasons, sections, insights, campaigns, min_cohort]
