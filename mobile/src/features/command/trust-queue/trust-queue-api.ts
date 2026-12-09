@@ -45,7 +45,8 @@ const SAID: Readonly<Record<Action, (name: string) => string>> = {
   escalate: (n) => `${n} escalated to the Safeguarding Team.`,
 };
 
-async function decideMaple(user: number, a: QueueRow, action: Action, note?: string): Promise<{ error?: string; said?: string } | null> {
+/** Approves or declines an application made on Maple on its own record; null for any other decision. */
+export async function decideMaple(user: number, a: Pick<QueueRow, 'name'>, action: Action, note?: string): Promise<{ error?: string; said?: string } | null> {
   if (action === 'approve') {
     const { error, response } = await api.POST('/api/v1/teacher-applications/{user}/approve/', { params: { path: { user } } });
     return error || !response.ok ? { error: problem(error) } : { said: `${a.name} approved. They're now a verified teacher and Maple told them in their inbox.` };

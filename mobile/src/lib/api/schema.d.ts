@@ -5396,6 +5396,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/trust/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Trust & Safety (platform admins)
+         * @description The teacher applications the AI reviewed, in the hub's order, each with its eight results, summary, risk and every decision, newest first; then the applications made on Maple (ref TA-<account>), whose results are the documents they uploaded. Then the cases on the other five tabs, with the School Network's posts waiting for a moderator or reported (ref NP-<post>) on Reported Content. Each tile and tab count is what the records count now plus a figure Maple brought forward from before them; the changes are percentages measured before them.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The hub */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrustHubPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust/applications/{ref}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: decide an application on Trust & Safety
+         * @description Approve, block, ask for more information or escalate to the Safeguarding Team, under the Verification Queue's rules and recorded with the signed-in admin's name. Applications made on Maple are approved or declined on their own record (409 here).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "approve" | "reject" | "block" | "requestInfo" | "escalate";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the application now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "approved" | "rejected" | "blocked" | "info" | "escalated";
+                            override: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already decided, open results without an override, or an application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust/applications/{ref}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: take an application on Trust & Safety on */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Who it is assigned to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            assigned_to: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description An application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust/applications/{ref}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: note something on an application on Trust & Safety */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The note as kept */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            note: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description An application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust/cases/{ref}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: decide a Trust & Safety case
+         * @description One of the case's tab's four decisions, recorded with the signed-in admin's name. Removing, restricting, upholding, overturning and dismissing a high-risk case need a reason the owner sees; a closed case stays closed (409) and reopens through an appeal. School Network posts are published or removed through the network's moderation (409 here).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "remove" | "fix" | "dismiss" | "resolve" | "escalate" | "restrict" | "uphold" | "overturn" | "requestInfo";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the case now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "Open" | "Needs Review" | "Under Investigation" | "Resolved" | "Removed" | "Upheld" | "Overturned";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A closed case, or a School Network post */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -29525,6 +29808,108 @@ export interface components {
                  */
                 total: number;
             };
+        };
+        HubApplication: {
+            ref: string;
+            app_id: string;
+            name: string;
+            email: string;
+            flag: string;
+            city: string;
+            qualification: string;
+            subjects: string;
+            /** @enum {string} */
+            risk: "Low" | "Medium" | "High";
+            /** @enum {string} */
+            status: "ready" | "review" | "info" | "escalated" | "approved" | "rejected" | "blocked";
+            /** Format: date-time */
+            applied_at: string;
+            /** @description How long after the application the AI finished; null where the AI didn't review it */
+            ai_minutes: number | null;
+            photo: string | null;
+            checks: components["schemas"]["ScreeningCheck"][];
+            results: {
+                label: string;
+                text: string;
+                /** @enum {string} */
+                state: "ok" | "warn" | "fail";
+                view: boolean;
+            }[];
+            summary: string;
+            documents: {
+                title: string;
+                file: string;
+                stored: boolean;
+            }[];
+            history: components["schemas"]["TrustDecision"][];
+            assigned_to: string;
+            /** @description An application made on Maple, with the apply form's codes */
+            maple: {
+                /** Format: int64 */
+                user_id: number;
+                country: string;
+                subjects: string[];
+                levels: string[];
+            } | null;
+        };
+        TrustDecision: {
+            action: string;
+            note: string;
+            override: boolean;
+            by: string;
+            /** Format: date-time */
+            at: string;
+        };
+        TrustCase: {
+            ref: string;
+            /** @enum {string} */
+            tab: "Subject Quality" | "Copyright & IP" | "Minor Safeguarding" | "Reported Content" | "Appeals";
+            title: string;
+            owner: string;
+            flag: string;
+            signal: string;
+            /** @enum {string} */
+            risk: "Low" | "Medium" | "High";
+            /** Format: date-time */
+            reported_at: string;
+            /** @enum {string} */
+            status: "Open" | "Needs Review" | "Under Investigation" | "Resolved" | "Removed" | "Upheld" | "Overturned";
+            ai: string;
+            note: string;
+            history: components["schemas"]["TrustDecision"][];
+            /**
+             * Format: int64
+             * @description The School Network post a Reported Content case is
+             */
+            post_id: number | null;
+        };
+        TrustHubPage: {
+            /** Format: date */
+            as_of: string;
+            figures: {
+                /** Format: int64 */
+                applications: number;
+                /** Format: int64 */
+                auto_approved: number;
+                /** Format: int64 */
+                needs_review: number;
+                /** Format: int64 */
+                high_risk: number;
+                /** Format: int64 */
+                quality_flags: number;
+                /** Format: int64 */
+                safeguarding: number;
+            };
+            /** @description Each tile's change, in percent, as Maple measured it */
+            changes: {
+                [key: string]: number;
+            };
+            /** @description Each tab's open count */
+            tabs: {
+                [key: string]: number;
+            };
+            applications: components["schemas"]["HubApplication"][];
+            cases: components["schemas"]["TrustCase"][];
         };
         CurriculaPage: {
             /** Format: date */

@@ -339,6 +339,11 @@ func run() error {
 		return fmt.Errorf("the verification queue: %w", err)
 	}
 	fmt.Printf("Stored %d screened teacher applications, their documents and faces and the queue's change since last month.\n", screened)
+	hubRecords, err := seedTrustHub(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("trust and safety: %w", err)
+	}
+	fmt.Printf("Stored %d Trust & Safety applications and cases, their faces and the hub's figures.\n", hubRecords)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

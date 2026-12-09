@@ -1964,6 +1964,157 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust/:
+    get:
+      summary: "Maple Command: Trust & Safety (platform admins)"
+      description: >-
+        The teacher applications the AI reviewed, in the hub's order, each with its eight results, summary, risk and
+        every decision, newest first; then the applications made on Maple (ref TA-<account>), whose results are the
+        documents they uploaded. Then the cases on the other five tabs, with the School Network's posts waiting for a
+        moderator or reported (ref NP-<post>) on Reported Content. Each tile and tab count is what the records count
+        now plus a figure Maple brought forward from before them; the changes are percentages measured before them.
+      responses:
+        "200":
+          description: The hub
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrustHubPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/trust/applications/{ref}/decide/:
+    post:
+      summary: "Maple Command: decide an application on Trust & Safety"
+      description: >-
+        Approve, block, ask for more information or escalate to the Safeguarding Team, under the Verification Queue's
+        rules and recorded with the signed-in admin's name. Applications made on Maple are approved or declined on their
+        own record (409 here).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [approve, reject, block, requestInfo, escalate] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Where the application now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, override]
+                properties:
+                  status: { type: string, enum: [approved, rejected, blocked, info, escalated] }
+                  override: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already decided, open results without an override, or an application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust/applications/{ref}/assign/:
+    post:
+      summary: "Maple Command: take an application on Trust & Safety on"
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Who it is assigned to
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assigned_to]
+                properties:
+                  assigned_to: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: An application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust/applications/{ref}/notes/:
+    post:
+      summary: "Maple Command: note something on an application on Trust & Safety"
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "201":
+          description: The note as kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [note]
+                properties:
+                  note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: An application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust/cases/{ref}/decide/:
+    post:
+      summary: "Maple Command: decide a Trust & Safety case"
+      description: >-
+        One of the case's tab's four decisions, recorded with the signed-in admin's name. Removing, restricting,
+        upholding, overturning and dismissing a high-risk case need a reason the owner sees; a closed case stays closed
+        (409) and reopens through an appeal. School Network posts are published or removed through the network's
+        moderation (409 here).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [remove, fix, dismiss, resolve, escalate, restrict, uphold, overturn, requestInfo] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Where the case now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [Open, Needs Review, Under Investigation, Resolved, Removed, Upheld, Overturned] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: A closed case, or a School Network post
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -14700,6 +14851,108 @@ components:
           required: [total]
           properties:
             total: { type: integer, format: int64, description: The change in applications since last month, in percent }
+    HubApplication:
+      type: object
+      required: [ref, app_id, name, email, flag, city, qualification, subjects, risk, status, applied_at, ai_minutes, photo, checks, results,
+        summary, documents, history, assigned_to, maple]
+      properties:
+        ref: { type: string }
+        app_id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        flag: { type: string }
+        city: { type: string }
+        qualification: { type: string }
+        subjects: { type: string }
+        risk: { type: string, enum: [Low, Medium, High] }
+        status: { type: string, enum: [ready, review, info, escalated, approved, rejected, blocked] }
+        applied_at: { type: string, format: date-time }
+        ai_minutes: { type: integer, nullable: true, description: How long after the application the AI finished; null where the AI didn't review it }
+        photo: { type: string, nullable: true }
+        checks: { type: array, items: { $ref: "#/components/schemas/ScreeningCheck" } }
+        results:
+          type: array
+          items:
+            type: object
+            required: [label, text, state, view]
+            properties:
+              label: { type: string }
+              text: { type: string }
+              state: { type: string, enum: [ok, warn, fail] }
+              view: { type: boolean }
+        summary: { type: string }
+        documents:
+          type: array
+          items:
+            type: object
+            required: [title, file, stored]
+            properties:
+              title: { type: string }
+              file: { type: string }
+              stored: { type: boolean }
+        history: { type: array, items: { $ref: "#/components/schemas/TrustDecision" } }
+        assigned_to: { type: string }
+        maple:
+          type: object
+          nullable: true
+          description: An application made on Maple, with the apply form's codes
+          required: [user_id, country, subjects, levels]
+          properties:
+            user_id: { type: integer, format: int64 }
+            country: { type: string }
+            subjects: { type: array, items: { type: string } }
+            levels: { type: array, items: { type: string } }
+    TrustDecision:
+      type: object
+      required: [action, note, override, by, at]
+      properties:
+        action: { type: string }
+        note: { type: string }
+        override: { type: boolean }
+        by: { type: string }
+        at: { type: string, format: date-time }
+    TrustCase:
+      type: object
+      required: [ref, tab, title, owner, flag, signal, risk, reported_at, status, ai, note, history, post_id]
+      properties:
+        ref: { type: string }
+        tab: { type: string, enum: [Subject Quality, Copyright & IP, Minor Safeguarding, Reported Content, Appeals] }
+        title: { type: string }
+        owner: { type: string }
+        flag: { type: string }
+        signal: { type: string }
+        risk: { type: string, enum: [Low, Medium, High] }
+        reported_at: { type: string, format: date-time }
+        status: { type: string, enum: [Open, Needs Review, Under Investigation, Resolved, Removed, Upheld, Overturned] }
+        ai: { type: string }
+        note: { type: string }
+        history: { type: array, items: { $ref: "#/components/schemas/TrustDecision" } }
+        post_id: { type: integer, format: int64, nullable: true, description: The School Network post a Reported Content case is }
+    TrustHubPage:
+      type: object
+      required: [as_of, figures, changes, tabs, applications, cases]
+      properties:
+        as_of: { type: string, format: date }
+        figures:
+          type: object
+          required: [applications, auto_approved, needs_review, high_risk, quality_flags, safeguarding]
+          properties:
+            applications: { type: integer, format: int64 }
+            auto_approved: { type: integer, format: int64 }
+            needs_review: { type: integer, format: int64 }
+            high_risk: { type: integer, format: int64 }
+            quality_flags: { type: integer, format: int64 }
+            safeguarding: { type: integer, format: int64 }
+        changes:
+          type: object
+          description: Each tile's change, in percent, as Maple measured it
+          additionalProperties: { type: integer, format: int64 }
+        tabs:
+          type: object
+          description: Each tab's open count
+          additionalProperties: { type: integer, format: int64 }
+        applications: { type: array, items: { $ref: "#/components/schemas/HubApplication" } }
+        cases: { type: array, items: { $ref: "#/components/schemas/TrustCase" } }
     CurriculaPage:
       type: object
       required: [as_of, frameworks, figures, changes]

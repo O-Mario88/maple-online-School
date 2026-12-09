@@ -560,6 +560,16 @@ type CoCurricularVisit struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type CommandCaseDecision struct {
+	ID        int64
+	CaseID    int64
+	Action    string
+	Note      string
+	DecidedBy pgtype.Int8
+	ByName    string
+	DecidedAt pgtype.Timestamptz
+}
+
 type CommandCurriculumFramework struct {
 	ID          int64
 	Code        string
@@ -606,6 +616,39 @@ type CommandFrameworkVersion struct {
 	PublishedOn pgtype.Date
 	PublishedBy string
 	Note        string
+}
+
+type CommandHubApplication struct {
+	ID            int64
+	Ref           string
+	AppID         string
+	Name          string
+	Email         string
+	Flag          string
+	City          string
+	Qualification string
+	Subjects      string
+	Risk          string
+	Status        string
+	AppliedAt     pgtype.Timestamptz
+	AiMinutes     int32
+	PhotoKey      string
+	Results       []byte
+	AiSummary     string
+	AssignedTo    pgtype.Int8
+	Position      int32
+	CreatedAt     pgtype.Timestamptz
+}
+
+type CommandHubDecision struct {
+	ID            int64
+	ApplicationID int64
+	Action        string
+	Note          string
+	Override      bool
+	DecidedBy     pgtype.Int8
+	ByName        string
+	DecidedAt     pgtype.Timestamptz
 }
 
 type CommandPayoutApproval struct {
@@ -736,6 +779,22 @@ type CommandTenantQuotum struct {
 	OnlyRow   bool
 	Seats     int32
 	UpdatedAt pgtype.Timestamptz
+}
+
+type CommandTrustCase struct {
+	ID         int64
+	Ref        string
+	Tab        string
+	Title      string
+	Owner      string
+	Flag       string
+	Signal     string
+	Risk       string
+	ReportedAt pgtype.Timestamptz
+	Status     string
+	Ai         string
+	Note       string
+	Position   int32
 }
 
 type CompetencyEvidence struct {
