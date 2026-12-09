@@ -354,6 +354,10 @@ func run() error {
 		return fmt.Errorf("security: %w", err)
 	}
 	fmt.Printf("Stored %d security events, the privacy requests, support tickets, cross-tenant alerts, tenant audit, failed sign-ins, their faces and the dashboard's figures.\n", events)
+	if err := seedAudit(ctx, pool, exported); err != nil {
+		return fmt.Errorf("audit logs: %w", err)
+	}
+	fmt.Println("Linked the audit log's events into its chain and stored the opened record, the filters and the log's figures.")
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

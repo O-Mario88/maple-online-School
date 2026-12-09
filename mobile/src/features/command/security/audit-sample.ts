@@ -1,0 +1,88 @@
+/**
+ * The Audit Logs page as the Go API answers it for October 2026, masked, for the adapter's and the page's tests: the
+ * tiles with what was brought forward, the filters' lists, and three events newest first, the first with its fuller
+ * record and a photo, the last from the system with no photo or record.
+ */
+import type { components } from '@/lib/api/schema';
+
+export type AuditApi = components['schemas']['AuditPage'];
+
+export const AUDIT_API: AuditApi = {
+  as_of: '2026-10-26T11:32:00Z',
+  from: '2026-10-01',
+  to: '2026-10-31',
+  figures: { total: 24832, critical: 32, admin: 1248, data_access: 8642, auth: 12310 },
+  changes: { total: 18, critical: 60, admin: 12, data_access: 22, auth: -16 },
+  masked: true,
+  users: ['Mary N.', 'System', 'David O.', 'James K.'],
+  tenants: ['Green Valley Academy', 'Bright Future School', 'Hope International', "St. Mark's College"],
+  events: [
+    {
+      n: 1,
+      ref: 'log_1',
+      at: '2026-10-26T11:32:00Z',
+      actor: 'Mary N.',
+      email: 'ma•••@maple.com',
+      photo: '/api/v1/site/assets/security/pp-mary.png',
+      role: 'Global Admin',
+      tenant: '-',
+      kind: 'User Management',
+      action: 'Updated user role',
+      resource: 'jo•••@greenvalley.ac.ug',
+      ip: '197.210.•.•',
+      severity: 'Critical',
+      agent: 'Chrome 118.0 (Mac OS)',
+      hash: '7a1c09e2',
+      prev_hash: '5b33d0f1',
+      detail: {
+        at: '2026-10-26T11:32:18Z',
+        ip_place: 'Kampala, Uganda',
+        field: 'Role',
+        before: 'Teacher',
+        after: 'School Admin',
+        reference: 'log_20261026_143218_8f2a7c',
+        details: 'Updated user role and permissions for John Doe.',
+        steps: [{ at: '2026-10-26T11:32:18Z', label: 'Role updated to School Admin', by: 'Mary N. (Global Admin)' }],
+        related: [{ at: '2026-10-26T11:20:00Z', label: 'User profile viewed', who: 'ma•••@maple.com' }],
+      },
+    },
+    {
+      n: 2,
+      ref: 'log_2',
+      at: '2026-10-26T10:18:00Z',
+      actor: 'David O.',
+      email: 'da•••@maple.com',
+      photo: null,
+      role: 'Support Admin',
+      tenant: 'Green Valley Academy',
+      kind: 'Authentication',
+      action: 'Admin login',
+      resource: '-',
+      ip: '102.90.•.•',
+      severity: 'Info',
+      agent: 'Chrome 118.0 (Mac OS)',
+      hash: '5b33d0f1',
+      prev_hash: '19e0aa04',
+      detail: null,
+    },
+    {
+      n: 7,
+      ref: 'log_7',
+      at: '2026-10-26T05:56:00Z',
+      actor: 'System',
+      email: 'sy•••@maple.com',
+      photo: null,
+      role: '-',
+      tenant: '-',
+      kind: 'Security',
+      action: 'Failed login attempt',
+      resource: '-',
+      ip: '196.223.•.•',
+      severity: 'High',
+      agent: '',
+      hash: '19e0aa04',
+      prev_hash: '00000000',
+      detail: null,
+    },
+  ],
+};

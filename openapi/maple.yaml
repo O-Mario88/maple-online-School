@@ -2266,6 +2266,104 @@ paths:
                   opened: { type: array, items: { type: string } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/:
+    get:
+      summary: "Maple Command: Audit Logs"
+      description: >-
+        The audit log's events in the range asked (the latest event's month by default), newest in the chain first, each
+        with its fingerprint and the one before it and, for some, a fuller record; emails and IP addresses are masked. The
+        figures count the range's events, the critical ones, the privileged (critical or high), the reads and exports of
+        data and the sign-ins, plus what was brought forward from before the records; changes are each figure's change
+        from last month in percent. Users and tenants are what the log's filters offer.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/unmask/:
+    post:
+      summary: "Maple Command: see the audit log unmasked"
+      description: >-
+        Records why the signed-in admin needs the log's emails and IP addresses (at least 5 characters, 400 otherwise) as
+        an event in the log, linked into its chain, then answers the range's log unmasked.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        "200":
+          description: The log unmasked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/export/:
+    post:
+      summary: "Maple Command: record an export of the audit log"
+      description: >-
+        Records that the signed-in admin exported this many events and why (at least 10 characters, 400 otherwise) as an
+        event in the log, linked into its chain. The app saves the events it shows, masked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, count]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 200 }
+                count: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: The event that records the export
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/verify/:
+    get:
+      summary: "Maple Command: check the audit log's chain"
+      description: >-
+        Recomputes every event's fingerprint, oldest first, against the stored record and the one before it. The
+        fingerprint shows an edit or a removal; it is not a signature.
+      responses:
+        "200":
+          description: Whether the chain holds, and where it first breaks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, count, last_hash, broken_at]
+                properties:
+                  ok: { type: boolean }
+                  count: { type: integer }
+                  last_hash: { type: string }
+                  broken_at: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -15159,6 +15257,86 @@ components:
               to: { type: string }
               by: { type: string }
               at: { type: string, format: date-time }
+    AuditPage:
+      type: object
+      required: [as_of, from, to, figures, changes, masked, events, users, tenants]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [total, critical, admin, data_access, auth]
+          properties:
+            total: { type: integer }
+            critical: { type: integer }
+            admin: { type: integer }
+            data_access: { type: integer }
+            auth: { type: integer }
+        changes:
+          type: object
+          required: [total, critical, admin, data_access, auth]
+          properties:
+            total: { type: integer }
+            critical: { type: integer }
+            admin: { type: integer }
+            data_access: { type: integer }
+            auth: { type: integer }
+        masked: { type: boolean }
+        users: { type: array, items: { type: string } }
+        tenants: { type: array, items: { type: string } }
+        events:
+          type: array
+          items:
+            type: object
+            required: [n, ref, at, actor, email, photo, role, tenant, kind, action, resource, ip, severity, agent, hash, prev_hash, detail]
+            properties:
+              n: { type: integer }
+              ref: { type: string }
+              at: { type: string, format: date-time }
+              actor: { type: string }
+              email: { type: string }
+              photo: { type: string, nullable: true }
+              role: { type: string }
+              tenant: { type: string }
+              kind: { type: string }
+              action: { type: string }
+              resource: { type: string }
+              ip: { type: string }
+              severity: { type: string, enum: [Critical, High, Medium, Low, Info] }
+              agent: { type: string }
+              hash: { type: string }
+              prev_hash: { type: string }
+              detail:
+                type: object
+                nullable: true
+                required: [at, ip_place, field, before, after, reference, details, steps, related]
+                properties:
+                  at: { type: string, format: date-time }
+                  ip_place: { type: string }
+                  field: { type: string }
+                  before: { type: string }
+                  after: { type: string }
+                  reference: { type: string }
+                  details: { type: string }
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, label, by]
+                      properties:
+                        at: { type: string, format: date-time }
+                        label: { type: string }
+                        by: { type: string }
+                  related:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, label, who]
+                      properties:
+                        at: { type: string, format: date-time }
+                        label: { type: string }
+                        who: { type: string }
     SecurityAlert:
       type: object
       required: [ref, title, detail, tenants, table, raised_at, status, severity, note, trail]

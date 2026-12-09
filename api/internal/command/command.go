@@ -62,6 +62,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(securityPath, h.security)
 		r.Post(securityPath+"alerts/{ref}/advance/", h.advanceAlert)
 		r.Post(securityPath+"rls/run/", h.runRlsAudit)
+		r.Get(auditPath, h.auditLog)
+		r.Post(auditPath+"unmask/", h.revealAudit)
+		r.Post(auditPath+"export/", h.exportAudit)
+		r.Get(auditPath+"verify/", h.checkAudit)
 	})
 }
 

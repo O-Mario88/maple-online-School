@@ -560,6 +560,12 @@ type CoCurricularVisit struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type CommandAuditFilter struct {
+	Kind     string
+	Position int32
+	Name     string
+}
+
 type CommandCaseDecision struct {
 	ID        int64
 	CaseID    int64
@@ -891,6 +897,38 @@ type CommandSecurityEvent struct {
 	Resource string
 	Ip       string
 	Severity string
+	Seq      pgtype.Int8
+	N        int32
+	Agent    string
+	Hash     string
+	PrevHash string
+}
+
+type CommandSecurityEventDetail struct {
+	EventID      int64
+	At           pgtype.Timestamptz
+	IpPlace      string
+	ChangeField  string
+	ChangeBefore string
+	ChangeAfter  string
+	Reference    string
+	Details      string
+}
+
+type CommandSecurityEventRelated struct {
+	EventID  int64
+	Position int32
+	At       pgtype.Timestamptz
+	Label    string
+	Who      string
+}
+
+type CommandSecurityEventStep struct {
+	EventID  int64
+	Position int32
+	At       pgtype.Timestamptz
+	Label    string
+	ByName   string
 }
 
 type CommandSupportTicket struct {

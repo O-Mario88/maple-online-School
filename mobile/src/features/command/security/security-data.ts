@@ -18,18 +18,18 @@ const JUST_NOW_MS = 2 * 60_000;
 /** The failed sign-ins chart is labelled every four hours, the last slot left blank. */
 const HOUR_LABELS = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', ''];
 
-const kampalaDay = (at: string | Date) => new Date(at).toLocaleDateString('en-CA', { timeZone: KAMPALA });
-const monthDay = (at: string | Date) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: KAMPALA });
-const time24 = (at: string | Date) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: KAMPALA });
+export const kampalaDay = (at: string | Date) => new Date(at).toLocaleDateString('en-CA', { timeZone: KAMPALA });
+export const monthDay = (at: string | Date) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: KAMPALA });
+export const time24 = (at: string | Date) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: KAMPALA });
 /** "Oct 26, 13:40". */
 const moment = (at: string) => `${monthDay(at)}, ${time24(at)}`;
 /** "Oct 26, 2026 14:32", as the design writes an event's time. */
-const eventWhen = (at: string) => `${monthDay(at)}, ${kampalaDay(at).slice(0, 4)} ${time24(at)}`;
-const count = (n: number) => n.toLocaleString('en-US');
+export const eventWhen = (at: string) => `${monthDay(at)}, ${kampalaDay(at).slice(0, 4)} ${time24(at)}`;
+export const count = (n: number) => n.toLocaleString('en-US');
 
 type Change = Pick<KpiData, 'delta' | 'down' | 'good'>;
 /** A change as the design writes it ("12%", down when it fell); fewer failed sign-ins is good. */
-function change(pct: number, fallIsGood = false): Change {
+export function change(pct: number, fallIsGood = false): Change {
   return { delta: `${Math.abs(pct)}%`, ...(pct < 0 ? { down: true } : {}), ...(pct < 0 && fallIsGood ? { good: true } : {}) };
 }
 
@@ -118,11 +118,11 @@ export function auditLine(run: { failed: readonly { table: string; why?: string 
   return `${failed} ${n === 1 ? 'Its alert is' : 'Their alerts are'} already open.`;
 }
 
-const cell = (v: string | number) => {
+export const cell = (v: string | number) => {
   const s = String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
-const line = (cells: readonly (string | number)[]) => cells.map(cell).join(',');
+export const line = (cells: readonly (string | number)[]) => cells.map(cell).join(',');
 
 /** The security report: the tiles, the alerts, the tenant audit and the three feeds, one row each. */
 export function securityCsv(s: SecurityDash, ranAt: string): string {

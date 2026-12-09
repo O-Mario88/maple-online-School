@@ -5991,6 +5991,199 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/security/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Audit Logs
+         * @description The audit log's events in the range asked (the latest event's month by default), newest in the chain first, each with its fingerprint and the one before it and, for some, a fuller record; emails and IP addresses are masked. The figures count the range's events, the critical ones, the privileged (critical or high), the reads and exports of data and the sign-ins, plus what was brought forward from before the records; changes are each figure's change from last month in percent. Users and tenants are what the log's filters offer.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The log */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/unmask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: see the audit log unmasked
+         * @description Records why the signed-in admin needs the log's emails and IP addresses (at least 5 characters, 400 otherwise) as an event in the log, linked into its chain, then answers the range's log unmasked.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The log unmasked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record an export of the audit log
+         * @description Records that the signed-in admin exported this many events and why (at least 10 characters, 400 otherwise) as an event in the log, linked into its chain. The app saves the events it shows, masked.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        count: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The event that records the export */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: check the audit log's chain
+         * @description Recomputes every event's fingerprint, oldest first, against the stored record and the one before it. The fingerprint shows an edit or a removal; it is not a signature.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Whether the chain holds, and where it first breaks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            count: number;
+                            last_hash: string;
+                            broken_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -30261,6 +30454,73 @@ export interface components {
                 by: string;
                 /** Format: date-time */
                 at: string;
+            }[];
+        };
+        AuditPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                total: number;
+                critical: number;
+                admin: number;
+                data_access: number;
+                auth: number;
+            };
+            changes: {
+                total: number;
+                critical: number;
+                admin: number;
+                data_access: number;
+                auth: number;
+            };
+            masked: boolean;
+            users: string[];
+            tenants: string[];
+            events: {
+                n: number;
+                ref: string;
+                /** Format: date-time */
+                at: string;
+                actor: string;
+                email: string;
+                photo: string | null;
+                role: string;
+                tenant: string;
+                kind: string;
+                action: string;
+                resource: string;
+                ip: string;
+                /** @enum {string} */
+                severity: "Critical" | "High" | "Medium" | "Low" | "Info";
+                agent: string;
+                hash: string;
+                prev_hash: string;
+                detail: {
+                    /** Format: date-time */
+                    at: string;
+                    ip_place: string;
+                    field: string;
+                    before: string;
+                    after: string;
+                    reference: string;
+                    details: string;
+                    steps: {
+                        /** Format: date-time */
+                        at: string;
+                        label: string;
+                        by: string;
+                    }[];
+                    related: {
+                        /** Format: date-time */
+                        at: string;
+                        label: string;
+                        who: string;
+                    }[];
+                } | null;
             }[];
         };
         SecurityAlert: {
