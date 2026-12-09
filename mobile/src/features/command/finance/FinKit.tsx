@@ -4,18 +4,17 @@
  * share live in FinParts and are exported from here too.
  */
 import { Image } from '@/components/picture';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { CommandDesk, CommandPhone, type NavGroup } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CommandDesk, CommandPhone, initialsOf, type NavGroup } from '@/features/command/kit/CommandFrame';
 import { Bell } from '@/features/portal/PortalFrame';
 import { BLUE, BODY, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import { PageHead } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
-import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -60,14 +59,27 @@ export const FIN_NAV: readonly NavGroup[] = [
   { label: 'Settings', icon: 'settings' },
 ];
 
-type Me = CommandData['platformFinance']['me'];
+/** The person signed in, as the finance frame draws them; a real build has no photo, so it draws their initials. */
+export interface FinMe {
+  name: string;
+  role: string;
+  avatar?: number;
+  notifications: number;
+}
+
+/** What the finance frame needs from a page's data: only the person signed in. */
+export interface FinFrame {
+  platformFinance: { me: FinMe };
+}
+
+type Me = FinMe;
 
 /** The finance top bar: menu, search, the Platform Finance workspace chip, alerts, help and the director. */
-function FinTopBar({ search, me }: { search: string; me: Me }) {
+function FinTopBar({ search, me, folded, onMenu }: { search: string; me: Me; folded: boolean; onMenu: () => void }) {
   const switcher = useSwitcher();
   return (
     <View style={styles.top}>
-      <Pressable onPress={() => toast('Collapse or expand the finance menu.')} accessibilityRole="button" accessibilityLabel="Menu" hitSlop={8}>
+      <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Menu" accessibilityState={{ expanded: !folded }} hitSlop={8}>
         <Icon name="menu" size={24} color={BLUE} />
       </Pressable>
       <View style={styles.search}>
@@ -75,17 +87,23 @@ function FinTopBar({ search, me }: { search: string; me: Me }) {
         <TextInput style={styles.searchInput} placeholder={search} placeholderTextColor={MUTED} accessibilityLabel="Search finance" />
       </View>
       <View style={styles.flex} />
-      <Pressable style={styles.chip} onPress={() => toast('Workspaces: Platform Finance, Maple Command and Institution Finance.')} accessibilityRole="button" accessibilityLabel="Workspace: Platform Finance">
+      <Pressable style={styles.chip} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel="Workspace: Platform Finance" accessibilityHint="Opens the mode switcher">
         <Icon name="globe" size={17} color={BLUE} />
         <Text style={styles.chipText}>Platform Finance</Text>
         <Icon name="chevronDown" size={14} color={NAVY} />
       </Pressable>
       <Bell count={me.notifications} size={25} />
-      <Pressable onPress={() => toast('Finance help: guides, close checklist and the finance team.')} accessibilityRole="button" accessibilityLabel="Help" hitSlop={8}>
+      <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
         <Icon name="help" size={24} color={BLUE} />
       </Pressable>
       <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
-        <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+        {me.avatar ? (
+          <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+        ) : (
+          <View style={[styles.meAvatar, styles.meInitials]}>
+            <Text style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
+          </View>
+        )}
         <View>
           <Text style={styles.meName}>{me.name}</Text>
           <Text style={styles.meRole}>{me.role}</Text>
@@ -116,17 +134,19 @@ function FinPromo({ p }: { p: Promo }) {
 }
 
 /** A Platform Finance desktop page. */
-export function FinDesk({ c, sub, search, promo, children }: { c: CommandData; sub: string; search: string; promo: Promo; children: ReactNode }) {
+export function FinDesk({ c, sub, search, promo, children }: { c: FinFrame; sub: string; search: string; promo: Promo; children: ReactNode }) {
   const me = c.platformFinance.me;
+  const [folded, setFolded] = useState(false);
+  const top = <FinTopBar search={search} me={me} folded={folded} onMenu={() => setFolded((f) => !f)} />;
   return (
-    <CommandDesk me={me} search={search} active="Finance" sub={sub} nav={FIN_NAV} top={<FinTopBar search={search} me={me} />} footer={<FinPromo p={promo} />} width={FIN_WIDTH}>
+    <CommandDesk me={me} search={search} active="Finance" sub={sub} nav={FIN_NAV} top={top} footer={<FinPromo p={promo} />} width={FIN_WIDTH} folded={folded}>
       {children}
     </CommandDesk>
   );
 }
 
 /** A Platform Finance phone page. */
-export function FinPhone({ c, title, subtitle, children, footer, onBack }: { c: CommandData; title: string; subtitle: string; children: ReactNode; footer?: ReactNode; onBack?: () => void }) {
+export function FinPhone({ c, title, subtitle, children, footer, onBack }: { c: FinFrame; title: string; subtitle: string; children: ReactNode; footer?: ReactNode; onBack?: () => void }) {
   return (
     <CommandPhone me={c.platformFinance.me} footer={footer}>
       <PageHead title={title} subtitle={subtitle} phone onBack={onBack} />
@@ -144,6 +164,8 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13.5, fontWeight: '700', color: NAVY },
   me: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, borderLeftWidth: 1, borderColor: LINE },
   meAvatar: { width: 44, height: 44, borderRadius: 22 },
+  meInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  meInitialsText: { fontSize: 15, fontWeight: '800', color: NAVY },
   meName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   meRole: { marginTop: 1, fontSize: 12.5, color: BODY },
   promo: { alignItems: 'center', gap: 8, marginTop: 'auto', paddingVertical: 18, paddingHorizontal: 12, borderRadius: 14, backgroundColor: Overlay.whiteA7, borderWidth: 1, borderColor: Overlay.whiteA10 },

@@ -1521,6 +1521,11 @@ type MapleContractEvent struct {
 	At         pgtype.Timestamptz
 }
 
+type MapleCostCentre struct {
+	Name     string
+	Position int32
+}
+
 type MapleCustomer struct {
 	ID         int64
 	Name       string
@@ -1545,6 +1550,11 @@ type MapleExpense struct {
 	Receipt     bool
 	Status      string
 	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleExpenseBudget struct {
+	Period    string
+	AmountUgx int64
 }
 
 type MapleExpenseStep struct {
@@ -1680,6 +1690,16 @@ type MaplePriceList struct {
 	Kind     string
 	PriceUgx int64
 	Position int16
+}
+
+type MapleRecurringExpense struct {
+	ID        int64
+	Name      string
+	AmountUgx int64
+	Badge     string
+	Colour    string
+	Position  int32
+	Active    bool
 }
 
 type MapleSalaryChange struct {

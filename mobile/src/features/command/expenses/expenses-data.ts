@@ -1,131 +1,127 @@
 /**
- * Maple's own bills (GET /api/v1/command/expenses/) as the design's Corporate Expenses page shows them: the year's
- * figures and what is still owed, counted by the API, each bill with its approval trail, spending by category and by
- * month. Amounts are whole shillings. Nothing stores a budget or recurring bills, so neither is drawn.
+ * Maple's bills (GET /api/v1/command/expenses/) in the shape the design's Corporate Expenses page draws: each bill
+ * with its approval trail in the design's words, the year's figures, what is still owed and the budget as the API
+ * counts them (its bills plus what it brought forward), the six tiles, spending by category under the design's names,
+ * the last ten months against their budget, the recurring bills and the cost centres. Amounts are whole shillings.
  */
-import type { Kpi } from '@/features/command/kit/CmdParts';
-import type { Part } from '@/features/command/finance/FinParts';
+import { Maple } from '@/constants/maple';
+import { Palette } from '@/constants/palette';
+import type { ExpensesBooks } from '@/features/command/finance/ExpensesViews';
 import { ugx } from '@/features/command/finance/FinParts';
-import { TONES, type Tone } from '@/features/portal/tokens';
+import type { Expense, ExpenseStatus } from '@/features/command/logic/expenses';
 import type { components } from '@/lib/api/schema';
 
 export type ExpensesApi = components['schemas']['MapleExpenses'];
 type Bill = components['schemas']['MapleExpense'];
-export type Category = Bill['category'];
-export type BillStatus = 'Pending' | 'Approved' | 'Paid' | 'Rejected';
 
-export interface ExpenseRow {
-  key: string;
-  ref: string;
-  /** When it was recorded, "Dec 7, 2026". */
-  date: string;
-  due: string;
-  description: string;
-  category: Category;
-  vendor: string;
-  costCentre: string;
-  amount: number;
-  receipt: boolean;
-  status: BillStatus;
-  tone: Tone;
-  /** Still to pay: waiting for approval or approved. */
-  open: boolean;
-  /** "1 of 2 approvals". */
-  approvals: string;
-  /** Who did what, oldest first: "Dec 7, 2026 – Approved by Denis Okello". */
-  history: string[];
-}
+const STATUS: Readonly<Record<Bill['status'], ExpenseStatus>> = { pending: 'Pending', approved: 'Approved', paid: 'Paid', rejected: 'Rejected' };
 
-export interface ExpensesView {
-  kpis: Kpi[];
-  ap: { total: number; overdue: number; dueWeek: number; dueMonth: number };
-  /** The categories with spending this year. */
-  categories: Part[];
-  /** The last 12 months: short month names and millions of shillings. */
-  trend: { labels: string[]; values: number[] };
-  rows: ExpenseRow[];
-  /** The cost centres the bills already use, for recording a new one. */
-  costCentres: string[];
-}
-
-export const CATEGORIES: readonly Category[] = ['Cloud & Infra', 'Software & AI', 'Salaries & Benefits', 'Marketing & Growth', 'Contractors & Services', 'Admin & Operations'];
-
-const CATEGORY_TONE: Readonly<Record<Category, Tone>> = {
-  'Cloud & Infra': 'blue',
-  'Software & AI': 'purple',
-  'Salaries & Benefits': 'green',
-  'Marketing & Growth': 'orange',
-  'Contractors & Services': 'red',
-  'Admin & Operations': 'grey',
+/** The design's names and colours for the API's categories, in the sample's words. */
+const CATEGORY: Readonly<Record<string, { label: string; color: string }>> = {
+  'Cloud & Infra': { label: 'Cloud & Infrastructure', color: Maple.blue },
+  'Salaries & Benefits': { label: 'Salaries & Benefits', color: Maple.successText },
+  'Software & AI': { label: 'Software & AI Tools', color: Maple.warning },
+  'Marketing & Growth': { label: 'Marketing & Growth', color: Maple.blue },
+  'Contractors & Services': { label: 'Contractors & Services', color: Maple.warning },
+  'Admin & Operations': { label: 'Admin & Operations', color: Palette.teal700 },
+  Other: { label: 'Other', color: Maple.muted },
 };
 
-const STATUS: Readonly<Record<Bill['status'], { label: BillStatus; tone: Tone }>> = {
-  pending: { label: 'Pending', tone: 'orange' },
-  approved: { label: 'Approved', tone: 'blue' },
-  paid: { label: 'Paid', tone: 'green' },
-  rejected: { label: 'Rejected', tone: 'red' },
-};
-
-const ACTION: Readonly<Record<Bill['steps'][number]['action'], string>> = { recorded: 'Recorded', approved: 'Approved', paid: 'Paid', rejected: 'Rejected' };
-
-const EAT_MS = 3 * 60 * 60 * 1000;
+const TREND_MONTHS = 10;
 const MILLION = 1_000_000;
+const EAT_MS = 3 * 60 * 60 * 1000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const longDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-/** A YYYY-MM-DD day as "Dec 7, 2026". */
-export const dayLabel = (iso: string) => longDate(new Date(`${iso}T00:00:00Z`));
-/** A moment as its day in East Africa Time. */
-const eatDay = (iso: string) => longDate(new Date(Date.parse(iso) + EAT_MS));
+/** A moment as its day in Kampala, YYYY-MM-DD. */
+const kampalaDay = (iso: string) => new Date(Date.parse(iso) + EAT_MS).toISOString().slice(0, 10);
+const millions = (n: number) => Math.round((n / MILLION) * 10) / 10;
 
-export const categoryTone = (c: Category): Tone => CATEGORY_TONE[c];
+function historyOf(b: Bill): Expense['history'] {
+  let approvals = 0;
+  return b.steps.map((s) => {
+    if (s.action === 'approved') approvals += 1;
+    const action =
+      s.action === 'recorded' ? 'Recorded'
+      : s.action === 'paid' ? 'Paid'
+      : s.action === 'rejected' ? (s.note ? `Rejected: ${s.note}` : 'Rejected')
+      : b.approvals_needed > 1 ? `Approved (${approvals} of ${b.approvals_needed})`
+      : 'Approved';
+    return { by: s.by, action, at: kampalaDay(s.at) };
+  });
+}
 
-function rowOf(b: Bill): ExpenseRow {
-  const s = STATUS[b.status];
+/** One bill as the design draws it. */
+export function billOf(b: Bill): Expense {
   return {
-    key: b.ref,
-    ref: b.ref,
-    date: dayLabel(b.recorded_on),
-    due: dayLabel(b.due_on),
+    id: b.ref,
+    date: b.recorded_on,
     description: b.description,
     category: b.category,
     vendor: b.vendor,
     costCentre: b.cost_centre,
     amount: b.amount_ugx,
+    due: b.due_on,
     receipt: b.receipt,
-    status: s.label,
-    tone: s.tone,
-    open: b.status === 'pending' || b.status === 'approved',
-    approvals: `${b.approvals} of ${b.approvals_needed} approval${b.approvals_needed === 1 ? '' : 's'}`,
-    history: b.steps.map((st) => `${eatDay(st.at)} – ${ACTION[st.action]} by ${st.by}${st.note ? `: ${st.note}` : ''}`),
+    status: STATUS[b.status],
+    history: historyOf(b),
   };
 }
 
-export function expensesFromApi(api: ExpensesApi): ExpensesView {
-  const rows = api.expenses.map(rowOf);
-  const { payable: p, year: y } = api;
-  const waiting = rows.filter((r) => r.status === 'Pending').length;
-  const share = (n: number) => (y.spent ? `${((n / y.spent) * 100).toFixed(1)}% of spending` : undefined);
+/** The change on last year's spending by the same day, "12.8%", or nothing when there is none to compare. */
+function change(spent: number, lastYear: number): { delta?: string; down?: boolean } {
+  if (lastYear <= 0) return {};
+  const pct = (spent / lastYear - 1) * 100;
+  return { delta: `${Math.abs(pct).toFixed(1)}%`, down: pct < 0 };
+}
+
+export function expensesBooks(api: ExpensesApi): ExpensesBooks {
+  const { year, payable } = api;
+  const months = api.by_month.slice(-TREND_MONTHS);
+  const categories = api.by_category
+    .filter((c) => c.amount_ugx > 0)
+    .map((c) => ({ label: CATEGORY[c.label]?.label ?? c.label, value: c.amount_ugx, color: CATEGORY[c.label]?.color ?? Maple.muted, other: c.label === 'Other' }))
+    .sort((a, b) => Number(a.other) - Number(b.other) || b.value - a.value)
+    .map(({ label, value, color }) => ({ label, value, color }));
   return {
-    kpis: [
-      { label: 'Spent This Year', value: ugx(y.spent), icon: 'layers', tone: 'blue', caption: `${y.count.toLocaleString('en-US')} bills` },
-      { label: 'Paid This Year', value: ugx(y.paid), icon: 'doc', tone: 'green', caption: share(y.paid) },
-      { label: 'Outstanding Payables', value: ugx(p.total), icon: 'clock', tone: 'orange', valueTone: 'orange' },
-      { label: 'Overdue', value: ugx(p.overdue), icon: 'alert', tone: 'red' },
-      { label: 'Waiting for Approval', value: waiting.toLocaleString('en-US'), icon: 'clipboard', tone: 'purple' },
+    TODAY: api.as_of,
+    expenses: api.expenses.map(billOf),
+    costCentres: api.cost_centres,
+    approvers: [],
+    expStats: [
+      { label: 'Total Expenses (YTD)', value: ugx(year.spent), icon: 'layers', tone: 'blue', ...change(year.spent, year.spent_last_year) },
+      { label: 'Paid Expenses', value: ugx(year.paid), icon: 'doc', tone: 'blue' },
+      { label: 'Outstanding Payables', value: ugx(payable.total), icon: 'clock', tone: 'orange', valueTone: 'orange' },
+      { label: 'Recurring (Monthly)', value: ugx(api.recurring.monthly_ugx), icon: 'calendar', tone: 'purple' },
+      { label: 'Budget (YTD)', value: ugx(year.budget), icon: 'chart', tone: 'blue' },
+      { label: 'Budget Utilization', value: '', icon: 'check', tone: 'green' },
     ],
-    ap: { total: p.total, overdue: p.overdue, dueWeek: p.due_week, dueMonth: p.due_month },
-    categories: api.by_category
-      .filter((c) => c.amount_ugx > 0)
-      .map((c) => {
-        const cat = c.label as Category;
-        return { label: c.label, value: c.amount_ugx, color: TONES[CATEGORY_TONE[cat] ?? 'grey'].solid, display: `UGX ${(c.amount_ugx / MILLION).toFixed(1)}M` };
-      }),
-    trend: {
-      labels: api.by_month.map((m) => MONTHS[Number(m.label.slice(5, 7)) - 1] ?? m.label),
-      values: api.by_month.map((m) => Math.round((m.amount_ugx / MILLION) * 10) / 10),
+    expTotals: {
+      count: year.count,
+      spent: year.spent,
+      paid: year.paid,
+      budget: year.budget,
+      ap: { total: payable.total, overdue: payable.overdue, dueWeek: payable.due_week, dueMonth: payable.due_month },
     },
-    rows,
-    costCentres: [...new Set(rows.map((r) => r.costCentre))].sort((a, b) => a.localeCompare(b)),
+    expByCategory: categories,
+    expTrend: {
+      labels: months.map((m) => MONTHS[Number(m.label.slice(5, 7)) - 1] ?? m.label),
+      actual: months.map((m) => millions(m.amount_ugx)),
+      budget: months.map((m) => millions(m.budget_ugx)),
+    },
+    recurring: api.recurring.bills.map((r) => ({ name: r.name, amount: r.amount_ugx, badge: r.badge, color: r.colour })),
   };
+}
+
+const cell = (v: string | number) => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The expense register as CSV: the bills shown, each with its receipt and approval history. */
+export function expensesCsv(rows: readonly Expense[]): string {
+  const head = ['Date', 'Expense', 'Category', 'Vendor', 'Cost Center', 'Amount (UGX)', 'Due', 'Receipt', 'Status', 'Approval History'];
+  const lines = rows.map((e) =>
+    [e.date, e.description, e.category, e.vendor, e.costCentre, e.amount, e.due, e.receipt ? 'Yes' : 'No', e.status, e.history.map((h) => `${h.at} ${h.action} by ${h.by}`).join('; ')].map(cell).join(','),
+  );
+  return [head.join(','), ...lines].join('\n');
 }

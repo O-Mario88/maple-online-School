@@ -224,7 +224,7 @@ export function LivePill({ small = false }: { small?: boolean }) {
 
 /** The admin at the top right; opens the mode switcher. */
 /** "Mary Nakato" as "MN". */
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   return (
     name
       .trim()
@@ -286,6 +286,7 @@ export function CommandDesk({
   top,
   footer,
   width,
+  folded = false,
 }: {
   me: CmdMe;
   search: string;
@@ -300,11 +301,13 @@ export function CommandDesk({
   footer?: ReactNode;
   /** Lay the page out at this reference width and scale it to the window (the finance references are 1672 wide). */
   width?: number;
+  /** Hides the sidebar, for a top bar whose menu button folds it away. */
+  folded?: boolean;
 }) {
   return (
     <DeskHost minWidth={width}>
       <View style={styles.desk}>
-        <CommandSide active={active} sub={sub} nav={nav} home={home} platform={nav === CMD_NAV} footer={footer} />
+        {folded ? null : <CommandSide active={active} sub={sub} nav={nav} home={home} platform={nav === CMD_NAV} footer={footer} />}
         <View style={styles.column}>
           {top ?? <CommandTopBar search={search} me={me} />}
           <View style={styles.main}>{children}</View>

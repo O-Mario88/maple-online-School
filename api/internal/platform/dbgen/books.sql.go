@@ -130,6 +130,60 @@ func (q *Queries) MapleAdminName(ctx context.Context, id int64) (string, error) 
 	return name, err
 }
 
+const mapleCostCentres = `-- name: MapleCostCentres :many
+SELECT name
+FROM maple_cost_centres
+ORDER BY position, name
+`
+
+// The cost centres a bill can be charged to, in the page's order.
+func (q *Queries) MapleCostCentres(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, mapleCostCentres)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mapleExpenseBudgets = `-- name: MapleExpenseBudgets :many
+SELECT period, amount_ugx
+FROM maple_expense_budgets
+ORDER BY period
+`
+
+// The spending budget for each year (YYYY) and month (YYYY-MM) Maple has set one for.
+func (q *Queries) MapleExpenseBudgets(ctx context.Context) ([]MapleExpenseBudget, error) {
+	rows, err := q.db.Query(ctx, mapleExpenseBudgets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MapleExpenseBudget{}
+	for rows.Next() {
+		var i MapleExpenseBudget
+		if err := rows.Scan(&i.Period, &i.AmountUgx); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mapleExpenseByRef = `-- name: MapleExpenseByRef :one
 SELECT id, ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, receipt, status
 FROM maple_expenses
@@ -257,6 +311,46 @@ func (q *Queries) MapleExpenses(ctx context.Context) ([]MapleExpensesRow, error)
 			&i.DueOn,
 			&i.Receipt,
 			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mapleRecurringExpenses = `-- name: MapleRecurringExpenses :many
+SELECT name, amount_ugx, badge, colour
+FROM maple_recurring_expenses
+WHERE active
+ORDER BY position, id
+`
+
+type MapleRecurringExpensesRow struct {
+	Name      string
+	AmountUgx int64
+	Badge     string
+	Colour    string
+}
+
+// The bills Maple still pays every month, in the page's order.
+func (q *Queries) MapleRecurringExpenses(ctx context.Context) ([]MapleRecurringExpensesRow, error) {
+	rows, err := q.db.Query(ctx, mapleRecurringExpenses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MapleRecurringExpensesRow{}
+	for rows.Next() {
+		var i MapleRecurringExpensesRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.AmountUgx,
+			&i.Badge,
+			&i.Colour,
 		); err != nil {
 			return nil, err
 		}

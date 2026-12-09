@@ -71,20 +71,25 @@ type Amount struct {
 	AmountUGX int64  `json:"amount_ugx"`
 }
 
-// Year is this calendar year's bills, rejected ones left out.
+// Year is this calendar year's bills, rejected ones left out, with the year's budget and what Maple had spent by
+// the same day last year.
 type Year struct {
-	Count int   `json:"count"`
-	Spent int64 `json:"spent"`
-	Paid  int64 `json:"paid"`
+	Count         int   `json:"count"`
+	Spent         int64 `json:"spent"`
+	Paid          int64 `json:"paid"`
+	Budget        int64 `json:"budget"`
+	SpentLastYear int64 `json:"spent_last_year"`
 }
 
 type Expenses struct {
-	AsOf       string    `json:"as_of"`
-	Expenses   []Expense `json:"expenses"`
-	Payable    Payable   `json:"payable"`
-	Year       Year      `json:"year"`
-	ByCategory []Amount  `json:"by_category"`
-	ByMonth    []Amount  `json:"by_month"`
+	AsOf        string       `json:"as_of"`
+	Expenses    []Expense    `json:"expenses"`
+	Payable     Payable      `json:"payable"`
+	Year        Year         `json:"year"`
+	ByCategory  []Amount     `json:"by_category"`
+	ByMonth     []MonthSpend `json:"by_month"`
+	Recurring   Recurring    `json:"recurring"`
+	CostCentres []string     `json:"cost_centres"`
 }
 
 // row is a stored bill, whichever query read it.
@@ -122,7 +127,7 @@ func expenseOf(r row, steps []dbgen.MapleExpenseStepsRow) Expense {
 }
 
 // figures counts what the page shows from the bills themselves, as of today.
-func figures(list []Expense, today time.Time) (Payable, Year, []Amount, []Amount) {
+func figures(list []Expense, today time.Time) (Payable, Year, []Amount, []MonthSpend) {
 	var p Payable
 	var y Year
 	byCategory := map[string]int64{}
@@ -161,41 +166,63 @@ func figures(list []Expense, today time.Time) (Payable, Year, []Amount, []Amount
 	for _, c := range Categories {
 		categories = append(categories, Amount{Label: c, AmountUGX: byCategory[c]})
 	}
-	months := make([]Amount, 0, trendMonths)
+	months := make([]MonthSpend, 0, trendMonths)
 	for i := range trendMonths {
 		m := first.AddDate(0, i, 0).Format("2006-01")
-		months = append(months, Amount{Label: m, AmountUGX: byMonth[m]})
+		months = append(months, MonthSpend{Label: m, AmountUGX: byMonth[m]})
 	}
 	return p, y, categories, months
 }
 
 func date(d pgtype.Date) time.Time { return d.Time }
 
-func (h *Handler) expenses(w http.ResponseWriter, r *http.Request) {
-	q := dbgen.New(h.pool)
-	rows, err := q.MapleExpenses(r.Context())
+// loadExpenses reads every bill with its approval trail, newest first.
+func loadExpenses(ctx context.Context, q *dbgen.Queries) ([]Expense, error) {
+	rows, err := q.MapleExpenses(ctx)
 	if err != nil {
-		fail(w, "expenses", err)
-		return
+		return nil, fmt.Errorf("expenses: %w", err)
 	}
 	ids := make([]int64, 0, len(rows))
 	for _, x := range rows {
 		ids = append(ids, x.ID)
 	}
-	steps, err := q.MapleExpenseSteps(r.Context(), ids)
+	steps, err := q.MapleExpenseSteps(ctx, ids)
 	if err != nil {
-		fail(w, "expense steps", err)
-		return
+		return nil, fmt.Errorf("expense steps: %w", err)
 	}
 	list := make([]Expense, 0, len(rows))
 	for _, x := range rows {
 		list = append(list, expenseOf(row{id: x.ID, ref: x.Ref, description: x.Description, category: x.Category, vendor: x.Vendor,
 			costCentre: x.CostCentre, status: x.Status, recordedOn: date(x.RecordedOn), dueOn: date(x.DueOn), amount: x.AmountUgx, receipt: x.Receipt}, steps))
 	}
-	today := h.today()
+	return list, nil
+}
+
+// recordedExpenses is the page counted from the bills alone, before anything brought forward or planned.
+func recordedExpenses(ctx context.Context, q *dbgen.Queries, today time.Time) (Expenses, error) {
+	list, err := loadExpenses(ctx, q)
+	if err != nil {
+		return Expenses{}, err
+	}
 	out := Expenses{AsOf: today.Format(time.DateOnly), Expenses: list}
 	out.Payable, out.Year, out.ByCategory, out.ByMonth = figures(list, today)
-	httpx.WriteJSON(w, http.StatusOK, out)
+	return out, nil
+}
+
+func (h *Handler) expenses(w http.ResponseWriter, r *http.Request) {
+	q := dbgen.New(h.pool)
+	today := h.today()
+	out, err := recordedExpenses(r.Context(), q, today)
+	if err != nil {
+		fail(w, "expenses", err)
+		return
+	}
+	p, err := loadPlans(r.Context(), q)
+	if err != nil {
+		fail(w, "expense plans", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, withPlans(out, p, today))
 }
 
 type newExpense struct {
@@ -373,12 +400,25 @@ func (h *Handler) approve(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// payMethods are the ways Maple pays a bill; the payment's step keeps the one used.
+var payMethods = map[string]bool{"Bank Transfer": true, "Corporate Card": true, "Mobile Money": true}
+
 func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
+	// How it was paid is optional: a call with no body pays it without saying.
+	var in struct {
+		Method string `json:"method"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(r, &in); err != nil || (in.Method != "" && !payMethods[in.Method]) {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Pay by Bank Transfer, Corporate Card or Mobile Money.")
+			return
+		}
+	}
 	h.change(w, r, "pay expense", func(q *dbgen.Queries, x row, _ []dbgen.MapleExpenseStepsRow, me int64) error {
 		if x.status != "approved" {
 			return conflict("not_approved", fmt.Sprintf("%s must be approved before it is paid.", x.ref))
 		}
-		if err := h.step(r.Context(), q, x.id, me, "paid", ""); err != nil {
+		if err := h.step(r.Context(), q, x.id, me, "paid", in.Method); err != nil {
 			return err
 		}
 		return q.SetMapleExpenseStatus(r.Context(), dbgen.SetMapleExpenseStatusParams{ID: x.id, Status: "paid"})

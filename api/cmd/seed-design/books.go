@@ -13,8 +13,8 @@ import (
 
 // The design's Expenses (commandCenter.platformFinance.corporate.expenses) become the bills Maple itself pays
 // (maple_expenses), each with its approval trail (maple_expense_steps), their dates moved by the days between the
-// sample's today and the seed's. The sample's budget, recurring bills, totals and month bars aren't stored: the
-// page counts its figures from the bills themselves.
+// sample's today and the seed's. The sample's budget, recurring bills, totals and month bars are stored after them
+// (expenseplans.go).
 
 type sampleStep struct {
 	By     string

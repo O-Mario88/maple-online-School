@@ -193,3 +193,25 @@ func TestARejectedBillGivesItsReasonAndLeavesWhatIsOwed(t *testing.T) {
 		t.Errorf("the reason stays on the trail: %v", last)
 	}
 }
+
+func TestAPaymentKeepsHowTheBillWasPaid(t *testing.T) {
+	w := world(t)
+	recorder, approver := w.Person("admin", "", 0), w.Person("admin", "", 0)
+	cleanUp(t, w, recorder)
+	small := record(t, w, recorder, bill(400_000, false))
+	path := expensesPath + fmt.Sprint(small["ref"]) + "/"
+	if code, got := w.Call(approver, http.MethodPost, path+"approve/", nil); code != http.StatusOK || got["status"] != "approved" {
+		t.Fatalf("approving: %d %v", code, got)
+	}
+	if code, got := w.Call(approver, http.MethodPost, path+"pay/", map[string]any{"method": "By pigeon"}); code != http.StatusBadRequest {
+		t.Errorf("an unknown way to pay: %d %v", code, got)
+	}
+	code, got := w.Call(approver, http.MethodPost, path+"pay/", map[string]any{"method": "Mobile Money"})
+	if code != http.StatusOK || got["status"] != "paid" {
+		t.Fatalf("paying by Mobile Money: %d %v", code, got)
+	}
+	steps := got["steps"].([]any)
+	if last := steps[len(steps)-1].(map[string]any); last["action"] != "paid" || last["note"] != "Mobile Money" {
+		t.Errorf("the payment's step keeps how it was paid: %v", last)
+	}
+}

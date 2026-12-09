@@ -1,124 +1,152 @@
 /**
- * Maple Command's Corporate Expenses on Maple's real bills: the figures, the bills waiting for approval and every
- * bill, on a desk and a phone; approving, rejecting, paying and recording a bill through the API, with its refusals
- * shown in the dialog; and the loading, failed and empty states. The design's budget, recurring bills and export
- * aren't drawn: nothing stores them.
+ * Maple Command's Corporate Expenses in a real build is the design's own page (ExpensesDesk / ExpensesPhone, frame
+ * and all) on Maple's bills from the Go API: its tiles, trend, categories, approvals, recurring bills, payables and
+ * table; and every control goes to the API: recording a bill, approving, paying and rejecting one, and the export,
+ * with the API's refusals shown where the design shows its own.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ShellContext } from '@/components/ui/screen';
 
-import type { ExpensesApi } from './expenses-data';
+import { billOf, type ExpensesApi } from './expenses-data';
 import { EXPENSES_API } from './expenses-sample';
 
 const mockRefetch = jest.fn();
 const mockActions = { record: jest.fn(), approve: jest.fn(), pay: jest.fn(), reject: jest.fn() };
 let mockQuery: { data?: ExpensesApi; isError: boolean } = { isError: false };
 jest.mock('./expenses-api', () => ({
+  ...jest.requireActual('./expenses-api'),
   useMapleExpenses: () => ({ ...mockQuery, refetch: mockRefetch }),
   useExpenseActions: () => mockActions,
 }));
+jest.mock('@/lib/auth/auth-context', () => ({
+  ...jest.requireActual('@/lib/auth/auth-context'),
+  useMe: () => ({ isPending: false, data: { full_name: 'Grace Admin', role: 'admin', memberships: [] } }),
+}));
+jest.mock('@/lib/inbox/queries', () => ({ ...jest.requireActual('@/lib/inbox/queries'), useUnreadCount: () => ({ data: 3 }) }));
+const mockToast = jest.fn();
+jest.mock('@/lib/toast', () => ({ toast: (m: string) => mockToast(m) }));
+const mockSaveCsv = jest.fn();
+jest.mock('@/lib/files/save-csv', () => ({ saveCsv: (...a: unknown[]) => mockSaveCsv(...a) }));
 
-// eslint-disable-next-line import/first -- the view must load after the mock above
-import { LiveExpenses } from './ExpensesScreen';
+// eslint-disable-next-line import/first -- the page must load after the mocks above
+import { LiveExpenses } from './LiveExpenses';
 
-const EMPTY: ExpensesApi = { ...EXPENSES_API, expenses: [], payable: { total: 0, overdue: 0, due_week: 0, due_month: 0 }, year: { count: 0, spent: 0, paid: 0 }, by_category: [], by_month: [] };
-
+const [PAID, PENDING, APPROVED] = EXPENSES_API.expenses;
 const wrap = (node: ReactNode, wide: boolean) => (
-  <QueryClientProvider client={new QueryClient()}>
-    <ShellContext.Provider value={{ inShell: true, wide, contentWidth: wide ? 1400 : 390 }}>{node}</ShellContext.Provider>
-  </QueryClientProvider>
+  <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: wide ? 1440 : 390, height: 900 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+    <QueryClientProvider client={new QueryClient()}>
+      <ShellContext.Provider value={{ inShell: false, wide, contentWidth: wide ? 1440 : 390 }}>{node}</ShellContext.Provider>
+    </QueryClientProvider>
+  </SafeAreaProvider>
 );
 const draw = (wide = true) => render(wrap(<LiveExpenses title="Corporate Expenses" />, wide));
 const press = (name: string | RegExp) => act(async () => fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!));
+const type = (label: string, text: string) => act(async () => fireEvent.changeText(screen.getAllByLabelText(label).at(-1)!, text));
+const pick = (name: string) => act(async () => fireEvent.press(screen.getAllByRole('radio', { name }).at(-1)!));
 
-describe('Maple Command’s Corporate Expenses', () => {
+describe('Maple Command’s Corporate Expenses on the design’s own page', () => {
   beforeEach(() => {
     mockQuery = { data: EXPENSES_API, isError: false };
     mockRefetch.mockReset();
-    for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue(undefined);
+    mockToast.mockReset();
+    mockSaveCsv.mockReset().mockResolvedValue(undefined);
+    for (const f of Object.values(mockActions)) f.mockReset();
   });
 
-  it.each([true, false])('shows the figures, what waits for approval and every bill (desk %s)', async (wide) => {
-    await draw(wide);
-    // The phone's figure tiles shorten long money ("UGX 98.9M").
-    expect(screen.getAllByText(wide ? 'UGX 98,900,000' : 'UGX 98.9M').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Amazon Web Services').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Office & Admin Expenses/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Rejected').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'Review EXP-2026-1843' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pay EXP-2026-1842' })).toBeTruthy();
-    expect(screen.queryByText(/Budget|Recurring|Export|Register Invoice/)).toBeNull();
-  });
-
-  it('names each receipt mark as an image, so the label is allowed on it', async () => {
+  it('draws the design’s page, frame and all, on Maple’s figures', async () => {
     await draw();
-    expect(screen.getAllByRole('image', { name: 'Receipt attached' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('image', { name: 'No receipt' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Grace Admin')).toBeTruthy();
+    expect(screen.getByText('GA')).toBeTruthy();
+    for (const text of ['Corporate Expenses & Accounts Payable', 'UGX 2,846,320,000', 'UGX 534,280,000', 'UGX 3,200,000,000', '88.9%', 'Expense Trend', 'Expenses by Category (YTD)', 'Cloud & Infrastructure', 'AWS Cloud Hosting', 'Accounts Payable Summary', 'Recent Expenses (1,842)']) {
+      expect(screen.getAllByText(text).length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByText('Live Classes – LiveKit (Oct)').length).toBeGreaterThan(0);
   });
 
-  it('approves a bill as the signed-in admin and shows the API’s refusal', async () => {
-    mockActions.approve.mockResolvedValueOnce('The person who recorded a bill cannot approve it.');
+  it('draws the phone page with the bills as cards', async () => {
+    await draw(false);
+    expect(screen.getByText('Expenses at a Glance')).toBeTruthy();
+    expect(screen.getAllByText('Software Subscriptions (Figma)').length).toBeGreaterThan(0);
+  });
+
+  it('records a bill through the API and shows its reference', async () => {
+    mockActions.record.mockResolvedValue({ expense: { ...billOf(PENDING), id: 'EXP-2026-1843' } });
     await draw();
-    await press('Review EXP-2026-1843');
-    expect(screen.getByText(/Dec 7, 2026 – Approved by Denis Okello/)).toBeTruthy();
+    await press('Record Expense');
+    await type('Description', 'Team offsite – venue');
+    await type('Vendor', 'Speke Resort');
+    await type('Amount (UGX)', '9600000');
+    await type('Due date (YYYY-MM-DD)', '2026-12-30');
+    await pick('Yes – receipt photo attached');
+    await press('Record Expense');
+    expect(mockActions.record).toHaveBeenCalledWith({ description: 'Team offsite – venue', category: 'Cloud & Infra', vendor: 'Speke Resort', costCentre: 'Technology', amount: 9_600_000, due: '2026-12-30', receipt: true });
+    expect(mockToast).toHaveBeenCalledWith(expect.stringMatching(/^EXP-2026-1843 added to accounts payable\./));
+  });
+
+  it('keeps the design’s own checks before going to the API', async () => {
+    await draw();
+    await press('Record Expense');
+    await type('Vendor', 'Speke Resort');
+    await type('Amount (UGX)', '9600000');
+    await press('Record Expense');
+    expect(screen.getByText(/Attach the receipt or invoice/)).toBeTruthy();
+    expect(mockActions.record).not.toHaveBeenCalled();
+  });
+
+  it('approves a bill through the API, as the signed-in admin', async () => {
+    mockActions.approve.mockResolvedValue({ expense: { ...billOf(PENDING), status: 'Pending' } });
+    await draw();
+    await press('Review');
+    expect(screen.getAllByRole('radio', { name: 'Grace Admin' })).toHaveLength(1);
     await press('Apply');
-    expect(mockActions.approve).toHaveBeenCalledWith('EXP-2026-1843');
+    expect(mockActions.approve).toHaveBeenCalledWith(PENDING.ref);
+    expect(mockToast).toHaveBeenCalledWith(`${PENDING.ref}: first approval by Grace Admin. A second approver is needed above UGX 10,000,000.`);
+  });
+
+  it('shows the API’s refusal where the design shows its own', async () => {
+    mockActions.approve.mockResolvedValue({ error: 'The person who recorded a bill cannot approve it.' });
+    await draw();
+    await press('Review');
+    await press('Apply');
     expect(screen.getByText('The person who recorded a bill cannot approve it.')).toBeTruthy();
   });
 
-  it('rejects a bill only with a reason', async () => {
+  it('pays an approved bill through the API', async () => {
+    mockActions.pay.mockResolvedValue({ expense: { ...billOf(APPROVED), status: 'Paid' } });
     await draw();
-    await press('Review EXP-2026-1843');
-    await act(async () => fireEvent.press(screen.getByRole('radio', { name: 'Reject' })));
-    await press('Apply');
-    expect(screen.getByText('Give the reason for rejecting it.')).toBeTruthy();
-    expect(mockActions.reject).not.toHaveBeenCalled();
-    await act(async () => fireEvent.changeText(screen.getByLabelText('Reason (for rejections)'), 'Duplicate of INV-4410'));
-    await press('Apply');
-    expect(mockActions.reject).toHaveBeenCalledWith('EXP-2026-1843', 'Duplicate of INV-4410');
+    await press('Make Payment');
+    await press('Pay Bill');
+    expect(mockActions.pay).toHaveBeenCalledWith(APPROVED.ref, 'Bank Transfer');
+    expect(mockToast).toHaveBeenCalledWith(expect.stringMatching(/^Figma Inc\. paid UGX 9,600,000 by Bank Transfer\./));
   });
 
-  it('pays an approved bill', async () => {
-    await draw(false);
-    await press('Pay EXP-2026-1842');
-    await press('Apply');
-    expect(mockActions.pay).toHaveBeenCalledWith('EXP-2026-1842');
-  });
-
-  it('records a bill with its category, cost centre, amount, due date and receipt', async () => {
+  it('rejects a bill through the API with its reason', async () => {
+    mockActions.reject.mockResolvedValue({ expense: { ...billOf(PENDING), status: 'Rejected' } });
     await draw();
-    await press('Record Expense');
-    await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Description'), 'Team offsite – venue');
-      fireEvent.changeText(screen.getByLabelText('Vendor'), 'Speke Resort');
-      fireEvent.changeText(screen.getByLabelText('Amount (UGX)'), '9,600,000');
-      fireEvent.changeText(screen.getByLabelText('Due date (YYYY-MM-DD)'), '2026-12-31');
-      fireEvent.press(screen.getByRole('radio', { name: 'People & Culture' }));
-      fireEvent.press(screen.getByRole('radio', { name: 'Yes – receipt or invoice attached' }));
-    });
-    await press('Record Expense');
-    expect(mockActions.record).toHaveBeenCalledWith({
-      description: 'Team offsite – venue', vendor: 'Speke Resort', category: 'Cloud & Infra', cost_centre: 'People & Culture',
-      amount_ugx: 9_600_000, due_on: '2026-12-31', receipt: true,
-    });
+    await press('Review');
+    await pick('Reject');
+    await type('Reason (for rejections)', 'Duplicate of INV-4410');
+    await press('Apply');
+    expect(mockActions.reject).toHaveBeenCalledWith(PENDING.ref, 'Duplicate of INV-4410');
   });
 
-  it('says when Maple has recorded no bills yet', async () => {
-    mockQuery = { data: EMPTY, isError: false };
+  it('exports the bills shown as a CSV', async () => {
     await draw();
-    expect(screen.getByText('No bills recorded yet')).toBeTruthy();
+    await press('Export');
+    expect(mockSaveCsv).toHaveBeenCalledWith('maple-expenses-2026-12-08.csv', expect.stringContaining(PAID.description));
   });
 
-  it('waits while loading, and offers to try again when the bills don’t load', async () => {
+  it('keeps the frame while the bills load, and offers to try again when they don’t', async () => {
     mockQuery = { isError: false };
     await draw();
     expect(screen.getByLabelText('Loading Maple’s expenses')).toBeTruthy();
+    expect(screen.getByText('Grace Admin')).toBeTruthy();
     mockQuery = { isError: true };
-    await draw(false);
-    expect(screen.getByText('Could not load Maple’s expenses.')).toBeTruthy();
+    await draw();
     await press('Try again');
     expect(mockRefetch).toHaveBeenCalled();
   });

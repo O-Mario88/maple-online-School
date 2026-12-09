@@ -152,7 +152,7 @@ describe('pages stay on the Maple palette', () => {
   it('never adds a toast-only control anywhere, sample screens included', () => {
     // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
     // falls, lower the ceiling to lock the gain in.
-    const CEILING = 261;
+    const CEILING = 258;
     const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
     expect(total).toBe(CEILING);
   });

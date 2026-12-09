@@ -1,14 +1,17 @@
 /**
  * Maple's own bills, for its admins: the list with its figures (GET /api/v1/command/expenses/), and recording,
- * approving, paying and rejecting a bill. Each action answers with the API's refusal, if any, in its own words, and
- * reloads the list when it went through.
+ * approving, paying and rejecting a bill. Each action answers with the API's refusal in its own words, or with the
+ * bill as it now stands in the design's shape, and reloads the page when it went through.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { ExpenseOutcome, ExpensesLive, NewBill } from '@/features/command/finance/ExpensesViews';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 
-export type NewBill = components['schemas']['MapleExpenseNew'];
+import { billOf } from './expenses-data';
+
+type Bill = components['schemas']['MapleExpense'];
 
 const KEY = ['command', 'expenses'] as const;
 const LOAD_FAILED = 'Could not load Maple’s expenses.';
@@ -27,31 +30,26 @@ export function useMapleExpenses() {
   });
 }
 
-/** What an admin does to a bill; each resolves to the refusal to show, or nothing when it went through. */
-export interface ExpenseActions {
-  record: (bill: NewBill) => Promise<string | undefined>;
-  approve: (ref: string) => Promise<string | undefined>;
-  pay: (ref: string) => Promise<string | undefined>;
-  reject: (ref: string, reason: string) => Promise<string | undefined>;
-}
+export type ExpenseActions = Omit<ExpensesLive, 'exportRows'>;
 
 export function useExpenseActions(): ExpenseActions {
   const client = useQueryClient();
-  const done = async (answer: Promise<{ error?: unknown; response: Response }>) => {
+  const done = async (answer: Promise<{ data?: Bill; error?: unknown; response: Response }>): Promise<ExpenseOutcome> => {
     try {
-      const { error, response } = await answer;
-      if (error || !response.ok) return problem(error);
+      const { data, error, response } = await answer;
+      if (error || !response.ok || !data) return { error: problem(error) };
+      await client.invalidateQueries({ queryKey: KEY });
+      return { expense: billOf(data) };
     } catch {
-      return SEND_FAILED;
+      return { error: SEND_FAILED };
     }
-    await client.invalidateQueries({ queryKey: KEY });
-    return undefined;
   };
   const path = (ref: string) => ({ params: { path: { ref } } });
   return {
-    record: (bill) => done(api.POST('/api/v1/command/expenses/', { body: bill })),
+    record: (b: NewBill) =>
+      done(api.POST('/api/v1/command/expenses/', { body: { description: b.description, category: b.category, vendor: b.vendor, cost_centre: b.costCentre, amount_ugx: b.amount, due_on: b.due, receipt: b.receipt } })),
     approve: (ref) => done(api.POST('/api/v1/command/expenses/{ref}/approve/', path(ref))),
-    pay: (ref) => done(api.POST('/api/v1/command/expenses/{ref}/pay/', path(ref))),
+    pay: (ref, method) => done(api.POST('/api/v1/command/expenses/{ref}/pay/', { ...path(ref), body: { method } })),
     reject: (ref, reason) => done(api.POST('/api/v1/command/expenses/{ref}/reject/', { ...path(ref), body: { reason } })),
   };
 }

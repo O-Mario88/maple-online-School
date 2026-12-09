@@ -3768,7 +3768,7 @@ export interface paths {
         put?: never;
         /**
          * Maple Command: mark an approved bill paid
-         * @description 409 not_approved until it is approved.
+         * @description 409 not_approved until it is approved. The payment's step keeps how it was paid as its note.
          */
         post: {
             parameters: {
@@ -3779,7 +3779,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        method?: "Bank Transfer" | "Corporate Card" | "Mobile Money";
+                    };
+                };
+            };
             responses: {
                 /** @description The bill */
                 200: {
@@ -3790,6 +3797,7 @@ export interface paths {
                         "application/json": components["schemas"]["MapleExpense"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
@@ -26400,6 +26408,7 @@ export interface components {
             /** Format: int64 */
             amount_ugx: number;
         };
+        /** @description Maple's bills with the page's figures. Each figure is the bills' own plus what the page brought forward from before them (maple_brought_forward, page "expenses"); budgets, recurring bills and cost centres are what Maple stored for its own spending. */
         MapleExpenses: {
             /** Format: date */
             as_of: string;
@@ -26420,9 +26429,44 @@ export interface components {
                 spent: number;
                 /** Format: int64 */
                 paid: number;
+                /**
+                 * Format: int64
+                 * @description The year's spending budget, 0 when none is set
+                 */
+                budget: number;
+                /**
+                 * Format: int64
+                 * @description What Maple had spent by the same day last year
+                 */
+                spent_last_year: number;
             };
+            /** @description The six categories, then Other when spending was brought forward without one */
             by_category: components["schemas"]["MapleExpenseAmount"][];
-            by_month: components["schemas"]["MapleExpenseAmount"][];
+            /** @description The last twelve months, oldest first, each with its budget */
+            by_month: {
+                /** @description YYYY-MM */
+                label: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                /** Format: int64 */
+                budget_ugx: number;
+            }[];
+            /** @description What Maple pays every month, the active recurring bills plus the salary bills of the last month */
+            recurring: {
+                /** Format: int64 */
+                monthly_ugx: number;
+                bills: {
+                    name: string;
+                    /** Format: int64 */
+                    amount_ugx: number;
+                    /** @description The short mark the page draws for it */
+                    badge: string;
+                    /** @description The mark's colour, #RRGGBB */
+                    colour: string;
+                }[];
+            };
+            /** @description Maple's cost centres in order, then any other a bill uses */
+            cost_centres: string[];
         };
         MaplePayslip: {
             /** Format: int64 */

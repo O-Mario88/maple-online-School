@@ -1284,12 +1284,21 @@ paths:
   /api/v1/command/expenses/{ref}/pay/:
     post:
       summary: "Maple Command: mark an approved bill paid"
-      description: 409 not_approved until it is approved.
+      description: 409 not_approved until it is approved. The payment's step keeps how it was paid as its note.
       parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                method: { type: string, enum: [Bank Transfer, Corporate Card, Mobile Money] }
       responses:
         "200":
           description: The bill
           content: { application/json: { schema: { $ref: "#/components/schemas/MapleExpense" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -13323,7 +13332,11 @@ components:
         amount_ugx: { type: integer, format: int64 }
     MapleExpenses:
       type: object
-      required: [as_of, expenses, payable, year, by_category, by_month]
+      description: >-
+        Maple's bills with the page's figures. Each figure is the bills' own plus what the page brought forward from
+        before them (maple_brought_forward, page "expenses"); budgets, recurring bills and cost centres are what Maple
+        stored for its own spending.
+      required: [as_of, expenses, payable, year, by_category, by_month, recurring, cost_centres]
       properties:
         as_of: { type: string, format: date }
         expenses: { type: array, items: { $ref: "#/components/schemas/MapleExpense" } }
@@ -13337,13 +13350,44 @@ components:
             due_month: { type: integer, format: int64 }
         year:
           type: object
-          required: [count, spent, paid]
+          required: [count, spent, paid, budget, spent_last_year]
           properties:
             count: { type: integer }
             spent: { type: integer, format: int64 }
             paid: { type: integer, format: int64 }
-        by_category: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
-        by_month: { type: array, items: { $ref: "#/components/schemas/MapleExpenseAmount" } }
+            budget: { type: integer, format: int64, description: "The year's spending budget, 0 when none is set" }
+            spent_last_year: { type: integer, format: int64, description: What Maple had spent by the same day last year }
+        by_category:
+          type: array
+          description: The six categories, then Other when spending was brought forward without one
+          items: { $ref: "#/components/schemas/MapleExpenseAmount" }
+        by_month:
+          type: array
+          description: The last twelve months, oldest first, each with its budget
+          items:
+            type: object
+            required: [label, amount_ugx, budget_ugx]
+            properties:
+              label: { type: string, description: YYYY-MM }
+              amount_ugx: { type: integer, format: int64 }
+              budget_ugx: { type: integer, format: int64 }
+        recurring:
+          type: object
+          description: What Maple pays every month, the active recurring bills plus the salary bills of the last month
+          required: [monthly_ugx, bills]
+          properties:
+            monthly_ugx: { type: integer, format: int64 }
+            bills:
+              type: array
+              items:
+                type: object
+                required: [name, amount_ugx, badge, colour]
+                properties:
+                  name: { type: string }
+                  amount_ugx: { type: integer, format: int64 }
+                  badge: { type: string, description: The short mark the page draws for it }
+                  colour: { type: string, description: "The mark's colour, #RRGGBB" }
+        cost_centres: { type: array, items: { type: string }, description: "Maple's cost centres in order, then any other a bill uses" }
     MaplePayslip:
       type: object
       required: [gross, paye, nssf_employee, wht, deductions, net, nssf_employer, benefits, cost]

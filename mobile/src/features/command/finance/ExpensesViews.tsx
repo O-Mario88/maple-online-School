@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { apSummary, approve, budgetUse, type Category, CATEGORY_ACCOUNT, type Expense, type ExpenseStatus, pay, type Posting, recordExpense, reject } from '@/features/command/logic/expenses';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
@@ -13,25 +12,73 @@ import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, ugx } from './FinKit';
+import { FinDesk, type FinMe, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['corporate'];
+/** Maple's own books as the page draws them: the sample in a design build, the Go API's answer in a real one. */
+export interface ExpensesBooks {
+  TODAY: string;
+  expenses: readonly Expense[];
+  costCentres: readonly string[];
+  approvers: readonly string[];
+  expStats: readonly Kpi[];
+  expTotals: { count: number; spent: number; paid: number; budget: number; ap: { total: number; overdue: number; dueWeek: number; dueMonth: number } };
+  expByCategory: readonly { label: string; value: number; color: string }[];
+  expTrend: { labels: readonly string[]; actual: readonly number[]; budget: readonly number[] };
+  recurring: readonly { name: string; amount: number; badge: string; color: string }[];
+}
+
+export interface ExpensesData {
+  platformFinance: { me: FinMe; corporate: ExpensesBooks };
+}
+
+/** What the API answered: its refusal, or the bill as it now stands. */
+export interface ExpenseOutcome {
+  error?: string;
+  expense?: Expense;
+}
+
+export interface NewBill {
+  description: string;
+  category: Category;
+  vendor: string;
+  costCentre: string;
+  amount: number;
+  due: string;
+  receipt: boolean;
+}
+
+export type PayMethod = 'Bank Transfer' | 'Corporate Card' | 'Mobile Money';
+
+/** A real build's controls: each goes to the API, which then answers with the page again. */
+export interface ExpensesLive {
+  record: (bill: NewBill) => Promise<ExpenseOutcome>;
+  approve: (id: string) => Promise<ExpenseOutcome>;
+  pay: (id: string, method: PayMethod) => Promise<ExpenseOutcome>;
+  reject: (id: string, reason: string) => Promise<ExpenseOutcome>;
+  exportRows: (rows: readonly Expense[]) => void;
+}
+
+type D = ExpensesBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'All Expenses', 'Accounts Payable', 'Recurring Expenses', 'Vendors & Contracts', 'Cost Centers', 'Budgets', 'Reports'] as const;
 const CATEGORIES = Object.keys(CATEGORY_ACCOUNT) as Category[];
 const CAT_TONE: Readonly<Record<Category, Tone>> = { 'Cloud & Infra': 'blue', 'Software & AI': 'purple', 'Salaries & Benefits': 'green', 'Marketing & Growth': 'purple', 'Contractors & Services': 'orange', 'Admin & Operations': 'green' };
 const STATUS_TONE: Readonly<Record<ExpenseStatus, Tone>> = { Pending: 'orange', Approved: 'blue', Paid: 'green', Rejected: 'red' };
-const PROMO: Promo = { icon: 'wallet', color: Maple.blue, title: 'Corporate Expenses', body: "Manage Maple's operating expenses, vendors and accounts payable." };
+export const EXPENSES_PROMO: Promo = { icon: 'wallet', color: Maple.blue, title: 'Corporate Expenses', body: "Manage Maple's operating expenses, vendors and accounts payable." };
+export const EXPENSES_SEARCH = 'Search expenses, vendors, invoices, contracts, or cost center...';
 const RANGES = ['Last 10 Months', 'This Quarter', 'Year to Date'];
+const TREND_SCALE = 400;
 const FILTERS = { category: ['All Categories', ...CATEGORIES], status: ['All Statuses', 'Pending', 'Approved', 'Paid', 'Rejected'] } as const;
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const postingText = (p: Posting) => `${p.ledger}: ${p.lines.map((l) => `${l.debit ? 'Dr' : 'Cr'} ${l.account} ${num(l.debit || l.credit)}`).join(', ')}`;
 
-function useExpenses(d: D, me: string) {
+function useExpenses(d: D, me: string, live?: ExpensesLive) {
   const today = d.TODAY;
-  const [list, setList] = useState<readonly Expense[]>(d.expenses);
+  const [kept, setList] = useState<readonly Expense[]>(d.expenses);
+  // A real build shows the API's bills; each change goes to the API, which answers with the page again.
+  const list = live ? d.expenses : kept;
   const [tab, setTab] = useState<string>(TABS[0]);
   const [category, setCategory] = useState<string>(FILTERS.category[0]);
   const [status, setStatus] = useState<string>(FILTERS.status[0]);
@@ -66,10 +113,17 @@ function useExpenses(d: D, me: string) {
         { key: 'receipt', label: 'Receipt / invoice attached', kind: 'choice', options: invoice ? ['Yes – invoice PDF attached', 'No'] : ['No', 'Yes – receipt photo attached'] },
       ],
       confirm: invoice ? 'Register Invoice' : 'Record Expense',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const id = `EXP-2026-${1843 + list.length - d.expenses.length}`;
-        const r = recordExpense({ description: v.description ?? '', category: v.category as Category, vendor: v.vendor ?? '', costCentre: v.costCentre ?? '', amount: amount(v.amount), due: (v.due ?? '').trim(), receipt: (v.receipt ?? '').startsWith('Yes'), by: me, date: today }, id);
+        const bill: NewBill = { description: v.description ?? '', category: v.category as Category, vendor: v.vendor ?? '', costCentre: v.costCentre ?? '', amount: amount(v.amount), due: (v.due ?? '').trim(), receipt: (v.receipt ?? '').startsWith('Yes') };
+        const r = recordExpense({ ...bill, by: me, date: today }, id);
         if (r.error || !r.expense || !r.entry) return r.error;
+        if (live) {
+          const saved = await live.record(bill);
+          if (saved.error || !saved.expense) return saved.error;
+          toast(`${saved.expense.id} added to accounts payable. ${postingText(r.entry)}.`);
+          return undefined;
+        }
         const e = r.expense;
         setList((prev) => [e, ...prev]);
         toast(`${id} added to accounts payable. ${postingText(r.entry)}.`);
@@ -87,12 +141,15 @@ function useExpenses(d: D, me: string) {
         { key: 'method', label: 'Pay by', kind: 'choice', options: ['Bank Transfer', 'Corporate Card', 'Mobile Money'] },
       ],
       confirm: 'Pay Bill',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const e = ready.find((x) => v.id?.endsWith(x.id));
         if (!e) return 'Choose a bill.';
         const r = pay(e, me, today);
         if (r.error || !r.expense || !r.entry) return r.error;
-        update(r.expense);
+        if (live) {
+          const paid = await live.pay(e.id, (v.method ?? 'Bank Transfer') as PayMethod);
+          if (paid.error) return paid.error;
+        } else update(r.expense);
         toast(`${e.vendor} paid ${ugx(e.amount)} by ${v.method}. ${postingText(r.entry)}.`);
         return undefined;
       },
@@ -105,23 +162,27 @@ function useExpenses(d: D, me: string) {
       body: `${e.description}. ${ugx(e.amount)} • ${e.category} → ${CATEGORY_ACCOUNT[e.category]} • cost centre ${e.costCentre} • due ${date(e.due)} • receipt ${e.receipt ? 'attached' : 'not attached'}. Status: ${e.status}.`,
       fields: [
         { key: 'action', label: 'Action', kind: 'choice', options },
-        { key: 'as', label: 'Approve as', kind: 'choice', options: [me, ...d.approvers] },
+        { key: 'as', label: 'Approve as', kind: 'choice', options: live ? [me] : [me, ...d.approvers] },
         { key: 'reason', label: 'Reason (for rejections)', kind: 'text', placeholder: 'Duplicate of INV-4410' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Approve') {
           const who = (v.as ?? me).replace(/ \(.*\)$/, '');
-          const r = approve(e, who, today);
+          // The API checks who may approve by account; the sample checks by name.
+          const r = live ? await live.approve(e.id) : approve(e, who, today);
           if (r.error || !r.expense) return r.error;
-          update(r.expense);
+          if (!live) update(r.expense);
           toast(r.expense.status === 'Approved' ? `${e.id} approved by ${who}. It is ready to pay.` : `${e.id}: first approval by ${who}. A second approver is needed above UGX 10,000,000.`);
           return undefined;
         }
         if (v.action === 'Reject') {
           const r = reject(e, me, v.reason ?? '', today);
           if (r.error || !r.expense) return r.error;
-          update(r.expense);
+          if (live) {
+            const done = await live.reject(e.id, v.reason ?? '');
+            if (done.error) return done.error;
+          } else update(r.expense);
           toast(`${e.id} rejected and removed from payables. Reason kept on the audit trail.`);
           return undefined;
         }
@@ -134,13 +195,17 @@ function useExpenses(d: D, me: string) {
       },
     });
   };
-  const exportList = () => toast(`Expense register exported: ${shown.length} expenses with receipts and approval history (CSV).`);
+  const exportList = () => {
+    live?.exportRows(shown);
+    toast(`Expense register exported: ${shown.length} expenses with receipts and approval history (CSV).`);
+  };
 
   // Company totals plus what this session changed on the sample bills.
   const t = d.expTotals;
   const newSpend = list.filter((e) => !d.expenses.some((x) => x.id === e.id) && e.status !== 'Rejected').reduce((s, e) => s + e.amount, 0);
   const rejectedSeed = list.filter((e) => e.status === 'Rejected' && d.expenses.some((x) => x.id === e.id)).reduce((s, e) => s + e.amount, 0);
-  const spent = t.spent + newSpend - rejectedSeed;
+  // The API's figures already count every bill; the sample's are moved by what this session changed.
+  const spent = live ? t.spent : t.spent + newSpend - rejectedSeed;
   const paidOf = (xs: readonly Expense[]) => xs.filter((e) => e.status === 'Paid').reduce((s, e) => s + e.amount, 0);
   const paid = t.paid + paidOf(list) - paidOf(d.expenses);
   const ap0 = apSummary(d.expenses, today);
@@ -189,9 +254,11 @@ function cols(): readonly Column<Expense>[] {
 function Trend({ d, phone = false }: { d: D; phone?: boolean }) {
   const f = d.expTrend;
   const [range, setRange] = useState(RANGES[0]);
+  // The design's 400M scale, raised to the next hundred million when a month spent more.
+  const scale = Math.max(TREND_SCALE, Math.ceil(Math.max(...f.actual, ...f.budget) / 100) * 100);
   return (
     <FinPanel icon="chart" title="Expense Trend" style={!phone && styles.trend} right={phone ? undefined : <RangeBox value={range} options={RANGES} onChange={setRange} width={176} />}>
-      <ComboChart labels={f.labels} bars={[{ name: 'Actual Expenses', color: Maple.blue, values: f.actual }]} line={{ name: 'Budget', color: Maple.blue, values: f.budget, dots: true }} max={400} lineMax={400} rightAxis={false} every={phone ? 2 : 1} barWidth={phone ? 14 : 28} height={phone ? 190 : 160} format={(v) => (v ? `${Math.round(v)}M` : '0')} />
+      <ComboChart labels={f.labels} bars={[{ name: 'Actual Expenses', color: Maple.blue, values: f.actual }]} line={{ name: 'Budget', color: Maple.blue, values: f.budget, dots: true }} max={scale} lineMax={scale} rightAxis={false} every={phone ? 2 : 1} barWidth={phone ? 14 : 28} height={phone ? 190 : 160} format={(v) => (v ? `${Math.round(v)}M` : '0')} />
       <View style={styles.legend}>
         {(
           [
@@ -288,10 +355,10 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Corporate Expenses & Accounts Payable on the desktop reference. */
-export function ExpensesDesk({ c }: { c: CommandData }) {
-  const u = useExpenses(c.platformFinance.corporate, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''));
+export function ExpensesDesk({ c, live }: { c: ExpensesData; live?: ExpensesLive }) {
+  const u = useExpenses(c.platformFinance.corporate, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), live);
   return (
-    <FinDesk c={c} sub="Expenses" search="Search expenses, vendors, invoices, contracts, or cost center..." promo={PROMO}>
+    <FinDesk c={c} sub="Expenses" search={EXPENSES_SEARCH} promo={EXPENSES_PROMO}>
       <FinHead
         icon="wallet"
         title="Corporate Expenses & Accounts Payable"
@@ -331,8 +398,8 @@ export function ExpensesDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: tiles, approvals, payables and expense cards. */
-export function ExpensesPhone({ c }: { c: CommandData }) {
-  const u = useExpenses(c.platformFinance.corporate, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''));
+export function ExpensesPhone({ c, live }: { c: ExpensesData; live?: ExpensesLive }) {
+  const u = useExpenses(c.platformFinance.corporate, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), live);
   return (
     <FinPhone c={c} title="Expenses" subtitle="Maple's operating costs and accounts payable.">
       <FinStats items={u.stats} phone title="Expenses at a Glance" />

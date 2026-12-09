@@ -212,6 +212,10 @@ func run() error {
 		return fmt.Errorf("maple's expenses: %w", err)
 	}
 	fmt.Printf("Stored %d of Maple's own bills and their approvals.\n", bills)
+	if err := seedExpensePlans(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's expense plans: %w", err)
+	}
+	fmt.Println("Stored Maple's budgets, recurring bills, cost centres and the Expenses page's figures.")
 	payrollStaff, err := seedPayroll(ctx, pool, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("maple's payroll: %w", err)

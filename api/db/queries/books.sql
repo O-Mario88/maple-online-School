@@ -41,3 +41,22 @@ UPDATE maple_expenses SET status = @status WHERE id = @id;
 
 -- name: MapleAdminName :one
 SELECT COALESCE(NULLIF(full_name, ''), email)::text AS name FROM accounts_user WHERE id = @id;
+
+-- name: MapleExpenseBudgets :many
+-- The spending budget for each year (YYYY) and month (YYYY-MM) Maple has set one for.
+SELECT period, amount_ugx
+FROM maple_expense_budgets
+ORDER BY period;
+
+-- name: MapleRecurringExpenses :many
+-- The bills Maple still pays every month, in the page's order.
+SELECT name, amount_ugx, badge, colour
+FROM maple_recurring_expenses
+WHERE active
+ORDER BY position, id;
+
+-- name: MapleCostCentres :many
+-- The cost centres a bill can be charged to, in the page's order.
+SELECT name
+FROM maple_cost_centres
+ORDER BY position, name;
