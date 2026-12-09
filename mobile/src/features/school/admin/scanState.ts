@@ -3,11 +3,14 @@ import type { ScanMode, ScanPerson, ScanResult } from '@/mock/school-admin';
 /** How many scans the recent-scans queue keeps. */
 const LOG_LIMIT = 12;
 
+/** A scan's result, or in real builds "pending": saved offline and judged when it syncs. */
+export type LogResult = ScanResult | 'pending';
+
 export interface ScanLog {
   key: string;
   person: ScanPerson;
   mode: ScanMode;
-  result: ScanResult;
+  result: LogResult;
   message: string;
   time: string;
   synced: boolean;

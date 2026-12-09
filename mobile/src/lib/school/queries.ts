@@ -130,3 +130,30 @@ export function useAttendancePage(school: number, day: string | null) {
     },
   });
 }
+
+/** The QR Scanner's day: the school, the lesson a Lesson Check is for, and this scanner's scans today. */
+export function useScannerDay(school: number) {
+  return useQuery({
+    queryKey: ['school', school, 'scanner'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/scanner/', { params: { path: { school } } });
+      if (error || !data) throw new Error('Could not load the scanner.');
+      return data;
+    },
+  });
+}
+
+/** The learners and teachers a manual check-in may be for. */
+export function useScanPeople(school: number, q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: ['school', school, 'scanner', 'people', term],
+    enabled: term.length >= 2,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/scanner/people/', { params: { path: { school }, query: { q: term } } });
+      if (error || !data) throw new Error('Could not search the school.');
+      return data.results;
+    },
+  });
+}

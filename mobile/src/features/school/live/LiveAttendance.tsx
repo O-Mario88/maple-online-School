@@ -2,7 +2,8 @@
  * School admin › Attendance in real builds: the design's own Attendance & QR Access (AttendanceDesk on a desk,
  * AttendancePhone on a phone, each in the school-admin frame) on the school day from the Go API. The date picker
  * loads the school day before; View All lists every grade, every alert and each teacher's day; Attendance Reports
- * saves the day as a CSV; Notify Parents opens Communication; and the scanner's frame and buttons open the QR Scanner.
+ * saves the day as a CSV; Notify Parents opens Communication; Print QR IDs saves the school's badges to print; and the
+ * scanner's frame, Start Scanning and Manual Check-in open the QR Scanner.
  * While the page loads, or when it doesn't, the frame stays and says so.
  */
 import { useMemo, useState } from 'react';
@@ -14,15 +15,35 @@ import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit'
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
+import { saveFile } from '@/lib/files/save-file';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { admissionsSchools, type SchoolRef } from '@/lib/roles';
 import { adminMe } from '@/lib/school/admin-me';
 import { attendanceCsv, attendanceDesign } from '@/lib/school/attendance-design';
 import { useAttendancePage } from '@/lib/school/queries';
+import { fetchBadges } from '@/lib/school/scanner-api';
+import { badgesHtml } from '@/lib/school/scanner-design';
 import { toast } from '@/lib/toast';
 
 const TITLE = 'Attendance & QR Access';
 const REPORT_FILE = 'attendance-report.csv';
+const BADGES_FILE = 'qr-badges.html';
+
+/** Print QR IDs: the school's badges as a page to open and print. */
+async function printBadges(school: SchoolRef): Promise<void> {
+  try {
+    const badges = await fetchBadges(school.id);
+    if (badges.length === 0) {
+      toast('No one on the roll has a badge to print yet.');
+      return;
+    }
+    const html = badgesHtml(badges, school.name);
+    const problem = await saveFile(BADGES_FILE, new TextEncoder().encode(html).buffer as ArrayBuffer, 'text/html');
+    toast(problem ?? `${badges.length} QR badges saved as ${BADGES_FILE}: open it to print them.`);
+  } catch (e) {
+    toast(e instanceof Error ? e.message : 'Couldn’t load the badges; please try again.');
+  }
+}
 /** Maple keeps one campus per school; the picker names it as the design does. */
 const CAMPUSES: readonly string[] = ['Main Campus'];
 
@@ -49,8 +70,9 @@ function SchoolAttendance({ school }: { school: SchoolRef }) {
           .then(() => toast(`Attendance report for ${design.attendance.date} saved as ${REPORT_FILE}.`))
           .catch(() => toast('Couldn’t save the report; please try again.'));
       },
+      printBadges: () => void printBadges(school),
     };
-  }, [design]);
+  }, [design, school]);
 
   if (design && live) {
     const a: AttendanceData = { me: person, campuses: CAMPUSES, attendance: design.attendance };

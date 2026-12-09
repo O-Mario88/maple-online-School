@@ -666,7 +666,8 @@ export interface ScanPerson {
   name: string;
   detail: string;
   kind: 'Student' | 'Teacher';
-  avatar: Photo;
+  /** A sample face, or in real builds the person's photo link (none when they have no photo). */
+  avatar: Photo | { uri: string } | null;
   result: ScanResult;
   message: string;
 }

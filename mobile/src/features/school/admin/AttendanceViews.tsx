@@ -41,6 +41,8 @@ export interface AttendanceLive {
   staff: readonly StaffRow[];
   /** Saves the day as a report. */
   exportReport: () => void;
+  /** Saves the school's QR badges as a page to print. */
+  printBadges: () => void;
 }
 
 const goMessages = () => router.push('/messages' as never);
@@ -253,7 +255,7 @@ export function AttendanceDesk({ a, live }: { a: AttendanceData; live?: Attendan
           </View>
         </View>
         <View style={styles.side}>
-          <ScannerPanel modes={at.modes} queue={at.scanQueue} live={Boolean(live)} />
+          <ScannerPanel modes={at.modes} queue={at.scanQueue} live={Boolean(live)} onPrint={live?.printBadges} />
           <Card style={styles.block}>
             <CardHead title="Live Gate Activity" size={17} right={<Pill label="Live" tone="green" icon="live" size={12} />} />
             {at.live.map((p, i) => (
@@ -308,7 +310,7 @@ export function AttendancePhone({ a, live }: { a: AttendanceData; live?: Attenda
       <View style={styles.phoneQuick}>
         {[
           { label: 'Manual Check-in', icon: 'userPlus' as const, run: live ? goScan : () => toast('Search a learner or teacher and record why they had no badge.') },
-          { label: 'Print QR IDs', icon: 'qr' as const, run: live ? goScan : () => toast('Printing signed QR badges for 12 new learners…') },
+          { label: 'Print QR IDs', icon: 'qr' as const, run: live ? live.printBadges : () => toast('Printing signed QR badges for 12 new learners…') },
           { label: 'Notify Parents', icon: 'bell' as const, run: live ? goMessages : () => toast('Late-arrival alerts sent to 23 families by WhatsApp.') },
         ].map((q) => (
           <Pressable key={q.label} style={styles.phoneQuickBtn} onPress={q.run} accessibilityRole="button" accessibilityLabel={q.label}>

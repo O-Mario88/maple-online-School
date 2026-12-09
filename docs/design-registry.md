@@ -20,11 +20,11 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | | Route-and-role pairs |
 |---|---|
 | Audited | 134 |
-| Pass on desktop and phone | 16 |
-| Design deviation identified | 118 |
+| Pass on desktop and phone | 17 |
+| Design deviation identified | 117 |
 | Blocked | 0 |
 
-Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 24. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
+Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 25. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
 
 
 ## Home (every role)
@@ -87,7 +87,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | the 15-Minute Self-Service School Onboarding Wizard  */ | School admin | `/admin/onboarding` | OnboardingDesk, OnboardingPhone (1c4872a6 (2026-12-02)) | Separate hand-made live screen: LiveSetup | portal.school | Fail: 25% controls, 15.5% px | Fail: 47% controls, 16.1% px | Design deviation identified |
 | Term Examinations, Moderation & Report Card Publisher  */ | School admin | `/admin/report-cards` | ReportCardsDesk, ReportCardsPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveReportCards | – | Fail: 21% controls, 21.3% px | Fail: 32% controls, 22.8% px | Design deviation identified |
 | Smart CSV/Excel Bulk Roster Manager for students, teachers and parents  */ | School admin | `/admin/rosters` | RosterDesk, RosterPhone (f6a5e305 (2026-11-07)) | Live page replaced (design component on the API): LiveRosters | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
-| /admin/scan | School admin | `/admin/scan` | ScannerScreen, ScannerScreen (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveAdminScan | – | Fail: 11% controls, 82.5% px | Fail: 33% controls, 65.4% px | Design deviation identified |
+| /admin/scan | School admin | `/admin/scan` | ScannerScreen, ScannerScreen (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveScanner | – | Pass: 2.1% px, controls by e2e | Pass: 3.7% px, controls by e2e | Design parity verified |
 | School Profile Management : the school's public School Network profile, edited, previewed and published. */ | School admin | `/admin/school-profile` | SchoolProfileDesk, SchoolProfilePhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminSchoolProfile | – | Fail: 25% controls, 15% px | Fail: 29% controls, 17.8% px | Design deviation identified |
 | Tenant Roles, Permissions, Subscription & Audit Log  */ | School admin | `/admin/settings` | SettingsDesk, SettingsPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminSettings | – | Fail: 13% controls, 13.2% px | Fail: 27% controls, 15.2% px | Design deviation identified |
 | Settings › Subscription & Billing : plan, learner capacity, usage, invoices and billing settings. */ | School admin | `/admin/subscription` | SubscriptionDesk, SubscriptionPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminSubscription | – | Fail: 28% controls, 12.2% px | Fail: 32% controls, 36.2% px | Design deviation identified |
@@ -379,16 +379,41 @@ The design's controls the live page does not show (first 12), desktop.
     on leave, the four alerts and the announcement as records for the day it runs, and brings the rest forward.
   - Controls: the date picker loads the school day before; View All lists every grade, every alert and each teacher's
     day; Attendance Reports saves `attendance-report.csv` (totals, grades and teachers, no learner named); Notify
-    Parents opens Communication; the scanner panel's frame, Manual Check-in and Print QR IDs open the QR Scanner.
+    Parents opens Communication; the scanner panel's frame, Start Scanning and Manual Check-in open the QR Scanner;
+    Print QR IDs saves the school's badges as `qr-badges.html` to print.
   - Where the design's sample contradicts itself, the records follow Maple's rules (flagged to Edwin 10 Dec 2026):
     the grade table's repeated Primary 4 and Primary 5 rows are Primary 7 and Senior 2, sorted by grade; the trend's
     last point is the day's own rate (94.6%, the design draws 95.1%); the legend averages are computed (94.7% and
     97.7%, the design prints 94.2% and 97.6%); Grace Akol's class is her real one (Primary 4A, the design says 6B);
     the day shown is today, not Mar 10. Bus, commute, discipline and health figures are brought forward only:
     Maple has no transport, conduct or health records yet. The campus picker has the one campus Maple keeps.
-  - Not built yet: "Last 4 Weeks / This Term" changes only its label; the QR Scanner page itself (next) still shows
-    the class-register check-in, and its design screen's Manual Check-in is the one toast-only control the guard names.
+  - Not built yet: "Last 4 Weeks / This Term" changes only its label.
   - The old hand-made `LiveAttendanceMonitor` screen and its `attendance-day` helper are retired.
+- **`/admin/scan` (QR Scanner), restored 2026-12-10.** Measured on the real build against the design database: 2.1%
+  of pixels different on desktop and 3.7% on phone, all of it the day's real figures (this scanner's counts and its
+  earlier scans, which the design's sample starts empty) and the frame's unread badges. Every control is proven by
+  `e2e/real/scan.spec.ts`; the full controls audit was not re-run for this page:
+  - Badges are signed (`MPL1.<school>.<person>.<version>.<sig>`, HMAC-SHA256 under a key derived from the server's
+    signing key), so a copied or edited code is refused; a badge can be revoked or replaced (`school_badges`). The
+    school's day (`school_gate_hours`, migration 00125) sets when learners and staff are due, dismissal and the
+    lesson grace minutes.
+  - `GET /scanner/` (the school, the lesson a Lesson Check is for, this scanner's counts and scans today),
+    `POST /scanner/scans/` (judge and record one scan or manual check-in; the same scan sent twice, or a person already
+    counted for the same thing, is answered without counting again; a gate entry marks the learner present or late in
+    the day's register and tells the family; late, early exit, late lessons and refused badges become notices),
+    `GET /scanner/people/?q=` (manual check-in search) and `GET /badges/` (the badges to print) are new, for the
+    school's staff (badges for leaders and the registrar).
+  - The page reads QR codes with the back camera (`expo-camera`; until the camera is allowed, tapping the design's frame
+    asks for it). With no connection, or when staff choose to work offline, scans are kept on the device (a file on
+    phones, the browser's storage on web), survive the app closing, and are sent by Sync Now; the API counts each once.
+  - Built from the kit where the design names an action but draws none (flagged to Edwin 10 Dec 2026): the Manual
+    Check-in panel (search by name, a reason that goes in the record), and the grey "Saved offline" result for a scan
+    waiting to sync. The design's detail line shows an admission number Maple doesn't keep, so it shows the class or
+    subject. The lesson strip shows the school's real timetable now, not the design's sample lesson. The design's
+    sample scans of Samuel Kato (revoked) and Mrs. A. Nakato are examples only: adding them to the roll would change
+    the Roster Manager and Attendance figures already matched to the design.
+  - The old hand-made `LiveAdminScan` (class registers) is retired; the design screen's Manual Check-in toast, the
+    last toast-only control the guard named, is now a real panel.
 - **`/admin/growth` (School Growth), restored 2026-12-10.** Measured on the real build against the design database:
   100% of the design's controls and 0.1% of pixels different on desktop; 93% of controls and 0.3% on phone (the
   phone's account menu and unread badge, the accepted frame differences). Proven by `e2e/real/growth.spec.ts`:

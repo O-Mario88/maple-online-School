@@ -8,7 +8,7 @@ import { api } from '@/lib/api/client';
 import { saveCsv } from '@/lib/files/save-csv';
 import { formatMoney } from '@/lib/finance/fees';
 import { fetchJournalCsv, useSchoolInvoices, useSchoolPayments, useSummary } from '@/lib/finance/queries';
-import { useClasses, useSchools } from '@/lib/school/queries';
+import { useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
@@ -78,28 +78,6 @@ export function LiveAdminAccounting({ section = 'overview' }: { section?: 'overv
           />
         ))}
       </Card>
-    </Screen>
-  );
-}
-
-export function LiveAdminScan() {
-  const classes = useClasses();
-
-  return (
-    <Screen title="Attendance Check-In" subtitle="Select a class to record daily attendance or review the school attendance monitor">
-      <Card title="Class registers" icon="qr">
-        {(classes.data ?? []).length === 0 ? <Body muted>No classes found. Create classes in Academics first.</Body> : null}
-        {(classes.data ?? []).map((c) => (
-          <Row
-            key={c.id}
-            icon="clipboard"
-            title={c.title}
-            detail={c.class_level_name}
-            onPress={() => router.push({ pathname: '/register/[id]', params: { id: String(c.id) } })}
-          />
-        ))}
-      </Card>
-      <Button label="Open School Attendance Monitor" variant="secondary" onPress={() => router.push('/admin/attendance' as Href)} />
     </Screen>
   );
 }

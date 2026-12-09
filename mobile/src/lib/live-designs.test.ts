@@ -21,6 +21,7 @@ describe('isLiveDesign', () => {
 
   it('includes Attendance & QR Access, which draws the school day from the attendance API', () => {
     expect(isLiveDesign('/admin/attendance')).toBe(true);
+    expect(isLiveDesign('/admin/scan')).toBe(true);
   });
 
   it('includes Fees & Finance, which runs on the finance API', () => {

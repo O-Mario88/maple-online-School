@@ -114,6 +114,11 @@ export function schemeSchools(memberships: readonly SchoolMembership[]): (School
   return schoolsWithRoles(memberships, SCHEME_WRITER_ROLES).map((s) => ({ ...s, approves: approves.has(s.id) }));
 }
 
+/** Schools where the person is on the staff: where they can run the QR scanner. Matches the Go API's roles.Staff. */
+export function staffSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, STAFF_ROLES);
+}
+
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);

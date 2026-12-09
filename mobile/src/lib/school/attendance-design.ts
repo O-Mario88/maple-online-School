@@ -56,7 +56,7 @@ const shortDay = (day: string): string => {
 };
 
 /** A moment as Kampala's clock shows it, "7:18 AM". */
-function clock(at: string): string {
+export function kampalaClock(at: string): string {
   const t = new Date(Date.parse(at) + KAMPALA_OFFSET_MS);
   const h = t.getUTCHours();
   return `${h % 12 || 12}:${String(t.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
@@ -143,7 +143,7 @@ function live(p: Page, apiBase: string): AttendanceSample['live'] {
   return p.live.map((s) => ({
     name: s.name,
     detail: s.role === 'teacher' ? `${s.place} Teacher` : `${s.place} • Student`,
-    time: clock(s.at),
+    time: kampalaClock(s.at),
     status: scanStatus(s),
     avatar: coverSource(s.photo_url, apiBase),
   }));
@@ -192,7 +192,7 @@ export function attendanceDesign(p: Page, apiBase: string): AttendanceDesign {
   const allAlerts: AttendanceSample['alerts'] = p.alerts.map((a) => ({
     title: a.title,
     body: a.body,
-    when: clock(a.at),
+    when: kampalaClock(a.at),
     ...(a.audience === 'parent' ? PARENT_ALERT : ALERT_LOOK[a.kind]),
   }));
   return {
@@ -227,7 +227,7 @@ export function attendanceDesign(p: Page, apiBase: string): AttendanceDesign {
     },
     allGrades,
     allAlerts,
-    staff: p.staff.map((t) => ({ name: t.name, time: t.arrived ? clock(t.arrived) : '', ...STAFF_LOOK[t.status] })),
+    staff: p.staff.map((t) => ({ name: t.name, time: t.arrived ? kampalaClock(t.arrived) : '', ...STAFF_LOOK[t.status] })),
     dates: [
       { label: dayLabel(p.date), day: p.date },
       { label: dayLabel(p.previous), day: p.previous },
