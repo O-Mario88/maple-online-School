@@ -3,13 +3,11 @@ import { type Href, router } from 'expo-router';
 
 import { Badge, Body, Card, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { API_URL } from '@/lib/api/client';
-import { useMe } from '@/lib/auth/auth-context';
 import { useInbox } from '@/lib/inbox/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
 import { useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
-import { useMembers } from '@/lib/school/roster-queries';
 
 function useApiHealth() {
   return useQuery({
@@ -72,34 +70,6 @@ export function LiveCommandComms({ title = 'Platform Communications' }: { title?
         {(inbox.data ?? []).slice(0, 12).map((n) => (
           <Row key={n.id} icon="bell" title={n.title} detail={n.body} badge={<Badge label={n.read_at ? 'Read' : 'Unread'} tone={n.read_at ? 'neutral' : 'info'} />} />
         ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveCommandSecurity({ title = 'Security & Audit' }: { title?: string }) {
-  const me = useMe();
-  const moderation = useModeration(true);
-  const members = useMembers();
-
-  return (
-    <Screen title={title} subtitle="Session security, moderation reviews and school membership controls">
-      <Card title="Signed-in administrator" icon="shield">
-        <Row icon="person" title={me.data?.full_name ?? 'Admin'} detail={`${me.data?.email ?? ''} · role: ${me.data?.role ?? 'admin'}`} badge={<Badge label="Authenticated" tone="good" />} />
-      </Card>
-      <Card title="Safeguarding & moderation status" icon="verified">
-        <Row
-          icon="flag"
-          title="Moderation queue"
-          detail={`${(moderation.data ?? []).length} items pending review`}
-          onPress={() => router.push('/command/trust' as Href)}
-        />
-        <Row
-          icon="people"
-          title="Verification queue"
-          detail={`${(members.data ?? []).length} visible school memberships`}
-          onPress={() => router.push('/command/trust-queue' as Href)}
-        />
       </Card>
     </Screen>
   );

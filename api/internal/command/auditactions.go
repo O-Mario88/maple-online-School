@@ -103,31 +103,39 @@ func (h *Handler) exportAudit(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) recordAudit(r *http.Request, action, resource string) (string, error) {
 	var ref string
 	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
-		if err := q.LockAuditLog(r.Context()); err != nil {
-			return fmt.Errorf("lock the log: %w", err)
-		}
-		last, err := q.AuditLast(r.Context())
-		if err != nil {
-			return fmt.Errorf("the log's newest event: %w", err)
-		}
-		actor, err := auditActor(r.Context(), q, r)
-		if err != nil {
-			return err
-		}
-		prev := last.Hash
-		if prev == "" {
-			prev = ChainGenesis
-		}
-		n := last.N + 1
-		ref = fmt.Sprintf("log_%d", n)
-		at := time.Now().Truncate(time.Second)
-		return q.AddAuditEvent(r.Context(), dbgen.AddAuditEventParams{
-			N: n, Ref: ref, At: stamp(at), Actor: actor.FullName, Email: actor.Email, Role: auditAdminRole, Tenant: "-", Kind: "Security",
-			Action: action, Resource: resource, Ip: clientIP(r), Severity: "High", Agent: clip(r.UserAgent(), maxAgent),
-			Hash: ChainHash(prev, ref, at, actor.FullName, action), PrevHash: prev,
-		})
+		var err error
+		ref, err = appendAudit(q, r, "Security", action, resource)
+		return err
 	})
 	return ref, err
+}
+
+// appendAudit links an event by the signed-in admin into the chain after its newest event, inside the caller's
+// transaction, so what was done and its record commit together.
+func appendAudit(q *dbgen.Queries, r *http.Request, kind, action, resource string) (string, error) {
+	if err := q.LockAuditLog(r.Context()); err != nil {
+		return "", fmt.Errorf("lock the log: %w", err)
+	}
+	last, err := q.AuditLast(r.Context())
+	if err != nil {
+		return "", fmt.Errorf("the log's newest event: %w", err)
+	}
+	actor, err := auditActor(r.Context(), q, r)
+	if err != nil {
+		return "", err
+	}
+	prev := last.Hash
+	if prev == "" {
+		prev = ChainGenesis
+	}
+	n := last.N + 1
+	ref := fmt.Sprintf("log_%d", n)
+	at := time.Now().Truncate(time.Second)
+	return ref, q.AddAuditEvent(r.Context(), dbgen.AddAuditEventParams{
+		N: n, Ref: ref, At: stamp(at), Actor: actor.FullName, Email: actor.Email, Role: auditAdminRole, Tenant: "-", Kind: kind,
+		Action: action, Resource: resource, Ip: clientIP(r), Severity: "High", Agent: clip(r.UserAgent(), maxAgent),
+		Hash: ChainHash(prev, ref, at, actor.FullName, action), PrevHash: prev,
+	})
 }
 
 func auditActor(ctx context.Context, q *dbgen.Queries, r *http.Request) (dbgen.AuditActorRow, error) {

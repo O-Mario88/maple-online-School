@@ -71,6 +71,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(supportPath+"tickets/{ref}/note/", h.noteTicket)
 		r.Post(supportPath+"tickets/{ref}/reassign/", h.reassignTicket)
 		r.Post(supportPath+"tickets/{ref}/close/", h.closeTicket)
+		r.Get(privacyPath, h.privacyDesk)
+		r.Post(privacyPath+"{ref}/approve/", h.approveRequest)
+		r.Post(privacyPath+"{ref}/reject/", h.rejectRequest)
+		r.Post(privacyPath+"{ref}/info/", h.askRequester)
+		r.Post(privacyPath+"{ref}/verify/", h.verifyRequest)
 	})
 }
 

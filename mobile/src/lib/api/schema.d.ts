@@ -6479,6 +6479,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/security/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Data Requests
+         * @description The privacy requests submitted in the range (the register's latest month by default), newest first, each with its scope, the records the law keeps, and what was decided and by whom; the tiles and tabs counted from them plus what Maple counted before these records, with each tile's change; the scope items' descriptions and the schools the tenant filter offers.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve a data request
+         * @description Once the requester (and, for a learner, the guardian) is verified: a deletion starts, keeping what the law holds; an export or access request completes with a 72-hour download window; a correction completes. Logged in the audit chain as Data Access. No email or file is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: reject a data request
+         * @description Rejects it with the reason, kept with the request and in the audit chain. A blank reason is refused (400).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: ask the requester for more information
+         * @description Puts the request under review with the note of what is needed, kept with the request and in the audit chain. No message is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: verify the requester or the guardian
+         * @description Marks the requester's identity (what = identity) or the parent or guardian (what = guardian, only for a request about a minor) as verified by the signed-in admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        what: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -30750,6 +31029,87 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
+        };
+        PrivacyAnswer: {
+            ref: string;
+            status: string;
+            identity_verified: boolean;
+            guardian_verified: boolean;
+            note: string;
+            retained: string[];
+            /** Format: date-time */
+            link_expires: string | null;
+            audit: string;
+        };
+        PrivacyPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                total: number;
+                pending: number;
+                processing: number;
+                completed: number;
+                rejected: number;
+            };
+            changes: {
+                [key: string]: number;
+            };
+            tabs: {
+                export: number;
+                deletion: number;
+                access: number;
+                correction: number;
+                other: number;
+            };
+            tenants: string[];
+            scopes: {
+                item: string;
+                info: string;
+            }[];
+            requests: components["schemas"]["PrivacyRequest"][];
+        };
+        PrivacyRequest: {
+            n: number;
+            ref: string;
+            name: string;
+            email: string;
+            photo: string | null;
+            kind: string;
+            subject: string;
+            reason: string;
+            tenant: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date */
+            due: string;
+            status: string;
+            minor: boolean;
+            identity_verified: boolean;
+            guardian_verified: boolean;
+            scope: string[];
+            holds: {
+                item: string;
+                why: string;
+            }[];
+            retained: string[];
+            requested_by: string;
+            flag: string;
+            country: string;
+            ip: string;
+            reference: string;
+            notes: string;
+            note: string;
+            /** Format: date-time */
+            link_expires: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            decided_by: string;
+            identity_verified_by: string;
+            guardian_verified_by: string;
         };
         SupportPage: {
             /** Format: date-time */

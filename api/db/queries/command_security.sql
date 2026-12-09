@@ -86,3 +86,40 @@ SELECT (COALESCE(max(substring(ref FROM '^CTA-([0-9]+)$')::int), 0) + 1)::int FR
 -- name: AddSecurityAlert :exec
 INSERT INTO command_security_alerts (ref, title, detail, tenants, table_name, raised_at, status, severity)
 VALUES (@ref, @title, @detail, @tenants, @table_name, now(), 'Open', 'Critical');
+
+-- name: PrivacyRequests :many
+-- The privacy requests submitted between two moments, newest first.
+SELECT id, ref, position, name, email, photo_key, kind, subject, reason, tenant, submitted_at, due, status, minor,
+       identity_verified, guardian_verified, scope, requested_by, flag, country, ip, reference, notes,
+       decision_note, retained, link_expires, decided_at, decided_by, identity_verified_by, guardian_verified_by
+FROM command_privacy_requests
+WHERE submitted_at >= @since AND submitted_at < @until
+ORDER BY submitted_at DESC, position, id
+LIMIT 2000;
+
+-- name: PrivacyLatest :one
+-- When a request was last submitted or decided.
+SELECT GREATEST(max(submitted_at), max(decided_at))::timestamptz AS at FROM command_privacy_requests;
+
+-- name: PrivacyScopes :many
+SELECT item, info FROM command_privacy_scopes ORDER BY position;
+
+-- name: PrivacyTenants :many
+SELECT name FROM command_privacy_tenants ORDER BY position;
+
+-- name: PrivacyRequestForUpdate :one
+SELECT id, ref, kind, status, minor, identity_verified, guardian_verified, scope, decision_note
+FROM command_privacy_requests WHERE ref = @ref FOR UPDATE;
+
+-- name: DecidePrivacyRequest :exec
+UPDATE command_privacy_requests
+SET status = @status, decision_note = @decision_note, retained = @retained, link_expires = @link_expires,
+    decided_at = @decided_at, decided_by = @decided_by
+WHERE id = @id;
+
+-- name: VerifyPrivacyRequest :exec
+UPDATE command_privacy_requests
+SET identity_verified = @identity_verified, guardian_verified = @guardian_verified,
+    identity_verified_by = CASE WHEN @identity_verified_by::text = '' THEN identity_verified_by ELSE @identity_verified_by::text END,
+    guardian_verified_by = CASE WHEN @guardian_verified_by::text = '' THEN guardian_verified_by ELSE @guardian_verified_by::text END
+WHERE id = @id;

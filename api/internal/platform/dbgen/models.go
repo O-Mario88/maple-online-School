@@ -774,29 +774,47 @@ type CommandPayoutTransfer struct {
 }
 
 type CommandPrivacyRequest struct {
-	ID               int64
-	Ref              string
-	Position         int32
-	Name             string
-	Email            string
-	PhotoKey         string
-	Kind             string
-	Subject          string
-	Reason           string
-	Tenant           string
-	SubmittedAt      pgtype.Timestamptz
-	Due              pgtype.Date
-	Status           string
-	Minor            bool
-	IdentityVerified bool
-	GuardianVerified bool
-	Scope            []string
-	RequestedBy      string
-	Flag             string
-	Country          string
-	Ip               string
-	Reference        string
-	Notes            string
+	ID                 int64
+	Ref                string
+	Position           int32
+	Name               string
+	Email              string
+	PhotoKey           string
+	Kind               string
+	Subject            string
+	Reason             string
+	Tenant             string
+	SubmittedAt        pgtype.Timestamptz
+	Due                pgtype.Date
+	Status             string
+	Minor              bool
+	IdentityVerified   bool
+	GuardianVerified   bool
+	Scope              []string
+	RequestedBy        string
+	Flag               string
+	Country            string
+	Ip                 string
+	Reference          string
+	Notes              string
+	DecisionNote       string
+	Retained           []string
+	LinkExpires        pgtype.Timestamptz
+	DecidedAt          pgtype.Timestamptz
+	DecidedBy          string
+	IdentityVerifiedBy string
+	GuardianVerifiedBy string
+}
+
+type CommandPrivacyScope struct {
+	Item     string
+	Position int32
+	Info     string
+}
+
+type CommandPrivacyTenant struct {
+	Position int32
+	Name     string
 }
 
 type CommandRlsPolicy struct {

@@ -2523,6 +2523,141 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/:
+    get:
+      summary: "Maple Command: Data Requests"
+      description: >-
+        The privacy requests submitted in the range (the register's latest month by default), newest first, each with
+        its scope, the records the law keeps, and what was decided and by whom; the tiles and tabs counted from them
+        plus what Maple counted before these records, with each tile's change; the scope items' descriptions and the
+        schools the tenant filter offers.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The register
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/requests/{ref}/approve/:
+    post:
+      summary: "Maple Command: approve a data request"
+      description: >-
+        Once the requester (and, for a learner, the guardian) is verified: a deletion starts, keeping what the law holds; an export or access request completes with a 72-hour download window; a correction completes. Logged in the audit chain as Data Access. No email or file is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/reject/:
+    post:
+      summary: "Maple Command: reject a data request"
+      description: >-
+        Rejects it with the reason, kept with the request and in the audit chain. A blank reason is refused (400).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                  reason: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/info/:
+    post:
+      summary: "Maple Command: ask the requester for more information"
+      description: >-
+        Puts the request under review with the note of what is needed, kept with the request and in the audit chain. No message is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                  note: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/verify/:
+    post:
+      summary: "Maple Command: verify the requester or the guardian"
+      description: >-
+        Marks the requester's identity (what = identity) or the parent or guardian (what = guardian, only for a request about a minor) as verified by the signed-in admin.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [what]
+              properties:
+                  what: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -15416,6 +15551,99 @@ components:
               to: { type: string }
               by: { type: string }
               at: { type: string, format: date-time }
+    PrivacyAnswer:
+      type: object
+      required: [ref, status, identity_verified, guardian_verified, note, retained, link_expires, audit]
+      properties:
+        ref: { type: string }
+        status: { type: string }
+        identity_verified: { type: boolean }
+        guardian_verified: { type: boolean }
+        note: { type: string }
+        retained: { type: array, items: { type: string } }
+        link_expires: { type: string, format: date-time, nullable: true }
+        audit: { type: string }
+    PrivacyPage:
+      type: object
+      required: [as_of, from, to, figures, changes, tabs, tenants, scopes, requests]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [total, pending, processing, completed, rejected]
+          properties:
+            total: { type: integer }
+            pending: { type: integer }
+            processing: { type: integer }
+            completed: { type: integer }
+            rejected: { type: integer }
+        changes: { type: object, additionalProperties: { type: integer } }
+        tabs:
+          type: object
+          required: [export, deletion, access, correction, other]
+          properties:
+            export: { type: integer }
+            deletion: { type: integer }
+            access: { type: integer }
+            correction: { type: integer }
+            other: { type: integer }
+        tenants: { type: array, items: { type: string } }
+        scopes:
+          type: array
+          items:
+            type: object
+            required: [item, info]
+            properties:
+              item: { type: string }
+              info: { type: string }
+        requests:
+          type: array
+          items: { $ref: "#/components/schemas/PrivacyRequest" }
+    PrivacyRequest:
+      type: object
+      required: [n, ref, name, email, photo, kind, subject, reason, tenant, submitted_at, due, status, minor, identity_verified,
+        guardian_verified, scope, holds, retained, requested_by, flag, country, ip, reference, notes, note, link_expires, decided_at,
+        decided_by, identity_verified_by, guardian_verified_by]
+      properties:
+        n: { type: integer }
+        ref: { type: string }
+        name: { type: string }
+        email: { type: string }
+        photo: { type: string, nullable: true }
+        kind: { type: string }
+        subject: { type: string }
+        reason: { type: string }
+        tenant: { type: string }
+        submitted_at: { type: string, format: date-time }
+        due: { type: string, format: date }
+        status: { type: string }
+        minor: { type: boolean }
+        identity_verified: { type: boolean }
+        guardian_verified: { type: boolean }
+        scope: { type: array, items: { type: string } }
+        holds:
+          type: array
+          items:
+            type: object
+            required: [item, why]
+            properties:
+              item: { type: string }
+              why: { type: string }
+        retained: { type: array, items: { type: string } }
+        requested_by: { type: string }
+        flag: { type: string }
+        country: { type: string }
+        ip: { type: string }
+        reference: { type: string }
+        notes: { type: string }
+        note: { type: string }
+        link_expires: { type: string, format: date-time, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        decided_by: { type: string }
+        identity_verified_by: { type: string }
+        guardian_verified_by: { type: string }
     SupportPage:
       type: object
       required: [as_of, from, to, me, figures, changes, categories, days, team, tickets]

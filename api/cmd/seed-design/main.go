@@ -362,6 +362,10 @@ func run() error {
 		return fmt.Errorf("support desk: %w", err)
 	}
 	fmt.Println("Stored the support tickets' conversations and notes, the support team and the desk's figures and daily volume.")
+	if err := seedPrivacy(ctx, pool, exported); err != nil {
+		return fmt.Errorf("data requests: %w", err)
+	}
+	fmt.Println("Put the sample's data requests back undecided and stored their scope, the tenant filter and the register's figures.")
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

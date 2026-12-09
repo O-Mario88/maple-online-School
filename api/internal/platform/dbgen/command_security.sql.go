@@ -78,6 +78,36 @@ func (q *Queries) AddSecurityAlertStep(ctx context.Context, arg AddSecurityAlert
 	return err
 }
 
+const decidePrivacyRequest = `-- name: DecidePrivacyRequest :exec
+UPDATE command_privacy_requests
+SET status = $1, decision_note = $2, retained = $3, link_expires = $4,
+    decided_at = $5, decided_by = $6
+WHERE id = $7
+`
+
+type DecidePrivacyRequestParams struct {
+	Status       string
+	DecisionNote string
+	Retained     []string
+	LinkExpires  pgtype.Timestamptz
+	DecidedAt    pgtype.Timestamptz
+	DecidedBy    string
+	ID           int64
+}
+
+func (q *Queries) DecidePrivacyRequest(ctx context.Context, arg DecidePrivacyRequestParams) error {
+	_, err := q.db.Exec(ctx, decidePrivacyRequest,
+		arg.Status,
+		arg.DecisionNote,
+		arg.Retained,
+		arg.LinkExpires,
+		arg.DecidedAt,
+		arg.DecidedBy,
+		arg.ID,
+	)
+	return err
+}
+
 const failedLoginsBetween = `-- name: FailedLoginsBetween :many
 SELECT hour, count FROM command_failed_logins WHERE hour >= $1 AND hour < $2 ORDER BY hour
 `
@@ -206,6 +236,18 @@ func (q *Queries) PrivacyErasureFeed(ctx context.Context, arg PrivacyErasureFeed
 	return items, nil
 }
 
+const privacyLatest = `-- name: PrivacyLatest :one
+SELECT GREATEST(max(submitted_at), max(decided_at))::timestamptz AS at FROM command_privacy_requests
+`
+
+// When a request was last submitted or decided.
+func (q *Queries) PrivacyLatest(ctx context.Context) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, privacyLatest)
+	var at pgtype.Timestamptz
+	err := row.Scan(&at)
+	return at, err
+}
+
 const privacyOpenDeletions = `-- name: PrivacyOpenDeletions :one
 SELECT count(*)::bigint FROM command_privacy_requests
 WHERE kind = 'Deletion' AND status IN ('Pending', 'Processing', 'Under Review')
@@ -217,6 +259,160 @@ func (q *Queries) PrivacyOpenDeletions(ctx context.Context) (int64, error) {
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const privacyRequestForUpdate = `-- name: PrivacyRequestForUpdate :one
+SELECT id, ref, kind, status, minor, identity_verified, guardian_verified, scope, decision_note
+FROM command_privacy_requests WHERE ref = $1 FOR UPDATE
+`
+
+type PrivacyRequestForUpdateRow struct {
+	ID               int64
+	Ref              string
+	Kind             string
+	Status           string
+	Minor            bool
+	IdentityVerified bool
+	GuardianVerified bool
+	Scope            []string
+	DecisionNote     string
+}
+
+func (q *Queries) PrivacyRequestForUpdate(ctx context.Context, ref string) (PrivacyRequestForUpdateRow, error) {
+	row := q.db.QueryRow(ctx, privacyRequestForUpdate, ref)
+	var i PrivacyRequestForUpdateRow
+	err := row.Scan(
+		&i.ID,
+		&i.Ref,
+		&i.Kind,
+		&i.Status,
+		&i.Minor,
+		&i.IdentityVerified,
+		&i.GuardianVerified,
+		&i.Scope,
+		&i.DecisionNote,
+	)
+	return i, err
+}
+
+const privacyRequests = `-- name: PrivacyRequests :many
+SELECT id, ref, position, name, email, photo_key, kind, subject, reason, tenant, submitted_at, due, status, minor,
+       identity_verified, guardian_verified, scope, requested_by, flag, country, ip, reference, notes,
+       decision_note, retained, link_expires, decided_at, decided_by, identity_verified_by, guardian_verified_by
+FROM command_privacy_requests
+WHERE submitted_at >= $1 AND submitted_at < $2
+ORDER BY submitted_at DESC, position, id
+LIMIT 2000
+`
+
+type PrivacyRequestsParams struct {
+	Since pgtype.Timestamptz
+	Until pgtype.Timestamptz
+}
+
+// The privacy requests submitted between two moments, newest first.
+func (q *Queries) PrivacyRequests(ctx context.Context, arg PrivacyRequestsParams) ([]CommandPrivacyRequest, error) {
+	rows, err := q.db.Query(ctx, privacyRequests, arg.Since, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CommandPrivacyRequest{}
+	for rows.Next() {
+		var i CommandPrivacyRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.Ref,
+			&i.Position,
+			&i.Name,
+			&i.Email,
+			&i.PhotoKey,
+			&i.Kind,
+			&i.Subject,
+			&i.Reason,
+			&i.Tenant,
+			&i.SubmittedAt,
+			&i.Due,
+			&i.Status,
+			&i.Minor,
+			&i.IdentityVerified,
+			&i.GuardianVerified,
+			&i.Scope,
+			&i.RequestedBy,
+			&i.Flag,
+			&i.Country,
+			&i.Ip,
+			&i.Reference,
+			&i.Notes,
+			&i.DecisionNote,
+			&i.Retained,
+			&i.LinkExpires,
+			&i.DecidedAt,
+			&i.DecidedBy,
+			&i.IdentityVerifiedBy,
+			&i.GuardianVerifiedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const privacyScopes = `-- name: PrivacyScopes :many
+SELECT item, info FROM command_privacy_scopes ORDER BY position
+`
+
+type PrivacyScopesRow struct {
+	Item string
+	Info string
+}
+
+func (q *Queries) PrivacyScopes(ctx context.Context) ([]PrivacyScopesRow, error) {
+	rows, err := q.db.Query(ctx, privacyScopes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PrivacyScopesRow{}
+	for rows.Next() {
+		var i PrivacyScopesRow
+		if err := rows.Scan(&i.Item, &i.Info); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const privacyTenants = `-- name: PrivacyTenants :many
+SELECT name FROM command_privacy_tenants ORDER BY position
+`
+
+func (q *Queries) PrivacyTenants(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, privacyTenants)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const rlsPolicies = `-- name: RlsPolicies :many
@@ -504,4 +700,31 @@ func (q *Queries) UnresolvedAlertOnTable(ctx context.Context, tableName string) 
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const verifyPrivacyRequest = `-- name: VerifyPrivacyRequest :exec
+UPDATE command_privacy_requests
+SET identity_verified = $1, guardian_verified = $2,
+    identity_verified_by = CASE WHEN $3::text = '' THEN identity_verified_by ELSE $3::text END,
+    guardian_verified_by = CASE WHEN $4::text = '' THEN guardian_verified_by ELSE $4::text END
+WHERE id = $5
+`
+
+type VerifyPrivacyRequestParams struct {
+	IdentityVerified   bool
+	GuardianVerified   bool
+	IdentityVerifiedBy string
+	GuardianVerifiedBy string
+	ID                 int64
+}
+
+func (q *Queries) VerifyPrivacyRequest(ctx context.Context, arg VerifyPrivacyRequestParams) error {
+	_, err := q.db.Exec(ctx, verifyPrivacyRequest,
+		arg.IdentityVerified,
+		arg.GuardianVerified,
+		arg.IdentityVerifiedBy,
+		arg.GuardianVerifiedBy,
+		arg.ID,
+	)
+	return err
 }
