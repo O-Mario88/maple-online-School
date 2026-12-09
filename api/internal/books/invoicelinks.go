@@ -342,14 +342,15 @@ func (h *Handler) respondLinkPayment(w http.ResponseWriter, r *http.Request, lin
 	httpx.WriteJSON(w, status, out)
 }
 
-// Confirm settles a payment started from one of Maple's links when its provider's signed webhook arrives. It
-// answers finance.ErrNotFound for a reference that isn't Maple's, so finance can try its own payments first.
+// Confirm settles a payment started from one of Maple's links, or a subscription's failed payment collected again,
+// when its provider's signed webhook arrives. It answers finance.ErrNotFound for a reference that isn't Maple's, so finance can try its own payments first.
 // A confirmation that already arrived changes nothing.
 func (h *Handler) Confirm(ctx context.Context, provider, ref string, ok bool, amount int64, currency, reason string) error {
 	return h.inTx(ctx, func(q *dbgen.Queries) error {
 		p, err := q.MapleLinkPaymentByReference(ctx, dbgen.MapleLinkPaymentByReferenceParams{Provider: provider, ProviderReference: pgtype.Text{String: ref, Valid: true}})
 		if errors.Is(err, pgx.ErrNoRows) {
-			return finance.ErrNotFound
+			// Not a link payment: perhaps a subscription's failed payment collected again.
+			return h.confirmRetry(ctx, q, provider, ref, ok, amount, currency, reason)
 		}
 		if err != nil {
 			return err

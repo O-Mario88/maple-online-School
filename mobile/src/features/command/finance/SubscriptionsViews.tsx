@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { AreaChart } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, type Kpi, OutlineBtn, PageStrip, PhotoDot, PrimaryBtn, exportMenu } from '@/features/command/kit/CmdParts';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
-import { cancel, changePlan, dunningStep, mrr, netRecurring, recoverPayment, renewalsDue, type SubStatus } from '@/features/command/logic/subscriptions';
+import { type Billing, cancel, changePlan, dunningStep, mrr, netRecurring, recoverPayment, renewalsDue, type SubStatus } from '@/features/command/logic/subscriptions';
 import { Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { type Column, DataTable, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
@@ -14,14 +13,66 @@ import { toast } from '@/lib/toast';
 import type { PlanRow, SubRow } from '@/mock/command-center/pf-subscriptions';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { ActionGrid, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, SumLine, ugx } from './FinKit';
+import { ActionGrid, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, SumLine, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['subscriptions'];
+/** A subscription as the page draws it: the sample's picture is a bundled image, a real one a link. */
+export type SubLine = Omit<SubRow, 'avatar'> & { avatar?: number | string };
+export interface SubsActivity {
+  text: string;
+  when: string;
+  icon: 'arrowUp' | 'sync' | 'userPlus' | 'close';
+}
+type Recurring = { base: number; upgrades: number; downgrades: number; cancellations: number };
+
+/** What the page draws: the sample's Subscription Management, or Maple's own from the API. */
+export interface SubsBooks {
+  TODAY: string;
+  stats: readonly Kpi[];
+  totals: { active: number; mrr: number; schools: number; learners: number; renewals: number; failed: number; cancelled: number; trialsEnding: number };
+  plans: readonly PlanRow[];
+  subs: readonly SubLine[];
+  trend: { labels: readonly string[]; mrr: readonly number[]; arr: readonly number[] };
+  revenue: Readonly<Record<'This Month' | 'Year to Date', Recurring>>;
+  activity: readonly SubsActivity[];
+}
+
+export interface SubsData {
+  platformFinance: { me: FinMe; subscriptions: SubsBooks };
+}
+
+/** What the API answered: its refusal, or the subscription as it now stands. */
+export interface SubOutcome {
+  error?: string;
+  sub?: SubLine;
+}
+
+export interface NewSub {
+  name: string;
+  plan: string;
+  billing: Billing;
+  trial: boolean;
+}
+
+/** A real build's controls: each goes to the API, which then answers with the page again. */
+export interface SubscriptionsLive {
+  create: (n: NewSub) => Promise<SubOutcome>;
+  createPlan: (p: { name: string; payer: 'school' | 'learner'; monthly: number; summary: string }) => Promise<{ error?: string }>;
+  changePlan: (id: string, plan: string) => Promise<{ error?: string; kind?: 'Upgrade' | 'Downgrade'; proration?: number }>;
+  cancel: (id: string, reason: string) => Promise<SubOutcome>;
+  renew: (id: string) => Promise<SubOutcome>;
+  retry: (id: string) => Promise<{ error?: string; outcome?: 'pending' | 'suspended'; amount?: number }>;
+  reminders: (ids: readonly string[]) => Promise<{ error?: string; sent?: readonly string[]; noEmail?: readonly string[] }>;
+  retries: (ids: readonly string[]) => Promise<{ error?: string; pending?: readonly string[]; suspended?: readonly string[] }>;
+  exportRows: (rows: readonly SubLine[]) => void;
+}
+
+type D = SubsBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'Subscriptions', 'Plans & Pricing', 'Renewals', 'Upgrades & Downgrades', 'Trials', 'Failed Payments', 'Cancellations', 'Recurring Revenue'] as const;
 const STATUS_TONE: Readonly<Record<SubStatus, Tone>> = { Active: 'green', Trial: 'purple', 'Past Due': 'red', Cancelled: 'grey' };
-const PROMO: Promo = { icon: 'trophy', color: Maple.warning, title: 'Maple Platform Finance', body: 'Subscriptions, revenue, payments and financial control — all in one place.' };
+export const SUBSCRIPTIONS_PROMO: Promo = { icon: 'trophy', color: Maple.warning, title: 'Maple Platform Finance', body: 'Subscriptions, revenue, payments and financial control — all in one place.' };
+export const SUBSCRIPTIONS_SEARCH = 'Search schools, learners, subscriptions, invoices, or transactions...';
 const CYCLE: Readonly<Record<SubRow['billing'], number>> = { Monthly: 1, Termly: 4, Annual: 12 };
 const ACTIONS = ['Change plan', 'Renew now', 'Retry payment', 'Cancel'] as const;
 
@@ -32,9 +83,13 @@ const addMonths = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-function useSubs(d: D) {
-  const [list, setList] = useState<readonly SubRow[]>(d.subs);
-  const [plans, setPlans] = useState<readonly PlanRow[]>(d.plans);
+const s1 = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function useSubs(d: D, live?: SubscriptionsLive) {
+  const [kept, setList] = useState<readonly SubLine[]>(d.subs);
+  const [keptPlans, setPlans] = useState<readonly PlanRow[]>(d.plans);
+  const list = live ? d.subs : kept;
+  const plans = live ? d.plans : keptPlans;
   const [tab, setTab] = useState<string>(TABS[0]);
   const [kind, setKind] = useState<'All' | 'School' | 'Learner'>('All');
   const [query, setQuery] = useState('');
@@ -46,16 +101,17 @@ function useSubs(d: D) {
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<FormAsk | null>(null);
   const [changes, setChanges] = useState({ upgrades: 0, downgrades: 0, cancellations: 0 });
-  const [activity, setActivity] = useState(d.activity);
+  const [keptActivity, setActivity] = useState(d.activity);
+  const activity = live ? d.activity : keptActivity;
   const [selected, toggle] = useSelection();
   const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
-  const cycleAmount = (s: SubRow) => (s.status === 'Trial' ? 0 : (plans.find((p) => p.id === s.plan)?.price ?? 0) * CYCLE[s.billing]);
+  const cycleAmount = (s: SubLine) => (s.status === 'Trial' ? 0 : (plans.find((p) => p.id === s.plan)?.price ?? 0) * CYCLE[s.billing]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const nameOf = (id: string) => plans.find((x) => x.id === id)?.name ?? id;
-    const due = (s: SubRow, n: number) => renewalsDue([s], d.TODAY, n).length > 0;
-    const inTab = (s: SubRow) =>
+    const due = (s: SubLine, n: number) => renewalsDue([s], d.TODAY, n).length > 0;
+    const inTab = (s: SubLine) =>
       tab === 'Renewals' ? due(s, 30) : tab === 'Trials' ? s.status === 'Trial' : tab === 'Failed Payments' ? s.status === 'Past Due' : tab === 'Cancellations' ? s.status === 'Cancelled' : true;
     return list.filter(
       (s) =>
@@ -65,17 +121,17 @@ function useSubs(d: D) {
         (planF === 'Plan: All' || nameOf(s.plan) === planF) &&
         (billing === 'Billing: All' || s.billing === billing) &&
         (renewal === 'Renewal: All' || due(s, renewal === 'Next 30 Days' ? 30 : 90)) &&
-        (period === 'Period: All Time' || s.start.startsWith('2026')) &&
+        (period === 'Period: All Time' || s.start.startsWith(d.TODAY.slice(0, 4))) &&
         (!q || `${s.subscriber} ${s.ref} ${nameOf(s.plan)}`.toLowerCase().includes(q)),
     );
   }, [list, tab, kind, status, planF, billing, renewal, period, query, d.TODAY, plans]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const update = (s: SubRow) => setList((prev) => prev.map((x) => (x.id === s.id ? s : x)));
+  const update = (s: SubLine) => setList((prev) => prev.map((x) => (x.id === s.id ? s : x)));
   const note = (text: string, icon: (typeof d.activity)[number]['icon']) => setActivity((a) => [{ text, when: 'Just now', icon }, ...a].slice(0, 6));
 
-  const manage = (s: SubRow) =>
+  const manage = (s: SubLine) =>
     setAsk({
       title: `Manage ${s.subscriber}`,
       body: `${planName(s.plan)} • ${s.billing} • ${s.status}. Renews ${dateLabel(s.nextRenewal)}.`,
@@ -85,11 +141,18 @@ function useSubs(d: D) {
         { key: 'reason', label: 'Reason (for a cancellation)', kind: 'text', placeholder: 'School merged with another campus' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Change plan') {
           const target = plans.find((x) => x.name === v.plan);
           const r = changePlan(s, target?.id ?? '', plans, d.TODAY);
           if (r.error) return r.error;
+          if (live) {
+            const out = await live.changePlan(s.id, target?.id ?? '');
+            if (out.error) return out.error;
+            const p = out.proration ?? 0;
+            toast(`${out.kind} done. ${p >= 0 ? `Prorated charge of ${ugx(p)}` : `Credit of ${ugx(-p)}`} for the rest of the cycle.`);
+            return undefined;
+          }
           update(r.sub);
           setChanges((c) => (r.kind === 'Upgrade' ? { ...c, upgrades: c.upgrades + Math.max(0, r.proration) } : { ...c, downgrades: c.downgrades - Math.min(0, r.proration) }));
           note(`${s.subscriber} ${r.kind === 'Upgrade' ? 'upgraded' : 'downgraded'} to ${target?.name}`, r.kind === 'Upgrade' ? 'arrowUp' : 'sync');
@@ -99,6 +162,12 @@ function useSubs(d: D) {
         if (v.action === 'Cancel') {
           const r = cancel(s, v.reason, d.TODAY);
           if (r.error) return r.error;
+          if (live) {
+            const out = await live.cancel(s.id, (v.reason ?? '').trim());
+            if (out.error || !out.sub) return out.error;
+            toast(`${s.subscriber} keeps access until ${dateLabel(out.sub.endsOn ?? out.sub.nextRenewal)}.`);
+            return undefined;
+          }
           update(r.sub);
           setChanges((c) => ({ ...c, cancellations: c.cancellations + cycleAmount(s) / CYCLE[s.billing] }));
           note(`Subscription cancelled: ${s.subscriber}`, 'close');
@@ -107,6 +176,16 @@ function useSubs(d: D) {
         }
         if (v.action === 'Retry payment') {
           if (s.status !== 'Past Due') return `${s.subscriber} has no failed payment.`;
+          if (live) {
+            const out = await live.retry(s.id);
+            if (out.error) return out.error;
+            toast(
+              out.outcome === 'suspended'
+                ? `${s.subscriber} suspended after three failed retries.`
+                : `${ugx(out.amount ?? 0)} requested from ${s.subscriber} again. It counts once the provider confirms the payment.`,
+            );
+            return undefined;
+          }
           const step = dunningStep(s.failedAttempts);
           if (step.action === 'Suspend') {
             update({ ...s, status: 'Cancelled', cancelReason: 'Suspended after 3 failed retries', endsOn: d.TODAY });
@@ -119,6 +198,12 @@ function useSubs(d: D) {
           return undefined;
         }
         if (s.status === 'Cancelled') return 'Reactivate the subscription before renewing it.';
+        if (live) {
+          const out = await live.renew(s.id);
+          if (out.error || !out.sub) return out.error;
+          toast(`${s.subscriber} renewed to ${dateLabel(out.sub.nextRenewal)}.`);
+          return undefined;
+        }
         update({ ...s, status: s.status === 'Trial' ? 'Active' : s.status, start: s.nextRenewal, nextRenewal: addMonths(s.nextRenewal, CYCLE[s.billing]) });
         note(`${s.subscriber} renewed (${s.billing})`, 'sync');
         toast(`${s.subscriber} renewed to ${dateLabel(addMonths(s.nextRenewal, CYCLE[s.billing]))}. Invoice for ${ugx(cycleAmount(s))} sent.`);
@@ -135,12 +220,18 @@ function useSubs(d: D) {
         { key: 'limit', label: 'What it includes', kind: 'text', placeholder: 'Up to 500 learners' },
       ],
       confirm: 'Create Plan',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const name = v.name.trim();
         const price = amount(v.price);
         if (!name) return 'Give the plan a name.';
         if (plans.some((x) => x.name.toLowerCase() === name.toLowerCase())) return `A plan called ${name} already exists.`;
         if (!price) return 'Enter a monthly price above zero.';
+        if (live) {
+          const out = await live.createPlan({ name, payer: v.type === 'Learner' ? 'learner' : 'school', monthly: price, summary: (v.limit ?? '').trim() });
+          if (out.error) return out.error;
+          toast(`${name} created at ${ugx(price)} a month.`);
+          return undefined;
+        }
         setPlans((prev) => [...prev, { id: `plan-${prev.length + 1}`, name, type: v.type as PlanRow['type'], price, limit: v.limit.trim() || '—', subscribers: 0 }]);
         toast(`${name} created at ${ugx(price)} a month.`);
         return undefined;
@@ -156,14 +247,25 @@ function useSubs(d: D) {
         { key: 'trial', label: 'Start with a 14-day trial', kind: 'choice', options: ['No', 'Yes'] },
       ],
       confirm: 'Create Subscription',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (!v.name.trim()) return 'Who is subscribing?';
         const plan = plans.find((x) => x.name === v.plan);
         if (!plan) return 'Pick a plan.';
         const billing = v.billing as SubRow['billing'];
+        if (live) {
+          const out = await live.create({ name: v.name.trim(), plan: plan.id, billing, trial: v.trial === 'Yes' });
+          if (out.error || !out.sub) return out.error;
+          const n = out.sub;
+          toast(
+            n.status === 'Trial'
+              ? `${n.subscriber} starts a 14-day trial, ending ${dateLabel(n.nextRenewal)}.`
+              : `${n.subscriber} subscribed: ${ugx(plan.price * CYCLE[billing])} each ${billing.toLowerCase()} cycle, renewing ${dateLabel(n.nextRenewal)}.`,
+          );
+          return undefined;
+        }
         const school = plan.type === 'School';
         const id = `${school ? 'SCH' : 'LRN'}-${String(list.length + 300).padStart(5, '0')}`;
-        const row: SubRow = { id, ref: id, subscriber: v.name.trim(), kind: plan.type, plan: plan.id, billing, start: d.TODAY, nextRenewal: v.trial === 'Yes' ? '2026-11-09' : addMonths(d.TODAY, CYCLE[billing]), status: v.trial === 'Yes' ? 'Trial' : 'Active', failedAttempts: 0 };
+        const row: SubLine = { id, ref: id, subscriber: v.name.trim(), kind: plan.type, plan: plan.id, billing, start: d.TODAY, nextRenewal: v.trial === 'Yes' ? '2026-11-09' : addMonths(d.TODAY, CYCLE[billing]), status: v.trial === 'Yes' ? 'Trial' : 'Active', failedAttempts: 0 };
         setList((prev) => [row, ...prev]);
         note(`New ${school ? 'school' : 'learner'} subscription: ${row.subscriber}`, 'userPlus');
         toast(v.trial === 'Yes' ? `${row.subscriber} starts a 14-day trial; the first invoice goes out on Nov 9.` : `${row.subscriber} subscribed. Invoice ${ugx(plan.price * CYCLE[billing])} sent with a payment link.`);
@@ -177,12 +279,32 @@ function useSubs(d: D) {
       title: `Bulk actions (${picked.length})`,
       fields: [{ key: 'action', label: 'Action', kind: 'choice', options: ['Send renewal reminders', 'Retry failed payments'] }],
       confirm: 'Run',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Retry failed payments') {
           const due = picked.filter((s) => s.status === 'Past Due');
           if (!due.length) return 'None of the selected subscriptions has a failed payment.';
+          if (live) {
+            const out = await live.retries(due.map((s) => s.id));
+            if (out.error) return out.error;
+            const pending = out.pending ?? [];
+            const stopped = out.suspended ?? [];
+            toast(
+              [pending.length ? `${s1(pending.length, 'failed payment')} requested again. Each counts once the provider confirms it.` : '', stopped.length ? `Suspended after three failed retries: ${stopped.join(', ')}.` : '']
+                .filter(Boolean)
+                .join(' '),
+            );
+            return undefined;
+          }
           setList((prev) => prev.map((s) => (due.some((x) => x.id === s.id) ? recoverPayment(s) : s)));
           toast(`${due.length} failed payment${due.length > 1 ? 's' : ''} retried and recovered.`);
+          return undefined;
+        }
+        if (live) {
+          const out = await live.reminders(picked.map((s) => s.id));
+          if (out.error) return out.error;
+          const sent = out.sent ?? [];
+          const none = out.noEmail ?? [];
+          toast([`Renewal reminders emailed to ${s1(sent.length, 'subscriber')}.`, none.length ? `No billing email for ${none.join(', ')}.` : ''].filter(Boolean).join(' '));
           return undefined;
         }
         toast(`Renewal reminders sent to ${picked.length} subscriber${picked.length > 1 ? 's' : ''} by email, SMS and WhatsApp.`);
@@ -192,8 +314,8 @@ function useSubs(d: D) {
   };
 
   const liveMrr = d.totals.mrr + mrr(list, plans) - mrr(d.subs, d.plans);
-  const count = (l: readonly SubRow[], f: (s: SubRow) => boolean) => l.filter(f).length;
-  const delta = (f: (s: SubRow) => boolean) => count(list, f) - count(d.subs, f);
+  const count = (l: readonly SubLine[], f: (s: SubLine) => boolean) => l.filter(f).length;
+  const delta = (f: (s: SubLine) => boolean) => count(list, f) - count(d.subs, f);
   const stats: readonly Kpi[] = [
     { ...d.stats[0], value: num(d.totals.active + delta((s) => s.status === 'Active')) },
     { ...d.stats[1], value: ugx(liveMrr) },
@@ -202,15 +324,16 @@ function useSubs(d: D) {
     { ...d.stats[4], value: num(d.totals.failed + delta((s) => s.status === 'Past Due')) },
     { ...d.stats[5], value: num(d.totals.cancelled + delta((s) => s.status === 'Cancelled')) },
   ];
+  const exportAll = () => (live ? live.exportRows(shown) : exportMenu('Subscriptions'));
   const pick = (t: string) => {
     setTab(t);
     setPage(1);
   };
-  return { d, list, plans, planName, cycleAmount, rows, shown, tab, setTab: pick, kind, setKind, query, setQuery, status, setStatus, statuses, planF, setPlanF, planFs, billing, setBilling, billings, renewal, setRenewal, renewals, period, setPeriod, periods, page: p, pages, setPage, ask, setAsk, manage, createPlan, createSub, bulk, changes, activity, stats, selected, toggle };
+  return { d, list, plans, planName, cycleAmount, rows, shown, tab, setTab: pick, kind, setKind, query, setQuery, status, setStatus, statuses, planF, setPlanF, planFs, billing, setBilling, billings, renewal, setRenewal, renewals, period, setPeriod, periods, page: p, pages, setPage, ask, setAsk, manage, createPlan, createSub, bulk, exportAll, changes, activity, stats, selected, toggle };
 }
 type U = ReturnType<typeof useSubs>;
 
-function Lead({ s, size = 30 }: { s: SubRow; size?: number }) {
+function Lead({ s, size = 30 }: { s: SubLine; size?: number }) {
   if (s.avatar) return <PhotoDot source={s.avatar} size={size} />;
   return (
     <View style={[styles.crest, { width: size, height: size, borderRadius: size / 4 }]}>
@@ -219,7 +342,7 @@ function Lead({ s, size = 30 }: { s: SubRow; size?: number }) {
   );
 }
 
-function cols(u: U): readonly Column<SubRow>[] {
+function cols(u: U): readonly Column<SubLine>[] {
   return [
     {
       label: 'Subscriber',
@@ -322,17 +445,19 @@ function SubsTable({ u }: { u: U }) {
   return (
     <FinPanel icon="people" title={`Subscriptions (${num(d.totals.active)})`} style={styles.flex}>
       <View style={styles.inline}>
-        {(
-          [
-            ['All', `All (${num(d.totals.active)})`],
-            ['School', `Schools (${num(d.totals.schools)})`],
-            ['Learner', `Learners (${num(d.totals.learners)})`],
-          ] as const
-        ).map(([k, l]) => (
-          <Pressable key={k} style={[styles.seg, u.kind === k && styles.segOn]} onPress={() => u.setKind(k)} accessibilityRole="tab" accessibilityState={{ selected: u.kind === k }} accessibilityLabel={l}>
-            <Text style={[styles.segText, u.kind === k && styles.segTextOn]}>{l}</Text>
-          </Pressable>
-        ))}
+        <View style={styles.inline} accessibilityRole="tablist">
+          {(
+            [
+              ['All', `All (${num(d.totals.active)})`],
+              ['School', `Schools (${num(d.totals.schools)})`],
+              ['Learner', `Learners (${num(d.totals.learners)})`],
+            ] as const
+          ).map(([k, l]) => (
+            <Pressable key={k} style={[styles.seg, u.kind === k && styles.segOn]} onPress={() => u.setKind(k)} accessibilityRole="tab" accessibilityState={{ selected: u.kind === k }} accessibilityLabel={l}>
+              <Text style={[styles.segText, u.kind === k && styles.segTextOn]}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
         <Search placeholder="Search by school, learner, plan or ID..." value={u.query} onChange={u.setQuery} style={styles.flex} />
       </View>
       <View style={styles.inline}>
@@ -349,7 +474,7 @@ function SubsTable({ u }: { u: U }) {
 }
 
 function Alerts({ u }: { u: U }) {
-  const live = (base: number, f: (s: SubRow) => boolean) => base + u.list.filter(f).length - u.d.subs.filter(f).length;
+  const live = (base: number, f: (s: SubLine) => boolean) => base + u.list.filter(f).length - u.d.subs.filter(f).length;
   const items: readonly [IconName, string, string, string, () => void][] = [
     ['bell', Maple.warning, u.stats[3].value, 'subscriptions renew in next 30 days', () => u.setTab('Renewals')],
     ['bell', Maple.error, `${live(u.d.totals.failed, (s) => s.status === 'Past Due')}`, 'failed payments (action required)', () => u.setTab('Failed Payments')],
@@ -378,10 +503,13 @@ const ACT_ICON: Readonly<Record<string, { icon: IconName; color: string }>> = {
   close: { icon: 'close', color: TONES.red.solid },
 };
 
+const ACTIVITY_SHOWN = 6;
+
 function Activity({ u }: { u: U }) {
+  const [all, setAll] = useState(false);
   return (
-    <FinPanel icon="clock" title="Recent Activity" onAll={() => toast('Full activity log with filters by school, plan and change type.')}>
-      {u.activity.map((a, i) => (
+    <FinPanel icon="clock" title="Recent Activity" onAll={() => setAll((x) => !x)} allLabel={all ? 'Show Fewer' : 'View All'}>
+      {u.activity.slice(0, all ? undefined : ACTIVITY_SHOWN).map((a, i) => (
         <View key={`${a.text}-${i}`} style={styles.alert}>
           <Icon name={ACT_ICON[a.icon].icon} size={16} color={ACT_ICON[a.icon].color} />
           <Text style={[styles.td, styles.flex]}>{a.text}</Text>
@@ -398,7 +526,7 @@ function RevenueSummary({ u }: { u: U }) {
   const live = p === 'This Month' ? { ...r, upgrades: r.upgrades + u.changes.upgrades, downgrades: r.downgrades + u.changes.downgrades, cancellations: r.cancellations + u.changes.cancellations } : r;
   return (
     <FinPanel icon="poll" title="Revenue Summary">
-      <View style={styles.inline}>
+      <View style={styles.inline} accessibilityRole="tablist">
         {(['This Month', 'Year to Date'] as const).map((x) => (
           <Pressable key={x} style={[styles.seg, styles.flex, p === x && styles.segOn]} onPress={() => setP(x)} accessibilityRole="tab" accessibilityState={{ selected: p === x }} accessibilityLabel={x}>
             <Text style={[styles.segText, p === x && styles.segTextOn]}>{x}</Text>
@@ -431,10 +559,10 @@ function Quick({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Subscription Management on the desktop reference. */
-export function SubscriptionsDesk({ c }: { c: CommandData }) {
-  const u = useSubs(c.platformFinance.subscriptions);
+export function SubscriptionsDesk({ c, live }: { c: SubsData; live?: SubscriptionsLive }) {
+  const u = useSubs(c.platformFinance.subscriptions, live);
   return (
-    <FinDesk c={c} sub="Subscriptions" search="Search schools, learners, subscriptions, invoices, or transactions..." promo={PROMO}>
+    <FinDesk c={c} sub="Subscriptions" search={SUBSCRIPTIONS_SEARCH} promo={SUBSCRIPTIONS_PROMO}>
       <FinHead
         icon="layers"
         title="Subscription Management"
@@ -443,7 +571,7 @@ export function SubscriptionsDesk({ c }: { c: CommandData }) {
           <>
             <OutlineBtn label="Create Plan" icon="plus" onPress={u.createPlan} />
             <OutlineBtn label="Bulk Actions" chevron onPress={u.bulk} />
-            <OutlineBtn label="Export" icon="download" chevron onPress={() => exportMenu('Subscriptions')} />
+            <OutlineBtn label="Export" icon="download" chevron onPress={u.exportAll} />
           </>
         }
       />
@@ -470,8 +598,8 @@ export function SubscriptionsDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: tiles, the trend, plans, subscription cards and the summaries. */
-export function SubscriptionsPhone({ c }: { c: CommandData }) {
-  const u = useSubs(c.platformFinance.subscriptions);
+export function SubscriptionsPhone({ c, live }: { c: SubsData; live?: SubscriptionsLive }) {
+  const u = useSubs(c.platformFinance.subscriptions, live);
   return (
     <FinPhone c={c} title="Subscriptions" subtitle="Plans, renewals, upgrades, failed payments and recurring revenue.">
       <FinStats items={u.stats} phone title="Subscription Metrics" />

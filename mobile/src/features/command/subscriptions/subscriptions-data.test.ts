@@ -1,42 +1,48 @@
-/** Maple Command's subscriptions from the API: the headline counts, each plan and who pays, and each payer's standing. */
-import { subscriptionsFromApi, type SubscriptionsApi } from './subscriptions-data';
+import { subscriptionsBooks, subscriptionsCsv } from './subscriptions-data';
+import { SUBSCRIPTIONS_API } from './subscriptions-sample';
 
-const API: SubscriptionsApi = {
-  today: '2026-12-08',
-  counts: { trial: 12, paid: 3, locked: 2 },
-  subscriptions: [
-    { id: 1, payer: 'learner', name: 'Daniel Okello', plan: 'Pro Study Pass', phase: 'paid', trial_ends: '2026-10-01', paid_until: '2026-12-28' },
-    { id: 2, payer: 'school', name: 'Kampala Hill School', plan: '', phase: 'trial', trial_ends: '2027-01-05', paid_until: '' },
-    { id: 3, payer: 'teacher', name: 'Grace Namuli', plan: '', phase: 'locked', trial_ends: '2026-11-03', paid_until: '' },
-  ],
-  plans: [
-    { id: 'learner-pro', payer: 'learner', name: 'Pro Study Pass', tier: 'pro', monthly_minor: 90_000, currency: 'UGX', active: true, paying: 3 },
-    { id: 'school-standard', payer: 'school', name: 'School Standard', tier: null, monthly_minor: 3_000, currency: 'UGX', active: true, paying: 0 },
-    { id: 'old', payer: 'teacher', name: 'Teacher Legacy', tier: null, monthly_minor: 20_000, currency: 'UGX', active: false, paying: 0 },
-  ],
-};
+describe('Maple’s subscriptions as the design draws them', () => {
+  const books = subscriptionsBooks(SUBSCRIPTIONS_API, 'http://api.test');
 
-describe('subscriptions from the API', () => {
-  it('counts payers by standing and the plans on sale', () => {
-    expect(subscriptionsFromApi(API).kpis.map((k) => [k.label, k.value])).toEqual([
-      ['Paying', '3'],
-      ['In Their Free Month', '12'],
-      ['Free Month Ended', '2'],
-      ['Plans on Sale', '2'],
+  it('draws the tiles with their changes on last month', () => {
+    expect(books.stats.map((s) => [s.label, s.value, s.delta ?? '', s.caption ?? ''])).toEqual([
+      ['Total Active Subscriptions', '4,892', '6.8%', ''],
+      ['Monthly Recurring Revenue (MRR)', 'UGX 468,750,000', '8.4%', ''],
+      ['Annual Recurring Revenue (ARR)', 'UGX 5,625,000,000', '8.9%', ''],
+      ['Renewals Due (Next 30 Days)', '327', '', ''],
+      ['Payment Failures', '46', '', '(0.9%)'],
+      ['Cancellations (This Month)', '21', '', '(0.4%)'],
     ]);
+    expect(books.totals).toEqual({ active: 4892, mrr: 468_750_000, schools: 1898, learners: 2994, renewals: 327, failed: 46, cancelled: 21, trialsEnding: 58 });
   });
 
-  it('prices each plan in shillings, a school’s per learner, and says how many pay for it', () => {
-    const [pro, school, old] = subscriptionsFromApi(API).plans;
-    expect(pro).toEqual({ key: 'learner-pro', name: 'Pro Study Pass', payer: 'Learners', price: 'UGX 90,000 a month', paying: '3', onSale: true });
-    expect(school.price).toBe('UGX 3,000 a learner a month');
-    expect(old.onSale).toBe(false);
+  it('turns plans and subscriptions into the design’s rows, pictures from the API', () => {
+    expect(books.plans[0]).toEqual({ id: 'enterprise', name: 'Maple Enterprise', type: 'School', price: 1_350_000, limit: 'Up to 2,000 learners', subscribers: 118 });
+    expect(books.subs[1]).toEqual({
+      id: '2', ref: 'LRN-045772', subscriber: 'Amina N.', kind: 'Learner', plan: 'pro', billing: 'Monthly', start: '2026-11-15', nextRenewal: '2026-12-15',
+      status: 'Active', failedAttempts: 0, avatar: 'http://api.test/api/v1/site/assets/subscribers/lrn-045772.png',
+    });
+    expect(books.subs[4]).toMatchObject({ status: 'Cancelled', endsOn: '2026-12-28', cancelReason: 'Finished exam revision' });
+    expect(books.subs[0].avatar).toBeUndefined();
   });
 
-  it('gives each payer their plan and standing, with the day that matters', () => {
-    const [paid, trial, locked] = subscriptionsFromApi(API).subscriptions;
-    expect(paid).toEqual({ key: '1', name: 'Daniel Okello', payer: 'Learner', plan: 'Pro Study Pass', status: 'Paid', tone: 'green', when: 'Paid until 28 Dec 2026' });
-    expect(trial).toMatchObject({ payer: 'School', plan: 'No plan yet', status: 'Free month', tone: 'blue', when: 'Free month ends 5 Jan 2027' });
-    expect(locked).toMatchObject({ payer: 'Teacher', status: 'Free month ended', tone: 'red', when: 'Free month ended 3 Nov 2026' });
+  it('draws the trend in millions by month, the revenue and the activity at Kampala times', () => {
+    expect(books.trend).toEqual({ labels: ['Nov', 'Dec'], mrr: [450, 468.8], arr: [414, 430] });
+    expect(books.revenue['This Month'].upgrades).toBe(24_000_000);
+    expect(books.revenue['Year to Date'].base).toBe(4_312_400_000);
+    expect(books.activity).toEqual([
+      { text: 'Green Valley School upgraded to Premium', when: '10:24 AM', icon: 'arrowUp' },
+      { text: 'New learner subscription: Amina N. (Pro)', when: '9:12 AM', icon: 'userPlus' },
+      { text: 'Subscription cancelled: Brian O.', when: 'Yesterday', icon: 'close' },
+      { text: 'Renewal reminder sent: Amina N.', when: 'Dec 1', icon: 'sync' },
+    ]);
+    expect(books.TODAY).toBe('2026-12-09');
+  });
+
+  it('exports the subscriptions as CSV with each plan’s name and the cycle’s amount', () => {
+    const csv = subscriptionsCsv(books.subs, books.plans).split('\n');
+    expect(csv[0]).toBe('Reference,Subscriber,Type,Plan,Billing,Start,Next Renewal,Status,Failed Attempts,Amount (UGX)');
+    expect(csv[1]).toBe('SCH-00184,Green Valley School,School,Maple Enterprise,Annual,2026-02-28,2027-02-28,Active,0,16200000');
+    expect(csv[3]).toBe('SCH-00157,Lakeview International,School,Maple Launch,Annual,2026-03-26,2026-12-23,Trial,0,0');
   });
 });

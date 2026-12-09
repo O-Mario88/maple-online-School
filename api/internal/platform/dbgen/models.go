@@ -16,6 +16,19 @@ type AccessLiveJoin struct {
 	JoinedAt  pgtype.Timestamptz
 }
 
+type AccessPaymentRetry struct {
+	ID             int64
+	SubscriptionID int64
+	AmountMinor    int64
+	Currency       string
+	Provider       string
+	ProviderRef    string
+	Status         string
+	Reason         string
+	CreatedAt      pgtype.Timestamptz
+	SettledAt      pgtype.Timestamptz
+}
+
 type AccessPlan struct {
 	ID           string
 	Payer        string
@@ -31,18 +44,39 @@ type AccessPlan struct {
 	Popular      bool
 	Position     int32
 	Active       bool
+	PerSchool    bool
+	Summary      string
 }
 
 type AccessSubscription struct {
-	ID         int64
-	Payer      string
-	UserID     pgtype.Int8
-	SchoolID   pgtype.Int8
-	TrialStart pgtype.Date
-	PlanID     pgtype.Text
-	PaidUntil  pgtype.Date
-	Tier       pgtype.Text
-	UpdatedAt  pgtype.Timestamptz
+	ID             int64
+	Payer          string
+	UserID         pgtype.Int8
+	SchoolID       pgtype.Int8
+	TrialStart     pgtype.Date
+	PlanID         pgtype.Text
+	PaidUntil      pgtype.Date
+	Tier           pgtype.Text
+	UpdatedAt      pgtype.Timestamptz
+	Billing        string
+	StartedOn      pgtype.Date
+	RenewsOn       pgtype.Date
+	FailedAttempts int32
+	CancelledOn    pgtype.Date
+	CancelReason   string
+	Reference      string
+	PhotoKey       string
+	PayMethod      string
+	PayPhone       string
+}
+
+type AccessSubscriptionEvent struct {
+	ID             int64
+	SubscriptionID int64
+	Kind           string
+	AmountUgx      int64
+	Note           string
+	At             pgtype.Timestamptz
 }
 
 type AccountSetup struct {

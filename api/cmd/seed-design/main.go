@@ -243,6 +243,11 @@ func run() error {
 		return fmt.Errorf("maple's contract figures: %w", err)
 	}
 	fmt.Println("Stored the schools' billing contacts and the Contracts page's figures.")
+	subscribers, err := seedSubscriptionPlans(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's subscriptions: %w", err)
+	}
+	fmt.Printf("Stored %d subscriptions, Maple's per-school plans and the Subscriptions page's figures.\n", subscribers)
 	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)

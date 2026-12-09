@@ -3520,8 +3520,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Maple Command: every payer's standing and who pays for each plan (platform admins)
-         * @description How many payers are in their free month, paying, or past their free month without paying; the 200 payers whose subscription changed last, with their plan, phase, the day their free month ends and the day they are paid until; and each plan with how many payers it covers today. A payer with no subscription row is in the free month that began when they joined. A school's plan price is per learner each month.
+         * Maple Command: subscription management (platform admins)
+         * @description Maple's per-school plans and the learner plans with how many payers each covers; the 500 newest school and learner subscriptions with their status worked out (Trial, Active, Past Due after a failed payment, Cancelled); the platform's figures (active, MRR, ARR = MRR × 12, renewals due within 30 days, failed payments, this month's cancellations, trials ending within 7 days, last month's figures); twelve months of MRR and ARR ÷ 12; this month's and this year's recurring revenue; and the 50 latest events. Figures from before Maple's records are brought forward. Amounts are whole UGX. No-store.
          */
         get: {
             parameters: {
@@ -3532,7 +3532,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Subscriptions */
+                /** @description Subscription management */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3546,7 +3546,518 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * Maple Command: subscribe a school or learner
+         * @description Finds the school or learner by name for the plan's payer. Paid for the first cycle (Monthly 1, Termly 4, Annual 12 months), or on a 14-day trial with nothing charged. 404 when nobody has that name; 409 when they already hold a plan.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        plan: string;
+                        /** @enum {string} */
+                        billing: "Monthly" | "Termly" | "Annual";
+                        trial?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The subscription */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptionAnswer"];
+                    };
+                };
+                /** @description Missing details or an unknown plan */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No school or learner by that name */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Already on a plan */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/plans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: put a plan on sale
+         * @description Priced per school or per learner each month. 409 when a plan has that name already (any case).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        payer: "school" | "learner";
+                        /** Format: int64 */
+                        monthly_ugx: number;
+                        summary?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The plan */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: components["schemas"]["CommandSubscriptionPlan"];
+                        };
+                    };
+                };
+                /** @description Missing name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The name is taken */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/reminders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: email renewal reminders
+         * @description To the learner, or a school's headteacher, deputy or registrar, for each chosen subscription that isn't cancelled. Names those with no billing email.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Who was reminded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sent: string[];
+                            no_email: string[];
+                        };
+                    };
+                };
+                /** @description No subscriptions chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The email couldn't be sent */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/retries/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: collect the chosen failed payments again
+         * @description As the retry of one subscription, for every chosen one that is Past Due. 409 when none is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Which retries wait for the provider and which subscriptions were suspended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            pending: string[];
+                            suspended: string[];
+                        };
+                    };
+                };
+                /** @description No subscriptions chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description None has a failed payment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/{id}/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: change a subscription's plan
+         * @description To another plan for the same payer. The rest of the cycle is charged (upgrade) or credited (downgrade): proration_ugx is negative for a credit. 409 for the same plan or a cancelled subscription.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The change */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            kind: "Upgrade" | "Downgrade";
+                            /** Format: int64 */
+                            proration_ugx: number;
+                            subscription: components["schemas"]["CommandSubscription"];
+                        };
+                    };
+                };
+                /** @description Not one of this payer's plans */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Same plan */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: cancel a subscription
+         * @description Needs a reason; access stays to the end of the paid period. 409 when already cancelled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The subscription */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptionAnswer"];
+                    };
+                };
+                /** @description No reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/{id}/renew/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: renew a subscription for its next cycle now
+         * @description Paid to one cycle after its renewal date; failed attempts are cleared. 409 when cancelled.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subscription */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptionAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Cancelled */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/subscriptions/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: collect a failed payment again
+         * @description Through the provider for the payer's payment method (sandbox in development); the cycle counts as paid only when the provider's signed confirmation arrives (202 pending). After three failed retries the subscription is suspended instead (200 suspended). 409 when it has no failed payment or a retry is already waiting.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suspended */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptionRetry"];
+                    };
+                };
+                /** @description Waiting for the provider */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandSubscriptionRetry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No failed payment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take the request */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider for the payment method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -26563,48 +27074,131 @@ export interface components {
              */
             recorded_at: string;
         };
+        CommandSubscriptionPlan: {
+            id: string;
+            /** @enum {string} */
+            payer: "school" | "learner";
+            name: string;
+            /** Format: int64 */
+            monthly_ugx: number;
+            /** @description What the plan includes, e.g. Up to 300 learners */
+            summary: string;
+            /**
+             * Format: int64
+             * @description Payers on the plan who haven't cancelled
+             */
+            subscribers: number;
+        };
+        CommandSubscription: {
+            /** Format: int64 */
+            id: number;
+            /** @example SCH-00045 */
+            reference: string;
+            name: string;
+            /** @enum {string} */
+            payer: "school" | "learner";
+            /** @description Empty when there is no picture */
+            photo_url: string;
+            /** @description The plan's id */
+            plan: string;
+            /** @enum {string} */
+            billing: "Monthly" | "Termly" | "Annual";
+            /** Format: date */
+            started_on: string;
+            /** Format: date */
+            renews_on: string;
+            /** @description YYYY-MM-DD: the last day a cancelled subscription keeps access, else empty */
+            ends_on: string;
+            /** @enum {string} */
+            status: "Active" | "Trial" | "Past Due" | "Cancelled";
+            /** Format: int32 */
+            failed_attempts: number;
+            cancel_reason: string;
+            /** Format: int64 */
+            monthly_ugx: number;
+            /**
+             * Format: int64
+             * @description What each cycle charges; nothing during a trial
+             */
+            amount_ugx: number;
+        };
+        CommandSubscriptionAnswer: {
+            subscription: components["schemas"]["CommandSubscription"];
+        };
+        CommandSubscriptionRetry: {
+            /** @enum {string} */
+            outcome: "pending" | "suspended";
+            /** Format: int64 */
+            amount_ugx: number;
+            subscription: components["schemas"]["CommandSubscription"];
+        };
+        CommandRecurringRevenue: {
+            /** Format: int64 */
+            base: number;
+            /** Format: int64 */
+            upgrades: number;
+            /** Format: int64 */
+            downgrades: number;
+            /** Format: int64 */
+            cancellations: number;
+        };
         CommandSubscriptions: {
             /** Format: date */
-            today: string;
-            counts: {
+            as_of: string;
+            figures: {
                 /** Format: int64 */
-                trial: number;
+                active: number;
                 /** Format: int64 */
-                paid: number;
+                schools: number;
+                /** Format: int64 */
+                learners: number;
+                /** Format: int64 */
+                mrr_ugx: number;
+                /** Format: int64 */
+                arr_ugx: number;
+                /** Format: int64 */
+                renewals_due: number;
+                /** Format: int64 */
+                failed: number;
                 /**
                  * Format: int64
-                 * @description Past their free month without paying
+                 * @description This month
                  */
-                locked: number;
+                cancelled: number;
+                /** Format: int64 */
+                trials_ending: number;
+                last_month: {
+                    /** Format: int64 */
+                    active: number;
+                    /** Format: int64 */
+                    mrr_ugx: number;
+                    /** Format: int64 */
+                    arr_ugx: number;
+                };
             };
-            subscriptions: {
+            plans: components["schemas"]["CommandSubscriptionPlan"][];
+            subscriptions: components["schemas"]["CommandSubscription"][];
+            trend: {
+                /** @example 2026-12 */
+                period: string;
                 /** Format: int64 */
-                id: number;
-                /** @enum {string} */
-                payer: "learner" | "teacher" | "school";
-                name: string;
-                /** @description The plan's name; empty until they pay for one */
-                plan: string;
-                /** @enum {string} */
-                phase: "trial" | "paid" | "locked";
-                /** Format: date */
-                trial_ends: string;
-                /** @description YYYY-MM-DD while paid, else empty */
-                paid_until: string;
+                mrr_ugx: number;
+                /**
+                 * Format: int64
+                 * @description ARR ÷ 12
+                 */
+                arr_ugx: number;
             }[];
-            plans: {
-                id: string;
+            revenue: {
+                month: components["schemas"]["CommandRecurringRevenue"];
+                year: components["schemas"]["CommandRecurringRevenue"];
+            };
+            activity: {
                 /** @enum {string} */
-                payer: "learner" | "teacher" | "school";
-                name: string;
-                /** @enum {string|null} */
-                tier: "basic" | "pro" | "premium" | null;
-                /** Format: int64 */
-                monthly_minor: number;
-                currency: string;
-                active: boolean;
-                /** Format: int64 */
-                paying: number;
+                kind: "created" | "upgrade" | "downgrade" | "renewed" | "cancelled" | "recovered" | "retry" | "suspended" | "reminder";
+                note: string;
+                /** Format: date-time */
+                at: string;
             }[];
         };
         CommandTeacherPayouts: {

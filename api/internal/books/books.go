@@ -96,6 +96,15 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(contractsPath+"{number}/renew/", h.renewContract)
 		r.Post(contractsPath+"{number}/discount/", h.discountContract)
 		r.Post(contractsPath+"{number}/end/", h.endContract)
+		r.Get(subscriptionsPath, h.subscriptions)
+		r.Post(subscriptionsPath, h.createSubscription)
+		r.Post(subscriptionsPath+"plans/", h.createPlan)
+		r.Post(subscriptionsPath+"reminders/", h.subscriptionReminders)
+		r.Post(subscriptionsPath+"retries/", h.retrySubscriptions)
+		r.Post(subscriptionsPath+"{id}/plan/", h.changePlan)
+		r.Post(subscriptionsPath+"{id}/cancel/", h.cancelSubscription)
+		r.Post(subscriptionsPath+"{id}/renew/", h.renewSubscription)
+		r.Post(subscriptionsPath+"{id}/retry/", h.retrySubscription)
 	})
 }
 

@@ -1,5 +1,5 @@
 import { CommandRoute } from '@/features/command/kit/CommandRoute';
-import { LiveSubscriptions } from '@/features/command/subscriptions/SubscriptionsScreen';
+import { LiveSubscriptions } from '@/features/command/subscriptions/LiveSubscriptions';
 import { SubscriptionsDesk, SubscriptionsPhone } from '@/features/command/finance/SubscriptionsViews';
 
 /** Maple Command › Finance › Subscription Management (`/(command)/finance/subscriptions`). */

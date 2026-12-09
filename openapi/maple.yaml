@@ -1193,20 +1193,169 @@ paths:
         "404": { description: Not yours to see }
   /api/v1/command/subscriptions/:
     get:
-      summary: "Maple Command: every payer's standing and who pays for each plan (platform admins)"
+      summary: "Maple Command: subscription management (platform admins)"
       description: >-
-        How many payers are in their free month, paying, or past their free month without paying; the 200 payers whose
-        subscription changed last, with their plan, phase, the day their free month ends and the day they are paid
-        until; and each plan with how many payers it covers today. A payer with no subscription row is in the free
-        month that began when they joined. A school's plan price is per learner each month.
+        Maple's per-school plans and the learner plans with how many payers each covers; the 500 newest school and
+        learner subscriptions with their status worked out (Trial, Active, Past Due after a failed payment, Cancelled);
+        the platform's figures (active, MRR, ARR = MRR × 12, renewals due within 30 days, failed payments, this month's
+        cancellations, trials ending within 7 days, last month's figures); twelve months of MRR and ARR ÷ 12; this
+        month's and this year's recurring revenue; and the 50 latest events. Figures from before Maple's records are
+        brought forward. Amounts are whole UGX. No-store.
       responses:
         "200":
-          description: Subscriptions
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/CommandSubscriptions" }
+          description: Subscription management
+          content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptions" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: subscribe a school or learner"
+      description: >-
+        Finds the school or learner by name for the plan's payer. Paid for the first cycle (Monthly 1, Termly 4, Annual
+        12 months), or on a 14-day trial with nothing charged. 404 when nobody has that name; 409 when they already
+        hold a plan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, plan, billing]
+              properties:
+                name: { type: string }
+                plan: { type: string }
+                billing: { type: string, enum: [Monthly, Termly, Annual] }
+                trial: { type: boolean }
+      responses:
+        "201":
+          description: The subscription
+          content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptionAnswer" } } }
+        "400": { description: Missing details or an unknown plan }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No school or learner by that name }
+        "409": { description: Already on a plan }
+  /api/v1/command/subscriptions/plans/:
+    post:
+      summary: "Maple Command: put a plan on sale"
+      description: Priced per school or per learner each month. 409 when a plan has that name already (any case).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, payer, monthly_ugx]
+              properties:
+                name: { type: string, maxLength: 80 }
+                payer: { type: string, enum: [school, learner] }
+                monthly_ugx: { type: integer, format: int64, minimum: 1 }
+                summary: { type: string, maxLength: 120 }
+      responses:
+        "201":
+          description: The plan
+          content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { $ref: "#/components/schemas/CommandSubscriptionPlan" } } } } }
+        "400": { description: Missing name, price or payer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The name is taken }
+  /api/v1/command/subscriptions/reminders/:
+    post:
+      summary: "Maple Command: email renewal reminders"
+      description: >-
+        To the learner, or a school's headteacher, deputy or registrar, for each chosen subscription that isn't
+        cancelled. Names those with no billing email.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, minItems: 1, maxItems: 200, items: { type: integer, format: int64 } } } } } } }
+      responses:
+        "200":
+          description: Who was reminded
+          content: { application/json: { schema: { type: object, required: [sent, no_email], properties: { sent: { type: array, items: { type: string } }, no_email: { type: array, items: { type: string } } } } } }
+        "400": { description: No subscriptions chosen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "502": { description: The email couldn't be sent }
+  /api/v1/command/subscriptions/retries/:
+    post:
+      summary: "Maple Command: collect the chosen failed payments again"
+      description: As the retry of one subscription, for every chosen one that is Past Due. 409 when none is.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, minItems: 1, maxItems: 200, items: { type: integer, format: int64 } } } } } } }
+      responses:
+        "200":
+          description: Which retries wait for the provider and which subscriptions were suspended
+          content: { application/json: { schema: { type: object, required: [pending, suspended], properties: { pending: { type: array, items: { type: string } }, suspended: { type: array, items: { type: string } } } } } }
+        "400": { description: No subscriptions chosen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: None has a failed payment }
+  /api/v1/command/subscriptions/{id}/plan/:
+    post:
+      summary: "Maple Command: change a subscription's plan"
+      description: >-
+        To another plan for the same payer. The rest of the cycle is charged (upgrade) or credited (downgrade):
+        proration_ugx is negative for a credit. 409 for the same plan or a cancelled subscription.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string } } } } }
+      responses:
+        "200":
+          description: The change
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kind, proration_ugx, subscription]
+                properties:
+                  kind: { type: string, enum: [Upgrade, Downgrade] }
+                  proration_ugx: { type: integer, format: int64 }
+                  subscription: { $ref: "#/components/schemas/CommandSubscription" }
+        "400": { description: Not one of this payer's plans }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Same plan, or cancelled }
+  /api/v1/command/subscriptions/{id}/cancel/:
+    post:
+      summary: "Maple Command: cancel a subscription"
+      description: Needs a reason; access stays to the end of the paid period. 409 when already cancelled.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, maxLength: 300 } } } } }
+      responses:
+        "200": { description: The subscription, content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptionAnswer" } } } }
+        "400": { description: No reason }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already cancelled }
+  /api/v1/command/subscriptions/{id}/renew/:
+    post:
+      summary: "Maple Command: renew a subscription for its next cycle now"
+      description: Paid to one cycle after its renewal date; failed attempts are cleared. 409 when cancelled.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: The subscription, content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptionAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Cancelled }
+  /api/v1/command/subscriptions/{id}/retry/:
+    post:
+      summary: "Maple Command: collect a failed payment again"
+      description: >-
+        Through the provider for the payer's payment method (sandbox in development); the cycle counts as paid only when
+        the provider's signed confirmation arrives (202 pending). After three failed retries the subscription is
+        suspended instead (200 suspended). 409 when it has no failed payment or a retry is already waiting.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Suspended, content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptionRetry" } } } }
+        "202": { description: Waiting for the provider, content: { application/json: { schema: { $ref: "#/components/schemas/CommandSubscriptionRetry" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No failed payment, or a retry is waiting }
+        "502": { description: The provider didn't take the request }
+        "503": { description: No provider for the payment method }
   /api/v1/command/teacher-payouts/:
     get:
       summary: "Maple Command: what Maple owes each teacher and the withdrawals they made (platform admins)"
@@ -13290,45 +13439,110 @@ components:
         detail: { type: string }
         receipt_number: { type: string, description: The earlier payment's receipt }
         recorded_at: { type: string, format: date-time, description: When the earlier payment was entered }
+    CommandSubscriptionPlan:
+      type: object
+      required: [id, payer, name, monthly_ugx, summary, subscribers]
+      properties:
+        id: { type: string }
+        payer: { type: string, enum: [school, learner] }
+        name: { type: string }
+        monthly_ugx: { type: integer, format: int64 }
+        summary: { type: string, description: "What the plan includes, e.g. Up to 300 learners" }
+        subscribers: { type: integer, format: int64, description: Payers on the plan who haven't cancelled }
+    CommandSubscription:
+      type: object
+      required: [id, reference, name, payer, photo_url, plan, billing, started_on, renews_on, ends_on, status, failed_attempts, cancel_reason, monthly_ugx, amount_ugx]
+      properties:
+        id: { type: integer, format: int64 }
+        reference: { type: string, example: SCH-00045 }
+        name: { type: string }
+        payer: { type: string, enum: [school, learner] }
+        photo_url: { type: string, description: Empty when there is no picture }
+        plan: { type: string, description: The plan's id }
+        billing: { type: string, enum: [Monthly, Termly, Annual] }
+        started_on: { type: string, format: date }
+        renews_on: { type: string, format: date }
+        ends_on: { type: string, description: "YYYY-MM-DD: the last day a cancelled subscription keeps access, else empty" }
+        status: { type: string, enum: [Active, Trial, Past Due, Cancelled] }
+        failed_attempts: { type: integer, format: int32 }
+        cancel_reason: { type: string }
+        monthly_ugx: { type: integer, format: int64 }
+        amount_ugx: { type: integer, format: int64, description: What each cycle charges; nothing during a trial }
+    CommandSubscriptionAnswer:
+      type: object
+      required: [subscription]
+      properties:
+        subscription: { $ref: "#/components/schemas/CommandSubscription" }
+    CommandSubscriptionRetry:
+      type: object
+      required: [outcome, amount_ugx, subscription]
+      properties:
+        outcome: { type: string, enum: [pending, suspended] }
+        amount_ugx: { type: integer, format: int64 }
+        subscription: { $ref: "#/components/schemas/CommandSubscription" }
+    CommandRecurringRevenue:
+      type: object
+      required: [base, upgrades, downgrades, cancellations]
+      properties:
+        base: { type: integer, format: int64 }
+        upgrades: { type: integer, format: int64 }
+        downgrades: { type: integer, format: int64 }
+        cancellations: { type: integer, format: int64 }
     CommandSubscriptions:
       type: object
-      required: [today, counts, subscriptions, plans]
+      required: [as_of, figures, plans, subscriptions, trend, revenue, activity]
       properties:
-        today: { type: string, format: date }
-        counts:
+        as_of: { type: string, format: date }
+        figures:
           type: object
-          required: [trial, paid, locked]
+          required: [active, schools, learners, mrr_ugx, arr_ugx, renewals_due, failed, cancelled, trials_ending, last_month]
           properties:
-            trial: { type: integer, format: int64 }
-            paid: { type: integer, format: int64 }
-            locked: { type: integer, format: int64, description: Past their free month without paying }
-        subscriptions:
-          type: array
-          items:
-            type: object
-            required: [id, payer, name, plan, phase, trial_ends, paid_until]
-            properties:
-              id: { type: integer, format: int64 }
-              payer: { type: string, enum: [learner, teacher, school] }
-              name: { type: string }
-              plan: { type: string, description: The plan's name; empty until they pay for one }
-              phase: { type: string, enum: [trial, paid, locked] }
-              trial_ends: { type: string, format: date }
-              paid_until: { type: string, description: "YYYY-MM-DD while paid, else empty" }
+            active: { type: integer, format: int64 }
+            schools: { type: integer, format: int64 }
+            learners: { type: integer, format: int64 }
+            mrr_ugx: { type: integer, format: int64 }
+            arr_ugx: { type: integer, format: int64 }
+            renewals_due: { type: integer, format: int64 }
+            failed: { type: integer, format: int64 }
+            cancelled: { type: integer, format: int64, description: This month }
+            trials_ending: { type: integer, format: int64 }
+            last_month:
+              type: object
+              required: [active, mrr_ugx, arr_ugx]
+              properties:
+                active: { type: integer, format: int64 }
+                mrr_ugx: { type: integer, format: int64 }
+                arr_ugx: { type: integer, format: int64 }
         plans:
           type: array
+          items: { $ref: "#/components/schemas/CommandSubscriptionPlan" }
+        subscriptions:
+          type: array
+          items: { $ref: "#/components/schemas/CommandSubscription" }
+        trend:
+          type: array
           items:
             type: object
-            required: [id, payer, name, tier, monthly_minor, currency, active, paying]
+            required: [period, mrr_ugx, arr_ugx]
             properties:
-              id: { type: string }
-              payer: { type: string, enum: [learner, teacher, school] }
-              name: { type: string }
-              tier: { type: string, nullable: true, enum: [basic, pro, premium, null] }
-              monthly_minor: { type: integer, format: int64 }
-              currency: { type: string }
-              active: { type: boolean }
-              paying: { type: integer, format: int64 }
+              period: { type: string, example: 2026-12 }
+              mrr_ugx: { type: integer, format: int64 }
+              arr_ugx: { type: integer, format: int64, description: ARR ÷ 12 }
+        revenue:
+          type: object
+          required: [month, year]
+          properties:
+            month: { $ref: "#/components/schemas/CommandRecurringRevenue" }
+            year: { $ref: "#/components/schemas/CommandRecurringRevenue" }
+        activity:
+          type: array
+          items:
+            type: object
+            required: [kind, note, at]
+            properties:
+              kind: { type: string, enum: [created, upgrade, downgrade, renewed, cancelled, recovered, retry, suspended, reminder] }
+              note: { type: string }
+              at: { type: string, format: date-time }
     CommandTeacherPayouts:
       type: object
       required: [currency, totals, teachers, payouts]

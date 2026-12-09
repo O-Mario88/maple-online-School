@@ -14,7 +14,7 @@ import (
 const accessPlans = `-- name: AccessPlans :many
 
 SELECT id, payer, name, short, tier, monthly_minor, currency, blurb, features, icon, tint, popular, position
-FROM access_plans WHERE payer = $1 AND active ORDER BY position, id
+FROM access_plans WHERE payer = $1 AND active AND NOT per_school ORDER BY position, id
 `
 
 type AccessPlansRow struct {
@@ -34,6 +34,8 @@ type AccessPlansRow struct {
 }
 
 // Access: the plans on sale and each payer's free month and plan (migration 00013).
+// The plans on sale to a payer. Schools here buy per learner; the per-school plans (Launch, Growth, Enterprise) are
+// Maple Command's (internal/books/subscriptions.go) until the school's own subscription page sells them.
 func (q *Queries) AccessPlans(ctx context.Context, payer string) ([]AccessPlansRow, error) {
 	rows, err := q.db.Query(ctx, accessPlans, payer)
 	if err != nil {
@@ -57,129 +59,6 @@ func (q *Queries) AccessPlans(ctx context.Context, payer string) ([]AccessPlansR
 			&i.Tint,
 			&i.Popular,
 			&i.Position,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const commandPlans = `-- name: CommandPlans :many
-SELECT p.id, p.payer, p.name, p.tier, p.monthly_minor, p.currency, p.active,
-       (SELECT COUNT(*) FROM access_subscriptions s WHERE s.plan_id = p.id AND s.paid_until >= $1::date)::bigint AS paying
-FROM access_plans p
-ORDER BY p.payer, p.position, p.id
-`
-
-type CommandPlansRow struct {
-	ID           string
-	Payer        string
-	Name         string
-	Tier         pgtype.Text
-	MonthlyMinor int64
-	Currency     string
-	Active       bool
-	Paying       int64
-}
-
-func (q *Queries) CommandPlans(ctx context.Context, today pgtype.Date) ([]CommandPlansRow, error) {
-	rows, err := q.db.Query(ctx, commandPlans, today)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CommandPlansRow{}
-	for rows.Next() {
-		var i CommandPlansRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Payer,
-			&i.Name,
-			&i.Tier,
-			&i.MonthlyMinor,
-			&i.Currency,
-			&i.Active,
-			&i.Paying,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const commandSubscriptionCounts = `-- name: CommandSubscriptionCounts :one
-
-SELECT COUNT(*) FILTER (WHERE paid_until >= $1::date)::bigint AS paid,
-       COUNT(*) FILTER (WHERE (paid_until IS NULL OR paid_until < $1::date)
-                          AND (trial_start + interval '1 month')::date > $1::date)::bigint AS trial,
-       COUNT(*) FILTER (WHERE (paid_until IS NULL OR paid_until < $1::date)
-                          AND (trial_start + interval '1 month')::date <= $1::date)::bigint AS locked
-FROM access_subscriptions
-`
-
-type CommandSubscriptionCountsRow struct {
-	Paid   int64
-	Trial  int64
-	Locked int64
-}
-
-// Maple Command's view of every payer (internal/access/command.go). A payer's phase follows standingOn:
-// paid while paid_until is today or later, else in the free month until a month after it started.
-func (q *Queries) CommandSubscriptionCounts(ctx context.Context, today pgtype.Date) (CommandSubscriptionCountsRow, error) {
-	row := q.db.QueryRow(ctx, commandSubscriptionCounts, today)
-	var i CommandSubscriptionCountsRow
-	err := row.Scan(&i.Paid, &i.Trial, &i.Locked)
-	return i, err
-}
-
-const commandSubscriptions = `-- name: CommandSubscriptions :many
-SELECT s.id, s.payer, COALESCE(u.full_name, i.name, '')::text AS name, COALESCE(p.name, '')::text AS plan_name,
-       s.trial_start, s.paid_until, s.tier, s.plan_id
-FROM access_subscriptions s
-LEFT JOIN accounts_user u ON u.id = s.user_id
-LEFT JOIN institutions_institution i ON i.id = s.school_id
-LEFT JOIN access_plans p ON p.id = s.plan_id
-ORDER BY s.updated_at DESC, s.id DESC
-LIMIT 200
-`
-
-type CommandSubscriptionsRow struct {
-	ID         int64
-	Payer      string
-	Name       string
-	PlanName   string
-	TrialStart pgtype.Date
-	PaidUntil  pgtype.Date
-	Tier       pgtype.Text
-	PlanID     pgtype.Text
-}
-
-func (q *Queries) CommandSubscriptions(ctx context.Context) ([]CommandSubscriptionsRow, error) {
-	rows, err := q.db.Query(ctx, commandSubscriptions)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CommandSubscriptionsRow{}
-	for rows.Next() {
-		var i CommandSubscriptionsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Payer,
-			&i.Name,
-			&i.PlanName,
-			&i.TrialStart,
-			&i.PaidUntil,
-			&i.Tier,
-			&i.PlanID,
 		); err != nil {
 			return nil, err
 		}
