@@ -16,7 +16,7 @@ import (
 // The design's Contracts (commandCenter.platformFinance.commercial.contracts) become Maple's contracts with schools
 // (maple_contracts), their dates moved by the days between the sample's today and the seed's. The sample keeps no today
 // of its own: its page counts days from 31 October 2026 (ContractsViews.tsx), so that is the day the dates move from.
-// The sample's platform totals, by-type counts and value trend aren't stored: the page counts from the contracts.
+// The sample's platform totals, by-type counts and value trend are brought forward by seedContractPlans.
 
 const commercialToday = "2026-10-31"
 

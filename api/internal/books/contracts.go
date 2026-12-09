@@ -41,6 +41,8 @@ const (
 var (
 	ContractTypes = []string{"Enterprise", "School Plan", "Content License", "Service"}
 	BillingModes  = []string{"Annual", "Termly", "Milestone"}
+	// The changes to a contract's terms; a renewal notice or a new account manager isn't one.
+	amendments = []string{"renewed", "discount", "ended"}
 )
 
 type ContractEvent struct {
@@ -71,6 +73,8 @@ type Contract struct {
 	Milestone          string          `json:"milestone"`
 	MilestoneOn        string          `json:"milestone_on"`
 	EndReason          string          `json:"end_reason"`
+	AccountManager     string          `json:"account_manager"`
+	ContactEmail       string          `json:"contact_email"`
 	Amended            bool            `json:"amended"`
 	Events             []ContractEvent `json:"events"`
 }
@@ -96,12 +100,16 @@ type ContractFigures struct {
 	CommissionsUGX int64       `json:"commissions_ugx"`
 	Lifecycle      Lifecycle   `json:"lifecycle"`
 	ByType         []TypeCount `json:"by_type"`
+	// This year's revenue, and the figures a year before to compare with.
+	RevenueUGX int64        `json:"revenue_ugx"`
+	LastYear   ContractYear `json:"last_year"`
 }
 
 type ContractsPage struct {
 	AsOf      string          `json:"as_of"`
 	Contracts []Contract      `json:"contracts"`
 	Figures   ContractFigures `json:"figures"`
+	Trend     []ContractMonth `json:"trend"`
 }
 
 // termMonths counts whole months from the start to the day after the end.
@@ -136,7 +144,8 @@ func contractOf(x dbgen.MapleContractsRow, today time.Time) Contract {
 		DiscountPct: x.DiscountPct, DiscountUGX: percentOf(acv, x.DiscountPct), DiscountApprovedBy: x.DiscountApprovedBy,
 		CommissionPct: x.CommissionPct, CommissionUGX: percentOf(x.ValueUgx, x.CommissionPct),
 		StartsOn: day(x.StartsOn), EndsOn: day(x.EndsOn), DaysLeft: left, Billing: x.Billing, Stage: x.Stage,
-		Status: contractStatus(x.Stage, left), Milestone: x.Milestone, EndReason: x.EndReason, Events: []ContractEvent{},
+		Status: contractStatus(x.Stage, left), Milestone: x.Milestone, EndReason: x.EndReason, AccountManager: x.AccountManager,
+		ContactEmail: x.ContactEmail, Events: []ContractEvent{},
 	}
 	if x.MilestoneOn.Valid {
 		c.MilestoneOn = day(x.MilestoneOn)
@@ -158,7 +167,7 @@ func contractsOf(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleContra
 	for _, e := range events {
 		c := &out[at[e.ContractID]]
 		c.Events = append(c.Events, ContractEvent{By: e.ByName, Kind: e.Kind, Action: e.Action, At: e.At.Time})
-		c.Amended = c.Amended || (e.Kind != "created" && e.Kind != "stage")
+		c.Amended = c.Amended || slices.Contains(amendments, e.Kind)
 	}
 	return out, nil
 }
@@ -207,7 +216,16 @@ func (h *Handler) contracts(w http.ResponseWriter, r *http.Request) {
 		fail(w, "contracts", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, ContractsPage{AsOf: today.Format(time.DateOnly), Contracts: list, Figures: contractFigures(list)})
+	forward, err := q.MapleBroughtForward(r.Context(), contractsPage)
+	if err != nil {
+		fail(w, "contracts", err)
+		return
+	}
+	f := forwardFrom(forward)
+	httpx.WriteJSON(w, http.StatusOK, ContractsPage{
+		AsOf: today.Format(time.DateOnly), Contracts: list,
+		Figures: withContractForward(contractFigures(list), f, today.Format("2006")), Trend: contractTrend(list, f, today),
+	})
 }
 
 type newContract struct {

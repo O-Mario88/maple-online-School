@@ -13,6 +13,7 @@
   "/admin/rosters",
   "/admin/timetable",
   "/classroom/[slug]",
+  "/command/finance/contracts",
   "/command/finance/expenses",
   "/command/finance/invoices",
   "/command/finance/payroll",

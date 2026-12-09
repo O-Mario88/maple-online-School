@@ -119,7 +119,7 @@ func (q *Queries) LockMapleContractNumbers(ctx context.Context) error {
 
 const mapleContractByNumber = `-- name: MapleContractByNumber :one
 SELECT id, number, institution, reference, type, value_ugx, discount_pct, discount_approved_by, commission_pct,
-       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason
+       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason, account_manager, contact_email
 FROM maple_contracts
 WHERE number = $1
 FOR UPDATE
@@ -142,6 +142,8 @@ type MapleContractByNumberRow struct {
 	Milestone          string
 	MilestoneOn        pgtype.Date
 	EndReason          string
+	AccountManager     string
+	ContactEmail       string
 }
 
 func (q *Queries) MapleContractByNumber(ctx context.Context, number string) (MapleContractByNumberRow, error) {
@@ -164,6 +166,8 @@ func (q *Queries) MapleContractByNumber(ctx context.Context, number string) (Map
 		&i.Milestone,
 		&i.MilestoneOn,
 		&i.EndReason,
+		&i.AccountManager,
+		&i.ContactEmail,
 	)
 	return i, err
 }
@@ -212,9 +216,12 @@ func (q *Queries) MapleContractEvents(ctx context.Context, ids []int64) ([]Maple
 const mapleContracts = `-- name: MapleContracts :many
 
 SELECT id, number, institution, reference, type, value_ugx, discount_pct, discount_approved_by, commission_pct,
-       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason
+       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason, account_manager, contact_email
 FROM maple_contracts
-ORDER BY starts_on DESC, number DESC
+ORDER BY created_at DESC,
+         stage IN ('Signed', 'Terminated') DESC,
+         CASE WHEN stage IN ('Signed', 'Terminated') THEN number END DESC,
+         number
 LIMIT 1000
 `
 
@@ -235,9 +242,13 @@ type MapleContractsRow struct {
 	Milestone          string
 	MilestoneOn        pgtype.Date
 	EndReason          string
+	AccountManager     string
+	ContactEmail       string
 }
 
 // Maple's own contracts with schools (internal/books).
+// The register: the contracts added last on top; of those added together, signed (and ended) ones by number, newest
+// first, then the pipeline in the order it was drafted.
 func (q *Queries) MapleContracts(ctx context.Context) ([]MapleContractsRow, error) {
 	rows, err := q.db.Query(ctx, mapleContracts)
 	if err != nil {
@@ -264,6 +275,8 @@ func (q *Queries) MapleContracts(ctx context.Context) ([]MapleContractsRow, erro
 			&i.Milestone,
 			&i.MilestoneOn,
 			&i.EndReason,
+			&i.AccountManager,
+			&i.ContactEmail,
 		); err != nil {
 			return nil, err
 		}
@@ -313,6 +326,21 @@ type SetMapleContractDiscountParams struct {
 
 func (q *Queries) SetMapleContractDiscount(ctx context.Context, arg SetMapleContractDiscountParams) error {
 	_, err := q.db.Exec(ctx, setMapleContractDiscount, arg.DiscountPct, arg.DiscountApprovedBy, arg.ID)
+	return err
+}
+
+const setMapleContractManager = `-- name: SetMapleContractManager :exec
+UPDATE maple_contracts SET account_manager = $1
+WHERE id = $2
+`
+
+type SetMapleContractManagerParams struct {
+	AccountManager string
+	ID             int64
+}
+
+func (q *Queries) SetMapleContractManager(ctx context.Context, arg SetMapleContractManagerParams) error {
+	_, err := q.db.Exec(ctx, setMapleContractManager, arg.AccountManager, arg.ID)
 	return err
 }
 

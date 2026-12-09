@@ -2,14 +2,19 @@
 
 -- name: MapleContracts :many
 SELECT id, number, institution, reference, type, value_ugx, discount_pct, discount_approved_by, commission_pct,
-       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason
+       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason, account_manager, contact_email
 FROM maple_contracts
-ORDER BY starts_on DESC, number DESC
+-- The register: the contracts added last on top; of those added together, signed (and ended) ones by number, newest
+-- first, then the pipeline in the order it was drafted.
+ORDER BY created_at DESC,
+         stage IN ('Signed', 'Terminated') DESC,
+         CASE WHEN stage IN ('Signed', 'Terminated') THEN number END DESC,
+         number
 LIMIT 1000;
 
 -- name: MapleContractByNumber :one
 SELECT id, number, institution, reference, type, value_ugx, discount_pct, discount_approved_by, commission_pct,
-       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason
+       starts_on, ends_on, billing, stage, milestone, milestone_on, end_reason, account_manager, contact_email
 FROM maple_contracts
 WHERE number = @number
 FOR UPDATE;
@@ -55,3 +60,7 @@ WHERE id = @id;
 -- name: AddMapleContractEvent :exec
 INSERT INTO maple_contract_events (contract_id, by_user_id, by_name, kind, action)
 VALUES (@contract_id, @by_user_id, @by_name, @kind, @action);
+
+-- name: SetMapleContractManager :exec
+UPDATE maple_contracts SET account_manager = @account_manager
+WHERE id = @id;

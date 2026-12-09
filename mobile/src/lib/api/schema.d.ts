@@ -4953,7 +4953,7 @@ export interface paths {
         };
         /**
          * Maple Command: Maple's contracts with schools (platform admins)
-         * @description Each agreement's value, annual value, discount, commission, term, billing mode and history, newest start first (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active, Renewal Due (90 days or fewer left), Expiring (30 or fewer) or Expired. The figures count signed contracts that haven't expired. No-store.
+         * @description Each agreement's value, annual value, discount, commission, term, billing mode and history: those added last on top; of those added together, signed and ended contracts by number, newest first, then the pipeline in the order it was drafted (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active, Renewal Due (90 days or fewer left), Expiring (30 or fewer) or Expired. The figures count signed contracts that haven't expired. No-store.
          */
         get: {
             parameters: {
@@ -5267,6 +5267,185 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/notices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: email renewal notices
+         * @description Emails each chosen contract's school billing contact that its contract is due for renewal, and logs it. 409 not_due when a chosen contract isn't due (Renewal Due or Expiring). A school with no billing contact on file is listed under no_email and isn't sent anything.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleContractNumbers"];
+                };
+            };
+            responses: {
+                /** @description Who was sent a notice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The institutions emailed */
+                            sent: string[];
+                            /** @description The institutions with no billing contact */
+                            no_email: string[];
+                        };
+                    };
+                };
+                /** @description No contracts chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A contract isn't due for renewal */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The email couldn't be sent */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/manager/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: take contracts on as their account manager
+         * @description The signed-in admin becomes the account manager of each chosen contract, logged on each.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleContractNumbers"];
+                };
+            };
+            responses: {
+                /** @description The contracts assigned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            assigned: number;
+                            manager: string;
+                        };
+                    };
+                };
+                /** @description No contracts chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the contract register as a PDF
+         * @description The chosen contracts (number, repeated; at most 200), or every contract when none is chosen.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    number?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Too many contracts chosen */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -27026,21 +27205,53 @@ export interface components {
             end_reason: string;
             /** @description Renewed */
             amended: boolean;
+            /** @description The admin who manages it */
+            account_manager: string;
+            /** @description The school's billing contact for renewal notices */
+            contact_email: string;
             /** @description Newest first */
             events: {
                 by: string;
                 /** @enum {string} */
-                kind: "created" | "stage" | "renewed" | "discount" | "ended";
+                kind: "created" | "stage" | "renewed" | "discount" | "ended" | "notice" | "manager";
                 action: string;
                 /** Format: date-time */
                 at: string;
             }[];
         };
+        MapleContractNumbers: {
+            numbers: string[];
+        };
         MapleContracts: {
             /** Format: date */
             as_of: string;
             contracts: components["schemas"]["MapleContract"][];
+            /** @description The ten months to this one, oldest first */
+            trend: {
+                /** @example 2026-12 */
+                period: string;
+                /** Format: int64 */
+                billed_ugx: number;
+                /**
+                 * Format: int64
+                 * @description A twelfth of the annual value of each signed contract running that month
+                 */
+                contracted_ugx: number;
+            }[];
             figures: {
+                /**
+                 * Format: int64
+                 * @description This year's revenue
+                 */
+                revenue_ugx: number;
+                /** @description The same figures a year before */
+                last_year: {
+                    active: number;
+                    /** Format: int64 */
+                    acv_ugx: number;
+                    /** Format: int64 */
+                    revenue_ugx: number;
+                };
                 active: number;
                 /** Format: int64 */
                 tcv_ugx: number;

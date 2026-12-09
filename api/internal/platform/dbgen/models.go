@@ -1509,6 +1509,8 @@ type MapleContract struct {
 	MilestoneOn        pgtype.Date
 	EndReason          string
 	CreatedAt          pgtype.Timestamptz
+	AccountManager     string
+	ContactEmail       string
 }
 
 type MapleContractEvent struct {

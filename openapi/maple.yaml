@@ -1683,8 +1683,9 @@ paths:
     get:
       summary: "Maple Command: Maple's contracts with schools (platform admins)"
       description: >-
-        Each agreement's value, annual value, discount, commission, term, billing mode and history, newest start first
-        (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active,
+        Each agreement's value, annual value, discount, commission, term, billing mode and history: those added last on
+        top; of those added together, signed and ended contracts by number, newest first, then the pipeline in the order
+        it was drafted (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active,
         Renewal Due (90 days or fewer left), Expiring (30 or fewer) or Expired. The figures count signed contracts that
         haven't expired. No-store.
       responses:
@@ -1796,6 +1797,68 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Not signed }
+  /api/v1/command/contracts/notices/:
+    post:
+      summary: "Maple Command: email renewal notices"
+      description: >-
+        Emails each chosen contract's school billing contact that its contract is due for renewal, and logs it. 409
+        not_due when a chosen contract isn't due (Renewal Due or Expiring). A school with no billing contact on file is
+        listed under no_email and isn't sent anything.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleContractNumbers" } } }
+      responses:
+        "200":
+          description: Who was sent a notice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sent, no_email]
+                properties:
+                  sent: { type: array, items: { type: string }, description: The institutions emailed }
+                  no_email: { type: array, items: { type: string }, description: The institutions with no billing contact }
+        "400": { description: No contracts chosen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A contract isn't due for renewal }
+        "502": { description: The email couldn't be sent }
+  /api/v1/command/contracts/manager/:
+    post:
+      summary: "Maple Command: take contracts on as their account manager"
+      description: The signed-in admin becomes the account manager of each chosen contract, logged on each.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleContractNumbers" } } }
+      responses:
+        "200":
+          description: The contracts assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assigned, manager]
+                properties:
+                  assigned: { type: integer }
+                  manager: { type: string }
+        "400": { description: No contracts chosen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/contracts/pdf/:
+    get:
+      summary: "Maple Command: the contract register as a PDF"
+      description: The chosen contracts (number, repeated; at most 200), or every contract when none is chosen.
+      parameters: [{ name: number, in: query, required: false, schema: { type: array, items: { type: string } }, style: form, explode: true }]
+      responses:
+        "200":
+          description: The register
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { description: Too many contracts chosen }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -13729,7 +13792,7 @@ components:
         billing: { type: string, enum: [Annual, Termly, Milestone] }
     MapleContract:
       type: object
-      required: [number, institution, reference, type, value_ugx, acv_ugx, discount_pct, discount_ugx, discount_approved_by, commission_pct, commission_ugx, starts_on, ends_on, days_left, billing, stage, status, milestone, milestone_on, end_reason, amended, events]
+      required: [number, institution, reference, type, value_ugx, acv_ugx, discount_pct, discount_ugx, discount_approved_by, commission_pct, commission_ugx, starts_on, ends_on, days_left, billing, stage, status, milestone, milestone_on, end_reason, amended, account_manager, contact_email, events]
       properties:
         number: { type: string, example: CON-2026-0143 }
         institution: { type: string }
@@ -13752,6 +13815,8 @@ components:
         milestone_on: { type: string, description: A date, or empty }
         end_reason: { type: string }
         amended: { type: boolean, description: Renewed, ended or its discount changed }
+        account_manager: { type: string, description: The admin who manages it, or empty }
+        contact_email: { type: string, description: The school's billing contact for renewal notices, or empty }
         events:
           type: array
           description: Newest first
@@ -13760,19 +13825,43 @@ components:
             required: [by, kind, action, at]
             properties:
               by: { type: string }
-              kind: { type: string, enum: [created, stage, renewed, discount, ended] }
+              kind: { type: string, enum: [created, stage, renewed, discount, ended, notice, manager] }
               action: { type: string }
               at: { type: string, format: date-time }
+    MapleContractNumbers:
+      type: object
+      required: [numbers]
+      properties:
+        numbers: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
     MapleContracts:
       type: object
-      required: [as_of, contracts, figures]
+      required: [as_of, contracts, figures, trend]
       properties:
         as_of: { type: string, format: date }
         contracts: { type: array, items: { $ref: "#/components/schemas/MapleContract" } }
+        trend:
+          type: array
+          description: The ten months to this one, oldest first
+          items:
+            type: object
+            required: [period, billed_ugx, contracted_ugx]
+            properties:
+              period: { type: string, example: 2026-12 }
+              billed_ugx: { type: integer, format: int64 }
+              contracted_ugx: { type: integer, format: int64, description: A twelfth of the annual value of each signed contract running that month }
         figures:
           type: object
-          required: [active, tcv_ugx, acv_ugx, discounts_ugx, commissions_ugx, lifecycle, by_type]
+          required: [active, tcv_ugx, acv_ugx, discounts_ugx, commissions_ugx, lifecycle, by_type, revenue_ugx, last_year]
           properties:
+            revenue_ugx: { type: integer, format: int64, description: This year's revenue }
+            last_year:
+              type: object
+              description: The same figures a year before
+              required: [active, acv_ugx, revenue_ugx]
+              properties:
+                active: { type: integer }
+                acv_ugx: { type: integer, format: int64 }
+                revenue_ugx: { type: integer, format: int64 }
             active: { type: integer }
             tcv_ugx: { type: integer, format: int64 }
             acv_ugx: { type: integer, format: int64 }
