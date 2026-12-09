@@ -1,6 +1,6 @@
 // Package command serves Maple Command's platform pages outside Finance (which the books package keeps): the school
-// pipeline, the shared curriculum templates and the teacher verification queue. Only Maple's admins read or change
-// them, and nothing here is cached.
+// pipeline, the shared curriculum templates, the teacher verification queue and Trust & Safety. Only Maple's admins
+// read or change them, and nothing here is cached.
 package command
 
 import (
@@ -51,6 +51,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(trustQueuePath+"{ref}/decide/", h.decideScreening)
 		r.Post(trustQueuePath+"{ref}/assign/", h.assignScreening)
 		r.Post(trustQueuePath+"{ref}/notes/", h.noteScreening)
+		r.Get(trustHubPath, h.trustHub)
+		r.Post(trustHubPath+"applications/{ref}/decide/", h.decideHubApplication)
+		r.Post(trustHubPath+"applications/{ref}/assign/", h.assignHubApplication)
+		r.Post(trustHubPath+"applications/{ref}/notes/", h.noteHubApplication)
+		r.Post(trustHubPath+"cases/{ref}/decide/", h.decideTrustCase)
 	})
 }
 

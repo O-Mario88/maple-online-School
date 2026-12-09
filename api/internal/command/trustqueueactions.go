@@ -79,8 +79,18 @@ func lockScreening(ctx context.Context, q *dbgen.Queries, ref string) (dbgen.Loc
 	return s, checks, nil
 }
 
+// decidable is what the rules read of an application: its name, where it stands and what is still open on it.
+type decidable struct {
+	Name, Status, Safeguarding string
+	Checks                     []ScreeningCheck
+}
+
+func screeningDecidable(s dbgen.LockScreeningRow, checks []ScreeningCheck) decidable {
+	return decidable{Name: s.Name, Status: s.Status, Safeguarding: s.Safeguarding, Checks: checks}
+}
+
 // decision checks one decision against the rules; it answers whether it is an override.
-func decision(s dbgen.LockScreeningRow, checks []ScreeningCheck, action, note string) (bool, error) {
+func decision(s decidable, action, note string) (bool, error) {
 	if _, ok := nextStatus[action]; !ok {
 		return false, refused{http.StatusBadRequest, "invalid", "Choose approve, reject, block, request information or escalate."}
 	}
@@ -94,10 +104,10 @@ func decision(s dbgen.LockScreeningRow, checks []ScreeningCheck, action, note st
 		}
 	case "requestInfo":
 		if note == "" {
-			return false, refused{http.StatusBadRequest, "reason_needed", "Say what is missing: the applicant gets it by email."}
+			return false, refused{http.StatusBadRequest, "reason_needed", "Say what is missing: it goes in the audit trail."}
 		}
 	case "approve":
-		if blocked := blockersOf(checks, s.Safeguarding); len(blocked) > 0 {
+		if blocked := blockersOf(s.Checks, s.Safeguarding); len(blocked) > 0 {
 			if note == "" {
 				return false, refused{http.StatusConflict, "blockers",
 					"Resolve or override first: " + strings.Join(blocked, ", ") + ". An override needs a written reason."}
@@ -146,7 +156,7 @@ func (h *Handler) decideScreening(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if override, err = decision(s, checks, in.Action, note); err != nil {
+		if override, err = decision(screeningDecidable(s, checks), in.Action, note); err != nil {
 			return err
 		}
 		status = nextStatus[in.Action]
@@ -183,7 +193,7 @@ func (h *Handler) approveScreenings(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			if _, err := decision(s, checks, "approve", ""); err != nil {
+			if _, err := decision(screeningDecidable(s, checks), "approve", ""); err != nil {
 				if !errors.As(err, &no) {
 					return err
 				}

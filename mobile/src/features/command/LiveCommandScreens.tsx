@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
 
-import { Badge, Body, Button, Card, EmptyState, ErrorText, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Body, Card, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useInbox } from '@/lib/inbox/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
-import { useModerate, useModeration } from '@/lib/network/feed-queries';
+import { useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
 import { useClasses } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
@@ -45,47 +45,6 @@ export function LiveCommandOverview() {
         <Row icon="book" title="National Curricula" detail="Inspect UNEB, CBC/KCSE and Rwanda programmes" onPress={() => router.push('/command/curricula' as Href)} />
         <Row icon="wallet" title="Platform Finance (Read-Only)" detail="Inspect school fee ledgers, invoices and payments" onPress={() => router.push('/command/finance/revenue' as Href)} />
         <Row icon="pulse" title="System Operations" detail="Live API health and active live class sessions" onPress={() => router.push('/command/ops' as Href)} />
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveCommandModeration() {
-  const queue = useModeration(true);
-  const moderate = useModerate();
-
-  return (
-    <Screen title="Trust & Moderation Queue" subtitle="Approve or remove pending learner posts and reported School Network content">
-      {queue.isPending ? <Loading label="Loading moderation queue" /> : null}
-      {queue.isError ? <ErrorText message={queue.error.message} /> : null}
-      <Card title="Items waiting for moderation" icon="shield">
-        {(queue.data ?? []).length === 0 && !queue.isPending ? (
-          <EmptyState icon="check" title="Moderation queue is clear" body="All pending learner posts and reports have been reviewed." />
-        ) : null}
-        {(queue.data ?? []).map((item) => (
-          <Row
-            key={item.id}
-            icon="flag"
-            title={`${item.kind} by ${item.author_name}`}
-            detail={item.body.slice(0, 120)}
-            badge={
-              <>
-                <Button
-                  label="Publish"
-                  compact
-                  icon="check"
-                  onPress={() => moderate.mutate({ id: item.id, decision: 'publish' })}
-                />
-                <Button
-                  label="Remove"
-                  compact
-                  variant="secondary"
-                  onPress={() => moderate.mutate({ id: item.id, decision: 'remove' })}
-                />
-              </>
-            }
-          />
-        ))}
       </Card>
     </Screen>
   );

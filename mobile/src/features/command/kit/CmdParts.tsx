@@ -191,10 +191,10 @@ export function OutlineBtn({ label, icon, onPress, chevron = false, style, small
 }
 
 /** The blue primary button with an optional menu chevron ("Export ▾", "+ Add School ▾"). */
-export function PrimaryBtn({ label, icon, onPress, chevron = false, style, tone }: { label: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; tone?: Tone }) {
+export function PrimaryBtn({ label, icon, onPress, chevron = false, style, tone, spoken }: { label: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; tone?: Tone; /** What a screen reader says, when the label alone is ambiguous ("Review" → "Review Ruth Kato"). */ spoken?: string }) {
   const bg = tone ? TONES[tone].solid : BLUE;
   return (
-    <Pressable style={({ hovered }) => [styles.primary, { backgroundColor: bg }, hovered && styles.primaryHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable style={({ hovered }) => [styles.primary, { backgroundColor: bg }, hovered && styles.primaryHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label}>
       {icon ? <Icon name={icon} size={17} color={WHITE} /> : null}
       <Text style={styles.primaryText} numberOfLines={2}>
         {label}

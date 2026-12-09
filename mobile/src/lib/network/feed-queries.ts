@@ -132,10 +132,3 @@ export function useModeration(enabled: boolean) {
     },
   });
 }
-
-export function useModerate() {
-  return useFeedMutation(async ({ id, decision }: { id: number; decision: 'publish' | 'remove' }) => {
-    const { error } = await api.POST('/api/v1/network/posts/{id}/moderate/', { params: { path: { id } }, body: { decision } });
-    if (error) fail(error, 'Could not save the decision.');
-  });
-}
