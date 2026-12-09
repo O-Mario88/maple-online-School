@@ -201,6 +201,29 @@ describe('the Roster Manager on the design’s own page', () => {
     expect(mockActions.addRow).toHaveBeenCalledWith('students', { 'First Name': 'Grace', 'Last Name': 'Akol' });
   });
 
+  it('labels a teacher import’s contact fields as the teacher’s own, not a parent’s', async () => {
+    mockQuery = { data: { ...PAGE, open: { ...PAGE.open!, audience: 'teachers' } }, isError: false };
+    await draw();
+    expect(screen.getByText('Phone')).toBeTruthy();
+    // The table's heading and the mapped column both say Email.
+    expect(screen.getAllByText('Email')).toHaveLength(2);
+    expect(screen.queryByText('Parent Phone')).toBeNull();
+    expect(screen.getByLabelText('Parent Email maps to Email. Tap to change')).toBeTruthy();
+  });
+
+  it('asks for a teacher’s own phone and email when one is added by hand, and saves them to the fields Maple reads', async () => {
+    mockQuery = { data: { ...PAGE, open: { ...PAGE.open!, audience: 'teachers' } }, isError: false };
+    await draw();
+    await press('Add Individual');
+    await act(async () => fireEvent.changeText(screen.getByLabelText('First Name'), 'Sarah'));
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Last Name'), 'Nambi'));
+    await act(async () => fireEvent.changeText(screen.getAllByLabelText('Email').at(-1)!, 'sarah@school.ug'));
+    expect(screen.queryByLabelText('Parent Email')).toBeNull();
+    await press('Add teacher');
+    await settle();
+    expect(mockActions.addRow).toHaveBeenCalledWith('teachers', { 'First Name': 'Sarah', 'Last Name': 'Nambi', 'Parent Email': 'sarah@school.ug' });
+  });
+
   it('opens on the drop zone on a phone, as the design does; Import Roster shows the open import to import its ready rows', async () => {
     await draw(false);
     expect(screen.getByText('Drag & drop your Excel or CSV file')).toBeTruthy();

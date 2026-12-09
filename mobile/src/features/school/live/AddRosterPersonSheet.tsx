@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { FormMessage, FormRow, Input, PrimaryButton } from '@/features/shared/DesignForm';
+import { contactLabel } from '@/features/school/admin/RosterViews';
 import { FormSheet } from '@/features/shared/FormSheet';
 import type { Outcome } from '@/lib/school/roster-import-queries';
 import { toast } from '@/lib/toast';
@@ -65,7 +66,7 @@ export function AddRosterPersonSheet({ audience, onClose, onAdd }: Props) {
           {row.map((f) => (
             <Input
               key={f.field}
-              label={f.field}
+              label={contactLabel(f.field, audience)}
               value={values[f.field] ?? ''}
               onChangeText={(v) => setValues((prev) => ({ ...prev, [f.field]: v }))}
               placeholder={f.placeholder}

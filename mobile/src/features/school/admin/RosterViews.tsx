@@ -118,8 +118,17 @@ function Summary({ r, counts, onContinue }: { r: Roster; counts: { ready: number
   );
 }
 
+/**
+ * A contact field as one audience reads it. Maple keeps a row's phone and email under "Parent Phone" and "Parent
+ * Email", as the design labels them for a student import; for teachers they are the teacher's own.
+ */
+export function contactLabel(field: string, audience: string | null): string {
+  if (audience !== 'Teachers') return field;
+  return field === 'Parent Phone' ? 'Phone' : field === 'Parent Email' ? 'Email' : field;
+}
+
 /** Map Columns: each spreadsheet column beside the Maple field it fills. */
-function Mapping({ r, live }: { r: Roster; live?: RosterLive }) {
+function Mapping({ r, live, audience }: { r: Roster; live?: RosterLive; audience: string }) {
   const [sample, setMap] = useState<readonly string[]>(r.mapping.map((m) => m[1]));
   const map = live ? r.mapping.map((m) => m[1]) : sample;
   // On the API a field fills one column at most, so a column moves on to the next field no other column fills.
@@ -153,9 +162,9 @@ function Mapping({ r, live }: { r: Roster; live?: RosterLive }) {
                     : setMap((prev) => prev.map((v, k) => (k === i ? r.fields[(r.fields.indexOf(v) + 1) % r.fields.length] : v)))
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`${m[0]} maps to ${value}. Tap to change`}>
+                accessibilityLabel={`${m[0]} maps to ${contactLabel(value, audience)}. Tap to change`}>
                 <Text style={styles.mapValue} numberOfLines={1}>
-                  {value}
+                  {contactLabel(value, audience)}
                 </Text>
                 <Icon name="chevronDown" size={14} color={NAVY} />
               </Pressable>
@@ -173,7 +182,7 @@ function Mapping({ r, live }: { r: Roster; live?: RosterLive }) {
 }
 
 /** A parent email: plain text when valid, a red field to type into when missing. */
-function EmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function EmailField({ value, onChange, label = 'Parent email' }: { value: string; onChange: (v: string) => void; label?: string }) {
   const [draft, setDraft] = useState(value);
   if (isEmail(value)) {
     return (
@@ -194,7 +203,7 @@ function EmailField({ value, onChange }: { value: string; onChange: (v: string) 
       placeholderTextColor={Palette.red300}
       autoCapitalize="none"
       keyboardType="email-address"
-      accessibilityLabel="Parent email"
+      accessibilityLabel={label}
     />
   );
 }
@@ -204,6 +213,8 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
   const r = a.roster;
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
+  // Whom the open import is of (the sample's is of students), whichever tab is chosen for the next upload.
+  const imported = live?.audience ?? 'Students';
   const [query, setQuery] = useState('');
   // Filters steps through the import's classes, one at a time, and back to all of them.
   const [klass, setKlass] = useState<string | null>(null);
@@ -221,8 +232,12 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
     { label: 'Class', flex: 0.7, render: (x) => <Cell>{x.cls}</Cell> },
     { label: 'Date of Birth', flex: 1.05, render: (x) => <Cell>{x.dob}</Cell> },
     { label: 'Gender', flex: 0.8, render: (x) => <Cell>{x.gender}</Cell> },
-    { label: 'Parent Phone', flex: 1.4, render: (x) => <Cell>{x.phone}</Cell> },
-    { label: 'Parent Email', flex: 1.9, render: (x) => <EmailField key={`${x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x.n, v)} /> },
+    { label: contactLabel('Parent Phone', imported), flex: 1.4, render: (x) => <Cell>{x.phone}</Cell> },
+    {
+      label: contactLabel('Parent Email', imported),
+      flex: 1.9,
+      render: (x) => <EmailField key={`${x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x.n, v)} label={imported === 'Teachers' ? 'Email' : undefined} />,
+    },
     { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
   ];
   const n = imp.selected.size;
@@ -258,7 +273,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
           </View>
           <View style={styles.panes}>
             <View style={styles.mapPane}>
-              <Mapping r={r} live={live} />
+              <Mapping r={r} live={live} audience={imported} />
             </View>
             <View style={styles.sumPane}>
               <View style={styles.sumHead}>
