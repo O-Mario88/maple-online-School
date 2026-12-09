@@ -35,6 +35,12 @@ export function dayMonthYear(d: DateLike): string {
   return `${Number(p.day)} ${MONTH_SHORT[Number(p.month) - 1]} ${p.year}`;
 }
 
+/** "Oct 25, 2026": month first, as the designed finance pages date payments and deadlines. */
+export function monthDayYear(d: DateLike): string {
+  const p = parts(d, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return `${MONTH_SHORT[Number(p.month) - 1]} ${Number(p.day)}, ${p.year}`;
+}
+
 /** "Saturday 7 November": the date line above a page's greeting. */
 export function longDate(d: DateLike): string {
   const p = parts(d, { weekday: 'long', day: 'numeric', month: 'long' });

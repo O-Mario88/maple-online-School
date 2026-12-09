@@ -3,8 +3,8 @@ import { arrearsAgeingCsv, arrearsCsv, cashBookCsv, chartCeiling, collectionsByG
 
 const NOW = new Date('2026-11-07T06:00:00Z'); // Saturday 7 Nov 2026, 09:00 in Kampala
 
-const item = (id: number, name: string, amount: number, classLevel: number | null = null, term: number | null = 1): FeeItem =>
-  ({ id, school: 1, name, amount_minor: amount, currency: 'UGX', term, class_level: classLevel, created_at: '2026-09-01T08:00:00Z' }) as FeeItem;
+const item = (id: number, name: string, amount: number, classLevel: number | null = null, term: number | null = 1, extra: Partial<FeeItem> = {}): FeeItem =>
+  ({ id, school: 1, name, amount_minor: amount, currency: 'UGX', term, class_level: classLevel, applies_to: 'all', grade_group: null, created_at: '2026-09-01T08:00:00Z', ...extra }) as FeeItem;
 
 const invoice = (id: number, student: number, name: string, total: number, paid: number, due: string | null, status: Invoice['status'] = paid >= total ? 'paid' : paid > 0 ? 'partially_paid' : 'issued'): Invoice =>
   ({ id, school: 1, student, student_name: name, class: 10 + student, number: `INV-${id}`, currency: 'UGX', total_minor: total, paid_minor: paid, credited_minor: 0, balance_minor: total - paid, status, due_date: due, created_at: '2026-09-01T08:00:00Z', lines: [] }) as Invoice;
@@ -55,8 +55,29 @@ describe('feesOverview', () => {
 
   it('shows the fee structures as set, naming the grade and term each applies to', () => {
     expect(o.structures.map((s) => [s.name, s.amount, s.grade, s.term])).toEqual([
-      ['Tuition Fee', 450000, 'All grades', 'Term 3, 2026'],
-      ['Boarding Fee', 1200000, 'Senior 1', 'Every term'],
+      ['Tuition Fee', 450000, 'All Grades', 'Term 3, 2026'],
+      ['Boarding Fee', 1200000, 'Secondary 1', 'Every term'],
+    ]);
+  });
+
+  it('says who pays each fee and which classes it is for, as the school set it', () => {
+    const rows = feesOverview({
+      items: [
+        item(1, 'Tuition Fee', 450000, 4),
+        item(2, 'Boarding Fee', 1200000, 8, 1, { applies_to: 'boarding' }),
+        item(3, 'ICT Fee', 250000, null, 1, { grade_group: 'Secondary' }),
+        item(4, 'Transport', 90000, null, 1, { applies_to: 'day' }),
+      ],
+      invoices: [],
+      payments: [],
+      now: NOW,
+      names: { levels: [{ id: 4, name: 'P4' }, { id: 8, name: 'S1' }] },
+    }).structures;
+    expect(rows.map((r) => [r.grade, r.to])).toEqual([
+      ['Primary 4', 'All Students'],
+      ['Secondary 1', 'Boarding Students'],
+      ['Secondary', 'All Students'],
+      ['All Grades', 'Day Scholars'],
     ]);
   });
 
@@ -73,6 +94,28 @@ describe('feesOverview', () => {
   it('charts collections for each of the last six months, in Kampala time', () => {
     expect(o.trend.map((t) => t.label)).toEqual(['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']);
     expect(o.trend.map((t) => t.collected)).toEqual([0, 0, 0, 0, 600000, 300000]);
+  });
+
+  it('adds what the school brought forward for the term to what its records count', () => {
+    const forward = {
+      billed: 1_000_000, collected: 400_000, outstanding: 500_000, students: 6,
+      'status:full': 2, 'status:partial': 1, 'status:arrears': 3,
+      'trend:collected:nov': 50_000, 'trend:outstanding:jun': 7_000,
+    };
+    const f = feesOverview({ items, invoices, payments, now: NOW, names, forward });
+    expect([f.billed, f.collected, f.outstanding, f.learners]).toEqual([3_200_000, 1_300_000, 1_800_000, 10]);
+    expect(f.collectedShare).toBeCloseTo(1.3 / 3.2);
+    expect(f.status).toEqual({ full: 3, partial: 2, arrears: 5 });
+    expect(f.trend.find((t) => t.label === 'Nov')?.collected).toBe(350_000);
+    expect(f.trend.find((t) => t.label === 'Jun')?.outstanding).toBe(7_000);
+    // Brought-forward figures are the whole school's: narrowing to primary or secondary counts the records alone.
+    expect(feesOverview({ items, invoices, payments, now: NOW, names, forward, filter: { group: 'Primary' } }).billed).toBe(0);
+  });
+
+  it('charts the six months up to the end of a finished term', () => {
+    const t = feesOverview({ items, invoices, payments, now: NOW, names, trendEnd: '2026-08-21' });
+    expect(t.trend.map((m) => m.label)).toEqual(['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug']);
+    expect(feesOverview({ items, invoices, payments, now: NOW, names, trendEnd: '2027-01-08' }).trend.at(-1)?.label).toBe('Nov');
   });
 
   it('has nothing to show for a school that has billed nothing', () => {

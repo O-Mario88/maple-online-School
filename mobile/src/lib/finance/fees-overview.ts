@@ -70,7 +70,8 @@ export interface FeesOverview {
   learners: number;
   status: { full: number; partial: number; arrears: number };
   arrears: ArrearsRow[];
-  structures: { id: number; name: string; amount: number; grade: string; term: string }[];
+  /** grade: "Primary 4", "Secondary" or "All Grades"; to: who pays it ("All Students", "Boarding Students"). */
+  structures: { id: number; name: string; amount: number; grade: string; term: string; to: string }[];
   payments: PaymentRow[];
   /** The installment plan of the term on show. */
   schedule: ScheduleRow[];
@@ -90,6 +91,19 @@ const METHOD: Readonly<Record<string, string>> = { cash: 'Cash', bank: 'Bank', m
 
 export function paymentMethodLabel(method: string): string {
   return METHOD[method] ?? method;
+}
+
+/** What the school brought forward for a term (GET /finance/brought-forward/), by measure. */
+export type FeesForward = Readonly<Record<string, number>>;
+
+const PAYERS: Readonly<Record<string, string>> = { all: 'All Students', boarding: 'Boarding Students', day: 'Day Scholars' };
+export const ALL_GRADES = 'All Grades';
+
+/** A class level as the page names it: "P4" and "Senior 1" read "Primary 4" and "Secondary 1". */
+export function gradeName(level: string): string {
+  const m = /^(p|primary|s|senior|secondary)\s*(\d+)$/i.exec(level.trim());
+  if (!m) return level;
+  return `${/^p/i.test(m[1]) ? 'Primary' : 'Secondary'} ${m[2]}`;
 }
 
 /** Primary or secondary, from a class level's name ("Primary 5", "P5", "Senior 2", "S2"). */
@@ -151,9 +165,11 @@ function statusFor(invoices: readonly Invoice[], arrears: readonly ArrearsRow[])
   return { full: students.size - owing.size, partial: [...owing].filter((s) => !late.has(s)).length, arrears: late.size };
 }
 
-/** The last six months up to and including this one, as YYYY-MM keys with short names. */
-function months(now: Date): { key: string; label: string }[] {
-  const [year, month] = schoolDay(now).split('-').map(Number);
+/** The six months up to and including the last one charted (this one, or the month the term ended), as YYYY-MM keys with short names. */
+function months(now: Date, end?: string | null): { key: string; label: string }[] {
+  const today = schoolDay(now);
+  const last = end && end.slice(0, 10) < today ? end.slice(0, 10) : today;
+  const [year, month] = last.split('-').map(Number);
   return Array.from({ length: TREND_MONTHS }, (_, i) => {
     const first = new Date(Date.UTC(year, month - 1 - (TREND_MONTHS - 1 - i), 1));
     return { key: first.toISOString().slice(0, 7), label: MONTH_SHORT[first.getUTCMonth()] };
@@ -161,12 +177,17 @@ function months(now: Date): { key: string; label: string }[] {
 }
 
 /** Each month's collections, and what was still owed at its end (bursaries count from the invoice's day). */
-function trendFor(invoices: readonly Invoice[], payments: readonly PaymentRow[], now: Date): FeesOverview['trend'] {
+function trendFor(invoices: readonly Invoice[], payments: readonly PaymentRow[], now: Date, end: string | null | undefined, forward: FeesForward): FeesOverview['trend'] {
   const month = (at: string) => schoolDay(at).slice(0, 7);
-  return months(now).map(({ key, label }) => {
+  return months(now, end).map(({ key, label }) => {
     const billed = sum(invoices.filter((i) => month(i.created_at) <= key).map((i) => i.total_minor - (i.credited_minor ?? 0)));
     const paid = sum(payments.filter((p) => month(p.at) <= key).map((p) => p.amount));
-    return { label, collected: sum(payments.filter((p) => month(p.at) === key).map((p) => p.amount)), outstanding: Math.max(0, billed - paid) };
+    const brought = (series: string) => forward[`trend:${series}:${label.toLowerCase()}`] ?? 0;
+    return {
+      label,
+      collected: sum(payments.filter((p) => month(p.at) === key).map((p) => p.amount)) + brought('collected'),
+      outstanding: Math.max(0, billed - paid) + brought('outstanding'),
+    };
   });
 }
 
@@ -192,6 +213,10 @@ interface OverviewInput {
   names?: FeeNames;
   filter?: FeesFilter;
   now?: Date;
+  /** The term's figures from before the records; added unless the page is narrowed to primary or secondary. */
+  forward?: FeesForward;
+  /** The last day of the term on show: a finished term's chart ends with its last month. */
+  trendEnd?: string | null;
 }
 
 export function feesOverview(input: OverviewInput): FeesOverview {
@@ -211,29 +236,42 @@ export function feesOverview(input: OverviewInput): FeesOverview {
     .filter((p) => p.status === 'successful' && (p.invoice !== null ? kept.has(p.invoice) : !filtered))
     .map((p) => ({ id: p.id, name: p.student_name, cls: classOf(p.invoice !== null ? kept.get(p.invoice) : undefined), amount: p.amount_minor, method: paymentMethodLabel(p.method), receipt: p.receipt_number, at: p.completed_at ?? p.created_at }))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const billed = sum(invoices.map((inv) => inv.total_minor));
-  const collected = sum(invoices.map((inv) => inv.paid_minor));
+  const forward: FeesForward = f.group == null ? (input.forward ?? {}) : {};
+  const brought = (measure: string) => forward[measure] ?? 0;
+  const billed = sum(invoices.map((inv) => inv.total_minor)) + brought('billed');
+  const collected = sum(invoices.map((inv) => inv.paid_minor)) + brought('collected');
   const arrears = arrearsFor(invoices, plan, today, classOf);
   const term = scheduleTerm(invoices, plan, f.term);
+  const status = statusFor(invoices, arrears);
   return {
     currency: invoices[0]?.currency ?? input.items[0]?.currency ?? 'UGX',
     billed,
     collected,
     waived: sum(invoices.map((inv) => inv.credited_minor ?? 0)),
-    outstanding: sum(invoices.map((inv) => inv.balance_minor)),
+    outstanding: sum(invoices.map((inv) => inv.balance_minor)) + brought('outstanding'),
     collectedShare: billed === 0 ? 0 : collected / billed,
-    learners: new Set(invoices.map((inv) => inv.student)).size,
-    status: statusFor(invoices, arrears),
+    learners: new Set(invoices.map((inv) => inv.student)).size + brought('students'),
+    status: { full: status.full + brought('status:full'), partial: status.partial + brought('status:partial'), arrears: status.arrears + brought('status:arrears') },
     arrears,
     structures: input.items
       .filter((item) => f.term == null || item.term === null || item.term === f.term)
-      .map((item) => ({ id: item.id, name: item.name, amount: item.amount_minor, grade: level(item.class_level) ?? 'All grades', term: item.term === null ? 'Every term' : (termName(item.term) ?? 'One term') })),
+      .map((item) => {
+        const levelName = level(item.class_level);
+        return {
+          id: item.id,
+          name: item.name,
+          amount: item.amount_minor,
+          grade: levelName ? gradeName(levelName) : (item.grade_group ?? ALL_GRADES),
+          term: item.term === null ? 'Every term' : (termName(item.term) ?? 'One term'),
+          to: PAYERS[item.applies_to] ?? PAYERS.all,
+        };
+      }),
     payments,
     schedule: plan
       .filter((s) => s.term === term)
       .sort((a, b) => a.position - b.position)
       .map((s) => ({ id: s.id, title: s.title, due: s.due_date, percent: s.percent, past: s.due_date < today })),
-    trend: trendFor(invoices, payments, now),
+    trend: trendFor(invoices, payments, now, input.trendEnd, forward),
     invoices,
   };
 }

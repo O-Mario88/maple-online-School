@@ -20,8 +20,8 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | | Route-and-role pairs |
 |---|---|
 | Audited | 134 |
-| Pass on desktop and phone | 13 |
-| Design deviation identified | 121 |
+| Pass on desktop and phone | 14 |
+| Design deviation identified | 120 |
 | Blocked | 0 |
 
 Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 22. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
@@ -79,7 +79,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAttendanceMonitor | – | Fail: 16% controls, 20.1% px | Fail: 29% controls, 23.8% px | Design deviation identified |
 | Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveChart | – | Fail: 12% controls, 28% px | Fail: 23% controls, 43.8% px | Design deviation identified |
-| School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Fail: 100% controls, 2.7% px | Pass: 100% controls, 2.5% px | Design deviation identified |
+| School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveJournals | – | Fail: 16% controls, 27.9% px | Fail: 23% controls, 36.3% px | Design deviation identified |
 | Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveLedger | – | Fail: 14% controls, 18.5% px | Fail: 33% controls, 27.8% px | Design deviation identified |
 | School Growth : privacy-safe School Network totals, recommendations and admissions conversions. */ | School admin | `/admin/growth` | GrowthDesk, GrowthPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminGrowth | – | Fail: 24% controls, 13.9% px | Fail: 28% controls, 39.3% px | Design deviation identified |
@@ -220,7 +220,6 @@ The design's controls the live page does not show (first 12), desktop.
 - **`/admin/attendance` (School admin)** — Fail: 16% controls, 20.1% px; height 1024px designed vs 1024px live. Missing: all · attendance & qr access · attendance by grade/class · attendance trend · communication · gate & campus activity · gate entry · gate exit · last week · learning without borders · lesson check · live gate activity
 - **`/admin/finance/accounting` (School admin)** — Fail: 13% controls, 16.7% px; height 1024px designed vs 1024px live. Missing: abc stationery: pending. tap to move it on · academic year · account balances (top level) · accounting & financial management · accounts payable · accounts payable (vendor bills) · balance sheet · bank reconciliation · budget vs actual · campus · cash flow statement · chart of accounts
 - **`/admin/finance/chart-of-accounts` (School admin)** — Fail: 12% controls, 28% px; height 1024px designed vs 1024px live. Missing: academic expenses, account · academic year · activity () · add account · add category · admin & general, account · assets, account · campus · capital & reserves, account · close details · current assets, account · current liabilities, account
-- **`/admin/finance/fees` (School admin)** — Fail: 100% controls, 2.7% px; height 1024px designed vs 1024px live.
 - **`/admin/finance/journal-entries` (School admin)** — Fail: 16% controls, 27.9% px; height 1024px designed vs 1024px live. Missing: academic year · all entries · attachments () · campus · close details · copy entry · dates: all dates. tap to change · details · download pdf · draft · edit entry · export
 - **`/admin/finance/ledger` (School admin)** — Fail: 14% controls, 18.5% px; height 1024px designed vs 1024px live. Missing: academic year · add transaction · adjust / reverse · adjustments · all classes · all grades · all payment methods · all terms · all transactions · audit log · export · export csv
 - **`/admin/growth` (School admin)** — Fail: 24% controls, 13.9% px; height 1024px designed vs 1024px live. Missing: admissions conversion funnel · admissions conversions · campaign performance · engagement trend · export report · grow your school · growth insights · insights & actions · learning without borders · overview · profile performance · recommendations
@@ -361,3 +360,23 @@ The design's controls the live page does not show (first 12), desktop.
   - The term figures the records can't yet reproduce (the design's 320 inquiries, 2,048 applications and the funnel) are
     stored as brought-forward figures (`school_brought_forward`) and added to what Maple's records count.
   - The old hand-made Admissions screen (`LiveAdminAdmissions`) is retired.
+- **`/admin/finance/fees` (Fees & Finance), restored 2026-12-09.** Measured on the real build against the design database:
+  100% of the design's controls and 0.3% of pixels different on desktop, 0.2% on phone (the phone's account menu and
+  unread badge are the accepted differences). Proven by `e2e/real/fees.spec.ts` against the Go API:
+  - As Edwin chose (9 Dec 2026), the design's figures (UGX 185.6M collected, 41.2M outstanding, 1,248 learners, 213 in
+    arrears, the payment status and the six-month trend) are the open term's (Term 3) totals: the seed counts the term's
+    records as the page does and stores only the remainder brought forward (`school_brought_forward`, page `fees`).
+    `GET /api/v1/finance/brought-forward/` serves it and the page adds it to its records; another term shows its records
+    alone, as does narrowing Payment Status to Primary or Secondary.
+  - "% of target" is the share of what the term billed. The chart shows the term's six months (Jul–Dec while Term 3
+    runs) where the design's sample shows Jan–Jun: only the month labels differ, as agreed.
+  - Fee items now say who pays them (`applies_to`: All Students, Boarding Students or Day Scholars) and, without a class
+    level, whether they are for every primary or secondary class (`grade_group`); Add Fee Item asks for both. Grades
+    read as the design writes them ("Primary 4", "Secondary 1", "All Grades"), every fee is "Termly", the term pickers
+    read "Term 3, 2026" ("Term 3" beside the year), deadlines and payments read "Oct 25, 2026".
+  - Campus reads "Main Campus": Maple keeps one campus per school. A person who runs fees at several schools still finds
+    their other schools by name in the same picker.
+  - The phone menu is the design's, with "Record a payment" (audit SC-018) added after it, since the design's phone menu
+    has no way to record cash or bank payments. Design ambiguity: flagged.
+  - Design inconsistency, not changed: the design's top bar calls Dr. James Mukasa "School Administrator" with 3 unread
+    notifications; the real page shows his role at the school (Headteacher) and his real unread count.

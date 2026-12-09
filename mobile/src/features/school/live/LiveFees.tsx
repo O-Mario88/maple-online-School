@@ -11,14 +11,15 @@ import { boardText, type FeesAction, type FeesBoard, FeesBoardDesk, FeesBoardPho
 import { ListRow, MiniBtn, SelectBox } from '@/features/school/kit/AdminKit';
 import { useMe } from '@/lib/auth/auth-context';
 import { financeSchools, formatMoney, formatMoneyCompact, type SchoolChoice } from '@/lib/finance/fees';
-import { chartCeiling, type FeeNames, type FeesOverview, feesOverview, feeStatementsCsv, type GradeGroup } from '@/lib/finance/fees-overview';
+import { ALL_GRADES, chartCeiling, type FeeNames, type FeesOverview, feesOverview, feeStatementsCsv, type GradeGroup } from '@/lib/finance/fees-overview';
 import { exportFileName } from '@/lib/finance/ledger';
-import { type Bursary, type Installment, useBursaries, useFeeItems, useInstallments, useSchoolInvoices, useSchoolPayments, useSendReminders } from '@/lib/finance/queries';
+import { type Bursary, type Installment, useBursaries, useFeeItems, useFeesBroughtForward, useInstallments, useSchoolInvoices, useSchoolPayments, useSendReminders } from '@/lib/finance/queries';
 import { saveCsv } from '@/lib/files/save-csv';
-import { shortDate, whenLabel } from '@/lib/format/dates';
+import { monthDayYear, whenLabel } from '@/lib/format/dates';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { adminMe } from '@/lib/school/admin-me';
 import { useClasses, useClassLevels } from '@/lib/school/queries';
+import { termLabel, termShort } from '@/lib/school/term-names';
 import { useTerms } from '@/lib/school/timetable-queries';
 import type { Term } from '@/lib/school/types';
 import { toast } from '@/lib/toast';
@@ -28,7 +29,8 @@ import { CollectionSheet, ReportList, ReportsSheet, StructuresSheet } from './Fe
 type SheetName = 'fee' | 'invoice' | 'payment' | 'plan' | 'bursary' | 'collection' | 'structures' | 'reports';
 const LEDGER = '/admin/finance/ledger' as never;
 const TABS = ['Overview', 'Fee Structures', 'Scholarships & Bursaries', 'Payments', 'Arrears', 'Reports'] as const;
-const ALL_GRADES = 'All Grades';
+/** A school's one campus, as the design names it. */
+const MAIN_CAMPUS = 'Main Campus';
 const GROUPS: readonly string[] = [ALL_GRADES, 'Primary', 'Secondary'];
 /** The design's colours for installments in order. */
 const STEP_TONES = ['red', 'orange', 'purple', 'blue'] as const;
@@ -86,22 +88,23 @@ function SchoolFees({ school, schools, onSchool, person }: SchoolFeesProps) {
   const [feeFor, setFeeFor] = useState<number | null>(null);
   const [bursaryFor, setBursaryFor] = useState<number | null>(null);
   const [reminded, setReminded] = useState<ReadonlySet<string>>(new Set());
+  const schoolTerms = (terms.data ?? []).filter((t) => t.institution === school.id).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const term = schoolTerms.find((t) => t.id === termId) ?? schoolTerms.find((t) => t.is_active) ?? schoolTerms[schoolTerms.length - 1] ?? null;
+  const forward = useFeesBroughtForward(school.id, term?.id ?? null);
 
-  const failed = items.error ?? invoices.error ?? payments.error ?? plan.error ?? bursaries.error;
+  const failed = items.error ?? invoices.error ?? payments.error ?? plan.error ?? bursaries.error ?? forward.error;
   if (failed) {
     return (
       <Screen title="Fees & Finance" subtitle={school.name}>
         <ErrorText message={failed.message} />
-        <Button label="Try again" onPress={() => Promise.all([items.refetch(), invoices.refetch(), payments.refetch(), plan.refetch(), bursaries.refetch()])} />
+        <Button label="Try again" onPress={() => Promise.all([items.refetch(), invoices.refetch(), payments.refetch(), plan.refetch(), bursaries.refetch(), forward.refetch()])} />
       </Screen>
     );
   }
-  if (!items.data || !invoices.data || !payments.data || !plan.data || !bursaries.data) return <Loading label="Loading the school's fees" />;
+  if (!items.data || !invoices.data || !payments.data || !plan.data || !bursaries.data || (term && !forward.data)) return <Loading label="Loading the school's fees" />;
 
-  const schoolTerms = (terms.data ?? []).filter((t) => t.institution === school.id).sort((a, b) => a.start_date.localeCompare(b.start_date));
-  const term = schoolTerms.find((t) => t.id === termId) ?? schoolTerms.find((t) => t.is_active) ?? schoolTerms[schoolTerms.length - 1] ?? null;
   const names: FeeNames = { levels: levels.data, terms: schoolTerms, classes: (classes.data ?? []).map((c) => ({ id: c.id, title: c.title, class_level_name: c.class_level_name })) };
-  const base = { items: items.data, invoices: invoices.data, payments: payments.data, installments: plan.data, names };
+  const base = { items: items.data, invoices: invoices.data, payments: payments.data, installments: plan.data, names, forward: forward.data, trendEnd: term?.end_date ?? null };
   const overview = feesOverview({ ...base, filter: { term: term?.id ?? null } });
   const statusView = group ? feesOverview({ ...base, filter: { term: term?.id ?? null, group } }) : overview;
   const shownPlanTerm = planTerm ?? term?.id ?? null;
@@ -191,25 +194,40 @@ interface LiveBoardInput {
 
 /** The pickers the design shows, each narrowing the page to real records. */
 function pickerBoxes(p: Pickers) {
-  const termNames = p.terms.map((t) => t.name);
-  const termNamed = (name: string) => p.terms.find((t) => t.name === name);
+  // The pickers name a term "Term 3, 2026"; beside the year, just "Term 3".
+  const termNames = p.terms.map((t) => termLabel(t.name));
+  const termNamed = (label: string) => p.terms.find((t) => termLabel(t.name) === label);
+  const pick = (label: string, set: (id: number) => void) => {
+    const t = termNamed(label);
+    if (t) set(t.id);
+  };
   const years = [...new Set(p.terms.map(yearOf))];
   const year = p.term ? yearOf(p.term) : (years[years.length - 1] ?? String(new Date().getFullYear()));
-  const yearTerms = p.terms.filter((t) => yearOf(t) === year).map((t) => t.name);
+  const yearTerms = p.terms.filter((t) => yearOf(t) === year);
+  const shortNamed = (label: string) => yearTerms.find((t) => termShort(t.name) === label);
   const termBox = (width?: number) =>
-    termNames.length ? <SelectBox value={p.term?.name ?? termNames[0]} options={termNames} onChange={(n) => termNamed(n) && p.setTerm((termNamed(n) as Term).id)} width={width} /> : undefined;
+    termNames.length ? <SelectBox value={p.term ? termLabel(p.term.name) : termNames[0]} options={termNames} onChange={(n) => pick(n, p.setTerm)} width={width} /> : undefined;
+  // Maple keeps one campus per school: the school on show is its main campus, and the person's other schools are named.
+  const campus = (s: SchoolChoice) => (s.id === p.school.id ? MAIN_CAMPUS : s.name);
   return {
     head: (
       <>
         <SelectBox label="Academic Year" value={year} options={years.length ? years : [year]} onChange={(y) => p.terms.find((t) => yearOf(t) === y) && p.setTerm((p.terms.find((t) => yearOf(t) === y) as Term).id)} />
-        <SelectBox label="Term" value={p.term?.name ?? 'No term'} options={yearTerms.length ? yearTerms : ['No term']} onChange={(n) => termNamed(n) && p.setTerm((termNamed(n) as Term).id)} />
-        <SelectBox label="Campus" value={p.school.name} options={p.schools.map((s) => s.name)} onChange={(n) => p.onSchool(p.schools.find((s) => s.name === n)?.id ?? p.school.id)} />
+        <SelectBox
+          label="Term"
+          value={p.term ? termShort(p.term.name) : 'No term'}
+          options={yearTerms.length ? yearTerms.map((t) => termShort(t.name)) : ['No term']}
+          onChange={(n) => shortNamed(n) && p.setTerm((shortNamed(n) as Term).id)}
+        />
+        <SelectBox label="Campus" value={campus(p.school)} options={p.schools.map(campus)} onChange={(n) => p.onSchool(p.schools.find((s) => campus(s) === n)?.id ?? p.school.id)} />
       </>
     ),
     trend: termBox(140),
     phone: termBox(),
     status: <SelectBox value={p.group ?? ALL_GRADES} options={GROUPS} onChange={(g) => p.setGroup(g === ALL_GRADES ? null : (g as GradeGroup))} width={124} />,
-    plan: termNames.length ? <SelectBox value={p.terms.find((t) => t.id === p.planTerm)?.name ?? termNames[0]} options={termNames} onChange={(n) => termNamed(n) && p.setPlanTerm((termNamed(n) as Term).id)} width={136} /> : undefined,
+    plan: termNames.length ? (
+      <SelectBox value={termLabel(p.terms.find((t) => t.id === p.planTerm)?.name ?? p.terms[0].name)} options={termNames} onChange={(n) => pick(n, p.setPlanTerm)} width={136} />
+    ) : undefined,
   };
 }
 
@@ -218,6 +236,8 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
   const { overview: o, school, pickers: p } = x;
   const money = (n: number) => formatMoney(n, o.currency);
   const compact = (n: number) => formatMoneyCompact(n, o.currency);
+  const total = (n: number) => formatMoneyCompact(n, o.currency, 1);
+  const count = (n: number) => n.toLocaleString('en-US');
   const boxes = pickerBoxes(p);
   const grades = [ALL_GRADES, ...new Set(o.structures.map((s) => s.grade))];
   const structures = o.structures.filter((s) => p.grade === ALL_GRADES || s.grade === p.grade);
@@ -228,10 +248,10 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
     me: x.me,
     subtitle: 'Manage fee structures, collections, arrears and financial reports.',
     stats: [
-      { value: money(o.collected), short: compact(o.collected), label: 'Total Collected', phoneLabel: 'Collected', sub: `${pct(o.collected, o.billed)}% of billed`, subTone: 'green', icon: 'wallet', tone: 'green', progress: o.collectedShare },
-      { value: money(o.outstanding), short: compact(o.outstanding), label: 'Outstanding', phoneLabel: 'Outstanding', sub: `${pct(o.outstanding, o.billed)}% of billed`, subTone: 'red', icon: 'doc', tone: 'red', progress: o.billed ? o.outstanding / o.billed : 0 },
-      { value: String(o.status.arrears), short: String(o.status.arrears), label: 'Students with Arrears', phoneLabel: 'With Arrears', sub: `${pct(o.status.arrears, o.learners)}%`, subTone: 'orange', icon: 'person', tone: 'orange', progress: o.learners ? o.status.arrears / o.learners : 0 },
-      { value: String(o.learners), short: String(o.learners), label: 'Total Students', phoneLabel: 'Students', sub: plural(x.invoiceCount, 'invoice'), subTone: 'blue', icon: 'people', tone: 'blue', progress: o.learners ? 1 : 0 },
+      { value: money(o.collected), short: total(o.collected), label: 'Total Collected', phoneLabel: 'Collected', sub: `${pct(o.collected, o.billed)}% of target`, subTone: 'green', icon: 'wallet', tone: 'green', progress: o.collectedShare },
+      { value: money(o.outstanding), short: total(o.outstanding), label: 'Outstanding', phoneLabel: 'Outstanding', sub: `${pct(o.outstanding, o.billed)}% of target`, subTone: 'red', icon: 'doc', tone: 'red', progress: o.billed ? o.outstanding / o.billed : 0 },
+      { value: count(o.status.arrears), short: count(o.status.arrears), label: 'Students with Arrears', phoneLabel: 'With Arrears', sub: `${pct(o.status.arrears, o.learners)}%`, subTone: 'orange', icon: 'person', tone: 'orange', progress: o.learners ? o.status.arrears / o.learners : 0 },
+      { value: count(o.learners), short: count(o.learners), label: 'Total Students', phoneLabel: 'Students', sub: `${o.learners ? 100 : 0}%`, subTone: 'blue', icon: 'people', tone: 'blue', progress: o.learners ? 1 : 0 },
     ],
     tabs: TABS,
     headRight: boxes.head,
@@ -256,7 +276,8 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
       { label: 'Generate Fee Statements', icon: 'doc', tone: 'blue', onPress: x.statements },
     ],
     structures: {
-      rows: structures.map((s, i) => ({ key: String(s.id), n: i + 1, item: s.name, grade: s.grade, amount: s.amount, freq: s.term, to: s.grade === 'All grades' ? 'All Students' : `Learners in ${s.grade}` })),
+      // Fees are charged by the term, whichever term an item is for (the term picker narrows the list to it).
+      rows: structures.map((s, i) => ({ key: String(s.id), n: i + 1, item: s.name, grade: s.grade, amount: s.amount, freq: 'Termly', to: s.to })),
       right: <SelectBox label="Grade Level" value={p.grade} options={grades} onChange={p.setGrade} />,
       addFee: () => x.open('fee'),
       onMenu: (row) => x.openInvoice(Number(row.key)),
@@ -264,13 +285,13 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
     },
     schedule: {
       title: 'Installment Schedule',
-      rows: x.plan.map((s, i) => ({ key: String(s.id), n: i + 1, title: s.title, due: `Due: ${shortDate(s.due_date)}`, pct: `${s.percent}%`, tone: STEP_TONES[i % STEP_TONES.length], onPress: () => x.open('plan') })),
+      rows: x.plan.map((s, i) => ({ key: String(s.id), n: i + 1, title: s.title, due: `Due: ${monthDayYear(s.due_date)}`, pct: `${s.percent}%`, tone: STEP_TONES[i % STEP_TONES.length], onPress: () => x.open('plan') })),
       right: boxes.plan,
       empty: 'No installment plan for this term yet. Set the deadlines to spread its fees over the term.',
     },
     gradeLabel: 'Class',
     payments: {
-      rows: o.payments.map((pay, i) => ({ key: String(pay.id), n: i + 1, date: shortDate(pay.at), name: pay.name, grade: pay.cls, amount: pay.amount, method: pay.method, ref: pay.receipt ?? '–', when: whenLabel(pay.at) })),
+      rows: o.payments.map((pay, i) => ({ key: String(pay.id), n: i + 1, date: monthDayYear(pay.at), name: pay.name, grade: pay.cls, amount: pay.amount, method: pay.method, ref: pay.receipt ?? '–', when: whenLabel(pay.at) })),
       empty: 'No payments yet. Record cash or a bank deposit, or families pay by mobile money in the app.',
     },
     arrears: {
@@ -306,14 +327,15 @@ function liveBoard(x: LiveBoardInput): FeesBoard {
     phone: {
       right: boxes.phone,
       main: { label: 'View Collection Details', onPress: () => x.open('collection') },
+      // The design's menu, then recording a payment (audit SC-018), which the design's menu lacks.
       menu: [
-        { title: RECORD_PAYMENT.phone, body: RECORD_PAYMENT.body, icon: RECORD_PAYMENT.icon, tone: 'blue', onPress: recordPayment },
         { title: 'Fee Structures', body: 'Set tuition, boarding, exams, etc.', icon: 'settings', tone: 'blue', onPress: () => x.open('structures') },
         { title: 'Scholarships & Bursaries', body: 'Manage student financial support', icon: 'cap', tone: 'green', onPress: () => x.openBursary(null) },
         { title: 'Installment Schedules', body: 'Set payment deadlines', icon: 'calendar', tone: 'purple', onPress: () => x.open('plan') },
         { title: 'Payment Records', body: 'View and manage all payments', icon: 'wallet', tone: 'orange', onPress: () => router.push(LEDGER) },
         { title: 'Automated Reminders', body: 'In-app reminders to families in arrears', icon: 'chat', tone: 'blue', onPress: () => (o.arrears.length ? x.remind.onPress?.() : toast('Nobody is behind on their fees.')) },
         { title: 'Reports', body: 'Collections, arrears, ledgers', icon: 'chart', tone: 'blue', onPress: () => x.open('reports') },
+        { title: RECORD_PAYMENT.phone, body: RECORD_PAYMENT.body, icon: RECORD_PAYMENT.icon, tone: 'blue', onPress: recordPayment },
       ],
       onAllPayments: () => router.push(LEDGER),
     },

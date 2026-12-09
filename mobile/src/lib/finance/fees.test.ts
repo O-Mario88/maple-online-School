@@ -39,6 +39,11 @@ describe('formatMoneyCompact', () => {
   test('keeps small amounts exact', () => {
     expect(formatMoneyCompact(9_500, 'UGX')).toBe('UGX 9,500');
   });
+  test('can keep a fixed number of decimal places, as the fees board writes its totals', () => {
+    expect(formatMoneyCompact(185_600_000, 'UGX', 1)).toBe('UGX 185.6M');
+    expect(formatMoneyCompact(41_250_000, 'UGX', 1)).toBe('UGX 41.3M');
+    expect(formatMoneyCompact(3_000_000, 'UGX', 1)).toBe('UGX 3M');
+  });
 });
 
 describe('parseAmount', () => {

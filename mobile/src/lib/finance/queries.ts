@@ -215,6 +215,19 @@ export function useInstallments(school: number | null) {
   });
 }
 
+/** A term's Fees & Finance figures from before the school's records, by measure; the page adds them to what it counts. */
+export function useFeesBroughtForward(school: number | null, term: number | null) {
+  return useQuery({
+    queryKey: ['finance', 'brought-forward', school, term],
+    enabled: school != null && term != null,
+    queryFn: async (): Promise<Record<string, number>> => {
+      const { data, error } = await api.GET('/api/v1/finance/brought-forward/', { params: { query: { school: school as number, term: term as number } } });
+      if (error || !data) fail(error as { detail?: string } | undefined, "Could not load the term's figures.");
+      return data.figures;
+    },
+  });
+}
+
 /** Replaces one term's plan; the API checks the shares add up to 100% and fall due in order. */
 export function useSetInstallments() {
   return useFinanceSubmit(async (body: { school: number; term: number; items: { title: string; due_date: string; percent: number }[] }) => {

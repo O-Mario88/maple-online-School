@@ -1,4 +1,4 @@
-import { dayMonthYear, dueInDays, dueLabel, isOverdue, longDate, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
+import { dayMonthYear, dueInDays, monthDayYear, dueLabel, isOverdue, longDate, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
 
 // 09:00 on Saturday 7 November 2026 in Kampala (06:00 UTC).
 const NOW = new Date('2026-11-07T06:00:00Z');
@@ -12,6 +12,9 @@ describe('dates read the Ugandan way, in Kampala time', () => {
   it('writes a date with its year, day first: 10 Dec 2026', () => {
     expect(dayMonthYear('2026-12-10T06:00:00Z')).toBe('10 Dec 2026');
     expect(dayMonthYear('2026-12-31T22:30:00Z')).toBe('1 Jan 2027');
+    // The designed finance pages write the month first.
+    expect(monthDayYear('2026-10-25')).toBe('Oct 25, 2026');
+    expect(monthDayYear('2026-12-31T22:30:00Z')).toBe('Jan 1, 2027');
   });
 
   it('writes September as Sep, like every other month', () => {

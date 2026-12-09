@@ -19,12 +19,15 @@ const COMPACT_STEPS: readonly (readonly [number, string])[] = [
   [1_000, 'K'],
 ];
 
-/** A short amount for small tiles ("UGX 7.1B", "UGX 420K"); amounts under 10,000 stay exact. */
-export function formatMoneyCompact(minor: number, currency: string): string {
+/**
+ * A short amount for small tiles ("UGX 7.1B", "UGX 420K"); amounts under 10,000 stay exact. Three significant
+ * figures, or a fixed number of decimal places ("UGX 185.6M") when places is given.
+ */
+export function formatMoneyCompact(minor: number, currency: string, places?: number): string {
   const amount = Math.round(minor);
   if (Math.abs(amount) < 10_000) return formatMoney(amount, currency);
   const [size, suffix] = COMPACT_STEPS.find(([step]) => Math.abs(amount) >= step) ?? COMPACT_STEPS[2];
-  const value = Number((amount / size).toPrecision(3));
+  const value = places === undefined ? Number((amount / size).toPrecision(3)) : Number((amount / size).toFixed(places));
   return `${currency} ${value}${suffix}`;
 }
 

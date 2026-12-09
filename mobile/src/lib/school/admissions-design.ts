@@ -10,6 +10,8 @@ import { coverSource } from '@/lib/library/library';
 import { conversionRate } from '@/features/school/growth/growth';
 import type { AdmissionsHub, DesignInquiry, Growth } from '@/features/school/admissions/AdmissionsViews';
 
+import { termLabel } from './term-names';
+
 type Page = components['schemas']['AdmissionsPage'];
 type Kpi = AdmissionsHub['kpis'][number];
 /** An exported inquiry, as POST …/admissions/exports/ answers it. */
@@ -44,7 +46,7 @@ const FUNNEL: readonly { key: string; api: Page['funnel'][number]['key']; label:
 ];
 
 /** "Term 3 2026" as the design writes it, "Term 3, 2026"; other names as they are. */
-export const termLabel = (name: string) => name.replace(/^(Term \d+) (\d{4})$/, '$1, $2');
+export { termLabel };
 
 export interface AdmissionsDesign {
   hub: AdmissionsHub;

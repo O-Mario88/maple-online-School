@@ -2,6 +2,7 @@ import type { components } from '@/lib/api/schema';
 import { admissionsHub, schoolGrowth } from '@/mock/school-admin';
 
 import { admissionsCsv, admissionsDesign, termLabel } from './admissions-design';
+import { termShort } from './term-names';
 
 type Page = components['schemas']['AdmissionsPage'];
 
@@ -66,6 +67,8 @@ describe('admissionsDesign', () => {
     expect(d.term).toBe('Term 3, 2026');
     expect(d.termIds).toEqual({ 'Term 3, 2026': 1, 'Term 2, 2026': 7 });
     expect(termLabel('This term')).toBe('This term');
+    // Beside the Academic Year picker the design names the term alone.
+    expect([termShort('Term 3 2026'), termShort('Term 1, 2026'), termShort('This term')]).toEqual(['Term 3', 'Term 1', 'This term']);
   });
 
   test('gives each inquiry the school’s consent so only authorised details show', () => {

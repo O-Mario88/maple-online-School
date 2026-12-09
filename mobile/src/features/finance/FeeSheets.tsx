@@ -22,7 +22,17 @@ interface SheetProps {
 /** How many open invoices the payment form lists before asking for a name. */
 const MATCHES = 8;
 
-/** Name a fee, its amount, and (if it isn't for everyone) the grade and term it applies to. */
+/** Who pays a fee, as Fees & Finance lists it. */
+const PAYERS = [
+  { value: 'all', label: 'All Students' },
+  { value: 'boarding', label: 'Boarding Students' },
+  { value: 'day', label: 'Day Scholars' },
+] as const;
+type Payer = (typeof PAYERS)[number]['value'];
+const GROUPS = ['Primary', 'Secondary'] as const;
+type Group = (typeof GROUPS)[number];
+
+/** Name a fee, its amount, who pays it and (if it isn't for everyone) the grades and term it applies to. */
 export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
   const add = useAddFeeItem();
   const levels = useClassLevels();
@@ -30,14 +40,21 @@ export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [level, setLevel] = useState<number | null>(null);
+  const [group, setGroup] = useState<Group | null>(null);
+  const [payer, setPayer] = useState<Payer>('all');
   const [term, setTerm] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const grades = (l: number | null, g: Group | null) => {
+    setLevel(l);
+    setGroup(g);
+  };
   const schoolTerms = (terms.data ?? []).filter((t) => t.institution === school.id);
 
   const close = () => {
     setName('');
     setAmount('');
-    setLevel(null);
+    grades(null, null);
+    setPayer('all');
     setTerm(null);
     setProblem(null);
     onClose();
@@ -48,7 +65,12 @@ export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
     if (!name.trim()) return setProblem('Give the fee a name, for example Tuition.');
     if (!minor) return setProblem('Enter the amount in whole shillings, for example 450,000.');
     setProblem(null);
-    const r = await add.submit({ school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX', ...(level !== null ? { class_level: level } : {}), ...(term !== null ? { term } : {}) });
+    const r = await add.submit({ school: school.id, name: name.trim(), amount_minor: minor, currency: 'UGX',
+      applies_to: payer,
+      ...(level !== null ? { class_level: level } : {}),
+      ...(group !== null ? { grade_group: group } : {}),
+      ...(term !== null ? { term } : {}),
+    });
     if (r.status === 'failed') return setProblem(r.error.message);
     if (r.status !== 'done') return;
     toast(`${r.value.name} added at ${formatMoney(r.value.amount_minor, r.value.currency)}.`);
@@ -61,9 +83,18 @@ export function AddFeeSheet({ school, visible, onClose }: SheetProps) {
       <Field label="Amount (UGX)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="450,000" />
       <Body muted>Which grade pays it</Body>
       <ChipRow>
-        <Chip label="All grades" selected={level === null} onPress={() => setLevel(null)} />
+        <Chip label="All grades" selected={level === null && group === null} onPress={() => grades(null, null)} />
+        {GROUPS.map((g) => (
+          <Chip key={g} label={g} selected={group === g} onPress={() => grades(null, g)} />
+        ))}
         {(levels.data ?? []).map((l) => (
-          <Chip key={l.id} label={l.name} selected={level === l.id} onPress={() => setLevel(l.id)} />
+          <Chip key={l.id} label={l.name} selected={level === l.id} onPress={() => grades(l.id, null)} />
+        ))}
+      </ChipRow>
+      <Body muted>Who pays it</Body>
+      <ChipRow>
+        {PAYERS.map((p) => (
+          <Chip key={p.value} label={p.label} selected={payer === p.value} onPress={() => setPayer(p.value)} />
         ))}
       </ChipRow>
       <Body muted>Which term</Body>
