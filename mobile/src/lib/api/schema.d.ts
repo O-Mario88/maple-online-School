@@ -16878,6 +16878,433 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/roster-imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Roster Manager
+         * @description The school's open import, if any, with the field each file column fills (as Maple matched it and as the school set it), each row still to import that has a name with its status worked out now (ready, missing an email, or already at the school: a learner by name and birthday or admission number, a teacher or parent by email) and the import's summary. The summary counts the rows Maple holds plus those brought forward from a file it holds no copy of; rows with no first or last name are counted as missing data, not listed. Also the school's imports finished in the last 120 days, every field a column can fill and the three templates. Only the school's leaders and registrar may use it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The roster page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Upload a roster file
+         * @description Reads a CSV (comma or semicolon) or the first worksheet of an Excel .xlsx of up to 20 MB and 5,000 rows, its first non-blank line the headings, matches each column to a field by its heading and opens it as the school's import. Any import still open is set aside.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        /** @enum {string} */
+                        audience: "students" | "teachers" | "parents";
+                    };
+                };
+            };
+            responses: {
+                /** @description The new import */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/rows/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add someone by hand
+         * @description Adds a row to the open import (which must list the same people), or starts an import called "Added by hand". A first and last name are needed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        audience: "students" | "teachers" | "parents";
+                        /** @description Values by field name */
+                        fields: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The row's number */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int32 */
+                            n: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description An import of other people is open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/{id}/mapping/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set which field each column fills, or go back to what Maple matched */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A field for each column */
+                        mapping?: string[];
+                        reset?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterDetail"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/{id}/rows/{n}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Fix a row
+         * @description Saves values for some of a row's fields; they win over the file. Answers the row's status now.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                    n: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fixes: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The row's status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/{id}/remove/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove rows from the import
+         * @description Rows removed that weren't ready count as the import's errors. Once no row is left that could be imported, the import is finished.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The rows' numbers */
+                        rows?: number[];
+                        /** @enum {string} */
+                        send?: "print" | "sms";
+                    };
+                };
+            };
+            responses: {
+                /** @description How many were removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removed: number;
+                            detail: string;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/{id}/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the ticked rows
+         * @description Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the school has it ("P4A" finds "Primary 4A"). A teacher or parent is invited by email, as the school's own invitations are (only a verified school and leader may). Once no row is left that could be imported, the import is finished.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The rows' numbers */
+                        rows?: number[];
+                        /** @enum {string} */
+                        send?: "print" | "sms";
+                    };
+                };
+            };
+            responses: {
+                /** @description What was imported */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            imported: number;
+                            skipped: number;
+                            detail: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/roster-imports/{id}/claim-codes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parent claim codes for the learners an import added
+         * @description Issues a parent claim code for each learner the import added (those in the ticked rows, or all of them). "print" answers the codes for the Parent Claim cards; "sms" texts each code to the parent phone on the row. Maple has no SMS provider yet: the texts are recorded in its outbox, not sent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The rows' numbers */
+                        rows?: number[];
+                        /** @enum {string} */
+                        send?: "print" | "sms";
+                    };
+                };
+            };
+            responses: {
+                /** @description The codes, or how many texts went */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterClaimCodes"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                /** @description No learner from this import is on Maple yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/learners/{learner}/badge/": {
         parameters: {
             query?: never;
@@ -28104,6 +28531,86 @@ export interface components {
             count: number;
             next: string | null;
             previous: string | null;
+        };
+        RosterPage: {
+            open: components["schemas"]["RosterImport"] | null;
+            recent: {
+                /** Format: int64 */
+                id: number;
+                file_name: string;
+                /** @enum {string} */
+                audience: "students" | "teachers" | "parents";
+                /** Format: date-time */
+                completed_at: string;
+                imported: number;
+                errors: number;
+            }[];
+            fields: string[];
+            templates: {
+                /** @enum {string} */
+                audience: "students" | "teachers" | "parents";
+                name: string;
+                file: string;
+                columns: string[];
+            }[];
+        };
+        RosterImport: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            audience: "students" | "teachers" | "parents";
+            file_name: string;
+            /** Format: int64 */
+            file_bytes: number;
+            /** Format: date-time */
+            created_at: string;
+            mapping: {
+                column: string;
+                field: string;
+                detected: string;
+            }[];
+            summary: {
+                total: number;
+                ready: number;
+                review: number;
+                duplicates: number;
+                missing: number;
+            };
+            rows: {
+                /** Format: int32 */
+                n: number;
+                first: string;
+                last: string;
+                class: string;
+                birth: string;
+                gender: string;
+                phone: string;
+                email: string;
+                admission: string;
+                /** @enum {string} */
+                status: "ready" | "missing_email" | "duplicate";
+            }[];
+            /** @description Rows of this import already imported */
+            imported: number;
+        };
+        RosterDetail: {
+            detail: string;
+        };
+        RosterClaimCodes: {
+            detail: string;
+            sent?: number;
+            skipped?: number;
+            codes?: {
+                /** Format: int32 */
+                n: number;
+                learner: string;
+                class: string;
+                phone: string;
+                email: string;
+                code: string;
+                /** Format: date-time */
+                expires_at: string;
+            }[];
         };
         Error: {
             detail: string;

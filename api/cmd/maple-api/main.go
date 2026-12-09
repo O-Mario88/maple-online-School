@@ -54,6 +54,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/quicksignin"
 	"github.com/O-Mario88/maple-online-School/api/internal/reminders"
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
+	"github.com/O-Mario88/maple-online-School/api/internal/rosterimport"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
 	"github.com/O-Mario88/maple-online-School/api/internal/server"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
@@ -166,6 +167,8 @@ func run() error {
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)
+	// The Roster Manager: a school's CSV and Excel imports of students, teachers and parents, and their parents' claim codes.
+	modules = append(modules, rosterimport.NewHandler(pool, signedIn, institutions.NewPostgresStore(pool), invites, family.NewPostgresStore(pool)).Mount)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

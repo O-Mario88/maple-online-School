@@ -2794,6 +2794,37 @@ type ResourcesSharedresourcelink struct {
 	TargetClassID int64
 }
 
+type RosterImport struct {
+	ID            int64
+	SchoolID      int64
+	Audience      string
+	FileName      string
+	FileBytes     int64
+	Columns       []byte
+	Detected      []byte
+	Mapping       []byte
+	TotalRows     int32
+	Status        string
+	ImportedCount int32
+	ErrorCount    int32
+	BfReady       int32
+	BfReview      int32
+	BfDuplicates  int32
+	CreatedBy     pgtype.Int8
+	CreatedAt     pgtype.Timestamptz
+	CompletedAt   pgtype.Timestamptz
+}
+
+type RosterImportRow struct {
+	ID       int64
+	ImportID int64
+	N        int32
+	Raw      []byte
+	Fixes    []byte
+	State    string
+	PersonID pgtype.Int8
+}
+
 type SchedulingAcademicterm struct {
 	ID            int64
 	Name          string
@@ -3003,6 +3034,17 @@ type SiteContent struct {
 	Key       string
 	Body      []byte
 	UpdatedAt pgtype.Timestamptz
+}
+
+type SmsOutbox struct {
+	ID        int64
+	SchoolID  pgtype.Int8
+	ToPhone   string
+	Body      string
+	Purpose   string
+	Provider  string
+	SentBy    pgtype.Int8
+	CreatedAt pgtype.Timestamptz
 }
 
 type TeacherApplication struct {

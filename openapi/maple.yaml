@@ -5925,6 +5925,205 @@ paths:
           description: Too many wrong PINs; the badge rests for 15 minutes
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/schools/{school}/roster-imports/:
+    get:
+      summary: The Roster Manager
+      description: >-
+        The school's open import, if any, with the field each file column fills (as Maple matched it and as the school
+        set it), each row still to import that has a name with its status worked out now (ready, missing an email, or
+        already at the school: a learner by name and birthday or admission number, a teacher or parent by email) and
+        the import's summary. The summary counts the rows Maple holds plus those brought forward from a file it holds
+        no copy of; rows with no first or last name are counted as missing data, not listed. Also the school's imports
+        finished in the last 120 days, every field a column can fill and the three templates. Only the school's
+        leaders and registrar may use it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The roster page
+          content: { application/json: { schema: { $ref: "#/components/schemas/RosterPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Upload a roster file
+      description: >-
+        Reads a CSV (comma or semicolon) or the first worksheet of an Excel .xlsx of up to 20 MB and 5,000 rows,
+        its first non-blank line the headings, matches each column to a field by its heading and opens it as the
+        school's import. Any import still open is set aside.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, audience]
+              properties:
+                file: { type: string, format: binary }
+                audience: { type: string, enum: [students, teachers, parents] }
+      responses:
+        "201":
+          description: The new import
+          content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: integer, format: int64 } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/roster-imports/rows/:
+    post:
+      summary: Add someone by hand
+      description: >-
+        Adds a row to the open import (which must list the same people), or starts an import called "Added by hand".
+        A first and last name are needed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [audience, fields]
+              properties:
+                audience: { type: string, enum: [students, teachers, parents] }
+                fields: { type: object, additionalProperties: { type: string }, description: Values by field name, such as "First Name" }
+      responses:
+        "201":
+          description: The row's number
+          content: { application/json: { schema: { type: object, required: [n], properties: { n: { type: integer, format: int32 } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: An import of other people is open }
+  /api/v1/schools/{school}/roster-imports/{id}/mapping/:
+    put:
+      summary: Set which field each column fills, or go back to what Maple matched
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mapping: { type: array, items: { type: string }, description: A field for each column, in order; a field fills one column at most }
+                reset: { type: boolean }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/RosterDetail" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/roster-imports/{id}/rows/{n}/:
+    patch:
+      summary: Fix a row
+      description: Saves values for some of a row's fields; they win over the file. Answers the row's status now.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: n, in: path, required: true, schema: { type: integer, format: int32 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fixes]
+              properties:
+                fixes: { type: object, additionalProperties: { type: string } }
+      responses:
+        "200":
+          description: The row's status
+          content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/roster-imports/{id}/remove/:
+    post:
+      summary: Remove rows from the import
+      description: >-
+        Rows removed that weren't ready count as the import's errors. Once no row is left that could be imported, the
+        import is finished.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows: { type: array, maxItems: 5000, items: { type: integer, format: int32 }, description: The rows' numbers }
+                send: { type: string, enum: [print, sms] }
+      responses:
+        "200":
+          description: How many were removed
+          content: { application/json: { schema: { type: object, required: [removed, detail], properties: { removed: { type: integer }, detail: { type: string } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/roster-imports/{id}/import/:
+    post:
+      summary: Import the ticked rows
+      description: >-
+        Each ticked row that is ready is imported; the others are skipped. A student becomes the school's learner, with
+        no mailbox (they sign in with the badge and PIN the school prints), placed in the class the file names when the
+        school has it ("P4A" finds "Primary 4A"). A teacher or parent is invited by email, as the school's own
+        invitations are (only a verified school and leader may). Once no row is left that could be imported, the import
+        is finished.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows: { type: array, maxItems: 5000, items: { type: integer, format: int32 }, description: The rows' numbers }
+                send: { type: string, enum: [print, sms] }
+      responses:
+        "200":
+          description: What was imported
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imported, skipped, detail]
+                properties:
+                  imported: { type: integer }
+                  skipped: { type: integer }
+                  detail: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/roster-imports/{id}/claim-codes/:
+    post:
+      summary: Parent claim codes for the learners an import added
+      description: >-
+        Issues a parent claim code for each learner the import added (those in the ticked rows, or all of them). "print"
+        answers the codes for the Parent Claim cards; "sms" texts each code to the parent phone on the row. Maple has
+        no SMS provider yet: the texts are recorded in its outbox, not sent.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rows: { type: array, maxItems: 5000, items: { type: integer, format: int32 }, description: The rows' numbers }
+                send: { type: string, enum: [print, sms] }
+      responses:
+        "200":
+          description: The codes, or how many texts went
+          content: { application/json: { schema: { $ref: "#/components/schemas/RosterClaimCodes" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: No learner from this import is on Maple yet, or it lists teachers or parents }
   /api/v1/schools/{school}/learners/{learner}/badge/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -13318,6 +13517,105 @@ components:
         count: { type: integer }
         next: { type: [string, "null"] }
         previous: { type: [string, "null"] }
+    RosterPage:
+      type: object
+      required: [open, recent, fields, templates]
+      properties:
+        open:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/RosterImport" }]
+        recent:
+          type: array
+          items:
+            type: object
+            required: [id, file_name, audience, completed_at, imported, errors]
+            properties:
+              id: { type: integer, format: int64 }
+              file_name: { type: string }
+              audience: { type: string, enum: [students, teachers, parents] }
+              completed_at: { type: string, format: date-time }
+              imported: { type: integer }
+              errors: { type: integer }
+        fields: { type: array, items: { type: string } }
+        templates:
+          type: array
+          items:
+            type: object
+            required: [audience, name, file, columns]
+            properties:
+              audience: { type: string, enum: [students, teachers, parents] }
+              name: { type: string }
+              file: { type: string }
+              columns: { type: array, items: { type: string } }
+    RosterImport:
+      type: object
+      required: [id, audience, file_name, file_bytes, created_at, mapping, summary, rows, imported]
+      properties:
+        id: { type: integer, format: int64 }
+        audience: { type: string, enum: [students, teachers, parents] }
+        file_name: { type: string }
+        file_bytes: { type: integer, format: int64 }
+        created_at: { type: string, format: date-time }
+        mapping:
+          type: array
+          items:
+            type: object
+            required: [column, field, detected]
+            properties:
+              column: { type: string }
+              field: { type: string }
+              detected: { type: string }
+        summary:
+          type: object
+          required: [total, ready, review, duplicates, missing]
+          properties:
+            total: { type: integer }
+            ready: { type: integer }
+            review: { type: integer }
+            duplicates: { type: integer }
+            missing: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [n, first, last, class, birth, gender, phone, email, admission, status]
+            properties:
+              n: { type: integer, format: int32 }
+              first: { type: string }
+              last: { type: string }
+              class: { type: string }
+              birth: { type: string }
+              gender: { type: string }
+              phone: { type: string }
+              email: { type: string }
+              admission: { type: string }
+              status: { type: string, enum: [ready, missing_email, duplicate] }
+        imported: { type: integer, description: Rows of this import already imported }
+    RosterDetail:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+    RosterClaimCodes:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+        sent: { type: integer }
+        skipped: { type: integer }
+        codes:
+          type: array
+          items:
+            type: object
+            required: [n, learner, class, phone, email, code, expires_at]
+            properties:
+              n: { type: integer, format: int32 }
+              learner: { type: string }
+              class: { type: string }
+              phone: { type: string }
+              email: { type: string }
+              code: { type: string }
+              expires_at: { type: string, format: date-time }
     Error:
       type: object
       required: [detail]

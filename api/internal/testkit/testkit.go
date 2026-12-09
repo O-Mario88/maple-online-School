@@ -126,6 +126,9 @@ func (w *World) Class(school, teacher int64) int64 {
 		"Class "+suffix(), school, teacher)
 }
 
+// Track removes, when the test ends, an account the code under test created (with its school places and profiles).
+func (w *World) Track(user int64) { w.users = append(w.users, user) }
+
 // Enrol puts student in class.
 func (w *World) Enrol(class, student int64) {
 	w.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, 'active', now())`, class, student)
