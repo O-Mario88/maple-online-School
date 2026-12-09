@@ -344,6 +344,11 @@ func run() error {
 		return fmt.Errorf("trust and safety: %w", err)
 	}
 	fmt.Printf("Stored %d Trust & Safety applications and cases, their faces and the hub's figures.\n", hubRecords)
+	rosterRows, err := seedRosterImports(ctx, pool, exported, s.accountEmails["institution"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the roster manager: %w", err)
+	}
+	fmt.Printf("Stored the Roster Manager's open import with %d rows shown, its counts brought forward and the school's finished imports.\n", rosterRows)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
