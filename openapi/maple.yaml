@@ -6164,6 +6164,100 @@ paths:
         "400": { description: The date is not a YYYY-MM-DD day (bad_date) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/scanner/:
+    get:
+      summary: QR Scanner
+      description: >-
+        The scanner's screen for the school's staff (leaders, teachers and registrar): the school's name, the lesson a
+        Lesson Check is for (the signed-in teacher's own lesson on now or next today, else the school's), and this
+        scanner's verified, late and refused scans today with the latest five.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The scanner's day
+          content: { application/json: { schema: { $ref: "#/components/schemas/ScannerDay" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/scanner/scans/:
+    post:
+      summary: Record a scan
+      description: >-
+        Reads a signed QR badge (code), or checks a learner or teacher in by hand (person, with a reason), at the gate
+        on the way in or out or at a lesson. The scan is judged against the school's day: on time or late, leaving
+        before dismissal, a lesson started late, or refused (a revoked or replaced badge, someone not on the roll, a
+        badge from another school or not a Maple badge). A learner coming in is marked in the day's register unless
+        already marked; their parents are told when they come in or leave; lateness, early exits, late lessons and
+        refused badges raise the day's alerts. A scan is counted once: the same person scanned again for the same
+        thing, or the same scan sent again under its client_key (an offline scanner syncing), comes back with
+        duplicate true and changes nothing. Offline scans may be up to three days old.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode, client_key]
+              properties:
+                code: { type: string, description: What the badge's QR code holds }
+                person: { type: integer, format: int64, description: Who to check in by hand, instead of a code }
+                reason: { type: string, minLength: 3, maxLength: 300, description: Why they were checked in by hand (required with person) }
+                mode: { type: string, enum: [entry, exit, lesson] }
+                client_key: { type: string, minLength: 8, maxLength: 80, description: The scanner's own key for this scan }
+                scanned_at: { type: string, format: date-time, description: When it was scanned; now by default }
+      responses:
+        "200":
+          description: The scan's result
+          content: { application/json: { schema: { $ref: "#/components/schemas/ScanOutcome" } } }
+        "400": { description: "The mode, key, reason or time is missing or out of range (invalid)" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/scanner/people/:
+    get:
+      summary: Find someone to check in by hand
+      description: The school's learners and teachers whose name contains q (two letters or more), learners first, at most eight.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Matching people
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/ScanPersonRef" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/badges/:
+    get:
+      summary: QR badges to print
+      description: >-
+        Every learner and teacher on the school's roll whose badge is in use, teachers first, each with the signed code
+        their badge's QR holds. For the school's leaders and registrar.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The badges
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/ScanPersonRef" }
+                        - { type: object, required: [code], properties: { code: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/growth/:
     get:
       summary: School Growth
@@ -13727,6 +13821,67 @@ components:
       properties:
         now: { type: number, format: double, nullable: true }
         before: { type: number, format: double, nullable: true }
+    ScanPersonRef:
+      type: object
+      required: [id, name, role, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        role: { type: string, enum: [student, teacher] }
+        detail: { type: string, description: "A learner's home class, or a teacher's subject" }
+    ScanOutcome:
+      type: object
+      required: [result, message, duplicate, mode, scanned_at, person]
+      properties:
+        result: { type: string, enum: [ok, late, denied] }
+        message: { type: string }
+        duplicate: { type: boolean, description: Already counted; nothing was recorded }
+        mode: { type: string, enum: [entry, exit, lesson] }
+        scanned_at: { type: string, format: date-time }
+        person:
+          nullable: true
+          description: Who was scanned; null when the code names no one on this school's roll
+          type: object
+          required: [id, name, detail, role, photo]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            detail: { type: string }
+            role: { type: string, enum: [student, teacher] }
+            photo: { type: string, description: Their profile photo's link, or empty }
+    ScannerDay:
+      type: object
+      required: [school, lesson, today, recent]
+      properties:
+        school: { type: string }
+        lesson:
+          nullable: true
+          type: object
+          required: [class, subject, teacher, room, due]
+          properties:
+            class: { type: string }
+            subject: { type: string }
+            teacher: { type: string }
+            room: { type: string }
+            due: { type: string, format: date-time }
+        today:
+          type: object
+          required: [ok, late, denied]
+          properties:
+            ok: { type: integer, format: int64 }
+            late: { type: integer, format: int64 }
+            denied: { type: integer, format: int64 }
+        recent:
+          type: array
+          items:
+            type: object
+            required: [id, name, mode, result, scanned_at]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              mode: { type: string, enum: [entry, exit, lesson] }
+              result: { type: string, enum: [ok, late, denied] }
+              scanned_at: { type: string, format: date-time }
     AttendancePage:
       type: object
       required: [school, date, previous, students, teachers, check_ins, gate_rate, trend, punctuality, grades, gate, live, alerts, staff, insights, comms]

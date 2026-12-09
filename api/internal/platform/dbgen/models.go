@@ -2927,6 +2927,16 @@ type SchoolAttendanceNotice struct {
 	SentAt   pgtype.Timestamptz
 }
 
+type SchoolBadge struct {
+	SchoolID      int64
+	PersonID      int64
+	Version       int32
+	RevokedAt     pgtype.Timestamptz
+	RevokedReason pgtype.Text
+	RevokedBy     pgtype.Int8
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type SchoolBroughtForward struct {
 	SchoolID int64
 	Page     string
@@ -2948,6 +2958,14 @@ type SchoolCampaign struct {
 	Position     int32
 	CreatedBy    pgtype.Int8
 	CreatedAt    pgtype.Timestamptz
+}
+
+type SchoolGateHour struct {
+	SchoolID     int64
+	StudentsDue  pgtype.Time
+	StaffDue     pgtype.Time
+	Dismissal    pgtype.Time
+	GraceMinutes int16
 }
 
 type SchoolGateScan struct {

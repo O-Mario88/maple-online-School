@@ -17412,6 +17412,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/scanner/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * QR Scanner
+         * @description The scanner's screen for the school's staff (leaders, teachers and registrar): the school's name, the lesson a Lesson Check is for (the signed-in teacher's own lesson on now or next today, else the school's), and this scanner's verified, late and refused scans today with the latest five.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The scanner's day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScannerDay"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/scanner/scans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a scan
+         * @description Reads a signed QR badge (code), or checks a learner or teacher in by hand (person, with a reason), at the gate on the way in or out or at a lesson. The scan is judged against the school's day: on time or late, leaving before dismissal, a lesson started late, or refused (a revoked or replaced badge, someone not on the roll, a badge from another school or not a Maple badge). A learner coming in is marked in the day's register unless already marked; their parents are told when they come in or leave; lateness, early exits, late lessons and refused badges raise the day's alerts. A scan is counted once: the same person scanned again for the same thing, or the same scan sent again under its client_key (an offline scanner syncing), comes back with duplicate true and changes nothing. Offline scans may be up to three days old.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description What the badge's QR code holds */
+                        code?: string;
+                        /**
+                         * Format: int64
+                         * @description Who to check in by hand
+                         */
+                        person?: number;
+                        /** @description Why they were checked in by hand (required with person) */
+                        reason?: string;
+                        /** @enum {string} */
+                        mode: "entry" | "exit" | "lesson";
+                        /** @description The scanner's own key for this scan */
+                        client_key: string;
+                        /**
+                         * Format: date-time
+                         * @description When it was scanned; now by default
+                         */
+                        scanned_at?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The scan's result */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScanOutcome"];
+                    };
+                };
+                /** @description The mode, key, reason or time is missing or out of range (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/scanner/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find someone to check in by hand
+         * @description The school's learners and teachers whose name contains q (two letters or more), learners first, at most eight.
+         */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matching people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["ScanPersonRef"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/badges/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * QR badges to print
+         * @description Every learner and teacher on the school's roll whose badge is in use, teachers first, each with the signed code their badge's QR holds. For the school's leaders and registrar.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The badges */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: (components["schemas"]["ScanPersonRef"] & {
+                                code: string;
+                            })[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/growth/": {
         parameters: {
             query?: never;
@@ -28960,6 +29170,67 @@ export interface components {
             now: number | null;
             /** Format: double */
             before: number | null;
+        };
+        ScanPersonRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            role: "student" | "teacher";
+            /** @description A learner's home class, or a teacher's subject */
+            detail: string;
+        };
+        ScanOutcome: {
+            /** @enum {string} */
+            result: "ok" | "late" | "denied";
+            message: string;
+            /** @description Already counted; nothing was recorded */
+            duplicate: boolean;
+            /** @enum {string} */
+            mode: "entry" | "exit" | "lesson";
+            /** Format: date-time */
+            scanned_at: string;
+            /** @description Who was scanned; null when the code names no one on this school's roll */
+            person: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                detail: string;
+                /** @enum {string} */
+                role: "student" | "teacher";
+                /** @description Their profile photo's link */
+                photo: string;
+            } | null;
+        };
+        ScannerDay: {
+            school: string;
+            lesson: {
+                class: string;
+                subject: string;
+                teacher: string;
+                room: string;
+                /** Format: date-time */
+                due: string;
+            } | null;
+            today: {
+                /** Format: int64 */
+                ok: number;
+                /** Format: int64 */
+                late: number;
+                /** Format: int64 */
+                denied: number;
+            };
+            recent: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @enum {string} */
+                mode: "entry" | "exit" | "lesson";
+                /** @enum {string} */
+                result: "ok" | "late" | "denied";
+                /** Format: date-time */
+                scanned_at: string;
+            }[];
         };
         AttendancePage: {
             /** Format: int64 */

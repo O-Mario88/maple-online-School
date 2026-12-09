@@ -39,7 +39,7 @@ func setup(t *testing.T) school {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	gate.NewHandler(w.Pool, noPhotos{}, w.Auth.RequireUser).Mount(r)
+	gate.NewHandler(w.Pool, noPhotos{}, w.Auth.RequireUser, badgeKey).Mount(r)
 	w.Router = r
 	s := school{World: w}
 	kampala, _ := time.LoadLocation("Africa/Kampala")

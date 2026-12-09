@@ -39,24 +39,31 @@ type Photos interface {
 }
 
 type Handler struct {
+	pool        *pgxpool.Pool
+	badgeKey    []byte
 	q           *dbgen.Queries
 	photos      Photos
 	requireUser func(http.Handler) http.Handler
 	zone        *time.Location
 }
 
-func NewHandler(pool *pgxpool.Pool, photos Photos, requireUser func(http.Handler) http.Handler) *Handler {
+// NewHandler serves Attendance and the QR Scanner. badgeKey signs and checks QR badges.
+func NewHandler(pool *pgxpool.Pool, photos Photos, requireUser func(http.Handler) http.Handler, badgeKey []byte) *Handler {
 	zone, err := time.LoadLocation("Africa/Kampala")
 	if err != nil {
 		zone = time.FixedZone("EAT", 3*60*60)
 	}
-	return &Handler{q: dbgen.New(pool), photos: photos, requireUser: requireUser, zone: zone}
+	return &Handler{pool: pool, badgeKey: badgeKey, q: dbgen.New(pool), photos: photos, requireUser: requireUser, zone: zone}
 }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pagePath, h.page)
+		r.Get(scannerPath, h.scanner)
+		r.Post(scansPath, h.scan)
+		r.Get(peoplePath, h.people)
+		r.Get(badgesPath, h.badges)
 	})
 }
 

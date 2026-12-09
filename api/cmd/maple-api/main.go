@@ -173,7 +173,7 @@ func run() error {
 	modules = append(modules, rosterimport.NewHandler(pool, signedIn, institutions.NewPostgresStore(pool), invites, family.NewPostgresStore(pool)).Mount)
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
-	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)
+	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)
