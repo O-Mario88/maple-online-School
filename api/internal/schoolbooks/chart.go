@@ -1,6 +1,7 @@
 package schoolbooks
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -47,6 +48,7 @@ type accountOut struct {
 	Used         bool      `json:"used"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+	CreatedBy    string    `json:"created_by"`
 }
 
 type groupOut struct {
@@ -103,7 +105,7 @@ func (h *Handler) chart(w http.ResponseWriter, r *http.Request) {
 			ID: a.ID, Code: a.Code, Name: a.Name, Type: a.Kind, Sub: a.Sub, Status: a.Status, Parent: optional(a.Parent),
 			Description: a.Description, IsBank: a.IsBank, Role: a.Role, OpeningMinor: a.OpeningMinor,
 			BalanceMinor: balance(a.Kind, a.OpeningMinor, a.DebitMinor, a.CreditMinor), Used: a.Used,
-			CreatedAt: a.CreatedAt.Time, UpdatedAt: a.UpdatedAt.Time,
+			CreatedAt: a.CreatedAt.Time, UpdatedAt: a.UpdatedAt.Time, CreatedBy: a.CreatedBy,
 		})
 	}
 	for _, g := range groups {
@@ -151,15 +153,43 @@ func checkWords(name, sub, description string) string {
 }
 
 // parentFor finds the parent account by its code: one of the school's accounts of the same type.
-func (h *Handler) parentFor(r *http.Request, school int64, code, kind string) (pgtype.Int8, string) {
+func parentFor(ctx context.Context, q *dbgen.Queries, school int64, code, kind string) (pgtype.Int8, string) {
 	if code == "" {
 		return pgtype.Int8{}, ""
 	}
-	p, err := h.q.AccountByCode(r.Context(), dbgen.AccountByCodeParams{SchoolID: school, Code: code})
+	p, err := q.AccountByCode(ctx, dbgen.AccountByCodeParams{SchoolID: school, Code: code})
 	if err != nil || p.Kind != kind {
 		return pgtype.Int8{}, "The parent must be one of the school's " + kind + " accounts."
 	}
 	return pgtype.Int8{Int64: p.ID, Valid: true}, ""
+}
+
+// checkNew validates an account to add; the parent is looked up through q so an import sees its own earlier rows.
+func checkNew(ctx context.Context, q *dbgen.Queries, school int64, in *accountRequest) (pgtype.Int8, string) {
+	in.Code, in.Name, in.Sub, in.Description = strings.TrimSpace(in.Code), strings.TrimSpace(in.Name), strings.TrimSpace(in.Sub), strings.TrimSpace(in.Description)
+	in.Parent = strings.TrimSpace(in.Parent)
+	if msg := checkCode(in.Code, in.Type) + checkWords(in.Name, in.Sub, in.Description); msg != "" {
+		return pgtype.Int8{}, msg
+	}
+	if in.OpeningMinor < 0 || in.OpeningMinor > maxOpening {
+		return pgtype.Int8{}, "The balance brought forward is an amount of zero or more."
+	}
+	return parentFor(ctx, q, school, in.Parent, in.Type)
+}
+
+// insertAccount adds a checked account; ok is false when the code is taken.
+func insertAccount(ctx context.Context, q *dbgen.Queries, school int64, in accountRequest, parent, by pgtype.Int8) (int64, bool, error) {
+	id, err := q.CreateBookAccount(ctx, dbgen.CreateBookAccountParams{
+		SchoolID: school, Code: in.Code, Name: in.Name, Kind: in.Type, Sub: in.Sub, ParentID: parent,
+		Description: in.Description, OpeningMinor: in.OpeningMinor, IsBank: in.IsBank, CreatedBy: by,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("add account: %w", err)
+	}
+	return id, true, nil
 }
 
 func (h *Handler) addAccount(w http.ResponseWriter, r *http.Request) {
@@ -172,30 +202,18 @@ func (h *Handler) addAccount(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send the account's code, name, type and sub-category.")
 		return
 	}
-	in.Code, in.Name, in.Sub, in.Description = strings.TrimSpace(in.Code), strings.TrimSpace(in.Name), strings.TrimSpace(in.Sub), strings.TrimSpace(in.Description)
-	if msg := checkCode(in.Code, in.Type) + checkWords(in.Name, in.Sub, in.Description); msg != "" {
-		badRequest(w, msg)
-		return
-	}
-	if in.OpeningMinor < 0 || in.OpeningMinor > maxOpening {
-		badRequest(w, "The balance brought forward is an amount of zero or more.")
-		return
-	}
-	parent, msg := h.parentFor(r, school, in.Parent, in.Type)
+	parent, msg := checkNew(r.Context(), h.q, school, &in)
 	if msg != "" {
 		badRequest(w, msg)
 		return
 	}
-	id, err := h.q.CreateBookAccount(r.Context(), dbgen.CreateBookAccountParams{
-		SchoolID: school, Code: in.Code, Name: in.Name, Kind: in.Type, Sub: in.Sub, ParentID: parent,
-		Description: in.Description, OpeningMinor: in.OpeningMinor, IsBank: in.IsBank,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		conflict(w, "The school already has an account "+in.Code+".")
-		return
-	}
+	id, added, err := insertAccount(r.Context(), h.q, school, in, parent, actor(r))
 	if err != nil {
 		serverError(w, "add account", err)
+		return
+	}
+	if !added {
+		conflict(w, "The school already has an account "+in.Code+".")
 		return
 	}
 	h.logChange(r, school, id, "added "+in.Code+" "+in.Name)
@@ -263,9 +281,9 @@ func (h *Handler) editAccount(w http.ResponseWriter, r *http.Request) {
 		next.Status = *in.Status
 	}
 	if in.Parent != nil {
-		parent, msg := h.parentFor(r, school, strings.TrimSpace(*in.Parent), a.Kind)
-		if msg == "" && parent.Valid && parent.Int64 == id {
-			msg = "An account can't be its own parent."
+		parent, msg := parentFor(r.Context(), h.q, school, strings.TrimSpace(*in.Parent), a.Kind)
+		if msg == "" && parent.Valid && h.below(r.Context(), school, parent.Int64, id) {
+			msg = "An account can't sit under itself or one of its own sub-accounts."
 		}
 		if msg != "" {
 			badRequest(w, msg)
@@ -287,6 +305,22 @@ func (h *Handler) editAccount(w http.ResponseWriter, r *http.Request) {
 		h.logChange(r, school, id, "edited "+a.Code)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "code": a.Code, "name": next.Name, "type": a.Kind, "sub": next.Sub, "description": next.Description, "status": next.Status})
+}
+
+// below reports whether account is ancestor itself or sits somewhere under it.
+func (h *Handler) below(ctx context.Context, school, account, ancestor int64) bool {
+	const maxDepth = 20
+	for range maxDepth {
+		if account == ancestor {
+			return true
+		}
+		a, err := h.q.SchoolAccount(ctx, dbgen.SchoolAccountParams{SchoolID: school, ID: account})
+		if err != nil || !a.ParentID.Valid {
+			return false
+		}
+		account = a.ParentID.Int64
+	}
+	return true
 }
 
 func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {

@@ -113,6 +113,49 @@ func (q *Queries) AccountLog(ctx context.Context, schoolID int64) ([]AccountLogR
 	return items, nil
 }
 
+const accountMonthEnds = `-- name: AccountMonthEnds :many
+SELECT m.month::int AS month,
+       COALESCE(sum(en.debit_minor), 0)::bigint AS debit_minor, COALESCE(sum(en.credit_minor), 0)::bigint AS credit_minor
+FROM generate_series(1, 12) AS m(month)
+LEFT JOIN (fin_entries en JOIN fin_journals j ON j.id = en.journal_id)
+       ON en.account_id = $1
+      AND j.created_at < (make_date($2::int, m.month, 1) + interval '1 month')::timestamp AT TIME ZONE 'Africa/Kampala'
+GROUP BY m.month
+ORDER BY m.month
+`
+
+type AccountMonthEndsParams struct {
+	AccountID int64
+	Year      int32
+}
+
+type AccountMonthEndsRow struct {
+	Month       int32
+	DebitMinor  int64
+	CreditMinor int64
+}
+
+// What had been posted to the account by the end of each month of the year, in Kampala time.
+func (q *Queries) AccountMonthEnds(ctx context.Context, arg AccountMonthEndsParams) ([]AccountMonthEndsRow, error) {
+	rows, err := q.db.Query(ctx, accountMonthEnds, arg.AccountID, arg.Year)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AccountMonthEndsRow{}
+	for rows.Next() {
+		var i AccountMonthEndsRow
+		if err := rows.Scan(&i.Month, &i.DebitMinor, &i.CreditMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const addAccountGroup = `-- name: AddAccountGroup :exec
 INSERT INTO fin_account_groups (school_id, kind, name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
 `
@@ -154,10 +197,12 @@ const chartAccounts = `-- name: ChartAccounts :many
 
 SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, a.is_bank, COALESCE(a.role, '')::text AS role,
        a.opening_minor, COALESCE(p.code, '')::text AS parent, a.created_at, a.updated_at,
+       COALESCE(cu.full_name, '')::text AS created_by,
        COALESCE(e.debit, 0)::bigint AS debit_minor, COALESCE(e.credit, 0)::bigint AS credit_minor,
        (COALESCE(e.n, 0) > 0 OR EXISTS (SELECT 1 FROM fin_manual_lines l WHERE l.account_id = a.id))::boolean AS used
 FROM fin_accounts a
 LEFT JOIN fin_accounts p ON p.id = a.parent_id
+LEFT JOIN accounts_user cu ON cu.id = a.created_by
 LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_minor) AS credit, count(*) AS n
            FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
            WHERE j.school_id = $1 GROUP BY en.account_id) e ON e.account_id = a.id
@@ -179,6 +224,7 @@ type ChartAccountsRow struct {
 	Parent       string
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	CreatedBy    string
 	DebitMinor   int64
 	CreditMinor  int64
 	Used         bool
@@ -210,6 +256,7 @@ func (q *Queries) ChartAccounts(ctx context.Context, schoolID int64) ([]ChartAcc
 			&i.Parent,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CreatedBy,
 			&i.DebitMinor,
 			&i.CreditMinor,
 			&i.Used,
@@ -234,9 +281,9 @@ func (q *Queries) ClearManualLines(ctx context.Context, entryID int64) error {
 }
 
 const createBookAccount = `-- name: CreateBookAccount :one
-INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank)
+INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank, created_by)
 VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9)
+        $7, $8, $9, $10)
 ON CONFLICT (school_id, code) DO NOTHING
 RETURNING id
 `
@@ -251,6 +298,7 @@ type CreateBookAccountParams struct {
 	Description  string
 	OpeningMinor int64
 	IsBank       bool
+	CreatedBy    pgtype.Int8
 }
 
 func (q *Queries) CreateBookAccount(ctx context.Context, arg CreateBookAccountParams) (int64, error) {
@@ -264,6 +312,7 @@ func (q *Queries) CreateBookAccount(ctx context.Context, arg CreateBookAccountPa
 		arg.Description,
 		arg.OpeningMinor,
 		arg.IsBank,
+		arg.CreatedBy,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -516,7 +565,7 @@ func (q *Queries) NextEntryNumber(ctx context.Context, schoolID int64) (int32, e
 }
 
 const schoolAccount = `-- name: SchoolAccount :one
-SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id
+SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id, a.opening_minor
 FROM fin_accounts a WHERE a.school_id = $1 AND a.id = $2
 `
 
@@ -526,15 +575,16 @@ type SchoolAccountParams struct {
 }
 
 type SchoolAccountRow struct {
-	ID          int64
-	Code        string
-	Name        string
-	Kind        string
-	Sub         string
-	Status      string
-	Description string
-	Role        string
-	ParentID    pgtype.Int8
+	ID           int64
+	Code         string
+	Name         string
+	Kind         string
+	Sub          string
+	Status       string
+	Description  string
+	Role         string
+	ParentID     pgtype.Int8
+	OpeningMinor int64
 }
 
 func (q *Queries) SchoolAccount(ctx context.Context, arg SchoolAccountParams) (SchoolAccountRow, error) {
@@ -550,6 +600,7 @@ func (q *Queries) SchoolAccount(ctx context.Context, arg SchoolAccountParams) (S
 		&i.Description,
 		&i.Role,
 		&i.ParentID,
+		&i.OpeningMinor,
 	)
 	return i, err
 }

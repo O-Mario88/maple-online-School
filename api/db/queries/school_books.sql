@@ -6,15 +6,28 @@
 -- name: ChartAccounts :many
 SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, a.is_bank, COALESCE(a.role, '')::text AS role,
        a.opening_minor, COALESCE(p.code, '')::text AS parent, a.created_at, a.updated_at,
+       COALESCE(cu.full_name, '')::text AS created_by,
        COALESCE(e.debit, 0)::bigint AS debit_minor, COALESCE(e.credit, 0)::bigint AS credit_minor,
        (COALESCE(e.n, 0) > 0 OR EXISTS (SELECT 1 FROM fin_manual_lines l WHERE l.account_id = a.id))::boolean AS used
 FROM fin_accounts a
 LEFT JOIN fin_accounts p ON p.id = a.parent_id
+LEFT JOIN accounts_user cu ON cu.id = a.created_by
 LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_minor) AS credit, count(*) AS n
            FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
            WHERE j.school_id = sqlc.arg(school_id) GROUP BY en.account_id) e ON e.account_id = a.id
 WHERE a.school_id = sqlc.arg(school_id)
 ORDER BY a.code;
+
+-- name: AccountMonthEnds :many
+-- What had been posted to the account by the end of each month of the year, in Kampala time.
+SELECT m.month::int AS month,
+       COALESCE(sum(en.debit_minor), 0)::bigint AS debit_minor, COALESCE(sum(en.credit_minor), 0)::bigint AS credit_minor
+FROM generate_series(1, 12) AS m(month)
+LEFT JOIN (fin_entries en JOIN fin_journals j ON j.id = en.journal_id)
+       ON en.account_id = sqlc.arg(account_id)
+      AND j.created_at < (make_date(sqlc.arg(year)::int, m.month, 1) + interval '1 month')::timestamp AT TIME ZONE 'Africa/Kampala'
+GROUP BY m.month
+ORDER BY m.month;
 
 -- name: AccountGroups :many
 SELECT kind, name FROM fin_account_groups WHERE school_id = $1 ORDER BY kind, name;
@@ -25,16 +38,16 @@ FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id
 WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 20;
 
 -- name: SchoolAccount :one
-SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id
+SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id, a.opening_minor
 FROM fin_accounts a WHERE a.school_id = sqlc.arg(school_id) AND a.id = sqlc.arg(id);
 
 -- name: AccountByCode :one
 SELECT id, kind, status FROM fin_accounts WHERE school_id = $1 AND code = $2;
 
 -- name: CreateBookAccount :one
-INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank)
+INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank, created_by)
 VALUES (sqlc.arg(school_id), sqlc.arg(code), sqlc.arg(name), sqlc.arg(kind), sqlc.arg(sub), sqlc.narg(parent_id),
-        sqlc.arg(description), sqlc.arg(opening_minor), sqlc.arg(is_bank))
+        sqlc.arg(description), sqlc.arg(opening_minor), sqlc.arg(is_bank), sqlc.narg(created_by))
 ON CONFLICT (school_id, code) DO NOTHING
 RETURNING id;
 

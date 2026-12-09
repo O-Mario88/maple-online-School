@@ -10,6 +10,7 @@ ALTER TABLE fin_accounts
     -- The balance brought forward from before Maple kept the books, on the account's normal side, in minor units.
     ADD COLUMN opening_minor bigint      NOT NULL DEFAULT 0,
     ADD COLUMN is_bank       boolean     NOT NULL DEFAULT false,
+    ADD COLUMN created_by    bigint      REFERENCES accounts_user(id),
     ADD COLUMN created_at    timestamptz NOT NULL DEFAULT now(),
     ADD COLUMN updated_at    timestamptz NOT NULL DEFAULT now();
 
@@ -69,5 +70,5 @@ DROP TABLE fin_manual_entries;
 DROP TABLE fin_account_log;
 DROP TABLE fin_account_groups;
 ALTER TABLE fin_accounts
-    DROP COLUMN updated_at, DROP COLUMN created_at, DROP COLUMN is_bank, DROP COLUMN opening_minor,
+    DROP COLUMN updated_at, DROP COLUMN created_at, DROP COLUMN created_by, DROP COLUMN is_bank, DROP COLUMN opening_minor,
     DROP COLUMN description, DROP COLUMN status, DROP COLUMN parent_id, DROP COLUMN sub;

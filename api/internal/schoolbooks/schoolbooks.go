@@ -38,6 +38,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"accounts/", h.chart)
 		r.Post(prefix+"accounts/", h.addAccount)
+		r.Post(prefix+"accounts/import/", h.importAccounts)
+		r.Get(prefix+"accounts/{id}/trend/", h.trend)
 		r.Patch(prefix+"accounts/{id}/", h.editAccount)
 		r.Delete(prefix+"accounts/{id}/", h.deleteAccount)
 		r.Post(prefix+"groups/", h.addGroup)

@@ -128,6 +128,9 @@ func TestTheChartOfAccounts(t *testing.T) {
 		t.Errorf("each change is in the activity log: %v", log)
 	}
 
+	if code, _ := s.Call(s.head, http.MethodPatch, accountPath(s, account(t, chart, "4100")), map[string]any{"parent": "4101"}); code != http.StatusBadRequest {
+		t.Errorf("an account can't move under its own sub-account: %d", code)
+	}
 	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4100")), nil); code != http.StatusConflict {
 		t.Errorf("an account with sub-accounts isn't deleted: %d", code)
 	}
@@ -206,5 +209,60 @@ func TestJournalEntries(t *testing.T) {
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("entries/"), nil); code != http.StatusForbidden {
 		t.Errorf("a teacher doesn't see the journals: %d", code)
+	}
+}
+
+func TestAccountTrendCreatorAndImport(t *testing.T) {
+	s := setup(t)
+	exec := func(q string, args ...any) {
+		if _, err := s.Pool.Exec(context.Background(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`UPDATE accounts_user SET full_name = 'Hana Head' WHERE id = $1`, s.head)
+	code, res := s.Call(s.head, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
+		{"code": "1001", "name": "Cash at Bank", "type": "asset", "sub": "Cash & Bank", "opening_minor": 1_000_000, "is_bank": true},
+		{"code": "5205", "name": "Rent", "type": "expense", "sub": "Premises"},
+		{"code": "5206", "name": "Rent - Annex", "type": "expense", "sub": "Premises", "parent": "5205"},
+	}})
+	if code != http.StatusCreated || res["added"] != float64(3) {
+		t.Fatalf("import adds every row, parents included: %d %v", code, res)
+	}
+	code, res = s.Call(s.head, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
+		{"code": "5300", "name": "Fine", "type": "expense", "sub": "Other"},
+		{"code": "1001", "name": "Again", "type": "asset", "sub": "Cash & Bank"},
+		{"code": "9000", "name": "Bad", "type": "asset", "sub": "Other"},
+	}})
+	if code != http.StatusBadRequest || len(res["rows"].([]any)) != 2 {
+		t.Fatalf("a bad import names each bad row and adds nothing: %d %v", code, res)
+	}
+	_, chart := s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if len(chart["accounts"].([]any)) != 3+7 {
+		t.Errorf("only the first import's accounts and Maple's defaults: %d", len(chart["accounts"].([]any)))
+	}
+	bank := account(t, chart, "1001")
+	if bank["created_by"] != "Hana Head" || bank["is_bank"] != true {
+		t.Errorf("the account names who added it: %v", bank)
+	}
+
+	line := func(code string, debit, credit int64) map[string]any {
+		return map[string]any{"account": code, "debit_minor": debit, "credit_minor": credit}
+	}
+	for _, day := range []string{"2026-02-10", "2026-05-03"} {
+		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": []any{line("5205", 100_000, 0), line("1001", 0, 100_000)}})
+		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+			t.Fatalf("post: %d %v", code, res)
+		}
+	}
+	code, trend := s.Call(s.head, http.MethodGet, accountPath(s, bank)+"trend/?year=2026", nil)
+	if code != http.StatusOK {
+		t.Fatalf("trend: %d %v", code, trend)
+	}
+	values := trend["values"].([]any)
+	if len(values) != 12 || values[0] != float64(1_000_000) || values[1] != float64(900_000) || values[4] != float64(800_000) || values[11] != float64(800_000) {
+		t.Errorf("month-end balances: the opening, less each month's rent: %v", values)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, accountPath(s, bank)+"trend/?year=2026", nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see it: %d", code)
 	}
 }

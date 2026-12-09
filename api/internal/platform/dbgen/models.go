@@ -1139,6 +1139,7 @@ type FinAccount struct {
 	Description  string
 	OpeningMinor int64
 	IsBank       bool
+	CreatedBy    pgtype.Int8
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
 }

@@ -17724,6 +17724,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/accounts/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import accounts
+         * @description Adds up to 500 accounts, from a spreadsheet, all or none. Rows are added in order, so a row may name an earlier row as its parent. When any row is wrong nothing is added and every wrong row is listed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        accounts: {
+                            code: string;
+                            name: string;
+                            type: components["schemas"]["BooksAccountType"];
+                            sub: string;
+                            parent?: string;
+                            description?: string;
+                            /** Format: int64 */
+                            opening_minor?: number;
+                            is_bank?: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Every account was added */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            added: number;
+                            codes: string[];
+                        };
+                    };
+                };
+                /** @description Nothing was added; rows lists each wrong row */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            rows?: {
+                                row: number;
+                                code: string;
+                                problem: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/accounts/{id}/trend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An account's month-end balances
+         * @description The account's balance at the end of each month of the year, in Kampala time, on its normal side.
+         */
+        get: {
+            parameters: {
+                query: {
+                    year: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Twelve month-end balances */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: number;
+                            labels: string[];
+                            values: number[];
+                        };
+                    };
+                };
+                /** @description The year is missing or out of range (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such account at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/accounts/{id}/": {
         parameters: {
             query?: never;
@@ -29796,6 +29939,8 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+            /** @description Who added the account; empty for Maple's own */
+            created_by: string;
         };
         BooksGroup: {
             type: components["schemas"]["BooksAccountType"];
