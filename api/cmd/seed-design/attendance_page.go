@@ -301,6 +301,12 @@ func seedAttendancePage(ctx context.Context, s *seeder, pages pagesExport, appRo
 	if err := storeAttendanceRecords(ctx, s, x, school, today, zone, appRoot); err != nil {
 		return 0, err
 	}
+	// The QR Scanner judges scans against the school's day: learners and staff due at 7:30, dismissal at 4:30 and five
+	// minutes' grace for a lesson, as the sample's scans read.
+	if err := s.exec(`INSERT INTO school_gate_hours (school_id, students_due, staff_due, dismissal, grace_minutes)
+		VALUES ($1, '07:30', '07:30', '16:30', 5) ON CONFLICT (school_id) DO NOTHING`, school); err != nil {
+		return 0, fmt.Errorf("the school's gate hours: %w", err)
+	}
 	q := dbgen.New(s.pool)
 	stored := 0
 	for i, want := range targets {
