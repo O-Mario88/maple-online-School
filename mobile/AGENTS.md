@@ -1,5 +1,7 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+**Design preservation (owner's permanent rule):** the latest approved Maple mock design is the authoritative frontend design reference. Backend integration must preserve the approved layout, navigation, sidebars, typography, colors, spacing, imagery, component structure and responsive behaviour. All dynamic sample data must be replaced with actual database-backed API data. No production-facing page may be considered complete until both visual parity and functional correctness have been verified. Design modifications require separate approval. See the repository root `CLAUDE.md` / `AGENTS.md` and `docs/design-registry.md`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

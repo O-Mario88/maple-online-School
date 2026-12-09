@@ -11,6 +11,18 @@ colors, typography, spacing, images or component structure are permitted. All dy
 into the local development database and retrieved through actual backend APIs. Every page must pass visual parity and
 end-to-end functionality testing before being considered complete.
 
+### Permanent design preservation rule (owner's directive, section 33, 9 Dec 2026)
+
+> The latest approved Maple mock design is the authoritative frontend design reference. Backend integration must
+> preserve the approved layout, navigation, sidebars, typography, colors, spacing, imagery, component structure and
+> responsive behaviour. All dynamic sample data must be replaced with actual database-backed API data. No
+> production-facing page may be considered complete until both visual parity and functional correctness have been
+> verified. Design modifications require separate approval.
+
+This rule applies to every future developer and development agent working on Maple. Where approval of a design
+version cannot be established, keep the existing design and flag the ambiguity; never invent a replacement or revert
+to an outdated design. The page-by-page status lives in `docs/design-registry.md`.
+
 ### What that means in this codebase
 
 - `mobile/src/mock` holds the sample data. The approved pages are the design components that draw it: for example
