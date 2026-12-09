@@ -190,6 +190,137 @@ func (q *Queries) EnrolledInTerm(ctx context.Context, arg EnrolledInTermParams) 
 	return count, err
 }
 
+const growthMonths = `-- name: GrowthMonths :many
+SELECT to_char(m, 'YYYY-MM')::text AS month,
+    (SELECT COALESCE(sum(v.views), 0) FROM network_profile_views v
+      WHERE v.school_id = $1::bigint AND v.day >= m::date AND v.day < (m + interval '1 month')::date)::bigint AS views,
+    (SELECT count(*) FROM network_applications a
+      WHERE a.school_id = $1::bigint AND a.started_at >= m AND a.started_at < m + interval '1 month') AS applications
+FROM generate_series(date_trunc('month', $2::date), date_trunc('month', $3::date), interval '1 month') AS m
+ORDER BY m
+`
+
+type GrowthMonthsParams struct {
+	SchoolID int64
+	First    pgtype.Date
+	Last     pgtype.Date
+}
+
+type GrowthMonthsRow struct {
+	Month        string
+	Views        int64
+	Applications int64
+}
+
+// Profile views and applications started in each month from the first month to the last.
+func (q *Queries) GrowthMonths(ctx context.Context, arg GrowthMonthsParams) ([]GrowthMonthsRow, error) {
+	rows, err := q.db.Query(ctx, growthMonths, arg.SchoolID, arg.First, arg.Last)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GrowthMonthsRow{}
+	for rows.Next() {
+		var i GrowthMonthsRow
+		if err := rows.Scan(&i.Month, &i.Views, &i.Applications); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const growthProfile = `-- name: GrowthProfile :many
+SELECT blurb, curricula, levels, programs, facilities, pass_rate, admissions_deadline, fee_min_ugx, requirements, established,
+       cardinality(gallery)::int AS photos, (verified_at IS NOT NULL)::boolean AS verified
+FROM network_profiles WHERE school_id = $1
+`
+
+type GrowthProfileRow struct {
+	Blurb              string
+	Curricula          []string
+	Levels             []string
+	Programs           []string
+	Facilities         []string
+	PassRate           pgtype.Int2
+	AdmissionsDeadline pgtype.Date
+	FeeMinUgx          pgtype.Int8
+	Requirements       []string
+	Established        pgtype.Int2
+	Photos             int32
+	Verified           bool
+}
+
+// What School Growth checks a school's School Network profile for; no row when the school has none.
+func (q *Queries) GrowthProfile(ctx context.Context, schoolID int64) ([]GrowthProfileRow, error) {
+	rows, err := q.db.Query(ctx, growthProfile, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GrowthProfileRow{}
+	for rows.Next() {
+		var i GrowthProfileRow
+		if err := rows.Scan(
+			&i.Blurb,
+			&i.Curricula,
+			&i.Levels,
+			&i.Programs,
+			&i.Facilities,
+			&i.PassRate,
+			&i.AdmissionsDeadline,
+			&i.FeeMinUgx,
+			&i.Requirements,
+			&i.Established,
+			&i.Photos,
+			&i.Verified,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const growthRecordsInTerm = `-- name: GrowthRecordsInTerm :one
+SELECT
+    (SELECT count(*) FROM net_reactions r JOIN net_posts p ON p.id = r.post_id
+      WHERE p.author_school_id = $1::bigint AND p.status = 'published' AND r.kind = 'like'
+        AND r.created_at >= $2::date AND r.created_at < $3::date + 1) AS likes,
+    (SELECT count(*) FROM network_saves s
+      WHERE s.school_id = $1::bigint AND s.created_at >= $2::date AND s.created_at < $3::date + 1) AS saves,
+    (SELECT count(*) FROM net_comments c JOIN net_posts p ON p.id = c.post_id
+      WHERE p.author_school_id = $1::bigint AND p.status = 'published' AND c.status = 'published'
+        AND c.created_at >= $2::date AND c.created_at < $3::date + 1) AS comments
+`
+
+type GrowthRecordsInTermParams struct {
+	SchoolID int64
+	Starts   pgtype.Date
+	Ends     pgtype.Date
+}
+
+type GrowthRecordsInTermRow struct {
+	Likes    int64
+	Saves    int64
+	Comments int64
+}
+
+// What Maple's records count for School Growth in a term: likes and approved comments on the school's own posts, and the
+// times the school was saved.
+func (q *Queries) GrowthRecordsInTerm(ctx context.Context, arg GrowthRecordsInTermParams) (GrowthRecordsInTermRow, error) {
+	row := q.db.QueryRow(ctx, growthRecordsInTerm, arg.SchoolID, arg.Starts, arg.Ends)
+	var i GrowthRecordsInTermRow
+	err := row.Scan(&i.Likes, &i.Saves, &i.Comments)
+	return i, err
+}
+
 const inquiryOfSchool = `-- name: InquiryOfSchool :one
 SELECT id, school_id, ref, family_id, name, level, program, stage, phone, email, consent_purpose, consent_channels, consent_status, consent_at, created_at, moved_at, moved_by FROM school_inquiries WHERE id = $1 AND school_id = $2 FOR UPDATE
 `

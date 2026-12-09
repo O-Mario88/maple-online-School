@@ -2249,6 +2249,7 @@ type NetworkProfile struct {
 	PublishedAt        pgtype.Timestamptz
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	Gallery            []string
 }
 
 type NetworkProfileView struct {

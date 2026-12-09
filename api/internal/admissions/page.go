@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -189,3 +190,105 @@ func pageOut(school int64, viewer string, terms []dbgen.AdmissionsTermsRow, chos
 }
 
 func userRef(id int64) pgtype.Int8 { return pgtype.Int8{Int64: id, Valid: true} }
+
+// growthPage is School Growth for a term (?term=, else the active term): its figures and the term before's, the
+// admissions funnel, the six-month trend, why families were shown the school, the profile's sections, the insights
+// and the school's campaigns.
+func (h *Handler) growthPage(w http.ResponseWriter, r *http.Request) {
+	school, ok := h.school(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	terms, err := h.q.AdmissionsTerms(ctx, school)
+	if err != nil {
+		serverError(w, "terms", err)
+		return
+	}
+	if len(terms) == 0 {
+		httpx.WriteError(w, http.StatusConflict, "no_term", "Add the school's terms first: growth is counted by term.")
+		return
+	}
+	cur, prev, ok := chosenTerm(r, terms)
+	if !ok {
+		notFound(w)
+		return
+	}
+	today := time.Now().UTC()
+	months := TrendMonths(cur, today)
+	adm, _, err := h.figuresFor(ctx, school, cur)
+	if err != nil {
+		serverError(w, "admissions figures", err)
+		return
+	}
+	g, err := h.growthFigures(ctx, school, cur, months)
+	if err != nil {
+		serverError(w, "growth figures", err)
+		return
+	}
+	admBefore, gBefore := figures{}, figures{}
+	if prev != nil {
+		if admBefore, _, err = h.figuresFor(ctx, school, *prev); err != nil {
+			serverError(w, "earlier admissions figures", err)
+			return
+		}
+		if gBefore, err = h.growthFigures(ctx, school, *prev, nil); err != nil {
+			serverError(w, "earlier growth figures", err)
+			return
+		}
+	}
+	profiles, err := h.q.GrowthProfile(ctx, school)
+	if err != nil {
+		serverError(w, "profile", err)
+		return
+	}
+	camps, err := h.q.SchoolCampaigns(ctx, school)
+	if err != nil {
+		serverError(w, "campaigns", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, growthOut(school, terms, cur.ID, months, merge(adm, g), merge(admBefore, gBefore), profiles, camps, today))
+}
+
+// merge is the admissions measures with School Growth's beside them; the two never share a measure name.
+func merge(adm, g figures) figures {
+	out := figures{}
+	for k, v := range adm {
+		out[k] = v
+	}
+	for k, v := range g {
+		out[k] += v
+	}
+	return out
+}
+
+func growthOut(school int64, terms []dbgen.AdmissionsTermsRow, chosen int64, months []time.Time, now, before figures,
+	profiles []dbgen.GrowthProfileRow, camps []dbgen.SchoolCampaign, today time.Time) map[string]any {
+	ts := make([]term, len(terms))
+	for i, t := range terms {
+		ts[i] = term{ID: t.ID, Name: t.Name, Active: t.IsActive}
+	}
+	kpis := map[string]nowBefore{}
+	for key, measure := range growthKpis {
+		kpis[key] = nowBefore{Now: now[measure], Before: before[measure]}
+	}
+	funnel := make([]step, len(funnelKeys))
+	for i, k := range funnelKeys {
+		funnel[i] = step{Key: k, Count: now[k]}
+	}
+	var profile *dbgen.GrowthProfileRow
+	if len(profiles) > 0 {
+		profile = &profiles[0]
+	}
+	why := reasons(now)
+	cs := make([]campaignOut, len(camps))
+	for i, c := range camps {
+		cs[i] = campaign(c)
+	}
+	return map[string]any{
+		"school": school, "terms": ts, "term": chosen, "kpis": kpis, "funnel": funnel,
+		"unique_visitors": nowBefore{Now: now["unique_visitors"], Before: before["unique_visitors"]},
+		"trend":           trend(now, months), "reasons": why, "sections": sections(now, now),
+		"insights": insights(profile, now, before, why, today), "campaigns": cs, "min_cohort": GrowthMinCohort,
+	}
+}

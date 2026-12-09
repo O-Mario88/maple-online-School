@@ -58,3 +58,32 @@ INSERT INTO school_inquiry_exports (school_id, exported_by, by_name, purpose, co
 
 -- name: AdmissionsPersonName :one
 SELECT full_name FROM accounts_user WHERE id = $1;
+
+-- name: GrowthRecordsInTerm :one
+-- What Maple's records count for School Growth in a term: likes and approved comments on the school's own posts, and the
+-- times the school was saved.
+SELECT
+    (SELECT count(*) FROM net_reactions r JOIN net_posts p ON p.id = r.post_id
+      WHERE p.author_school_id = sqlc.arg(school_id)::bigint AND p.status = 'published' AND r.kind = 'like'
+        AND r.created_at >= sqlc.arg(starts)::date AND r.created_at < sqlc.arg(ends)::date + 1) AS likes,
+    (SELECT count(*) FROM network_saves s
+      WHERE s.school_id = sqlc.arg(school_id)::bigint AND s.created_at >= sqlc.arg(starts)::date AND s.created_at < sqlc.arg(ends)::date + 1) AS saves,
+    (SELECT count(*) FROM net_comments c JOIN net_posts p ON p.id = c.post_id
+      WHERE p.author_school_id = sqlc.arg(school_id)::bigint AND p.status = 'published' AND c.status = 'published'
+        AND c.created_at >= sqlc.arg(starts)::date AND c.created_at < sqlc.arg(ends)::date + 1) AS comments;
+
+-- name: GrowthMonths :many
+-- Profile views and applications started in each month from the first month to the last.
+SELECT to_char(m, 'YYYY-MM')::text AS month,
+    (SELECT COALESCE(sum(v.views), 0) FROM network_profile_views v
+      WHERE v.school_id = sqlc.arg(school_id)::bigint AND v.day >= m::date AND v.day < (m + interval '1 month')::date)::bigint AS views,
+    (SELECT count(*) FROM network_applications a
+      WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.started_at >= m AND a.started_at < m + interval '1 month') AS applications
+FROM generate_series(date_trunc('month', sqlc.arg(first)::date), date_trunc('month', sqlc.arg(last)::date), interval '1 month') AS m
+ORDER BY m;
+
+-- name: GrowthProfile :many
+-- What School Growth checks a school's School Network profile for; no row when the school has none.
+SELECT blurb, curricula, levels, programs, facilities, pass_rate, admissions_deadline, fee_min_ugx, requirements, established,
+       cardinality(gallery)::int AS photos, (verified_at IS NOT NULL)::boolean AS verified
+FROM network_profiles WHERE school_id = $1;

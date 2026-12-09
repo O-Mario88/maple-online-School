@@ -25,6 +25,9 @@ import (
 
 const basePath = "/api/v1/schools/{school}/admissions/"
 
+// growthPath is School Growth, for the same people as admissions.
+const growthPath = "/api/v1/schools/{school}/growth/"
+
 type Handler struct {
 	pool        *pgxpool.Pool
 	q           *dbgen.Queries
@@ -39,6 +42,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.page)
+		r.Get(growthPath, h.growthPage)
 		r.Post(basePath+"inquiries/{id}/advance/", h.advance)
 		r.Post(basePath+"exports/", h.export)
 		r.Post(basePath+"campaigns/", h.createCampaign)

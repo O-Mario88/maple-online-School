@@ -6144,6 +6144,28 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The school has no terms yet }
+  /api/v1/schools/{school}/growth/:
+    get:
+      summary: School Growth
+      description: >-
+        A term's School Network figures for the school's own leaders and registrar: profile views, recommendation
+        impressions and clicks, likes, saves and approved comments with the term before for comparison; the admissions
+        funnel and unique profile visitors; profile views and applications started in each of the six whole months up
+        to the term's end (or last month while it runs); why families were shown the school, with every group under
+        min_cohort merged into Other; views of each part of the public profile; insights drawn from the profile and the
+        figures; and the school's campaigns. Each figure is what Maple's records count plus what was brought forward.
+        Totals only: no visitor is ever identified.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: false, schema: { type: integer, format: int64 }, description: The term to show; the active term by default }
+      responses:
+        "200":
+          description: The School Growth page
+          content: { application/json: { schema: { $ref: "#/components/schemas/GrowthPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The school has no terms yet }
   /api/v1/schools/{school}/admissions/inquiries/{id}/advance/:
     post:
       summary: Move an inquiry to the next stage
@@ -13679,6 +13701,77 @@ components:
         unique_visitors: { $ref: "#/components/schemas/NowBefore" }
         inquiries: { type: array, items: { $ref: "#/components/schemas/AdmissionsInquiry" } }
         campaigns: { type: array, items: { $ref: "#/components/schemas/AdmissionsCampaign" } }
+    GrowthPage:
+      type: object
+      required: [school, terms, term, kpis, funnel, unique_visitors, trend, reasons, sections, insights, campaigns, min_cohort]
+      properties:
+        school: { type: integer, format: int64 }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              active: { type: boolean }
+        term: { type: integer, format: int64, description: The term shown }
+        kpis:
+          type: object
+          required: [views, impressions, clicks, likes, saves, comments]
+          properties:
+            views: { $ref: "#/components/schemas/NowBefore" }
+            impressions: { $ref: "#/components/schemas/NowBefore" }
+            clicks: { $ref: "#/components/schemas/NowBefore" }
+            likes: { $ref: "#/components/schemas/NowBefore" }
+            saves: { $ref: "#/components/schemas/NowBefore" }
+            comments: { $ref: "#/components/schemas/NowBefore" }
+        funnel:
+          type: array
+          items:
+            type: object
+            required: [key, count]
+            properties:
+              key: { type: string, enum: [impressions, visits, admissions_visits, started, submitted, enrolled] }
+              count: { type: integer, format: int64 }
+        unique_visitors: { $ref: "#/components/schemas/NowBefore" }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [month, views, applications]
+            properties:
+              month: { type: string, description: "The month, as 2026-11" }
+              views: { type: integer, format: int64 }
+              applications: { type: integer, format: int64 }
+        reasons:
+          type: array
+          description: Most first; Other (no icon) gathers every group under min_cohort
+          items:
+            type: object
+            required: [label, icon, count]
+            properties:
+              label: { type: string }
+              icon: { type: string }
+              count: { type: integer, format: int64 }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [label, views]
+            properties:
+              label: { type: string }
+              views: { type: integer, format: int64 }
+        insights:
+          type: array
+          items:
+            type: object
+            required: [text, done]
+            properties:
+              text: { type: string }
+              done: { type: boolean }
+        campaigns: { type: array, items: { $ref: "#/components/schemas/AdmissionsCampaign" } }
+        min_cohort: { type: integer }
     NowBefore:
       type: object
       required: [now, before]

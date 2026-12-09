@@ -359,6 +359,11 @@ func run() error {
 		return fmt.Errorf("fees and finance: %w", err)
 	}
 	fmt.Printf("Stored %d Fees & Finance figures brought forward for the open term, so it adds up to the design's.\n", feeFigures)
+	growthFigures, err := seedGrowth(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("school growth: %w", err)
+	}
+	fmt.Printf("Stored the school's network profile and %d School Growth figures brought forward, so it adds up to the design's.\n", growthFigures)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

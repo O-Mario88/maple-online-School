@@ -68,7 +68,8 @@ type admissionsExport struct {
 			Key   string `json:"key"`
 			Count int64  `json:"count"`
 		} `json:"funnel"`
-		UniqueVisitors int64 `json:"uniqueVisitors"`
+		UniqueVisitors int64       `json:"uniqueVisitors"`
+		Kpis           []growthKpi `json:"kpis"`
 	} `json:"schoolGrowth"`
 }
 
@@ -102,6 +103,17 @@ func admissionsTargets(x admissionsExport) (now, before map[string]int64, err er
 		now[m] = f.Count
 	}
 	now["unique_visitors"] = x.Growth.UniqueVisitors
+	// School Growth compares profile views and recommendation impressions with the term before.
+	for _, k := range x.Growth.Kpis {
+		m, ok := map[string]string{"views": "visits", "impressions": "impressions"}[k.Key]
+		if !ok {
+			continue
+		}
+		if now[m] != k.Now {
+			return nil, nil, fmt.Errorf("School Growth's %s (%d) differs from the funnel's (%d)", k.Key, k.Now, now[m])
+		}
+		before[m] = k.Before
+	}
 	if x.Hub.ConversionBefore <= 0 {
 		return nil, nil, errors.New("the sample has no conversion for the term before")
 	}

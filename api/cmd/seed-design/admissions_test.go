@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 const admissionsSample = `{"admissionsHub": {
@@ -48,5 +49,43 @@ func TestAFunnelThatDisagreesWithThePagesFiguresIsRefused(t *testing.T) {
 	x.Growth.Funnel[2].Count = 2000
 	if _, _, err := admissionsTargets(x); err == nil {
 		t.Fatal("a funnel at odds with the page's applications started was accepted")
+	}
+}
+
+const growthSample = `{"schoolGrowth": {
+	"terms": ["Term 3, 2026", "Term 2, 2026"],
+	"kpis": [{"key": "views", "now": 12480, "before": 9455}, {"key": "clicks", "now": 4620, "before": 3397},
+	         {"key": "likes", "now": 1264, "before": 988}, {"key": "saves", "now": 2087, "before": 1557},
+	         {"key": "comments", "now": 328, "before": 276}],
+	"reasons": [{"label": "Location (nearby)", "icon": "pin", "count": 380}, {"label": "Sign language support", "icon": "hand", "count": 2}],
+	"sections": [{"label": "Overview", "views": 12480}, {"label": "Fees", "views": 3640}],
+	"trend": {"views": [1, 2, 3, 4, 5, 6], "applications": [7, 8, 9, 10, 11, 12]}
+}}`
+
+func TestTheGrowthSampleKeepsItsOwnFiguresAndTheTrendsMonths(t *testing.T) {
+	var x growthExport
+	if err := json.Unmarshal([]byte(growthSample), &x); err != nil {
+		t.Fatal(err)
+	}
+	months := make([]time.Time, 6)
+	for i := range months {
+		months[i] = time.Date(2026, time.Month(6+i), 1, 0, 0, 0, 0, time.UTC)
+	}
+	now, before, err := growthTargets(x, months)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if now["clicks"] != 4620 || before["comments"] != 276 || now["reason:hand:Sign language support"] != 2 ||
+		now["section:Fees"] != 3640 || now["trend:views:2026-11"] != 6 || now["trend:applications:2026-06"] != 7 {
+		t.Fatalf("now %v before %v", now, before)
+	}
+	if _, kept := now["section:Overview"]; kept {
+		t.Fatal("the Overview's views are the profile views, not brought forward")
+	}
+	if _, kept := now["views"]; kept {
+		t.Fatal("profile views are an admissions figure")
+	}
+	if _, _, err := growthTargets(x, months[:5]); err == nil {
+		t.Fatal("a trend of the wrong length was accepted")
 	}
 }
