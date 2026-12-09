@@ -1,156 +1,145 @@
-import { useState } from 'react';
+/**
+ * School admin › Rosters in real builds: the design's own Roster Manager (RosterDesk on a desk, RosterPhone on a
+ * phone, each in the school-admin frame) on the school's imports from the Go API. Every control goes to the API or
+ * saves the file it names. While the page loads, or when it doesn't, the frame stays and says so.
+ */
+import { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Loading, Row, Screen, Segmented } from '@/components/ui';
-import { InvitePeopleCard } from '@/features/school/InvitePeopleCard';
-import { BadgesCard } from '@/features/school/live/BadgesCard';
+import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
+import { RosterDesk, type RosterLive, RosterPhone } from '@/features/school/admin/RosterViews';
+import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
 import { useMe } from '@/lib/auth/auth-context';
-import { countOf } from '@/lib/plural';
-import { leaderSchools, type SchoolRef } from '@/lib/roles';
-import { useClasses, useRoster } from '@/lib/school/queries';
-import { roleLabel, rosterGroups } from '@/lib/school/roster';
-import { useEnrol, useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
-import type { Class, SchoolMember } from '@/lib/school/types';
+import { saveCsv } from '@/lib/files/save-csv';
+import { useUnreadCount } from '@/lib/inbox/queries';
+import { pickUpload } from '@/lib/pick-file';
+import { admissionsSchools, type SchoolRef } from '@/lib/roles';
+import { adminMe } from '@/lib/school/admin-me';
+import { audienceKey, claimCardsCsv, errorsCsv, importHistory, rosterDesign, templateCsv } from '@/lib/school/roster-import';
+import { type Outcome, useRosterActions, useRosterPage } from '@/lib/school/roster-import-queries';
 import { toast } from '@/lib/toast';
 
-type Tab = 'staff' | 'learners' | 'parents' | 'pending';
+import { AddRosterPersonSheet } from './AddRosterPersonSheet';
 
-/** One person: suspending takes a second tap; you can't suspend yourself. */
-function MemberRow({ m, self }: { m: SchoolMember; self: boolean }) {
-  const setStatus = useSetMemberStatus();
-  const [confirming, setConfirming] = useState(false);
-  const suspended = m.status === 'suspended';
+const TITLE = 'Roster Manager';
+const SEARCH = 'Search students, teachers, classes, or reports...';
+const ACCEPT = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const SAVE_FAILED = 'Couldn’t save the file. Please try again.';
+const NO_PICKER = 'Upload a roster from Maple on the web: this app can’t open files yet.';
 
-  const toggle = async () => {
-    if (!suspended && !confirming) return setConfirming(true);
-    const changed = await setStatus.submit({ id: m.id, status: suspended ? 'active' : 'suspended' });
-    setConfirming(false);
-    if (changed.status === 'failed') return toast(changed.error.message);
-    if (changed.status === 'done') toast(changed.value.status === 'suspended' ? `${m.full_name} can no longer sign in to this school.` : `${m.full_name} has access again.`);
-  };
+const save = (name: string, csv: string, done: string) =>
+  saveCsv(name, csv)
+    .then(() => toast(done))
+    .catch(() => toast(SAVE_FAILED));
+const say = (p: Promise<Outcome>) => void p.then((r) => toast(r.detail));
+const sayIfRefused = (p: Promise<Outcome>) => void p.then((r) => (r.ok ? undefined : toast(r.detail)));
 
-  let action = null;
-  if (m.status === 'pending') action = <Badge label="Invited" tone="info" />;
-  else if (!self) {
-    action = (
-      <Button
-        compact
-        variant={confirming ? 'danger' : suspended ? 'secondary' : 'ghost'}
-        label={suspended ? 'Reactivate' : confirming ? 'Tap again to suspend' : 'Suspend'}
-        busy={setStatus.busy}
-        onPress={toggle}
-      />
+function SchoolRosters({ school }: { school: SchoolRef }) {
+  const { wide } = useShell();
+  const me = useMe();
+  const unread = useUnreadCount();
+  const page = useRosterPage(school.id);
+  const act = useRosterActions(school.id);
+  const [adding, setAdding] = useState<string | null>(null);
+  const design = useMemo(() => (page.data ? rosterDesign(page.data, new Date()) : null), [page.data]);
+  const person = me.data ? { ...adminMe(me.data, school.id, unread.data ?? 0), avatar: undefined } : { name: '', role: '', initial: '', notifications: 0 };
+
+  const live = useMemo<RosterLive | null>(() => {
+    if (!design || !page.data) return null;
+    const data = page.data;
+    const id = design.importId;
+    // Claim codes are for the learners the open import added, or the latest finished one once it is done.
+    const claimFrom = id ?? data.recent[0]?.id ?? null;
+    const needsImport = () => toast('Upload a roster first.');
+    return {
+      audience: design.audience,
+      hasImport: id !== null,
+      upload: async (audience) => {
+        if (!pickUpload) {
+          toast(NO_PICKER);
+          return false;
+        }
+        const file = await pickUpload(ACCEPT);
+        if (!file) return false;
+        const r = await act.upload(audienceKey(audience), file);
+        toast(r.detail);
+        return r.ok;
+      },
+      setMapping: (m) => (id === null ? needsImport() : sayIfRefused(act.setMapping(id, m))),
+      resetMapping: () => (id === null ? needsImport() : say(act.resetMapping(id))),
+      fixEmail: (n, email) => (id === null ? needsImport() : sayIfRefused(act.fixRow(id, n, { 'Parent Email': email }))),
+      remove: (rows) => (id === null ? needsImport() : say(act.remove(id, rows))),
+      importRows: (rows) => (id === null ? needsImport() : say(act.importRows(id, rows))),
+      claimCodes: (send) => {
+        if (claimFrom === null) return toast('Import learners first: claim codes are for learners already on Maple.');
+        void act.claimCodes(claimFrom, send, []).then(({ outcome, codes }) => {
+          if (!outcome.ok || send === 'sms') return toast(outcome.detail);
+          void save('parent-claim-cards.csv', claimCardsCsv(codes), `${outcome.detail} Saved as parent-claim-cards.csv to print.`);
+        });
+      },
+      downloadTemplate: (name) => {
+        const t = data.templates.find((x) => x.name === name);
+        if (t) void save(t.file, templateCsv(t), `${t.file} saved.`);
+      },
+      downloadTemplates: () => {
+        for (const t of data.templates) void save(t.file, templateCsv(t), 'Student, teacher and parent templates saved (CSV).');
+      },
+      exportErrors: (rows) => {
+        if (!rows.some((r) => r.status !== 'Ready')) return toast('No rows need fixing.');
+        void save('roster-rows-to-fix.csv', errorsCsv(rows), 'Rows that need fixing saved (CSV).');
+      },
+      history: () => toast(importHistory(data.recent)),
+      addIndividual: setAdding,
+    };
+  }, [design, page.data, act]);
+
+  const sheet = <AddRosterPersonSheet audience={adding} onClose={() => setAdding(null)} onAdd={(fields) => act.addRow(audienceKey(adding ?? 'Students'), fields)} />;
+  if (design && live) {
+    const a = { me: person, roster: design.roster };
+    // A new import starts the desk afresh (its audience and what is ticked); the phone keeps showing the file just
+    // uploaded.
+    return (
+      <>
+        {wide ? <RosterDesk key={design.importId ?? 0} a={a} live={live} /> : <RosterPhone a={a} live={live} />}
+        {sheet}
+      </>
     );
   }
-
-  return <Row title={m.full_name} detail={`${roleLabel(m.role)}${suspended ? ' · suspended' : ''} · ${m.email}`} badge={action ?? undefined} />;
-}
-
-/** "Add to class" for one learner, with its own submit so adding one doesn't hold up the others. */
-function EnrolButton({ classId, classTitle, learner }: { classId: number; classTitle: string; learner: SchoolMember }) {
-  const enrol = useEnrol();
-  const add = async () => {
-    const added = await enrol.submit({ classId, student: learner.user });
-    if (added.status === 'done') toast(`${learner.full_name} added to ${classTitle}.`);
-    if (added.status === 'failed') toast(added.error.message);
-  };
-  return <Button compact variant="secondary" label="Add to class" busyLabel="Adding…" busy={enrol.busy} onPress={add} />;
-}
-
-/** Put the school's learners on a class list. */
-function EnrolCard({ classes, learners }: { classes: readonly Class[]; learners: readonly SchoolMember[] }) {
-  const [picked, setClassId] = useState<number | null>(null);
-  // Until someone picks a class, show the first one (classes may arrive after this card opens).
-  const classId = picked ?? classes[0]?.id ?? null;
-  const roster = useRoster(classId ?? 0);
-  const onList = new Set((roster.data?.students ?? []).map((s) => s.student));
-  const active = learners.filter((l) => l.status === 'active');
-
-  if (classes.length === 0) return null;
-  return (
-    <Card title="Class lists" subtitle="Add learners to a class so they see its lessons, work and register" icon="school">
-      <ChipRow>
-        {classes.map((c) => (
-          <Chip key={c.id} label={c.title} selected={classId === c.id} onPress={() => setClassId(c.id)} />
-        ))}
-      </ChipRow>
-      {roster.isPending ? <Loading label="Loading the class list" /> : null}
-      <ErrorText message={roster.error?.message} />
-      {roster.data && active.length === 0 ? <Body muted>Invite learners first; they appear here once they accept.</Body> : null}
-      {roster.data
-        ? active.map((l) => (
-            <Row
-              key={l.id}
-              title={l.full_name}
-              detail={l.email}
-              badge={
-                onList.has(l.user) ? (
-                  <Badge label="On the list" tone="good" />
-                ) : classId !== null ? (
-                  <EnrolButton classId={classId} classTitle={roster.data?.class.title ?? 'the class'} learner={l} />
-                ) : null
-              }
-            />
-          ))
-        : null}
-    </Card>
+  const body = page.isError ? (
+    <View style={styles.state}>
+      <ErrorText message="Could not load the roster." />
+      <Button label="Try again" icon="sync" variant="secondary" onPress={() => void page.refetch()} />
+    </View>
+  ) : (
+    <Loading label="Loading the roster" />
+  );
+  return wide ? (
+    <AdminDesk me={person} search={SEARCH} active="Rosters">
+      <PageHead title={TITLE} subtitle="Import and manage students, teachers and parents with smart CSV tools." />
+      {body}
+    </AdminDesk>
+  ) : (
+    <AdminPhone me={person}>
+      <PageHead title={TITLE} subtitle="Import and manage students, teachers and parents." phone />
+      {body}
+    </AdminPhone>
   );
 }
 
-function SchoolRoster({ school, me }: { school: SchoolRef; me: number }) {
-  const members = useMembers();
-  const classes = useClasses();
-  const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>('staff');
-
-  if (members.isPending) return <Loading label="Loading the school’s people" />;
-  if (members.error) return <ErrorText message={members.error.message} />;
-
-  const g = rosterGroups(members.data ?? [], school.id, query);
-  const shown = g[tab];
-  const schoolClasses = (classes.data ?? []).filter((c) => c.institution === school.id);
-
-  return (
-    <>
-      <Field label="Search by name or email" value={query} onChangeText={setQuery} autoCapitalize="none" placeholder="e.g. Amani" />
-      <Segmented
-        label="Group"
-        options={[
-          { value: 'staff', label: `Staff (${g.staff.length})` },
-          { value: 'learners', label: `Learners (${g.learners.length})` },
-          { value: 'parents', label: `Parents (${g.parents.length})` },
-          { value: 'pending', label: `Invited (${g.pending.length})` },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      <Card title={school.name} subtitle={countOf(shown.length, 'person', 'people')} icon="people">
-        {shown.length === 0 ? <Body muted>{query ? 'Nobody matches that search.' : 'Nobody here yet.'}</Body> : null}
-        {shown.map((m) => (
-          <MemberRow key={m.id} m={m} self={m.user === me} />
-        ))}
-      </Card>
-      {tab === 'learners' ? <EnrolCard classes={schoolClasses} learners={g.learners} /> : null}
-      {tab === 'learners' ? <BadgesCard school={school.id} learners={g.learners} /> : null}
-      <InvitePeopleCard school={school.id} name={school.name} />
-    </>
-  );
-}
-
-/** The school's people on the real API: staff, learners, parents and invitations, with access and class lists. */
+/** Real builds: the Roster Manager for the school the person runs admissions at. */
 export function LiveRosters() {
   const me = useMe();
-  const schools = me.data ? leaderSchools(me.data.memberships) : [];
-  const [schoolId, setSchoolId] = useState<number | null>(null);
-  const school = schools.find((s) => s.id === schoolId) ?? schools[0];
-
-  return (
-    <Screen width="wide" title="Rosters" subtitle="Everyone in your school: invite staff and learners, manage access and fill class lists.">
-      {me.isPending ? <Loading label="Loading your schools" /> : null}
-      {me.data && !school ? <EmptyState icon="people" title="For school leaders" body="Your school's leaders manage who belongs to the school." /> : null}
-      {schools.length > 1 && school ? (
-        <Segmented label="School" options={schools.map((s) => ({ value: String(s.id), label: s.name }))} value={String(school.id)} onChange={(v) => setSchoolId(Number(v))} />
-      ) : null}
-      {school && me.data ? <SchoolRoster key={school.id} school={school} me={me.data.id} /> : null}
-    </Screen>
-  );
+  const school = me.data ? admissionsSchools(me.data.memberships)[0] : undefined;
+  if (me.data && !school) {
+    return (
+      <Screen title={TITLE}>
+        <EmptyState icon="people" title="For school leaders and registrars" body="Your school's leaders and registrar import its students, teachers and parents." />
+      </Screen>
+    );
+  }
+  return school ? <SchoolRosters key={school.id} school={school} /> : <Loading label="Loading your schools" />;
 }
+
+const styles = StyleSheet.create({
+  state: { alignItems: 'flex-start', gap: 12, paddingVertical: 24 },
+});

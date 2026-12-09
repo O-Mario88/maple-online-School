@@ -33,16 +33,3 @@ export function useSetMemberStatus() {
     () => client.invalidateQueries({ queryKey: ['members'] }),
   );
 }
-
-/** Put a learner of the school on a class list. */
-export function useEnrol() {
-  const client = useQueryClient();
-  return useSubmit(
-    async ({ classId, student }: { classId: number; student: number }, key) => {
-      const { data, error } = await api.POST('/api/v1/class-enrollments/', { params: { header: { 'Idempotency-Key': key } }, body: { enrolled_class: classId, student } });
-      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not add the learner to the class.');
-      return data;
-    },
-    () => client.invalidateQueries({ queryKey: ['roster'] }),
-  );
-}

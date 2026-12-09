@@ -20,11 +20,11 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | | Route-and-role pairs |
 |---|---|
 | Audited | 134 |
-| Pass on desktop and phone | 12 |
-| Design deviation identified | 122 |
+| Pass on desktop and phone | 13 |
+| Design deviation identified | 121 |
 | Blocked | 0 |
 
-Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 21. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
+Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 22. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
 
 
 ## Home (every role)
@@ -86,7 +86,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | Real builds keep one library for everyone: staff add items to the school's private library there. */ | School admin | `/admin/library` | LibraryDesk, LibraryPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveLibrary | – | Fail: 4% controls, 26.4% px | Fail: 25% controls, 20.3% px | Design deviation identified |
 | the 15-Minute Self-Service School Onboarding Wizard  */ | School admin | `/admin/onboarding` | OnboardingDesk, OnboardingPhone (1c4872a6 (2026-12-02)) | Separate hand-made live screen: LiveSetup | portal.school | Fail: 25% controls, 15.5% px | Fail: 47% controls, 16.1% px | Design deviation identified |
 | Term Examinations, Moderation & Report Card Publisher  */ | School admin | `/admin/report-cards` | ReportCardsDesk, ReportCardsPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveReportCards | – | Fail: 21% controls, 21.3% px | Fail: 32% controls, 22.8% px | Design deviation identified |
-| Smart CSV/Excel Bulk Roster Manager for students, teachers and parents  */ | School admin | `/admin/rosters` | RosterDesk, RosterPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveRosters | – | Fail: 16% controls, 14.6% px | Fail: 40% controls, 29.4% px | Design deviation identified |
+| Smart CSV/Excel Bulk Roster Manager for students, teachers and parents  */ | School admin | `/admin/rosters` | RosterDesk, RosterPhone (f6a5e305 (2026-11-07)) | Live page replaced (design component on the API): LiveRosters | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
 | /admin/scan | School admin | `/admin/scan` | ScannerScreen, ScannerScreen (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveAdminScan | – | Fail: 11% controls, 82.5% px | Fail: 33% controls, 65.4% px | Design deviation identified |
 | School Profile Management : the school's public School Network profile, edited, previewed and published. */ | School admin | `/admin/school-profile` | SchoolProfileDesk, SchoolProfilePhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminSchoolProfile | – | Fail: 25% controls, 15% px | Fail: 29% controls, 17.8% px | Design deviation identified |
 | Tenant Roles, Permissions, Subscription & Audit Log  */ | School admin | `/admin/settings` | SettingsDesk, SettingsPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveAdminSettings | – | Fail: 13% controls, 13.2% px | Fail: 27% controls, 15.2% px | Design deviation identified |
@@ -227,7 +227,6 @@ The design's controls the live page does not show (first 12), desktop.
 - **`/admin/library` (School admin)** — Fail: 4% controls, 26.4% px; height 1024px designed vs 1024px live. Missing: access requests () · accessibility · all departments · all grade levels · all resource types · all subjects · all teachers · by department · choose files · cookie settings · department, folder · download a’level biology student’s book
 - **`/admin/onboarding` (School admin)** — Fail: 25% controls, 15.5% px; height 1024px designed vs 1024px live. Missing: change banner · change logo · choose file · claim existing spaces · classes (optional) · country: uganda. tap to change · download the students template · help · learning without borders · save & continue · school onboarding · school type: primary school. tap to change
 - **`/admin/report-cards` (School admin)** — Fail: 21% controls, 21.3% px; height 1024px designed vs 1024px live. Missing: academic year · approval · approve: subject moderation · by class · class · download pdf · entry · export · grade · import csv · learning passport · learning without borders
-- **`/admin/rosters` (School admin)** — Fail: 16% controls, 14.6% px; height 1024px designed vs 1024px live. Missing: add individual · all () · change file · choose file · class maps to class / grade. tap to change · date of birth maps to date of birth. tap to change · download parent roster template (csv) · download student roster template (csv) · download teacher roster template (csv) · download templates · duplicates () · export errors
 - **`/admin/scan` (School admin)** — Fail: 11% controls, 82.5% px; height 1024px designed vs 1024px live. Missing: close scanner · gate entry · gate exit · lesson check · manual check-in · online. tap to go offline · scan a qr badge · sync now
 - **`/admin/school-profile` (School admin)** — Fail: 25% controls, 15% px; height 1024px designed vs 1024px live. Missing: academics & programs · admissions · contact & location · country: uganda · district: wakiso · examination services · facilities & gallery · learning without borders · overview · ownership: private · performance · preview on desktop
 - **`/admin/settings` (School admin)** — Fail: 13% controls, 13.2% px; height 1024px designed vs 1024px live. Missing: academic · add user · all activities · all roles · all status · all users · audit log · billing information · bursar · change plan · communication · finance
@@ -332,3 +331,20 @@ The design's controls the live page does not show (first 12), desktop.
 - **`/universities/kampala-lakes-university` (Signed out)** — Fail: 40% controls, 25.9% px; height 1024px designed vs 1024px live. Missing: accessibility · assignments · classes · cookie settings · daniel okello · more pages · my plan · privacy policy · progress · save · terms of service · videos
 - **`/verify?id=CERT-7F3K-21` (Signed out)** — Fail: 100% controls, 22% px; height 1024px designed vs 1024px live.
 - **`/welcome` (Signed out)** — Fail: 71% controls, 9.4% px; height 1024px designed vs 1024px live. Missing: ask a guardian (age gate) · catalogue · certificate check · chemistry practicals with mr. ahmed hassan, starts in min · classroom qr badge login · fee payment link · get-started wizard · help and status · link your child · live bootcamp · live event · maple shorts
+
+## Notes on restored pages
+
+- **`/admin/rosters` (Roster Manager), restored 2026-12-09.** Measured on the real build against the design database: 100% of the
+  design's controls and 0.1% of pixels different on desktop and phone (the phone's account menu and unread badge are the
+  accepted differences). Every control works against the Go API (`/api/v1/schools/{school}/roster-imports/`), proven by
+  `e2e/real/roster-import.spec.ts`. Still open, kept as the design draws them rather than changed:
+  - The design labels the hand-entry and table fields "Parent Phone" and "Parent Email" for every audience, teachers
+    included. Design ambiguity: flagged, not changed.
+  - Filters and a row's options menu still only say what they would do: the design shows no filter panel or menu to
+    build. They need a design before they can work.
+  - Print QR Codes saves the parent claim cards as a CSV (learner, class, parent contact, code, use-by date) to print;
+    Maple has no QR library yet, so the cards carry the code as text.
+  - Send via SMS records each text in the sandbox outbox (`sms_outbox`) until Maple has an SMS provider.
+  - The phone opens on the upload screen, as the design does; Import Roster shows the open import.
+  - The old hand-made Rosters screen is retired. Its QR badge printing (`BadgesCard`) is kept for the Attendance page's
+    "Print QR IDs", and its invitations card (`InvitePeopleCard`) is still used by school setup.

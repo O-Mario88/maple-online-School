@@ -13,6 +13,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/learn/apply')).toBe(true);
   });
 
+  it('includes the Roster Manager, which imports through the roster API', () => {
+    expect(isLiveDesign('/admin/rosters')).toBe(true);
+  });
+
   it('includes Fees & Finance, which runs on the finance API', () => {
     expect(isLiveDesign('/admin/finance/fees')).toBe(true);
   });
