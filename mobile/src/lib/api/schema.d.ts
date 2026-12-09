@@ -17305,6 +17305,233 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/admissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admissions & Leads
+         * @description A term's admissions: the inquiries families made (contact details only on the channels a family authorised, and only while their consent stands), how many sit at each pipeline stage, the term's figures with the term before for comparison, the School Network funnel and unique profile visitors, and the school's campaigns. Each figure is what Maple's records count in the term plus what was brought forward from before them. Only the school's leaders and registrar may see it.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term to show; the active term by default */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The admissions page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdmissionsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The school has no terms yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/admissions/inquiries/{id}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an inquiry to the next stage
+         * @description New, Contact Authorized, Contacted, Interested, Applied, Enrolled. An inquiry moves only while the family's consent to contact stands.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The inquiry at its new stage */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdmissionsInquiry"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The family hasn't authorised contact (no_consent), has already enrolled (enrolled) or the inquiry is closed (closed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/admissions/exports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export a term's inquiries for a stated purpose
+         * @description Every export is logged with who made it, why and how many inquiries it carried. Contact details are included only where the family authorised them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        purpose: string;
+                        /**
+                         * Format: int64
+                         * @description The term to export; the active term by default
+                         */
+                        term?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The exported inquiries */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            by: string;
+                            purpose: string;
+                            count: number;
+                            rows: {
+                                ref: string;
+                                name: string;
+                                level: string;
+                                program: string;
+                                /** Format: date */
+                                date: string;
+                                stage: string;
+                                /** @description Empty unless the family authorised contact by phone */
+                                phone: string;
+                                /** @description Empty unless the family authorised contact by email */
+                                email: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/admissions/campaigns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule an admissions campaign
+         * @description The campaign appears on the school's School Network profile once published.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        /** @description What it's about; "Admissions announcement" when left out */
+                        sub?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The scheduled campaign */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdmissionsCampaign"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/learners/{learner}/badge/": {
         parameters: {
             query?: never;
@@ -28531,6 +28758,89 @@ export interface components {
             count: number;
             next: string | null;
             previous: string | null;
+        };
+        AdmissionsPage: {
+            /** Format: int64 */
+            school: number;
+            /** @description The signed-in person's name */
+            viewer: string;
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                active: boolean;
+            }[];
+            /**
+             * Format: int64
+             * @description The term shown
+             */
+            term: number;
+            kpis: {
+                inquiries: components["schemas"]["NowBefore"];
+                started: components["schemas"]["NowBefore"];
+                submitted: components["schemas"]["NowBefore"];
+                accepted: components["schemas"]["NowBefore"];
+                enrolled: components["schemas"]["NowBefore"];
+            };
+            /** @description Inquiries at each pipeline stage this term */
+            stage_totals: {
+                [key: string]: number;
+            };
+            funnel: {
+                /** @enum {string} */
+                key: "impressions" | "visits" | "admissions_visits" | "started" | "submitted" | "enrolled";
+                /** Format: int64 */
+                count: number;
+            }[];
+            unique_visitors: components["schemas"]["NowBefore"];
+            inquiries: components["schemas"]["AdmissionsInquiry"][];
+            campaigns: components["schemas"]["AdmissionsCampaign"][];
+        };
+        NowBefore: {
+            /** Format: int64 */
+            now: number;
+            /**
+             * Format: int64
+             * @description The same figure in the term before
+             */
+            before: number;
+        };
+        AdmissionsInquiry: {
+            /** Format: int64 */
+            id: number;
+            ref: string;
+            name: string;
+            level: string;
+            program: string;
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            stage: "New" | "Contact Authorized" | "Contacted" | "Interested" | "Applied" | "Enrolled" | "Declined" | "Withdrawn" | "Closed";
+            consent: {
+                purpose: string;
+                channels: ("phone" | "email")[];
+                /** @enum {string} */
+                status: "granted" | "withdrawn";
+                /** Format: date-time */
+                at: string;
+            } | null;
+            /** @description Only the details the family authorised, while their consent stands */
+            contact: {
+                phone?: string;
+                email?: string;
+            };
+        };
+        AdmissionsCampaign: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            sub: string;
+            /** @enum {string} */
+            status: "Active" | "Scheduled" | "Ended";
+            views: number;
+            interested: number;
+            applications: number;
+            photo: string | null;
         };
         RosterPage: {
             open: components["schemas"]["RosterImport"] | null;

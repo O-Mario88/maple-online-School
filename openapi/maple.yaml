@@ -6124,6 +6124,110 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: No learner from this import is on Maple yet, or it lists teachers or parents }
+  /api/v1/schools/{school}/admissions/:
+    get:
+      summary: Admissions & Leads
+      description: >-
+        A term's admissions: the inquiries families made (contact details only on the channels a family authorised, and
+        only while their consent stands), how many sit at each pipeline stage, the term's figures with the term before
+        for comparison, the School Network funnel and unique profile visitors, and the school's campaigns. Each figure
+        is what Maple's records count in the term plus what was brought forward from before them. Only the school's
+        leaders and registrar may see it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: false, schema: { type: integer, format: int64 }, description: The term to show; the active term by default }
+      responses:
+        "200":
+          description: The admissions page
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdmissionsPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The school has no terms yet }
+  /api/v1/schools/{school}/admissions/inquiries/{id}/advance/:
+    post:
+      summary: Move an inquiry to the next stage
+      description: >-
+        New, Contact Authorized, Contacted, Interested, Applied, Enrolled. An inquiry moves only while the family's
+        consent to contact stands.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The inquiry at its new stage
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdmissionsInquiry" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "The family hasn't authorised contact (no_consent), has already enrolled (enrolled) or the inquiry is closed (closed)" }
+  /api/v1/schools/{school}/admissions/exports/:
+    post:
+      summary: Export a term's inquiries for a stated purpose
+      description: >-
+        Every export is logged with who made it, why and how many inquiries it carried. Contact details are included
+        only where the family authorised them.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                purpose: { type: string, minLength: 3, maxLength: 200 }
+                term: { type: integer, format: int64, description: The term to export; the active term by default }
+      responses:
+        "201":
+          description: The exported inquiries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [by, purpose, count, rows]
+                properties:
+                  by: { type: string }
+                  purpose: { type: string }
+                  count: { type: integer }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [ref, name, level, program, date, stage, phone, email]
+                      properties:
+                        ref: { type: string }
+                        name: { type: string }
+                        level: { type: string }
+                        program: { type: string }
+                        date: { type: string, format: date }
+                        stage: { type: string }
+                        phone: { type: string, description: Empty unless the family authorised contact by phone }
+                        email: { type: string, description: Empty unless the family authorised contact by email }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/admissions/campaigns/:
+    post:
+      summary: Schedule an admissions campaign
+      description: The campaign appears on the school's School Network profile once published.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 120 }
+                sub: { type: string, maxLength: 160, description: What it's about; "Admissions announcement" when left out }
+      responses:
+        "201":
+          description: The scheduled campaign
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdmissionsCampaign" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/learners/{learner}/badge/:
     parameters:
       - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -13517,6 +13621,87 @@ components:
         count: { type: integer }
         next: { type: [string, "null"] }
         previous: { type: [string, "null"] }
+    AdmissionsPage:
+      type: object
+      required: [school, viewer, terms, term, kpis, stage_totals, funnel, unique_visitors, inquiries, campaigns]
+      properties:
+        school: { type: integer, format: int64 }
+        viewer: { type: string, description: The signed-in person's name }
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, active]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              active: { type: boolean }
+        term: { type: integer, format: int64, description: The term shown }
+        kpis:
+          type: object
+          required: [inquiries, started, submitted, accepted, enrolled]
+          properties:
+            inquiries: { $ref: "#/components/schemas/NowBefore" }
+            started: { $ref: "#/components/schemas/NowBefore" }
+            submitted: { $ref: "#/components/schemas/NowBefore" }
+            accepted: { $ref: "#/components/schemas/NowBefore" }
+            enrolled: { $ref: "#/components/schemas/NowBefore" }
+        stage_totals: { type: object, additionalProperties: { type: integer, format: int64 }, description: Inquiries at each pipeline stage this term }
+        funnel:
+          type: array
+          items:
+            type: object
+            required: [key, count]
+            properties:
+              key: { type: string, enum: [impressions, visits, admissions_visits, started, submitted, enrolled] }
+              count: { type: integer, format: int64 }
+        unique_visitors: { $ref: "#/components/schemas/NowBefore" }
+        inquiries: { type: array, items: { $ref: "#/components/schemas/AdmissionsInquiry" } }
+        campaigns: { type: array, items: { $ref: "#/components/schemas/AdmissionsCampaign" } }
+    NowBefore:
+      type: object
+      required: [now, before]
+      properties:
+        now: { type: integer, format: int64 }
+        before: { type: integer, format: int64, description: The same figure in the term before }
+    AdmissionsInquiry:
+      type: object
+      required: [id, ref, name, level, program, date, stage, consent, contact]
+      properties:
+        id: { type: integer, format: int64 }
+        ref: { type: string }
+        name: { type: string }
+        level: { type: string }
+        program: { type: string }
+        date: { type: string, format: date }
+        stage: { type: string, enum: [New, Contact Authorized, Contacted, Interested, Applied, Enrolled, Declined, Withdrawn, Closed] }
+        consent:
+          nullable: true
+          type: object
+          required: [purpose, channels, status, at]
+          properties:
+            purpose: { type: string }
+            channels: { type: array, items: { type: string, enum: [phone, email] } }
+            status: { type: string, enum: [granted, withdrawn] }
+            at: { type: string, format: date-time }
+        contact:
+          type: object
+          description: Only the details the family authorised, while their consent stands
+          properties:
+            phone: { type: string }
+            email: { type: string }
+    AdmissionsCampaign:
+      type: object
+      required: [id, title, sub, status, views, interested, applications, photo]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        sub: { type: string }
+        status: { type: string, enum: [Active, Scheduled, Ended] }
+        views: { type: integer }
+        interested: { type: integer }
+        applications: { type: integer }
+        photo: { type: string, nullable: true }
     RosterPage:
       type: object
       required: [open, recent, fields, templates]

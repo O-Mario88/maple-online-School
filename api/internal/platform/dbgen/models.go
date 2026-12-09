@@ -2913,6 +2913,59 @@ type SchoolAccommodation struct {
 	WithdrawnAt   pgtype.Timestamptz
 }
 
+type SchoolBroughtForward struct {
+	SchoolID int64
+	Page     string
+	Measure  string
+	TermID   int64
+	Amount   int64
+}
+
+type SchoolCampaign struct {
+	ID           int64
+	SchoolID     int64
+	Title        string
+	Sub          string
+	Status       string
+	PhotoKey     pgtype.Text
+	Views        int32
+	Interested   int32
+	Applications int32
+	Position     int32
+	CreatedBy    pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+}
+
+type SchoolInquiry struct {
+	ID              int64
+	SchoolID        int64
+	Ref             string
+	FamilyID        pgtype.Int8
+	Name            string
+	Level           string
+	Program         string
+	Stage           string
+	Phone           string
+	Email           string
+	ConsentPurpose  pgtype.Text
+	ConsentChannels []string
+	ConsentStatus   pgtype.Text
+	ConsentAt       pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	MovedAt         pgtype.Timestamptz
+	MovedBy         pgtype.Int8
+}
+
+type SchoolInquiryExport struct {
+	ID         int64
+	SchoolID   int64
+	ExportedBy pgtype.Int8
+	ByName     string
+	Purpose    string
+	Count      int32
+	ExportedAt pgtype.Timestamptz
+}
+
 type SchoolLibraryReview struct {
 	InstitutionID int64
 	Required      bool
