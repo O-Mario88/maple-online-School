@@ -38,7 +38,7 @@ const PAGE: Page = {
       { column: 'Parent Email', field: 'Parent Email', detected: 'Parent Email' },
     ],
     summary: { total: 320, ready: 280, review: 32, duplicates: 8, missing: 0 },
-    rows: [row(1, 'Daniel', 'ready', 'daniel@gmail.com'), row(2, 'John', 'missing_email', ''), { ...row(3, 'Peter', 'duplicate', 'peter@gmail.com'), class: 'P4B' }],
+    rows: [row(1, 'Daniel', 'ready', 'daniel@gmail.com'), { ...row(2, 'John', 'missing_email', ''), gender: 'Female' }, { ...row(3, 'Peter', 'duplicate', 'peter@gmail.com'), class: 'P4B' }],
     imported: 0,
   },
   recent: [{ id: 4, file_name: 'New Admissions.csv', audience: 'students', completed_at: '2026-10-25T09:00:00Z', imported: 45, errors: 0 }],
@@ -184,19 +184,43 @@ describe('the Roster Manager on the design’s own page', () => {
     expect(mockToast).toHaveBeenCalledWith('1 import in the last 120 days: 45 records added, no errors.');
   });
 
-  it('filters the records by class, one class at a time, then all again', async () => {
+  it('filters the records by class and gender from the Filters panel, and clears them', async () => {
     await draw();
     await press('Filters');
-    expect(screen.getByRole('button', { name: 'Class: P4A' })).toBeTruthy();
-    expect(screen.getByText('Daniel')).toBeTruthy();
-    expect(screen.queryByText('Peter')).toBeNull();
-    await press('Class: P4A');
-    expect(screen.getByText('Peter')).toBeTruthy();
+    expect(screen.getByText('Filter records')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'P4A' })));
+    await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Female' })));
+    await press('Apply');
+    expect(screen.getByText('John')).toBeTruthy();
     expect(screen.queryByText('Daniel')).toBeNull();
-    await press('Class: P4B');
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+    expect(screen.queryByText('Peter')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeTruthy();
+    await press('Filters (2)');
+    await press('Clear');
     expect(screen.getByText('Daniel')).toBeTruthy();
     expect(screen.getByText('Peter')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+  });
+
+  it('opens a row’s options: edits its details on the API, imports it, or removes it', async () => {
+    await draw();
+    await press('Options for row 1');
+    expect(screen.getByText('Daniel Okello')).toBeTruthy();
+    await press(/^Edit details/);
+    await act(async () => fireEvent.changeText(screen.getByLabelText('Last Name'), 'Okot'));
+    await press('Save changes');
+    await settle();
+    expect(mockActions.fixRow).toHaveBeenCalledWith(9, 1, { 'Last Name': 'Okot' });
+    await press('Options for row 1');
+    await press(/^Import this record/);
+    await settle();
+    expect(mockActions.importRows).toHaveBeenCalledWith(9, [1]);
+    await press('Options for row 3');
+    expect(screen.getByText(/already at the school/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Import this record/ })).toBeNull();
+    await press(/^Remove from import/);
+    await settle();
+    expect(mockActions.remove).toHaveBeenCalledWith(9, [3]);
   });
 
   it('adds someone by hand from Add Individual', async () => {

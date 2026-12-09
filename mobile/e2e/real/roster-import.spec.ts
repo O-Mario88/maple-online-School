@@ -94,6 +94,25 @@ test.describe('the Roster Manager on the API', () => {
     await page.getByRole('button', { name: 'Add student' }).click();
     await expect(page.getByText('All (3)')).toBeVisible();
 
+    // Filters narrows the table to a class, and Clear shows it all again.
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('tab', { name: 'P4B', exact: true }).click();
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+    await expect(page.getByText('Moses', { exact: true })).toBeVisible();
+    await expect(page.getByText('Ruth', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByText('Ruth', { exact: true })).toBeVisible();
+
+    // A row's options edit its details on the API.
+    await page.getByRole('button', { name: 'Options for row 2' }).click();
+    await page.getByRole('button', { name: /^Edit details/ }).click();
+    await page.getByRole('textbox', { name: 'Last Name' }).fill('Kato-Ssali');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Kato-Ssali', { exact: true })).toBeVisible();
+    expect(sql(`SELECT fixes->>'Last Name' FROM roster_import_rows WHERE import_id IN (${ofFile}) AND n = 2`).trim()).toBe('Kato-Ssali');
+
     // Importing Ruth makes her the school's learner.
     await page.getByRole('checkbox').first().click();
     await page.getByRole('button', { name: 'Import Selected' }).click();

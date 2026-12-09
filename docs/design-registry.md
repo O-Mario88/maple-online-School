@@ -340,10 +340,11 @@ The design's controls the live page does not show (first 12), desktop.
   - The design labels the hand-entry and table fields "Parent Phone" and "Parent Email". As Edwin chose (9 Dec 2026), a
     teacher import says "Phone" and "Email" in the table, the column mapping and Add Individual; students keep the
     design's labels.
-  - Filters steps through the import's classes one at a time and back to all, as the design kit's selects do; the button
-    reads "Class: P4A" while one is chosen. The design shows no filter panel, so filtering by gender or status (the
-    tabs already filter status) needs a design first. A row's options menu still only says what it would do, for the
-    same reason.
+  - Filters opens a panel built from the admin kit (the kit's segments, Clear and Apply, a white card over the page):
+    it narrows Review & Fix Records to a class and a gender, and the button reads "Filters (2)" while two are on; the
+    status tabs already filter by status. A row's ⋮ opens its options in the same panel: Edit details (saved to the
+    row on the API), Import this record (once it is ready) and Remove from import. The design draws neither panel, so
+    both follow Edwin's direction (9 Dec 2026) to build them to the design standard; the page measures 0.1% as before.
   - Print QR Codes saves the parent claim cards as a page to print (`parent-claim-cards.html`), as Edwin asked (9 Dec
     2026): each card has a QR code that opens `/claim-child?code=…` with the code filled in, the code itself, the class,
     the school and the use-by date. The QR codes are drawn by `toqr` (MIT, already in the tree under Expo's CLI) and

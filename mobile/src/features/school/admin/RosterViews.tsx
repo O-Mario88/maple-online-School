@@ -10,6 +10,7 @@ import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 
 import { AdminDesk, type AdminMe, AdminPhone, Cell, type Column, DataTable, ListCard, ListRow, MiniBtn, PageHead, Search, Segments, StatusCell, Steps, useSelection } from '../kit/AdminKit';
 import { Donut, DonutLabel } from '../kit/Charts';
+import { filtered, filterLabel, NO_FILTER, type RosterFilter, RosterFilters, RowMenu } from './RosterMenus';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
@@ -42,6 +43,8 @@ export interface RosterLive {
   exportErrors: (rows: readonly RosterRow[]) => void;
   history: () => void;
   addIndividual: (audience: string) => void;
+  /** Edit a row's details by hand (a row's ⋮ menu). */
+  editRow: (row: RosterRow) => void;
 }
 
 const AUDIENCES = ['Students', 'Teachers', 'Parents'] as const;
@@ -216,15 +219,21 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
   // Whom the open import is of (the sample's is of students), whichever tab is chosen for the next upload.
   const imported = live?.audience ?? 'Students';
   const [query, setQuery] = useState('');
-  // Filters steps through the import's classes, one at a time, and back to all of them.
-  const [klass, setKlass] = useState<string | null>(null);
+  // Filters narrows the table to a class and a gender; a row's ⋮ opens its options.
+  const [filter, setFilter] = useState<RosterFilter>(NO_FILTER);
+  const [filtering, setFiltering] = useState(false);
+  const [menuRow, setMenuRow] = useState<RosterRow | null>(null);
   const classes = useMemo(() => [...new Set(imp.rows.map((x) => x.cls).filter(Boolean))].sort(), [imp.rows]);
-  const nextClass = () => setKlass((c) => (c === null ? (classes[0] ?? null) : (classes[classes.indexOf(c) + 1] ?? null)));
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inClass = klass === null ? imp.shown : imp.shown.filter((x) => x.cls === klass);
-    return q ? inClass.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : inClass;
-  }, [imp.shown, query, klass]);
+    const kept = filtered(imp.shown, filter);
+    return q ? kept.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : kept;
+  }, [imp.shown, query, filter]);
+  const rowActions = {
+    edit: (x: RosterRow) => (live ? live.editRow(x) : toast(`Edit ${x.first} ${x.last}.`)),
+    importRow: (x: RosterRow) => (live ? live.importRows([x.n]) : toast(`Imported ${x.first} ${x.last}.`)),
+    remove: (x: RosterRow) => imp.remove(new Set([String(x.n)])),
+  };
   const columns: readonly Column<RosterRow>[] = [
     { label: '#', width: 34, render: (x) => <Cell>{x.n}</Cell> },
     { label: 'First Name', flex: 1, render: (x) => <Cell strong>{x.first}</Cell> },
@@ -294,7 +303,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
           right={
             <View style={styles.reviewTools}>
               <Search placeholder="Search by name or error..." value={query} onChange={setQuery} style={styles.reviewSearch} />
-              <MiniBtn label={klass === null ? 'Filters' : `Class: ${klass}`} icon="filter" onPress={nextClass} />
+              <MiniBtn label={filterLabel(filter)} icon="filter" onPress={() => setFiltering(true)} />
               <MiniBtn label="Export Errors" icon="download" onPress={() => (live ? live.exportErrors(imp.rows) : toast(`Exported ${imp.counts.review + imp.counts.duplicates} rows with errors (CSV).`))} />
             </View>
           }
@@ -308,8 +317,20 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
           menu
           selected={imp.selected}
           onToggle={imp.toggle}
-          onMenu={(x) => toast(x.status === 'Duplicate' ? `${x.first} ${x.last} matches an existing learner. Merge or skip.` : `Edit ${x.first} ${x.last}.`)}
+          onMenu={setMenuRow}
         />
+        {filtering ? (
+          <RosterFilters
+            classes={classes}
+            value={filter}
+            onClose={() => setFiltering(false)}
+            onApply={(f) => {
+              setFilter(f);
+              setFiltering(false);
+            }}
+          />
+        ) : null}
+        {menuRow ? <RowMenu row={menuRow} actions={rowActions} onClose={() => setMenuRow(null)} /> : null}
         <View style={styles.footer}>
           <Text style={styles.footerText}>{`${n} of ${r.summary.total} selected`}</Text>
           <View style={styles.flex} />

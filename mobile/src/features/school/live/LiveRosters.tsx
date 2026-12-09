@@ -20,6 +20,7 @@ import { claimCardsHtml } from '@/lib/school/claim-cards';
 import { audienceKey, errorsCsv, importHistory, rosterDesign, templateCsv } from '@/lib/school/roster-import';
 import { type Outcome, useRosterActions, useRosterPage } from '@/lib/school/roster-import-queries';
 import { toast } from '@/lib/toast';
+import type { RosterRow } from '@/mock/school-admin';
 
 import { AddRosterPersonSheet } from './AddRosterPersonSheet';
 
@@ -41,6 +42,16 @@ const saveCards = (html: string, done: string) =>
   saveFile(CLAIM_CARDS, new TextEncoder().encode(html).buffer as ArrayBuffer, 'text/html')
     .then((problem) => toast(problem ?? done))
     .catch(() => toast(SAVE_FAILED));
+/** A row's details under the names the import's fields go by, for editing it. */
+const rowFields = (x: RosterRow): Record<string, string> => ({
+  'First Name': x.first,
+  'Last Name': x.last,
+  'Class / Grade': x.cls,
+  'Date of Birth': x.dob,
+  Gender: x.gender,
+  'Parent Phone': x.phone,
+  'Parent Email': x.email,
+});
 const say = (p: Promise<Outcome>) => void p.then((r) => toast(r.detail));
 const sayIfRefused = (p: Promise<Outcome>) => void p.then((r) => (r.ok ? undefined : toast(r.detail)));
 
@@ -51,6 +62,7 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
   const page = useRosterPage(school.id);
   const act = useRosterActions(school.id);
   const [adding, setAdding] = useState<string | null>(null);
+  const [editing, setEditing] = useState<RosterRow | null>(null);
   const design = useMemo(() => (page.data ? rosterDesign(page.data, new Date()) : null), [page.data]);
   const person = me.data ? { ...adminMe(me.data, school.id, unread.data ?? 0), avatar: undefined } : { name: '', role: '', initial: '', notifications: 0 };
 
@@ -101,10 +113,25 @@ function SchoolRosters({ school }: { school: SchoolRef }) {
       },
       history: () => toast(importHistory(data.recent)),
       addIndividual: setAdding,
+      editRow: (row) => (id === null ? needsImport() : setEditing(row)),
     };
   }, [design, page.data, act, school.name]);
 
-  const sheet = <AddRosterPersonSheet audience={adding} onClose={() => setAdding(null)} onAdd={(fields) => act.addRow(audienceKey(adding ?? 'Students'), fields)} />;
+  const editId = design?.importId ?? null;
+  const sheet = (
+    <>
+      <AddRosterPersonSheet audience={adding} onClose={() => setAdding(null)} onAdd={(fields) => act.addRow(audienceKey(adding ?? 'Students'), fields)} />
+      {editing && editId !== null ? (
+        <AddRosterPersonSheet
+          key={editing.n}
+          audience={design?.audience ?? 'Students'}
+          initial={rowFields(editing)}
+          onClose={() => setEditing(null)}
+          onAdd={(fixes) => act.fixRow(editId, editing.n, fixes)}
+        />
+      ) : null}
+    </>
+  );
   if (design && live) {
     const a = { me: person, roster: design.roster };
     // A new import starts the desk afresh (its audience and what is ticked); the phone keeps showing the file just

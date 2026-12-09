@@ -30,14 +30,16 @@ interface Props {
   audience: string | null;
   onClose: () => void;
   onAdd: (fields: Record<string, string>) => Promise<Outcome>;
+  /** Editing a row of the import (its ⋮ menu): its fields as they stand. Only the fields changed are saved. */
+  initial?: Readonly<Record<string, string>>;
 }
 
 /**
  * Add Individual: one student, teacher or parent added to the open import by hand (or to a new one), checked like a
  * row of the file before it is imported.
  */
-export function AddRosterPersonSheet({ audience, onClose, onAdd }: Props) {
-  const [values, setValues] = useState<Record<string, string>>({});
+export function AddRosterPersonSheet({ audience, onClose, onAdd, initial }: Props) {
+  const [values, setValues] = useState<Record<string, string>>(() => ({ ...initial }));
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const shown = FIELDS.filter((f) => audience === 'Students' || !f.learnerOnly);
@@ -49,18 +51,25 @@ export function AddRosterPersonSheet({ audience, onClose, onAdd }: Props) {
     if (!first || !last) return setProblem('Give their first and last name.');
     setProblem(null);
     setBusy(true);
-    const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''));
-    const r = await onAdd(filled);
+    const changed = initial
+      ? Object.fromEntries(Object.entries(values).filter(([f, v]) => v.trim() !== (initial[f] ?? '').trim()))
+      : Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''));
+    if (initial && Object.keys(changed).length === 0) {
+      setBusy(false);
+      return onClose();
+    }
+    const r = await onAdd(changed);
     setBusy(false);
     if (!r.ok) return setProblem(r.detail);
-    toast(`${first} ${last} added to the import: check them under Review & Fix, then import.`);
+    toast(initial ? `${first} ${last} updated: check them under Review & Fix, then import.` : `${first} ${last} added to the import: check them under Review & Fix, then import.`);
     setValues({});
     onClose();
   };
 
   const one = audience ? audience.slice(0, -1).toLowerCase() : 'person';
+  const title = initial ? `Edit ${initial['First Name'] ?? ''} ${initial['Last Name'] ?? ''}`.trim() : `Add a ${one}`;
   return (
-    <FormSheet visible={audience !== null} title={`Add a ${one}`} onClose={onClose}>
+    <FormSheet visible={audience !== null} title={title} onClose={onClose}>
       {rows.map((row) => (
         <FormRow key={row[0].field}>
           {row.map((f) => (
@@ -77,7 +86,7 @@ export function AddRosterPersonSheet({ audience, onClose, onAdd }: Props) {
         </FormRow>
       ))}
       <FormMessage text={problem} />
-      <PrimaryButton label={`Add ${one}`} busy={busy} onPress={save} />
+      <PrimaryButton label={initial ? 'Save changes' : `Add ${one}`} busy={busy} onPress={save} />
     </FormSheet>
   );
 }
