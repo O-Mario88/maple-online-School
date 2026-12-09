@@ -551,7 +551,14 @@ func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send reference, status (successful or failed), amount_minor and currency.")
 		return
 	}
-	err = h.store.Confirm(r.Context(), chi.URLParam(r, "provider"), in.Reference, in.Status == statusSucceeded, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	provider, ok := chi.URLParam(r, "provider"), in.Status == statusSucceeded
+	err = h.store.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	for _, other := range h.payments.Others {
+		if !errors.Is(err, ErrNotFound) {
+			break
+		}
+		err = other.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	}
 	switch {
 	case errors.Is(err, ErrNotFound):
 		notFound(w)

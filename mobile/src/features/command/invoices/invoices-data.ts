@@ -1,107 +1,145 @@
 /**
- * Maple's own invoices (GET /api/v1/command/invoices/) as the design's Invoices page shows them: the figures the API
- * counted from issued invoices, each invoice with its items, payments, credit notes and history, and the tab counts.
- * Amounts are whole shillings. Nothing bills on a schedule, so there is no Recurring tab.
+ * Maple's own invoices (GET /api/v1/command/invoices/) in the shape the design's Invoices page draws
+ * (features/command/views/InvoicesViews): its invoice rows, each in its own currency's units; the KPI tiles with their
+ * change since last month; the tab totals; the date ranges; and the Create Invoice dialog's customers, price list and
+ * exchange rates. The API counts the figures; this only words them as the design does.
  */
-import type { Kpi } from '@/features/command/kit/CmdParts';
-import { short, ugx } from '@/features/command/finance/FinParts';
-import type { Tone } from '@/features/portal/tokens';
+import type { InvoicesBilling } from '@/features/command/views/InvoicesViews';
+import { type Currency, invoiceStatus, invoiceTotals } from '@/features/command/logic/invoices';
 import type { components } from '@/lib/api/schema';
 import { dayLabel } from '@/lib/day-label';
+import type { KpiData } from '@/mock/command-center/shared';
+import type { InvoiceRow } from '@/mock/command-center/billing';
 
 export type InvoicesApi = components['schemas']['MapleInvoices'];
 type ApiInvoice = components['schemas']['MapleInvoice'];
-export type InvoiceKind = ApiInvoice['kind'];
-export type InvoiceStatus = ApiInvoice['status'];
-export type TabKey = 'all' | InvoiceKind | 'Draft' | 'Overdue';
+type Month = InvoicesApi['months'][number];
 
-export interface InvoiceRow {
-  n: number;
-  number: string;
-  kind: InvoiceKind;
-  customer: string;
-  /** The town, or "(Individual)" for an independent learner. */
-  where: string;
-  description: string;
-  issued: string;
-  due: string;
-  total: number;
-  balance: number;
-  status: InvoiceStatus;
-  tone: Tone;
-  draft: boolean;
-  /** Who the invoice goes to: a learner under 18 is billed to their parent or guardian. */
-  billedTo: string;
-  notes: string;
-  taxPct: number;
-  lines: ApiInvoice['lines'];
-  totals: ApiInvoice['totals'];
-  /** Receipts and credit notes, in words. */
-  payments: string[];
-  /** Who did what, newest first: "Dec 9, 2026 • Mary N.: Invoice created". */
-  history: string[];
-}
-
-export interface InvoicesView {
-  asOf: string;
-  kpis: Kpi[];
-  rows: InvoiceRow[];
-  counts: Readonly<Record<TabKey, number>>;
-}
-
-export const STATUS_TONE: Readonly<Record<InvoiceStatus, Tone>> = { Paid: 'green', Pending: 'orange', 'Partially Paid': 'blue', Overdue: 'red', Draft: 'grey' };
+/** Minor units in one unit of each currency: shillings for UGX, cents for KES and USD. */
+const MINOR: Readonly<Record<string, number>> = { UGX: 1, KES: 100, USD: 100 };
+const KAMPALA_MS = 3 * 3_600_000;
 const ADULT = 18;
 
-export function inTab(r: InvoiceRow, key: TabKey): boolean {
-  if (key === 'all') return true;
-  if (key === 'Institution' || key === 'Student') return r.kind === key;
-  return r.status === key;
+const units = (minor: number, currency: string) => minor / (MINOR[currency] ?? 1);
+
+/** An amount typed in a currency's units, in its minor units for the API. */
+export const toMinor = (amount: number, currency: string) => Math.round(amount * (MINOR[currency] ?? 1));
+
+/** The Kampala day of an instant, as the design writes dates: "Dec 9, 2026". */
+function kampalaDay(at: string): string {
+  return dayLabel(new Date(Date.parse(at) + KAMPALA_MS).toISOString().slice(0, 10));
 }
 
-function billedTo(i: ApiInvoice): string {
-  if (i.kind === 'Student' && i.guardian && (i.learner_age ?? ADULT) < ADULT) return `${i.guardian} (parent or guardian)`;
-  return i.contact || i.customer;
-}
-
-function rowOf(i: ApiInvoice, n: number): InvoiceRow {
+/** One of Maple's invoices as the design's row; n counts from 0. */
+export function invoiceRow(i: ApiInvoice, n = 0): InvoiceRow {
+  const c = i.currency;
   return {
-    n,
+    id: i.number,
+    n: n + 1,
     number: i.number,
-    kind: i.kind,
+    type: i.kind,
     customer: i.customer,
-    where: i.kind === 'Student' ? '(Individual)' : i.place,
+    place: i.place,
     description: i.description,
-    issued: dayLabel(i.issued_on),
-    due: dayLabel(i.due_on),
-    total: i.totals.total_ugx,
-    balance: i.totals.balance_ugx,
-    status: i.status,
-    tone: STATUS_TONE[i.status],
+    currency: c as Currency,
+    issueDate: i.issued_on,
+    dueDate: i.due_on,
+    lines: i.lines.map((l) => ({ description: l.description, qty: l.qty, unitPrice: units(l.unit_price_minor, c) })),
+    discount: units(i.discount_minor, c),
+    taxRate: i.tax_pct / 100,
+    payments: i.payments.map((p) => ({ id: p.receipt, receipt: p.receipt, amount: units(p.amount_minor, c), method: p.method, date: dayLabel(p.paid_on) })),
+    credits: i.credits.map((x) => ({ id: x.number, number: x.number, amount: units(x.amount_minor, c), reason: x.reason, date: dayLabel(x.issued_on) })),
+    audit: i.events.map((e) => ({ at: kampalaDay(e.at), by: e.by, action: e.action })),
     draft: i.draft,
-    billedTo: billedTo(i),
+    learnerAge: i.learner_age ?? undefined,
+    guardian: i.guardian ? { name: i.guardian, verified: true } : undefined,
+    terms: i.terms,
+    contact: i.contact,
     notes: i.notes,
-    taxPct: i.tax_pct,
-    lines: i.lines,
-    totals: i.totals,
-    payments: [
-      ...i.payments.map((p) => `${p.receipt} • ${ugx(p.amount_ugx)} • ${p.method} • ${dayLabel(p.paid_on)}`),
-      ...i.credits.map((c) => `${c.number} • −${ugx(c.amount_ugx)} • ${c.reason}`),
-    ],
-    history: i.events.map((e) => `${dayLabel(e.at.slice(0, 10))} • ${e.by}: ${e.action}`),
+    recurring: i.recurring,
   };
 }
 
-export function invoicesFromApi(api: InvoicesApi): InvoicesView {
-  const f = api.figures;
-  const kpis: Kpi[] = [
-    { label: 'Total Invoiced', value: short(f.invoiced_ugx), caption: 'issued invoices', icon: 'receipt', tone: 'blue' },
-    { label: 'Paid', value: short(f.paid_ugx), caption: 'received', icon: 'check', tone: 'green' },
-    { label: 'Pending', value: short(f.pending_ugx), caption: 'not yet due', icon: 'clock', tone: 'orange' },
-    { label: 'Overdue', value: short(f.overdue_ugx), caption: 'past the due date', icon: 'alert', tone: 'red' },
-    { label: 'Institutions', value: String(f.institutions), caption: 'with an invoice', icon: 'people', tone: 'purple' },
-    { label: 'Independent Students', value: String(f.learners), caption: 'with an invoice', icon: 'cap', tone: 'blue' },
-  ];
-  const rows = api.invoices.map((i, k) => rowOf(i, k + 1));
-  const count = (key: TabKey) => rows.filter((r) => inTab(r, key)).length;
-  return { asOf: api.as_of, kpis, rows, counts: { all: rows.length, Institution: count('Institution'), Student: count('Student'), Draft: count('Draft'), Overdue: count('Overdue') } };
+/** "UGX 2.48B", "UGX 412.6M": amounts as the design's tiles write them. */
+export function compactUgx(n: number): string {
+  if (n >= 1e9) return `UGX ${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `UGX ${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `UGX ${(n / 1e3).toFixed(1)}K`;
+  return `UGX ${n.toLocaleString('en-US')}`;
+}
+
+/** The change since last month, "28%" (down when it fell); none when last month had nothing to measure against. */
+function change(now: number, before: number): Pick<KpiData, 'delta' | 'down'> {
+  if (!before) return {};
+  const pct = Math.round(((now - before) / before) * 100);
+  return { delta: `${Math.abs(pct)}%`, down: pct < 0 };
+}
+
+const TILES: readonly { label: string; measure: keyof Omit<Month, 'month'>; icon: KpiData['icon']; tone: KpiData['tone']; money: boolean }[] = [
+  { label: 'Total Invoiced', measure: 'invoiced_ugx', icon: 'receipt', tone: 'blue', money: true },
+  { label: 'Paid', measure: 'paid_ugx', icon: 'check', tone: 'green', money: true },
+  { label: 'Pending', measure: 'pending_ugx', icon: 'clock', tone: 'orange', money: true },
+  { label: 'Overdue', measure: 'overdue_ugx', icon: 'alert', tone: 'red', money: true },
+  { label: 'Institutions', measure: 'institutions', icon: 'people', tone: 'purple', money: false },
+  { label: 'Independent Students', measure: 'learners', icon: 'cap', tone: 'blue', money: false },
+];
+
+function tiles(months: readonly Month[]): readonly KpiData[] {
+  const [now, before] = months;
+  return TILES.map((t) => {
+    const value = now?.[t.measure] ?? 0;
+    return {
+      label: t.label,
+      value: t.money ? compactUgx(value) : value.toLocaleString('en-US'),
+      ...change(value, before?.[t.measure] ?? 0),
+      caption: t.money ? 'vs. last month' : 'active this month',
+      icon: t.icon,
+      tone: t.tone,
+    };
+  });
+}
+
+const monthStart = (y: number, m: number) => new Date(Date.UTC(y, m, 1));
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const span = (from: Date, to: Date) => `${dayLabel(iso(from))} – ${dayLabel(iso(to))}`;
+
+/** This month, last month, and the three months before this one, as the design's date ranges. */
+function ranges(today: string): readonly string[] {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7)) - 1;
+  const end = (k: number) => new Date(monthStart(y, m + k + 1).getTime() - 86_400_000);
+  return [span(monthStart(y, m), end(0)), span(monthStart(y, m - 1), end(-1)), span(monthStart(y, m - 3), end(-1))];
+}
+
+export function invoicesBilling(api: InvoicesApi): InvoicesBilling & { ranges: readonly string[] } {
+  const invoices = api.invoices.map((i, n) => invoiceRow(i, n));
+  const t = api.tabs;
+  return {
+    TODAY: api.as_of,
+    invoices,
+    featuredInvoice: (api.invoices.find((i) => !i.draft && i.totals.balance_minor > 0) ?? api.invoices[0])?.number ?? null,
+    invoiceStats: tiles(api.months),
+    invoiceTotals: { all: t.all, Institution: t.institution, Student: t.student, Draft: t.draft, Overdue: t.overdue, Recurring: t.recurring },
+    catalogue: api.price_list.map((p) => ({ item: p.item, price: p.price_ugx, for: p.kind })),
+    institutionCustomers: api.customers.filter((c) => c.kind === 'Institution').map((c) => c.name),
+    learnerCustomers: api.customers.filter((c) => c.kind === 'Student').map((c) => ({ name: c.name, age: c.learner_age ?? ADULT, guardian: c.guardian || undefined })),
+    fxRates: Object.fromEntries([['UGX', 1], ...api.fx.map((f) => [f.currency, f.per_ugx] as const)]),
+    ranges: ranges(api.as_of),
+  };
+}
+
+const CSV_HEAD = ['Invoice No.', 'Type', 'Customer', 'Place', 'Description', 'Issue Date', 'Due Date', 'Currency', 'Total', 'Balance', 'Status'];
+
+const cell = (v: string | number) => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The invoices shown, as a CSV: amounts in each invoice's currency, its status as of today. */
+export function invoicesCsv(rows: readonly InvoiceRow[], today: string): string {
+  const lines = rows.map((i) => {
+    const t = invoiceTotals(i);
+    return [i.number, i.type, i.customer, i.place, i.description, i.issueDate, i.dueDate, i.currency, t.total, t.balance, invoiceStatus(i, today)].map(cell).join(',');
+  });
+  return [CSV_HEAD.join(','), ...lines].join('\n');
 }

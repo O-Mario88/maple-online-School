@@ -222,6 +222,15 @@ func run() error {
 		return fmt.Errorf("maple's invoices: %w", err)
 	}
 	fmt.Printf("Stored %d of Maple's own invoices, with their payments.\n", invoices)
+	if err := seedInvoiceExtras(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's customers, price list and invoice figures: %w", err)
+	}
+	fmt.Println("Stored Maple's customers, price list, exchange rates and the Invoices page's figures.")
+	contracts, err := seedContracts(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's contracts: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's contracts with schools.\n", contracts)
 	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)

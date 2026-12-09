@@ -11,29 +11,61 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addMapleCustomer = `-- name: AddMapleCustomer :exec
+INSERT INTO maple_customers (name, kind, place, contact, learner_age, guardian)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (name) DO NOTHING
+`
+
+type AddMapleCustomerParams struct {
+	Name       string
+	Kind       string
+	Place      string
+	Contact    string
+	LearnerAge pgtype.Int2
+	Guardian   string
+}
+
+// A customer billed for the first time joins the list; one already on it keeps its details.
+func (q *Queries) AddMapleCustomer(ctx context.Context, arg AddMapleCustomerParams) error {
+	_, err := q.db.Exec(ctx, addMapleCustomer,
+		arg.Name,
+		arg.Kind,
+		arg.Place,
+		arg.Contact,
+		arg.LearnerAge,
+		arg.Guardian,
+	)
+	return err
+}
+
 const addMapleInvoice = `-- name: AddMapleInvoice :one
 INSERT INTO maple_invoices (number, kind, customer, place, description, contact, notes, issued_on, due_on, draft,
-                            discount_ugx, tax_pct, learner_age, guardian)
+                            discount_minor, tax_pct, learner_age, guardian, currency, ugx_rate, recurring, terms)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-        $11, $12, $13, $14)
+        $11, $12, $13, $14, $15, $16::float8, $17, $18)
 RETURNING id
 `
 
 type AddMapleInvoiceParams struct {
-	Number      string
-	Kind        string
-	Customer    string
-	Place       string
-	Description string
-	Contact     string
-	Notes       string
-	IssuedOn    pgtype.Date
-	DueOn       pgtype.Date
-	Draft       bool
-	DiscountUgx int64
-	TaxPct      int16
-	LearnerAge  pgtype.Int2
-	Guardian    string
+	Number        string
+	Kind          string
+	Customer      string
+	Place         string
+	Description   string
+	Contact       string
+	Notes         string
+	IssuedOn      pgtype.Date
+	DueOn         pgtype.Date
+	Draft         bool
+	DiscountMinor int64
+	TaxPct        int16
+	LearnerAge    pgtype.Int2
+	Guardian      string
+	Currency      string
+	UgxRate       float64
+	Recurring     bool
+	Terms         string
 }
 
 func (q *Queries) AddMapleInvoice(ctx context.Context, arg AddMapleInvoiceParams) (int64, error) {
@@ -48,10 +80,14 @@ func (q *Queries) AddMapleInvoice(ctx context.Context, arg AddMapleInvoiceParams
 		arg.IssuedOn,
 		arg.DueOn,
 		arg.Draft,
-		arg.DiscountUgx,
+		arg.DiscountMinor,
 		arg.TaxPct,
 		arg.LearnerAge,
 		arg.Guardian,
+		arg.Currency,
+		arg.UgxRate,
+		arg.Recurring,
+		arg.Terms,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -59,23 +95,23 @@ func (q *Queries) AddMapleInvoice(ctx context.Context, arg AddMapleInvoiceParams
 }
 
 const addMapleInvoiceCredit = `-- name: AddMapleInvoiceCredit :exec
-INSERT INTO maple_invoice_credits (invoice_id, number, amount_ugx, reason, issued_on)
+INSERT INTO maple_invoice_credits (invoice_id, number, amount_minor, reason, issued_on)
 VALUES ($1, $2, $3, $4, $5)
 `
 
 type AddMapleInvoiceCreditParams struct {
-	InvoiceID int64
-	Number    string
-	AmountUgx int64
-	Reason    string
-	IssuedOn  pgtype.Date
+	InvoiceID   int64
+	Number      string
+	AmountMinor int64
+	Reason      string
+	IssuedOn    pgtype.Date
 }
 
 func (q *Queries) AddMapleInvoiceCredit(ctx context.Context, arg AddMapleInvoiceCreditParams) error {
 	_, err := q.db.Exec(ctx, addMapleInvoiceCredit,
 		arg.InvoiceID,
 		arg.Number,
-		arg.AmountUgx,
+		arg.AmountMinor,
 		arg.Reason,
 		arg.IssuedOn,
 	)
@@ -107,16 +143,16 @@ func (q *Queries) AddMapleInvoiceEvent(ctx context.Context, arg AddMapleInvoiceE
 }
 
 const addMapleInvoiceLine = `-- name: AddMapleInvoiceLine :exec
-INSERT INTO maple_invoice_lines (invoice_id, position, description, qty, unit_price_ugx)
+INSERT INTO maple_invoice_lines (invoice_id, position, description, qty, unit_price_minor)
 VALUES ($1, $2, $3, $4, $5)
 `
 
 type AddMapleInvoiceLineParams struct {
-	InvoiceID    int64
-	Position     int16
-	Description  string
-	Qty          int32
-	UnitPriceUgx int64
+	InvoiceID      int64
+	Position       int16
+	Description    string
+	Qty            int32
+	UnitPriceMinor int64
 }
 
 func (q *Queries) AddMapleInvoiceLine(ctx context.Context, arg AddMapleInvoiceLineParams) error {
@@ -125,32 +161,139 @@ func (q *Queries) AddMapleInvoiceLine(ctx context.Context, arg AddMapleInvoiceLi
 		arg.Position,
 		arg.Description,
 		arg.Qty,
-		arg.UnitPriceUgx,
+		arg.UnitPriceMinor,
 	)
 	return err
 }
 
+const addMapleInvoiceLink = `-- name: AddMapleInvoiceLink :one
+INSERT INTO maple_invoice_links (token_hash, invoice_id, issued_by, expires_at)
+VALUES ($1, $2, $3, $4)
+RETURNING id, expires_at
+`
+
+type AddMapleInvoiceLinkParams struct {
+	TokenHash []byte
+	InvoiceID int64
+	IssuedBy  pgtype.Int8
+	ExpiresAt pgtype.Timestamptz
+}
+
+type AddMapleInvoiceLinkRow struct {
+	ID        int64
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) AddMapleInvoiceLink(ctx context.Context, arg AddMapleInvoiceLinkParams) (AddMapleInvoiceLinkRow, error) {
+	row := q.db.QueryRow(ctx, addMapleInvoiceLink,
+		arg.TokenHash,
+		arg.InvoiceID,
+		arg.IssuedBy,
+		arg.ExpiresAt,
+	)
+	var i AddMapleInvoiceLinkRow
+	err := row.Scan(&i.ID, &i.ExpiresAt)
+	return i, err
+}
+
 const addMapleInvoicePayment = `-- name: AddMapleInvoicePayment :exec
-INSERT INTO maple_invoice_payments (invoice_id, receipt, amount_ugx, method, paid_on)
+INSERT INTO maple_invoice_payments (invoice_id, receipt, amount_minor, method, paid_on)
 VALUES ($1, $2, $3, $4, $5)
 `
 
 type AddMapleInvoicePaymentParams struct {
-	InvoiceID int64
-	Receipt   string
-	AmountUgx int64
-	Method    string
-	PaidOn    pgtype.Date
+	InvoiceID   int64
+	Receipt     string
+	AmountMinor int64
+	Method      string
+	PaidOn      pgtype.Date
 }
 
 func (q *Queries) AddMapleInvoicePayment(ctx context.Context, arg AddMapleInvoicePaymentParams) error {
 	_, err := q.db.Exec(ctx, addMapleInvoicePayment,
 		arg.InvoiceID,
 		arg.Receipt,
-		arg.AmountUgx,
+		arg.AmountMinor,
 		arg.Method,
 		arg.PaidOn,
 	)
+	return err
+}
+
+const addMapleLinkPayment = `-- name: AddMapleLinkPayment :one
+INSERT INTO maple_link_payments (link_id, invoice_id, amount_minor, currency, method, payer_phone, provider, idempotency_key)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (link_id, idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key
+RETURNING id, (xmax = 0)::bool AS created
+`
+
+type AddMapleLinkPaymentParams struct {
+	LinkID         int64
+	InvoiceID      int64
+	AmountMinor    int64
+	Currency       string
+	Method         string
+	PayerPhone     string
+	Provider       string
+	IdempotencyKey string
+}
+
+type AddMapleLinkPaymentRow struct {
+	ID      int64
+	Created bool
+}
+
+// One payment per key within a link: a repeated request returns the first one.
+func (q *Queries) AddMapleLinkPayment(ctx context.Context, arg AddMapleLinkPaymentParams) (AddMapleLinkPaymentRow, error) {
+	row := q.db.QueryRow(ctx, addMapleLinkPayment,
+		arg.LinkID,
+		arg.InvoiceID,
+		arg.AmountMinor,
+		arg.Currency,
+		arg.Method,
+		arg.PayerPhone,
+		arg.Provider,
+		arg.IdempotencyKey,
+	)
+	var i AddMapleLinkPaymentRow
+	err := row.Scan(&i.ID, &i.Created)
+	return i, err
+}
+
+const completeMapleLinkPayment = `-- name: CompleteMapleLinkPayment :exec
+UPDATE maple_link_payments SET status = $1, failure_reason = $2, receipt = $3, completed_at = now()
+WHERE id = $4
+`
+
+type CompleteMapleLinkPaymentParams struct {
+	Status        string
+	FailureReason string
+	Receipt       pgtype.Text
+	ID            int64
+}
+
+func (q *Queries) CompleteMapleLinkPayment(ctx context.Context, arg CompleteMapleLinkPaymentParams) error {
+	_, err := q.db.Exec(ctx, completeMapleLinkPayment,
+		arg.Status,
+		arg.FailureReason,
+		arg.Receipt,
+		arg.ID,
+	)
+	return err
+}
+
+const failMapleLinkPayment = `-- name: FailMapleLinkPayment :exec
+UPDATE maple_link_payments SET status = 'failed', failure_reason = $1, completed_at = now()
+WHERE id = $2 AND status = 'pending'
+`
+
+type FailMapleLinkPaymentParams struct {
+	FailureReason string
+	ID            int64
+}
+
+func (q *Queries) FailMapleLinkPayment(ctx context.Context, arg FailMapleLinkPaymentParams) error {
+	_, err := q.db.Exec(ctx, failMapleLinkPayment, arg.FailureReason, arg.ID)
 	return err
 }
 
@@ -192,30 +335,157 @@ func (q *Queries) LockMapleInvoiceNumbers(ctx context.Context) error {
 	return err
 }
 
+const mapleBroughtForward = `-- name: MapleBroughtForward :many
+SELECT measure, period, amount
+FROM maple_brought_forward
+WHERE page = $1
+ORDER BY measure, period
+`
+
+type MapleBroughtForwardRow struct {
+	Measure string
+	Period  string
+	Amount  int64
+}
+
+// What a page brought forward from before its records, by measure and period.
+func (q *Queries) MapleBroughtForward(ctx context.Context, page string) ([]MapleBroughtForwardRow, error) {
+	rows, err := q.db.Query(ctx, mapleBroughtForward, page)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MapleBroughtForwardRow{}
+	for rows.Next() {
+		var i MapleBroughtForwardRow
+		if err := rows.Scan(&i.Measure, &i.Period, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mapleCustomerByName = `-- name: MapleCustomerByName :one
+SELECT id, name, kind, place, contact, email, learner_age, guardian
+FROM maple_customers
+WHERE name = $1
+`
+
+func (q *Queries) MapleCustomerByName(ctx context.Context, name string) (MapleCustomer, error) {
+	row := q.db.QueryRow(ctx, mapleCustomerByName, name)
+	var i MapleCustomer
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Place,
+		&i.Contact,
+		&i.Email,
+		&i.LearnerAge,
+		&i.Guardian,
+	)
+	return i, err
+}
+
+const mapleCustomers = `-- name: MapleCustomers :many
+SELECT id, name, kind, place, contact, email, learner_age, guardian
+FROM maple_customers
+ORDER BY kind, name
+LIMIT 2000
+`
+
+func (q *Queries) MapleCustomers(ctx context.Context) ([]MapleCustomer, error) {
+	rows, err := q.db.Query(ctx, mapleCustomers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MapleCustomer{}
+	for rows.Next() {
+		var i MapleCustomer
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.Place,
+			&i.Contact,
+			&i.Email,
+			&i.LearnerAge,
+			&i.Guardian,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mapleFxRates = `-- name: MapleFxRates :many
+SELECT currency, per_ugx::float8 AS per_ugx
+FROM maple_fx_rates
+ORDER BY currency
+`
+
+type MapleFxRatesRow struct {
+	Currency string
+	PerUgx   float64
+}
+
+func (q *Queries) MapleFxRates(ctx context.Context) ([]MapleFxRatesRow, error) {
+	rows, err := q.db.Query(ctx, mapleFxRates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MapleFxRatesRow{}
+	for rows.Next() {
+		var i MapleFxRatesRow
+		if err := rows.Scan(&i.Currency, &i.PerUgx); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mapleInvoiceByNumber = `-- name: MapleInvoiceByNumber :one
 SELECT id, number, kind, customer, place, description, contact, notes, issued_on, due_on, draft,
-       discount_ugx, tax_pct, learner_age, guardian
+       discount_minor, tax_pct, learner_age, guardian, currency, ugx_rate::float8 AS ugx_rate, recurring, terms
 FROM maple_invoices
 WHERE number = $1
 FOR UPDATE
 `
 
 type MapleInvoiceByNumberRow struct {
-	ID          int64
-	Number      string
-	Kind        string
-	Customer    string
-	Place       string
-	Description string
-	Contact     string
-	Notes       string
-	IssuedOn    pgtype.Date
-	DueOn       pgtype.Date
-	Draft       bool
-	DiscountUgx int64
-	TaxPct      int16
-	LearnerAge  pgtype.Int2
-	Guardian    string
+	ID            int64
+	Number        string
+	Kind          string
+	Customer      string
+	Place         string
+	Description   string
+	Contact       string
+	Notes         string
+	IssuedOn      pgtype.Date
+	DueOn         pgtype.Date
+	Draft         bool
+	DiscountMinor int64
+	TaxPct        int16
+	LearnerAge    pgtype.Int2
+	Guardian      string
+	Currency      string
+	UgxRate       float64
+	Recurring     bool
+	Terms         string
 }
 
 func (q *Queries) MapleInvoiceByNumber(ctx context.Context, number string) (MapleInvoiceByNumberRow, error) {
@@ -233,27 +503,31 @@ func (q *Queries) MapleInvoiceByNumber(ctx context.Context, number string) (Mapl
 		&i.IssuedOn,
 		&i.DueOn,
 		&i.Draft,
-		&i.DiscountUgx,
+		&i.DiscountMinor,
 		&i.TaxPct,
 		&i.LearnerAge,
 		&i.Guardian,
+		&i.Currency,
+		&i.UgxRate,
+		&i.Recurring,
+		&i.Terms,
 	)
 	return i, err
 }
 
 const mapleInvoiceCredits = `-- name: MapleInvoiceCredits :many
-SELECT invoice_id, number, amount_ugx, reason, issued_on
+SELECT invoice_id, number, amount_minor, reason, issued_on
 FROM maple_invoice_credits
 WHERE invoice_id = ANY($1::bigint[])
 ORDER BY invoice_id, id
 `
 
 type MapleInvoiceCreditsRow struct {
-	InvoiceID int64
-	Number    string
-	AmountUgx int64
-	Reason    string
-	IssuedOn  pgtype.Date
+	InvoiceID   int64
+	Number      string
+	AmountMinor int64
+	Reason      string
+	IssuedOn    pgtype.Date
 }
 
 func (q *Queries) MapleInvoiceCredits(ctx context.Context, ids []int64) ([]MapleInvoiceCreditsRow, error) {
@@ -268,7 +542,7 @@ func (q *Queries) MapleInvoiceCredits(ctx context.Context, ids []int64) ([]Maple
 		if err := rows.Scan(
 			&i.InvoiceID,
 			&i.Number,
-			&i.AmountUgx,
+			&i.AmountMinor,
 			&i.Reason,
 			&i.IssuedOn,
 		); err != nil {
@@ -324,17 +598,17 @@ func (q *Queries) MapleInvoiceEvents(ctx context.Context, ids []int64) ([]MapleI
 }
 
 const mapleInvoiceLines = `-- name: MapleInvoiceLines :many
-SELECT invoice_id, description, qty, unit_price_ugx
+SELECT invoice_id, description, qty, unit_price_minor
 FROM maple_invoice_lines
 WHERE invoice_id = ANY($1::bigint[])
 ORDER BY invoice_id, position
 `
 
 type MapleInvoiceLinesRow struct {
-	InvoiceID    int64
-	Description  string
-	Qty          int32
-	UnitPriceUgx int64
+	InvoiceID      int64
+	Description    string
+	Qty            int32
+	UnitPriceMinor int64
 }
 
 func (q *Queries) MapleInvoiceLines(ctx context.Context, ids []int64) ([]MapleInvoiceLinesRow, error) {
@@ -350,7 +624,7 @@ func (q *Queries) MapleInvoiceLines(ctx context.Context, ids []int64) ([]MapleIn
 			&i.InvoiceID,
 			&i.Description,
 			&i.Qty,
-			&i.UnitPriceUgx,
+			&i.UnitPriceMinor,
 		); err != nil {
 			return nil, err
 		}
@@ -362,19 +636,45 @@ func (q *Queries) MapleInvoiceLines(ctx context.Context, ids []int64) ([]MapleIn
 	return items, nil
 }
 
+const mapleInvoiceLink = `-- name: MapleInvoiceLink :one
+SELECT l.id, l.invoice_id, l.expires_at, i.number
+FROM maple_invoice_links l
+JOIN maple_invoices i ON i.id = l.invoice_id
+WHERE l.token_hash = $1
+`
+
+type MapleInvoiceLinkRow struct {
+	ID        int64
+	InvoiceID int64
+	ExpiresAt pgtype.Timestamptz
+	Number    string
+}
+
+func (q *Queries) MapleInvoiceLink(ctx context.Context, tokenHash []byte) (MapleInvoiceLinkRow, error) {
+	row := q.db.QueryRow(ctx, mapleInvoiceLink, tokenHash)
+	var i MapleInvoiceLinkRow
+	err := row.Scan(
+		&i.ID,
+		&i.InvoiceID,
+		&i.ExpiresAt,
+		&i.Number,
+	)
+	return i, err
+}
+
 const mapleInvoicePayments = `-- name: MapleInvoicePayments :many
-SELECT invoice_id, receipt, amount_ugx, method, paid_on
+SELECT invoice_id, receipt, amount_minor, method, paid_on
 FROM maple_invoice_payments
 WHERE invoice_id = ANY($1::bigint[])
 ORDER BY invoice_id, id
 `
 
 type MapleInvoicePaymentsRow struct {
-	InvoiceID int64
-	Receipt   string
-	AmountUgx int64
-	Method    string
-	PaidOn    pgtype.Date
+	InvoiceID   int64
+	Receipt     string
+	AmountMinor int64
+	Method      string
+	PaidOn      pgtype.Date
 }
 
 func (q *Queries) MapleInvoicePayments(ctx context.Context, ids []int64) ([]MapleInvoicePaymentsRow, error) {
@@ -389,7 +689,7 @@ func (q *Queries) MapleInvoicePayments(ctx context.Context, ids []int64) ([]Mapl
 		if err := rows.Scan(
 			&i.InvoiceID,
 			&i.Receipt,
-			&i.AmountUgx,
+			&i.AmountMinor,
 			&i.Method,
 			&i.PaidOn,
 		); err != nil {
@@ -406,28 +706,32 @@ func (q *Queries) MapleInvoicePayments(ctx context.Context, ids []int64) ([]Mapl
 const mapleInvoices = `-- name: MapleInvoices :many
 
 SELECT id, number, kind, customer, place, description, contact, notes, issued_on, due_on, draft,
-       discount_ugx, tax_pct, learner_age, guardian
+       discount_minor, tax_pct, learner_age, guardian, currency, ugx_rate::float8 AS ugx_rate, recurring, terms
 FROM maple_invoices
 ORDER BY issued_on DESC, number DESC
 LIMIT 1000
 `
 
 type MapleInvoicesRow struct {
-	ID          int64
-	Number      string
-	Kind        string
-	Customer    string
-	Place       string
-	Description string
-	Contact     string
-	Notes       string
-	IssuedOn    pgtype.Date
-	DueOn       pgtype.Date
-	Draft       bool
-	DiscountUgx int64
-	TaxPct      int16
-	LearnerAge  pgtype.Int2
-	Guardian    string
+	ID            int64
+	Number        string
+	Kind          string
+	Customer      string
+	Place         string
+	Description   string
+	Contact       string
+	Notes         string
+	IssuedOn      pgtype.Date
+	DueOn         pgtype.Date
+	Draft         bool
+	DiscountMinor int64
+	TaxPct        int16
+	LearnerAge    pgtype.Int2
+	Guardian      string
+	Currency      string
+	UgxRate       float64
+	Recurring     bool
+	Terms         string
 }
 
 // Maple's own invoices (internal/books): what Maple bills schools and independent learners.
@@ -452,10 +756,14 @@ func (q *Queries) MapleInvoices(ctx context.Context) ([]MapleInvoicesRow, error)
 			&i.IssuedOn,
 			&i.DueOn,
 			&i.Draft,
-			&i.DiscountUgx,
+			&i.DiscountMinor,
 			&i.TaxPct,
 			&i.LearnerAge,
 			&i.Guardian,
+			&i.Currency,
+			&i.UgxRate,
+			&i.Recurring,
+			&i.Terms,
 		); err != nil {
 			return nil, err
 		}
@@ -465,4 +773,166 @@ func (q *Queries) MapleInvoices(ctx context.Context) ([]MapleInvoicesRow, error)
 		return nil, err
 	}
 	return items, nil
+}
+
+const mapleLinkPayment = `-- name: MapleLinkPayment :one
+SELECT id, link_id, invoice_id, amount_minor, currency, method, status, failure_reason, receipt, created_at, completed_at
+FROM maple_link_payments
+WHERE id = $1
+`
+
+type MapleLinkPaymentRow struct {
+	ID            int64
+	LinkID        int64
+	InvoiceID     int64
+	AmountMinor   int64
+	Currency      string
+	Method        string
+	Status        string
+	FailureReason string
+	Receipt       pgtype.Text
+	CreatedAt     pgtype.Timestamptz
+	CompletedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) MapleLinkPayment(ctx context.Context, id int64) (MapleLinkPaymentRow, error) {
+	row := q.db.QueryRow(ctx, mapleLinkPayment, id)
+	var i MapleLinkPaymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.LinkID,
+		&i.InvoiceID,
+		&i.AmountMinor,
+		&i.Currency,
+		&i.Method,
+		&i.Status,
+		&i.FailureReason,
+		&i.Receipt,
+		&i.CreatedAt,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const mapleLinkPaymentByReference = `-- name: MapleLinkPaymentByReference :one
+SELECT p.id, p.link_id, p.invoice_id, p.amount_minor, p.currency, p.method, p.status, i.number
+FROM maple_link_payments p
+JOIN maple_invoices i ON i.id = p.invoice_id
+WHERE p.provider = $1 AND p.provider_reference = $2
+FOR UPDATE OF p
+`
+
+type MapleLinkPaymentByReferenceParams struct {
+	Provider          string
+	ProviderReference pgtype.Text
+}
+
+type MapleLinkPaymentByReferenceRow struct {
+	ID          int64
+	LinkID      int64
+	InvoiceID   int64
+	AmountMinor int64
+	Currency    string
+	Method      string
+	Status      string
+	Number      string
+}
+
+func (q *Queries) MapleLinkPaymentByReference(ctx context.Context, arg MapleLinkPaymentByReferenceParams) (MapleLinkPaymentByReferenceRow, error) {
+	row := q.db.QueryRow(ctx, mapleLinkPaymentByReference, arg.Provider, arg.ProviderReference)
+	var i MapleLinkPaymentByReferenceRow
+	err := row.Scan(
+		&i.ID,
+		&i.LinkID,
+		&i.InvoiceID,
+		&i.AmountMinor,
+		&i.Currency,
+		&i.Method,
+		&i.Status,
+		&i.Number,
+	)
+	return i, err
+}
+
+const maplePriceItem = `-- name: MaplePriceItem :one
+SELECT item, kind, price_ugx
+FROM maple_price_list
+WHERE item = $1
+`
+
+type MaplePriceItemRow struct {
+	Item     string
+	Kind     string
+	PriceUgx int64
+}
+
+func (q *Queries) MaplePriceItem(ctx context.Context, item string) (MaplePriceItemRow, error) {
+	row := q.db.QueryRow(ctx, maplePriceItem, item)
+	var i MaplePriceItemRow
+	err := row.Scan(&i.Item, &i.Kind, &i.PriceUgx)
+	return i, err
+}
+
+const maplePriceList = `-- name: MaplePriceList :many
+SELECT item, kind, price_ugx
+FROM maple_price_list
+ORDER BY position
+`
+
+type MaplePriceListRow struct {
+	Item     string
+	Kind     string
+	PriceUgx int64
+}
+
+func (q *Queries) MaplePriceList(ctx context.Context) ([]MaplePriceListRow, error) {
+	rows, err := q.db.Query(ctx, maplePriceList)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MaplePriceListRow{}
+	for rows.Next() {
+		var i MaplePriceListRow
+		if err := rows.Scan(&i.Item, &i.Kind, &i.PriceUgx); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setMapleCustomerContact = `-- name: SetMapleCustomerContact :execrows
+UPDATE maple_customers SET contact = $1, email = $2 WHERE name = $3
+`
+
+type SetMapleCustomerContactParams struct {
+	Contact string
+	Email   string
+	Name    string
+}
+
+func (q *Queries) SetMapleCustomerContact(ctx context.Context, arg SetMapleCustomerContactParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setMapleCustomerContact, arg.Contact, arg.Email, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setMapleLinkPaymentReference = `-- name: SetMapleLinkPaymentReference :exec
+UPDATE maple_link_payments SET provider_reference = $1 WHERE id = $2
+`
+
+type SetMapleLinkPaymentReferenceParams struct {
+	ProviderReference pgtype.Text
+	ID                int64
+}
+
+func (q *Queries) SetMapleLinkPaymentReference(ctx context.Context, arg SetMapleLinkPaymentReferenceParams) error {
+	_, err := q.db.Exec(ctx, setMapleLinkPaymentReference, arg.ProviderReference, arg.ID)
+	return err
 }

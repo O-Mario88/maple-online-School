@@ -11,6 +11,7 @@ import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
 import { toast } from '@/lib/toast';
 import { openMenuPage } from '@/lib/menu-nav';
+import { DESIGN_DATA } from '@/lib/mock';
 
 import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
 import { Maple } from '@/constants/maple';
@@ -22,7 +23,8 @@ import { Overlay } from '@/constants/palette';
 export interface CmdMe {
   name: string;
   role: string;
-  avatar: number;
+  /** Their picture; real builds have none for now, so the chip shows their initials in its place. */
+  avatar?: number;
   notifications: number;
 }
 
@@ -40,7 +42,12 @@ export interface NavGroup {
 }
 
 /** The Maple Command sidebar, shared by every page. Items without a page of their own open the closest one. */
-export const CMD_NAV: readonly NavGroup[] = [
+/** A count from the design's sample: shown in design builds, never in a real build, which has no such figure yet. */
+const sample = (n: number, design: boolean) => (design ? n : undefined);
+
+/** The Maple Command sidebar; design builds show the sample's Trust & Safety counts. */
+export function cmdNav(design: boolean): readonly NavGroup[] {
+  return [
   { label: 'Overview', icon: 'home', href: '/command/overview' },
   { label: 'Users & Growth', icon: 'people', href: '/command/overview' },
   { label: 'Institutions', icon: 'building', href: '/command/institutions' },
@@ -97,10 +104,10 @@ export const CMD_NAV: readonly NavGroup[] = [
     icon: 'verified',
     href: '/command/trust',
     children: [
-      { label: 'Verification Queue', href: '/command/trust-queue', count: 47 },
-      { label: 'Flagged Content', href: '/command/trust', count: 12 },
-      { label: 'Safeguarding Alerts', href: '/command/trust', count: 5 },
-      { label: 'Appeals', href: '/command/trust', count: 3 },
+      { label: 'Verification Queue', href: '/command/trust-queue', count: sample(47, design) },
+      { label: 'Flagged Content', href: '/command/trust', count: sample(12, design) },
+      { label: 'Safeguarding Alerts', href: '/command/trust', count: sample(5, design) },
+      { label: 'Appeals', href: '/command/trust', count: sample(3, design) },
       { label: 'Policy Rules' },
       { label: 'Audit Log', href: '/command/security/audit-logs' },
     ],
@@ -116,7 +123,10 @@ export const CMD_NAV: readonly NavGroup[] = [
       { label: 'Notification Logs' },
     ],
   },
-];
+  ];
+}
+
+export const CMD_NAV: readonly NavGroup[] = cmdNav(DESIGN_DATA);
 
 const go = (href: string | undefined, label: string) => (href ? openMenuPage(href as never) : toast(`${label} opens here in the next release.`));
 
@@ -168,11 +178,11 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
 /** The dark command sidebar: logo, sections, health and settings, and the platform status card. */
 function CommandSide({ active, sub, nav, home, platform, footer }: { active: string; sub?: string; nav: readonly NavGroup[]; home: string; platform: boolean; footer?: ReactNode }) {
   return (
-    <View style={styles.side} accessibilityRole="menu">
+    <View style={styles.side} role="navigation">
       <Pressable style={styles.logo} onPress={() => router.push(home as never)} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} onDark />
       </Pressable>
-      <View style={styles.items}>
+      <View style={styles.items} role="menu">
         {nav.map((g) => (
           <SideGroup key={g.label} g={g} active={active} sub={sub} />
         ))}
@@ -180,7 +190,7 @@ function CommandSide({ active, sub, nav, home, platform, footer }: { active: str
       {platform ? (
         <>
           <View style={styles.sideRule} />
-          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => router.push('/command/ops' as never)} accessibilityRole="menuitem" accessibilityLabel="System Health: healthy">
+          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => router.push('/command/ops' as never)} accessibilityRole="link" accessibilityLabel="System Health: healthy">
             <Icon name="pulse" size={19} color={WHITE} />
             <Text style={styles.itemText}>System Health</Text>
             <View style={styles.healthDot} />
@@ -213,11 +223,29 @@ export function LivePill({ small = false }: { small?: boolean }) {
 }
 
 /** The admin at the top right; opens the mode switcher. */
+/** "Mary Nakato" as "MN". */
+function initialsOf(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '?'
+  );
+}
+
 function CmdMeChip({ me }: { me: CmdMe }) {
   const switcher = useSwitcher();
   return (
     <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
-      <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+      {me.avatar !== undefined ? (
+        <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+      ) : (
+        <View style={[styles.meAvatar, styles.meInitials]}>
+          <Text style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
+        </View>
+      )}
       <View>
         <Text style={styles.meName}>{me.name}</Text>
         <Text style={styles.meRole}>{me.role}</Text>
@@ -330,9 +358,9 @@ export function CommandPhone({ me, children, footer }: { me: CmdMe; children: Re
 export { isCommandRefPath } from '@/lib/portal-frame';
 
 /** The command phone tab bar: Overview, Trust, this page's section, Finance or Security, and More. */
-export function commandTabs(path: string): readonly PortalTab[] {
+export function commandTabs(path: string, design = DESIGN_DATA): readonly PortalTab[] {
   const overview: PortalTab = { label: 'Overview', icon: 'home', href: '/command/overview' };
-  const trust: PortalTab = { label: 'Trust', icon: 'verified', href: path.startsWith('/command/trust') ? path : '/command/trust-queue', badge: 47 };
+  const trust: PortalTab = { label: 'Trust', icon: 'verified', href: path.startsWith('/command/trust') ? path : '/command/trust-queue', badge: sample(47, design) };
   const schools: PortalTab = { label: 'Schools', icon: 'building', href: '/command/institutions' };
   const finance: PortalTab = { label: 'Finance', icon: 'wallet', href: path.startsWith('/command/finance') ? path : '/command/finance/revenue' };
   const security: PortalTab = { label: 'Security', icon: 'shield', href: path.startsWith('/command/security') ? path : '/command/security' };
@@ -384,6 +412,8 @@ const styles = StyleSheet.create({
   liveTextSmall: { fontSize: 13 },
   me: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, borderLeftWidth: 1, borderColor: LINE },
   meAvatar: { width: 44, height: 44, borderRadius: 22 },
+  meInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  meInitialsText: { fontSize: 15, fontWeight: '800', color: NAVY },
   meName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   meRole: { marginTop: 1, fontSize: 12.5, color: BODY },
   main: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 30, gap: 14 },

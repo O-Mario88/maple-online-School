@@ -1484,6 +1484,54 @@ type LiveSessionsSessionreminder struct {
 	SessionID int64
 }
 
+type MapleBroughtForward struct {
+	Page    string
+	Measure string
+	Period  string
+	Amount  int64
+}
+
+type MapleContract struct {
+	ID                 int64
+	Number             string
+	Institution        string
+	Reference          string
+	Type               string
+	ValueUgx           int64
+	DiscountPct        int16
+	DiscountApprovedBy string
+	CommissionPct      int16
+	StartsOn           pgtype.Date
+	EndsOn             pgtype.Date
+	Billing            string
+	Stage              string
+	Milestone          string
+	MilestoneOn        pgtype.Date
+	EndReason          string
+	CreatedAt          pgtype.Timestamptz
+}
+
+type MapleContractEvent struct {
+	ID         int64
+	ContractID int64
+	ByUserID   pgtype.Int8
+	ByName     string
+	Kind       string
+	Action     string
+	At         pgtype.Timestamptz
+}
+
+type MapleCustomer struct {
+	ID         int64
+	Name       string
+	Kind       string
+	Place      string
+	Contact    string
+	Email      string
+	LearnerAge pgtype.Int2
+	Guardian   string
+}
+
 type MapleExpense struct {
 	ID          int64
 	Ref         string
@@ -1509,32 +1557,42 @@ type MapleExpenseStep struct {
 	At        pgtype.Timestamptz
 }
 
+type MapleFxRate struct {
+	Currency  string
+	PerUgx    pgtype.Numeric
+	UpdatedOn pgtype.Date
+}
+
 type MapleInvoice struct {
-	ID          int64
-	Number      string
-	Kind        string
-	Customer    string
-	Place       string
-	Description string
-	Contact     string
-	Notes       string
-	IssuedOn    pgtype.Date
-	DueOn       pgtype.Date
-	Draft       bool
-	DiscountUgx int64
-	TaxPct      int16
-	LearnerAge  pgtype.Int2
-	Guardian    string
-	CreatedAt   pgtype.Timestamptz
+	ID            int64
+	Number        string
+	Kind          string
+	Customer      string
+	Place         string
+	Description   string
+	Contact       string
+	Notes         string
+	IssuedOn      pgtype.Date
+	DueOn         pgtype.Date
+	Draft         bool
+	DiscountMinor int64
+	TaxPct        int16
+	LearnerAge    pgtype.Int2
+	Guardian      string
+	CreatedAt     pgtype.Timestamptz
+	Currency      string
+	UgxRate       pgtype.Numeric
+	Recurring     bool
+	Terms         string
 }
 
 type MapleInvoiceCredit struct {
-	ID        int64
-	InvoiceID int64
-	Number    string
-	AmountUgx int64
-	Reason    string
-	IssuedOn  pgtype.Date
+	ID          int64
+	InvoiceID   int64
+	Number      string
+	AmountMinor int64
+	Reason      string
+	IssuedOn    pgtype.Date
 }
 
 type MapleInvoiceEvent struct {
@@ -1548,21 +1606,48 @@ type MapleInvoiceEvent struct {
 }
 
 type MapleInvoiceLine struct {
-	ID           int64
-	InvoiceID    int64
-	Position     int16
-	Description  string
-	Qty          int32
-	UnitPriceUgx int64
+	ID             int64
+	InvoiceID      int64
+	Position       int16
+	Description    string
+	Qty            int32
+	UnitPriceMinor int64
+}
+
+type MapleInvoiceLink struct {
+	ID        int64
+	TokenHash []byte
+	InvoiceID int64
+	IssuedBy  pgtype.Int8
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
 }
 
 type MapleInvoicePayment struct {
-	ID        int64
-	InvoiceID int64
-	Receipt   string
-	AmountUgx int64
-	Method    string
-	PaidOn    pgtype.Date
+	ID          int64
+	InvoiceID   int64
+	Receipt     string
+	AmountMinor int64
+	Method      string
+	PaidOn      pgtype.Date
+}
+
+type MapleLinkPayment struct {
+	ID                int64
+	LinkID            int64
+	InvoiceID         int64
+	AmountMinor       int64
+	Currency          string
+	Method            string
+	PayerPhone        string
+	Provider          string
+	ProviderReference pgtype.Text
+	IdempotencyKey    string
+	Status            string
+	FailureReason     string
+	Receipt           pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	CompletedAt       pgtype.Timestamptz
 }
 
 type MaplePayrollApproval struct {
@@ -1587,6 +1672,14 @@ type MaplePayrollRun struct {
 	PreparedByUserID pgtype.Int8
 	PreparedBy       string
 	CreatedAt        pgtype.Timestamptz
+}
+
+type MaplePriceList struct {
+	ID       int64
+	Item     string
+	Kind     string
+	PriceUgx int64
+	Position int16
 }
 
 type MapleSalaryChange struct {

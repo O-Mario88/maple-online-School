@@ -118,7 +118,12 @@ func run() error {
 	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
 	allowance := access.NewLiveAllowance(pool)
 	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn)
-	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, payments(cfg.Finance))
+	pay := payments(cfg.Finance)
+	// Maple's own invoices take payments from their links through the same providers; their webhooks
+	// arrive at finance, which hands Maple's references to books.
+	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL))
+	pay.Others = []finance.Confirmer{mapleBooks}
+	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, pay)
 	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn, library.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)})
 	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)
 	notes := inbox.NewHandler(inbox.NewPostgresStore(pool), signedIn)
@@ -149,7 +154,7 @@ func run() error {
 	// One-to-one career counselling: a learner books a checked counsellor and meets them in a private video room.
 	modules = append(modules, careercounselling.NewHandler(pool, signedIn).Mount)
 	// Maple's own books: the expenses and bills Maple itself pays, for its admins.
-	modules = append(modules, books.NewHandler(pool, signedIn).Mount)
+	modules = append(modules, mapleBooks.Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

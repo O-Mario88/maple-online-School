@@ -34,6 +34,15 @@ type Provider interface {
 type Payments struct {
 	WebhookSecret []byte
 	Providers     map[string]Provider
+	// Others settle payments the same providers took for something other than school fees (Maple's own
+	// invoices), when a webhook's reference isn't a school payment.
+	Others []Confirmer
+}
+
+// Confirmer settles a provider's confirmation for payments it started. It answers ErrNotFound for a
+// reference that isn't its own.
+type Confirmer interface {
+	Confirm(ctx context.Context, provider, ref string, ok bool, amountMinor int64, currency, reason string) error
 }
 
 // Sandbox is a provider for development and tests: it never moves money,

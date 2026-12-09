@@ -7,15 +7,18 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 )
 
 const (
@@ -30,13 +33,36 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
 	now         func() time.Time
+	// providers collect payments made from Maple's payment links, by method (mtn_momo, airtel_money, card).
+	providers map[string]finance.Provider
+	// mail sends invoice reminders; appURL is where the app is served, for the links in them.
+	mail   signup.Mailer
+	appURL string
 }
 
-func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, requireUser: requireUser, now: time.Now}
+// Option sets up an optional part of the handler.
+type Option func(*Handler)
+
+// WithPayments lets payers pay Maple's invoices from a payment link through these providers.
+func WithPayments(providers map[string]finance.Provider) Option {
+	return func(h *Handler) { h.providers = providers }
+}
+
+// WithMailer emails invoice reminders, with links into the app at appURL.
+func WithMailer(m signup.Mailer, appURL string) Option {
+	return func(h *Handler) { h.mail, h.appURL = m, strings.TrimSuffix(appURL, "/") }
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler, opts ...Option) *Handler {
+	h := &Handler{pool: pool, requireUser: requireUser, now: time.Now, providers: map[string]finance.Provider{}}
+	for _, o := range opts {
+		o(h)
+	}
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	h.mountInvoiceLinks(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
 		r.Get(expensesPath, h.expenses)
@@ -55,6 +81,15 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(invoicesPath+"{number}/issue/", h.issueInvoice)
 		r.Post(invoicesPath+"{number}/payments/", h.payInvoice)
 		r.Post(invoicesPath+"{number}/credits/", h.creditInvoice)
+		r.Post(invoicesPath+"{number}/remind/", h.remindInvoice)
+		r.Post(invoicesPath+"{number}/link/", h.linkInvoice)
+		r.Get(invoicesPath+"{number}/pdf/", h.invoicePDF)
+		r.Get(contractsPath, h.contracts)
+		r.Post(contractsPath, h.draftContract)
+		r.Post(contractsPath+"{number}/advance/", h.advanceContract)
+		r.Post(contractsPath+"{number}/renew/", h.renewContract)
+		r.Post(contractsPath+"{number}/discount/", h.discountContract)
+		r.Post(contractsPath+"{number}/end/", h.endContract)
 	})
 }
 

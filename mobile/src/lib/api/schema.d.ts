@@ -4188,7 +4188,7 @@ export interface paths {
         };
         /**
          * Maple Command: the invoices Maple raises (platform admins)
-         * @description What Maple bills schools and independent learners, in UGX, newest first (at most 1,000), each with its lines, payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) and the status worked out: Draft, Paid, Overdue (past its due date), Partially Paid or Pending. The figures count issued invoices only. No-store.
+         * @description What Maple bills schools and independent learners, in UGX, KES or USD, newest first (at most 1,000), each with its lines, payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) in the invoice's minor units (shillings for UGX, cents for KES and USD) and in UGX, and the status worked out: Draft, Paid, Overdue (past its due date), Partially Paid or Pending. Also each tab's count and the last four months' figures (each the invoices' own plus what the page brought forward from before them), the customers, the price list and the exchange rates the Create Invoice dialog offers. No-store.
          */
         get: {
             parameters: {
@@ -4215,7 +4215,7 @@ export interface paths {
         put?: never;
         /**
          * Maple Command: raise an invoice, or save it as a draft
-         * @description Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. A learner under 18 is billed to their parent or guardian, so their name is needed (400 otherwise); an invoice needs at least one item.
+         * @description Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. Either send lines, priced in the invoice's currency, or an item from the price list and a quantity, which the API prices at the day's rate. A learner under 18 is billed to their parent or guardian, so their name is needed to issue it (a draft can wait); details left out are taken from the customer Maple already bills, and a new customer joins the list.
          */
         post: {
             parameters: {
@@ -4417,6 +4417,676 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
                 /** @description A draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/remind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: send a payment reminder
+         * @description Emails the customer's address on file, with a fresh payment link, and keeps the reminder in the invoice's history; with no address the reminder is only noted. 409 draft or paid; 502 mail_failed when the email can't go.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleInvoice"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The email couldn't be sent */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: a payment link for the invoice
+         * @description A private link (/pay/m<token>) anyone can pay the invoice from without signing in, open for 14 days. The token is shown once. 409 draft or paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            token: string;
+                            /** @example /pay/mAbC... */
+                            path: string;
+                            /** @description The whole link */
+                            url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description A draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/invoices/{number}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: the invoice as a PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description An A4 PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maple-pay/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token in Maple's link: m and 43 characters */
+                token: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A payment link for one of Maple's own invoices (no sign-in)
+         * @description Answers as the school pay links do, with Maple Online School as the payee.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The token in Maple's link: m and 43 characters */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLink"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maple-pay/{token}/checkout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay one of Maple's invoices from its link by mobile money or card (no sign-in)
+         * @description Pending until the provider's signed webhook (POST /api/v1/finance/webhooks/{provider}/) confirms it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_minor: number;
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        phone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Pending until the provider confirms */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLinkPayment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+                /** @description The provider couldn't start the payment */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maple-pay/{token}/payments/{payment}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                payment: number;
+            };
+            cookie?: never;
+        };
+        /** A payment made from one of Maple's links (no sign-in) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    payment: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLinkPayment"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The link has expired */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Maple's contracts with schools (platform admins)
+         * @description Each agreement's value, annual value, discount, commission, term, billing mode and history, newest start first (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active, Renewal Due (90 days or fewer left), Expiring (30 or fewer) or Expired. The figures count signed contracts that haven't expired. No-store.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Maple's contracts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContracts"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: draft a contract
+         * @description Numbered CON-YYYY-NNNN for the year it is drafted. The term is 1 to 5 years from the start; the commission is 4% for a service contract and 3% otherwise. A discount above 15% needs approval (409 needs_approval), above 25% is refused (400).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MapleContractNew"];
+                };
+            };
+            responses: {
+                /** @description The contract */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContract"];
+                    };
+                };
+                /** @description The details don't add up */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description A discount above 15% nobody approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/{number}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: send a draft for negotiation, or sign a negotiated contract
+         * @description 409 not_open once it is signed or ended.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The contract */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContract"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already signed or ended */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/{number}/renew/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: renew a signed contract
+         * @description From the day after it ends, for 1 to 3 years, at its annual value plus an uplift of 0 to 20% a year. 409 not_signed unless it is signed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        years: number;
+                        uplift_pct: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The contract */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContract"];
+                    };
+                };
+                /** @description The term or the uplift is out of range */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not signed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/{number}/discount/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: change a contract's discount
+         * @description Above 15% it needs approval (409 needs_approval) and names the admin who approved it; above 25% is refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        discount_pct: number;
+                        approved?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The contract */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContract"];
+                    };
+                };
+                /** @description Out of range */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not approved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/contracts/{number}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: end a signed contract
+         * @description It needs a reason. 409 not_signed unless it is signed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The contract */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleContract"];
+                    };
+                };
+                /** @description No reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not signed */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -25859,8 +26529,11 @@ export interface components {
             description: string;
             /** Format: int32 */
             qty: number;
-            /** Format: int64 */
-            unit_price_ugx: number;
+            /**
+             * Format: int64
+             * @description In the invoice's minor units
+             */
+            unit_price_minor: number;
         };
         MapleInvoiceNew: {
             /** @enum {string} */
@@ -25871,25 +26544,40 @@ export interface components {
             contact?: string;
             notes?: string;
             draft?: boolean;
+            /**
+             * @description UGX when left out
+             * @enum {string}
+             */
+            currency?: "UGX" | "KES" | "USD";
+            recurring?: boolean;
+            /** @description Net 14 when left out */
+            terms?: string;
             /** Format: int64 */
-            discount_ugx?: number;
+            discount_minor?: number;
             /** @enum {integer} */
             tax_pct?: 0 | 18;
             /** @description An independent learner's age */
             learner_age?: number;
             /** @description Who a learner under 18 is billed to */
             guardian?: string;
-            lines: components["schemas"]["MapleInvoiceLine"][];
+            lines?: components["schemas"]["MapleInvoiceLine"][];
+            /** @description An item from the price list, instead of lines */
+            item?: string;
+            /**
+             * Format: int32
+             * @description How many of the item
+             */
+            qty?: number;
         };
         MapleInvoicePaymentNew: {
             /** Format: int64 */
-            amount_ugx: number;
+            amount_minor: number;
             /** @enum {string} */
-            method: "Mobile Money (MoMo)" | "Airtel Money" | "Bank Transfer" | "Card (Flutterwave)" | "Cash";
+            method: "Mobile Money (MoMo)" | "Airtel Money" | "Bank Transfer" | "Card (Flutterwave)" | "Cash at school";
         };
         MapleCreditNoteNew: {
             /** Format: int64 */
-            amount_ugx: number;
+            amount_minor: number;
             reason: string;
         };
         MapleInvoice: {
@@ -25907,8 +26595,14 @@ export interface components {
             /** Format: date */
             due_on: string;
             draft: boolean;
+            /** @enum {string} */
+            currency: "UGX" | "KES" | "USD";
+            /** @description Shillings to one unit of the currency when it was raised */
+            ugx_rate: number;
+            recurring: boolean;
+            terms: string;
             /** Format: int64 */
-            discount_ugx: number;
+            discount_minor: number;
             tax_pct: number;
             learner_age?: number;
             guardian: string;
@@ -25916,7 +26610,7 @@ export interface components {
             payments: {
                 receipt: string;
                 /** Format: int64 */
-                amount_ugx: number;
+                amount_minor: number;
                 method: string;
                 /** Format: date */
                 paid_on: string;
@@ -25924,7 +26618,7 @@ export interface components {
             credits: {
                 number: string;
                 /** Format: int64 */
-                amount_ugx: number;
+                amount_minor: number;
                 reason: string;
                 /** Format: date */
                 issued_on: string;
@@ -25933,24 +26627,28 @@ export interface components {
             events: {
                 by: string;
                 /** @enum {string} */
-                kind: "created" | "issued" | "payment" | "credit";
+                kind: "created" | "issued" | "payment" | "credit" | "reminder" | "link";
                 action: string;
                 /** Format: date-time */
                 at: string;
             }[];
             totals: {
                 /** Format: int64 */
-                subtotal_ugx: number;
+                subtotal_minor: number;
                 /** Format: int64 */
-                discount_ugx: number;
+                discount_minor: number;
                 /** Format: int64 */
-                tax_ugx: number;
+                tax_minor: number;
+                /** Format: int64 */
+                total_minor: number;
+                /** Format: int64 */
+                paid_minor: number;
+                /** Format: int64 */
+                credited_minor: number;
+                /** Format: int64 */
+                balance_minor: number;
                 /** Format: int64 */
                 total_ugx: number;
-                /** Format: int64 */
-                paid_ugx: number;
-                /** Format: int64 */
-                credited_ugx: number;
                 /** Format: int64 */
                 balance_ugx: number;
             };
@@ -25961,19 +26659,164 @@ export interface components {
             /** Format: date */
             as_of: string;
             invoices: components["schemas"]["MapleInvoice"][];
-            figures: {
+            tabs: {
+                /** Format: int64 */
+                all: number;
+                /** Format: int64 */
+                institution: number;
+                /** Format: int64 */
+                student: number;
+                /** Format: int64 */
+                draft: number;
+                /** Format: int64 */
+                overdue: number;
+                /** Format: int64 */
+                recurring: number;
+            };
+            /** @description This month and the three before it, newest first */
+            months: {
+                /** @example 2026-12 */
+                month: string;
                 /** Format: int64 */
                 invoiced_ugx: number;
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Received in the month
+                 */
                 paid_ugx: number;
                 /** Format: int64 */
                 pending_ugx: number;
                 /** Format: int64 */
                 overdue_ugx: number;
-                /** @description Institutions with an invoice */
+                /**
+                 * Format: int64
+                 * @description Institutions invoiced in the month
+                 */
                 institutions: number;
-                /** @description Independent learners with an invoice */
+                /**
+                 * Format: int64
+                 * @description Independent learners invoiced in the month
+                 */
                 learners: number;
+            }[];
+            customers: {
+                name: string;
+                /** @enum {string} */
+                kind: "Institution" | "Student";
+                place: string;
+                contact: string;
+                email: string;
+                learner_age?: number;
+                guardian: string;
+            }[];
+            price_list: {
+                item: string;
+                /** @enum {string} */
+                kind: "Institution" | "Student";
+                /** Format: int64 */
+                price_ugx: number;
+            }[];
+            fx: {
+                /** @enum {string} */
+                currency: "KES" | "USD";
+                per_ugx: number;
+            }[];
+        };
+        MapleContractNew: {
+            institution: string;
+            reference?: string;
+            /** @enum {string} */
+            type: "Enterprise" | "School Plan" | "Content License" | "Service";
+            /**
+             * Format: int64
+             * @description The whole term's value
+             */
+            value_ugx: number;
+            discount_pct?: number;
+            /** @description The Finance Director approved a discount above 15% */
+            approved?: boolean;
+            /** Format: date */
+            starts_on: string;
+            years: number;
+            /** @enum {string} */
+            billing: "Annual" | "Termly" | "Milestone";
+        };
+        MapleContract: {
+            /** @example CON-2026-0143 */
+            number: string;
+            institution: string;
+            reference: string;
+            /** @enum {string} */
+            type: "Enterprise" | "School Plan" | "Content License" | "Service";
+            /** Format: int64 */
+            value_ugx: number;
+            /**
+             * Format: int64
+             * @description The annual value
+             */
+            acv_ugx: number;
+            discount_pct: number;
+            /**
+             * Format: int64
+             * @description The discount on a year's value
+             */
+            discount_ugx: number;
+            discount_approved_by: string;
+            commission_pct: number;
+            /** Format: int64 */
+            commission_ugx: number;
+            /** Format: date */
+            starts_on: string;
+            /** Format: date */
+            ends_on: string;
+            days_left: number;
+            /** @enum {string} */
+            billing: "Annual" | "Termly" | "Milestone";
+            /** @enum {string} */
+            stage: "Draft" | "Negotiation" | "Signed" | "Terminated";
+            /** @enum {string} */
+            status: "Draft" | "Negotiation" | "Active" | "Renewal Due" | "Expiring" | "Expired" | "Terminated";
+            milestone: string;
+            /** @description A date */
+            milestone_on: string;
+            end_reason: string;
+            /** @description Renewed */
+            amended: boolean;
+            /** @description Newest first */
+            events: {
+                by: string;
+                /** @enum {string} */
+                kind: "created" | "stage" | "renewed" | "discount" | "ended";
+                action: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        MapleContracts: {
+            /** Format: date */
+            as_of: string;
+            contracts: components["schemas"]["MapleContract"][];
+            figures: {
+                active: number;
+                /** Format: int64 */
+                tcv_ugx: number;
+                /** Format: int64 */
+                acv_ugx: number;
+                /** Format: int64 */
+                discounts_ugx: number;
+                /** Format: int64 */
+                commissions_ugx: number;
+                lifecycle: {
+                    draft: number;
+                    negotiation: number;
+                    active: number;
+                    renewal_due: number;
+                    expired: number;
+                };
+                by_type: {
+                    type: string;
+                    count: number;
+                }[];
             };
         };
         PayLinkIssued: {

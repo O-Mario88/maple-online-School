@@ -1,7 +1,7 @@
 /**
  * A payment link from the API, for a real build of /pay/<token>: the invoice the school sent
- * (GET /api/v1/pay-links/:token/), paying it (POST …/checkout/) and watching the payment until the
- * provider confirms it (GET …/payments/:id/).
+ * (GET /api/v1/pay-links/:token/) or one Maple sent itself (GET /api/v1/maple-pay/:token/), paying it
+ * (POST …/checkout/) and watching the payment until the provider confirms it (GET …/payments/:id/).
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -40,8 +40,32 @@ const GONE = 410;
 const WATCH_MS = 3_000;
 export const METHOD_LABELS: Readonly<Record<PayMethod, string>> = { mtn: 'MTN MoMo', airtel: 'Airtel Money', mpesa: 'M-Pesa', card: 'Card', applePay: 'Apple Pay', googlePay: 'Google Pay', qr: 'Scan to Pay' };
 
-/** A real link's token: 32 random bytes, base64url without padding. */
-export const isPayToken = (token: string | undefined): token is string => typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token);
+/** A real link's token: 32 random bytes, base64url without padding; "m" first for one of Maple's own invoices. */
+export const isPayToken = (token: string | undefined): token is string => typeof token === 'string' && /^m?[A-Za-z0-9_-]{43}$/.test(token);
+
+/** One of Maple's own invoices, rather than a school's. */
+const isMapleLink = (token: string) => token.length === 44;
+
+const readLink = (token: string) => {
+  const at = { params: { path: { token } } };
+  return isMapleLink(token) ? api.GET('/api/v1/maple-pay/{token}/', at) : api.GET('/api/v1/pay-links/{token}/', at);
+};
+
+interface Checkout {
+  amount_minor: number;
+  method: 'mtn_momo' | 'airtel_money' | 'card';
+  phone?: string;
+}
+
+const startPayment = (token: string, key: string, body: Checkout) => {
+  const at = { params: { path: { token }, header: { 'Idempotency-Key': key } }, body };
+  return isMapleLink(token) ? api.POST('/api/v1/maple-pay/{token}/checkout/', at) : api.POST('/api/v1/pay-links/{token}/checkout/', at);
+};
+
+const readPayment = (token: string, payment: number) => {
+  const at = { params: { path: { token, payment } } };
+  return isMapleLink(token) ? api.GET('/api/v1/maple-pay/{token}/payments/{payment}/', at) : api.GET('/api/v1/pay-links/{token}/payments/{payment}/', at);
+};
 
 type Read = { kind: 'link'; link: PayLinkData } | { kind: 'invalid' } | { kind: 'expired' } | { kind: 'cancelled' };
 
@@ -51,7 +75,7 @@ export function usePayLink(token: string | undefined): PayLinkState {
     enabled: valid,
     queryKey: ['pay-links', token],
     queryFn: async (): Promise<Read> => {
-      const { data, error, response } = await api.GET('/api/v1/pay-links/{token}/', { params: { path: { token: token ?? '' } } });
+      const { data, error, response } = await readLink(token ?? '');
       if (response.status === NOT_FOUND) return { kind: 'invalid' };
       if (response.status === GONE) return { kind: (error as { code?: string } | undefined)?.code === 'cancelled' ? 'cancelled' : 'expired' };
       if (error || !data) throw new Error('Could not open the payment link.');
@@ -90,10 +114,7 @@ export function useLinkPay(token: string, link: PayLinkData): LinkPay {
   const submit = useSubmit(async ({ method, phone }: { method: PayMethod; phone: string }, key: string) => {
     const apiMethod = apiMethodOf(method);
     if (!apiMethod) throw new Error('This payment method isn’t available.');
-    const { data, error } = await api.POST('/api/v1/pay-links/{token}/checkout/', {
-      params: { path: { token }, header: { 'Idempotency-Key': key } },
-      body: { amount_minor: link.balance_minor, method: apiMethod, ...(phone ? { phone } : {}) },
-    });
+    const { data, error } = await startPayment(token, key, { amount_minor: link.balance_minor, method: apiMethod, ...(phone ? { phone } : {}) });
     if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'The payment didn’t start. Please try again.');
     return data;
   });
@@ -101,7 +122,7 @@ export function useLinkPay(token: string, link: PayLinkData): LinkPay {
     enabled: started !== null,
     queryKey: ['pay-links', token, 'payments', started?.id],
     queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/pay-links/{token}/payments/{payment}/', { params: { path: { token, payment: started?.id ?? 0 } } });
+      const { data, error } = await readPayment(token, started?.id ?? 0);
       if (error || !data) throw new Error('Could not check the payment.');
       return data;
     },

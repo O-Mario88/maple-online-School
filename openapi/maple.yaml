@@ -1427,10 +1427,12 @@ paths:
     get:
       summary: "Maple Command: the invoices Maple raises (platform admins)"
       description: >-
-        What Maple bills schools and independent learners, in UGX, newest first (at most 1,000), each with its lines,
-        payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) and the status
-        worked out: Draft, Paid, Overdue (past its due date), Partially Paid or Pending. The figures count issued
-        invoices only. No-store.
+        What Maple bills schools and independent learners, in UGX, KES or USD, newest first (at most 1,000), each with
+        its lines, payments and receipts, credit notes and history; totals (a flat discount, then VAT at 18% or none) in
+        the invoice's minor units (shillings for UGX, cents for KES and USD) and in UGX, and the status worked out:
+        Draft, Paid, Overdue (past its due date), Partially Paid or Pending. Also each tab's count and the last four
+        months' figures (each the invoices' own plus what the page brought forward from before them), the customers,
+        the price list and the exchange rates the Create Invoice dialog offers. No-store.
       responses:
         "200":
           description: Maple's invoices
@@ -1440,8 +1442,10 @@ paths:
     post:
       summary: "Maple Command: raise an invoice, or save it as a draft"
       description: >-
-        Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. A learner under 18 is billed to their
-        parent or guardian, so their name is needed (400 otherwise); an invoice needs at least one item.
+        Numbered INV-YYYYMMDD-NNN for the day it is raised and due 14 days later. Either send lines, priced in the
+        invoice's currency, or an item from the price list and a quantity, which the API prices at the day's rate. A
+        learner under 18 is billed to their parent or guardian, so their name is needed to issue it (a draft can wait);
+        details left out are taken from the customer Maple already bills, and a new customer joins the list.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoiceNew" } } }
@@ -1501,6 +1505,234 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: A draft, or more than the balance }
+  /api/v1/command/invoices/{number}/remind/:
+    post:
+      summary: "Maple Command: send a payment reminder"
+      description: >-
+        Emails the customer's address on file, with a fresh payment link, and keeps the reminder in the invoice's
+        history; with no address the reminder is only noted. 409 draft or paid; 502 mail_failed when the email can't go.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleInvoice" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A draft, or already paid }
+        "502": { description: The email couldn't be sent }
+  /api/v1/command/invoices/{number}/link/:
+    post:
+      summary: "Maple Command: a payment link for the invoice"
+      description: >-
+        A private link (/pay/m<token>) anyone can pay the invoice from without signing in, open for 14 days. The token
+        is shown once. 409 draft or paid.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      responses:
+        "201":
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, path, url, expires_at]
+                properties:
+                  token: { type: string }
+                  path: { type: string, example: /pay/mAbC... }
+                  url: { type: string, description: The whole link, or empty when the API doesn't know the app's address }
+                  expires_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: A draft, or already paid }
+  /api/v1/command/invoices/{number}/pdf/:
+    get:
+      summary: "Maple Command: the invoice as a PDF"
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: An A4 PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/maple-pay/{token}/:
+    parameters: [{ name: token, in: path, required: true, description: "The token in Maple's link: m and 43 characters", schema: { type: string } }]
+    get:
+      summary: "A payment link for one of Maple's own invoices (no sign-in)"
+      description: Answers as the school pay links do, with Maple Online School as the payee.
+      security: []
+      responses:
+        "200":
+          description: The invoice
+          content: { application/json: { schema: { $ref: "#/components/schemas/PayLink" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/maple-pay/{token}/checkout/:
+    parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+    post:
+      summary: "Pay one of Maple's invoices from its link by mobile money or card (no sign-in)"
+      description: Pending until the provider's signed webhook (POST /api/v1/finance/webhooks/{provider}/) confirms it.
+      security: []
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 100 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor, method]
+              properties:
+                amount_minor: { type: integer, format: int64 }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string }
+      responses:
+        "202":
+          description: Pending until the provider confirms
+          content: { application/json: { schema: { $ref: "#/components/schemas/PayLinkPayment" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "502": { description: The provider couldn't start the payment }
+  /api/v1/maple-pay/{token}/payments/{payment}/:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+      - { name: payment, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: "A payment made from one of Maple's links (no sign-in)"
+      security: []
+      responses:
+        "200":
+          description: The payment
+          content: { application/json: { schema: { $ref: "#/components/schemas/PayLinkPayment" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410":
+          description: The link has expired
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/command/contracts/:
+    get:
+      summary: "Maple Command: Maple's contracts with schools (platform admins)"
+      description: >-
+        Each agreement's value, annual value, discount, commission, term, billing mode and history, newest start first
+        (at most 1,000), with the status worked out: Draft, Negotiation, Terminated, or for a signed contract Active,
+        Renewal Due (90 days or fewer left), Expiring (30 or fewer) or Expired. The figures count signed contracts that
+        haven't expired. No-store.
+      responses:
+        "200":
+          description: Maple's contracts
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContracts" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: draft a contract"
+      description: >-
+        Numbered CON-YYYY-NNNN for the year it is drafted. The term is 1 to 5 years from the start; the commission is 4%
+        for a service contract and 3% otherwise. A discount above 15% needs approval (409 needs_approval), above 25% is
+        refused (400).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MapleContractNew" } } }
+      responses:
+        "201":
+          description: The contract
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContract" } } }
+        "400": { description: The details don't add up }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: A discount above 15% nobody approved }
+  /api/v1/command/contracts/{number}/advance/:
+    post:
+      summary: "Maple Command: send a draft for negotiation, or sign a negotiated contract"
+      description: 409 not_open once it is signed or ended.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The contract
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContract" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already signed or ended }
+  /api/v1/command/contracts/{number}/renew/:
+    post:
+      summary: "Maple Command: renew a signed contract"
+      description: >-
+        From the day after it ends, for 1 to 3 years, at its annual value plus an uplift of 0 to 20% a year. 409
+        not_signed unless it is signed.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [years, uplift_pct]
+              properties:
+                years: { type: integer, minimum: 1, maximum: 3 }
+                uplift_pct: { type: number, minimum: 0, maximum: 20 }
+      responses:
+        "200":
+          description: The contract
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContract" } } }
+        "400": { description: The term or the uplift is out of range }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not signed }
+  /api/v1/command/contracts/{number}/discount/:
+    post:
+      summary: "Maple Command: change a contract's discount"
+      description: Above 15% it needs approval (409 needs_approval) and names the admin who approved it; above 25% is refused.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [discount_pct]
+              properties:
+                discount_pct: { type: integer, minimum: 0, maximum: 25 }
+                approved: { type: boolean }
+      responses:
+        "200":
+          description: The contract
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContract" } } }
+        "400": { description: Out of range }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not approved, or the contract has ended }
+  /api/v1/command/contracts/{number}/end/:
+    post:
+      summary: "Maple Command: end a signed contract"
+      description: It needs a reason. 409 not_signed unless it is signed.
+      parameters: [{ name: number, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The contract
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleContract" } } }
+        "400": { description: No reason }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not signed }
   /api/v1/curriculum/full-tree/:
     get:
       summary: The course catalog (levels, classes, terms, subjects, topics, lessons)
@@ -13191,14 +13423,14 @@ components:
         runs: { type: array, items: { $ref: "#/components/schemas/MaplePayrollRun" } }
     MapleInvoiceLine:
       type: object
-      required: [description, qty, unit_price_ugx]
+      required: [description, qty, unit_price_minor]
       properties:
         description: { type: string, maxLength: 160 }
         qty: { type: integer, format: int32, minimum: 1 }
-        unit_price_ugx: { type: integer, format: int64, minimum: 0 }
+        unit_price_minor: { type: integer, format: int64, minimum: 0, description: "In the invoice's minor units" }
     MapleInvoiceNew:
       type: object
-      required: [kind, customer, lines]
+      required: [kind, customer]
       properties:
         kind: { type: string, enum: [Institution, Student] }
         customer: { type: string, maxLength: 120 }
@@ -13207,26 +13439,31 @@ components:
         contact: { type: string, maxLength: 160 }
         notes: { type: string, maxLength: 400 }
         draft: { type: boolean }
-        discount_ugx: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, enum: [UGX, KES, USD], description: UGX when left out }
+        recurring: { type: boolean }
+        terms: { type: string, maxLength: 40, description: Net 14 when left out }
+        discount_minor: { type: integer, format: int64, minimum: 0 }
         tax_pct: { type: integer, enum: [0, 18] }
         learner_age: { type: integer, minimum: 5, maximum: 99, description: An independent learner's age }
         guardian: { type: string, maxLength: 120, description: Who a learner under 18 is billed to }
         lines: { type: array, items: { $ref: "#/components/schemas/MapleInvoiceLine" } }
+        item: { type: string, description: "An item from the price list, instead of lines" }
+        qty: { type: integer, format: int32, minimum: 1, description: How many of the item }
     MapleInvoicePaymentNew:
       type: object
-      required: [amount_ugx, method]
+      required: [amount_minor, method]
       properties:
-        amount_ugx: { type: integer, format: int64, minimum: 1 }
-        method: { type: string, enum: ["Mobile Money (MoMo)", "Airtel Money", "Bank Transfer", "Card (Flutterwave)", "Cash"] }
+        amount_minor: { type: integer, format: int64, minimum: 1 }
+        method: { type: string, enum: ["Mobile Money (MoMo)", "Airtel Money", "Bank Transfer", "Card (Flutterwave)", "Cash at school"] }
     MapleCreditNoteNew:
       type: object
-      required: [amount_ugx, reason]
+      required: [amount_minor, reason]
       properties:
-        amount_ugx: { type: integer, format: int64, minimum: 1 }
+        amount_minor: { type: integer, format: int64, minimum: 1 }
         reason: { type: string, maxLength: 300 }
     MapleInvoice:
       type: object
-      required: [number, kind, customer, place, description, contact, notes, issued_on, due_on, draft, discount_ugx, tax_pct, guardian, lines, payments, credits, events, totals, status]
+      required: [number, kind, customer, place, description, contact, notes, issued_on, due_on, draft, currency, ugx_rate, recurring, terms, discount_minor, tax_pct, guardian, lines, payments, credits, events, totals, status]
       properties:
         number: { type: string, example: INV-20261209-001 }
         kind: { type: string, enum: [Institution, Student] }
@@ -13238,7 +13475,11 @@ components:
         issued_on: { type: string, format: date }
         due_on: { type: string, format: date }
         draft: { type: boolean }
-        discount_ugx: { type: integer, format: int64 }
+        currency: { type: string, enum: [UGX, KES, USD] }
+        ugx_rate: { type: number, description: Shillings to one unit of the currency when it was raised }
+        recurring: { type: boolean }
+        terms: { type: string }
+        discount_minor: { type: integer, format: int64 }
         tax_pct: { type: integer }
         learner_age: { type: integer }
         guardian: { type: string }
@@ -13247,20 +13488,20 @@ components:
           type: array
           items:
             type: object
-            required: [receipt, amount_ugx, method, paid_on]
+            required: [receipt, amount_minor, method, paid_on]
             properties:
               receipt: { type: string }
-              amount_ugx: { type: integer, format: int64 }
+              amount_minor: { type: integer, format: int64 }
               method: { type: string }
               paid_on: { type: string, format: date }
         credits:
           type: array
           items:
             type: object
-            required: [number, amount_ugx, reason, issued_on]
+            required: [number, amount_minor, reason, issued_on]
             properties:
               number: { type: string }
-              amount_ugx: { type: integer, format: int64 }
+              amount_minor: { type: integer, format: int64 }
               reason: { type: string }
               issued_on: { type: string, format: date }
         events:
@@ -13271,37 +13512,164 @@ components:
             required: [by, kind, action, at]
             properties:
               by: { type: string }
-              kind: { type: string, enum: [created, issued, payment, credit] }
+              kind: { type: string, enum: [created, issued, payment, credit, reminder, link] }
               action: { type: string }
               at: { type: string, format: date-time }
         totals:
           type: object
-          required: [subtotal_ugx, discount_ugx, tax_ugx, total_ugx, paid_ugx, credited_ugx, balance_ugx]
+          required: [subtotal_minor, discount_minor, tax_minor, total_minor, paid_minor, credited_minor, balance_minor, total_ugx, balance_ugx]
           properties:
-            subtotal_ugx: { type: integer, format: int64 }
-            discount_ugx: { type: integer, format: int64 }
-            tax_ugx: { type: integer, format: int64 }
+            subtotal_minor: { type: integer, format: int64 }
+            discount_minor: { type: integer, format: int64 }
+            tax_minor: { type: integer, format: int64 }
+            total_minor: { type: integer, format: int64 }
+            paid_minor: { type: integer, format: int64 }
+            credited_minor: { type: integer, format: int64 }
+            balance_minor: { type: integer, format: int64 }
             total_ugx: { type: integer, format: int64 }
-            paid_ugx: { type: integer, format: int64 }
-            credited_ugx: { type: integer, format: int64 }
             balance_ugx: { type: integer, format: int64 }
         status: { type: string, enum: [Draft, Pending, Partially Paid, Paid, Overdue] }
     MapleInvoices:
       type: object
-      required: [as_of, invoices, figures]
+      required: [as_of, invoices, tabs, months, customers, price_list, fx]
       properties:
         as_of: { type: string, format: date }
         invoices: { type: array, items: { $ref: "#/components/schemas/MapleInvoice" } }
+        tabs:
+          type: object
+          required: [all, institution, student, draft, overdue, recurring]
+          properties:
+            all: { type: integer, format: int64 }
+            institution: { type: integer, format: int64 }
+            student: { type: integer, format: int64 }
+            draft: { type: integer, format: int64 }
+            overdue: { type: integer, format: int64 }
+            recurring: { type: integer, format: int64 }
+        months:
+          type: array
+          description: This month and the three before it, newest first
+          items:
+            type: object
+            required: [month, invoiced_ugx, paid_ugx, pending_ugx, overdue_ugx, institutions, learners]
+            properties:
+              month: { type: string, example: 2026-12 }
+              invoiced_ugx: { type: integer, format: int64 }
+              paid_ugx: { type: integer, format: int64, description: Received in the month }
+              pending_ugx: { type: integer, format: int64 }
+              overdue_ugx: { type: integer, format: int64 }
+              institutions: { type: integer, format: int64, description: Institutions invoiced in the month }
+              learners: { type: integer, format: int64, description: Independent learners invoiced in the month }
+        customers:
+          type: array
+          items:
+            type: object
+            required: [name, kind, place, contact, email, guardian]
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [Institution, Student] }
+              place: { type: string }
+              contact: { type: string }
+              email: { type: string }
+              learner_age: { type: integer }
+              guardian: { type: string }
+        price_list:
+          type: array
+          items:
+            type: object
+            required: [item, kind, price_ugx]
+            properties:
+              item: { type: string }
+              kind: { type: string, enum: [Institution, Student] }
+              price_ugx: { type: integer, format: int64 }
+        fx:
+          type: array
+          items:
+            type: object
+            required: [currency, per_ugx]
+            properties:
+              currency: { type: string, enum: [KES, USD] }
+              per_ugx: { type: number }
+    MapleContractNew:
+      type: object
+      required: [institution, type, value_ugx, starts_on, years, billing]
+      properties:
+        institution: { type: string, maxLength: 120 }
+        reference: { type: string, maxLength: 40 }
+        type: { type: string, enum: [Enterprise, School Plan, Content License, Service] }
+        value_ugx: { type: integer, format: int64, description: The whole term's value }
+        discount_pct: { type: integer, minimum: 0, maximum: 25 }
+        approved: { type: boolean, description: The Finance Director approved a discount above 15% }
+        starts_on: { type: string, format: date }
+        years: { type: integer, minimum: 1, maximum: 5 }
+        billing: { type: string, enum: [Annual, Termly, Milestone] }
+    MapleContract:
+      type: object
+      required: [number, institution, reference, type, value_ugx, acv_ugx, discount_pct, discount_ugx, discount_approved_by, commission_pct, commission_ugx, starts_on, ends_on, days_left, billing, stage, status, milestone, milestone_on, end_reason, amended, events]
+      properties:
+        number: { type: string, example: CON-2026-0143 }
+        institution: { type: string }
+        reference: { type: string }
+        type: { type: string, enum: [Enterprise, School Plan, Content License, Service] }
+        value_ugx: { type: integer, format: int64 }
+        acv_ugx: { type: integer, format: int64, description: The annual value }
+        discount_pct: { type: integer }
+        discount_ugx: { type: integer, format: int64, description: The discount on a year's value }
+        discount_approved_by: { type: string }
+        commission_pct: { type: integer }
+        commission_ugx: { type: integer, format: int64 }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        days_left: { type: integer }
+        billing: { type: string, enum: [Annual, Termly, Milestone] }
+        stage: { type: string, enum: [Draft, Negotiation, Signed, Terminated] }
+        status: { type: string, enum: [Draft, Negotiation, Active, Renewal Due, Expiring, Expired, Terminated] }
+        milestone: { type: string }
+        milestone_on: { type: string, description: A date, or empty }
+        end_reason: { type: string }
+        amended: { type: boolean, description: Renewed, ended or its discount changed }
+        events:
+          type: array
+          description: Newest first
+          items:
+            type: object
+            required: [by, kind, action, at]
+            properties:
+              by: { type: string }
+              kind: { type: string, enum: [created, stage, renewed, discount, ended] }
+              action: { type: string }
+              at: { type: string, format: date-time }
+    MapleContracts:
+      type: object
+      required: [as_of, contracts, figures]
+      properties:
+        as_of: { type: string, format: date }
+        contracts: { type: array, items: { $ref: "#/components/schemas/MapleContract" } }
         figures:
           type: object
-          required: [invoiced_ugx, paid_ugx, pending_ugx, overdue_ugx, institutions, learners]
+          required: [active, tcv_ugx, acv_ugx, discounts_ugx, commissions_ugx, lifecycle, by_type]
           properties:
-            invoiced_ugx: { type: integer, format: int64 }
-            paid_ugx: { type: integer, format: int64 }
-            pending_ugx: { type: integer, format: int64 }
-            overdue_ugx: { type: integer, format: int64 }
-            institutions: { type: integer, description: Institutions with an invoice }
-            learners: { type: integer, description: Independent learners with an invoice }
+            active: { type: integer }
+            tcv_ugx: { type: integer, format: int64 }
+            acv_ugx: { type: integer, format: int64 }
+            discounts_ugx: { type: integer, format: int64 }
+            commissions_ugx: { type: integer, format: int64 }
+            lifecycle:
+              type: object
+              required: [draft, negotiation, active, renewal_due, expired]
+              properties:
+                draft: { type: integer }
+                negotiation: { type: integer }
+                active: { type: integer }
+                renewal_due: { type: integer }
+                expired: { type: integer }
+            by_type:
+              type: array
+              items:
+                type: object
+                required: [type, count]
+                properties:
+                  type: { type: string }
+                  count: { type: integer }
     PayLinkIssued:
       type: object
       required: [token, path, expires_at]

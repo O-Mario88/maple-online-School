@@ -16,7 +16,8 @@ export interface MoneyAsk {
   number: string;
   currency: Currency;
   balance: number;
-  onConfirm: (amount: number, detail: string) => string | undefined;
+  /** The refusal to show, or nothing when it went through; a real build waits for the API. */
+  onConfirm: (amount: number, detail: string) => string | undefined | Promise<string | undefined>;
 }
 
 const METHODS = ['Mobile Money (MoMo)', 'Airtel Money', 'Bank Transfer', 'Card (Flutterwave)', 'Cash at school'];
@@ -66,6 +67,7 @@ export function MoneyModal({ ask, onClose }: { ask: MoneyAsk | null; onClose: ()
   const [method, setMethod] = useState(METHODS[0]);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const close = () => {
     setAmount('');
     setReason('');
@@ -74,8 +76,11 @@ export function MoneyModal({ ask, onClose }: { ask: MoneyAsk | null; onClose: ()
   };
   if (!ask) return null;
   const payment = ask.mode === 'payment';
-  const confirm = () => {
-    const err = ask.onConfirm(toNumber(amount), payment ? method : reason);
+  const confirm = async () => {
+    if (busy) return;
+    setBusy(true);
+    const err = await ask.onConfirm(toNumber(amount), payment ? method : reason);
+    setBusy(false);
     if (err) return setError(err);
     close();
   };
@@ -111,9 +116,6 @@ export function MoneyModal({ ask, onClose }: { ask: MoneyAsk | null; onClose: ()
   );
 }
 
-/** Exchange rates from UGX used to price items in another currency (illustrative). */
-export const FX: Readonly<Record<Currency, number>> = { UGX: 1, KES: 0.0348, TZS: 0.71, RWF: 0.37, USD: 0.00027 };
-
 export interface NewInvoice {
   type: InvoiceType;
   customer: string;
@@ -134,41 +136,50 @@ export function CreateInvoiceModal({
   catalogue,
   schools,
   learners,
+  fx,
   number,
 }: {
   visible: boolean;
   onClose: () => void;
-  onCreate: (n: NewInvoice) => void;
+  /** The refusal to show, or nothing when it went through; a real build waits for the API. */
+  onCreate: (n: NewInvoice) => string | undefined | Promise<string | undefined>;
   catalogue: typeof Catalogue;
   schools: readonly string[];
   learners: typeof Learners;
+  /** Each currency's units to one shilling. */
+  fx: Readonly<Partial<Record<Currency, number>>>;
   number: string;
 }) {
   const [type, setType] = useState<InvoiceType>('Institution');
-  const [customer, setCustomer] = useState(schools[0]);
-  const [item, setItem] = useState(catalogue[0].item);
+  const [customer, setCustomer] = useState(schools[0] ?? '');
+  const [item, setItem] = useState(catalogue[0]?.item ?? '');
+  const [busy, setBusy] = useState(false);
   const [qty, setQty] = useState('100');
   const [currency, setCurrency] = useState<Currency>('UGX');
   const [error, setError] = useState('');
   const items = catalogue.filter((c) => c.for === type);
-  const price = (items.find((c) => c.item === item) ?? items[0]).price;
-  const unitPrice = Math.round(price * FX[currency] * 100) / 100;
+  const price = (items.find((c) => c.item === item) ?? items[0])?.price ?? 0;
+  const unitPrice = Math.round(price * (fx[currency] ?? 0) * 100) / 100;
   const learner = learners.find((l) => l.name === customer);
   const count = Math.max(0, Math.floor(toNumber(qty)));
   const pickType = (t: string) => {
     const next = t === 'Institution' ? 'Institution' : 'Student';
     setType(next);
-    setCustomer(next === 'Institution' ? schools[0] : learners[0].name);
+    setCustomer((next === 'Institution' ? schools[0] : learners[0]?.name) ?? '');
     setItem(catalogue.find((c) => c.for === next)?.item ?? '');
     setQty(next === 'Institution' ? '100' : '1');
     setError('');
   };
-  const submit = (draft: boolean) => {
+  const submit = async (draft: boolean) => {
+    if (busy) return;
     const lines = count ? [{ description: item, qty: count, unitPrice }] : [];
     const check = canIssue({ type, learnerAge: learner?.age, guardian: learner?.guardian ? { name: learner.guardian, verified: true } : undefined, lines });
     if (!draft && !check.ok) return setError(check.reason ?? 'This invoice cannot be issued yet.');
     if (!count) return setError('Add a quantity of at least 1.');
-    onCreate({ type, customer, age: learner?.age, guardian: learner?.guardian, item, qty: count, unitPrice, currency, draft });
+    setBusy(true);
+    const err = await onCreate({ type, customer, age: learner?.age, guardian: learner?.guardian, item, qty: count, unitPrice, currency, draft });
+    setBusy(false);
+    if (err) return setError(err);
     setError('');
     onClose();
   };

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -19,43 +20,52 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
-// Invoices: what Maple bills schools and independent learners, in UGX. An invoice is a draft until it is issued;
-// payments, full or part, get a receipt, and a credit note takes an amount off what is owed, always with a reason.
-// The status is worked out, never stored: Draft, Paid, Overdue (past its due date), Partially Paid or Pending.
+// Invoices: what Maple bills schools and independent learners, in UGX, KES or USD. An invoice is a draft until it is
+// issued; payments, full or part, get a receipt, and a credit note takes an amount off what is owed, always with a
+// reason. The status is worked out, never stored: Draft, Paid, Overdue (past its due date), Partially Paid or Pending.
+// Amounts are kept in the invoice's currency, in its smallest unit (shillings for UGX, cents for KES and USD), and
+// counted in UGX for the page's figures at the rate the invoice was raised at.
 
 const (
 	invoicesPath = "/api/v1/command/invoices/"
 	// netDays is the payment term: an invoice falls due 14 days after it is issued.
 	netDays     = 14
+	netTerms    = "Net 14"
 	adultAge    = 18
 	vatPct      = 18
 	maxLines    = 50
 	perDay      = 999
 	institution = "Institution"
 	learner     = "Student"
+	ugx         = "UGX"
+	// centsPer is how many minor units make one KES or USD.
+	centsPer = 100
 )
 
 // PaymentMethods are the ways a payment can reach Maple.
-var PaymentMethods = []string{"Mobile Money (MoMo)", "Airtel Money", "Bank Transfer", "Card (Flutterwave)", "Cash"}
+var PaymentMethods = []string{"Mobile Money (MoMo)", "Airtel Money", "Bank Transfer", "Card (Flutterwave)", "Cash at school"}
+
+// Currencies are what Maple invoices in.
+var Currencies = []string{ugx, "KES", "USD"}
 
 type InvoiceLine struct {
-	Description  string `json:"description"`
-	Qty          int32  `json:"qty"`
-	UnitPriceUGX int64  `json:"unit_price_ugx"`
+	Description    string `json:"description"`
+	Qty            int32  `json:"qty"`
+	UnitPriceMinor int64  `json:"unit_price_minor"`
 }
 
 type InvoicePayment struct {
-	Receipt   string `json:"receipt"`
-	AmountUGX int64  `json:"amount_ugx"`
-	Method    string `json:"method"`
-	PaidOn    string `json:"paid_on"`
+	Receipt     string `json:"receipt"`
+	AmountMinor int64  `json:"amount_minor"`
+	Method      string `json:"method"`
+	PaidOn      string `json:"paid_on"`
 }
 
 type CreditNote struct {
-	Number    string `json:"number"`
-	AmountUGX int64  `json:"amount_ugx"`
-	Reason    string `json:"reason"`
-	IssuedOn  string `json:"issued_on"`
+	Number      string `json:"number"`
+	AmountMinor int64  `json:"amount_minor"`
+	Reason      string `json:"reason"`
+	IssuedOn    string `json:"issued_on"`
 }
 
 type InvoiceEvent struct {
@@ -65,79 +75,148 @@ type InvoiceEvent struct {
 	At     time.Time `json:"at"`
 }
 
+// InvoiceTotals are in the invoice's currency, with the total and balance also in UGX.
 type InvoiceTotals struct {
-	Subtotal int64 `json:"subtotal_ugx"`
-	Discount int64 `json:"discount_ugx"`
-	Tax      int64 `json:"tax_ugx"`
-	Total    int64 `json:"total_ugx"`
-	Paid     int64 `json:"paid_ugx"`
-	Credited int64 `json:"credited_ugx"`
-	Balance  int64 `json:"balance_ugx"`
+	Subtotal   int64 `json:"subtotal_minor"`
+	Discount   int64 `json:"discount_minor"`
+	Tax        int64 `json:"tax_minor"`
+	Total      int64 `json:"total_minor"`
+	Paid       int64 `json:"paid_minor"`
+	Credited   int64 `json:"credited_minor"`
+	Balance    int64 `json:"balance_minor"`
+	TotalUGX   int64 `json:"total_ugx"`
+	BalanceUGX int64 `json:"balance_ugx"`
 }
 
 type Invoice struct {
-	Number      string           `json:"number"`
-	Kind        string           `json:"kind"`
-	Customer    string           `json:"customer"`
-	Place       string           `json:"place"`
-	Description string           `json:"description"`
-	Contact     string           `json:"contact"`
-	Notes       string           `json:"notes"`
-	IssuedOn    string           `json:"issued_on"`
-	DueOn       string           `json:"due_on"`
-	Draft       bool             `json:"draft"`
-	DiscountUGX int64            `json:"discount_ugx"`
-	TaxPct      int16            `json:"tax_pct"`
-	LearnerAge  *int16           `json:"learner_age,omitempty"`
-	Guardian    string           `json:"guardian"`
-	Lines       []InvoiceLine    `json:"lines"`
-	Payments    []InvoicePayment `json:"payments"`
-	Credits     []CreditNote     `json:"credits"`
-	Events      []InvoiceEvent   `json:"events"`
-	Totals      InvoiceTotals    `json:"totals"`
-	Status      string           `json:"status"`
+	Number        string           `json:"number"`
+	Kind          string           `json:"kind"`
+	Customer      string           `json:"customer"`
+	Place         string           `json:"place"`
+	Description   string           `json:"description"`
+	Contact       string           `json:"contact"`
+	Notes         string           `json:"notes"`
+	IssuedOn      string           `json:"issued_on"`
+	DueOn         string           `json:"due_on"`
+	Draft         bool             `json:"draft"`
+	Currency      string           `json:"currency"`
+	UGXRate       float64          `json:"ugx_rate"`
+	Recurring     bool             `json:"recurring"`
+	Terms         string           `json:"terms"`
+	DiscountMinor int64            `json:"discount_minor"`
+	TaxPct        int16            `json:"tax_pct"`
+	LearnerAge    *int16           `json:"learner_age,omitempty"`
+	Guardian      string           `json:"guardian"`
+	Lines         []InvoiceLine    `json:"lines"`
+	Payments      []InvoicePayment `json:"payments"`
+	Credits       []CreditNote     `json:"credits"`
+	Events        []InvoiceEvent   `json:"events"`
+	Totals        InvoiceTotals    `json:"totals"`
+	Status        string           `json:"status"`
 }
 
-// InvoiceFigures are counted from the issued invoices; drafts owe nothing yet.
-type InvoiceFigures struct {
-	InvoicedUGX  int64 `json:"invoiced_ugx"`
-	PaidUGX      int64 `json:"paid_ugx"`
-	PendingUGX   int64 `json:"pending_ugx"`
-	OverdueUGX   int64 `json:"overdue_ugx"`
-	Institutions int   `json:"institutions"`
-	Learners     int   `json:"learners"`
+// Customer is a school or independent learner Maple bills.
+type Customer struct {
+	Name       string `json:"name"`
+	Kind       string `json:"kind"`
+	Place      string `json:"place"`
+	Contact    string `json:"contact"`
+	Email      string `json:"email"`
+	LearnerAge *int16 `json:"learner_age,omitempty"`
+	Guardian   string `json:"guardian"`
+}
+
+// PriceItem is something Maple bills for, at its list price in UGX.
+type PriceItem struct {
+	Item     string `json:"item"`
+	Kind     string `json:"kind"`
+	PriceUGX int64  `json:"price_ugx"`
+}
+
+// FxRate is what one shilling is worth in another currency.
+type FxRate struct {
+	Currency string  `json:"currency"`
+	PerUGX   float64 `json:"per_ugx"`
 }
 
 type InvoicesPage struct {
-	AsOf     string         `json:"as_of"`
-	Invoices []Invoice      `json:"invoices"`
-	Figures  InvoiceFigures `json:"figures"`
+	AsOf      string         `json:"as_of"`
+	Invoices  []Invoice      `json:"invoices"`
+	Tabs      InvoiceTabs    `json:"tabs"`
+	Months    []MonthFigures `json:"months"`
+	Customers []Customer     `json:"customers"`
+	PriceList []PriceItem    `json:"price_list"`
+	Fx        []FxRate       `json:"fx"`
 }
 
-// money writes an amount the way the page does: UGX 1,000,000.
-func money(n int64) string {
+// minorPer is how many minor units make one unit of the currency: 1 for UGX, 100 (cents) for KES and USD.
+func minorPer(currency string) int64 {
+	if currency == ugx {
+		return 1
+	}
+	return centsPer
+}
+
+// unitOf is the smallest amount the page shows, in minor units: the design shows UGX and KES in whole shillings
+// and USD in cents, so KES totals are rounded to the shilling.
+func unitOf(currency string) int64 {
+	if currency == "KES" {
+		return centsPer
+	}
+	return 1
+}
+
+func roundTo(n, unit int64) int64 {
+	if unit <= 1 {
+		return n
+	}
+	return (n + unit/2) / unit * unit
+}
+
+// toUGX is an amount in the invoice's minor units, in shillings.
+func toUGX(minor int64, currency string, rate float64) int64 {
+	if currency == ugx {
+		return minor
+	}
+	return int64(math.Round(float64(minor) / float64(minorPer(currency)) * rate))
+}
+
+// money writes an amount the way the page does: UGX 1,000,000, KES 4,350 or USD 33.75.
+func money(minor int64, currency string) string {
+	per := minorPer(currency)
+	if currency == "USD" {
+		return fmt.Sprintf("%s %s.%02d", currency, grouped(minor/per), minor%per)
+	}
+	return currency + " " + grouped(roundTo(minor, per)/per)
+}
+
+// grouped writes a whole number with thousands separators: 1,000,000.
+func grouped(n int64) string {
 	s := strconv.FormatInt(n, 10)
 	for i := len(s) - 3; i > 0; i -= 3 {
 		s = s[:i] + "," + s[i:]
 	}
-	return "UGX " + s
+	return s
 }
 
 func totalsOf(i Invoice) InvoiceTotals {
 	var t InvoiceTotals
+	unit := unitOf(i.Currency)
 	for _, l := range i.Lines {
-		t.Subtotal += int64(l.Qty) * l.UnitPriceUGX
+		t.Subtotal += int64(l.Qty) * l.UnitPriceMinor
 	}
-	t.Discount = min(i.DiscountUGX, t.Subtotal)
-	t.Tax = ((t.Subtotal-t.Discount)*int64(i.TaxPct) + 50) / 100
+	t.Subtotal = roundTo(t.Subtotal, unit)
+	t.Discount = min(i.DiscountMinor, t.Subtotal)
+	t.Tax = roundTo(((t.Subtotal-t.Discount)*int64(i.TaxPct)+50)/100, unit)
 	t.Total = t.Subtotal - t.Discount + t.Tax
 	for _, p := range i.Payments {
-		t.Paid += p.AmountUGX
+		t.Paid += p.AmountMinor
 	}
 	for _, c := range i.Credits {
-		t.Credited += c.AmountUGX
+		t.Credited += c.AmountMinor
 	}
 	t.Balance = max(0, t.Total-t.Paid-t.Credited)
+	t.TotalUGX, t.BalanceUGX = toUGX(t.Total, i.Currency, i.UGXRate), toUGX(t.Balance, i.Currency, i.UGXRate)
 	return t
 }
 
@@ -155,6 +234,14 @@ func statusOf(i Invoice, today time.Time) string {
 	return "Pending"
 }
 
+func optionalAge(a pgtype.Int2) *int16 {
+	if !a.Valid {
+		return nil
+	}
+	age := a.Int16
+	return &age
+}
+
 // assemble reads the invoices' lines, payments, credit notes and history and works out their totals and status.
 func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesRow, today time.Time) ([]Invoice, error) {
 	ids := make([]int64, len(rows))
@@ -164,12 +251,9 @@ func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesR
 		ids[n], at[x.ID] = x.ID, n
 		out[n] = Invoice{Number: x.Number, Kind: x.Kind, Customer: x.Customer, Place: x.Place, Description: x.Description,
 			Contact: x.Contact, Notes: x.Notes, IssuedOn: day(x.IssuedOn), DueOn: day(x.DueOn), Draft: x.Draft,
-			DiscountUGX: x.DiscountUgx, TaxPct: x.TaxPct, Guardian: x.Guardian,
+			Currency: x.Currency, UGXRate: x.UgxRate, Recurring: x.Recurring, Terms: x.Terms,
+			DiscountMinor: x.DiscountMinor, TaxPct: x.TaxPct, LearnerAge: optionalAge(x.LearnerAge), Guardian: x.Guardian,
 			Lines: []InvoiceLine{}, Payments: []InvoicePayment{}, Credits: []CreditNote{}, Events: []InvoiceEvent{}}
-		if x.LearnerAge.Valid {
-			age := x.LearnerAge.Int16
-			out[n].LearnerAge = &age
-		}
 	}
 	lines, err := q.MapleInvoiceLines(ctx, ids)
 	if err != nil {
@@ -177,7 +261,7 @@ func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesR
 	}
 	for _, l := range lines {
 		i := &out[at[l.InvoiceID]]
-		i.Lines = append(i.Lines, InvoiceLine{Description: l.Description, Qty: l.Qty, UnitPriceUGX: l.UnitPriceUgx})
+		i.Lines = append(i.Lines, InvoiceLine{Description: l.Description, Qty: l.Qty, UnitPriceMinor: l.UnitPriceMinor})
 	}
 	payments, err := q.MapleInvoicePayments(ctx, ids)
 	if err != nil {
@@ -185,7 +269,7 @@ func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesR
 	}
 	for _, p := range payments {
 		i := &out[at[p.InvoiceID]]
-		i.Payments = append(i.Payments, InvoicePayment{Receipt: p.Receipt, AmountUGX: p.AmountUgx, Method: p.Method, PaidOn: day(p.PaidOn)})
+		i.Payments = append(i.Payments, InvoicePayment{Receipt: p.Receipt, AmountMinor: p.AmountMinor, Method: p.Method, PaidOn: day(p.PaidOn)})
 	}
 	credits, err := q.MapleInvoiceCredits(ctx, ids)
 	if err != nil {
@@ -193,7 +277,7 @@ func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesR
 	}
 	for _, c := range credits {
 		i := &out[at[c.InvoiceID]]
-		i.Credits = append(i.Credits, CreditNote{Number: c.Number, AmountUGX: c.AmountUgx, Reason: c.Reason, IssuedOn: day(c.IssuedOn)})
+		i.Credits = append(i.Credits, CreditNote{Number: c.Number, AmountMinor: c.AmountMinor, Reason: c.Reason, IssuedOn: day(c.IssuedOn)})
 	}
 	events, err := q.MapleInvoiceEvents(ctx, ids)
 	if err != nil {
@@ -210,26 +294,6 @@ func assemble(ctx context.Context, q *dbgen.Queries, rows []dbgen.MapleInvoicesR
 	return out, nil
 }
 
-func invoiceFigures(list []Invoice) InvoiceFigures {
-	var f InvoiceFigures
-	customers := map[string]map[string]bool{institution: {}, learner: {}}
-	for _, i := range list {
-		customers[i.Kind][strings.ToLower(i.Customer)] = true
-		if i.Draft {
-			continue
-		}
-		f.InvoicedUGX += i.Totals.Total
-		f.PaidUGX += i.Totals.Paid
-		if i.Status == "Overdue" {
-			f.OverdueUGX += i.Totals.Balance
-		} else {
-			f.PendingUGX += i.Totals.Balance
-		}
-	}
-	f.Institutions, f.Learners = len(customers[institution]), len(customers[learner])
-	return f
-}
-
 func (h *Handler) invoices(w http.ResponseWriter, r *http.Request) {
 	q := dbgen.New(h.pool)
 	rows, err := q.MapleInvoices(r.Context())
@@ -243,52 +307,107 @@ func (h *Handler) invoices(w http.ResponseWriter, r *http.Request) {
 		fail(w, "invoices", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, InvoicesPage{AsOf: today.Format(time.DateOnly), Invoices: list, Figures: invoiceFigures(list)})
+	page := InvoicesPage{AsOf: today.Format(time.DateOnly), Invoices: list}
+	if err := h.invoicePageExtras(r.Context(), q, today, &page); err != nil {
+		fail(w, "invoices", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, page)
+}
+
+// invoicePageExtras adds the tabs' and months' figures, the customers, the price list and the exchange rates.
+func (h *Handler) invoicePageExtras(ctx context.Context, q *dbgen.Queries, today time.Time, page *InvoicesPage) error {
+	forward, err := q.MapleBroughtForward(ctx, invoicesPage)
+	if err != nil {
+		return err
+	}
+	page.Tabs, page.Months = invoiceTabs(page.Invoices, forward), invoiceMonths(page.Invoices, forward, today)
+	customers, err := q.MapleCustomers(ctx)
+	if err != nil {
+		return err
+	}
+	page.Customers = make([]Customer, 0, len(customers))
+	for _, c := range customers {
+		page.Customers = append(page.Customers, Customer{Name: c.Name, Kind: c.Kind, Place: c.Place, Contact: c.Contact, Email: c.Email, LearnerAge: optionalAge(c.LearnerAge), Guardian: c.Guardian})
+	}
+	prices, err := q.MaplePriceList(ctx)
+	if err != nil {
+		return err
+	}
+	page.PriceList = make([]PriceItem, 0, len(prices))
+	for _, p := range prices {
+		page.PriceList = append(page.PriceList, PriceItem{Item: p.Item, Kind: p.Kind, PriceUGX: p.PriceUgx})
+	}
+	rates, err := q.MapleFxRates(ctx)
+	if err != nil {
+		return err
+	}
+	page.Fx = make([]FxRate, 0, len(rates))
+	for _, x := range rates {
+		page.Fx = append(page.Fx, FxRate{Currency: x.Currency, PerUGX: x.PerUgx})
+	}
+	return nil
 }
 
 type newInvoice struct {
-	Kind        string        `json:"kind"`
-	Customer    string        `json:"customer"`
-	Place       string        `json:"place"`
-	Description string        `json:"description"`
-	Contact     string        `json:"contact"`
-	Notes       string        `json:"notes"`
-	Draft       bool          `json:"draft"`
-	DiscountUGX int64         `json:"discount_ugx"`
-	TaxPct      int16         `json:"tax_pct"`
-	LearnerAge  *int16        `json:"learner_age"`
-	Guardian    string        `json:"guardian"`
-	Lines       []InvoiceLine `json:"lines"`
+	Kind          string        `json:"kind"`
+	Customer      string        `json:"customer"`
+	Place         string        `json:"place"`
+	Description   string        `json:"description"`
+	Contact       string        `json:"contact"`
+	Notes         string        `json:"notes"`
+	Draft         bool          `json:"draft"`
+	Currency      string        `json:"currency"`
+	Recurring     bool          `json:"recurring"`
+	Terms         string        `json:"terms"`
+	DiscountMinor int64         `json:"discount_minor"`
+	TaxPct        int16         `json:"tax_pct"`
+	LearnerAge    *int16        `json:"learner_age"`
+	Guardian      string        `json:"guardian"`
+	Lines         []InvoiceLine `json:"lines"`
+	// Item and Qty bill one item from the price list, priced by the API in the invoice's currency.
+	Item string `json:"item"`
+	Qty  int32  `json:"qty"`
 }
+
+var errUnderAge = badRequest("A learner under 18 is billed to their parent or guardian: enter their name, or save a draft until they are known.")
 
 // check validates a new invoice in the words the page shows.
 func (n *newInvoice) check() error {
 	n.Customer, n.Place, n.Description = strings.TrimSpace(n.Customer), strings.TrimSpace(n.Place), strings.TrimSpace(n.Description)
 	n.Contact, n.Notes, n.Guardian = strings.TrimSpace(n.Contact), strings.TrimSpace(n.Notes), strings.TrimSpace(n.Guardian)
+	n.Item, n.Terms = strings.TrimSpace(n.Item), strings.TrimSpace(n.Terms)
+	if n.Currency == "" {
+		n.Currency = ugx
+	}
+	if n.Terms == "" {
+		n.Terms = netTerms
+	}
 	switch {
 	case n.Kind != institution && n.Kind != learner:
 		return badRequest("Choose whether it bills an institution or an independent learner.")
 	case n.Customer == "" || len(n.Customer) > 120:
 		return badRequest("Enter who the invoice is for.")
-	case len(n.Place) > 60 || len(n.Description) > 160 || len(n.Contact) > 160 || len(n.Notes) > 400 || len(n.Guardian) > 120:
+	case len(n.Place) > 60 || len(n.Description) > 160 || len(n.Contact) > 160 || len(n.Notes) > 400 || len(n.Guardian) > 120 || len(n.Terms) > 40:
 		return badRequest("Keep the details shorter.")
+	case !slices.Contains(Currencies, n.Currency):
+		return badRequest("Maple invoices in UGX, KES or USD.")
 	case n.TaxPct != 0 && n.TaxPct != vatPct:
 		return badRequest("Tax is VAT at 18% or none.")
-	case n.DiscountUGX < 0:
+	case n.DiscountMinor < 0:
 		return badRequest("The discount can't be below zero.")
-	case len(n.Lines) == 0:
+	case n.Item != "" && len(n.Lines) == 0 && (n.Qty < 1 || n.Qty > 100_000):
+		return badRequest("Add a quantity of at least 1.")
+	case n.Item == "" && len(n.Lines) == 0:
 		return badRequest("Add at least one item.")
 	case len(n.Lines) > maxLines:
 		return badRequest("An invoice holds at most 50 items.")
 	}
 	for k, l := range n.Lines {
 		n.Lines[k].Description = strings.TrimSpace(l.Description)
-		if n.Lines[k].Description == "" || len(n.Lines[k].Description) > 160 || l.Qty < 1 || l.Qty > 100_000 || l.UnitPriceUGX < 0 || l.UnitPriceUGX > 10_000_000_000 {
+		if n.Lines[k].Description == "" || len(n.Lines[k].Description) > 160 || l.Qty < 1 || l.Qty > 100_000 || l.UnitPriceMinor < 0 || l.UnitPriceMinor > 1_000_000_000_000 {
 			return badRequest("Give each item a description, a quantity and a price.")
 		}
-	}
-	if n.Description == "" {
-		n.Description = n.Lines[0].Description
 	}
 	if n.Kind == institution {
 		n.LearnerAge, n.Guardian = nil, ""
@@ -297,13 +416,87 @@ func (n *newInvoice) check() error {
 	if n.LearnerAge != nil && (*n.LearnerAge < 5 || *n.LearnerAge > 99) {
 		return badRequest("Enter the learner's age.")
 	}
-	if n.LearnerAge != nil && *n.LearnerAge < adultAge && n.Guardian == "" {
-		return badRequest("A learner under 18 is billed to their parent or guardian: enter their name.")
+	return nil
+}
+
+// underAge is a learner under 18 with no guardian to bill.
+func underAge(kind string, age *int16, guardian string) bool {
+	return kind == learner && age != nil && *age < adultAge && guardian == ""
+}
+
+func pgDate(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
+
+func pgAge(age *int16) pgtype.Int2 {
+	if age == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: *age, Valid: true}
+}
+
+// completeFromCustomer fills what the request left out from the customer Maple already bills, and refuses a
+// customer billed as the other kind.
+func completeFromCustomer(ctx context.Context, q *dbgen.Queries, in *newInvoice) error {
+	c, err := q.MapleCustomerByName(ctx, in.Customer)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if in.Place == "" && in.Kind == learner {
+			in.Place = "Individual"
+		}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if c.Kind != in.Kind {
+		return badRequest(in.Customer + " is billed as " + map[string]string{institution: "an institution", learner: "an independent learner"}[c.Kind] + ".")
+	}
+	if in.Place == "" {
+		in.Place = c.Place
+	}
+	if in.Contact == "" {
+		in.Contact = c.Contact
+	}
+	if in.LearnerAge == nil && in.Kind == learner {
+		in.LearnerAge = optionalAge(c.LearnerAge)
+	}
+	if in.Guardian == "" && in.Kind == learner {
+		in.Guardian = c.Guardian
 	}
 	return nil
 }
 
-func pgDate(t time.Time) pgtype.Date { return pgtype.Date{Time: t, Valid: true} }
+// rateFor is how many shillings one unit of the currency is worth, from Maple's exchange rates.
+func rateFor(ctx context.Context, q *dbgen.Queries, currency string) (perUGX, ugxRate float64, err error) {
+	if currency == ugx {
+		return 1, 1, nil
+	}
+	rates, err := q.MapleFxRates(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, x := range rates {
+		if x.Currency == currency && x.PerUgx > 0 {
+			return x.PerUgx, 1 / x.PerUgx, nil
+		}
+	}
+	return 0, 0, badRequest("Maple has no exchange rate for " + currency + " yet.")
+}
+
+// priceItem turns an item from the price list into the invoice's one line, in its currency.
+func priceItem(ctx context.Context, q *dbgen.Queries, in *newInvoice, perUGX float64) error {
+	p, err := q.MaplePriceItem(ctx, in.Item)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && p.Kind != in.Kind) {
+		return badRequest("Choose an item from Maple's price list.")
+	}
+	if err != nil {
+		return err
+	}
+	unit := p.PriceUgx
+	if in.Currency != ugx {
+		unit = int64(math.Round(float64(p.PriceUgx) * perUGX * centsPer))
+	}
+	in.Lines = []InvoiceLine{{Description: p.Item, Qty: in.Qty, UnitPriceMinor: unit}}
+	return nil
+}
 
 func (h *Handler) raise(w http.ResponseWriter, r *http.Request) {
 	var in newInvoice
@@ -319,36 +512,51 @@ func (h *Handler) raise(w http.ResponseWriter, r *http.Request) {
 	today := h.today()
 	var out Invoice
 	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
-		if err := q.LockMapleInvoiceNumbers(r.Context()); err != nil {
+		if err := completeFromCustomer(r.Context(), q, &in); err != nil {
 			return err
 		}
-		prefix := "INV-" + today.Format("20060102") + "-"
-		last, err := q.LastMapleInvoiceNumber(r.Context(), prefix)
+		if !in.Draft && underAge(in.Kind, in.LearnerAge, in.Guardian) {
+			return errUnderAge
+		}
+		perUGX, rate, err := rateFor(r.Context(), q, in.Currency)
 		if err != nil {
 			return err
 		}
-		if last >= perDay {
-			return conflict("numbers_used", "Maple has raised 999 invoices today; raise this one tomorrow.")
+		if len(in.Lines) == 0 {
+			if err := priceItem(r.Context(), q, &in, perUGX); err != nil {
+				return err
+			}
 		}
-		age := pgtype.Int2{}
-		if in.LearnerAge != nil {
-			age = pgtype.Int2{Int16: *in.LearnerAge, Valid: true}
+		if in.Description == "" {
+			in.Description = in.Lines[0].Description
 		}
-		number := fmt.Sprintf("%s%03d", prefix, last+1)
+		if in.Notes == "" {
+			in.Notes = in.Description
+		}
+		number, err := nextNumber(r.Context(), q, today)
+		if err != nil {
+			return err
+		}
 		id, err := q.AddMapleInvoice(r.Context(), dbgen.AddMapleInvoiceParams{
 			Number: number, Kind: in.Kind, Customer: in.Customer, Place: in.Place, Description: in.Description,
 			Contact: in.Contact, Notes: in.Notes, IssuedOn: pgDate(today), DueOn: pgDate(today.AddDate(0, 0, netDays)),
-			Draft: in.Draft, DiscountUgx: in.DiscountUGX, TaxPct: in.TaxPct, LearnerAge: age, Guardian: in.Guardian,
+			Draft: in.Draft, DiscountMinor: in.DiscountMinor, TaxPct: in.TaxPct, LearnerAge: pgAge(in.LearnerAge), Guardian: in.Guardian,
+			Currency: in.Currency, UgxRate: rate, Recurring: in.Recurring, Terms: in.Terms,
 		})
 		if err != nil {
 			return err
 		}
 		for k, l := range in.Lines {
 			if err := q.AddMapleInvoiceLine(r.Context(), dbgen.AddMapleInvoiceLineParams{
-				InvoiceID: id, Position: int16(k + 1), Description: l.Description, Qty: l.Qty, UnitPriceUgx: l.UnitPriceUGX,
+				InvoiceID: id, Position: int16(k + 1), Description: l.Description, Qty: l.Qty, UnitPriceMinor: l.UnitPriceMinor,
 			}); err != nil {
 				return err
 			}
+		}
+		if err := q.AddMapleCustomer(r.Context(), dbgen.AddMapleCustomerParams{
+			Name: in.Customer, Kind: in.Kind, Place: in.Place, Contact: in.Contact, LearnerAge: pgAge(in.LearnerAge), Guardian: in.Guardian,
+		}); err != nil {
+			return err
 		}
 		action := "Invoice created"
 		if in.Draft {
@@ -367,6 +575,23 @@ func (h *Handler) raise(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, out)
 }
 
+// nextNumber is the day's next invoice number, INV-YYYYMMDD-NNN.
+func nextNumber(ctx context.Context, q *dbgen.Queries, today time.Time) (string, error) {
+	if err := q.LockMapleInvoiceNumbers(ctx); err != nil {
+		return "", err
+	}
+	prefix := "INV-" + today.Format("20060102") + "-"
+	last, err := q.LastMapleInvoiceNumber(ctx, prefix)
+	if err != nil {
+		return "", err
+	}
+	if last >= perDay {
+		return "", conflict("numbers_used", "Maple has raised 999 invoices today; raise this one tomorrow.")
+	}
+	return fmt.Sprintf("%s%03d", prefix, last+1), nil
+}
+
+// invoiceEvent adds a step to an invoice's history, by an admin.
 func invoiceEvent(ctx context.Context, q *dbgen.Queries, invoice, by int64, kind, action string) error {
 	name, err := q.MapleAdminName(ctx, by)
 	if err != nil {
@@ -428,6 +653,9 @@ func (h *Handler) issueInvoice(w http.ResponseWriter, r *http.Request) {
 		if !i.Draft {
 			return conflict("not_draft", i.Number+" has already been issued.")
 		}
+		if underAge(i.Kind, i.LearnerAge, i.Guardian) {
+			return conflict("no_guardian", "A learner under 18 is billed to their parent or guardian: add their guardian before issuing "+i.Number+".")
+		}
 		today := h.today()
 		if err := q.IssueMapleInvoice(r.Context(), dbgen.IssueMapleInvoiceParams{ID: id, IssuedOn: pgDate(today), DueOn: pgDate(today.AddDate(0, 0, netDays))}); err != nil {
 			return err
@@ -442,19 +670,23 @@ func owed(i Invoice, amount int64, what string) error {
 		return conflict("draft", "Issue the draft before recording "+what+".")
 	}
 	if amount > i.Totals.Balance {
-		return conflict("more_than_balance", "That is more than the balance of "+money(i.Totals.Balance)+".")
+		return conflict("more_than_balance", "That is more than the balance of "+money(i.Totals.Balance, i.Currency)+".")
 	}
 	return nil
 }
 
 func suffix(number string) string { return strings.TrimPrefix(number, "INV-") }
 
+func receiptFor(i Invoice) string {
+	return fmt.Sprintf("RCT-%s-%d", suffix(i.Number), len(i.Payments)+1)
+}
+
 func (h *Handler) payInvoice(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		AmountUGX int64  `json:"amount_ugx"`
-		Method    string `json:"method"`
+		AmountMinor int64  `json:"amount_minor"`
+		Method      string `json:"method"`
 	}
-	if err := httpx.DecodeJSON(r, &in); err != nil || in.AmountUGX <= 0 {
+	if err := httpx.DecodeJSON(r, &in); err != nil || in.AmountMinor <= 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The payment must be more than zero.")
 		return
 	}
@@ -463,23 +695,23 @@ func (h *Handler) payInvoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.changeInvoice(w, r, "record payment", func(q *dbgen.Queries, id int64, i Invoice, me int64) error {
-		if err := owed(i, in.AmountUGX, "payments"); err != nil {
+		if err := owed(i, in.AmountMinor, "payments"); err != nil {
 			return err
 		}
-		receipt := fmt.Sprintf("RCT-%s-%d", suffix(i.Number), len(i.Payments)+1)
+		receipt := receiptFor(i)
 		if err := q.AddMapleInvoicePayment(r.Context(), dbgen.AddMapleInvoicePaymentParams{
-			InvoiceID: id, Receipt: receipt, AmountUgx: in.AmountUGX, Method: in.Method, PaidOn: pgDate(h.today()),
+			InvoiceID: id, Receipt: receipt, AmountMinor: in.AmountMinor, Method: in.Method, PaidOn: pgDate(h.today()),
 		}); err != nil {
 			return err
 		}
-		return invoiceEvent(r.Context(), q, id, me, "payment", fmt.Sprintf("Payment of %s recorded (%s), receipt %s", money(in.AmountUGX), in.Method, receipt))
+		return invoiceEvent(r.Context(), q, id, me, "payment", fmt.Sprintf("Payment of %s recorded (%s), receipt %s", money(in.AmountMinor, i.Currency), in.Method, receipt))
 	})
 }
 
 func (h *Handler) creditInvoice(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		AmountUGX int64  `json:"amount_ugx"`
-		Reason    string `json:"reason"`
+		AmountMinor int64  `json:"amount_minor"`
+		Reason      string `json:"reason"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the credit note's amount and reason.")
@@ -490,20 +722,20 @@ func (h *Handler) creditInvoice(w http.ResponseWriter, r *http.Request) {
 	case in.Reason == "" || len(in.Reason) > maxReason:
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give a reason for the credit note.")
 		return
-	case in.AmountUGX <= 0:
+	case in.AmountMinor <= 0:
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The credit must be more than zero.")
 		return
 	}
 	h.changeInvoice(w, r, "credit note", func(q *dbgen.Queries, id int64, i Invoice, me int64) error {
-		if err := owed(i, in.AmountUGX, "credit notes"); err != nil {
+		if err := owed(i, in.AmountMinor, "credit notes"); err != nil {
 			return err
 		}
 		number := fmt.Sprintf("CN-%s-%d", suffix(i.Number), len(i.Credits)+1)
 		if err := q.AddMapleInvoiceCredit(r.Context(), dbgen.AddMapleInvoiceCreditParams{
-			InvoiceID: id, Number: number, AmountUgx: in.AmountUGX, Reason: in.Reason, IssuedOn: pgDate(h.today()),
+			InvoiceID: id, Number: number, AmountMinor: in.AmountMinor, Reason: in.Reason, IssuedOn: pgDate(h.today()),
 		}); err != nil {
 			return err
 		}
-		return invoiceEvent(r.Context(), q, id, me, "credit", fmt.Sprintf("Credit note %s for %s: %s", number, money(in.AmountUGX), in.Reason))
+		return invoiceEvent(r.Context(), q, id, me, "credit", fmt.Sprintf("Credit note %s for %s: %s", number, money(in.AmountMinor, i.Currency), in.Reason))
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,11 +16,12 @@ const invoicesPath = "/api/v1/command/invoices/"
 
 var invoiceNumber = regexp.MustCompile(`^INV-[0-9]{8}-[0-9]{3}$`)
 
-// cleanInvoices removes the invoices these admins raised when the test ends.
+// cleanInvoices removes the invoices these admins raised, and the test customers, when the test ends.
 func cleanInvoices(t *testing.T, w *testkit.World, admins ...int64) {
 	t.Cleanup(func() {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_invoices WHERE id IN (
 			SELECT invoice_id FROM maple_invoice_events WHERE kind = 'created' AND by_user_id = ANY($1))`, admins)
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_customers WHERE name LIKE 'Test %'`)
 	})
 }
 
@@ -55,10 +57,10 @@ func listed(t *testing.T, w *testkit.World, admin int64, number string) map[stri
 func tuition(draft bool) map[string]any {
 	return map[string]any{
 		"kind": "Institution", "customer": "Test Valley Academy", "place": "Kampala", "description": "Term 3 Tuition (Secondary)",
-		"contact": "Bursar", "draft": draft, "discount_ugx": 50_000, "tax_pct": 18,
+		"contact": "Bursar", "draft": draft, "discount_minor": 50_000, "tax_pct": 18,
 		"lines": []map[string]any{
-			{"description": "Secondary Tuition", "qty": 10, "unit_price_ugx": 150_000},
-			{"description": "LMS Access", "qty": 10, "unit_price_ugx": 25_000},
+			{"description": "Secondary Tuition", "qty": 10, "unit_price_minor": 150_000},
+			{"description": "LMS Access", "qty": 10, "unit_price_minor": 25_000},
 		},
 	}
 }
@@ -93,7 +95,7 @@ func TestAnInvoiceIsPaidInPartsAndCredited(t *testing.T) {
 		t.Fatalf("number %q is not today's", number)
 	}
 	// 1,750,000 less 50,000 off, then VAT at 18% on 1,700,000.
-	want := map[string]float64{"subtotal_ugx": 1_750_000, "discount_ugx": 50_000, "tax_ugx": 306_000, "total_ugx": 2_006_000, "balance_ugx": 2_006_000}
+	want := map[string]float64{"subtotal_minor": 1_750_000, "discount_minor": 50_000, "tax_minor": 306_000, "total_minor": 2_006_000, "balance_minor": 2_006_000}
 	for k, v := range want {
 		if totals(inv)[k] != v {
 			t.Errorf("%s = %v, want %v", k, totals(inv)[k], v)
@@ -103,35 +105,35 @@ func TestAnInvoiceIsPaidInPartsAndCredited(t *testing.T) {
 		t.Errorf("a new invoice: %v due %v", inv["status"], inv["due_on"])
 	}
 
-	code, got := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 1_000_000, "method": "Bank Transfer"})
-	if code != http.StatusOK || got["status"] != "Partially Paid" || totals(got)["balance_ugx"] != float64(1_006_000) {
+	code, got := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 1_000_000, "method": "Bank Transfer"})
+	if code != http.StatusOK || got["status"] != "Partially Paid" || totals(got)["balance_minor"] != float64(1_006_000) {
 		t.Fatalf("part payment: %d %v", code, got)
 	}
 	receipt := got["payments"].([]any)[0].(map[string]any)["receipt"]
 	if receipt != "RCT-"+strings.TrimPrefix(number, "INV-")+"-1" {
 		t.Errorf("receipt %v", receipt)
 	}
-	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 2_000_000, "method": "Bank Transfer"}); code != http.StatusConflict {
+	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 2_000_000, "method": "Bank Transfer"}); code != http.StatusConflict {
 		t.Errorf("paying more than the balance: %d", code)
 	}
-	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 0, "method": "Bank Transfer"}); code != http.StatusBadRequest {
+	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 0, "method": "Bank Transfer"}); code != http.StatusBadRequest {
 		t.Errorf("paying nothing: %d", code)
 	}
-	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 1000, "method": "Barter"}); code != http.StatusBadRequest {
+	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 1000, "method": "Barter"}); code != http.StatusBadRequest {
 		t.Errorf("an unknown method: %d", code)
 	}
-	if code, _ := onInvoice(t, w, admin, number, "credits", map[string]any{"amount_ugx": 6_000, "reason": "  "}); code != http.StatusBadRequest {
+	if code, _ := onInvoice(t, w, admin, number, "credits", map[string]any{"amount_minor": 6_000, "reason": "  "}); code != http.StatusBadRequest {
 		t.Errorf("a credit note with no reason: %d", code)
 	}
-	code, got = onInvoice(t, w, admin, number, "credits", map[string]any{"amount_ugx": 6_000, "reason": "Two learners left in week one"})
-	if code != http.StatusOK || totals(got)["balance_ugx"] != float64(1_000_000) || totals(got)["credited_ugx"] != float64(6_000) {
+	code, got = onInvoice(t, w, admin, number, "credits", map[string]any{"amount_minor": 6_000, "reason": "Two learners left in week one"})
+	if code != http.StatusOK || totals(got)["balance_minor"] != float64(1_000_000) || totals(got)["credited_minor"] != float64(6_000) {
 		t.Fatalf("credit note: %d %v", code, got)
 	}
 	if n := got["credits"].([]any)[0].(map[string]any)["number"]; n != "CN-"+strings.TrimPrefix(number, "INV-")+"-1" {
 		t.Errorf("credit note number %v", n)
 	}
-	code, got = onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 1_000_000, "method": "Mobile Money (MoMo)"})
-	if code != http.StatusOK || got["status"] != "Paid" || totals(got)["balance_ugx"] != float64(0) {
+	code, got = onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 1_000_000, "method": "Mobile Money (MoMo)"})
+	if code != http.StatusOK || got["status"] != "Paid" || totals(got)["balance_minor"] != float64(0) {
 		t.Fatalf("paid in full: %d %v", code, got)
 	}
 	if events := listed(t, w, admin, number)["events"].([]any); len(events) != 4 {
@@ -149,7 +151,7 @@ func TestADraftIsIssuedBeforeItIsPaid(t *testing.T) {
 	if inv["status"] != "Draft" {
 		t.Fatalf("a draft is %v", inv["status"])
 	}
-	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_ugx": 1000, "method": "Bank Transfer"}); code != http.StatusConflict {
+	if code, _ := onInvoice(t, w, admin, number, "payments", map[string]any{"amount_minor": 1000, "method": "Bank Transfer"}); code != http.StatusConflict {
 		t.Errorf("paying a draft: %d", code)
 	}
 	code, got := onInvoice(t, w, admin, number, "issue", nil)
@@ -168,10 +170,12 @@ func TestALearnerUnder18IsBilledToTheirGuardian(t *testing.T) {
 	w := world(t)
 	admin := w.Person("admin", "", 0)
 	cleanInvoices(t, w, admin)
+	// A name of its own, so a customer an earlier run left can't fill in the guardian.
+	name := "Test Learner " + strconv.FormatInt(time.Now().UnixNano(), 36)
 	learner := func(age int, guardian string) map[string]any {
 		return map[string]any{
-			"kind": "Student", "customer": "Test Learner", "description": "Math Mastery Subject", "learner_age": age, "guardian": guardian,
-			"lines": []map[string]any{{"description": "Math Mastery Subject", "qty": 1, "unit_price_ugx": 250_000}},
+			"kind": "Student", "customer": name, "description": "Math Mastery Subject", "learner_age": age, "guardian": guardian,
+			"lines": []map[string]any{{"description": "Math Mastery Subject", "qty": 1, "unit_price_minor": 250_000}},
 		}
 	}
 	if code, got := w.Call(admin, http.MethodPost, invoicesPath, learner(15, "")); code != http.StatusBadRequest {
@@ -200,7 +204,7 @@ func TestAnUnpaidInvoicePastItsDueDateIsOverdue(t *testing.T) {
 	if second <= first {
 		t.Errorf("numbers run on: %s then %s", first, second)
 	}
-	if _, err := w.Pool.Exec(t.Context(), `UPDATE maple_invoices SET issued_on = current_date - 20, due_on = current_date - 6 WHERE number = $1`, first); err != nil {
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE maple_invoices SET issued_on = current_date - 1, due_on = current_date - 1 WHERE number = $1`, first); err != nil {
 		t.Fatal(err)
 	}
 	if got := listed(t, w, admin, first)["status"]; got != "Overdue" {
@@ -210,8 +214,27 @@ func TestAnUnpaidInvoicePastItsDueDateIsOverdue(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("list: %d", code)
 	}
-	figures := page["figures"].(map[string]any)
-	if figures["overdue_ugx"].(float64) < 2_006_000 || figures["institutions"].(float64) < 1 {
-		t.Errorf("figures %v", figures)
+	today := time.Now().In(time.FixedZone("EAT", 3*60*60))
+	if newest := page["months"].([]any)[0].(map[string]any)["month"]; newest != today.Format("2006-01") {
+		t.Fatalf("the newest month is %v", newest)
 	}
+	month := monthOf(t, page, today.AddDate(0, 0, -1).Format("2006-01"))
+	if month["overdue_ugx"].(float64) < 2_006_000 || month["institutions"].(float64) < 1 {
+		t.Errorf("this month's figures %v", month)
+	}
+	if page["tabs"].(map[string]any)["overdue"].(float64) < 1 {
+		t.Errorf("the Overdue tab counts %v", page["tabs"])
+	}
+}
+
+// monthOf is the page's figures for one month (YYYY-MM).
+func monthOf(t *testing.T, page map[string]any, key string) map[string]any {
+	t.Helper()
+	for _, x := range page["months"].([]any) {
+		if m := x.(map[string]any); m["month"] == key {
+			return m
+		}
+	}
+	t.Fatalf("no figures for %s in %v", key, page["months"])
+	return nil
 }

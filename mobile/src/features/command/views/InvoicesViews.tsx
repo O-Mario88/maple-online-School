@@ -3,20 +3,60 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { CmdStat, CountTabs, DetailRow, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
-import { formatMoney, invoiceStatus, type InvoiceStatus, invoiceTotals, issueCreditNote, nextInvoiceNumber, paymentLink, recordPayment, sendReminder } from '@/features/command/logic/invoices';
+import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { type Currency, formatMoney, invoiceStatus, type InvoiceStatus, invoiceTotals, type InvoiceType, issueCreditNote, nextInvoiceNumber, paymentLink, recordPayment, sendReminder } from '@/features/command/logic/invoices';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import { dayLabel as dateLabel } from '@/lib/day-label';
 import type { InvoiceRow } from '@/mock/command-center/billing';
+import type { KpiData } from '@/mock/command-center/shared';
 
 import { CreateInvoiceModal, type MoneyAsk, MoneyModal, type NewInvoice } from './InvoiceModals';
 import { Maple } from '@/constants/maple';
 
-type B = CommandData['billing'];
+/** What the page draws: the design's sample in design builds, Maple's invoices from the API in real builds. */
+export interface InvoicesBilling {
+  TODAY: string;
+  invoices: readonly InvoiceRow[];
+  featuredInvoice: string | null;
+  invoiceStats: readonly KpiData[];
+  invoiceTotals: Readonly<Record<TabKey, number>>;
+  catalogue: readonly { item: string; price: number; for: InvoiceType }[];
+  institutionCustomers: readonly string[];
+  learnerCustomers: readonly { name: string; age: number; guardian?: string }[];
+  fxRates: Readonly<Partial<Record<Currency, number>>>;
+}
+
+export interface InvoicesData {
+  me: CmdMe;
+  ranges: readonly string[];
+  billing: InvoicesBilling;
+}
+
+/** What an action came to: the API's refusal, or the invoice as it now stands. */
+export interface InvoiceOutcome {
+  error?: string;
+  invoice?: InvoiceRow;
+}
+
+/** A real build's actions on Maple's invoices (through the Go API); a design build keeps its changes on the page. */
+export interface InvoicesLive {
+  raise: (n: NewInvoice) => Promise<InvoiceOutcome>;
+  issue: (i: InvoiceRow) => Promise<InvoiceOutcome>;
+  pay: (i: InvoiceRow, amount: number, method: string) => Promise<InvoiceOutcome>;
+  credit: (i: InvoiceRow, amount: number, reason: string) => Promise<InvoiceOutcome>;
+  remind: (i: InvoiceRow) => Promise<InvoiceOutcome>;
+  /** Issues a payment link and copies it; the link, or why it couldn't be. */
+  link: (i: InvoiceRow) => Promise<{ error?: string; url?: string }>;
+  /** Saves the invoice's PDF; why it couldn't be, if it couldn't. */
+  pdf: (i: InvoiceRow) => Promise<string | undefined>;
+  /** Saves the invoices shown as a CSV; why it couldn't be, if it couldn't. */
+  exportRows: (rows: readonly InvoiceRow[]) => Promise<string | undefined>;
+}
+
+type B = InvoicesBilling;
 const PER_PAGE = 12;
 const STATUS_TONE: Readonly<Record<InvoiceStatus, Tone>> = { Paid: 'green', Pending: 'orange', 'Partially Paid': 'blue', Overdue: 'red', Draft: 'grey' };
 type TabKey = 'all' | 'Institution' | 'Student' | 'Draft' | 'Overdue' | 'Recurring';
@@ -36,9 +76,19 @@ function inTab(i: InvoiceRow, key: TabKey, today: string): boolean {
   return invoiceStatus(i, today) === key;
 }
 
-function useInvoices(b: B, ME: string) {
+/** The month an ISO day falls in, and the month before it: "2026-10", "2026-09". */
+function monthsOf(today: string): readonly [string, string] {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  const before = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  return [today.slice(0, 7), before];
+}
+
+function useInvoices(b: B, ME: string, live?: InvoicesLive) {
   const today = b.TODAY;
-  const [list, setList] = useState<readonly InvoiceRow[]>(b.invoices);
+  const [kept, setList] = useState<readonly InvoiceRow[]>(b.invoices);
+  const list = live ? b.invoices : kept;
+  const [links, setLinks] = useState<Readonly<Record<string, string>>>({});
   const [tab, setTab] = useState<string>(TABS[0].label);
   const [query, setQuery] = useState('');
   const [type, setType, types] = useChoice(['All Types', 'Institution', 'Student']);
@@ -53,7 +103,8 @@ function useInvoices(b: B, ME: string) {
   const shown = useMemo(() => {
     const key = TABS.find((t) => t.label === tab)?.key ?? 'all';
     const q = query.trim().toLowerCase();
-    const month = (i: InvoiceRow) => (range === 'All Date Ranges' ? true : range === 'This Month' ? i.issueDate.startsWith('2026-10') : i.issueDate.startsWith('2026-09'));
+    const [thisMonth, lastMonth] = monthsOf(today);
+    const month = (i: InvoiceRow) => (range === 'All Date Ranges' ? true : i.issueDate.startsWith(range === 'This Month' ? thisMonth : lastMonth));
     return list.filter(
       (i) =>
         inTab(i, key, today) &&
@@ -71,7 +122,11 @@ function useInvoices(b: B, ME: string) {
   const update = (i: InvoiceRow) => setList((prev) => prev.map((x) => (x.id === i.id ? i : x)));
   const stamp = dateLabel(today);
 
-  const remind = (i: InvoiceRow) => {
+  const remind = async (i: InvoiceRow) => {
+    if (live) {
+      const r = await live.remind(i);
+      return toast(r.error ?? r.invoice?.audit[0]?.action ?? 'Reminder sent.');
+    }
     const r = sendReminder(i, today, ME);
     if (r.error) return toast(r.error);
     update({ ...r.invoice, audit: r.invoice.audit.map((a, n) => (n === 0 ? { ...a, at: stamp } : a)) });
@@ -83,8 +138,9 @@ function useInvoices(b: B, ME: string) {
       number: i.number,
       currency: i.currency,
       balance: invoiceTotals(i).balance,
-      onConfirm: (amount, method) => {
-        const r = recordPayment(i, { amount, date: stamp, method, by: ME });
+      onConfirm: async (amount, method) => {
+        const r = live ? await live.pay(i, amount, method) : recordPayment(i, { amount, date: stamp, method, by: ME });
+        if (!r.invoice) return r.error ?? 'That didn’t go through. Please try again.';
         if (r.error) return r.error;
         update(r.invoice);
         const left = invoiceTotals(r.invoice).balance;
@@ -98,15 +154,24 @@ function useInvoices(b: B, ME: string) {
       number: i.number,
       currency: i.currency,
       balance: invoiceTotals(i).balance,
-      onConfirm: (amount, reason) => {
-        const r = issueCreditNote(i, { amount, reason, date: stamp, by: ME });
+      onConfirm: async (amount, reason) => {
+        const r = live ? await live.credit(i, amount, reason) : issueCreditNote(i, { amount, reason, date: stamp, by: ME });
+        if (!r.invoice) return r.error ?? 'That didn’t go through. Please try again.';
         if (r.error) return r.error;
         update(r.invoice);
         toast(`${r.invoice.credits.at(-1)?.number} issued to ${i.customer}.`);
         return undefined;
       },
     });
-  const create = (n: NewInvoice) => {
+  const create = async (n: NewInvoice): Promise<string | undefined> => {
+    if (live) {
+      const r = await live.raise(n);
+      if (!r.invoice) return r.error ?? 'That didn’t go through. Please try again.';
+      setOpenId(r.invoice.id);
+      setTab(TABS[0].label);
+      toast(n.draft ? `${r.invoice.number} saved as a draft.` : `${r.invoice.number} issued to ${r.invoice.contact || r.invoice.customer}.`);
+      return undefined;
+    }
     const number = nextInvoiceNumber(
       list.map((x) => x.number),
       today,
@@ -141,8 +206,13 @@ function useInvoices(b: B, ME: string) {
     setOpenId(number);
     setTab(TABS[0].label);
     toast(n.draft ? `${number} saved as a draft.` : `${number} sent to ${row.contact} with a payment link.`);
+    return undefined;
   };
-  const issueDraft = (i: InvoiceRow) => {
+  const issueDraft = async (i: InvoiceRow) => {
+    if (live) {
+      const r = await live.issue(i);
+      return toast(r.error ?? `${i.number} issued to ${i.contact || i.customer}.`);
+    }
     update({ ...i, draft: false, audit: [{ at: stamp, by: ME, action: 'Draft issued and sent' }, ...i.audit] });
     toast(`${i.number} issued and sent to ${i.contact}.`);
   };
@@ -158,7 +228,28 @@ function useInvoices(b: B, ME: string) {
     list.map((x) => x.number),
     today,
   );
-  return { today, rows, shown, tab, setTab: pick, query, setQuery, type, setType, types, status, setStatus, statuses, school, setSchool, schools, range, setRange, ranges, page: p, pages, setPage, open, setOpenId, remind, askPayment, askCredit, issueDraft, create, creating, setCreating, nextNumber, money, setMoney, counts, selected, toggle };
+  const viewCustomer = (i: InvoiceRow) => {
+    if (!live) return toast(`${i.customer}: invoices, payments, learners and contacts.`);
+    pick(TABS[0].label);
+    setQuery(i.customer);
+  };
+  const linkText = (i: InvoiceRow) => (live ? (links[i.id] ?? 'Tap to copy a payment link for this invoice') : paymentLink(i));
+  const copyLink = async (i: InvoiceRow) => {
+    if (!live) return toast(`Payment link copied: ${paymentLink(i)}`);
+    const r = await live.link(i);
+    if (!r.url) return toast(r.error ?? 'Couldn’t make a payment link. Please try again.');
+    setLinks((prev) => ({ ...prev, [i.id]: r.url as string }));
+    toast(`Payment link copied: ${r.url}`);
+  };
+  const downloadPdf = async (i: InvoiceRow) => {
+    if (!live) return toast(`${i.number}.pdf: Maple-branded, with the QR code, payment link and URA TIN.`);
+    toast((await live.pdf(i)) ?? `${i.number}.pdf saved.`);
+  };
+  const exportShown = async () => {
+    if (!live) return exportMenu('Invoices');
+    toast((await live.exportRows(shown)) ?? `${shown.length} invoices exported as a CSV.`);
+  };
+  return { today, rows, shown, tab, setTab: pick, query, setQuery, type, setType, types, status, setStatus, statuses, school, setSchool, schools, range, setRange, ranges, page: p, pages, setPage, open, setOpenId, remind, askPayment, askCredit, issueDraft, create, creating, setCreating, nextNumber, money, setMoney, counts, selected, toggle, viewCustomer, linkText, copyLink, downloadPdf, exportShown };
 }
 type U = ReturnType<typeof useInvoices>;
 
@@ -268,7 +359,7 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
                 <Text style={styles.custName}>{i.customer}</Text>
                 <Text style={styles.small}>{i.place === 'Individual' ? 'Independent learner' : `${i.place}, Uganda`}</Text>
               </View>
-              <OutlineBtn label="View Customer" small onPress={() => toast(`${i.customer}: invoices, payments, learners and contacts.`)} />
+              <OutlineBtn label="View Customer" small onPress={() => u.viewCustomer(i)} />
             </View>
             <DetailRow label="Invoice Number" value={i.number} />
             <DetailRow label="Issue Date" value={dateLabel(i.issueDate)} />
@@ -278,12 +369,12 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
             <DetailRow label="Currency" value={i.currency} />
             <DetailRow label="Balance" value={formatMoney(t.balance, i.currency)} />
             <DetailRow label="Notes" value={i.notes} />
-            <Pressable style={styles.linkRow} onPress={() => toast(`Payment link copied: ${paymentLink(i)}`)} accessibilityRole="button" accessibilityLabel="Copy payment link">
+            <Pressable style={styles.linkRow} onPress={() => u.copyLink(i)} accessibilityRole="button" accessibilityHint="Copies a link anyone can pay this invoice from">
               <Icon name="qr" size={30} color={NAVY} />
               <View style={styles.flex}>
                 <Text style={styles.custName}>Payment link and QR code</Text>
                 <Text style={styles.small} numberOfLines={1}>
-                  {paymentLink(i)}
+                  {u.linkText(i)}
                 </Text>
               </View>
               <Icon name="link" size={16} color={BLUE} />
@@ -317,7 +408,7 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
         {i.draft ? <PrimaryBtn label="Issue Invoice" icon="send" onPress={() => u.issueDraft(i)} /> : <PrimaryBtn label="Record Payment" icon="wallet" tone="green" onPress={() => u.askPayment(i)} />}
         <View style={styles.actions}>
           <OutlineBtn label="Send Reminder" icon="mail" onPress={() => u.remind(i)} style={styles.flex} />
-          <OutlineBtn label="Download PDF" icon="download" onPress={() => toast(`${i.number}.pdf: Maple-branded, with the QR code, payment link and URA TIN.`)} style={styles.flex} />
+          <OutlineBtn label="Download PDF" icon="download" onPress={() => u.downloadPdf(i)} style={styles.flex} />
         </View>
       </Card>
     </>
@@ -351,15 +442,15 @@ function Modals({ u, b }: { u: U; b: B }) {
   return (
     <>
       <MoneyModal ask={u.money} onClose={() => u.setMoney(null)} />
-      <CreateInvoiceModal visible={u.creating} onClose={() => u.setCreating(false)} onCreate={u.create} catalogue={b.catalogue} schools={b.institutionCustomers} learners={b.learnerCustomers} number={u.nextNumber} />
+      <CreateInvoiceModal visible={u.creating} onClose={() => u.setCreating(false)} onCreate={u.create} catalogue={b.catalogue} schools={b.institutionCustomers} learners={b.learnerCustomers} fx={b.fxRates} number={u.nextNumber} />
     </>
   );
 }
 
 /** Maple Command › Finance › Invoices on the desktop reference. */
-export function InvoicesDesk({ c }: { c: CommandData }) {
+export function InvoicesDesk({ c, live }: { c: InvoicesData; live?: InvoicesLive }) {
   const b = c.billing;
-  const u = useInvoices(b, c.me.name);
+  const u = useInvoices(b, c.me.name, live);
   const [range, setRange] = useState(c.ranges[0]);
   return (
     <CommandDesk me={c.me} search="Search invoices, institutions, students, or reference numbers..." active="Finance" sub="Invoices">
@@ -372,7 +463,7 @@ export function InvoicesDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
             <PrimaryBtn label="Create Invoice" chevron onPress={() => u.setCreating(true)} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Invoices')} />
+            <PrimaryBtn label="Export" chevron onPress={u.exportShown} />
           </>
         }
       />
@@ -400,9 +491,9 @@ export function InvoicesDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: totals, tabs and invoice cards; tapping one opens it. */
-export function InvoicesPhone({ c }: { c: CommandData }) {
+export function InvoicesPhone({ c, live }: { c: InvoicesData; live?: InvoicesLive }) {
   const b = c.billing;
-  const u = useInvoices(b, c.me.name);
+  const u = useInvoices(b, c.me.name, live);
   const [view, setView] = useState<'list' | 'detail'>('list');
   if (view === 'detail') {
     return (

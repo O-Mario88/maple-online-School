@@ -398,7 +398,12 @@ export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
           <Pressable key={t.label} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.label}, ${t.badge} unread` : t.label}>
             <View>
               <Icon name={t.icon} size={26} color={color} />
-              {t.badge ? <CountBadge count={t.badge} size={19} style={styles.tabBadge} /> : null}
+              {t.badge ? (
+                // The tab's name already says how many are unread, so the badge's number isn't read twice.
+                <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.tabBadgeAt}>
+                  <CountBadge count={t.badge} size={19} style={styles.tabBadge} />
+                </View>
+              ) : null}
             </View>
             <Text style={[styles.tabLabel, { color }, on && styles.tabLabelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t.label}
@@ -474,5 +479,6 @@ const styles = StyleSheet.create({
   tabItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
   tabLabel: { fontSize: 12 },
   tabLabelOn: { fontWeight: '600' },
-  tabBadge: { position: 'absolute', top: -6, right: -12, borderWidth: 1.5, borderColor: WHITE },
+  tabBadgeAt: { position: 'absolute', top: -6, right: -12 },
+  tabBadge: { borderWidth: 1.5, borderColor: WHITE },
 });
