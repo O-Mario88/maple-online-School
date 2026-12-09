@@ -205,10 +205,15 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
   const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>(live?.audience ?? 'Students');
   const [query, setQuery] = useState('');
+  // Filters steps through the import's classes, one at a time, and back to all of them.
+  const [klass, setKlass] = useState<string | null>(null);
+  const classes = useMemo(() => [...new Set(imp.rows.map((x) => x.cls).filter(Boolean))].sort(), [imp.rows]);
+  const nextClass = () => setKlass((c) => (c === null ? (classes[0] ?? null) : (classes[classes.indexOf(c) + 1] ?? null)));
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? imp.shown.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : imp.shown;
-  }, [imp.shown, query]);
+    const inClass = klass === null ? imp.shown : imp.shown.filter((x) => x.cls === klass);
+    return q ? inClass.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : inClass;
+  }, [imp.shown, query, klass]);
   const columns: readonly Column<RosterRow>[] = [
     { label: '#', width: 34, render: (x) => <Cell>{x.n}</Cell> },
     { label: 'First Name', flex: 1, render: (x) => <Cell strong>{x.first}</Cell> },
@@ -274,7 +279,7 @@ export function RosterDesk({ a, live }: { a: RosterData; live?: RosterLive }) {
           right={
             <View style={styles.reviewTools}>
               <Search placeholder="Search by name or error..." value={query} onChange={setQuery} style={styles.reviewSearch} />
-              <MiniBtn label="Filters" icon="filter" onPress={() => toast('Filter by class, gender or status.')} />
+              <MiniBtn label={klass === null ? 'Filters' : `Class: ${klass}`} icon="filter" onPress={nextClass} />
               <MiniBtn label="Export Errors" icon="download" onPress={() => (live ? live.exportErrors(imp.rows) : toast(`Exported ${imp.counts.review + imp.counts.duplicates} rows with errors (CSV).`))} />
             </View>
           }

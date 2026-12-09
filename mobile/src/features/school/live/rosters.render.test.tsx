@@ -38,7 +38,7 @@ const PAGE: Page = {
       { column: 'Parent Email', field: 'Parent Email', detected: 'Parent Email' },
     ],
     summary: { total: 320, ready: 280, review: 32, duplicates: 8, missing: 0 },
-    rows: [row(1, 'Daniel', 'ready', 'daniel@gmail.com'), row(2, 'John', 'missing_email', ''), row(3, 'Peter', 'duplicate', 'peter@gmail.com')],
+    rows: [row(1, 'Daniel', 'ready', 'daniel@gmail.com'), row(2, 'John', 'missing_email', ''), { ...row(3, 'Peter', 'duplicate', 'peter@gmail.com'), class: 'P4B' }],
     imported: 0,
   },
   recent: [{ id: 4, file_name: 'New Admissions.csv', audience: 'students', completed_at: '2026-10-25T09:00:00Z', imported: 45, errors: 0 }],
@@ -174,6 +174,21 @@ describe('the Roster Manager on the design’s own page', () => {
     expect(mockSaveCsv).toHaveBeenCalledWith('roster-rows-to-fix.csv', expect.stringContaining('2,John'));
     await press('View Import History');
     expect(mockToast).toHaveBeenCalledWith('1 import in the last 120 days: 45 records added, no errors.');
+  });
+
+  it('filters the records by class, one class at a time, then all again', async () => {
+    await draw();
+    await press('Filters');
+    expect(screen.getByRole('button', { name: 'Class: P4A' })).toBeTruthy();
+    expect(screen.getByText('Daniel')).toBeTruthy();
+    expect(screen.queryByText('Peter')).toBeNull();
+    await press('Class: P4A');
+    expect(screen.getByText('Peter')).toBeTruthy();
+    expect(screen.queryByText('Daniel')).toBeNull();
+    await press('Class: P4B');
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+    expect(screen.getByText('Daniel')).toBeTruthy();
+    expect(screen.getByText('Peter')).toBeTruthy();
   });
 
   it('adds someone by hand from Add Individual', async () => {
