@@ -1,8 +1,9 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import type { IconName } from '@/lib/icons';
 import { Btn, Card, CardHead, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { conversionRate, stageShares } from '@/features/school/growth/growth';
@@ -10,28 +11,73 @@ import { toast } from '@/lib/toast';
 import { todayISO } from '@/lib/today';
 import type { MockData } from '@/mock';
 
-import { AdminDesk, AdminPhone, SelectBox } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone, SelectBox } from '../kit/AdminKit';
 import { HubHeader, HubTabs, KpiCard, KpiRow, PrivacyNote } from '../kit/HubKit';
 import { advance, contactFor, exportInquiries, type Inquiry, PIPELINE, pipeline } from './admissions';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
-type Campaign = Admin['admissionsHub']['campaigns'][number];
+type MockHub = Admin['admissionsHub'];
+
+/** An inquiry as the page draws it; on the API it carries the inquiry's id. */
+export type DesignInquiry = Inquiry & { id?: number };
+export type DesignCampaign = Omit<MockHub['campaigns'][number], 'photo' | 'status'> & { status: 'Active' | 'Scheduled' | 'Ended'; photo: Picture | null };
+export type AdmissionsHub = Omit<MockHub, 'terms' | 'tabs' | 'tabIcons' | 'stageTotals' | 'inquiries' | 'campaigns'> & {
+  terms: readonly string[];
+  tabs: readonly string[];
+  tabIcons: readonly IconName[];
+  stageTotals: Readonly<Record<string, number>>;
+  inquiries: readonly DesignInquiry[];
+  campaigns: readonly DesignCampaign[];
+};
+export interface Growth {
+  funnel: readonly { key: string; label: string; count: number }[];
+  uniqueVisitors: number;
+}
+export interface AdmissionsData {
+  me: AdminMe;
+  admissionsHub: AdmissionsHub;
+  schoolGrowth: Growth;
+}
+type Campaign = DesignCampaign;
+
+/**
+ * On the Go API the page shows the term the API answered for, and its controls go to the API; each answers true once
+ * it went through (and says what happened). A design build works on its own copy of the sample.
+ */
+export interface AdmissionsLive {
+  term: string;
+  setTerm: (term: string) => void;
+  move: (i: DesignInquiry) => void;
+  exportInquiries: (purpose: string) => Promise<boolean>;
+  createCampaign: (draft: { title: string; sub: string }) => Promise<boolean>;
+}
 
 const COLUMN_TINT: Readonly<Record<string, string>> = { New: Maple.blueSoft, 'Contact Authorized': Maple.blueSoft, Contacted: Maple.warningSoft, Interested: Maple.blueSoft, Applied: Maple.blueSoft, Enrolled: Maple.successSoft };
 const SHOWN = 3;
 
-function useAdmissions(a: Admin) {
+function useAdmissions(a: AdmissionsData, live?: AdmissionsLive) {
   const h = a.admissionsHub;
   const g = a.schoolGrowth;
   const [tab, setTab] = useState(h.tabs[0]);
-  const [term, setTerm] = useState(h.terms[0]);
-  const [list, setList] = useState<readonly Inquiry[]>(h.inquiries);
+  const [sampleTerm, setSampleTerm] = useState(h.terms[0]);
+  const [sample, setList] = useState<readonly DesignInquiry[]>(h.inquiries);
+  // On the API the inquiries and campaigns are the API's; a design build edits its copy of the sample.
+  const list = live ? h.inquiries : sample;
   const [open, setOpen] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [purpose, setPurpose] = useState('');
-  const [campaigns, setCampaigns] = useState<readonly Campaign[]>(h.campaigns);
+  const [sampleCampaigns, setCampaigns] = useState<readonly Campaign[]>(h.campaigns);
+  const campaigns = live ? h.campaigns : sampleCampaigns;
+  const closeExport = () => {
+    setExporting(false);
+    setPurpose('');
+  };
+  const closeCampaign = () => {
+    setCreating(false);
+    setDraft({ title: '', sub: '' });
+  };
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState({ title: '', sub: '' });
   const enrolled = g.funnel[g.funnel.length - 1].count;
@@ -41,8 +87,8 @@ function useAdmissions(a: Admin) {
     g,
     tab,
     setTab,
-    term,
-    setTerm,
+    term: live ? live.term : sampleTerm,
+    setTerm: live ? live.setTerm : setSampleTerm,
     list,
     board: pipeline(list),
     conversion,
@@ -50,7 +96,8 @@ function useAdmissions(a: Admin) {
     inquiry: list.find((i) => i.ref === open),
     open: setOpen,
     contact: (i: Inquiry) => contactFor(i, h.viewer),
-    move: (i: Inquiry) => {
+    move: (i: DesignInquiry) => {
+      if (live) return live.move(i);
       const r = advance(i);
       if ('error' in r) return toast(r.error);
       setList((l) => l.map((x) => (x.ref === i.ref ? r.inquiry : x)));
@@ -63,8 +110,8 @@ function useAdmissions(a: Admin) {
     runExport: () => {
       const r = exportInquiries(list, h.viewer, purpose, todayISO());
       if ('error' in r) return toast(r.error);
-      setExporting(false);
-      setPurpose('');
+      if (live) return void live.exportInquiries(purpose.trim()).then((done) => (done ? closeExport() : undefined));
+      closeExport();
       toast(`Exported ${r.audit.count} inquiries for “${r.audit.purpose}”. Logged under ${r.audit.by}; contact details only where families authorised them.`);
     },
     campaigns,
@@ -74,9 +121,9 @@ function useAdmissions(a: Admin) {
     setDraft,
     createCampaign: () => {
       if (!draft.title.trim()) return toast('Give the campaign a title.');
+      if (live) return void live.createCampaign({ title: draft.title.trim(), sub: draft.sub.trim() }).then((done) => (done ? closeCampaign() : undefined));
       setCampaigns((c) => [{ id: `c${c.length + 1}`, title: draft.title.trim(), sub: draft.sub.trim() || 'Admissions announcement', status: 'Scheduled', views: 0, interested: 0, applications: 0, photo: h.campaigns[0].photo }, ...c]);
-      setCreating(false);
-      setDraft({ title: '', sub: '' });
+      closeCampaign();
       toast('Campaign scheduled. It appears on your School Network profile once published.');
     },
   };
@@ -161,7 +208,7 @@ function Campaigns({ x }: { x: X }) {
               <Text style={[s.strong, s.flex]} numberOfLines={1}>
                 {c.title}
               </Text>
-              <Pill label={c.status} tone={c.status === 'Active' ? 'green' : 'orange'} size={11} />
+              <Pill label={c.status} tone={c.status === 'Active' ? 'green' : c.status === 'Ended' ? 'grey' : 'orange'} size={11} />
             </View>
             <Text style={s.small}>{c.sub}</Text>
             <View style={s.row}>
@@ -365,8 +412,8 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
 }
 
 /** Admissions & Leads on the desktop. */
-export function AdmissionsDesk({ a }: { a: Admin }) {
-  const x = useAdmissions(a);
+export function AdmissionsDesk({ a, live }: { a: AdmissionsData; live?: AdmissionsLive }) {
+  const x = useAdmissions(a, live);
   return (
     <AdminDesk me={a.me} search="Search inquiries, applications or campaigns..." active="Admissions">
       <Page x={x} phone={false} />
@@ -375,8 +422,8 @@ export function AdmissionsDesk({ a }: { a: Admin }) {
 }
 
 /** Admissions & Leads on phones. */
-export function AdmissionsPhone({ a }: { a: Admin }) {
-  const x = useAdmissions(a);
+export function AdmissionsPhone({ a, live }: { a: AdmissionsData; live?: AdmissionsLive }) {
+  const x = useAdmissions(a, live);
   return (
     <AdminPhone me={a.me}>
       <Page x={x} phone />

@@ -8,40 +8,10 @@ import { api } from '@/lib/api/client';
 import { saveCsv } from '@/lib/files/save-csv';
 import { formatMoney } from '@/lib/finance/fees';
 import { fetchJournalCsv, useSchoolInvoices, useSchoolPayments, useSummary } from '@/lib/finance/queries';
-import { useNetworkApplications, useNetworkSchools } from '@/lib/network/queries';
+import { useNetworkSchools } from '@/lib/network/queries';
 import { useClasses, useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
-
-export function LiveAdminAdmissions() {
-  const schools = useSchools();
-  const members = useMembers();
-  const apps = useNetworkApplications();
-  const pendingMembers = (members.data ?? []).filter((m) => m.status === 'pending');
-
-  return (
-    <Screen title="Admissions & Leads" subtitle="Pending invitations, applications and school onboarding">
-      {schools.isPending || members.isPending ? <Loading label="Loading admissions" /> : null}
-      <Grid min={180}>
-        <Stat label="Pending invites" value={String(pendingMembers.length)} />
-        <Stat label="Active members" value={String((members.data ?? []).filter((m) => m.status === 'active').length)} />
-        <Stat label="Applications" value={String((apps.data ?? []).length)} />
-      </Grid>
-      <Card title="Pending invitations" icon="people" action={<Button label="Invite people" compact onPress={() => router.push('/admin/onboarding' as Href)} />}>
-        {pendingMembers.length === 0 ? <Body muted>No pending invitations right now.</Body> : null}
-        {pendingMembers.map((m) => (
-          <Row key={m.id} icon="mail" title={m.full_name} detail={`${m.email} · ${m.role}`} badge={<Badge label="Pending" tone="warning" />} />
-        ))}
-      </Card>
-      <Card title="Network applications" icon="clipboard">
-        {(apps.data ?? []).length === 0 ? <Body muted>No incoming School Network applications yet.</Body> : null}
-        {(apps.data ?? []).map((a) => (
-          <Row key={a.id} icon="clipboard" title={a.school_name} detail={a.shared?.applying_for || 'Application'} badge={<Badge label={a.status} tone="info" />} />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
 
 export function LiveAdminAccounting({ section = 'overview' }: { section?: 'overview' | 'chart' | 'journals' }) {
   const schools = useSchools();

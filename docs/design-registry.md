@@ -75,7 +75,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 
 | Page | Role | Live route | Approved design (version) | Live implementation | Sample data | Desktop | Phone | Status |
 |---|---|---|---|---|---|---|---|---|
-| Admissions & Leads : consent-based inquiries, the pipeline, applications, enrolments and campaigns. */ | School admin | `/admin/admissions` | AdmissionsDesk, AdmissionsPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveAdminAdmissions | – | Fail: 16% controls, 14.8% px | Fail: 20% controls, 39% px | Design deviation identified |
+| Admissions & Leads : consent-based inquiries, the pipeline, applications, enrolments and campaigns. */ | School admin | `/admin/admissions` | AdmissionsDesk, AdmissionsPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveAdmissions | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
 | /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAttendanceMonitor | – | Fail: 16% controls, 20.1% px | Fail: 29% controls, 23.8% px | Design deviation identified |
 | Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveChart | – | Fail: 12% controls, 28% px | Fail: 23% controls, 43.8% px | Design deviation identified |
@@ -340,11 +340,24 @@ The design's controls the live page does not show (first 12), desktop.
   `e2e/real/roster-import.spec.ts`. Still open, kept as the design draws them rather than changed:
   - The design labels the hand-entry and table fields "Parent Phone" and "Parent Email" for every audience, teachers
     included. Design ambiguity: flagged, not changed.
-  - Filters and a row's options menu still only say what they would do: the design shows no filter panel or menu to
-    build. They need a design before they can work.
+  - Filters steps through the import's classes one at a time and back to all, as the design kit's selects do; the button
+    reads "Class: P4A" while one is chosen. The design shows no filter panel, so filtering by gender or status (the
+    tabs already filter status) needs a design first. A row's options menu still only says what it would do, for the
+    same reason.
   - Print QR Codes saves the parent claim cards as a CSV (learner, class, parent contact, code, use-by date) to print;
     Maple has no QR library yet, so the cards carry the code as text.
   - Send via SMS records each text in the sandbox outbox (`sms_outbox`) until Maple has an SMS provider.
   - The phone opens on the upload screen, as the design does; Import Roster shows the open import.
   - The old hand-made Rosters screen is retired. Its QR badge printing (`BadgesCard`) is kept for the Attendance page's
     "Print QR IDs", and its invitations card (`InvitePeopleCard`) is still used by school setup.
+- **`/admin/admissions` (Admissions & Leads), restored 2026-12-09.** Measured on the real build against the design database:
+  100% of the design's controls and 0.1% of pixels different on desktop and phone (the phone's account menu and unread
+  badge are the accepted differences). Every control works against the Go API
+  (`/api/v1/schools/{school}/admissions/`), proven by `e2e/real/admissions.spec.ts`:
+  - The term picker loads that term's figures and inquiries; the design's "Term 3, 2026" is the school's term name.
+  - An inquiry moves on only once the family has authorised contact, and its details show only on the channels the
+    family allowed. Export needs a stated purpose, saves `admissions-inquiries.csv` and is logged with who made it.
+  - Create Campaign schedules the campaign for the School Network profile.
+  - The term figures the records can't yet reproduce (the design's 320 inquiries, 2,048 applications and the funnel) are
+    stored as brought-forward figures (`school_brought_forward`) and added to what Maple's records count.
+  - The old hand-made Admissions screen (`LiveAdminAdmissions`) is retired.

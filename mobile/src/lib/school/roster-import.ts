@@ -3,6 +3,7 @@
  * mapped onto the shape the approved design draws, and the files it saves (a template, the rows still to fix).
  */
 import type { components } from '@/lib/api/schema';
+import { csv } from '@/lib/files/csv';
 import type { RosterRow, RosterStatus } from '@/mock/school-admin';
 
 type Page = components['schemas']['RosterPage'];
@@ -79,14 +80,6 @@ export function rosterDesign(page: Page, now: Date): { roster: RosterDesign; imp
 
 /** "Students" as the API's "students". */
 export const audienceKey = (a: string) => a.toLowerCase() as Template['audience'];
-
-/** A CSV value, quoted when it holds a comma, quote or line break. */
-function cell(v: string | number): string {
-  const s = String(v);
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-const csv = (lines: readonly (readonly (string | number)[])[]) => `${lines.map((l) => l.map(cell).join(',')).join('\n')}\n`;
 
 /** A blank roster: the headings Maple reads. */
 export function templateCsv(t: Template): string {
