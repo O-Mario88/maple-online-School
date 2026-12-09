@@ -18048,11 +18048,13 @@ export interface paths {
         };
         /**
          * Journal entries
-         * @description The school's hand-written journal entries, newest first, with their lines and the counts by tab.
+         * @description A term's hand-written journal entries, newest first, with their lines, and the counts by tab: the term's records plus what the school brought forward from before Maple kept its books (page "journals"), with last term's counts for the change. The term is the one asked for, else the one under way; a school with no terms sees every entry and term is null.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    term?: number;
+                };
                 header?: never;
                 path: {
                     school: number;
@@ -18069,18 +18071,22 @@ export interface paths {
                     content: {
                         "application/json": {
                             results: components["schemas"]["BooksEntry"][];
-                            counts: {
-                                all: number;
-                                draft: number;
-                                posted: number;
-                                recurring: number;
-                                reversing: number;
-                            };
+                            counts: components["schemas"]["BooksEntryCounts"];
+                            /** Format: int64 */
+                            term: number | null;
+                            previous: components["schemas"]["BooksEntryCounts"] | null;
                         };
                     };
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                /** @description The school has no such term */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         put?: never;
@@ -29963,6 +29969,13 @@ export interface components {
             debit_minor: number;
             /** Format: int64 */
             credit_minor: number;
+        };
+        BooksEntryCounts: {
+            all: number;
+            draft: number;
+            posted: number;
+            recurring: number;
+            reversing: number;
         };
         BooksEntryInput: {
             /** Format: date */

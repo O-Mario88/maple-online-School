@@ -74,18 +74,101 @@ func optionalNumber(n int32) *string {
 	return &s
 }
 
-// entries lists the school's journal entries, newest first, with the counts the page's tabs show.
+// entries lists a term's journal entries, newest first, with the counts the page's tabs show: the term's records plus
+// what the school brought forward from before Maple kept its books, and last term's counts for the change. The term
+// is the one asked for, or the one under way; a school with no terms sees every entry.
 func (h *Handler) entries(w http.ResponseWriter, r *http.Request) {
 	school, ok := h.finance(w, r)
 	if !ok {
 		return
 	}
-	list, err := h.loadEntries(r.Context(), school)
+	ctx := r.Context()
+	term, found, err := h.term(r, school)
+	if err != nil {
+		serverError(w, "term", err)
+		return
+	}
+	if !found {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "The school has no such term.")
+		return
+	}
+	list, err := h.loadEntries(ctx, school)
 	if err != nil {
 		serverError(w, "entries", err)
 		return
 	}
-	counts := map[string]int{"all": len(list), "draft": 0, "posted": 0, "recurring": 0, "reversing": 0}
+	shown := inTerm(list, term)
+	counts, err := h.termCounts(ctx, school, term, shown)
+	if err != nil {
+		serverError(w, "counts", err)
+		return
+	}
+	out := map[string]any{"results": shown, "counts": counts, "term": nil, "previous": nil}
+	if term == nil {
+		httpx.WriteJSON(w, http.StatusOK, out)
+		return
+	}
+	out["term"] = term.ID
+	before, err := h.q.BooksTermBefore(ctx, dbgen.BooksTermBeforeParams{SchoolID: school, Before: term.StartDate})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		serverError(w, "last term", err)
+		return
+	}
+	if err == nil {
+		prev := dbgen.BooksTermRow(before)
+		if out["previous"], err = h.termCounts(ctx, school, &prev, inTerm(list, &prev)); err != nil {
+			serverError(w, "last term's counts", err)
+			return
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// term finds the term asked for (?term=), or the one the books open on. A nil term means the school has none.
+func (h *Handler) term(r *http.Request, school int64) (*dbgen.BooksTermRow, bool, error) {
+	ctx := r.Context()
+	if asked := r.URL.Query().Get("term"); asked != "" {
+		id, err := strconv.ParseInt(asked, 10, 64)
+		if err != nil {
+			return nil, false, nil
+		}
+		t, err := h.q.BooksTerm(ctx, dbgen.BooksTermParams{SchoolID: school, ID: id})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		if err != nil {
+			return nil, false, fmt.Errorf("term: %w", err)
+		}
+		return &t, true, nil
+	}
+	t, err := h.q.BooksOpenTerm(ctx, school)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, true, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("open term: %w", err)
+	}
+	open := dbgen.BooksTermRow(t)
+	return &open, true, nil
+}
+
+func inTerm(list []entryOut, term *dbgen.BooksTermRow) []entryOut {
+	if term == nil {
+		return list
+	}
+	from, to := term.StartDate.Time.Format(dateLayout), term.EndDate.Time.Format(dateLayout)
+	out := make([]entryOut, 0, len(list))
+	for _, e := range list {
+		if e.Date >= from && e.Date <= to {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// termCounts counts the tabs: all, draft, posted, recurring and reversing (posted entries that reverse another).
+func (h *Handler) termCounts(ctx context.Context, school int64, term *dbgen.BooksTermRow, list []entryOut) (map[string]int64, error) {
+	counts := map[string]int64{"all": int64(len(list)), "draft": 0, "posted": 0, "recurring": 0, "reversing": 0}
 	for _, e := range list {
 		counts[e.Status]++
 		if e.Recurring {
@@ -95,7 +178,19 @@ func (h *Handler) entries(w http.ResponseWriter, r *http.Request) {
 			counts["reversing"]++
 		}
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": list, "counts": counts})
+	if term == nil {
+		return counts, nil
+	}
+	carried, err := h.q.JournalsBroughtForward(ctx, dbgen.JournalsBroughtForwardParams{SchoolID: school, TermID: term.ID})
+	if err != nil {
+		return nil, fmt.Errorf("brought forward: %w", err)
+	}
+	for _, c := range carried {
+		if _, known := counts[c.Measure]; known {
+			counts[c.Measure] += c.Amount
+		}
+	}
+	return counts, nil
 }
 
 func (h *Handler) loadEntries(ctx context.Context, school int64) ([]entryOut, error) {

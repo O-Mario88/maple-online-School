@@ -6454,9 +6454,14 @@ paths:
   /api/v1/schools/{school}/books/entries/:
     get:
       summary: Journal entries
-      description: The school's hand-written journal entries, newest first, with their lines and the counts by tab.
+      description: >-
+        A term's hand-written journal entries, newest first, with their lines, and the counts by tab: the term's
+        records plus what the school brought forward from before Maple kept its books (page "journals"), with last
+        term's counts for the change. The term is the one asked for, else the one under way; a school with no terms
+        sees every entry and term is null.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: false, schema: { type: integer, format: int64 } }
       responses:
         "200":
           description: The entries
@@ -6464,18 +6469,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [results, counts]
+                required: [results, counts, term, previous]
                 properties:
                   results: { type: array, items: { $ref: "#/components/schemas/BooksEntry" } }
-                  counts:
-                    type: object
-                    required: [all, draft, posted, recurring, reversing]
-                    properties:
-                      all: { type: integer }
-                      draft: { type: integer }
-                      posted: { type: integer }
-                      recurring: { type: integer }
-                      reversing: { type: integer }
+                  counts: { $ref: "#/components/schemas/BooksEntryCounts" }
+                  term: { type: integer, format: int64, nullable: true }
+                  previous: { allOf: [{ $ref: "#/components/schemas/BooksEntryCounts" }], nullable: true }
+        "404": { description: The school has no such term }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
@@ -14180,6 +14180,15 @@ components:
         account: { type: string, description: The account's code }
         debit_minor: { type: integer, format: int64 }
         credit_minor: { type: integer, format: int64 }
+    BooksEntryCounts:
+      type: object
+      required: [all, draft, posted, recurring, reversing]
+      properties:
+        all: { type: integer }
+        draft: { type: integer }
+        posted: { type: integer }
+        recurring: { type: integer }
+        reversing: { type: integer }
     BooksEntryInput:
       type: object
       required: [date, description, lines]

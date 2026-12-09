@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -264,5 +265,61 @@ func TestAccountTrendCreatorAndImport(t *testing.T) {
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, accountPath(s, bank)+"trend/?year=2026", nil); code != http.StatusForbidden {
 		t.Errorf("a teacher doesn't see it: %d", code)
+	}
+}
+
+func TestJournalsByTermWithBroughtForwardCounts(t *testing.T) {
+	s := setup(t)
+	exec := func(q string, args ...any) {
+		if _, err := s.Pool.Exec(context.Background(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := s.Term(s.id)
+	var last int64
+	if err := s.Pool.QueryRow(context.Background(), `INSERT INTO scheduling_academicterm (start_date, end_date, is_active, institution_id, name)
+		VALUES (current_date - 150, current_date - 60, false, $1, 'Term 2') RETURNING id`, s.id).Scan(&last); err != nil {
+		t.Fatal(err)
+	}
+	for term, figures := range map[int64]map[string]int{now: {"all": 100, "posted": 90, "draft": 10, "recurring": 5}, last: {"all": 50, "posted": 50}} {
+		for measure, n := range figures {
+			exec(`INSERT INTO school_brought_forward (school_id, page, measure, term_id, amount) VALUES ($1, 'journals', $2, $3, $4)`, s.id, measure, term, n)
+		}
+	}
+	for _, code := range []string{"1001", "5205"} {
+		kind := map[string]string{"1001": "asset", "5205": "expense"}[code]
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
+			t.Fatalf("add: %d %v", code, res)
+		}
+	}
+	lines := []any{map[string]any{"account": "5205", "debit_minor": 10, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": 10}}
+	today := time.Now().Format("2006-01-02")
+	before := time.Now().AddDate(0, 0, -100).Format("2006-01-02")
+	for _, day := range []string{today, before} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines}); code != http.StatusCreated {
+			t.Fatalf("draft: %d %v", code, res)
+		}
+	}
+
+	_, list := s.Call(s.head, http.MethodGet, s.path("entries/"), nil)
+	if rows := list["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["date"] != today {
+		t.Errorf("the open term's entries: %v", rows)
+	}
+	if c := list["counts"].(map[string]any); c["all"] != float64(101) || c["draft"] != float64(11) || c["posted"] != float64(90) || c["recurring"] != float64(5) {
+		t.Errorf("the term's records and what it brought forward: %v", c)
+	}
+	if c := list["previous"].(map[string]any); c["all"] != float64(51) || c["posted"] != float64(50) {
+		t.Errorf("last term's counts, for the change: %v", c)
+	}
+	if list["term"] != float64(now) {
+		t.Errorf("the open term: %v", list["term"])
+	}
+	_, list = s.Call(s.head, http.MethodGet, s.path("entries/?term="+strconv.FormatInt(last, 10)), nil)
+	if rows := list["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["date"] != before || list["previous"] != nil {
+		t.Errorf("last term's entries, with no term before it: %v", list)
+	}
+	other := s.Term(s.World.School("Elsewhere"))
+	if code, _ := s.Call(s.head, http.MethodGet, s.path("entries/?term="+strconv.FormatInt(other, 10)), nil); code != http.StatusNotFound {
+		t.Errorf("another school's term: %d", code)
 	}
 }

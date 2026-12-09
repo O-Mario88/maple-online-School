@@ -192,6 +192,73 @@ func (q *Queries) AddManualLine(ctx context.Context, arg AddManualLineParams) er
 	return err
 }
 
+const booksOpenTerm = `-- name: BooksOpenTerm :one
+SELECT id, start_date, end_date FROM scheduling_academicterm WHERE institution_id = $1
+ORDER BY (current_date BETWEEN start_date AND end_date) DESC, is_active DESC, start_date DESC LIMIT 1
+`
+
+type BooksOpenTermRow struct {
+	ID        int64
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
+}
+
+// The term the books open on: the one under way, else the active one, else the latest.
+func (q *Queries) BooksOpenTerm(ctx context.Context, institutionID int64) (BooksOpenTermRow, error) {
+	row := q.db.QueryRow(ctx, booksOpenTerm, institutionID)
+	var i BooksOpenTermRow
+	err := row.Scan(&i.ID, &i.StartDate, &i.EndDate)
+	return i, err
+}
+
+const booksTerm = `-- name: BooksTerm :one
+
+SELECT id, start_date, end_date FROM scheduling_academicterm WHERE institution_id = $1 AND id = $2
+`
+
+type BooksTermParams struct {
+	SchoolID int64
+	ID       int64
+}
+
+type BooksTermRow struct {
+	ID        int64
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
+}
+
+// ---- terms --------------------------------------------------------------------------------------------------------
+func (q *Queries) BooksTerm(ctx context.Context, arg BooksTermParams) (BooksTermRow, error) {
+	row := q.db.QueryRow(ctx, booksTerm, arg.SchoolID, arg.ID)
+	var i BooksTermRow
+	err := row.Scan(&i.ID, &i.StartDate, &i.EndDate)
+	return i, err
+}
+
+const booksTermBefore = `-- name: BooksTermBefore :one
+SELECT id, start_date, end_date FROM scheduling_academicterm
+WHERE institution_id = $1 AND end_date < $2::date
+ORDER BY end_date DESC LIMIT 1
+`
+
+type BooksTermBeforeParams struct {
+	SchoolID int64
+	Before   pgtype.Date
+}
+
+type BooksTermBeforeRow struct {
+	ID        int64
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
+}
+
+func (q *Queries) BooksTermBefore(ctx context.Context, arg BooksTermBeforeParams) (BooksTermBeforeRow, error) {
+	row := q.db.QueryRow(ctx, booksTermBefore, arg.SchoolID, arg.Before)
+	var i BooksTermBeforeRow
+	err := row.Scan(&i.ID, &i.StartDate, &i.EndDate)
+	return i, err
+}
+
 const chartAccounts = `-- name: ChartAccounts :many
 
 
@@ -365,6 +432,40 @@ type DeleteBookAccountParams struct {
 func (q *Queries) DeleteBookAccount(ctx context.Context, arg DeleteBookAccountParams) error {
 	_, err := q.db.Exec(ctx, deleteBookAccount, arg.SchoolID, arg.ID)
 	return err
+}
+
+const journalsBroughtForward = `-- name: JournalsBroughtForward :many
+SELECT measure, amount FROM school_brought_forward WHERE school_id = $1 AND page = 'journals' AND term_id = $2
+`
+
+type JournalsBroughtForwardParams struct {
+	SchoolID int64
+	TermID   int64
+}
+
+type JournalsBroughtForwardRow struct {
+	Measure string
+	Amount  int64
+}
+
+func (q *Queries) JournalsBroughtForward(ctx context.Context, arg JournalsBroughtForwardParams) ([]JournalsBroughtForwardRow, error) {
+	rows, err := q.db.Query(ctx, journalsBroughtForward, arg.SchoolID, arg.TermID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []JournalsBroughtForwardRow{}
+	for rows.Next() {
+		var i JournalsBroughtForwardRow
+		if err := rows.Scan(&i.Measure, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockManualEntry = `-- name: LockManualEntry :one

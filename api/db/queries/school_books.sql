@@ -125,3 +125,21 @@ ORDER BY e.entry_date DESC, e.number DESC;
 SELECT l.entry_id, a.code, l.debit_minor, l.credit_minor
 FROM fin_manual_lines l JOIN fin_manual_entries e ON e.id = l.entry_id JOIN fin_accounts a ON a.id = l.account_id
 WHERE e.school_id = $1 ORDER BY l.entry_id, l.id;
+
+-- ---- terms --------------------------------------------------------------------------------------------------------
+
+-- name: BooksTerm :one
+SELECT id, start_date, end_date FROM scheduling_academicterm WHERE institution_id = sqlc.arg(school_id) AND id = sqlc.arg(id);
+
+-- name: BooksOpenTerm :one
+-- The term the books open on: the one under way, else the active one, else the latest.
+SELECT id, start_date, end_date FROM scheduling_academicterm WHERE institution_id = $1
+ORDER BY (current_date BETWEEN start_date AND end_date) DESC, is_active DESC, start_date DESC LIMIT 1;
+
+-- name: BooksTermBefore :one
+SELECT id, start_date, end_date FROM scheduling_academicterm
+WHERE institution_id = sqlc.arg(school_id) AND end_date < sqlc.arg(before)::date
+ORDER BY end_date DESC LIMIT 1;
+
+-- name: JournalsBroughtForward :many
+SELECT measure, amount FROM school_brought_forward WHERE school_id = $1 AND page = 'journals' AND term_id = $2;
