@@ -1570,6 +1570,81 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: No reserve is held }
+  /api/v1/command/institutions/:
+    get:
+      summary: "Maple Command: Institutions & School Onboarding Pipeline (platform admins)"
+      description: >-
+        Every school Maple is talking to in the order of its number, with its stage, plan, owner and counts, then each
+        tenant school with no pipeline row, shown as an active tenant. Today's figures are counted from them; each past
+        month of the growth trend (oldest first, this month last), this quarter's funnel before its stage moves were
+        kept and each country's opportunities before its records are what Maple counted before these records. Each
+        figure's change from last month and each country's growth are percentages Maple measured before them. Regions
+        are the bottom-up opportunities by country, the most first, the top seven named and the rest under XX.
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstitutionsPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: add a school to the pipeline"
+      description: The school starts registered, with no teachers yet, owned by the signed-in admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, country_code]
+              properties:
+                name: { type: string, maxLength: 255 }
+                city: { type: string, maxLength: 120 }
+                country_code: { type: string, pattern: "^[A-Z]{2}$" }
+                contact_email: { type: string, maxLength: 254 }
+                plan: { type: string, enum: ["", Standard, Pro Plan, Enterprise] }
+      responses:
+        "201":
+          description: The school as the page lists it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [school]
+                properties:
+                  school: { $ref: "#/components/schemas/PipelineSchool" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/institutions/{ref}/advance/:
+    post:
+      summary: "Maple Command: move a school one stage on"
+      description: >-
+        Contact, demo, proposal, setup or activation, as the school's stage calls for. 409 when the school has fewer
+        than three active teachers to contact, the tenant quota is full or unset for an activation, or it is already an
+        active tenant.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The school after the move, and the tenant seats now in use
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [school, quota_used]
+                properties:
+                  school: { $ref: "#/components/schemas/PipelineSchool" }
+                  quota_used: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The school can't move on yet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -14094,6 +14169,69 @@ components:
               account: { type: string }
               debit: { type: integer, format: int64 }
               credit: { type: integer, format: int64 }
+    PipelineSchool:
+      type: object
+      required: [reference, name, city, country_code, teachers, students, stage, plan, renewal, owner, colour, last_activity_at]
+      properties:
+        reference: { type: string }
+        name: { type: string }
+        city: { type: string }
+        country_code: { type: string }
+        teachers: { type: integer }
+        students: { type: integer }
+        stage: { type: string, enum: [Registered, Qualified, In Negotiation, Contract Signed, Onboarding, Active Tenant] }
+        plan: { type: string }
+        renewal: { type: string, description: "The renewal date (YYYY-MM-DD), or empty" }
+        owner: { type: string }
+        colour: { type: string }
+        last_activity_at: { type: string, format: date-time }
+    SchoolFigures:
+      type: object
+      required: [schools, active, bottom_up, enterprise, onboarding]
+      properties:
+        schools: { type: integer, format: int64 }
+        active: { type: integer, format: int64 }
+        bottom_up: { type: integer, format: int64 }
+        enterprise: { type: integer, format: int64 }
+        onboarding: { type: integer, format: int64 }
+    InstitutionsPage:
+      type: object
+      required: [as_of, quota, quota_used, schools, figures, changes, growth, funnel, regions]
+      properties:
+        as_of: { type: string, format: date }
+        quota: { type: integer }
+        quota_used: { type: integer }
+        schools: { type: array, items: { $ref: "#/components/schemas/PipelineSchool" } }
+        figures: { $ref: "#/components/schemas/SchoolFigures" }
+        changes:
+          allOf: [{ $ref: "#/components/schemas/SchoolFigures" }]
+          description: Each figure's change from last month, in percent
+        growth:
+          type: object
+          required: [months, total, active, bottom_up, enterprise]
+          properties:
+            months: { type: array, items: { type: string, description: "YYYY-MM" } }
+            total: { type: array, items: { type: integer, format: int64 } }
+            active: { type: array, items: { type: integer, format: int64 } }
+            bottom_up: { type: array, items: { type: integer, format: int64 } }
+            enterprise: { type: array, items: { type: integer, format: int64 } }
+        funnel:
+          type: array
+          items:
+            type: object
+            required: [step, schools]
+            properties:
+              step: { type: string, enum: [qualified, contacted, negotiation, signed, onboarding, active] }
+              schools: { type: integer, format: int64 }
+        regions:
+          type: array
+          items:
+            type: object
+            required: [code, schools, growth]
+            properties:
+              code: { type: string }
+              schools: { type: integer, format: int64 }
+              growth: { type: integer, format: int64, description: "The country's growth in opportunities, in percent" }
     PayoutsPage:
       type: object
       required: [as_of, figures, sparks, queue, disbursements, retries, disputes, me, admins, dual_limit_ugx, max_attempts]

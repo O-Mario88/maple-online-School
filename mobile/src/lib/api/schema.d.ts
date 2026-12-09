@@ -4668,6 +4668,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/institutions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Institutions & School Onboarding Pipeline (platform admins)
+         * @description Every school Maple is talking to in the order of its number, with its stage, plan, owner and counts, then each tenant school with no pipeline row, shown as an active tenant. Today's figures are counted from them; each past month of the growth trend (oldest first, this month last), this quarter's funnel before its stage moves were kept and each country's opportunities before its records are what Maple counted before these records. Each figure's change from last month and each country's growth are percentages Maple measured before them. Regions are the bottom-up opportunities by country, the most first, the top seven named and the rest under XX.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstitutionsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: add a school to the pipeline
+         * @description The school starts registered, with no teachers yet, owned by the signed-in admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        city?: string;
+                        country_code: string;
+                        contact_email?: string;
+                        /** @enum {string} */
+                        plan?: "" | "Standard" | "Pro Plan" | "Enterprise";
+                    };
+                };
+            };
+            responses: {
+                /** @description The school as the page lists it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: components["schemas"]["PipelineSchool"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/institutions/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: move a school one stage on
+         * @description Contact, demo, proposal, setup or activation, as the school's stage calls for. 409 when the school has fewer than three active teachers to contact, the tenant quota is full or unset for an activation, or it is already an active tenant.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The school after the move, and the tenant seats now in use */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            school: components["schemas"]["PipelineSchool"];
+                            quota_used: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The school can't move on yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -28595,6 +28731,68 @@ export interface components {
                 debit: number;
                 /** Format: int64 */
                 credit: number;
+            }[];
+        };
+        PipelineSchool: {
+            reference: string;
+            name: string;
+            city: string;
+            country_code: string;
+            teachers: number;
+            students: number;
+            /** @enum {string} */
+            stage: "Registered" | "Qualified" | "In Negotiation" | "Contract Signed" | "Onboarding" | "Active Tenant";
+            plan: string;
+            /** @description The renewal date (YYYY-MM-DD), or empty */
+            renewal: string;
+            owner: string;
+            colour: string;
+            /** Format: date-time */
+            last_activity_at: string;
+        };
+        SchoolFigures: {
+            /** Format: int64 */
+            schools: number;
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            bottom_up: number;
+            /** Format: int64 */
+            enterprise: number;
+            /** Format: int64 */
+            onboarding: number;
+        };
+        InstitutionsPage: {
+            /** Format: date */
+            as_of: string;
+            quota: number;
+            quota_used: number;
+            schools: components["schemas"]["PipelineSchool"][];
+            figures: components["schemas"]["SchoolFigures"];
+            /** @description Each figure's change from last month, in percent */
+            changes: components["schemas"]["SchoolFigures"];
+            growth: {
+                months: string[];
+                total: number[];
+                active: number[];
+                bottom_up: number[];
+                enterprise: number[];
+            };
+            funnel: {
+                /** @enum {string} */
+                step: "qualified" | "contacted" | "negotiation" | "signed" | "onboarding" | "active";
+                /** Format: int64 */
+                schools: number;
+            }[];
+            regions: {
+                code: string;
+                /** Format: int64 */
+                schools: number;
+                /**
+                 * Format: int64
+                 * @description The country's growth in opportunities, in percent
+                 */
+                growth: number;
             }[];
         };
         PayoutsPage: {

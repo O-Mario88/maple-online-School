@@ -1,0 +1,100 @@
+// Package command serves Maple Command's platform pages outside Finance (which the books package keeps): the school
+// pipeline first. Only Maple's admins read or change them, and nothing here is cached.
+package command
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+const adminRole = "admin"
+
+// eat is East Africa Time, the day Maple Command's pages are counted in.
+var eat = time.FixedZone("EAT", 3*60*60)
+
+type Handler struct {
+	pool        *pgxpool.Pool
+	requireUser func(http.Handler) http.Handler
+	now         func() time.Time
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, requireUser: requireUser, now: time.Now}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser, noStore, adminsOnly)
+		r.Get(institutionsPath, h.institutions)
+		r.Post(institutionsPath, h.addSchool)
+		r.Post(institutionsPath+"{ref}/advance/", h.advanceSchool)
+	})
+}
+
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func adminsOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if identity.UserFrom(r.Context()).Role != adminRole {
+			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only Maple's admins use Maple Command.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// inTx runs fn in one transaction with the queries bound to it.
+func (h *Handler) inTx(ctx context.Context, fn func(q *dbgen.Queries) error) error {
+	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error { return fn(dbgen.New(tx)) })
+}
+
+// refused is a rule the request broke; it answers with its own status and code.
+type refused struct {
+	status int
+	code   string
+	detail string
+}
+
+func (e refused) Error() string { return e.detail }
+
+func fail(w http.ResponseWriter, what string, err error) {
+	var no refused
+	if errors.As(err, &no) {
+		httpx.WriteError(w, no.status, no.code, no.detail)
+		return
+	}
+	slog.Error("command: "+what, "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}
+
+// forwardOf is what a page brought forward from before its records, by measure and period.
+type forwardOf map[[2]string]int64
+
+func forwardFrom(rows []dbgen.MapleBroughtForwardRow) forwardOf {
+	out := forwardOf{}
+	for _, r := range rows {
+		out[[2]string{r.Measure, r.Period}] = r.Amount
+	}
+	return out
+}
+
+func (f forwardOf) get(measure, period string) int64 { return f[[2]string{measure, period}] }
+
+// allPeriods is the period of a figure brought forward that isn't tied to a month.
+const allPeriods = "all"

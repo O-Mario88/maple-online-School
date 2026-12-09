@@ -22,6 +22,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/catalogue"
 	"github.com/O-Mario88/maple-online-School/api/internal/certificates"
 	"github.com/O-Mario88/maple-online-School/api/internal/cocurricular"
+	"github.com/O-Mario88/maple-online-School/api/internal/command"
 	careercompass "github.com/O-Mario88/maple-online-School/api/internal/compass"
 	"github.com/O-Mario88/maple-online-School/api/internal/config"
 	"github.com/O-Mario88/maple-online-School/api/internal/counselling"
@@ -160,6 +161,8 @@ func run() error {
 	modules = append(modules, careercounselling.NewHandler(pool, signedIn).Mount)
 	// Maple's own books: the expenses and bills Maple itself pays, for its admins.
 	modules = append(modules, mapleBooks.Mount)
+	// Maple Command's platform pages outside Finance: the school pipeline, for Maple's admins.
+	modules = append(modules, command.NewHandler(pool, signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)

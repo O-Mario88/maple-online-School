@@ -11,7 +11,7 @@ import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
 import { useModerate, useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
-import { useClassLevels, useClasses, useSchools } from '@/lib/school/queries';
+import { useClassLevels, useClasses } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
@@ -173,63 +173,6 @@ export function LiveCommandVerificationQueue() {
     </>
   );
   return <Screen width="wide">{wide ? <TeacherQueueDesk below={byId} /> : <TeacherQueuePhone below={byId} />}</Screen>;
-}
-
-export function LiveCommandInstitutions() {
-  const networkSchools = useNetworkSchools();
-  const mySchools = useSchools();
-  const [name, setName] = useState('');
-  const [country, setCountry] = useState<'UG' | 'KE' | 'RW'>('UG');
-  const [busy, setBusy] = useState(false);
-
-  async function createSchool() {
-    if (!name.trim()) return;
-    setBusy(true);
-    try {
-      const { error } = await api.POST('/api/v1/institutions/', {
-        body: { name: name.trim(), country_code: country, school_level: 'secondary' },
-      });
-      if (error) {
-        toast((error as { detail?: string }).detail ?? 'Could not create school.');
-        return;
-      }
-      setName('');
-      await Promise.all([networkSchools.refetch(), mySchools.refetch()]);
-      toast('School created.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Screen title="Institutions Directory" subtitle="Onboard schools and manage verified School Network listings">
-      <Card title="Onboard a new school" icon="plus">
-        <Field label="School name" value={name} onChangeText={setName} placeholder="e.g. Kampala Science High" />
-        <Field
-          label="Country code (UG, KE, RW)"
-          value={country}
-          onChangeText={(v) => {
-            const upper = v.toUpperCase();
-            if (upper === 'UG' || upper === 'KE' || upper === 'RW') setCountry(upper);
-          }}
-          autoCapitalize="characters"
-        />
-        <Button label="Create school" icon="check" busy={busy} onPress={() => void createSchool()} />
-      </Card>
-      <Card title="Verified School Network listings" icon="school">
-        {networkSchools.isPending ? <Loading label="Loading schools" /> : null}
-        {(networkSchools.data ?? []).map((s) => (
-          <Row
-            key={s.id}
-            icon="school"
-            title={s.name}
-            detail={`${s.district || s.town} · ${s.levels.join(', ')}`}
-            badge={<Badge label="Verified" tone="good" />}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
 }
 
 export function LiveCommandCurricula() {

@@ -22,7 +22,8 @@ export interface MoneyAsk {
 
 const METHODS = ['Mobile Money (MoMo)', 'Airtel Money', 'Bank Transfer', 'Card (Flutterwave)', 'Cash at school'];
 
-function Frame({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+/** The design's dialog: a white box over a tinted page, its title and a close button. */
+export function Frame({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -44,7 +45,7 @@ function Frame({ visible, title, onClose, children }: { visible: boolean; title:
   );
 }
 
-function Chips({ items, active, onPick, label }: { items: readonly string[]; active: string; onPick: (v: string) => void; label: string }) {
+export function Chips({ items, active, onPick, label }: { items: readonly string[]; active: string; onPick: (v: string) => void; label: string }) {
   return (
     <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {items.map((x) => {
@@ -244,3 +245,6 @@ const styles = StyleSheet.create({
   confirm: { flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: BLUE },
   confirmText: { fontSize: 15, fontWeight: '700', color: WHITE },
 });
+
+/** The dialogs' styles, for the other pages' dialogs in the same look. */
+export const modalStyles = styles;

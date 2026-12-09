@@ -264,7 +264,7 @@ export function Flag({ code, size = 18 }: { code: string; size?: number }) {
   const f = FLAGS[code] ?? FLAGS.XX;
   const n = f.stripes.length;
   return (
-    <View style={[styles.flag, { width: size, height: size, borderRadius: size / 2 }]} accessible accessibilityLabel={`Flag: ${code}`}>
+    <View style={[styles.flag, { width: size, height: size, borderRadius: size / 2 }]} accessible accessibilityRole="image" accessibilityLabel={`Flag: ${code}`}>
       <Svg width={size} height={size}>
         {f.stripes.map((c, i) =>
           f.vertical ? <Rect key={i} x={(size / n) * i} y={0} width={size / n + 0.5} height={size} fill={c} /> : <Rect key={i} x={0} y={(size / n) * i} width={size} height={size / n + 0.5} fill={c} />,

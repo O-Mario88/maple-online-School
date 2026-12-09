@@ -609,6 +609,39 @@ type CommandPayoutTransfer struct {
 	CreatedBy   pgtype.Int8
 }
 
+type CommandSchoolPipeline struct {
+	ID             int64
+	Reference      string
+	InstitutionID  pgtype.Int8
+	Name           string
+	City           string
+	CountryCode    string
+	ContactEmail   string
+	Teachers       int32
+	Students       int32
+	Stage          string
+	Plan           string
+	RenewalOn      pgtype.Date
+	OwnerID        pgtype.Int8
+	Colour         string
+	LastActivityAt pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+}
+
+type CommandSchoolStageEvent struct {
+	ID         int64
+	PipelineID int64
+	Stage      string
+	ByUserID   pgtype.Int8
+	At         pgtype.Timestamptz
+}
+
+type CommandTenantQuotum struct {
+	OnlyRow   bool
+	Seats     int32
+	UpdatedAt pgtype.Timestamptz
+}
+
 type CompetencyEvidence struct {
 	ID           int64
 	LearnerID    int64

@@ -324,6 +324,11 @@ func run() error {
 		return fmt.Errorf("the payouts: %w", err)
 	}
 	fmt.Printf("Stored %d payouts waiting for approval, the transfers, retries and disputes, and the payouts figures.\n", payoutRequests)
+	schoolsInPipeline, err := seedInstitutions(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("the school pipeline: %w", err)
+	}
+	fmt.Printf("Stored %d schools in the onboarding pipeline, their owners, the tenant quota and the pipeline's figures.\n", schoolsInPipeline)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

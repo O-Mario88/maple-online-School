@@ -15,6 +15,11 @@ export interface School {
   renewal?: string;
 }
 
+/** The countries Maple works in, by code, as the design names them; XX is every other country. */
+export const COUNTRIES: Readonly<Record<string, string>> = {
+  UG: 'Uganda', KE: 'Kenya', TZ: 'Tanzania', RW: 'Rwanda', NG: 'Nigeria', GH: 'Ghana', ZA: 'South Africa', XX: 'Other',
+};
+
 /** A school with this many active teachers is worth a B2B conversation. */
 export const MIN_TEACHERS = 3;
 
