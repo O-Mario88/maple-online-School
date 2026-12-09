@@ -39,3 +39,9 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Approved mock pages replace the live pages
+
+The approved mock pages in `mobile/src/mock` must replace their corresponding existing live frontend pages. The approved mock implementation is the authoritative visual and structural foundation. Existing live pages are retained only as references for functional logic during migration. No unauthorized changes to layout, navigation, sidebars, colors, typography, spacing, images or component structure are permitted. All dynamic sample data must be migrated into the local development database and retrieved through actual backend APIs. Every page must pass visual parity and end-to-end functionality testing before being considered complete.
+
+See `../CLAUDE.md` (or `../AGENTS.md`) for how this applies in the codebase: a live route renders the design component itself, frame included, fed by an adapter over the Go API.
