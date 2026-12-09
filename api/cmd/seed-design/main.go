@@ -349,6 +349,11 @@ func run() error {
 		return fmt.Errorf("the roster manager: %w", err)
 	}
 	fmt.Printf("Stored the Roster Manager's open import with %d rows shown, its counts brought forward and the school's finished imports.\n", rosterRows)
+	inquiries, err := seedAdmissions(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("admissions: %w", err)
+	}
+	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
