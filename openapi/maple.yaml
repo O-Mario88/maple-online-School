@@ -1570,6 +1570,165 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: No reserve is held }
+  /api/v1/command/payouts/:
+    get:
+      summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
+      description: >-
+        Teachers' payouts waiting for approval or for the next run (newest first, with the admins who approved each),
+        the three newest transfers sent or waiting for their run, the failed transfers being retried, the disputes
+        still open or resolved in the last week, and Maple's admins with the signed-in one first. The figures add what
+        Maple counted before these records to what they hold, each with last month's where the page compares them;
+        the sparklines are the summary's recent history, the last point now. Amounts are whole shillings.
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutsPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/payouts/approve/:
+    post:
+      summary: "Maple Command: approve several payouts"
+      description: >-
+        Approves each payout listed as the signed-in admin. One of UGX 2,000,000 or more, or high risk, waits for a
+        second, different admin; those the admin can't approve (approved already, by them or at all, or rejected) are
+        skipped. 403 when `as` names another admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [references]
+              properties:
+                references: { type: array, items: { type: string }, maxItems: 200 }
+                as: { type: string, description: "The approving admin's name; only the signed-in admin" }
+      responses:
+        "200":
+          description: What happened to each
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approved, waiting, skipped]
+                properties:
+                  approved: { type: integer }
+                  waiting: { type: integer }
+                  skipped: { type: integer }
+        "400": { description: Nothing to approve }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/payouts/disburse/:
+    post:
+      summary: "Maple Command: schedule the approved payouts for the evening run"
+      description: >-
+        Puts every approved payout in the next run, at 6 PM in Kampala, which sends them through the payment provider
+        (a bank transfer gets Maple's bank reference). 409 when nothing is approved.
+      responses:
+        "200":
+          description: Scheduled
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scheduled, amount_ugx, run_at]
+                properties:
+                  scheduled: { type: integer }
+                  amount_ugx: { type: integer, format: int64 }
+                  run_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Nothing approved yet to disburse }
+  /api/v1/command/payouts/retries/{txn}/:
+    post:
+      summary: "Maple Command: try a failed transfer again"
+      description: >-
+        Schedules the next try, 15 minutes after the first failure and twice as long after each one; once it has been
+        tried three times a person takes it over (Manual Review). 409 for one in manual review or one that hasn't failed.
+      parameters: [{ name: txn, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The next try
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [txn, attempts, status, wait_minutes]
+                properties:
+                  txn: { type: string }
+                  attempts: { type: integer }
+                  status: { type: string, enum: [Retrying, Manual Review] }
+                  wait_minutes: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: In manual review, or not failed }
+  /api/v1/command/payouts/disputes/{ref}/advance/:
+    post:
+      summary: "Maple Command: move a payout dispute to its next step"
+      description: Open, then Under Review, Investigating and Resolved. 409 when it is resolved.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: Its new status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference, status]
+                properties:
+                  reference: { type: string }
+                  status: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already resolved }
+  /api/v1/command/payouts/{ref}/approve/:
+    post:
+      summary: "Maple Command: approve a payout"
+      description: >-
+        As the signed-in admin (403 when `as` names another). One of UGX 2,000,000 or more, or high risk, waits for a second, different admin (Awaiting 2nd). 409 when approved already, by this admin or at all, or rejected.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                as: { type: string, description: "The approving admin's name; only the signed-in admin" }
+      responses:
+        "200": { description: The payout, content: { application/json: { schema: { $ref: "#/components/schemas/PayoutAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Refused, in the page's words }
+  /api/v1/command/payouts/{ref}/hold/:
+    post:
+      summary: "Maple Command: hold a payout"
+      description: >-
+        Takes it out of the queue while it is looked into. 409 when it is going out in a run or was rejected.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The payout, content: { application/json: { schema: { $ref: "#/components/schemas/PayoutAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Refused, in the page's words }
+  /api/v1/command/payouts/{ref}/reject/:
+    post:
+      summary: "Maple Command: reject a payout"
+      description: >-
+        The money stays in escrow. 409 when it is going out in a run or was rejected.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The payout, content: { application/json: { schema: { $ref: "#/components/schemas/PayoutAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Refused, in the page's words }
   /api/v1/command/transactions/:
     get:
       summary: "Maple Command: the Payment Transactions Centre (platform admins)"
@@ -13935,6 +14094,107 @@ components:
               account: { type: string }
               debit: { type: integer, format: int64 }
               credit: { type: integer, format: int64 }
+    PayoutsPage:
+      type: object
+      required: [as_of, figures, sparks, queue, disbursements, retries, disputes, me, admins, dual_limit_ugx, max_attempts]
+      properties:
+        as_of: { type: string, format: date }
+        figures:
+          type: object
+          required: [teachers, previous_teachers, approved, previous_approved, approved_ugx, previous_approved_ugx, pending, previous_pending,
+                     pending_ugx, previous_pending_ugx, retrying, previous_retrying, disputes, previous_disputes, today_ugx, previous_today_ugx,
+                     transfers, refunds, refunds_completed, refunds_processing, refunds_waiting]
+          properties:
+            teachers: { type: integer, format: int64 }
+            previous_teachers: { type: integer, format: int64 }
+            approved: { type: integer, format: int64 }
+            previous_approved: { type: integer, format: int64 }
+            approved_ugx: { type: integer, format: int64 }
+            previous_approved_ugx: { type: integer, format: int64 }
+            pending: { type: integer, format: int64 }
+            previous_pending: { type: integer, format: int64 }
+            pending_ugx: { type: integer, format: int64 }
+            previous_pending_ugx: { type: integer, format: int64 }
+            retrying: { type: integer, format: int64 }
+            previous_retrying: { type: integer, format: int64 }
+            disputes: { type: integer, format: int64 }
+            previous_disputes: { type: integer, format: int64 }
+            today_ugx: { type: integer, format: int64 }
+            previous_today_ugx: { type: integer, format: int64 }
+            transfers: { type: integer, format: int64 }
+            refunds: { type: integer, format: int64 }
+            refunds_completed: { type: integer, format: int64 }
+            refunds_processing: { type: integer, format: int64 }
+            refunds_waiting: { type: integer, format: int64 }
+        sparks:
+          type: object
+          required: [approved, pending, today]
+          properties:
+            approved: { type: array, items: { type: integer, format: int64 } }
+            pending: { type: array, items: { type: integer, format: int64 } }
+            today: { type: array, items: { type: integer, format: int64 } }
+        queue: { type: array, items: { $ref: "#/components/schemas/QueuedPayout" } }
+        disbursements:
+          type: array
+          items:
+            type: object
+            required: [reference, amount_ugx, method, status, at]
+            properties:
+              reference: { type: string }
+              amount_ugx: { type: integer, format: int64 }
+              method: { type: string }
+              status: { type: string, enum: [Processing, Completed] }
+              at: { type: string, format: date-time }
+        retries:
+          type: array
+          items:
+            type: object
+            required: [txn, amount_ugx, attempts, status, next_at]
+            properties:
+              txn: { type: string }
+              amount_ugx: { type: integer, format: int64 }
+              attempts: { type: integer }
+              status: { type: string, enum: [Retrying, Manual Review] }
+              next_at: { type: string, format: date-time }
+        disputes:
+          type: array
+          items:
+            type: object
+            required: [reference, issue, status, opened_at]
+            properties:
+              reference: { type: string }
+              issue: { type: string }
+              status: { type: string, enum: [Open, Under Review, Investigating, Resolved] }
+              opened_at: { type: string, format: date-time }
+        me: { type: string }
+        admins: { type: array, items: { type: string } }
+        dual_limit_ugx: { type: integer, format: int64 }
+        max_attempts: { type: integer }
+    QueuedPayout:
+      type: object
+      required: [reference, teacher, school, amount_ugx, method, risk, status, submitted_at, photo_url, approvals]
+      properties:
+        reference: { type: string }
+        teacher: { type: string }
+        school: { type: string }
+        amount_ugx: { type: integer, format: int64 }
+        method: { type: string, enum: [MoMo, Mobile Money, Bank Transfer, Stripe] }
+        risk: { type: string, enum: [Low, Med, High] }
+        status: { type: string, enum: [Pending, Awaiting 2nd, Approved, Held, Rejected] }
+        submitted_at: { type: string, format: date-time }
+        photo_url: { type: string }
+        approvals: { type: array, items: { type: string } }
+    PayoutAnswer:
+      type: object
+      required: [payout]
+      properties:
+        payout:
+          type: object
+          required: [reference, status]
+          properties:
+            reference: { type: string }
+            status: { type: string }
+            approvals: { type: array, items: { type: string } }
     TeacherPayablesPage:
       type: object
       required: [as_of, figures, trend, batches, approvers, teachers, min_payout_ugx, reserve_rate, dual_approval_above_ugx]

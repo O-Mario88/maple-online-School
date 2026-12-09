@@ -104,7 +104,8 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const span = (from: Date, to: Date) => `${dayLabel(iso(from))} – ${dayLabel(iso(to))}`;
 
 /** This month, last month, and the three months before this one, as the design's date ranges. */
-function ranges(today: string): readonly string[] {
+/** The design's date ranges for the month `today` falls in: this month, last month and the last quarter. */
+export function monthRanges(today: string): readonly string[] {
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7)) - 1;
   const end = (k: number) => new Date(monthStart(y, m + k + 1).getTime() - 86_400_000);
@@ -124,7 +125,7 @@ export function invoicesBilling(api: InvoicesApi): InvoicesBilling & { ranges: r
     institutionCustomers: api.customers.filter((c) => c.kind === 'Institution').map((c) => c.name),
     learnerCustomers: api.customers.filter((c) => c.kind === 'Student').map((c) => ({ name: c.name, age: c.learner_age ?? ADULT, guardian: c.guardian || undefined })),
     fxRates: Object.fromEntries([['UGX', 1], ...api.fx.map((f) => [f.currency, f.per_ugx] as const)]),
-    ranges: ranges(api.as_of),
+    ranges: monthRanges(api.as_of),
   };
 }
 

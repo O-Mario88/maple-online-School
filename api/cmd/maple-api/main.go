@@ -76,6 +76,9 @@ const shutdownGrace = 15 * time.Second
 // reminderPass is how often due reminders are sent.
 const reminderPass = time.Minute
 
+// payoutPass is how often the API sends the payouts due.
+const payoutPass = time.Minute
+
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	if err := run(); err != nil {
@@ -139,6 +142,8 @@ func run() error {
 	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), allowance, signedIn)
 	remind := reminders.NewPostgresStore(pool)
 	go remind.Run(ctx, reminderPass)
+	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
+	go mapleBooks.RunPayouts(ctx, payoutPass)
 	// Applications to teach: the documents live beside the other media, behind their own signed links.
 	applications := teachapply.NewHandler(pool, teachapply.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: teachapply.DocumentSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn)
 	rescue := tutoring.NewHandler(tutoring.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)

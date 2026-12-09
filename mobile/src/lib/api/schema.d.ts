@@ -4668,6 +4668,433 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/payouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)
+         * @description Teachers' payouts waiting for approval or for the next run (newest first, with the admins who approved each), the three newest transfers sent or waiting for their run, the failed transfers being retried, the disputes still open or resolved in the last week, and Maple's admins with the signed-in one first. The figures add what Maple counted before these records to what they hold, each with last month's where the page compares them; the sparklines are the summary's recent history, the last point now. Amounts are whole shillings.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve several payouts
+         * @description Approves each payout listed as the signed-in admin. One of UGX 2,000,000 or more, or high risk, waits for a second, different admin; those the admin can't approve (approved already, by them or at all, or rejected) are skipped. 403 when `as` names another admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        references: string[];
+                        /** @description The approving admin's name; only the signed-in admin */
+                        as?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What happened to each */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            approved: number;
+                            waiting: number;
+                            skipped: number;
+                        };
+                    };
+                };
+                /** @description Nothing to approve */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/disburse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: schedule the approved payouts for the evening run
+         * @description Puts every approved payout in the next run, at 6 PM in Kampala, which sends them through the payment provider (a bank transfer gets Maple's bank reference). 409 when nothing is approved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Scheduled */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            scheduled: number;
+                            /** Format: int64 */
+                            amount_ugx: number;
+                            /** Format: date-time */
+                            run_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Nothing approved yet to disburse */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/retries/{txn}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: try a failed transfer again
+         * @description Schedules the next try, 15 minutes after the first failure and twice as long after each one; once it has been tried three times a person takes it over (Manual Review). 409 for one in manual review or one that hasn't failed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    txn: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The next try */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            txn: string;
+                            attempts: number;
+                            /** @enum {string} */
+                            status: "Retrying" | "Manual Review";
+                            wait_minutes: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description In manual review */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/disputes/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: move a payout dispute to its next step
+         * @description Open, then Under Review, Investigating and Resolved. 409 when it is resolved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Its new status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reference: string;
+                            status: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/{ref}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve a payout
+         * @description As the signed-in admin (403 when `as` names another). One of UGX 2,000,000 or more, or high risk, waits for a second, different admin (Awaiting 2nd). 409 when approved already, by this admin or at all, or rejected.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The approving admin's name; only the signed-in admin */
+                        as?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The payout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Refused */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/{ref}/hold/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: hold a payout
+         * @description Takes it out of the queue while it is looked into. 409 when it is going out in a run or was rejected.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Refused */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payouts/{ref}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: reject a payout
+         * @description The money stays in escrow. 409 when it is going out in a run or was rejected.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The payout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayoutAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Refused */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/transactions/": {
         parameters: {
             query?: never;
@@ -28169,6 +28596,117 @@ export interface components {
                 /** Format: int64 */
                 credit: number;
             }[];
+        };
+        PayoutsPage: {
+            /** Format: date */
+            as_of: string;
+            figures: {
+                /** Format: int64 */
+                teachers: number;
+                /** Format: int64 */
+                previous_teachers: number;
+                /** Format: int64 */
+                approved: number;
+                /** Format: int64 */
+                previous_approved: number;
+                /** Format: int64 */
+                approved_ugx: number;
+                /** Format: int64 */
+                previous_approved_ugx: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                previous_pending: number;
+                /** Format: int64 */
+                pending_ugx: number;
+                /** Format: int64 */
+                previous_pending_ugx: number;
+                /** Format: int64 */
+                retrying: number;
+                /** Format: int64 */
+                previous_retrying: number;
+                /** Format: int64 */
+                disputes: number;
+                /** Format: int64 */
+                previous_disputes: number;
+                /** Format: int64 */
+                today_ugx: number;
+                /** Format: int64 */
+                previous_today_ugx: number;
+                /** Format: int64 */
+                transfers: number;
+                /** Format: int64 */
+                refunds: number;
+                /** Format: int64 */
+                refunds_completed: number;
+                /** Format: int64 */
+                refunds_processing: number;
+                /** Format: int64 */
+                refunds_waiting: number;
+            };
+            sparks: {
+                approved: number[];
+                pending: number[];
+                today: number[];
+            };
+            queue: components["schemas"]["QueuedPayout"][];
+            disbursements: {
+                reference: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                method: string;
+                /** @enum {string} */
+                status: "Processing" | "Completed";
+                /** Format: date-time */
+                at: string;
+            }[];
+            retries: {
+                txn: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                attempts: number;
+                /** @enum {string} */
+                status: "Retrying" | "Manual Review";
+                /** Format: date-time */
+                next_at: string;
+            }[];
+            disputes: {
+                reference: string;
+                issue: string;
+                /** @enum {string} */
+                status: "Open" | "Under Review" | "Investigating" | "Resolved";
+                /** Format: date-time */
+                opened_at: string;
+            }[];
+            me: string;
+            admins: string[];
+            /** Format: int64 */
+            dual_limit_ugx: number;
+            max_attempts: number;
+        };
+        QueuedPayout: {
+            reference: string;
+            teacher: string;
+            school: string;
+            /** Format: int64 */
+            amount_ugx: number;
+            /** @enum {string} */
+            method: "MoMo" | "Mobile Money" | "Bank Transfer" | "Stripe";
+            /** @enum {string} */
+            risk: "Low" | "Med" | "High";
+            /** @enum {string} */
+            status: "Pending" | "Awaiting 2nd" | "Approved" | "Held" | "Rejected";
+            /** Format: date-time */
+            submitted_at: string;
+            photo_url: string;
+            approvals: string[];
+        };
+        PayoutAnswer: {
+            payout: {
+                reference: string;
+                status: string;
+                approvals?: string[];
+            };
         };
         TeacherPayablesPage: {
             /** Format: date */

@@ -139,6 +139,10 @@ export const payoutStats: readonly KpiData[] = [
 ];
 
 export const payoutTabs = ['Approval Queue', 'Disbursement Tracking', 'Retry Queue', 'Refunds', 'Disputes', 'Reports'];
+/** The tabs' counts: every transfer made, the failed transfers, and the open disputes. */
+export const payoutCounts = { transfers: 11872, retrying: 187, disputes: 24 };
+/** The Refunds tab: this month's refunds by where they stand. */
+export const refundCounts = { total: 42, completed: 31, processing: 8, waiting: 3 };
 export const admins = ['Mary N.', 'James K.', 'Grace M.'];
 
 export const summary = [

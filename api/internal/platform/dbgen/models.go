@@ -560,6 +560,55 @@ type CoCurricularVisit struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type CommandPayoutApproval struct {
+	RequestID int64
+	ByUserID  int64
+	ByName    string
+	At        pgtype.Timestamptz
+}
+
+type CommandPayoutDispute struct {
+	ID        int64
+	Reference string
+	Issue     string
+	Status    string
+	OpenedAt  pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	UpdatedBy pgtype.Int8
+}
+
+type CommandPayoutRequest struct {
+	ID          int64
+	Reference   string
+	TeacherID   int64
+	School      string
+	AmountUgx   int64
+	Method      string
+	Destination string
+	Risk        string
+	Status      string
+	PhotoKey    string
+	SubmittedAt pgtype.Timestamptz
+	DecidedAt   pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+}
+
+type CommandPayoutTransfer struct {
+	ID          int64
+	Txn         string
+	Reference   string
+	RequestID   pgtype.Int8
+	AmountUgx   int64
+	Method      string
+	Destination string
+	Status      string
+	Attempts    int32
+	RunAt       pgtype.Timestamptz
+	ProviderRef string
+	CompletedAt pgtype.Timestamptz
+	CreatedBy   pgtype.Int8
+}
+
 type CompetencyEvidence struct {
 	ID           int64
 	LearnerID    int64

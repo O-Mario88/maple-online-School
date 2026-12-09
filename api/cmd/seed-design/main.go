@@ -319,6 +319,11 @@ func run() error {
 		return fmt.Errorf("the teacher payables register: %w", err)
 	}
 	fmt.Printf("Stored %d teachers on the payables register, the payout batches and the register's figures.\n", payables)
+	payoutRequests, err := seedPayouts(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("the payouts: %w", err)
+	}
+	fmt.Printf("Stored %d payouts waiting for approval, the transfers, retries and disputes, and the payouts figures.\n", payoutRequests)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
