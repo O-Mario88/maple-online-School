@@ -349,6 +349,11 @@ func run() error {
 		return fmt.Errorf("system operations: %w", err)
 	}
 	fmt.Printf("Stored %d System Operations readings, its queues, rooms, incidents and playbook and the page's figures.\n", readings)
+	events, err := seedSecurity(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("security: %w", err)
+	}
+	fmt.Printf("Stored %d security events, the privacy requests, support tickets, cross-tenant alerts, tenant audit, failed sign-ins, their faces and the dashboard's figures.\n", events)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

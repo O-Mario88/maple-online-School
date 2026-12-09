@@ -592,6 +592,11 @@ type CommandCurriculumFramework struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type CommandFailedLogin struct {
+	Hour  pgtype.Timestamptz
+	Count int32
+}
+
 type CommandFrameworkSubject struct {
 	ID          int64
 	FrameworkID int64
@@ -762,6 +767,48 @@ type CommandPayoutTransfer struct {
 	CreatedBy   pgtype.Int8
 }
 
+type CommandPrivacyRequest struct {
+	ID               int64
+	Ref              string
+	Position         int32
+	Name             string
+	Email            string
+	PhotoKey         string
+	Kind             string
+	Subject          string
+	Reason           string
+	Tenant           string
+	SubmittedAt      pgtype.Timestamptz
+	Due              pgtype.Date
+	Status           string
+	Minor            bool
+	IdentityVerified bool
+	GuardianVerified bool
+	Scope            []string
+	RequestedBy      string
+	Flag             string
+	Country          string
+	Ip               string
+	Reference        string
+	Notes            string
+}
+
+type CommandRlsPolicy struct {
+	TableName       string
+	Position        int32
+	Enforced        bool
+	CrossTenantRows int32
+}
+
+type CommandRlsRun struct {
+	ID        int64
+	At        pgtype.Timestamptz
+	Scheduled bool
+	Failed    int32
+	ByUser    pgtype.Int8
+	ByName    string
+}
+
 type CommandSchoolPipeline struct {
 	ID             int64
 	Reference      string
@@ -805,6 +852,66 @@ type CommandScreeningDocument struct {
 	Position    int32
 	Title       string
 	FileName    string
+}
+
+type CommandSecurityAlert struct {
+	ID        int64
+	Ref       string
+	Title     string
+	Detail    string
+	Tenants   string
+	TableName string
+	RaisedAt  pgtype.Timestamptz
+	Status    string
+	Severity  string
+	Note      string
+}
+
+type CommandSecurityAlertStep struct {
+	AlertID    int64
+	FromStatus string
+	ToStatus   string
+	Note       string
+	ByUser     pgtype.Int8
+	ByName     string
+	At         pgtype.Timestamptz
+}
+
+type CommandSecurityEvent struct {
+	ID       int64
+	Ref      string
+	At       pgtype.Timestamptz
+	Actor    string
+	Email    string
+	PhotoKey string
+	Role     string
+	Tenant   string
+	Kind     string
+	Action   string
+	Resource string
+	Ip       string
+	Severity string
+}
+
+type CommandSupportTicket struct {
+	ID            int64
+	Ref           string
+	Position      int32
+	Subject       string
+	Category      string
+	Requester     string
+	Email         string
+	PhotoKey      string
+	Tenant        string
+	Priority      string
+	Status        string
+	CreatedAt     pgtype.Timestamptz
+	SlaHours      int32
+	Assignee      string
+	AssigneePhoto string
+	Level         string
+	Description   string
+	Room          string
 }
 
 type CommandTeacherScreening struct {

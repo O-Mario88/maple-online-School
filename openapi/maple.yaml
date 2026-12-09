@@ -2182,6 +2182,90 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/:
+    get:
+      summary: "Maple Command: Security dashboard"
+      description: >-
+        The dashboard read from the day of the audit log's latest event. The figures count the records (critical and high
+        events in the 30 days to that event, deletion requests still open, escalated tickets, that day's failed sign-ins and
+        alerts not yet resolved) plus what was brought forward from before them, with the admins' 2FA figures brought forward
+        only (Maple has no 2FA yet); changes are each figure's change from last month in percent. The alerts and the three
+        feeds are those of the range asked, the latest event's month by default, with every alert not yet resolved. The
+        tenant audit's policies and the failed sign-ins are kept as evidence: nothing reads them from the database yet.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/alerts/{ref}/advance/:
+    post:
+      summary: "Maple Command: contain or resolve a cross-tenant alert"
+      description: >-
+        An open alert is contained; a contained one is resolved with a note saying what was fixed (400 without one). Each
+        step is recorded with the signed-in admin's name. A resolved alert stays resolved (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Where the alert now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status]
+                properties:
+                  ref: { type: string }
+                  status: { type: string, enum: [Open, Contained, Resolved] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The alert is already resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/rls/run/:
+    post:
+      summary: "Maple Command: run the tenant row-level security audit"
+      description: >-
+        Records a run by the signed-in admin over the stored policies, answers the tables that fail (policy off or rows
+        visible to another tenant) and opens a critical alert for each failing table with no alert still open or contained.
+      responses:
+        "200":
+          description: The failing tables and the alerts opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [failed, opened]
+                properties:
+                  failed:
+                    type: array
+                    items:
+                      type: object
+                      required: [table, why]
+                      properties:
+                        table: { type: string }
+                        why: { type: string }
+                  opened: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -15075,6 +15159,113 @@ components:
               to: { type: string }
               by: { type: string }
               at: { type: string, format: date-time }
+    SecurityAlert:
+      type: object
+      required: [ref, title, detail, tenants, table, raised_at, status, severity, note, trail]
+      properties:
+        ref: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        tenants: { type: string }
+        table: { type: string, description: The tenant table the audit found leaking, if the alert came from it }
+        raised_at: { type: string, format: date-time }
+        status: { type: string, enum: [Open, Contained, Resolved] }
+        severity: { type: string, enum: [Critical, High, Medium] }
+        note: { type: string, description: What was fixed, once resolved }
+        trail:
+          type: array
+          description: Every step an admin moved the alert on, oldest first
+          items:
+            type: object
+            required: [from, to, note, by, at]
+            properties:
+              from: { type: string }
+              to: { type: string }
+              note: { type: string }
+              by: { type: string }
+              at: { type: string, format: date-time }
+    SecurityPage:
+      type: object
+      required: [as_of, from, to, figures, changes, alerts, policies, last_run, privileged, erasure, escalated, failed_logins]
+      properties:
+        as_of: { type: string, format: date-time, description: When the audit log last recorded an event }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [privileged, open_alerts, erasure, escalated, failed_logins, admins, admins_without_2fa]
+          properties:
+            privileged: { type: integer, format: int64 }
+            open_alerts: { type: integer, format: int64 }
+            erasure: { type: integer, format: int64 }
+            escalated: { type: integer, format: int64 }
+            failed_logins: { type: integer, format: int64 }
+            admins: { type: integer, format: int64 }
+            admins_without_2fa: { type: integer, format: int64 }
+        changes:
+          type: object
+          required: [privileged, escalated, failed_logins]
+          properties:
+            privileged: { type: integer, format: int64 }
+            escalated: { type: integer, format: int64 }
+            failed_logins: { type: integer, format: int64 }
+        alerts: { type: array, items: { $ref: "#/components/schemas/SecurityAlert" } }
+        policies:
+          type: array
+          items:
+            type: object
+            required: [table, enforced, cross_tenant_rows]
+            properties:
+              table: { type: string }
+              enforced: { type: boolean }
+              cross_tenant_rows: { type: integer, format: int32 }
+        last_run:
+          type: object
+          nullable: true
+          required: [at, scheduled, by]
+          properties:
+            at: { type: string, format: date-time }
+            scheduled: { type: boolean }
+            by: { type: string }
+        privileged:
+          type: array
+          items:
+            type: object
+            required: [ref, at, actor, photo, action, severity]
+            properties:
+              ref: { type: string }
+              at: { type: string, format: date-time }
+              actor: { type: string }
+              photo: { type: string, nullable: true }
+              action: { type: string }
+              severity: { type: string, enum: [Critical, High, Medium, Low, Info] }
+        erasure:
+          type: array
+          items:
+            type: object
+            required: [ref, name, photo, kind, subject, due, status]
+            properties:
+              ref: { type: string }
+              name: { type: string }
+              photo: { type: string, nullable: true }
+              kind: { type: string, enum: [Export, Deletion, Access, Correction] }
+              subject: { type: string }
+              due: { type: string, format: date }
+              status: { type: string, enum: [Pending, Processing, Under Review] }
+        escalated:
+          type: array
+          items:
+            type: object
+            required: [ref, subject, category, photo, level, assignee, status]
+            properties:
+              ref: { type: string }
+              subject: { type: string }
+              category: { type: string }
+              photo: { type: string, nullable: true }
+              level: { type: string }
+              assignee: { type: string }
+              status: { type: string, enum: [Open, In Progress, Under Review, Awaiting Customer, Escalated, Resolved] }
+        failed_logins: { type: array, items: { type: integer, format: int32 }, description: Failed sign-ins in each hour of the latest event's day }
     TrustCase:
       type: object
       required: [ref, tab, title, owner, flag, signal, risk, reported_at, status, ai, note, history, post_id]

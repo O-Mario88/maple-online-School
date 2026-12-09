@@ -5835,6 +5835,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/security/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Security dashboard
+         * @description The dashboard read from the day of the audit log's latest event. The figures count the records (critical and high events in the 30 days to that event, deletion requests still open, escalated tickets, that day's failed sign-ins and alerts not yet resolved) plus what was brought forward from before them, with the admins' 2FA figures brought forward only (Maple has no 2FA yet); changes are each figure's change from last month in percent. The alerts and the three feeds are those of the range asked, the latest event's month by default, with every alert not yet resolved. The tenant audit's policies and the failed sign-ins are kept as evidence: nothing reads them from the database yet.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The dashboard */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/alerts/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: contain or resolve a cross-tenant alert
+         * @description An open alert is contained; a contained one is resolved with a note saying what was fixed (400 without one). Each step is recorded with the signed-in admin's name. A resolved alert stays resolved (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the alert now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            /** @enum {string} */
+                            status: "Open" | "Contained" | "Resolved";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The alert is already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/rls/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: run the tenant row-level security audit
+         * @description Records a run by the signed-in admin over the stored policies, answers the tables that fail (policy off or rows visible to another tenant) and opens a critical alert for each failing table with no alert still open or contained.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The failing tables and the alerts opened */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            failed: {
+                                table: string;
+                                why: string;
+                            }[];
+                            opened: string[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -30106,6 +30262,113 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
+        };
+        SecurityAlert: {
+            ref: string;
+            title: string;
+            detail: string;
+            tenants: string;
+            /** @description The tenant table the audit found leaking */
+            table: string;
+            /** Format: date-time */
+            raised_at: string;
+            /** @enum {string} */
+            status: "Open" | "Contained" | "Resolved";
+            /** @enum {string} */
+            severity: "Critical" | "High" | "Medium";
+            /** @description What was fixed */
+            note: string;
+            /** @description Every step an admin moved the alert on, oldest first */
+            trail: {
+                from: string;
+                to: string;
+                note: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        SecurityPage: {
+            /**
+             * Format: date-time
+             * @description When the audit log last recorded an event
+             */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                /** Format: int64 */
+                privileged: number;
+                /** Format: int64 */
+                open_alerts: number;
+                /** Format: int64 */
+                erasure: number;
+                /** Format: int64 */
+                escalated: number;
+                /** Format: int64 */
+                failed_logins: number;
+                /** Format: int64 */
+                admins: number;
+                /** Format: int64 */
+                admins_without_2fa: number;
+            };
+            changes: {
+                /** Format: int64 */
+                privileged: number;
+                /** Format: int64 */
+                escalated: number;
+                /** Format: int64 */
+                failed_logins: number;
+            };
+            alerts: components["schemas"]["SecurityAlert"][];
+            policies: {
+                table: string;
+                enforced: boolean;
+                /** Format: int32 */
+                cross_tenant_rows: number;
+            }[];
+            last_run: {
+                /** Format: date-time */
+                at: string;
+                scheduled: boolean;
+                by: string;
+            } | null;
+            privileged: {
+                ref: string;
+                /** Format: date-time */
+                at: string;
+                actor: string;
+                photo: string | null;
+                action: string;
+                /** @enum {string} */
+                severity: "Critical" | "High" | "Medium" | "Low" | "Info";
+            }[];
+            erasure: {
+                ref: string;
+                name: string;
+                photo: string | null;
+                /** @enum {string} */
+                kind: "Export" | "Deletion" | "Access" | "Correction";
+                subject: string;
+                /** Format: date */
+                due: string;
+                /** @enum {string} */
+                status: "Pending" | "Processing" | "Under Review";
+            }[];
+            escalated: {
+                ref: string;
+                subject: string;
+                category: string;
+                photo: string | null;
+                level: string;
+                assignee: string;
+                /** @enum {string} */
+                status: "Open" | "In Progress" | "Under Review" | "Awaiting Customer" | "Escalated" | "Resolved";
+            }[];
+            /** @description Failed sign-ins in each hour of the latest event's day */
+            failed_logins: number[];
         };
         TrustCase: {
             ref: string;
