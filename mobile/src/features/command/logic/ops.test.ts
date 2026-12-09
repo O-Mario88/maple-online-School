@@ -1,4 +1,4 @@
-import { advanceIncident, apiHealth, classQuality, type Incident, poolHealth, retryFailed, severityCounts } from './ops';
+import { advanceIncident, apiHealth, changeWords, classQuality, type Incident, platformStatus, poolHealth, queueHealth, retryFailed, severityCounts } from './ops';
 
 describe('apiHealth', () => {
   test('rates p95 latency as healthy, degraded or down', () => {
@@ -42,5 +42,33 @@ describe('incidents', () => {
 describe('retryFailed', () => {
   test('puts failed jobs back in the pending queue', () => {
     expect(retryFailed({ pending: 312, failed: 7 })).toEqual({ pending: 319, failed: 0 });
+  });
+});
+
+describe('platformStatus', () => {
+  it('is operational while the API and the database are healthy and nothing critical is open', () => {
+    expect(platformStatus({ p95: 85, active: 12, max: 20, openCritical: 0 })).toEqual({ value: 'Operational', caption: 'All systems healthy', healthy: true });
+  });
+
+  it('is degraded when the API slows, the pool fills or a critical incident is open', () => {
+    const degraded = { value: 'Degraded', caption: 'Some systems need attention', healthy: false };
+    expect(platformStatus({ p95: 200, active: 12, max: 20, openCritical: 0 })).toEqual(degraded);
+    expect(platformStatus({ p95: 85, active: 19, max: 20, openCritical: 0 })).toEqual(degraded);
+    expect(platformStatus({ p95: 85, active: 12, max: 20, openCritical: 1 })).toEqual(degraded);
+  });
+});
+
+describe('queueHealth', () => {
+  it('stays healthy while under one job in a hundred fails', () => {
+    expect(queueHealth(7, 24810)).toBe('Healthy');
+    expect(queueHealth(300, 24810)).toBe('Warning');
+    expect(queueHealth(0, 0)).toBe('Healthy');
+  });
+});
+
+describe('changeWords', () => {
+  it('writes a change as its size with the way it went', () => {
+    expect(changeWords(-32)).toEqual({ delta: '32%', down: true });
+    expect(changeWords(18)).toEqual({ delta: '18%', down: false });
   });
 });

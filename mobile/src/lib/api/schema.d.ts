@@ -5679,6 +5679,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/ops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: System Operations
+         * @description What the platform's monitoring last read, for the window asked, ending with the hour of its latest reading: each chart's readings averaged over its points (0 where there was none), the latest figures, the slowest queries, the job queues, the live rooms, and the incidents that began in the window or are still open, each with who moved it on. The job and room totals count the stored records plus what was brought forward; changes are each figure's change from the previous window in percent. Maple's own monitoring doesn't feed these yet.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "1h" | "24h" | "7d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpsPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/ops/incidents/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: move an incident to its next step
+         * @description Investigating moves to Monitoring and Monitoring to Resolved, recorded with the signed-in admin's name. A resolved incident stays resolved (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the incident now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            /** @enum {string} */
+                            status: "Investigating" | "Monitoring" | "Resolved";
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The incident is already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/ops/jobs/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: requeue the failed jobs
+         * @description Moves the recorded failed jobs into the pending count. Maple has no job queue of its own yet, so nothing else runs. With no failed jobs it answers 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description How many were requeued and how many are now pending */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            requeued: number;
+                            /** Format: int64 */
+                            pending: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No failed jobs */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -29859,6 +30015,97 @@ export interface components {
             by: string;
             /** Format: date-time */
             at: string;
+        };
+        OpsPage: {
+            /** @enum {string} */
+            window: "1h" | "24h" | "7d";
+            /**
+             * Format: date-time
+             * @description When the monitoring last read the charts
+             */
+            read_at: string;
+            /** @description The charts' axis labels */
+            labels: string[];
+            series: {
+                latency_p50: number[];
+                latency_p95: number[];
+                latency_p99: number[];
+                conn_active: number[];
+                conn_idle: number[];
+                conn_waiting: number[];
+                throughput: number[];
+                error_rate: number[];
+                quality_good: number[];
+                quality_fair: number[];
+                quality_poor: number[];
+            };
+            /** @description The latest figures by measure (pg_active, pg_max, pg_pool, pg_query_ms, pg_lag, jobs_pending, jobs_failed, jobs_avg_min, rtt_ms, loss, throughput, error_rate); a figure not yet read is absent */
+            readings: {
+                [key: string]: number;
+            };
+            totals: {
+                /** Format: int64 */
+                processed: number;
+                /** Format: int64 */
+                rooms: number;
+                /** Format: int64 */
+                participants: number;
+            };
+            changes: {
+                /** Format: int64 */
+                latency: number;
+                /** Format: int64 */
+                throughput: number;
+                /** Format: int64 */
+                error_rate: number;
+                /** Format: int64 */
+                processed: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                failed: number;
+                /** Format: int64 */
+                avg_duration: number;
+            };
+            queries: {
+                query: string;
+                avg_ms: number;
+            }[];
+            queues: {
+                name: string;
+                /** Format: int64 */
+                jobs: number;
+            }[];
+            rooms: {
+                room: string;
+                title: string;
+                teacher: string;
+                students: number;
+                region: string;
+                rtt_ms: number;
+                loss: number;
+            }[];
+            incidents: components["schemas"]["OpsIncident"][];
+            /** @description What the incident playbook covers */
+            playbook: string[];
+        };
+        OpsIncident: {
+            ref: string;
+            /** @enum {string} */
+            severity: "Critical" | "Warning" | "Info";
+            title: string;
+            service: string;
+            /** Format: date-time */
+            started_at: string;
+            /** @enum {string} */
+            status: "Investigating" | "Monitoring" | "Resolved";
+            trail: {
+                from: string;
+                to: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
         };
         TrustCase: {
             ref: string;

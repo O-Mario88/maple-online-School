@@ -52,3 +52,21 @@ export function severityCounts(list: readonly Incident[]): { all: number; Critic
 export function retryFailed(q: { pending: number; failed: number }): { pending: number; failed: number } {
   return { pending: q.pending + q.failed, failed: 0 };
 }
+
+/** The platform is operational while the API and the database are healthy and no critical incident is open. */
+export function platformStatus(s: { p95: number; active: number; max: number; openCritical: number }): { value: string; caption: string; healthy: boolean } {
+  const healthy = apiHealth(s.p95) === 'Healthy' && poolHealth(s.active, s.max) === 'Healthy' && s.openCritical === 0;
+  return healthy ? { value: 'Operational', caption: 'All systems healthy', healthy } : { value: 'Degraded', caption: 'Some systems need attention', healthy };
+}
+
+/** A queue failing more than this share of its jobs needs attention. */
+const FAIL_WARN = 0.01;
+
+export function queueHealth(failed: number, processed: number): 'Healthy' | 'Warning' {
+  return processed > 0 && failed / processed > FAIL_WARN ? 'Warning' : 'Healthy';
+}
+
+/** A change in percent as the page writes it: its size, and whether it went down. */
+export function changeWords(pct: number): { delta: string; down: boolean } {
+  return { delta: `${Math.abs(pct)}%`, down: pct < 0 };
+}

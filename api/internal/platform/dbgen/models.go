@@ -651,6 +651,68 @@ type CommandHubDecision struct {
 	DecidedAt     pgtype.Timestamptz
 }
 
+type CommandOpsIncident struct {
+	ID        int64
+	Ref       string
+	Position  int32
+	Severity  string
+	Title     string
+	Service   string
+	StartedAt pgtype.Timestamptz
+	Status    string
+}
+
+type CommandOpsIncidentStep struct {
+	ID         int64
+	IncidentID int64
+	FromStatus string
+	ToStatus   string
+	ByUser     pgtype.Int8
+	ByName     string
+	At         pgtype.Timestamptz
+}
+
+type CommandOpsPlaybook struct {
+	Position int32
+	Title    string
+	Body     string
+}
+
+type CommandOpsQuery struct {
+	Position int32
+	Query    string
+	AvgMs    float64
+}
+
+type CommandOpsQueue struct {
+	Name     string
+	Position int32
+	Jobs     int64
+}
+
+type CommandOpsReading struct {
+	Measure string
+	Value   float64
+	ReadAt  pgtype.Timestamptz
+}
+
+type CommandOpsRoom struct {
+	Room     string
+	Position int32
+	Title    string
+	Teacher  string
+	Students int32
+	Region   string
+	RttMs    int32
+	Loss     float64
+}
+
+type CommandOpsSample struct {
+	Metric string
+	At     pgtype.Timestamptz
+	Value  float64
+}
+
 type CommandPayoutApproval struct {
 	RequestID int64
 	ByUserID  int64

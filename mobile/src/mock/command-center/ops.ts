@@ -85,3 +85,17 @@ export const rooms: readonly { room: string; title: string; teacher: string; stu
 ];
 
 export const windows = ['Last 24 hours', 'Last 7 days', 'Last hour'];
+
+/**
+ * The figures the panels print beside their charts, and each figure's change from the previous window in percent
+ * (negative is down): API latency, request throughput, the error rate, and the job queues' processed, pending,
+ * failed and average duration.
+ */
+export const figures: { throughput: number; errorRate: number; changes: Readonly<Record<'latency' | 'throughput' | 'errorRate' | 'processed' | 'pending' | 'failed' | 'avgDuration', number>> } = {
+  throughput: 2460,
+  errorRate: 0.12,
+  changes: { latency: -32, throughput: 18, errorRate: -64, processed: 18, pending: -45, failed: -78, avgDuration: -36 },
+};
+
+/** What the incident playbook covers. */
+export const playbook: readonly string[] = ['Who to page', 'How to fail over LiveKit', 'How to drain River queues'];

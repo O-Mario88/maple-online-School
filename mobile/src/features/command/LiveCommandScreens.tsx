@@ -9,7 +9,6 @@ import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
 import { useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
-import { useClasses } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
 
 function useApiHealth() {
@@ -45,29 +44,6 @@ export function LiveCommandOverview() {
         <Row icon="book" title="National Curricula" detail="Inspect UNEB, CBC/KCSE and Rwanda programmes" onPress={() => router.push('/command/curricula' as Href)} />
         <Row icon="wallet" title="Platform Finance (Read-Only)" detail="Inspect school fee ledgers, invoices and payments" onPress={() => router.push('/command/finance/revenue' as Href)} />
         <Row icon="pulse" title="System Operations" detail="Live API health and active live class sessions" onPress={() => router.push('/command/ops' as Href)} />
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveCommandOps() {
-  const health = useApiHealth();
-  const sessions = useLiveSessions();
-  const classes = useClasses();
-
-  return (
-    <Screen title="System Operations" subtitle="Live Go API health, database connectivity and active sessions">
-      <Grid min={180}>
-        <Stat label="API status" value={health.data?.status ?? (health.isError ? 'Degraded' : 'Checking')} />
-        <Stat label="PostgreSQL" value={health.data?.database ?? (health.isError ? 'Unreachable' : 'Checking')} />
-        <Stat label="Active classes" value={String((classes.data ?? []).length)} />
-        <Stat label="Live sessions" value={String((sessions.data ?? []).length)} />
-      </Grid>
-      <Card title="Scheduled & active live classes" icon="live">
-        {(sessions.data ?? []).length === 0 ? <Body muted>No live sessions currently scheduled.</Body> : null}
-        {(sessions.data ?? []).map((s) => (
-          <Row key={s.id} icon="live" title={s.title} detail={`${s.subject} · ${s.duration_minutes} min`} badge={<Badge label={s.status} tone={s.status === 'scheduled' ? 'good' : 'info'} />} />
-        ))}
       </Card>
     </Screen>
   );

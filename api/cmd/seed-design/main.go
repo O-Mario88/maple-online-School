@@ -344,6 +344,11 @@ func run() error {
 		return fmt.Errorf("trust and safety: %w", err)
 	}
 	fmt.Printf("Stored %d Trust & Safety applications and cases, their faces and the hub's figures.\n", hubRecords)
+	readings, err := seedOps(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("system operations: %w", err)
+	}
+	fmt.Printf("Stored %d System Operations readings, its queues, rooms, incidents and playbook and the page's figures.\n", readings)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
