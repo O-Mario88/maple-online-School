@@ -105,6 +105,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(subscriptionsPath+"{id}/cancel/", h.cancelSubscription)
 		r.Post(subscriptionsPath+"{id}/renew/", h.renewSubscription)
 		r.Post(subscriptionsPath+"{id}/retry/", h.retrySubscription)
+		r.Get(transactionsPath, h.transactions)
+		r.Post(transactionsPath, h.recordPayment)
+		r.Post(transactionsPath+"{id}/refund/", h.refundPayment)
+		r.Post(transactionsPath+"{id}/retry/", h.retryTransaction)
+		r.Post(transactionsPath+"{id}/receipt/", h.emailReceipt)
 	})
 }
 

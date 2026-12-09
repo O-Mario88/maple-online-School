@@ -1696,6 +1696,40 @@ type MapleLinkPayment struct {
 	CompletedAt       pgtype.Timestamptz
 }
 
+type MaplePayment struct {
+	ID             int64
+	Reference      string
+	At             pgtype.Timestamptz
+	Customer       string
+	CustomerKind   string
+	CustomerRef    string
+	Email          string
+	PhotoKey       string
+	Type           string
+	Provider       string
+	Gateway        string
+	GatewayRef     pgtype.Text
+	Method         string
+	Phone          string
+	AmountUgx      int64
+	Status         string
+	RefundedUgx    int64
+	Settled        bool
+	Reason         string
+	SubscriptionID pgtype.Int8
+	RecordedBy     pgtype.Int8
+}
+
+type MaplePaymentRefund struct {
+	ID         int64
+	PaymentID  int64
+	AmountUgx  int64
+	Reason     string
+	GatewayRef string
+	ByUser     pgtype.Int8
+	At         pgtype.Timestamptz
+}
+
 type MaplePayrollAccess struct {
 	ID       int64
 	ByUserID pgtype.Int8

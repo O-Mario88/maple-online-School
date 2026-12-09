@@ -58,7 +58,6 @@ type Store interface {
 	Statement(ctx context.Context, school, student int64) (Statement, error)
 	Summary(ctx context.Context, school int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
-	CommandTransactions(ctx context.Context) (CommandTransactions, error)
 }
 
 // Handler serves school finance.
@@ -100,7 +99,6 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"students/{id}/statement/", h.statement)
 		r.Get(prefix+"summary/", h.summary)
 		r.Get(prefix+"export.csv", h.export)
-		r.Get(commandTransactionsPath, h.commandTransactions)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")

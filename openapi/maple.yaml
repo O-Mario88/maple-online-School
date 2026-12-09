@@ -1373,20 +1373,97 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/transactions/:
     get:
-      summary: "Maple Command: every school's fee payments (platform admins)"
+      summary: "Maple Command: the Payment Transactions Centre (platform admins)"
       description: >-
-        How many fee payments succeeded, wait on the payer, failed or were reversed across every school, what was
-        collected in UGX (whole shillings), and the 100 newest payments: the school, invoice number, method, provider,
-        amount, state, receipt and why one failed. The payer's number, the learner and the provider's reference are
-        left out.
+        Maple's own payments (subscriptions, learner plans, subject purchases, school fees taken through Maple's
+        gateways, money received outside the gateways) beside every school's fee payments in UGX. The figures cover
+        the 31 days to today and the 31 before, with what Maple counted before its records brought forward; the
+        chart's points each sum the days since the point before; each provider's value leaves failed payments out.
+        Then the 100 newest payments. Amounts are whole shillings.
       responses:
         "200":
-          description: Fee payments
+          description: The page
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/CommandTransactions" }
+              schema: { $ref: "#/components/schemas/CommandTransactionsPage" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: record money received outside the gateways"
+      description: >-
+        A bank deposit, cash at the office, a mobile money transfer or a cheque. Its reference (3 to 40 letters, digits
+        or dashes) is recorded once: 409 when it already is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, customer, amount_ugx, provider]
+              properties:
+                reference: { type: string }
+                customer: { type: string }
+                amount_ugx: { type: integer, format: int64 }
+                provider: { type: string, enum: [Bank Transfer, Cash, Mobile Money, Cheque] }
+      responses:
+        "201": { description: Recorded, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "400": { description: A detail is missing or wrong }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The reference is already recorded }
+  /api/v1/command/transactions/{id}/refund/:
+    post:
+      summary: "Maple Command: refund a payment through the provider that took it"
+      description: >-
+        Part or all of a successful payment, with a reason; the whole amount marks it Refunded. 409 for a payment that
+        isn't successful or came in outside the gateways.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_ugx, reason]
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+                reason: { type: string }
+      responses:
+        "200": { description: Refunded, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "400": { description: No reason, or an amount that isn't left to refund }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Not refundable }
+        "502": { description: The provider didn't take the refund }
+        "503": { description: No provider that can refund for the payment method }
+  /api/v1/command/transactions/{id}/retry/:
+    post:
+      summary: "Maple Command: ask a failed payment again"
+      description: >-
+        Through the provider for the way the payer pays (sandbox in development); it counts once the provider's signed
+        confirmation arrives (202 pending). 409 for a payment that didn't fail.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "202": { description: Waiting for the provider, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The payment didn't fail }
+        "502": { description: The provider didn't take the request }
+        "503": { description: No provider for the payment method }
+  /api/v1/command/transactions/{id}/receipt/:
+    post:
+      summary: "Maple Command: email a payment's receipt to the payer"
+      description: 409 for a payment that isn't successful or has no email address on file.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Sent, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No receipt to send }
+        "503": { description: Email isn't set up }
   /api/v1/command/expenses/:
     get:
       summary: "Maple Command: the bills Maple itself pays (platform admins)"
@@ -13583,38 +13660,87 @@ components:
               status: { type: string, enum: [completed, processing] }
               reference: { type: string }
               created_at: { type: string, format: date-time }
-    CommandTransactions:
+    CommandTransactionsBefore:
       type: object
-      required: [currency, totals, transactions]
+      required: [value_ugx, count, successful]
       properties:
-        currency: { type: string, example: UGX }
-        totals:
-          type: object
-          required: [collected_minor, successful, pending, failed, reversed]
-          properties:
-            collected_minor: { type: integer, format: int64, description: Successful payments in the currency above }
-            successful: { type: integer, format: int64 }
-            pending: { type: integer, format: int64 }
-            failed: { type: integer, format: int64 }
-            reversed: { type: integer, format: int64 }
-        transactions:
+        value_ugx: { type: integer, format: int64 }
+        count: { type: integer, format: int64 }
+        successful: { type: integer, format: int64 }
+    CommandTransactionFigures:
+      type: object
+      required: [value_ugx, count, successful, pending, failed, refunded, refunded_ugx, chargebacks, chargeback_ugx, previous]
+      properties:
+        value_ugx: { type: integer, format: int64 }
+        count: { type: integer, format: int64 }
+        successful: { type: integer, format: int64 }
+        pending: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+        refunded: { type: integer, format: int64 }
+        refunded_ugx: { type: integer, format: int64 }
+        chargebacks: { type: integer, format: int64 }
+        chargeback_ugx: { type: integer, format: int64 }
+        previous: { $ref: "#/components/schemas/CommandTransactionsBefore" }
+    CommandTransaction:
+      type: object
+      required: [key, id, source, reference, at, customer, customer_kind, customer_ref, photo_url, type, provider, amount_ugx, refunded_ugx, status, settled, has_email, through_gateway]
+      properties:
+        key: { type: string, description: "Unique across both sources" }
+        id: { type: integer, format: int64, description: "The source's own id; actions take Maple's payments only" }
+        source: { type: string, enum: [maple, school] }
+        reference: { type: string }
+        at: { type: string, format: date-time }
+        customer: { type: string }
+        customer_kind: { type: string, enum: [Institution, Learner, Parent] }
+        customer_ref: { type: string }
+        photo_url: { type: string, description: "A path on the API, or empty" }
+        type: { type: string }
+        provider: { type: string }
+        amount_ugx: { type: integer, format: int64 }
+        refunded_ugx: { type: integer, format: int64 }
+        status: { type: string, enum: [Successful, Pending, Failed, Refunded, Chargeback] }
+        settled: { type: boolean }
+        has_email: { type: boolean }
+        through_gateway: { type: boolean }
+    CommandTransactionAnswer:
+      type: object
+      required: [transaction]
+      properties:
+        transaction: { $ref: "#/components/schemas/CommandTransaction" }
+    CommandTransactionsPage:
+      type: object
+      required: [as_of, from, figures, volume, by_provider, mrr, transactions]
+      properties:
+        as_of: { type: string, format: date }
+        from: { type: string, format: date, description: "The window's first day" }
+        figures: { $ref: "#/components/schemas/CommandTransactionFigures" }
+        volume:
           type: array
           items:
             type: object
-            required: [id, school, invoice, method, provider, amount_minor, currency, status, receipt, failure_reason, created_at, completed_at]
+            required: [day, label, value_ugx, count]
             properties:
-              id: { type: integer, format: int64 }
-              school: { type: string }
-              invoice: { type: string, description: "The invoice number, or empty" }
-              method: { type: string, enum: [mtn_momo, airtel_money, card, cash, bank] }
-              provider: { type: string, description: "The provider that collected it, or empty when the school recorded it" }
-              amount_minor: { type: integer, format: int64 }
-              currency: { type: string }
-              status: { type: string, enum: [pending, successful, failed, reversed] }
-              receipt: { type: string, nullable: true }
-              failure_reason: { type: string }
-              created_at: { type: string, format: date-time }
-              completed_at: { type: string, format: date-time, nullable: true }
+              day: { type: string, format: date }
+              label: { type: boolean }
+              value_ugx: { type: integer, format: int64 }
+              count: { type: integer, format: int64 }
+        by_provider:
+          type: array
+          items:
+            type: object
+            required: [provider, value_ugx]
+            properties:
+              provider: { type: string }
+              value_ugx: { type: integer, format: int64 }
+        mrr:
+          type: object
+          required: [mrr_ugx, last_month_ugx]
+          properties:
+            mrr_ugx: { type: integer, format: int64 }
+            last_month_ugx: { type: integer, format: int64 }
+        transactions:
+          type: array
+          items: { $ref: "#/components/schemas/CommandTransaction" }
     MapleExpenseCategory:
       type: string
       enum: ["Cloud & Infra", "Software & AI", "Salaries & Benefits", "Marketing & Growth", "Contractors & Services", "Admin & Operations"]

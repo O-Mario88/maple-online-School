@@ -80,7 +80,8 @@ func (h *Handler) retrySubscription(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) confirmRetry(ctx context.Context, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) error {
 	p, err := q.PaymentRetryByReference(ctx, dbgen.PaymentRetryByReferenceParams{Provider: provider, ProviderRef: ref})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return finance.ErrNotFound
+		// Not a subscription's retry: perhaps one of Maple's payments asked again from the transactions page.
+		return h.confirmPayment(ctx, q, provider, ref, ok, amount, currency, reason)
 	}
 	if err != nil {
 		return err
@@ -113,6 +114,13 @@ func (h *Handler) confirmRetry(ctx context.Context, q *dbgen.Queries, provider, 
 		return err
 	}
 	if err := q.SettlePaymentRetry(ctx, dbgen.SettlePaymentRetryParams{ID: p.ID, Status: "paid"}); err != nil {
+		return err
+	}
+	email, err := billingEmail(ctx, q, x)
+	if err != nil {
+		return err
+	}
+	if err := recordRecovered(ctx, q, x, s, p, provider, ref, email, h.now()); err != nil {
 		return err
 	}
 	return subscriptionEvent(ctx, q, x.ID, "recovered", 0, "Payment recovered: "+x.Name)

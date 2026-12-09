@@ -1,80 +1,130 @@
 /**
- * Maple Command's payment transactions (GET /api/v1/command/transactions/) as the page shows them: what was
- * collected, how many payments are in each state, and each fee payment across every school. Amounts are whole shillings.
+ * Maple's payments (GET /api/v1/command/transactions/) as the design's Payment Transactions Centre draws them: the
+ * six tiles with the value's change on the 31 days before, the window's name, the chart in millions, six providers
+ * and then Others, the payments as the design's rows at Kampala times (pictures from the API), and the insights'
+ * comparisons. The API's figures already include what the platform brought forward from before the records held
+ * here. Amounts are whole shillings.
  */
+import type { TxnLine, TxnsBooks } from '@/features/command/finance/TransactionsViews';
+import { num, ugx } from '@/features/command/finance/FinParts';
 import type { Kpi } from '@/features/command/kit/CmdParts';
-import type { Tone } from '@/features/portal/tokens';
-import { validUntilLabel } from '@/features/public/digest/digest-data';
+import { Maple } from '@/constants/maple';
+import { Palette } from '@/constants/palette';
 import type { components } from '@/lib/api/schema';
-import { formatMoney } from '@/lib/finance/fees';
 
-export type TransactionsApi = components['schemas']['CommandTransactions'];
-type Txn = TransactionsApi['transactions'][number];
+export type TransactionsApi = components['schemas']['CommandTransactionsPage'];
+export type ApiTransaction = components['schemas']['CommandTransaction'];
 
-export interface TransactionRow {
-  key: string;
-  school: string;
-  invoice: string;
-  method: string;
-  provider: string;
-  amount: string;
-  status: string;
-  tone: Tone;
-  /** The receipt number, or empty until the payment succeeds. */
-  receipt: string;
-  /** Why a payment failed, or empty. */
-  note: string;
-  when: string;
-}
-
-export interface TransactionsView {
-  kpis: Kpi[];
-  rows: TransactionRow[];
-}
-
-const METHODS: Readonly<Record<Txn['method'], string>> = {
-  mtn_momo: 'MTN MoMo',
-  airtel_money: 'Airtel Money',
-  card: 'Card',
-  cash: 'Cash',
-  bank: 'Bank transfer',
+const MILLION = 1_000_000;
+const KAMPALA = 'Africa/Kampala';
+const OTHERS = 'Others';
+/** The ring has a colour for six providers and Others. */
+const PROVIDERS_SHOWN = 6;
+/** Provider badge colours (a plain letter badge, not the providers' marks). */
+const PROVIDER_COLOR: Readonly<Record<string, string>> = {
+  Stripe: Maple.blue,
+  Paystack: Palette.sky600c,
+  Flutterwave: Maple.warning,
+  Pesapal: Maple.blue,
+  'Mobile Money': Maple.warning,
+  'MTN MoMo': Maple.warning,
+  'Airtel Money': Maple.error,
+  'Bank Transfer': Maple.secondary,
+  Others: Maple.faint,
 };
 
-const STATUSES: Readonly<Record<Txn['status'], { label: string; tone: Tone }>> = {
-  successful: { label: 'Paid', tone: 'green' },
-  pending: { label: 'Waiting on the payer', tone: 'orange' },
-  failed: { label: 'Failed', tone: 'red' },
-  reversed: { label: 'Reversed', tone: 'purple' },
-};
+const pct = (n: number, of: number) => `${of ? ((n / of) * 100).toFixed(1) : '0.0'}%`;
+const rate = (n: number, of: number) => (of ? (n / of) * 100 : 0);
 
-/** The sandbox never moves money, so its payments are marked as tests; a school's own records have no provider. */
-function providerLabel(provider: string): string {
-  if (provider === 'sandbox') return 'Sandbox (test)';
-  return provider || 'Recorded by the school';
+const kampalaDay = (at: Date) => at.toLocaleDateString('en-CA', { timeZone: KAMPALA });
+const kampalaTime = (at: Date) =>
+  at.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: KAMPALA });
+const shortDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** A change as the design writes it ("12.4"), with whether it rose. */
+function change(now: number, before: number): { delta: string; up: boolean } {
+  const d = before ? ((now - before) / before) * 100 : 0;
+  return { delta: Math.abs(d).toFixed(1), up: d >= 0 };
 }
 
-export function transactionsFromApi(api: TransactionsApi): TransactionsView {
-  const t = api.totals;
-  const count = (n: number) => n.toLocaleString('en-US');
+export function transactionRow(t: ApiTransaction, base: string): TxnLine {
+  const at = new Date(t.at);
+  const manual = t.type === 'Manual Payment';
   return {
-    kpis: [
-      { label: 'Collected', value: formatMoney(t.collected_minor, api.currency), icon: 'wallet', tone: 'green', caption: 'in successful fee payments' },
-      { label: 'Successful', value: count(t.successful), icon: 'check', tone: 'blue', caption: 'payments with a receipt' },
-      { label: 'Waiting on the Payer', value: count(t.pending), icon: 'clock', tone: 'orange', caption: 'not yet approved' },
-      { label: 'Failed or Reversed', value: count(t.failed + t.reversed), icon: 'alert', tone: 'red', caption: 'no money kept' },
-    ],
-    rows: api.transactions.map((p) => ({
-      key: String(p.id),
-      school: p.school,
-      invoice: p.invoice || 'No invoice',
-      method: METHODS[p.method],
-      provider: providerLabel(p.provider),
-      amount: formatMoney(p.amount_minor, p.currency),
-      status: STATUSES[p.status].label,
-      tone: STATUSES[p.status].tone,
-      receipt: p.receipt ?? '',
-      note: p.failure_reason,
-      when: validUntilLabel(p.created_at),
-    })),
+    id: t.reference,
+    key: t.key,
+    apiId: t.id,
+    source: t.source,
+    day: kampalaDay(at),
+    at: kampalaTime(at),
+    customer: t.customer,
+    ref: manual ? 'Manual' : t.customer_ref,
+    kind: t.customer_kind,
+    type: t.type,
+    provider: t.provider,
+    amount: t.amount_ugx,
+    status: t.status,
+    refunded: t.refunded_ugx,
+    settlement: t.settled ? 'Settled' : '—',
+    currency: 'UGX',
+    ...(manual ? { manual: true } : {}),
+    ...(t.photo_url ? { avatar: `${base}${t.photo_url}` } : {}),
   };
+}
+
+function providers(list: TransactionsApi['by_provider']): TxnsBooks['byProvider'] {
+  const named = list.filter((p) => p.provider !== OTHERS);
+  const others = list.filter((p) => p.provider === OTHERS).reduce((s, p) => s + p.value_ugx, 0) + named.slice(PROVIDERS_SHOWN).reduce((s, p) => s + p.value_ugx, 0);
+  const shown = named.slice(0, PROVIDERS_SHOWN).map((p) => ({ label: p.provider, value: p.value_ugx }));
+  return others ? [...shown, { label: OTHERS, value: others }] : shown;
+}
+
+function stats(f: TransactionsApi['figures']): readonly Kpi[] {
+  const value = change(f.value_ugx, f.previous.value_ugx);
+  return [
+    { label: 'Total Transaction Value', value: ugx(f.value_ugx), ...(f.previous.value_ugx ? { delta: `${value.delta}%`, down: !value.up } : {}), caption: 'vs. previous 30 days', icon: 'wallet', tone: 'blue' },
+    { label: 'Successful Payments', value: num(f.successful), caption: pct(f.successful, f.count), icon: 'check', tone: 'green', valueTone: 'green' },
+    { label: 'Pending', value: num(f.pending), caption: pct(f.pending, f.count), icon: 'clock', tone: 'orange', valueTone: 'orange' },
+    { label: 'Failed', value: num(f.failed), caption: pct(f.failed, f.count), icon: 'close', tone: 'red', valueTone: 'red' },
+    { label: 'Refunded', value: num(f.refunded), caption: ugx(f.refunded_ugx), icon: 'undo', tone: 'red' },
+    { label: 'Chargebacks', value: num(f.chargebacks), caption: ugx(f.chargeback_ugx), icon: 'sync', tone: 'purple' },
+  ];
+}
+
+export function transactionsBooks(api: TransactionsApi, base: string): TxnsBooks {
+  const f = api.figures;
+  const success = rate(f.successful, f.count) - rate(f.previous.successful, f.previous.count);
+  const mrr = change(api.mrr.mrr_ugx, api.mrr.last_month_ugx);
+  const from = new Date(`${api.from}T00:00:00Z`);
+  const today = new Date(`${api.as_of}T00:00:00Z`);
+  const year = today.toLocaleDateString('en-US', { year: 'numeric', timeZone: 'UTC' });
+  const fromYear = from.toLocaleDateString('en-US', { year: 'numeric', timeZone: 'UTC' });
+  return {
+    txns: api.transactions.map((t) => transactionRow(t, base)),
+    txnStats: stats(f),
+    txnTotals: {
+      value: f.value_ugx, count: f.count, successful: f.successful, pending: f.pending, failed: f.failed, refunded: f.refunded,
+      refundedValue: f.refunded_ugx, chargebacks: f.chargebacks, chargebackValue: f.chargeback_ugx,
+    },
+    volume: {
+      labels: api.volume.map((v) => (v.label ? shortDay(v.day) : '')),
+      value: api.volume.map((v) => Math.round(v.value_ugx / MILLION)),
+      count: api.volume.map((v) => v.count),
+    },
+    byProvider: providers(api.by_provider),
+    providerColor: PROVIDER_COLOR,
+    window: { label: `${shortDay(api.from)}${fromYear === year ? '' : `, ${fromYear}`} – ${shortDay(api.as_of)}, ${year}`, from: api.from, today: api.as_of },
+    insight: { successDelta: Math.abs(success).toFixed(1), successUp: success >= 0, mrr: api.mrr.mrr_ugx, mrrDelta: mrr.delta, mrrUp: mrr.up },
+  };
+}
+
+const cell = (v: string | number) => {
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The payments as CSV. */
+export function transactionsCsv(rows: readonly TxnLine[]): string {
+  const lines = rows.map((t) => [t.at, t.id, t.customer, t.ref, t.type, t.provider, t.amount, t.refunded, t.status, t.settlement].map(cell).join(','));
+  return ['Date & Time,Transaction ID,Customer,Reference,Type,Provider,Amount (UGX),Refunded (UGX),Status,Settlement', ...lines].join('\n');
 }

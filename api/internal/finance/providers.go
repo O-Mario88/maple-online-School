@@ -45,6 +45,12 @@ type Confirmer interface {
 	Confirm(ctx context.Context, provider, ref string, ok bool, amountMinor int64, currency, reason string) error
 }
 
+// Refunder is a provider that can send part or all of a payment it took back to the payer.
+type Refunder interface {
+	// Refund returns amountMinor of the payment with the provider's reference ref, and answers the refund's reference.
+	Refund(ctx context.Context, ref string, amountMinor int64, currency string) (string, error)
+}
+
 // Sandbox is a provider for development and tests: it never moves money,
 // and payments only complete when a correctly signed webhook confirms them.
 type Sandbox struct{}
@@ -52,11 +58,20 @@ type Sandbox struct{}
 func (Sandbox) Name() string { return "sandbox" }
 
 func (Sandbox) Charge(_ context.Context, _ Charge) (string, error) {
+	return sandboxReference("sbx_")
+}
+
+// Refund accepts every refund without moving money.
+func (Sandbox) Refund(_ context.Context, _ string, _ int64, _ string) (string, error) {
+	return sandboxReference("sbx_rf_")
+}
+
+func sandboxReference(prefix string) (string, error) {
 	b := make([]byte, 12)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("sandbox reference: %w", err)
 	}
-	return "sbx_" + hex.EncodeToString(b), nil
+	return prefix + hex.EncodeToString(b), nil
 }
 
 // signatureHeader carries "sha256=<hex HMAC of the raw body>".

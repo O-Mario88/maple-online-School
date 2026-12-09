@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, type Kpi, OutlineBtn, PageStrip, PhotoDot, PrimaryBtn, exportMenu } from '@/features/command/kit/CmdParts';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { recordManual, refund, type TxnStatus, txnSummary } from '@/features/command/logic/payments';
 import { Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, NAVY, TONES, type Tone } from '@/features/portal/tokens';
@@ -14,24 +13,70 @@ import { toast } from '@/lib/toast';
 import type { TxnRow } from '@/mock/command-center/pf-payments';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { CheckList, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, ProviderBadge, RingLegend, short, ugx } from './FinKit';
+import { CheckList, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, ProviderBadge, RingLegend, short, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type D = CommandData['platformFinance']['payments'];
+/** A payment as the page draws it: the sample's picture is a bundled image, a real one a link. A real payment also
+ * carries its key, its day in Kampala and where it is kept (a school's own fees are handled on the school's page). */
+export type TxnLine = Omit<TxnRow, 'avatar'> & { avatar?: number | string; key?: string; apiId?: number; day?: string; source?: 'maple' | 'school' };
+
+/** What the page draws: the sample's Payment Transactions Centre, or Maple's own from the API. A real page also knows
+ * its window (the 31 days to today) and what its insights compare. */
+export interface TxnsBooks {
+  txns: readonly TxnLine[];
+  txnStats: readonly Kpi[];
+  txnTotals: { value: number; count: number; successful: number; pending: number; failed: number; refunded: number; refundedValue: number; chargebacks: number; chargebackValue: number };
+  volume: { labels: readonly string[]; value: readonly number[]; count: readonly number[] };
+  byProvider: readonly { label: string; value: number }[];
+  providerColor: Readonly<Record<string, string>>;
+  window?: { label: string; from: string; today: string };
+  insight?: { successDelta: string; successUp: boolean; mrr: number; mrrDelta: string; mrrUp: boolean };
+}
+
+export interface TxnsData {
+  platformFinance: { me: FinMe; payments: TxnsBooks };
+}
+
+/** What the API answered: its refusal, or the payment as it now stands. */
+export interface TxnOutcome {
+  error?: string;
+  txn?: TxnLine;
+}
+
+/** A real build's controls: each goes to the API, which then answers with the page again. */
+export interface TransactionsLive {
+  record: (p: { reference: string; customer: string; amount: number; provider: string }) => Promise<TxnOutcome>;
+  refund: (t: TxnLine, amount: number, reason: string) => Promise<TxnOutcome>;
+  retry: (t: TxnLine) => Promise<TxnOutcome>;
+  receipt: (t: TxnLine) => Promise<TxnOutcome>;
+  exportRows: (rows: readonly TxnLine[]) => void;
+}
+
+type D = TxnsBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'All Transactions', 'Collections', 'Refunds', 'Chargebacks', 'Settlements', 'Reconciliation', 'Provider Reports'] as const;
 const STATUS_TONE: Readonly<Record<TxnStatus, Tone>> = { Successful: 'green', Pending: 'orange', Failed: 'red', Refunded: 'purple', Chargeback: 'red' };
 const TYPE_TONE: Readonly<Record<string, Tone>> = { Subscription: 'purple', 'Learner Plan': 'blue', 'Subject Purchase': 'purple', 'School Fee': 'blue', 'Manual Payment': 'green' };
-const PROMO: Promo = { icon: 'wallet', color: Maple.blue, title: 'Payment Operations', body: 'Track, reconcile and manage all payments across providers.' };
+export const TRANSACTIONS_PROMO: Promo = { icon: 'wallet', color: Maple.blue, title: 'Payment Operations', body: 'Track, reconcile and manage all payments across providers.' };
 const PROVIDER_COLORS = [Maple.blue, Maple.warning, Palette.sky600c, Maple.warning, Maple.blue, Maple.successText, Maple.faint];
 const CURRENCY = ['UGX (All)', 'UGX', 'KES', 'USD'];
+export const TRANSACTIONS_SEARCH = 'Search by transaction ID, student, parent, school, amount or reference...';
+const SAMPLE_RANGE = 'Oct 1 – Oct 31, 2026';
+const SAMPLE_MRR = 468_750_000;
+const SAVED_VIEWS = ['Failed this week', 'Large school payments', 'Mobile Money only'] as const;
+const SCHOOL_FEES = 'A school’s own fee payments are refunded, retried and receipted on that school’s Fees page.';
+const DAY_MS = 86_400_000;
+const WEEK_DAYS = 7;
+const daysBefore = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10);
 
-function useTxns(d: D) {
-  const [list, setList] = useState<readonly TxnRow[]>(d.txns);
+function useTxns(d: D, live?: TransactionsLive) {
+  const [kept, setList] = useState<readonly TxnLine[]>(d.txns);
+  const list = live ? d.txns : kept;
+  const first = d.window?.label ?? SAMPLE_RANGE;
   const [tab, setTab] = useState<string>(TABS[0]);
   const [query, setQuery] = useState('');
-  const [range, setRange, ranges] = useChoice(['Oct 1 – Oct 31, 2026', 'Last 7 Days', 'Today']);
+  const [range, setRange, ranges] = useChoice([first, 'Last 7 Days', 'Today']);
   const [provider, setProvider, providers] = useChoice(['All Providers', 'Stripe', 'Flutterwave', 'Paystack', 'Pesapal', 'Mobile Money', 'Airtel Money', 'Bank Transfer']);
   const [type, setType, types] = useChoice(['All Types', 'Subscription', 'Learner Plan', 'Subject Purchase', 'School Fee', 'Manual Payment']);
   const [customer, setCustomer, customers] = useChoice(['All Customers', 'Institution', 'Learner', 'Parent']);
@@ -42,8 +87,12 @@ function useTxns(d: D) {
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inTab = (t: TxnRow) => (tab === 'Collections' ? t.status === 'Successful' : tab === 'Refunds' ? t.refunded > 0 : tab === 'Chargebacks' ? t.status === 'Chargeback' : true);
-    const recent = (t: TxnRow) => range === 'Oct 1 – Oct 31, 2026' || (range === 'Today' ? t.at.startsWith('Oct 31') : /Oct (2[5-9]|3[01])/.test(t.at));
+    const inTab = (t: TxnLine) => (tab === 'Collections' ? t.status === 'Successful' : tab === 'Refunds' ? t.refunded > 0 : tab === 'Chargebacks' ? t.status === 'Chargeback' : true);
+    const w = d.window;
+    const sampleRecent = (t: TxnLine) => range === first || (range === 'Today' ? t.at.startsWith('Oct 31') : /Oct (2[5-9]|3[01])/.test(t.at));
+    const liveRecent = (t: TxnLine, today: string, from: string) =>
+      (t.day ?? '') >= (range === first ? from : range === 'Today' ? today : daysBefore(today, WEEK_DAYS - 1));
+    const recent = (t: TxnLine) => (w ? liveRecent(t, w.today, w.from) : sampleRecent(t));
     return list.filter(
       (t) =>
         inTab(t) &&
@@ -54,13 +103,35 @@ function useTxns(d: D) {
         (status === 'All Statuses' || t.status === status) &&
         (!q || `${t.id} ${t.customer} ${t.ref} ${t.amount}`.toLowerCase().includes(q)),
     );
-  }, [list, tab, query, range, provider, type, customer, status]);
+  }, [list, tab, query, range, provider, type, customer, status, first, d.window]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const update = (t: TxnRow) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+  const update = (t: TxnLine) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
 
-  const manage = (t: TxnRow) =>
+  const manageLive = async (t: TxnLine, v: Readonly<Record<string, string>>, act: TransactionsLive): Promise<string | undefined> => {
+    if (t.source === 'school') return SCHOOL_FEES;
+    if (v.action === 'Refund') {
+      const r = refund(t, amount(v.amount), v.reason);
+      if (r.error) return r.error;
+      const out = await act.refund(t, amount(v.amount), v.reason.trim());
+      if (out.error) return out.error;
+      toast(`${ugx(amount(v.amount))} refunded to ${t.customer} through ${t.provider}.`);
+      return undefined;
+    }
+    if (v.action === 'Retry payment') {
+      if (t.status !== 'Failed') return 'Only failed payments can be retried.';
+      const out = await act.retry(t);
+      if (out.error) return out.error;
+      toast(`Retry sent to ${t.provider}. ${t.customer} gets a payment prompt; it counts once ${t.provider} confirms.`);
+      return undefined;
+    }
+    const out = await act.receipt(t);
+    if (out.error) return out.error;
+    toast(`Receipt for ${t.id} emailed to ${t.customer.replace(/\.$/, '')}.`);
+    return undefined;
+  };
+  const manage = (t: TxnLine) =>
     setAsk({
       title: t.id,
       body: `${t.customer} • ${t.type} via ${t.provider} • ${ugx(t.amount)} • ${t.status}${t.refunded ? ` • refunded ${ugx(t.refunded)}` : ''}`,
@@ -71,6 +142,7 @@ function useTxns(d: D) {
       ],
       confirm: 'Apply',
       onSubmit: (v) => {
+        if (live) return manageLive(t, v, live);
         if (v.action === 'Refund') {
           const r = refund(t, amount(v.amount), v.reason);
           if (r.error) return r.error;
@@ -99,7 +171,15 @@ function useTxns(d: D) {
         { key: 'provider', label: 'Method', kind: 'choice', options: ['Bank Transfer', 'Cash', 'Mobile Money', 'Cheque'] },
       ],
       confirm: 'Record Payment',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
+        if (live) {
+          const r = recordManual(list, { reference: v.reference, customer: v.customer, amount: amount(v.amount), provider: v.provider, at: '' });
+          if (r.error) return r.error;
+          const out = await live.record({ reference: v.reference.trim(), customer: v.customer.trim(), amount: amount(v.amount), provider: v.provider });
+          if (out.error) return out.error;
+          toast(`${ugx(amount(v.amount))} from ${v.customer.trim()} recorded.`);
+          return undefined;
+        }
         const r = recordManual(list, { reference: v.reference, customer: v.customer, amount: amount(v.amount), provider: v.provider, at: 'Oct 31, 2026, 10:30 AM' });
         if (r.error) return r.error;
         const row = r.list[0];
@@ -108,41 +188,60 @@ function useTxns(d: D) {
         return undefined;
       },
     });
-  const live = txnSummary(list);
+  const counted = txnSummary(list);
   const seed = txnSummary(d.txns);
   const t0 = d.txnTotals;
-  const count = t0.count + live.count - seed.count;
-  const ok = t0.successful + live.successful - seed.successful;
+  const count = t0.count + counted.count - seed.count;
+  const ok = t0.successful + counted.successful - seed.successful;
   const pct = (n: number) => `${((n / count) * 100).toFixed(1)}%`;
-  const failed = t0.failed + live.failed - seed.failed;
-  const pending = t0.pending + live.pending - seed.pending;
+  const failed = t0.failed + counted.failed - seed.failed;
+  const pending = t0.pending + counted.pending - seed.pending;
   const stats: readonly Kpi[] = [
-    { ...d.txnStats[0], value: ugx(t0.value + live.value - seed.value) },
+    { ...d.txnStats[0], value: ugx(t0.value + counted.value - seed.value) },
     { ...d.txnStats[1], value: num(ok), caption: pct(ok) },
     { ...d.txnStats[2], value: num(pending), caption: pct(pending) },
     { ...d.txnStats[3], value: num(failed), caption: pct(failed) },
-    { ...d.txnStats[4], value: num(t0.refunded + live.refunded - seed.refunded), caption: ugx(t0.refundedValue + live.refundedValue - seed.refundedValue) },
-    { ...d.txnStats[5], value: num(t0.chargebacks + live.chargebacks - seed.chargebacks), caption: ugx(t0.chargebackValue + live.chargebackValue - seed.chargebackValue) },
+    { ...d.txnStats[4], value: num(t0.refunded + counted.refunded - seed.refunded), caption: ugx(t0.refundedValue + counted.refundedValue - seed.refundedValue) },
+    { ...d.txnStats[5], value: num(t0.chargebacks + counted.chargebacks - seed.chargebacks), caption: ugx(t0.chargebackValue + counted.chargebackValue - seed.chargebackValue) },
   ];
+  const exportAll = () => (live ? live.exportRows(shown) : exportMenu('Transactions'));
+  const savedViews = () =>
+    setAsk({
+      title: 'Saved Views',
+      body: 'Open a saved set of filters.',
+      fields: [{ key: 'view', label: 'View', kind: 'choice', options: [...SAVED_VIEWS] }],
+      confirm: 'Open View',
+      onSubmit: (v) => {
+        clear();
+        if (v.view === 'Failed this week') {
+          setStatus('Failed');
+          setRange('Last 7 Days');
+        } else if (v.view === 'Large school payments') setCustomer('Institution');
+        else setProvider('Mobile Money');
+        setPage(1);
+        toast(`${v.view} opened.`);
+        return undefined;
+      },
+    });
   const pick = (t: string) => {
     if (t === 'Settlements' || t === 'Reconciliation') return router.push('/command/finance/settlements' as never);
     if (t === 'Provider Reports') return router.push('/command/finance/integrations' as never);
     setTab(t);
     setPage(1);
   };
-  const clear = () => {
+  function clear() {
     setProvider('All Providers');
     setType('All Types');
     setCustomer('All Customers');
     setStatus('All Statuses');
-    setRange('Oct 1 – Oct 31, 2026');
+    setRange(first);
     setQuery('');
-  };
-  return { d, rows, shown, tab, setTab: pick, query, setQuery, range, setRange, ranges, provider, setProvider, providers, type, setType, types, customer, setCustomer, customers, status, setStatus, statuses, currency, setCurrency, page: p, pages, setPage, ask, setAsk, manage, manual, stats, clear, selected, toggle, ok, count, failed, live };
+  }
+  return { d, rows, shown, tab, setTab: pick, query, setQuery, range, setRange, ranges, provider, setProvider, providers, type, setType, types, customer, setCustomer, customers, status, setStatus, statuses, currency, setCurrency, page: p, pages, setPage, ask, setAsk, manage, manual, stats, clear, selected, toggle, ok, count, failed, exportAll, savedViews };
 }
 type U = ReturnType<typeof useTxns>;
 
-function Customer({ t }: { t: TxnRow }) {
+function Customer({ t }: { t: TxnLine }) {
   return (
     <View style={styles.inline}>
       {t.avatar ? (
@@ -164,7 +263,7 @@ function Customer({ t }: { t: TxnRow }) {
   );
 }
 
-function cols(d: D): readonly Column<TxnRow>[] {
+function cols(d: D): readonly Column<TxnLine>[] {
   return [
     { label: 'Date & Time ↓', width: 136, render: (t) => <Text style={styles.cell} numberOfLines={1}>{t.at}</Text> },
     { label: 'Transaction ID', width: 98, render: (t) => <Text style={styles.cell} numberOfLines={1}>{t.id}</Text> },
@@ -200,7 +299,7 @@ function Filters({ u }: { u: U }) {
       <Pressable onPress={u.clear} accessibilityRole="button" accessibilityLabel="Clear filters">
         <Text style={styles.link}>Clear Filters</Text>
       </Pressable>
-      <OutlineBtn label="Saved Views" chevron small onPress={() => toast('Saved views: Failed this week, Large school payments, Mobile Money only.')} />
+      <OutlineBtn label="Saved Views" chevron small onPress={u.savedViews} />
     </View>
   );
 }
@@ -243,12 +342,13 @@ function Providers({ u, phone = false }: { u: U; phone?: boolean }) {
 }
 
 function Insights({ u }: { u: U }) {
+  const i = u.d.insight;
   return (
     <FinPanel icon="sparkle" title="Quick Insights">
       <CheckList
         items={[
-          { mark: 'ok', text: `${((u.ok / u.count) * 100).toFixed(1)}% payment success rate`, right: '↑ +1.6 pp', rightTone: 'green' },
-          { mark: 'ok', text: 'MRR from subscriptions: UGX 468,750,000', right: '↑ +8.4%', rightTone: 'green' },
+          { mark: 'ok', text: `${((u.ok / u.count) * 100).toFixed(1)}% payment success rate`, right: i ? `${i.successUp ? '↑ +' : '↓ −'}${i.successDelta} pp` : '↑ +1.6 pp', rightTone: !i || i.successUp ? 'green' : 'red' },
+          { mark: 'ok', text: `MRR from subscriptions: ${ugx(i ? i.mrr : SAMPLE_MRR)}`, right: i ? `${i.mrrUp ? '↑ +' : '↓ −'}${i.mrrDelta}%` : '↑ +8.4%', rightTone: !i || i.mrrUp ? 'green' : 'red' },
           { mark: 'fail', text: `${u.failed} failed payments need follow-up` },
           { mark: 'fail', text: `${u.stats[5].value} chargebacks under review` },
           { mark: 'fail', text: `${u.stats[4].value} refunds processed (${u.stats[4].caption})` },
@@ -259,10 +359,10 @@ function Insights({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Payment Transactions Centre on the desktop reference. */
-export function TransactionsDesk({ c }: { c: CommandData }) {
-  const u = useTxns(c.platformFinance.payments);
+export function TransactionsDesk({ c, live }: { c: TxnsData; live?: TransactionsLive }) {
+  const u = useTxns(c.platformFinance.payments, live);
   return (
-    <FinDesk c={c} sub="Transactions" search="Search by transaction ID, student, parent, school, amount or reference..." promo={PROMO}>
+    <FinDesk c={c} sub="Transactions" search={TRANSACTIONS_SEARCH} promo={TRANSACTIONS_PROMO}>
       <FinHead
         icon="database"
         title="Payment Transactions Centre"
@@ -270,7 +370,7 @@ export function TransactionsDesk({ c }: { c: CommandData }) {
         right={
           <>
             <OutlineBtn label="Reconcile" icon="sync" onPress={() => router.push('/command/finance/settlements' as never)} />
-            <OutlineBtn label="Export" icon="download" chevron onPress={() => exportMenu('Transactions')} />
+            <OutlineBtn label="Export" icon="download" chevron onPress={u.exportAll} />
             <OutlineBtn label="Reports" icon="chart" chevron onPress={() => router.push('/command/finance/reports' as never)} />
             <PrimaryBtn label="Record Manual Payment" icon="plus" onPress={u.manual} />
           </>
@@ -284,7 +384,7 @@ export function TransactionsDesk({ c }: { c: CommandData }) {
             <Filters u={u} />
           </View>
           <FinPanel icon="layers" title={`Transactions (${num(u.count)})`} right={<Search placeholder="Search transactions..." value={u.query} onChange={u.setQuery} style={styles.search} />}>
-            <DataTable columns={cols(u.d)} rows={u.rows} rowKey={(t) => t.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
+            <DataTable columns={cols(u.d)} rows={u.rows} rowKey={(t) => t.key ?? t.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
             <PageStrip label={`Showing 1 – ${u.rows.length} of ${num(u.count)} transactions`} page={u.page} pages={u.pages} onPage={u.setPage} />
           </FinPanel>
         </View>
@@ -300,8 +400,8 @@ export function TransactionsDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: tiles, the chart, the provider split and transaction cards. */
-export function TransactionsPhone({ c }: { c: CommandData }) {
-  const u = useTxns(c.platformFinance.payments);
+export function TransactionsPhone({ c, live }: { c: TxnsData; live?: TransactionsLive }) {
+  const u = useTxns(c.platformFinance.payments, live);
   const d = u.d;
   return (
     <FinPhone c={c} title="Transactions" subtitle="Every payment across Stripe, Flutterwave, Paystack, Mobile Money, Pesapal and banks.">
@@ -311,7 +411,7 @@ export function TransactionsPhone({ c }: { c: CommandData }) {
       <Search placeholder="Search transactions..." value={u.query} onChange={u.setQuery} />
       {u.rows.map((t) => (
         <PhoneRow
-          key={t.id}
+          key={t.key ?? t.id}
           lead={<ProviderBadge name={t.provider} color={d.providerColor[t.provider] ?? Maple.faint} size={36} />}
           title={t.customer}
           sub={`${t.id} • ${t.type} • ${t.at}`}

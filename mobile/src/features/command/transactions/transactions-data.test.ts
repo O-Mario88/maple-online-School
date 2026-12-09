@@ -1,39 +1,48 @@
-/** Maple Command's fee payments from the API: the headline figures and each payment across every school. */
-import { transactionsFromApi, type TransactionsApi } from './transactions-data';
+import { transactionsBooks, transactionsCsv } from './transactions-data';
+import { TRANSACTIONS_API } from './transactions-sample';
 
-const API: TransactionsApi = {
-  currency: 'UGX',
-  totals: { collected_minor: 3_060_000, successful: 7, pending: 1, failed: 1, reversed: 1 },
-  transactions: [
-    { id: 7, school: 'Kampala Hill School', invoice: 'INV-000007', method: 'cash', provider: '', amount_minor: 300_000, currency: 'UGX', status: 'successful', receipt: 'RCT-000007', failure_reason: '', created_at: '2026-12-01T06:24:00Z', completed_at: '2026-12-01T06:24:00Z' },
-    { id: 8, school: 'Kampala Hill School', invoice: 'INV-000008', method: 'mtn_momo', provider: 'sandbox', amount_minor: 350_000, currency: 'UGX', status: 'pending', receipt: null, failure_reason: '', created_at: '2026-12-02T13:05:00Z', completed_at: null },
-    { id: 9, school: 'Gulu Parents School', invoice: '', method: 'airtel_money', provider: 'sandbox', amount_minor: 90_000, currency: 'UGX', status: 'failed', receipt: null, failure_reason: 'The payer declined.', created_at: '2026-12-03T08:00:00Z', completed_at: null },
-    { id: 10, school: 'Gulu Parents School', invoice: 'INV-000010', method: 'bank', provider: '', amount_minor: 40_000, currency: 'UGX', status: 'reversed', receipt: 'RCT-000010', failure_reason: '', created_at: '2026-12-04T08:00:00Z', completed_at: '2026-12-04T08:00:00Z' },
-  ],
-};
+describe('Maple’s payments as the design draws them', () => {
+  const books = transactionsBooks(TRANSACTIONS_API, 'http://api.test');
 
-describe('fee payments from the API', () => {
-  it('gives the four headline figures, collected in shillings with no minor unit', () => {
-    expect(transactionsFromApi(API).kpis.map((k) => [k.label, k.value])).toEqual([
-      ['Collected', 'UGX 3,060,000'],
-      ['Successful', '7'],
-      ['Waiting on the Payer', '1'],
-      ['Failed or Reversed', '2'],
+  it('draws the six tiles, the value’s change on the window before', () => {
+    expect(books.txnStats.map((s) => [s.label, s.value, s.delta ?? '', s.caption ?? ''])).toEqual([
+      ['Total Transaction Value', 'UGX 4,862,750,000', '12.4%', 'vs. previous 30 days'],
+      ['Successful Payments', '4,723', '', '96.8%'],
+      ['Pending', '86', '', '1.8%'],
+      ['Failed', '42', '', '0.9%'],
+      ['Refunded', '27', '', 'UGX 18,750,000'],
+      ['Chargebacks', '6', '', 'UGX 4,200,000'],
     ]);
+    expect(books.txnTotals).toEqual({ value: 4_862_750_000, count: 4878, successful: 4723, pending: 86, failed: 42, refunded: 27, refundedValue: 18_750_000, chargebacks: 6, chargebackValue: 4_200_000 });
   });
 
-  it('names a recorded payment’s school, invoice, method, receipt and date in East Africa Time', () => {
-    const [cash] = transactionsFromApi(API).rows;
-    expect(cash).toEqual({
-      key: '7', school: 'Kampala Hill School', invoice: 'INV-000007', method: 'Cash', provider: 'Recorded by the school',
-      amount: 'UGX 300,000', status: 'Paid', tone: 'green', receipt: 'RCT-000007', note: '', when: 'Tue, 1 Dec 2026 · 9:24 AM',
+  it('names the window and compares the success rate and MRR', () => {
+    expect(books.window).toEqual({ label: 'Nov 9 – Dec 9, 2026', from: '2026-11-09', today: '2026-12-09' });
+    expect(books.insight).toEqual({ successDelta: '1.6', successUp: true, mrr: 468_750_000, mrrDelta: '8.4', mrrUp: true });
+  });
+
+  it('draws the chart in millions and keeps six providers before Others', () => {
+    expect(books.volume).toEqual({ labels: ['Nov 9', '', 'Dec 9'], value: [130, 170, 400], count: [430, 520, 840] });
+    expect(books.byProvider.map((p) => p.label)).toEqual(['Stripe', 'Flutterwave', 'Paystack', 'Mobile Money', 'Pesapal', 'Bank Transfer', 'Others']);
+    expect(books.byProvider[6].value).toBe(273_500_000);
+  });
+
+  it('turns payments into the design’s rows at Kampala times, pictures from the API', () => {
+    expect(books.txns[1]).toEqual({
+      id: 'TRX-7A61B9E2', key: 'maple-2', apiId: 2, source: 'maple', day: '2026-12-09', at: 'Dec 9, 2026, 08:47 AM', customer: 'Amina N.', ref: 'LRN-045772',
+      kind: 'Learner', type: 'Learner Plan', provider: 'Paystack', amount: 50_000, status: 'Successful', refunded: 0, settlement: 'Settled', currency: 'UGX',
+      avatar: 'http://api.test/api/v1/site/assets/payers/trx-7a61b9e2.png',
     });
+    expect(books.txns[2]).toMatchObject({ ref: 'Manual', settlement: '—', manual: true });
+    expect(books.txns[3]).toMatchObject({ source: 'school', customer: 'Parent – Grace N.', day: '2026-10-13' });
+    expect(books.txns[0].avatar).toBeUndefined();
   });
 
-  it('says a collection is waiting, failed and why, or was reversed, and marks the sandbox as a test', () => {
-    const [, waiting, failed, reversed] = transactionsFromApi(API).rows;
-    expect([waiting.method, waiting.provider, waiting.status, waiting.tone, waiting.receipt]).toEqual(['MTN MoMo', 'Sandbox (test)', 'Waiting on the payer', 'orange', '']);
-    expect([failed.method, failed.invoice, failed.status, failed.tone, failed.note]).toEqual(['Airtel Money', 'No invoice', 'Failed', 'red', 'The payer declined.']);
-    expect([reversed.method, reversed.status, reversed.tone]).toEqual(['Bank transfer', 'Reversed', 'purple']);
+  it('exports the payments as CSV', () => {
+    expect(transactionsCsv(books.txns.slice(0, 2)).split('\n')).toEqual([
+      'Date & Time,Transaction ID,Customer,Reference,Type,Provider,Amount (UGX),Refunded (UGX),Status,Settlement',
+      '"Dec 9, 2026, 09:14 AM",TRX-9F72D3A1,Green Valley School,SCH-00184,Subscription,Stripe,1200000,0,Successful,Settled',
+      '"Dec 9, 2026, 08:47 AM",TRX-7A61B9E2,Amina N.,LRN-045772,Learner Plan,Paystack,50000,0,Successful,Settled',
+    ]);
   });
 });

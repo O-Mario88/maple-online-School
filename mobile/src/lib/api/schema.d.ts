@@ -4113,8 +4113,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Maple Command: every school's fee payments (platform admins)
-         * @description How many fee payments succeeded, wait on the payer, failed or were reversed across every school, what was collected in UGX (whole shillings), and the 100 newest payments: the school, invoice number, method, provider, amount, state, receipt and why one failed. The payer's number, the learner and the provider's reference are left out.
+         * Maple Command: the Payment Transactions Centre (platform admins)
+         * @description Maple's own payments (subscriptions, learner plans, subject purchases, school fees taken through Maple's gateways, money received outside the gateways) beside every school's fee payments in UGX. The figures cover the 31 days to today and the 31 before, with what Maple counted before its records brought forward; the chart's points each sum the days since the point before; each provider's value leaves failed payments out. Then the 100 newest payments. Amounts are whole shillings.
          */
         get: {
             parameters: {
@@ -4125,13 +4125,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Fee payments */
+                /** @description The page */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["CommandTransactions"];
+                        "application/json": components["schemas"]["CommandTransactionsPage"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -4139,7 +4139,260 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * Maple Command: record money received outside the gateways
+         * @description A bank deposit, cash at the office, a mobile money transfer or a cheque. Its reference (3 to 40 letters, digits or dashes) is recorded once: 409 when it already is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference: string;
+                        customer: string;
+                        /** Format: int64 */
+                        amount_ugx: number;
+                        /** @enum {string} */
+                        provider: "Bank Transfer" | "Cash" | "Mobile Money" | "Cheque";
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                /** @description A detail is missing or wrong */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The reference is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/transactions/{id}/refund/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: refund a payment through the provider that took it
+         * @description Part or all of a successful payment, with a reason; the whole amount marks it Refunded. 409 for a payment that isn't successful or came in outside the gateways.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Refunded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                /** @description No reason */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Not refundable */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take the refund */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider that can refund for the payment method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/transactions/{id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: ask a failed payment again
+         * @description Through the provider for the way the payer pays (sandbox in development); it counts once the provider's signed confirmation arrives (202 pending). 409 for a payment that didn't fail.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Waiting for the provider */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The payment didn't fail */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take the request */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider for the payment method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/transactions/{id}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: email a payment's receipt to the payer
+         * @description 409 for a payment that isn't successful or has no email address on file.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No receipt to send */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Email isn't set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -27255,46 +27508,99 @@ export interface components {
                 created_at: string;
             }[];
         };
-        CommandTransactions: {
-            /** @example UGX */
-            currency: string;
-            totals: {
-                /**
-                 * Format: int64
-                 * @description Successful payments in the currency above
-                 */
-                collected_minor: number;
+        CommandTransactionsBefore: {
+            /** Format: int64 */
+            value_ugx: number;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            successful: number;
+        };
+        CommandTransactionFigures: {
+            /** Format: int64 */
+            value_ugx: number;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            successful: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            refunded: number;
+            /** Format: int64 */
+            refunded_ugx: number;
+            /** Format: int64 */
+            chargebacks: number;
+            /** Format: int64 */
+            chargeback_ugx: number;
+            previous: components["schemas"]["CommandTransactionsBefore"];
+        };
+        CommandTransaction: {
+            /** @description Unique across both sources */
+            key: string;
+            /**
+             * Format: int64
+             * @description The source's own id; actions take Maple's payments only
+             */
+            id: number;
+            /** @enum {string} */
+            source: "maple" | "school";
+            reference: string;
+            /** Format: date-time */
+            at: string;
+            customer: string;
+            /** @enum {string} */
+            customer_kind: "Institution" | "Learner" | "Parent";
+            customer_ref: string;
+            /** @description A path on the API, or empty */
+            photo_url: string;
+            type: string;
+            provider: string;
+            /** Format: int64 */
+            amount_ugx: number;
+            /** Format: int64 */
+            refunded_ugx: number;
+            /** @enum {string} */
+            status: "Successful" | "Pending" | "Failed" | "Refunded" | "Chargeback";
+            settled: boolean;
+            has_email: boolean;
+            through_gateway: boolean;
+        };
+        CommandTransactionAnswer: {
+            transaction: components["schemas"]["CommandTransaction"];
+        };
+        CommandTransactionsPage: {
+            /** Format: date */
+            as_of: string;
+            /**
+             * Format: date
+             * @description The window's first day
+             */
+            from: string;
+            figures: components["schemas"]["CommandTransactionFigures"];
+            volume: {
+                /** Format: date */
+                day: string;
+                label: boolean;
                 /** Format: int64 */
-                successful: number;
+                value_ugx: number;
                 /** Format: int64 */
-                pending: number;
-                /** Format: int64 */
-                failed: number;
-                /** Format: int64 */
-                reversed: number;
-            };
-            transactions: {
-                /** Format: int64 */
-                id: number;
-                school: string;
-                /** @description The invoice number, or empty */
-                invoice: string;
-                /** @enum {string} */
-                method: "mtn_momo" | "airtel_money" | "card" | "cash" | "bank";
-                /** @description The provider that collected it, or empty when the school recorded it */
+                count: number;
+            }[];
+            by_provider: {
                 provider: string;
                 /** Format: int64 */
-                amount_minor: number;
-                currency: string;
-                /** @enum {string} */
-                status: "pending" | "successful" | "failed" | "reversed";
-                receipt: string | null;
-                failure_reason: string;
-                /** Format: date-time */
-                created_at: string;
-                /** Format: date-time */
-                completed_at: string | null;
+                value_ugx: number;
             }[];
+            mrr: {
+                /** Format: int64 */
+                mrr_ugx: number;
+                /** Format: int64 */
+                last_month_ugx: number;
+            };
+            transactions: components["schemas"]["CommandTransaction"][];
         };
         /** @enum {string} */
         MapleExpenseCategory: "Cloud & Infra" | "Software & AI" | "Salaries & Benefits" | "Marketing & Growth" | "Contractors & Services" | "Admin & Operations";

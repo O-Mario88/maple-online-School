@@ -3,7 +3,7 @@
  * (top bar and sidebar), so the app shell leaves its own out, as it does in design builds.
  * Add a path here when its designed view is wired to the API.
  */
-const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/finance/fees', '/learn/schools', '/learn/apply', '/network', '/network/learning', '/network/teaching', '/network/school', '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll', '/command/finance/contracts', '/command/finance/subscriptions'];
+const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/finance/fees', '/learn/schools', '/learn/apply', '/network', '/network/learning', '/network/teaching', '/network/school', '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll', '/command/finance/contracts', '/command/finance/subscriptions', '/command/finance/transactions'];
 
 /** Pages under these are live designs too (one per school, say). */
 const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/'];

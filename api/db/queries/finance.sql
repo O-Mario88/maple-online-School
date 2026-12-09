@@ -330,25 +330,3 @@ JOIN fin_accounts a ON a.id = e.account_id
 LEFT JOIN accounts_user u ON u.id = e.student_id
 WHERE j.school_id = $1
 ORDER BY j.created_at, j.id, e.id;
-
--- ---- Maple command ----------------------------------------------------------------------
-
--- name: CommandPaymentTotals :one
--- Every school's fee payments, for Maple's admins: what was collected in one currency and how many are in each state.
-SELECT
-  COALESCE(sum(amount_minor) FILTER (WHERE status = 'successful' AND currency = sqlc.arg(currency)::text), 0)::bigint AS collected_minor,
-  count(*) FILTER (WHERE status = 'successful')::bigint AS successful,
-  count(*) FILTER (WHERE status = 'pending')::bigint AS pending,
-  count(*) FILTER (WHERE status = 'failed')::bigint AS failed,
-  count(*) FILTER (WHERE status = 'reversed')::bigint AS reversed
-FROM fin_payments;
-
--- name: CommandPayments :many
--- The newest fee payments across every school, without the payer's number, the learner or the provider's reference.
-SELECT p.id, s.name AS school, COALESCE(i.number, '')::text AS invoice, p.method, p.provider, p.amount_minor, p.currency, p.status,
-       COALESCE(p.receipt_number, '')::text AS receipt, p.failure_reason, p.created_at, p.completed_at
-FROM fin_payments p
-JOIN institutions_institution s ON s.id = p.school_id
-LEFT JOIN fin_invoices i ON i.id = p.invoice_id
-ORDER BY p.created_at DESC, p.id DESC
-LIMIT 100;
