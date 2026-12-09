@@ -334,6 +334,11 @@ func run() error {
 		return fmt.Errorf("the curricula: %w", err)
 	}
 	fmt.Printf("Stored %d curriculum frameworks, their crests, UNEB's subjects and versions and the page's figures.\n", frameworks)
+	screened, err := seedTrustQueue(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("the verification queue: %w", err)
+	}
+	fmt.Printf("Stored %d screened teacher applications, their documents and faces and the queue's change since last month.\n", screened)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

@@ -48,18 +48,27 @@ const DONE: Readonly<Record<Action, string>> = {
   escalate: 'escalated to the Safeguarding Team, who are notified now.',
 };
 
+/** A live build's decision: sent to the API, which answers with its refusal or what it did. */
+export type SendDecision<T> = (a: T, action: Action, note?: string) => Promise<{ error?: string; said?: string }>;
+
 /**
  * Review state for a list of applications: the list, the decision dialog and the actions.
- * Decisions that need a reason (reject, block, an override) open the dialog first.
+ * Decisions that need a reason (reject, block, an override) open the dialog first. In a live build each decision
+ * goes to the API and the list is the API's.
  */
-export function useReview<T extends Application>(initial: readonly T[], by: string) {
-  const [apps, setApps] = useState<readonly T[]>(initial);
+export function useReview<T extends Application>(initial: readonly T[], by: string, send?: SendDecision<T>) {
+  const [local, setApps] = useState<readonly T[]>(initial);
+  const apps = send ? initial : local;
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const apply = (id: string, action: Action, note?: string) => {
     const a = apps.find((x) => x.id === id);
     if (!a) return;
     const r = decide(a, { action, by, note });
     if (r.error) return toast(r.error);
+    if (send) {
+      void send(a, action, note).then((s) => toast(s.error ?? s.said ?? `${a.name} ${DONE[action]}`));
+      return;
+    }
     setApps((prev) => prev.map((x) => (x.id === id ? r.app : x)));
     toast(`${a.name} ${DONE[action]}`);
   };

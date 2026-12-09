@@ -315,7 +315,7 @@ const CHECK: Readonly<Record<CheckState, { color: string; icon: IconName }>> = {
 export function CheckDot({ state, size = 16 }: { state: CheckState; size?: number }) {
   const c = CHECK[state];
   return (
-    <View style={[styles.checkDot, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.color }]} accessible accessibilityLabel={state === 'ok' ? 'Passed' : state === 'warn' ? 'Needs a look' : 'Failed'}>
+    <View style={[styles.checkDot, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.color }]} accessible accessibilityRole="image" accessibilityLabel={state === 'ok' ? 'Passed' : state === 'warn' ? 'Needs a look' : 'Failed'}>
       <Icon name={c.icon} size={size * 0.62} color={WHITE} />
     </View>
   );

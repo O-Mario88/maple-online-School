@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
 
-import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat, useShell } from '@/components/ui';
-import { API_URL, api } from '@/lib/api/client';
+import { Badge, Body, Button, Card, EmptyState, ErrorText, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useInbox } from '@/lib/inbox/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
@@ -12,9 +11,6 @@ import { useModerate, useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
 import { useClasses } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
-import { toast } from '@/lib/toast';
-
-import { TeacherQueueDesk, TeacherQueuePhone } from './TeacherQueue';
 
 function useApiHealth() {
   return useQuery({
@@ -25,16 +21,6 @@ function useApiHealth() {
       return (await res.json()) as { status: string; database: string };
     },
   });
-}
-
-async function adminVerify(path: string, label: string) {
-  const { error } = await api.POST(path as never, {} as never);
-  if (error) {
-    toast((error as { detail?: string }).detail ?? `Could not verify ${label}.`);
-    return false;
-  }
-  toast(`${label} verified.`);
-  return true;
 }
 
 export function LiveCommandOverview() {
@@ -103,75 +89,6 @@ export function LiveCommandModeration() {
       </Card>
     </Screen>
   );
-}
-
-export function LiveCommandVerificationQueue() {
-  const [accountId, setAccountId] = useState('');
-  const [schoolId, setSchoolId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const schools = useNetworkSchools();
-  const members = useMembers();
-  const { wide } = useShell();
-
-  async function verifyAccountById() {
-    const id = Number(accountId.trim());
-    if (!Number.isInteger(id) || id <= 0) {
-      toast('Enter a valid numeric user account ID.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const ok = await adminVerify(`/api/v1/accounts/${id}/verify/`, `Account #${id}`);
-      if (ok) setAccountId('');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifySchoolById(id: number) {
-    setBusy(true);
-    try {
-      await adminVerify(`/api/v1/institutions/${id}/verify/`, `School #${id}`);
-      await schools.refetch();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Teachers who apply are verified from the queue; founders' accounts and schools are verified by ID below it.
-  const byId = (
-    <>
-      <Card title="Verify an educator or founder account" icon="verified">
-        <Field label="Account ID" value={accountId} onChangeText={setAccountId} keyboardType="numeric" placeholder="e.g. 42" />
-        <Button label="Verify account" icon="check" busy={busy} onPress={() => void verifyAccountById()} />
-      </Card>
-      <Card title="Verify a school institution" icon="school">
-        <Field label="Institution ID" value={schoolId} onChangeText={setSchoolId} keyboardType="numeric" placeholder="e.g. 9" />
-        <Button
-          label="Verify school"
-          icon="check"
-          busy={busy}
-          onPress={() => {
-            const id = Number(schoolId.trim());
-            if (!Number.isInteger(id) || id <= 0) toast('Enter a valid numeric school ID.');
-            else void verifySchoolById(id).then(() => setSchoolId(''));
-          }}
-        />
-      </Card>
-      <Card title="Recent memberships visible to admin" icon="people">
-        {(members.data ?? []).slice(0, 12).map((m) => (
-          <Row
-            key={m.id}
-            icon="person"
-            title={`${m.full_name} (#${m.user})`}
-            detail={`${m.email} · ${m.institution_name} · ${m.role}`}
-            badge={<Button label="Verify user" compact variant="secondary" onPress={() => void adminVerify(`/api/v1/accounts/${m.user}/verify/`, m.full_name)} />}
-          />
-        ))}
-      </Card>
-    </>
-  );
-  return <Screen width="wide">{wide ? <TeacherQueueDesk below={byId} /> : <TeacherQueuePhone below={byId} />}</Screen>;
 }
 
 export function LiveCommandOps() {

@@ -5124,6 +5124,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/trust-queue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: AI-assisted Trust, Safety & Teacher Verification Queue (platform admins)
+         * @description The teacher applications Maple screened, in the queue's order, each with the AI pre-screen's checks, quality score, safeguarding screening, the documents it read (Maple kept no copy of their files), the AI's full read where Maple kept it and every decision, newest first; then the applications made on Maple (ref TA-<account>), whose checks are the documents they uploaded and which are decided on their own record. The tiles count the applications still to decide, with info requests and escalations in review; the change in applications since last month is a percentage Maple measured before these records.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The queue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrustQueuePage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust-queue/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve the ticked applications
+         * @description Approves each ticked screened application with no failed check or safeguarding alert; anything decided, with an open check or made on Maple is skipped for a person to look at.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        refs: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description What was approved and what was skipped */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            approved: string[];
+                            skipped: string[];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust-queue/{ref}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: decide a screened application
+         * @description Approve, reject, block, ask for more information or escalate to the Safeguarding Team, recorded with the signed-in admin's name. Rejecting, blocking and asking for information need words; approving over a failed check or a safeguarding alert needs a written override (409 without one). A decided application stays decided (409), and applications made on Maple are decided on their own record (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "approve" | "reject" | "block" | "requestInfo" | "escalate";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the application now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "approved" | "rejected" | "blocked" | "info" | "escalated";
+                            override: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already decided, open checks without an override, or an application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust-queue/{ref}/assign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: take a screened application on
+         * @description Assigns the application to the signed-in admin and records it in its audit trail.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Who it is assigned to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            assigned_to: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description An application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/trust-queue/{ref}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: note something on a screened application */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The note as kept */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            note: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description An application made on Maple */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -29171,6 +29443,88 @@ export interface components {
             active: boolean;
             subject_list: components["schemas"]["FrameworkSubject"][];
             versions: components["schemas"]["FrameworkVersion"][];
+        };
+        ScreeningCheck: {
+            label: string;
+            /** @enum {string} */
+            state: "ok" | "warn" | "fail";
+        };
+        QueueApplication: {
+            ref: string;
+            name: string;
+            /** @description The country's name, or an application made on Maple's country code */
+            country: string;
+            flag: string;
+            subjects: string;
+            level: string;
+            photo: string | null;
+            checks: components["schemas"]["ScreeningCheck"][];
+            score: number;
+            /** @enum {string} */
+            safeguarding: "clear" | "alert";
+            /** @enum {string} */
+            status: "ready" | "review" | "flagged" | "info" | "escalated" | "approved" | "rejected" | "blocked";
+            /** Format: date-time */
+            submitted_at: string;
+            /** @description The AI's full read where Maple kept it */
+            read: {
+                confidence: string;
+                rows: {
+                    label: string;
+                    result: string;
+                    pct: number;
+                }[];
+                fit: {
+                    label: string;
+                    value: number;
+                }[];
+            } | null;
+            documents: {
+                title: string;
+                file: string;
+                /** @description Whether Maple keeps the file */
+                stored: boolean;
+            }[];
+            history: {
+                /** @enum {string} */
+                action: "approve" | "reject" | "block" | "requestInfo" | "escalate" | "note" | "assign";
+                note: string;
+                override: boolean;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            assigned_to: string;
+            /** @description An application made on Maple, with the apply form's codes */
+            maple: {
+                /** Format: int64 */
+                user_id: number;
+                country: string;
+                subjects: string[];
+                levels: string[];
+            } | null;
+        };
+        TrustQueuePage: {
+            /** Format: date */
+            as_of: string;
+            applications: components["schemas"]["QueueApplication"][];
+            figures: {
+                /** Format: int64 */
+                total: number;
+                /** Format: int64 */
+                ready: number;
+                /** Format: int64 */
+                review: number;
+                /** Format: int64 */
+                flagged: number;
+            };
+            changes: {
+                /**
+                 * Format: int64
+                 * @description The change in applications since last month
+                 */
+                total: number;
+            };
         };
         CurriculaPage: {
             /** Format: date */

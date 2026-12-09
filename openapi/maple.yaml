@@ -1820,6 +1820,150 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/trust-queue/:
+    get:
+      summary: "Maple Command: AI-assisted Trust, Safety & Teacher Verification Queue (platform admins)"
+      description: >-
+        The teacher applications Maple screened, in the queue's order, each with the AI pre-screen's checks, quality
+        score, safeguarding screening, the documents it read (Maple kept no copy of their files), the AI's full read
+        where Maple kept it and every decision, newest first; then the applications made on Maple (ref TA-<account>),
+        whose checks are the documents they uploaded and which are decided on their own record. The tiles count the
+        applications still to decide, with info requests and escalations in review; the change in applications since
+        last month is a percentage Maple measured before these records.
+      responses:
+        "200":
+          description: The queue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrustQueuePage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/trust-queue/approve/:
+    post:
+      summary: "Maple Command: approve the ticked applications"
+      description: >-
+        Approves each ticked screened application with no failed check or safeguarding alert; anything decided, with an
+        open check or made on Maple is skipped for a person to look at.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refs]
+              properties:
+                refs: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+      responses:
+        "200":
+          description: What was approved and what was skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approved, skipped]
+                properties:
+                  approved: { type: array, items: { type: string } }
+                  skipped: { type: array, items: { type: string } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/trust-queue/{ref}/decide/:
+    post:
+      summary: "Maple Command: decide a screened application"
+      description: >-
+        Approve, reject, block, ask for more information or escalate to the Safeguarding Team, recorded with the
+        signed-in admin's name. Rejecting, blocking and asking for information need words; approving over a failed check
+        or a safeguarding alert needs a written override (409 without one). A decided application stays decided (409),
+        and applications made on Maple are decided on their own record (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [approve, reject, block, requestInfo, escalate] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Where the application now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, override]
+                properties:
+                  status: { type: string, enum: [approved, rejected, blocked, info, escalated] }
+                  override: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already decided, open checks without an override, or an application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust-queue/{ref}/assign/:
+    post:
+      summary: "Maple Command: take a screened application on"
+      description: Assigns the application to the signed-in admin and records it in its audit trail.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Who it is assigned to
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assigned_to]
+                properties:
+                  assigned_to: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: An application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/trust-queue/{ref}/notes/:
+    post:
+      summary: "Maple Command: note something on a screened application"
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "201":
+          description: The note as kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [note]
+                properties:
+                  note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: An application made on Maple
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -14460,6 +14604,102 @@ components:
         active: { type: boolean, description: False for a draft not yet published. }
         subject_list: { type: array, items: { $ref: "#/components/schemas/FrameworkSubject" } }
         versions: { type: array, items: { $ref: "#/components/schemas/FrameworkVersion" } }
+    ScreeningCheck:
+      type: object
+      required: [label, state]
+      properties:
+        label: { type: string }
+        state: { type: string, enum: [ok, warn, fail] }
+    QueueApplication:
+      type: object
+      required: [ref, name, country, flag, subjects, level, photo, checks, score, safeguarding, status, submitted_at, read, documents, history, assigned_to, maple]
+      properties:
+        ref: { type: string }
+        name: { type: string }
+        country: { type: string, description: "The country's name, or an application made on Maple's country code" }
+        flag: { type: string }
+        subjects: { type: string }
+        level: { type: string }
+        photo: { type: string, nullable: true }
+        checks: { type: array, items: { $ref: "#/components/schemas/ScreeningCheck" } }
+        score: { type: integer }
+        safeguarding: { type: string, enum: [clear, alert] }
+        status: { type: string, enum: [ready, review, flagged, info, escalated, approved, rejected, blocked] }
+        submitted_at: { type: string, format: date-time }
+        read:
+          type: object
+          nullable: true
+          description: The AI's full read where Maple kept it
+          required: [confidence, rows, fit]
+          properties:
+            confidence: { type: string }
+            rows:
+              type: array
+              items:
+                type: object
+                required: [label, result, pct]
+                properties:
+                  label: { type: string }
+                  result: { type: string }
+                  pct: { type: integer }
+            fit:
+              type: array
+              items:
+                type: object
+                required: [label, value]
+                properties:
+                  label: { type: string }
+                  value: { type: integer }
+        documents:
+          type: array
+          items:
+            type: object
+            required: [title, file, stored]
+            properties:
+              title: { type: string }
+              file: { type: string }
+              stored: { type: boolean, description: Whether Maple keeps the file }
+        history:
+          type: array
+          items:
+            type: object
+            required: [action, note, override, by, at]
+            properties:
+              action: { type: string, enum: [approve, reject, block, requestInfo, escalate, note, assign] }
+              note: { type: string }
+              override: { type: boolean }
+              by: { type: string }
+              at: { type: string, format: date-time }
+        assigned_to: { type: string }
+        maple:
+          type: object
+          nullable: true
+          description: An application made on Maple, with the apply form's codes
+          required: [user_id, country, subjects, levels]
+          properties:
+            user_id: { type: integer, format: int64 }
+            country: { type: string }
+            subjects: { type: array, items: { type: string } }
+            levels: { type: array, items: { type: string } }
+    TrustQueuePage:
+      type: object
+      required: [as_of, applications, figures, changes]
+      properties:
+        as_of: { type: string, format: date }
+        applications: { type: array, items: { $ref: "#/components/schemas/QueueApplication" } }
+        figures:
+          type: object
+          required: [total, ready, review, flagged]
+          properties:
+            total: { type: integer, format: int64 }
+            ready: { type: integer, format: int64 }
+            review: { type: integer, format: int64 }
+            flagged: { type: integer, format: int64 }
+        changes:
+          type: object
+          required: [total]
+          properties:
+            total: { type: integer, format: int64, description: The change in applications since last month, in percent }
     CurriculaPage:
       type: object
       required: [as_of, frameworks, figures, changes]

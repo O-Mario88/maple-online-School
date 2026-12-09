@@ -684,6 +684,44 @@ type CommandSchoolStageEvent struct {
 	At         pgtype.Timestamptz
 }
 
+type CommandScreeningDecision struct {
+	ID          int64
+	ScreeningID int64
+	Action      string
+	Note        string
+	Override    bool
+	DecidedBy   pgtype.Int8
+	ByName      string
+	DecidedAt   pgtype.Timestamptz
+}
+
+type CommandScreeningDocument struct {
+	ScreeningID int64
+	Position    int32
+	Title       string
+	FileName    string
+}
+
+type CommandTeacherScreening struct {
+	ID           int64
+	Ref          string
+	Name         string
+	Country      string
+	Flag         string
+	Subjects     string
+	Level        string
+	PhotoKey     string
+	Checks       []byte
+	Score        int32
+	Safeguarding string
+	Status       string
+	SubmittedAt  pgtype.Timestamptz
+	AiRead       []byte
+	AssignedTo   pgtype.Int8
+	Position     int32
+	CreatedAt    pgtype.Timestamptz
+}
+
 type CommandTemplateClone struct {
 	ID          int64
 	FrameworkID int64
