@@ -1,168 +1,132 @@
 /**
- * Maple's own payroll (GET /api/v1/command/payroll/) as the design's Corporate Payroll page shows it: this month's
- * figures counted from the staff Maple stores, each person's payslip and why their pay is flagged, and the monthly
- * runs with their approvers. Amounts are whole shillings. Nothing stores a whole-company headcount, a payroll
- * calendar, statutory payments or journals, so none of them is drawn.
+ * Maple's own payroll (GET /api/v1/command/payroll/) in the shape the design's Corporate Payroll page draws: the
+ * staff with their pay and photos, the company's totals (what the page brings forward included), this cycle's runs,
+ * the trend, the calendar and the months the page names. Amounts are whole shillings; the trend is in millions.
  */
-import type { Kpi } from '@/features/command/kit/CmdParts';
-import { type Part, ugx } from '@/features/command/finance/FinParts';
 import { Maple } from '@/constants/maple';
-import type { Tone } from '@/features/portal/tokens';
+import type { PayMonths, PayRun, PayrollBooks, PayStaff } from '@/features/command/finance/PayrollViews';
+import { ugx } from '@/features/command/finance/FinParts';
+import type { Kpi } from '@/features/command/kit/CmdParts';
 import type { components } from '@/lib/api/schema';
 
 export type PayrollApi = components['schemas']['MaplePayroll'];
 type ApiPerson = components['schemas']['MapleStaffPay'];
 type ApiRun = components['schemas']['MaplePayrollRun'];
-export type RunStatus = 'Draft' | 'Pending' | 'Approved' | 'Paid';
-
-export interface StaffRow {
-  ref: string;
-  name: string;
-  department: string;
-  departmentTone: Tone;
-  employment: 'Permanent' | 'Contract';
-  gross: number;
-  paye: number;
-  nssf: number;
-  wht: number;
-  deductions: number;
-  net: number;
-  nssfEmployer: number;
-  benefits: number;
-  cost: number;
-  photo?: { uri: string };
-  /** Why their pay needs a look before the next run, or empty. */
-  flag: string;
-  /** "OK", "New" or the change since the last run, "+20%". */
-  check: string;
-  checkTone: Tone;
-  /** Oldest first: "Jan 1, 2026 – UGX 7,000,000 (Annual review 2026)". */
-  history: string[];
-}
-
-export interface RunRow {
-  period: string;
-  label: string;
-  status: RunStatus;
-  tone: Tone;
-  cost: number;
-  net: number;
-  staff: number;
-  approvals: readonly string[];
-  /** Who prepared or approved it. */
-  who: string;
-}
-
-export interface PayrollView {
-  kpis: Kpi[];
-  staff: StaffRow[];
-  runs: RunRow[];
-  /** The run still being prepared, if any. */
-  draft?: RunRow;
-  /** "Name: why", for each person whose pay is flagged. */
-  flagged: string[];
-  breakdown: Part[];
-  cost: number;
-  statutory: PayrollApi['statutory'];
-  /** The runs oldest first: short month names and millions of shillings. */
-  trend: { labels: string[]; net: number[]; cost: number[] };
-}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MILLION = 1_000_000;
-const DEPT_TONES: readonly Tone[] = ['blue', 'purple', 'green', 'orange', 'red'];
-const STATUS: Readonly<Record<ApiRun['status'], { label: RunStatus; tone: Tone }>> = {
-  draft: { label: 'Draft', tone: 'grey' },
-  pending: { label: 'Pending', tone: 'orange' },
-  approved: { label: 'Approved', tone: 'green' },
-  paid: { label: 'Paid', tone: 'blue' },
-};
+const DAY_MS = 86_400_000;
+const STATUS: Readonly<Record<ApiRun['status'], PayRun['status']>> = { draft: 'Draft', pending: 'Pending', approved: 'Approved', paid: 'Paid' };
 
+const monthIndex = (period: string) => Number(period.slice(5, 7)) - 1;
 /** A YYYY-MM month as "Dec 2026". */
-export const periodLabel = (period: string): string => `${MONTHS[Number(period.slice(5, 7)) - 1] ?? period} ${period.slice(0, 4)}`;
+export const periodLabel = (period: string): string => `${MONTHS[monthIndex(period)] ?? period} ${period.slice(0, 4)}`;
 
-const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const millions = (n: number) => Math.round((n / MILLION) * 10) / 10;
-const shortMoney = (n: number) => `UGX ${(n / MILLION).toFixed(1)}M`;
-
-/** The month after the newest run, or this month when there are none. */
-export function nextPeriod(api: PayrollApi): string {
-  const newest = api.runs.map((r) => r.period).sort().at(-1);
-  if (!newest) return api.as_of.slice(0, 7);
-  const year = Number(newest.slice(0, 4));
-  const month = Number(newest.slice(5, 7));
+/** The month after a YYYY-MM month. */
+function nextMonth(period: string): string {
+  const year = Number(period.slice(0, 4));
+  const month = monthIndex(period) + 1;
   return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
-function check(p: ApiPerson): { check: string; checkTone: Tone } {
-  if (!p.flag) return { check: 'OK', checkTone: 'green' };
-  if (p.change_pct === null || p.change_pct === undefined) return { check: 'New', checkTone: 'orange' };
-  return { check: `${p.change_pct > 0 ? '+' : ''}${p.change_pct}%`, checkTone: 'orange' };
+function previousMonth(period: string): string {
+  const year = Number(period.slice(0, 4));
+  const month = monthIndex(period);
+  return month === 0 ? `${year - 1}-12` : `${year}-${String(month).padStart(2, '0')}`;
 }
 
-function personOf(p: ApiPerson, base: string, departments: readonly string[]): StaffRow {
-  const s = p.payslip;
+const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const longDay = (iso: string) => dayOf(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const shortDay = (iso: string) => dayOf(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+function personOf(p: ApiPerson, base: string): PayStaff {
   return {
-    ref: p.ref,
+    id: p.ref,
     name: p.name,
     department: p.department,
-    departmentTone: DEPT_TONES[departments.indexOf(p.department) % DEPT_TONES.length] ?? 'blue',
     employment: p.employment === 'contract' ? 'Contract' : 'Permanent',
+    country: 'UG',
     gross: p.gross_ugx,
-    paye: s.paye,
-    nssf: s.nssf_employee,
-    wht: s.wht,
-    deductions: s.deductions,
-    net: s.net,
-    nssfEmployer: s.nssf_employer,
-    benefits: s.benefits,
-    cost: s.cost,
+    history: p.history.map((h) => ({ effective: h.effective_on, gross: h.gross_ugx, reason: h.reason })),
     photo: p.photo ? { uri: `${base}${p.photo}` } : undefined,
-    flag: p.flag,
-    ...check(p),
-    history: p.history.map((h) => `${dayLabel(h.effective_on)} – ${ugx(h.gross_ugx)} (${h.reason}${h.approved_by ? `, approved by ${h.approved_by}` : ''})`),
   };
 }
 
-function runOf(r: ApiRun): RunRow {
-  const s = STATUS[r.status];
-  let who = `Prepared by ${r.prepared_by}`;
-  if (r.status === 'draft') who = 'Draft – counted from the staff as they are';
-  else if (r.approvals.length) who = `Approved by ${r.approvals.join(', ')}`;
-  return { period: r.period, label: `${periodLabel(r.period)} Payroll`, status: s.label, tone: s.tone, cost: r.totals.cost, net: r.totals.net, staff: r.totals.staff, approvals: r.approvals, who };
-}
-
-export function payrollFromApi(api: PayrollApi, base: string): PayrollView {
-  const departments = [...new Set(api.staff.map((p) => p.department))];
-  const staff = api.staff.map((p) => personOf(p, base, departments));
-  const runs = api.runs.map(runOf);
-  const t = api.totals;
-  const oldestFirst = [...runs].reverse();
+function runOf(r: ApiRun): PayRun {
+  const status = STATUS[r.status];
+  const bonus = r.kind === 'bonus';
   return {
-    kpis: [
-      { label: 'Monthly Payroll Cost', value: ugx(t.cost), icon: 'database', tone: 'purple' },
-      { label: 'Employees', value: t.staff.toLocaleString('en-US'), caption: 'On the payroll', icon: 'people', tone: 'blue' },
-      { label: 'Gross Salaries', value: ugx(t.gross), icon: 'layers', tone: 'green' },
-      { label: 'Total Deductions', value: ugx(t.deductions), icon: 'shield', tone: 'orange', valueTone: 'red' },
-      { label: 'Benefits (Employer)', value: ugx(t.benefits), icon: 'heart', tone: 'purple' },
-      { label: 'Statutory Obligations', value: ugx(api.statutory.total), icon: 'building', tone: 'red', valueTone: 'red' },
-      { label: 'Net Pay', value: ugx(t.net), icon: 'check', tone: 'green' },
-    ],
-    staff,
-    runs,
-    draft: runs.find((r) => r.status === 'Draft'),
-    flagged: staff.filter((p) => p.flag).map((p) => `${p.name}: ${p.flag}`),
-    breakdown: [
-      { label: 'Gross Salaries', value: t.gross, color: Maple.blue, display: shortMoney(t.gross) },
-      { label: 'Employer NSSF', value: t.nssf_employer, color: Maple.warning, display: shortMoney(t.nssf_employer) },
-      { label: 'Benefits', value: t.benefits, color: Maple.successText, display: shortMoney(t.benefits) },
-    ],
-    cost: t.cost,
-    statutory: api.statutory,
-    trend: {
-      labels: oldestFirst.map((r) => MONTHS[Number(r.period.slice(5, 7)) - 1] ?? r.period),
-      net: oldestFirst.map((r) => millions(r.net)),
-      cost: oldestFirst.map((r) => millions(r.cost)),
-    },
+    period: bonus ? `${periodLabel(r.period)} Bonus` : periodLabel(r.period),
+    label: bonus ? `Year-End Bonus (${MONTHS[monthIndex(r.period)]})` : `${periodLabel(r.period)} Payroll${status === 'Draft' ? ' (Draft)' : ''}`,
+    amount: r.totals.cost,
+    preparedBy: r.prepared_by,
+    approvals: r.approvals,
+    status,
+    ref: bonus ? undefined : r.period,
   };
+}
+
+/** This cycle's runs, oldest first: the closed month's and later, each month's salary run before its bonus. */
+function cycleRuns(api: PayrollApi, closed: string, draft: string): PayRun[] {
+  const current = api.runs.filter((r) => r.period >= closed).sort((a, b) => a.period.localeCompare(b.period) || b.kind.localeCompare(a.kind));
+  const runs = current.map(runOf);
+  if (current.some((r) => r.kind === 'salary' && r.period === draft)) return runs;
+  const offered: PayRun = { period: periodLabel(draft), label: `${periodLabel(draft)} Payroll (Draft)`, amount: api.totals.cost, preparedBy: '', approvals: [], status: 'Draft', ref: draft };
+  const at = runs.findIndex((r) => r.ref === undefined && r.period.startsWith(periodLabel(draft)));
+  return at < 0 ? [...runs, offered] : [...runs.slice(0, at), offered, ...runs.slice(at)];
+}
+
+function monthsOf(api: PayrollApi, closed: string, draft: string): PayMonths {
+  const due = api.statutory.due_on || `${draft}-15`;
+  return { closed: periodLabel(closed), closedName: MONTH_NAMES[monthIndex(closed)] ?? closed, draft: periodLabel(draft), due: shortDay(due), dueFull: longDay(due), effective: `${draft}-01` };
+}
+
+function statsOf(api: PayrollApi, closed: string): Kpi[] {
+  const t = api.totals;
+  const closedCost = api.by_month.at(-1)?.cost ?? t.cost;
+  const change = api.last_year_cost > 0 ? ((closedCost - api.last_year_cost) / api.last_year_cost) * 100 : undefined;
+  const delta = change === undefined ? {} : { delta: `${Math.abs(change).toFixed(1)}%`, down: change < 0 };
+  return [
+    { label: `Payroll Cost (${MONTHS[monthIndex(closed)]})`, value: ugx(t.cost), ...delta, icon: 'database', tone: 'purple' },
+    { label: 'Employees', value: t.staff.toLocaleString('en-US'), caption: 'Active', icon: 'people', tone: 'blue' },
+    { label: 'Gross Salaries', value: ugx(t.gross), icon: 'layers', tone: 'green' },
+    { label: 'Total Deductions', value: ugx(t.deductions), icon: 'shield', tone: 'orange', valueTone: 'red' },
+    { label: 'Benefits (Employer)', value: ugx(t.benefits), icon: 'heart', tone: 'purple' },
+    { label: 'Statutory Obligations', value: ugx(api.statutory.total), icon: 'building', tone: 'red', valueTone: 'red' },
+    { label: 'Net Pay', value: ugx(t.net), icon: 'check', tone: 'green' },
+  ];
+}
+
+/** The API's payroll as the design's page data. `base` is the API's address, for the staff photos. */
+export function payrollBooks(api: PayrollApi, base: string): PayrollBooks {
+  const closed = api.closed_period || previousMonth(api.as_of.slice(0, 7));
+  const draft = nextMonth(closed);
+  const t = api.totals;
+  const today = dayOf(api.as_of).getTime();
+  return {
+    staff: api.staff.map((p) => personOf(p, base)),
+    runs: cycleRuns(api, closed, draft),
+    previousGross: Object.fromEntries(api.staff.flatMap((p) => (p.previous_gross_ugx === null || p.previous_gross_ugx === undefined ? [] : [[p.ref, p.previous_gross_ugx]]))),
+    payTotals: { employees: t.staff, gross: t.gross, paye: t.paye, nssfEmployee: t.nssf_employee, wht: t.wht, deductions: t.deductions, net: t.net, nssfEmployer: t.nssf_employer, benefits: t.benefits, cost: t.cost },
+    payStats: statsOf(api, closed),
+    payTrend: {
+      labels: api.by_month.map((m) => MONTHS[monthIndex(m.period)] ?? m.period),
+      net: api.by_month.map((m) => m.net / MILLION),
+      total: api.by_month.map((m) => m.cost / MILLION),
+    },
+    calendar: api.calendar.map((c, i) => ({ label: c.label, run: longDay(c.run_on), inDays: Math.round((dayOf(c.run_on).getTime() - today) / DAY_MS), color: i === 0 ? Maple.successText : Maple.blue })),
+    approvers: [],
+    preparer: '',
+    months: monthsOf(api, closed, draft),
+    statutoryPaid: Boolean(api.statutory.paid_ref),
+  };
+}
+
+const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** The payroll register as CSV, without salary columns: those need the Director's approval. */
+export function payrollCsv(rows: readonly PayStaff[]): string {
+  const lines = rows.map((s) => [s.id, s.name, s.department, s.employment].map(cell).join(','));
+  return ['Staff ID,Name,Department,Type', ...lines].join('\n');
 }

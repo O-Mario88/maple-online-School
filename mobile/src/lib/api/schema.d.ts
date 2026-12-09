@@ -4187,6 +4187,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/payroll/statutory/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record the statutory payments for a month
+         * @description PAYE, WHT and NSSF paid for a month whose salary run is approved, with the URA / NSSF payment reference. 409 not_closed before the run is approved, already_paid the second time.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 2026-11 */
+                        period: string;
+                        /** @example 2260001234567 */
+                        reference: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The payroll */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MaplePayroll"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not owed yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/staff/{ref}/payslip/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: email one person their payslip
+         * @description Sends this month's payslip, as their pay stands, to the person's work email, and logs that it was sent. 409 no_email when there is no address on file.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description No email address on file */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The email couldn't be sent */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/payroll/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: log a look at pay
+         * @description One person's payslip viewed (staff_ref), or every salary on the register shown.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "payslip_viewed" | "salaries_shown";
+                        /** @example MPL-0012 */
+                        staff_ref?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Logged */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/invoices/": {
         parameters: {
             query?: never;
@@ -26542,6 +26706,11 @@ export interface components {
         MaplePayrollRun: {
             /** @example 2026-12 */
             period: string;
+            /**
+             * @description A bonus run pays out the amount set for it
+             * @enum {string}
+             */
+            kind: "salary" | "bonus";
             /** @enum {string} */
             status: "draft" | "pending" | "approved" | "paid";
             /** @description Empty until submitted */
@@ -26549,6 +26718,7 @@ export interface components {
             approvals: string[];
             totals: components["schemas"]["MaplePayrollTotals"];
         };
+        /** @description The totals are the staff here plus what the page brought forward from the rest of the company. */
         MaplePayroll: {
             /** Format: date */
             as_of: string;
@@ -26566,8 +26736,38 @@ export interface components {
                 wht: number;
                 /** Format: int64 */
                 total: number;
+                /** @description The last closed run's month, YYYY-MM, or empty */
+                period: string;
+                /** @description The 15th of the next month, or empty */
+                due_on: string;
+                /** @description The payment reference once recorded, or empty */
+                paid_ref: string;
+                /** @description When it was recorded, or empty */
+                paid_on: string;
             };
             runs: components["schemas"]["MaplePayrollRun"][];
+            /** @description The last approved or paid salary run's month, or empty */
+            closed_period: string;
+            /** @description The twelve months to the closed run */
+            by_month: {
+                /** @example 2026-11 */
+                period: string;
+                /** Format: int64 */
+                net: number;
+                /** Format: int64 */
+                cost: number;
+            }[];
+            /**
+             * Format: int64
+             * @description The closed month's cost a year before
+             */
+            last_year_cost: number;
+            /** @description The payrolls still to come, in order */
+            calendar: {
+                label: string;
+                /** Format: date */
+                run_on: string;
+            }[];
         };
         MapleInvoiceLine: {
             description: string;

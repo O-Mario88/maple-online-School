@@ -17,8 +17,8 @@ import (
 // its monthly runs (maple_payroll_runs), moved so the draft falls on the seed's month and the approved run on the
 // month before. The approved run keeps the sample's previous pay as its lines (maple_payroll_lines) and its two
 // approvers (maple_payroll_approvals), so the page's variance check has a run to compare with. The sample's
-// whole-company totals (251 employees), its trend, its calendar and the year-end bonus run aren't stored: the page
-// counts its figures from the stored staff and runs, and Maple's payroll has no bonus runs.
+// whole-company totals (251 employees), its trend, its calendar and the year-end bonus run are stored by
+// seedPayrollPlans (payrollplans.go).
 
 type sampleSalary struct {
 	EffectiveOn string
@@ -151,9 +151,9 @@ func samplePayrollRuns(c exportedPayroll, now time.Time) ([]samplePayrollRun, er
 		if !ok {
 			return nil, fmt.Errorf("sample run %s: unknown status %q", r.Period, r.Status)
 		}
-		run := samplePayrollRun{Period: m.at.AddDate(0, shift, 0).Format(time.DateOnly), Status: status, Approvals: r.Approvals, Lines: map[string]int64{}}
+		run := samplePayrollRun{Period: m.at.AddDate(0, shift, 0).Format(time.DateOnly), Status: status, PreparedBy: r.PreparedBy,
+			Approvals: r.Approvals, Lines: map[string]int64{}}
 		if status != "draft" {
-			run.PreparedBy = r.PreparedBy
 			for ref, gross := range c.PreviousGross {
 				run.Lines[ref] = gross
 			}

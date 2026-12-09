@@ -1432,6 +1432,60 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The run isn't approved }
+  /api/v1/command/payroll/statutory/:
+    post:
+      summary: "Maple Command: record the statutory payments for a month"
+      description: PAYE, WHT and NSSF paid for a month whose salary run is approved, with the URA / NSSF payment reference. 409 not_closed before the run is approved, already_paid the second time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period, reference]
+              properties:
+                period: { type: string, example: "2026-11" }
+                reference: { type: string, maxLength: 40, example: "2260001234567" }
+      responses:
+        "201":
+          description: The payroll
+          content: { application/json: { schema: { $ref: "#/components/schemas/MaplePayroll" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Not owed yet, or recorded already }
+  /api/v1/command/payroll/staff/{ref}/payslip/:
+    post:
+      summary: "Maple Command: email one person their payslip"
+      description: Sends this month's payslip, as their pay stands, to the person's work email, and logs that it was sent. 409 no_email when there is no address on file.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Sent }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: No email address on file }
+        "502": { description: The email couldn't be sent }
+  /api/v1/command/payroll/access/:
+    post:
+      summary: "Maple Command: log a look at pay"
+      description: One person's payslip viewed (staff_ref), or every salary on the register shown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [payslip_viewed, salaries_shown] }
+                staff_ref: { type: string, example: MPL-0012 }
+      responses:
+        "204": { description: Logged }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/invoices/:
     get:
       summary: "Maple Command: the invoices Maple raises (platform admins)"
@@ -13442,29 +13496,56 @@ components:
         history: { type: array, items: { $ref: "#/components/schemas/MapleSalaryChange" } }
     MaplePayrollRun:
       type: object
-      required: [period, status, prepared_by, approvals, totals]
+      required: [period, kind, status, prepared_by, approvals, totals]
       properties:
         period: { type: string, example: "2026-12" }
+        kind: { type: string, enum: [salary, bonus], description: "A bonus run pays out the amount set for it" }
         status: { type: string, enum: [draft, pending, approved, paid] }
         prepared_by: { type: string, description: "Empty until submitted" }
         approvals: { type: array, items: { type: string } }
         totals: { $ref: "#/components/schemas/MaplePayrollTotals" }
     MaplePayroll:
       type: object
-      required: [as_of, staff, totals, statutory, runs]
+      required: [as_of, staff, totals, statutory, runs, closed_period, by_month, last_year_cost, calendar]
+      description: The totals are the staff here plus what the page brought forward from the rest of the company.
       properties:
         as_of: { type: string, format: date }
         staff: { type: array, items: { $ref: "#/components/schemas/MapleStaffPay" } }
         totals: { $ref: "#/components/schemas/MaplePayrollTotals" }
         statutory:
           type: object
-          required: [paye, nssf, wht, total]
+          required: [paye, nssf, wht, total, period, due_on, paid_ref, paid_on]
           properties:
             paye: { type: integer, format: int64 }
             nssf: { type: integer, format: int64, description: Employee and employer }
             wht: { type: integer, format: int64 }
             total: { type: integer, format: int64 }
+            period: { type: string, description: "The last closed run's month, YYYY-MM, or empty" }
+            due_on: { type: string, description: "The 15th of the next month, or empty" }
+            paid_ref: { type: string, description: "The payment reference once recorded, or empty" }
+            paid_on: { type: string, description: "When it was recorded, or empty" }
         runs: { type: array, items: { $ref: "#/components/schemas/MaplePayrollRun" } }
+        closed_period: { type: string, description: "The last approved or paid salary run's month, or empty" }
+        by_month:
+          type: array
+          description: The twelve months to the closed run
+          items:
+            type: object
+            required: [period, net, cost]
+            properties:
+              period: { type: string, example: "2026-11" }
+              net: { type: integer, format: int64 }
+              cost: { type: integer, format: int64 }
+        last_year_cost: { type: integer, format: int64, description: The closed month's cost a year before }
+        calendar:
+          type: array
+          description: The payrolls still to come, in order
+          items:
+            type: object
+            required: [label, run_on]
+            properties:
+              label: { type: string }
+              run_on: { type: string, format: date }
     MapleInvoiceLine:
       type: object
       required: [description, qty, unit_price_minor]

@@ -1660,12 +1660,27 @@ type MapleLinkPayment struct {
 	CompletedAt       pgtype.Timestamptz
 }
 
+type MaplePayrollAccess struct {
+	ID       int64
+	ByUserID pgtype.Int8
+	ByName   string
+	StaffID  pgtype.Int8
+	Action   string
+	At       pgtype.Timestamptz
+}
+
 type MaplePayrollApproval struct {
 	ID       int64
 	RunID    int64
 	ByUserID pgtype.Int8
 	ByName   string
 	At       pgtype.Timestamptz
+}
+
+type MaplePayrollCalendar struct {
+	Label    string
+	RunOn    pgtype.Date
+	Position int32
 }
 
 type MaplePayrollLine struct {
@@ -1682,6 +1697,8 @@ type MaplePayrollRun struct {
 	PreparedByUserID pgtype.Int8
 	PreparedBy       string
 	CreatedAt        pgtype.Timestamptz
+	Kind             string
+	AmountUgx        pgtype.Int8
 }
 
 type MaplePriceList struct {
@@ -1722,6 +1739,16 @@ type MapleStaff struct {
 	GrossUgx   int64
 	PhotoKey   string
 	CreatedAt  pgtype.Timestamptz
+	Email      string
+}
+
+type MapleStatutoryPayment struct {
+	Period       pgtype.Date
+	Reference    string
+	AmountUgx    int64
+	PaidByUserID pgtype.Int8
+	PaidBy       string
+	PaidAt       pgtype.Timestamptz
 }
 
 type MarketplacePayoutrequest struct {

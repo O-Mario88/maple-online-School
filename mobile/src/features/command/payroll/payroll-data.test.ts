@@ -1,43 +1,71 @@
-import { nextPeriod, payrollFromApi, periodLabel } from './payroll-data';
+import { Maple } from '@/constants/maple';
+
+import { payrollBooks, payrollCsv } from './payroll-data';
 import { PAYROLL_API } from './payroll-sample';
 
 const BASE = 'http://api.test';
 
-describe('Maple’s payroll from the API', () => {
-  const v = payrollFromApi(PAYROLL_API, BASE);
+describe('Maple’s payroll from the API, as the design draws it', () => {
+  const b = payrollBooks(PAYROLL_API, BASE);
 
-  it('counts the figures from the stored staff, not a whole-company sample', () => {
-    expect(v.kpis.map((k) => k.label)).toEqual(['Monthly Payroll Cost', 'Employees', 'Gross Salaries', 'Total Deductions', 'Benefits (Employer)', 'Statutory Obligations', 'Net Pay']);
-    expect(v.kpis[0].value).toBe(`UGX ${PAYROLL_API.totals.cost.toLocaleString('en-US')}`);
-    expect(v.kpis[1].value).toBe('3');
-    expect(v.kpis[2].value).toBe('UGX 30,500,000');
-  });
-
-  it('draws each person with their payslip, their photo from the API and why their pay is flagged', () => {
-    const [naome, grace, samuel] = v.staff;
-    expect(naome).toMatchObject({ ref: 'MPL-0012', employment: 'Permanent', net: 7_973_000, check: 'OK', checkTone: 'green' });
+  it('draws each person with their pay, history and photo from the API', () => {
+    const [naome, grace, samuel] = b.staff;
+    expect(naome).toMatchObject({ id: 'MPL-0012', name: 'Naome Auma', employment: 'Permanent', country: 'UG', gross: 12_500_000 });
+    expect(naome.history).toEqual([{ effective: '2026-01-01', gross: 12_500_000, reason: 'Annual review 2026' }]);
     expect(naome.photo).toEqual({ uri: `${BASE}/api/v1/site/assets/staff/mpl-0012.png` });
     expect(grace.photo).toBeUndefined();
-    expect(grace).toMatchObject({ check: 'New', checkTone: 'orange', flag: 'New on this payroll' });
-    expect(samuel).toMatchObject({ employment: 'Contract', check: '+20%', checkTone: 'orange', wht: 504_000 });
-    expect(samuel.history).toEqual(['Jan 1, 2026 – UGX 7,000,000 (Annual review 2026)']);
-    expect(v.flagged).toEqual(['Grace Nambasa: New on this payroll', 'Samuel Lutaaya: Pay up 20.0% on the last run']);
+    expect(samuel.employment).toBe('Contract');
   });
 
-  it('lists the runs with their month, state and approvers, and finds the open draft', () => {
-    expect(v.runs.map((r) => [r.label, r.status, r.cost])).toEqual([
-      ['Dec 2026 Payroll', 'Draft', PAYROLL_API.totals.cost],
-      ['Nov 2026 Payroll', 'Approved', PAYROLL_API.runs[1].totals.cost],
+  it('compares each person with the last closed run, and someone new with nothing', () => {
+    expect(b.previousGross).toEqual({ 'MPL-0012': 12_500_000, 'MPL-0089': 7_000_000 });
+  });
+
+  it('counts the company’s totals, brought forward included, and names the closed month on the cost card', () => {
+    expect(b.payTotals).toMatchObject({ employees: 3, gross: PAYROLL_API.totals.gross, cost: PAYROLL_API.totals.cost });
+    expect(b.payStats.map((k) => k.label)).toEqual(['Payroll Cost (Nov)', 'Employees', 'Gross Salaries', 'Total Deductions', 'Benefits (Employer)', 'Statutory Obligations', 'Net Pay']);
+    expect(b.payStats[0]).toMatchObject({ delta: '5.8%', down: false, icon: 'database', tone: 'purple' });
+    expect(b.payStats[1]).toMatchObject({ value: '3', caption: 'Active' });
+  });
+
+  it('lists this cycle’s runs: the closed month, the draft and the bonus, oldest first', () => {
+    expect(b.runs.map((r) => [r.period, r.label, r.status, r.amount, r.ref])).toEqual([
+      ['Nov 2026', 'Nov 2026 Payroll', 'Approved', 381_280_000, '2026-11'],
+      ['Dec 2026', 'Dec 2026 Payroll (Draft)', 'Draft', 384_900_000, '2026-12'],
+      ['Dec 2026 Bonus', 'Year-End Bonus (Dec)', 'Draft', 84_000_000, undefined],
     ]);
-    expect(v.runs[1].who).toBe('Approved by Denis Okello, Samuel Mugisha (CFO)');
-    expect(v.runs[0].who).toBe('Draft – counted from the staff as they are');
-    expect(v.draft?.period).toBe('2026-12');
-    expect(v.trend.labels).toEqual(['Nov', 'Dec']);
+    expect(b.runs[0]).toMatchObject({ preparedBy: 'Grace Nankya', approvals: ['Denis Okello', 'Samuel Mugisha (CFO)'] });
   });
 
-  it('names months and the next one to pay', () => {
-    expect(periodLabel('2026-12')).toBe('Dec 2026');
-    expect(nextPeriod(PAYROLL_API)).toBe('2027-01');
-    expect(nextPeriod({ ...PAYROLL_API, runs: [] })).toBe('2026-12');
+  it('offers a draft for the next month when there is none yet', () => {
+    const runs = PAYROLL_API.runs.filter((r) => !(r.kind === 'salary' && r.period === '2026-12'));
+    const draft = payrollBooks({ ...PAYROLL_API, runs }, BASE).runs.find((r) => r.period === 'Dec 2026');
+    expect(draft).toMatchObject({ label: 'Dec 2026 Payroll (Draft)', status: 'Draft', amount: PAYROLL_API.totals.cost, ref: '2026-12', preparedBy: '' });
+  });
+
+  it('names the months the page shows', () => {
+    expect(b.months).toEqual({ closed: 'Nov 2026', closedName: 'November', draft: 'Dec 2026', due: 'Dec 15', dueFull: 'Dec 15, 2026', effective: '2026-12-01' });
+    expect(b.statutoryPaid).toBe(false);
+    expect(payrollBooks({ ...PAYROLL_API, statutory: { ...PAYROLL_API.statutory, paid_ref: '2260001234567' } }, BASE).statutoryPaid).toBe(true);
+  });
+
+  it('draws the trend in millions and the calendar in days from today', () => {
+    expect(b.payTrend).toEqual({ labels: ['Sep', 'Oct', 'Nov'], net: [240, 245, 249.88], total: [366, 374, 381.28] });
+    expect(b.calendar).toEqual([
+      { label: 'Dec 2026 Payroll', run: 'Dec 26, 2026', inDays: 17, color: Maple.successText },
+      { label: 'Jan 2027 Payroll', run: 'Jan 24, 2027', inDays: 46, color: Maple.blue },
+      { label: 'Year-End Bonus', run: 'Dec 24, 2026', inDays: 15, color: Maple.blue },
+    ]);
+  });
+
+  it('exports the register without salary columns', () => {
+    const csv = payrollCsv([...b.staff, { ...b.staff[0], name: 'Okello, Peter' }]);
+    expect(csv.split('\n')).toEqual([
+      'Staff ID,Name,Department,Type',
+      'MPL-0012,Naome Auma,Product & Technology,Permanent',
+      'MPL-0034,Grace Nambasa,School Partnerships,Permanent',
+      'MPL-0089,Samuel Lutaaya,IT & Infrastructure,Contract',
+      'MPL-0012,"Okello, Peter",Product & Technology,Permanent',
+    ]);
   });
 });

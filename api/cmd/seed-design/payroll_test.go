@@ -51,8 +51,8 @@ func TestTheSamplePayrollBecomesMaplesStaffAndRuns(t *testing.T) {
 	if a.Lines["MPL-0089"] != 7_000_000 || a.Lines["MPL-0012"] != 12_500_000 {
 		t.Errorf("the approved run keeps the previous pay: %+v", a.Lines)
 	}
-	if d.Period != "2026-12-01" || d.Status != "draft" || d.PreparedBy != "" || len(d.Approvals) != 0 || len(d.Lines) != 0 {
-		t.Errorf("the draft counts the staff as they are, and is prepared when submitted: %+v", d)
+	if d.Period != "2026-12-01" || d.Status != "draft" || d.PreparedBy != "Grace Nankya" || len(d.Approvals) != 0 || len(d.Lines) != 0 {
+		t.Errorf("the draft counts the staff as they are, with the design's preparer: %+v", d)
 	}
 }
 

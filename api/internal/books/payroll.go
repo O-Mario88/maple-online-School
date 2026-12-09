@@ -67,10 +67,17 @@ type Statutory struct {
 	Nssf  int64 `json:"nssf"`
 	Wht   int64 `json:"wht"`
 	Total int64 `json:"total"`
+	// The month they are owed for (the last closed run's), when they fall due, and the payment's reference once made.
+	Period  string `json:"period"`
+	DueOn   string `json:"due_on"`
+	PaidRef string `json:"paid_ref"`
+	PaidOn  string `json:"paid_on"`
 }
 
 type Run struct {
-	Period     string   `json:"period"`
+	Period string `json:"period"`
+	// salary or bonus.
+	Kind       string   `json:"kind"`
 	Status     string   `json:"status"`
 	PreparedBy string   `json:"prepared_by"`
 	Approvals  []string `json:"approvals"`
@@ -83,6 +90,11 @@ type Payroll struct {
 	Totals    Totals    `json:"totals"`
 	Statutory Statutory `json:"statutory"`
 	Runs      []Run     `json:"runs"`
+	// The last approved or paid salary run's month, the twelve months to it, and its cost a year before.
+	ClosedPeriod string     `json:"closed_period"`
+	ByMonth      []PayMonth `json:"by_month"`
+	LastYearCost int64      `json:"last_year_cost"`
+	Calendar     []PayDate  `json:"calendar"`
 }
 
 func photo(key string) string {
@@ -100,14 +112,14 @@ func statutoryOf(t Payslip) Statutory {
 
 // lastPay is each person's gross on the last approved or paid run before a month, or nil when there is none.
 func lastPay(ctx context.Context, q *dbgen.Queries, before time.Time) (map[int64]int64, error) {
-	id, err := q.LastClosedMaplePayrollRun(ctx, pgtype.Date{Time: before, Valid: true})
+	closed, err := q.LastClosedMaplePayrollRun(ctx, pgtype.Date{Time: before, Valid: true})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	lines, err := q.MaplePayrollLines(ctx, []int64{id})
+	lines, err := q.MaplePayrollLines(ctx, []int64{closed.ID})
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +151,7 @@ func compare(p *Person, id int64, last map[int64]int64) {
 	}
 }
 
-func (h *Handler) staff(ctx context.Context, q *dbgen.Queries, before time.Time) ([]Person, Totals, error) {
+func staffPay(ctx context.Context, q *dbgen.Queries, before time.Time) ([]Person, Totals, error) {
 	rows, err := q.MapleStaff(ctx)
 	if err != nil {
 		return nil, Totals{}, err
@@ -172,8 +184,9 @@ func (h *Handler) staff(ctx context.Context, q *dbgen.Queries, before time.Time)
 	return people, totals, nil
 }
 
-// runs reads the newest runs: a draft counts the staff as they are, a submitted run the pay it kept.
-func runs(ctx context.Context, q *dbgen.Queries, current Totals) ([]Run, error) {
+// runs reads the newest runs: a draft counts the staff as they are, a submitted run the pay it kept, each with what
+// its month brought forward; a bonus run pays out its amount.
+func runs(ctx context.Context, q *dbgen.Queries, current Totals, fwd forwardOf) ([]Run, error) {
 	rows, err := q.MaplePayrollRuns(ctx)
 	if err != nil {
 		return nil, err
@@ -203,29 +216,43 @@ func runs(ctx context.Context, q *dbgen.Queries, current Totals) ([]Run, error) 
 	}
 	out := make([]Run, 0, len(rows))
 	for _, r := range rows {
+		period := r.Period.Time.Format(periodLayout)
 		t := kept[r.ID]
 		if r.Status == "draft" {
 			t = current
+		}
+		t = withForward(t, fwd, period)
+		if r.Kind == "bonus" {
+			pool := r.AmountUgx.Int64
+			t = Totals{Payslip: Payslip{Gross: pool, Net: pool, Cost: pool}}
 		}
 		approvedBy := names[r.ID]
 		if approvedBy == nil {
 			approvedBy = []string{}
 		}
-		out = append(out, Run{Period: r.Period.Time.Format(periodLayout), Status: r.Status, PreparedBy: r.PreparedBy, Approvals: approvedBy, Totals: t})
+		out = append(out, Run{Period: period, Kind: r.Kind, Status: r.Status, PreparedBy: r.PreparedBy, Approvals: approvedBy, Totals: t})
 	}
 	return out, nil
 }
 
 func (h *Handler) loadPayroll(ctx context.Context, q *dbgen.Queries) (Payroll, error) {
-	people, totals, err := h.staff(ctx, q, farFuture)
+	people, totals, err := staffPay(ctx, q, farFuture)
 	if err != nil {
 		return Payroll{}, err
 	}
-	rs, err := runs(ctx, q, totals)
+	rows, err := q.MapleBroughtForward(ctx, payrollPage)
 	if err != nil {
 		return Payroll{}, err
 	}
-	return Payroll{AsOf: h.today().Format(time.DateOnly), Staff: people, Totals: totals, Statutory: statutoryOf(totals.Payslip), Runs: rs}, nil
+	fwd := forwardFrom(rows)
+	totals = withForward(totals, fwd, "all")
+	rs, err := runs(ctx, q, totals, fwd)
+	if err != nil {
+		return Payroll{}, err
+	}
+	out := Payroll{AsOf: h.today().Format(time.DateOnly), Staff: people, Totals: totals, Statutory: statutoryOf(totals.Payslip), Runs: rs,
+		ByMonth: []PayMonth{}}
+	return withPayrollPlans(ctx, q, out, fwd, h.today())
 }
 
 func (h *Handler) payroll(w http.ResponseWriter, r *http.Request) {
@@ -388,7 +415,7 @@ func (h *Handler) submitRun(w http.ResponseWriter, r *http.Request) {
 		if run.Status != "draft" {
 			return conflict("not_draft", "This run has been submitted already.")
 		}
-		people, totals, err := h.staff(r.Context(), q, run.Period.Time)
+		people, totals, err := staffPay(r.Context(), q, run.Period.Time)
 		if err != nil {
 			return err
 		}

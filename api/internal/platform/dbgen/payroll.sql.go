@@ -11,6 +11,27 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addMaplePayrollAccess = `-- name: AddMaplePayrollAccess :exec
+INSERT INTO maple_payroll_access (by_user_id, by_name, staff_id, action) VALUES ($1, $2, $3, $4)
+`
+
+type AddMaplePayrollAccessParams struct {
+	ByUserID pgtype.Int8
+	ByName   string
+	StaffID  pgtype.Int8
+	Action   string
+}
+
+func (q *Queries) AddMaplePayrollAccess(ctx context.Context, arg AddMaplePayrollAccessParams) error {
+	_, err := q.db.Exec(ctx, addMaplePayrollAccess,
+		arg.ByUserID,
+		arg.ByName,
+		arg.StaffID,
+		arg.Action,
+	)
+	return err
+}
+
 const addMaplePayrollApproval = `-- name: AddMaplePayrollApproval :exec
 INSERT INTO maple_payroll_approvals (run_id, by_user_id, by_name) VALUES ($1, $2, $3)
 `
@@ -28,7 +49,7 @@ func (q *Queries) AddMaplePayrollApproval(ctx context.Context, arg AddMaplePayro
 
 const addMaplePayrollRun = `-- name: AddMaplePayrollRun :one
 INSERT INTO maple_payroll_runs (period) VALUES ($1)
-ON CONFLICT (period) DO NOTHING
+ON CONFLICT (period, kind) DO NOTHING
 RETURNING id
 `
 
@@ -65,6 +86,34 @@ func (q *Queries) AddMapleSalaryChange(ctx context.Context, arg AddMapleSalaryCh
 	return err
 }
 
+const addMapleStatutoryPayment = `-- name: AddMapleStatutoryPayment :one
+INSERT INTO maple_statutory_payments (period, reference, amount_ugx, paid_by_user_id, paid_by)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (period) DO NOTHING
+RETURNING period
+`
+
+type AddMapleStatutoryPaymentParams struct {
+	Period       pgtype.Date
+	Reference    string
+	AmountUgx    int64
+	PaidByUserID pgtype.Int8
+	PaidBy       string
+}
+
+func (q *Queries) AddMapleStatutoryPayment(ctx context.Context, arg AddMapleStatutoryPaymentParams) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, addMapleStatutoryPayment,
+		arg.Period,
+		arg.Reference,
+		arg.AmountUgx,
+		arg.PaidByUserID,
+		arg.PaidBy,
+	)
+	var period pgtype.Date
+	err := row.Scan(&period)
+	return period, err
+}
+
 const keepMaplePayrollLines = `-- name: KeepMaplePayrollLines :exec
 INSERT INTO maple_payroll_lines (run_id, staff_id, employment, gross_ugx)
 SELECT $1, id, employment, gross_ugx FROM maple_staff
@@ -77,19 +126,24 @@ func (q *Queries) KeepMaplePayrollLines(ctx context.Context, runID int64) error 
 }
 
 const lastClosedMaplePayrollRun = `-- name: LastClosedMaplePayrollRun :one
-SELECT id
+SELECT id, period
 FROM maple_payroll_runs
-WHERE status IN ('approved', 'paid') AND period < $1
+WHERE kind = 'salary' AND status IN ('approved', 'paid') AND period < $1
 ORDER BY period DESC
 LIMIT 1
 `
 
-// The latest approved or paid run before a month, whose lines are "last month" for the variance check.
-func (q *Queries) LastClosedMaplePayrollRun(ctx context.Context, before pgtype.Date) (int64, error) {
+type LastClosedMaplePayrollRunRow struct {
+	ID     int64
+	Period pgtype.Date
+}
+
+// The latest approved or paid salary run before a month, whose lines are "last month" for the variance check.
+func (q *Queries) LastClosedMaplePayrollRun(ctx context.Context, before pgtype.Date) (LastClosedMaplePayrollRunRow, error) {
 	row := q.db.QueryRow(ctx, lastClosedMaplePayrollRun, before)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
+	var i LastClosedMaplePayrollRunRow
+	err := row.Scan(&i.ID, &i.Period)
+	return i, err
 }
 
 const maplePayrollApprovals = `-- name: MaplePayrollApprovals :many
@@ -115,6 +169,39 @@ func (q *Queries) MaplePayrollApprovals(ctx context.Context, runIds []int64) ([]
 	for rows.Next() {
 		var i MaplePayrollApprovalsRow
 		if err := rows.Scan(&i.RunID, &i.ByUserID, &i.ByName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const maplePayrollCalendar = `-- name: MaplePayrollCalendar :many
+SELECT label, run_on
+FROM maple_payroll_calendar
+WHERE run_on >= $1
+ORDER BY position, run_on, label
+`
+
+type MaplePayrollCalendarRow struct {
+	Label string
+	RunOn pgtype.Date
+}
+
+// The payrolls still to come, in the page's order.
+func (q *Queries) MaplePayrollCalendar(ctx context.Context, today pgtype.Date) ([]MaplePayrollCalendarRow, error) {
+	rows, err := q.db.Query(ctx, maplePayrollCalendar, today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MaplePayrollCalendarRow{}
+	for rows.Next() {
+		var i MaplePayrollCalendarRow
+		if err := rows.Scan(&i.Label, &i.RunOn); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -159,7 +246,7 @@ func (q *Queries) MaplePayrollLines(ctx context.Context, runIds []int64) ([]Mapl
 const maplePayrollRunByPeriod = `-- name: MaplePayrollRunByPeriod :one
 SELECT id, period, status, prepared_by_user_id, prepared_by
 FROM maple_payroll_runs
-WHERE period = $1
+WHERE period = $1 AND kind = 'salary'
 FOR UPDATE
 `
 
@@ -171,6 +258,7 @@ type MaplePayrollRunByPeriodRow struct {
 	PreparedBy       string
 }
 
+// A month's salary run.
 func (q *Queries) MaplePayrollRunByPeriod(ctx context.Context, period pgtype.Date) (MaplePayrollRunByPeriodRow, error) {
 	row := q.db.QueryRow(ctx, maplePayrollRunByPeriod, period)
 	var i MaplePayrollRunByPeriodRow
@@ -185,15 +273,17 @@ func (q *Queries) MaplePayrollRunByPeriod(ctx context.Context, period pgtype.Dat
 }
 
 const maplePayrollRuns = `-- name: MaplePayrollRuns :many
-SELECT id, period, status, prepared_by_user_id, prepared_by
+SELECT id, period, kind, amount_ugx, status, prepared_by_user_id, prepared_by
 FROM maple_payroll_runs
-ORDER BY period DESC
+ORDER BY period DESC, kind DESC
 LIMIT 24
 `
 
 type MaplePayrollRunsRow struct {
 	ID               int64
 	Period           pgtype.Date
+	Kind             string
+	AmountUgx        pgtype.Int8
 	Status           string
 	PreparedByUserID pgtype.Int8
 	PreparedBy       string
@@ -211,6 +301,8 @@ func (q *Queries) MaplePayrollRuns(ctx context.Context) ([]MaplePayrollRunsRow, 
 		if err := rows.Scan(
 			&i.ID,
 			&i.Period,
+			&i.Kind,
+			&i.AmountUgx,
 			&i.Status,
 			&i.PreparedByUserID,
 			&i.PreparedBy,
@@ -271,7 +363,7 @@ func (q *Queries) MapleSalaryChanges(ctx context.Context) ([]MapleSalaryChangesR
 
 const mapleStaff = `-- name: MapleStaff :many
 
-SELECT id, ref, name, department, employment, gross_ugx, photo_key
+SELECT id, ref, name, department, employment, gross_ugx, photo_key, email
 FROM maple_staff
 ORDER BY ref
 `
@@ -284,6 +376,7 @@ type MapleStaffRow struct {
 	Employment string
 	GrossUgx   int64
 	PhotoKey   string
+	Email      string
 }
 
 // Maple's own payroll (internal/books): its staff, their salary history and the monthly runs.
@@ -304,6 +397,7 @@ func (q *Queries) MapleStaff(ctx context.Context) ([]MapleStaffRow, error) {
 			&i.Employment,
 			&i.GrossUgx,
 			&i.PhotoKey,
+			&i.Email,
 		); err != nil {
 			return nil, err
 		}
@@ -332,6 +426,47 @@ func (q *Queries) MapleStaffByRef(ctx context.Context, ref string) (MapleStaffBy
 	row := q.db.QueryRow(ctx, mapleStaffByRef, ref)
 	var i MapleStaffByRefRow
 	err := row.Scan(&i.ID, &i.Ref, &i.GrossUgx)
+	return i, err
+}
+
+const mapleStaffMember = `-- name: MapleStaffMember :one
+SELECT id, name, email, employment, gross_ugx FROM maple_staff WHERE ref = $1
+`
+
+type MapleStaffMemberRow struct {
+	ID         int64
+	Name       string
+	Email      string
+	Employment string
+	GrossUgx   int64
+}
+
+func (q *Queries) MapleStaffMember(ctx context.Context, ref string) (MapleStaffMemberRow, error) {
+	row := q.db.QueryRow(ctx, mapleStaffMember, ref)
+	var i MapleStaffMemberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Employment,
+		&i.GrossUgx,
+	)
+	return i, err
+}
+
+const mapleStatutoryPayment = `-- name: MapleStatutoryPayment :one
+SELECT reference, paid_at FROM maple_statutory_payments WHERE period = $1
+`
+
+type MapleStatutoryPaymentRow struct {
+	Reference string
+	PaidAt    pgtype.Timestamptz
+}
+
+func (q *Queries) MapleStatutoryPayment(ctx context.Context, period pgtype.Date) (MapleStatutoryPaymentRow, error) {
+	row := q.db.QueryRow(ctx, mapleStatutoryPayment, period)
+	var i MapleStatutoryPaymentRow
+	err := row.Scan(&i.Reference, &i.PaidAt)
 	return i, err
 }
 

@@ -1,4 +1,4 @@
-/** Three of Maple's staff and two runs as GET /api/v1/command/payroll/ answers them, for the payroll tests. */
+/** Three of Maple's staff, their runs, trend and calendar as GET /api/v1/command/payroll/ answers them, for the payroll tests. */
 import type { PayrollApi } from './payroll-data';
 
 type Slip = PayrollApi['staff'][number]['payslip'];
@@ -25,7 +25,7 @@ const samuel = slip(8_400_000, false);
 const totals = { ...sum([naome, grace, samuel]), staff: 3 };
 
 export const PAYROLL_API: PayrollApi = {
-  as_of: '2026-12-08',
+  as_of: '2026-12-09',
   staff: [
     {
       ref: 'MPL-0012', name: 'Naome Auma', department: 'Product & Technology', employment: 'permanent', gross_ugx: 12_500_000,
@@ -43,9 +43,32 @@ export const PAYROLL_API: PayrollApi = {
     },
   ],
   totals,
-  statutory: { paye: totals.paye, nssf: totals.nssf_employee + totals.nssf_employer, wht: totals.wht, total: totals.paye + totals.nssf_employee + totals.nssf_employer + totals.wht },
+  statutory: {
+    paye: totals.paye,
+    nssf: totals.nssf_employee + totals.nssf_employer,
+    wht: totals.wht,
+    total: totals.paye + totals.nssf_employee + totals.nssf_employer + totals.wht,
+    period: '2026-11',
+    due_on: '2026-12-15',
+    paid_ref: '',
+    paid_on: '',
+  },
   runs: [
-    { period: '2026-12', status: 'draft', prepared_by: '', approvals: [], totals },
-    { period: '2026-11', status: 'approved', prepared_by: 'Grace Nankya', approvals: ['Denis Okello', 'Samuel Mugisha (CFO)'], totals: { ...sum([naome, slip(7_000_000, false)]), staff: 2 } },
+    { period: '2026-12', kind: 'bonus', status: 'draft', prepared_by: 'Grace Nankya', approvals: [], totals: { ...sum([naome]), gross: 84_000_000, net: 84_000_000, cost: 84_000_000, staff: 0 } },
+    { period: '2026-12', kind: 'salary', status: 'draft', prepared_by: 'Grace Nankya', approvals: [], totals: { ...totals, cost: 384_900_000 } },
+    { period: '2026-11', kind: 'salary', status: 'approved', prepared_by: 'Grace Nankya', approvals: ['Denis Okello', 'Samuel Mugisha (CFO)'], totals: { ...sum([naome, slip(7_000_000, false)]), staff: 2, cost: 381_280_000 } },
+    { period: '2026-10', kind: 'salary', status: 'paid', prepared_by: 'Grace Nankya', approvals: ['Denis Okello', 'Samuel Mugisha (CFO)'], totals: { ...sum([naome]), staff: 1 } },
+  ],
+  closed_period: '2026-11',
+  by_month: [
+    { period: '2026-09', net: 240_000_000, cost: 366_000_000 },
+    { period: '2026-10', net: 245_000_000, cost: 374_000_000 },
+    { period: '2026-11', net: 249_880_000, cost: 381_280_000 },
+  ],
+  last_year_cost: 360_378_072,
+  calendar: [
+    { label: 'Dec 2026 Payroll', run_on: '2026-12-26' },
+    { label: 'Jan 2027 Payroll', run_on: '2027-01-24' },
+    { label: 'Year-End Bonus', run_on: '2026-12-24' },
   ],
 };
