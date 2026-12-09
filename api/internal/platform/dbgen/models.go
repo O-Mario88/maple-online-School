@@ -931,25 +931,59 @@ type CommandSecurityEventStep struct {
 	ByName   string
 }
 
+type CommandSupportDay struct {
+	Day       pgtype.Date
+	Created   int32
+	Resolved  int32
+	Escalated int32
+}
+
+type CommandSupportMessage struct {
+	TicketID int64
+	Position int32
+	At       pgtype.Timestamptz
+	Author   string
+	Body     string
+}
+
+type CommandSupportNote struct {
+	ID       int64
+	TicketID int64
+	At       pgtype.Timestamptz
+	Body     string
+	ByName   string
+}
+
+type CommandSupportTeam struct {
+	Position int32
+	Name     string
+	PhotoKey string
+	L2Lead   bool
+}
+
 type CommandSupportTicket struct {
-	ID            int64
-	Ref           string
-	Position      int32
-	Subject       string
-	Category      string
-	Requester     string
-	Email         string
-	PhotoKey      string
-	Tenant        string
-	Priority      string
-	Status        string
-	CreatedAt     pgtype.Timestamptz
-	SlaHours      int32
-	Assignee      string
-	AssigneePhoto string
-	Level         string
-	Description   string
-	Room          string
+	ID              int64
+	Ref             string
+	Position        int32
+	Subject         string
+	Category        string
+	Requester       string
+	Email           string
+	PhotoKey        string
+	Tenant          string
+	Priority        string
+	Status          string
+	CreatedAt       pgtype.Timestamptz
+	SlaHours        int32
+	Assignee        string
+	AssigneePhoto   string
+	Level           string
+	Description     string
+	Room            string
+	Device          string
+	Ip              string
+	IpPlace         string
+	EarlierMessages int32
 }
 
 type CommandTeacherScreening struct {

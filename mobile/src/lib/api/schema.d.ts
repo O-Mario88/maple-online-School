@@ -6184,6 +6184,301 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/security/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Support & Escalations
+         * @description The tickets raised in the range (the desk's latest month by default), newest first, each with its conversation and internal notes; the tiles, tabs, categories and SLA counted from them plus what Maple counted before these records, with each tile's change; the daily volume; and the support team. SLA is read at as_of, the later of the desk's latest record and when the figures brought forward were counted.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The desk */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupportPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: escalate a support ticket
+         * @description Hands the ticket to the L2 lead or to Trust & Safety, with a note naming the signed-in admin. A resolved ticket, or one already at that level, is refused (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        level: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/note/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: add an internal note to a ticket
+         * @description Keeps the note with the signed-in admin's name. An empty note is refused (400); a resolved ticket (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/reassign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: hand a ticket to the next on the team
+         * @description Hands it to whoever follows the current assignee on the support team; an open ticket becomes In Progress.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: close a ticket with its resolution
+         * @description Resolves it with the resolution kept in its notes. Without one it is refused (400); a resolved ticket stays closed (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        resolution: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -30454,6 +30749,91 @@ export interface components {
                 by: string;
                 /** Format: date-time */
                 at: string;
+            }[];
+        };
+        SupportPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            me: string;
+            figures: {
+                total: number;
+                open: number;
+                resolved: number;
+                escalated: number;
+                unassigned: number;
+                awaiting: number;
+                mine: number;
+                sla_within: number;
+                sla_breached: number;
+                response_minutes: number;
+                csat_tenths: number;
+                csat_before_tenths: number;
+            };
+            changes: {
+                total: number;
+                open: number;
+                resolved: number;
+                escalated: number;
+                response_minutes: number;
+                csat_tenths: number;
+            };
+            categories: {
+                label: string;
+                count: number;
+            }[];
+            days: {
+                /** Format: date */
+                day: string;
+                created: number;
+                resolved: number;
+                escalated: number;
+            }[];
+            team: {
+                name: string;
+                photo: string | null;
+                l2_lead: boolean;
+            }[];
+            tickets: {
+                n: number;
+                ref: string;
+                subject: string;
+                category: string;
+                requester: string;
+                email: string;
+                photo: string | null;
+                tenant: string;
+                /** @enum {string} */
+                priority: "High" | "Medium" | "Low";
+                /** @enum {string} */
+                status: "Open" | "In Progress" | "Under Review" | "Awaiting Customer" | "Escalated" | "Resolved";
+                /** Format: date-time */
+                created_at: string;
+                sla_hours: number;
+                assignee: string;
+                assignee_photo: string | null;
+                level: string;
+                description: string;
+                room: string;
+                device: string;
+                ip: string;
+                ip_place: string;
+                earlier_messages: number;
+                messages: {
+                    /** Format: date-time */
+                    at: string;
+                    author: string;
+                    body: string;
+                }[];
+                notes: {
+                    /** Format: date-time */
+                    at: string;
+                    body: string;
+                    by: string;
+                }[];
             }[];
         };
         AuditPage: {

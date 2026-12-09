@@ -2364,6 +2364,165 @@ paths:
                   broken_at: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/support/:
+    get:
+      summary: "Maple Command: Support & Escalations"
+      description: >-
+        The tickets raised in the range (the desk's latest month by default), newest first, each with its conversation
+        and internal notes; the tiles, tabs, categories and SLA counted from them plus what Maple counted before these
+        records, with each tile's change; the daily volume; and the support team. SLA is read at as_of, the later of the
+        desk's latest record and when the figures brought forward were counted.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The desk
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/support/tickets/{ref}/escalate/:
+    post:
+      summary: "Maple Command: escalate a support ticket"
+      description: >-
+        Hands the ticket to the L2 lead or to Trust & Safety, with a note naming the signed-in admin. A resolved ticket, or one already at that level, is refused (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level]
+              properties:
+                  level: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/note/:
+    post:
+      summary: "Maple Command: add an internal note to a ticket"
+      description: >-
+        Keeps the note with the signed-in admin's name. An empty note is refused (400); a resolved ticket (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                  note: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/reassign/:
+    post:
+      summary: "Maple Command: hand a ticket to the next on the team"
+      description: >-
+        Hands it to whoever follows the current assignee on the support team; an open ticket becomes In Progress.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/close/:
+    post:
+      summary: "Maple Command: close a ticket with its resolution"
+      description: >-
+        Resolves it with the resolution kept in its notes. Without one it is refused (400); a resolved ticket stays closed (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                  resolution: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -15257,6 +15416,112 @@ components:
               to: { type: string }
               by: { type: string }
               at: { type: string, format: date-time }
+    SupportPage:
+      type: object
+      required: [as_of, from, to, me, figures, changes, categories, days, team, tickets]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        me: { type: string }
+        figures:
+          type: object
+          required: [total, open, resolved, escalated, unassigned, awaiting, mine, sla_within, sla_breached, response_minutes, csat_tenths, csat_before_tenths]
+          properties:
+            total: { type: integer }
+            open: { type: integer }
+            resolved: { type: integer }
+            escalated: { type: integer }
+            unassigned: { type: integer }
+            awaiting: { type: integer }
+            mine: { type: integer }
+            sla_within: { type: integer }
+            sla_breached: { type: integer }
+            response_minutes: { type: integer }
+            csat_tenths: { type: integer }
+            csat_before_tenths: { type: integer }
+        changes:
+          type: object
+          required: [total, open, resolved, escalated, response_minutes, csat_tenths]
+          properties:
+            total: { type: integer }
+            open: { type: integer }
+            resolved: { type: integer }
+            escalated: { type: integer }
+            response_minutes: { type: integer }
+            csat_tenths: { type: integer }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [label, count]
+            properties:
+              label: { type: string }
+              count: { type: integer }
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, created, resolved, escalated]
+            properties:
+              day: { type: string, format: date }
+              created: { type: integer }
+              resolved: { type: integer }
+              escalated: { type: integer }
+        team:
+          type: array
+          items:
+            type: object
+            required: [name, photo, l2_lead]
+            properties:
+              name: { type: string }
+              photo: { type: string, nullable: true }
+              l2_lead: { type: boolean }
+        tickets:
+          type: array
+          items:
+            type: object
+            required: [n, ref, subject, category, requester, email, photo, tenant, priority, status, created_at, sla_hours, assignee, assignee_photo, level, description, room, device, ip, ip_place, earlier_messages, messages, notes]
+            properties:
+              n: { type: integer }
+              ref: { type: string }
+              subject: { type: string }
+              category: { type: string }
+              requester: { type: string }
+              email: { type: string }
+              photo: { type: string, nullable: true }
+              tenant: { type: string }
+              priority: { type: string, enum: [High, Medium, Low] }
+              status: { type: string, enum: [Open, In Progress, Under Review, Awaiting Customer, Escalated, Resolved] }
+              created_at: { type: string, format: date-time }
+              sla_hours: { type: integer }
+              assignee: { type: string }
+              assignee_photo: { type: string, nullable: true }
+              level: { type: string }
+              description: { type: string }
+              room: { type: string }
+              device: { type: string }
+              ip: { type: string }
+              ip_place: { type: string }
+              earlier_messages: { type: integer }
+              messages:
+                type: array
+                items:
+                  type: object
+                  required: [at, author, body]
+                  properties:
+                    at: { type: string, format: date-time }
+                    author: { type: string }
+                    body: { type: string }
+              notes:
+                type: array
+                items:
+                  type: object
+                  required: [at, body, by]
+                  properties:
+                    at: { type: string, format: date-time }
+                    body: { type: string }
+                    by: { type: string }
     AuditPage:
       type: object
       required: [as_of, from, to, figures, changes, masked, events, users, tenants]

@@ -3,9 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { AreaChart } from '@/features/command/kit/CmdCharts';
-import { CmdSelect, CmdStat, CountTabs, DetailRow, KpiGrid, OutlineBtn, PageStrip, Panel, PersonCell, PhotoDot, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CmdSelect, CmdStat, CountTabs, DetailRow, Initials, KpiGrid, OutlineBtn, PageStrip, Panel, PersonCell, PhotoDot, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { closeTicket, escalate, slaState } from '@/features/command/logic/security';
 import { Card, Pill } from '@/features/portal/PortalParts';
@@ -13,18 +12,66 @@ import { BODY, GREEN, LINE, NAVY, RED, type Tone, WHITE } from '@/features/porta
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
-import type { TicketRow } from '@/mock/command-center/security';
+import type { TicketRow as SampleTicket } from '@/mock/command-center/security';
+import type { KpiData } from '@/mock/command-center/shared';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type S = CommandData['security'];
+/** A ticket as the desk draws it; its pictures are ones in the app or stored photos' addresses. */
+export type TicketRow = Omit<SampleTicket, 'avatar' | 'assigneeAvatar'> & { avatar?: number | string; assigneeAvatar?: number | string };
+
+/** What the desk draws. */
+export interface SupportDash {
+  NOW: string;
+  tickets: readonly TicketRow[];
+  supportStats: readonly KpiData[];
+  supportTabs: readonly { label: string; count: number }[];
+  volume: { labels: readonly string[]; created: readonly number[]; resolved: readonly number[]; escalated: readonly number[] };
+  categories: readonly { label: string; pct: number; count: number; color: string }[];
+  sla: { within: number; breached: number };
+  /** Whose tickets My Tickets shows, who escalates, who takes L2, and the team tickets are handed to. */
+  supportAgent: string;
+  escalator: string;
+  l2Lead: string;
+  assignees: readonly string[];
+}
+export interface SupportData {
+  me: CmdMe;
+  ranges: readonly string[];
+  security: SupportDash;
+}
+
+/** A ticket's conversation as its tab shows it: how long it is and the lines kept. */
+export interface Conversation {
+  count: number;
+  lines: string;
+}
+
+/** What a live build does where the design keeps the tickets on the page. */
+export interface SupportLive {
+  escalate: (t: TicketRow, level: 'L2' | 'Trust & Safety') => void;
+  addNote: (t: TicketRow, note: string) => void;
+  reassign: (t: TicketRow) => void;
+  close: (t: TicketRow, resolution: string) => void;
+  conversation: (t: TicketRow) => Conversation;
+  device: (t: TicketRow) => string;
+  ip: (t: TicketRow) => string;
+  refresh: () => void;
+  exportTickets: (rows: readonly TicketRow[]) => void;
+  range: string;
+  setRange: (range: string) => void;
+}
+
+type S = SupportDash;
 const PER_PAGE = 10;
 const PRIORITY_TONE: Readonly<Record<TicketRow['priority'], Tone>> = { High: 'red', Medium: 'orange', Low: 'green' };
 const STATUS_TONE: Readonly<Record<TicketRow['status'], Tone>> = { Open: 'red', 'In Progress': 'blue', 'Under Review': 'orange', 'Awaiting Customer': 'purple', Escalated: 'red', Resolved: 'green' };
 
-function useSupport(s: S) {
+function useSupport(s: S, live?: SupportLive) {
   const ME = s.supportAgent;
-  const [list, setList] = useState<readonly TicketRow[]>(s.tickets);
+  const [localList, setList] = useState<readonly TicketRow[]>(s.tickets);
+  // A live build's tickets come from the API, already changed by what was done to them.
+  const list = live ? s.tickets : localList;
   const [tab, setTab] = useState(s.supportTabs[0].label);
   const [query, setQuery] = useState('');
   const [category, setCategory, categories] = useChoice(['All Categories', 'Technical Issue', 'Billing & Payments', 'AI Copilot', 'Account & Access', 'Safety & Policy', 'Content & Curriculum', 'Data Request']);
@@ -33,7 +80,7 @@ function useSupport(s: S) {
   const [assignee, setAssignee, assignees] = useChoice(['All Assignees', ...s.assignees, 'Unassigned']);
   const [sort, setSort, sorts] = useChoice(['Newest First', 'Oldest First', 'SLA Soonest']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(s.tickets[0].id);
+  const [openId, setOpenId] = useState<string | null>(s.tickets[0]?.id ?? null);
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
@@ -66,15 +113,18 @@ function useSupport(s: S) {
   const update = (t: TicketRow) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
 
   const escalateTo = (t: TicketRow, level: 'L2' | 'Trust & Safety') => {
+    if (live) return live.escalate(t, level);
     update(escalate(t, level, s.escalator, level === 'L2' ? s.l2Lead : 'Trust & Safety'));
     toast(`${t.id} escalated to ${level}. ${level === 'Trust & Safety' ? 'The safeguarding lead is paged.' : `${s.l2Lead} (L2) is notified.`}`);
   };
   const addNote = (t: TicketRow) =>
     setAsk({ title: 'Add internal note', body: 'Only staff see internal notes. They are kept with the ticket and in the audit log.', confirm: 'Add Note', tone: 'blue', onConfirm: (note) => {
+      if (live) return live.addNote(t, note);
       update({ ...t, notes: [note, ...t.notes] });
       toast('Note added.');
     } });
   const reassign = (t: TicketRow) => {
+    if (live) return live.reassign(t);
     const next = s.assignees[(s.assignees.indexOf(t.assignee ?? '') + 1) % s.assignees.length];
     update({ ...t, assignee: next, status: t.status === 'Open' ? 'In Progress' : t.status, notes: [`Reassigned to ${next}.`, ...t.notes] });
     toast(`${t.id} reassigned to ${next}.`);
@@ -83,6 +133,7 @@ function useSupport(s: S) {
     setAsk({ title: `Close ${t.id}?`, body: 'Write the resolution. The user gets it with a satisfaction survey.', confirm: 'Close Ticket', tone: 'green', onConfirm: (note) => {
       const r = closeTicket(t, note);
       if (r.error) return toast(r.error);
+      if (live) return live.close(t, note);
       update(r.ticket);
       toast(`${t.id} resolved. CSAT survey sent to ${t.user}.`);
     } });
@@ -91,15 +142,28 @@ function useSupport(s: S) {
     setPage(1);
   };
   const counts = (label: string, base: number) => {
-    const live: Readonly<Record<string, number>> = {
+    // A live build's tab counts come from the API with what was done since.
+    if (live) return base;
+    const changed: Readonly<Record<string, number>> = {
       Open: list.filter((t) => t.status === 'Open').length - s.tickets.filter((t) => t.status === 'Open').length,
       Escalated: list.filter((t) => t.status === 'Escalated').length - s.tickets.filter((t) => t.status === 'Escalated').length,
       Resolved: list.filter((t) => t.status === 'Resolved').length - s.tickets.filter((t) => t.status === 'Resolved').length,
       Unassigned: list.filter((t) => t.assignee === 'Unassigned').length - s.tickets.filter((t) => t.assignee === 'Unassigned').length,
     };
-    return base + (live[label] ?? 0);
+    return base + (changed[label] ?? 0);
   };
-  return { list, rows, shown, tab, setTab: pick, query, setQuery, category, setCategory, categories, priority, setPriority, priorities, status, setStatus, statuses, assignee, setAssignee, assignees, sort, setSort, sorts, page: p, pages, setPage, open, setOpenId, escalateTo, addNote, reassign, close, ask, setAsk, counts, selected, toggle };
+  const conversation = (t: TicketRow): Conversation =>
+    live?.conversation(t) ?? { count: 4, lines: `${t.user}: ${t.description}\n${s.supportAgent}: Thanks — we're looking into it now. Could you try again in 5 minutes?` };
+  const device = (t: TicketRow) => live?.device(t) ?? 'Chrome 118.0 (Mac OS)';
+  const ip = (t: TicketRow) => live?.ip(t) ?? '197.210.12.5 (Kampala, Uganda)';
+  const viewUser = (t: TicketRow) => {
+    if (!live) return toast(`${t.user}: profile, classes, devices and past tickets.`);
+    setTab('All Tickets');
+    setQuery(t.email);
+    setPage(1);
+    toast(`Showing every ticket from ${t.user}.`);
+  };
+  return { list, rows, shown, tab, setTab: pick, query, setQuery, category, setCategory, categories, priority, setPriority, priorities, status, setStatus, statuses, assignee, setAssignee, assignees, sort, setSort, sorts, page: p, pages, setPage, open, setOpenId, escalateTo, addNote, reassign, close, ask, setAsk, counts, selected, toggle, conversation, device, ip, viewUser };
 }
 type U = ReturnType<typeof useSupport>;
 
@@ -148,6 +212,7 @@ function TicketPanel({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
   if (!t) return <Card style={styles.panel}><Text style={styles.small}>Pick a ticket to work on it.</Text></Card>;
   const sla = slaState(t, s.NOW);
   const resolved = t.status === 'Resolved';
+  const talk = u.conversation(t);
   return (
     <Card style={styles.panel}>
       <View style={styles.inline}>
@@ -164,17 +229,17 @@ function TicketPanel({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
       </View>
       <Text style={styles.small}>{t.description}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <CountTabs tabs={[{ label: 'Details' }, { label: `Conversation (4)` }, { label: `Internal Notes (${t.notes.length})` }, { label: 'Activity' }]} active={tab} onChange={setTab} size={12} dense style={styles.noWrap} />
+        <CountTabs tabs={[{ label: 'Details' }, { label: `Conversation (${talk.count})` }, { label: `Internal Notes (${t.notes.length})` }, { label: 'Activity' }]} active={tab} onChange={setTab} size={12} dense style={styles.noWrap} />
       </ScrollView>
       {tab === 'Details' ? (
         <>
           <View style={styles.userCard}>
-            <PhotoDot source={t.avatar} size={40} />
+            {t.avatar !== undefined ? <PhotoDot source={t.avatar} size={40} /> : <Initials name={t.user} size={40} />}
             <View style={styles.flex}>
               <Text style={styles.userName}>{t.user}</Text>
               <Text style={styles.tiny}>{t.email}</Text>
             </View>
-            <OutlineBtn label="View User" small onPress={() => toast(`${t.user}: profile, classes, devices and past tickets.`)} />
+            <OutlineBtn label="View User" small onPress={() => u.viewUser(t)} />
           </View>
           <DetailRow label="Tenant / School" value={t.tenant} />
           <DetailRow label="Category" value={t.category} />
@@ -185,11 +250,11 @@ function TicketPanel({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
           <DetailRow label="Status" value={t.status} />
           <Text style={styles.section}>Related Information</Text>
           <DetailRow label="Class" value={t.room ?? '—'} />
-          <DetailRow label="Device" value="Chrome 118.0 (Mac OS)" />
-          <DetailRow label="IP Address" value="197.210.12.5 (Kampala, Uganda)" />
+          <DetailRow label="Device" value={u.device(t)} />
+          <DetailRow label="IP Address" value={u.ip(t)} />
         </>
       ) : null}
-      {tab.startsWith('Conversation') ? <Text style={styles.small}>{`${t.user}: ${t.description}\n${s.supportAgent}: Thanks — we're looking into it now. Could you try again in 5 minutes?`}</Text> : null}
+      {tab.startsWith('Conversation') ? <Text style={styles.small}>{talk.lines}</Text> : null}
       {tab.startsWith('Internal Notes') ? (t.notes.length ? t.notes.map((n, i) => <Text key={i} style={styles.note}>{n}</Text>) : <Text style={styles.small}>No internal notes yet.</Text>) : null}
       {tab === 'Activity' ? <Text style={styles.small}>{`Created ${t.createdLabel}. ${t.level ? `Escalated to ${t.level}.` : ''} ${t.notes.length} notes.`}</Text> : null}
       {resolved ? (
@@ -248,7 +313,7 @@ function Charts({ s, phone = false }: { s: S; phone?: boolean }) {
             { name: 'Resolved', color: Maple.successText, values: v.resolved, fill: true, dots: true },
             { name: 'Escalated', color: Maple.error, values: v.escalated, fill: true, dots: true },
           ]}
-          max={40}
+          max={Math.max(40, ...v.created, ...v.resolved, ...v.escalated)}
           height={phone ? 160 : 150}
         />
       </Panel>
@@ -312,10 +377,12 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Security › Support & Escalations on the desktop reference. */
-export function SupportDesk({ c }: { c: CommandData }) {
+export function SupportDesk({ c, live }: { c: SupportData; live?: SupportLive }) {
   const s = c.security;
-  const u = useSupport(s);
-  const [range, setRange] = useState(c.ranges[0]);
+  const u = useSupport(s, live);
+  const [localRange, setLocalRange] = useState(c.ranges[0]);
+  const range = live ? live.range : localRange;
+  const setRange = live ? live.setRange : setLocalRange;
   return (
     <CommandDesk me={c.me} search="Search users, schools, tickets, or reference IDs..." active="Security" sub="Support Escalations">
       <CmdHead
@@ -326,8 +393,8 @@ export function SupportDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Support tickets')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Tickets refreshed.')} />
+            <PrimaryBtn label="Export" chevron onPress={() => (live ? live.exportTickets(u.shown) : exportMenu('Support tickets'))} />
+            <OutlineBtn icon="sync" spoken="Refresh" onPress={() => (live ? live.refresh() : toast('Tickets refreshed.'))} />
           </>
         }
       />
@@ -354,9 +421,9 @@ export function SupportDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: counts, charts, the tickets as cards; tapping one opens it. */
-export function SupportPhone({ c }: { c: CommandData }) {
+export function SupportPhone({ c, live }: { c: SupportData; live?: SupportLive }) {
   const s = c.security;
-  const u = useSupport(s);
+  const u = useSupport(s, live);
   const [view, setView] = useState<'list' | 'ticket'>('list');
   if (view === 'ticket') {
     return (
@@ -386,8 +453,7 @@ export function SupportPhone({ c }: { c: CommandData }) {
               u.setOpenId(t.id);
               setView('ticket');
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${t.subject}, ${t.priority} priority, ${t.status}`}>
+            accessibilityRole="button">
             <View style={styles.inline}>
               <Text style={[styles.userName, styles.flex]}>{t.subject}</Text>
               <Pill label={t.priority} tone={PRIORITY_TONE[t.priority]} size={11} />

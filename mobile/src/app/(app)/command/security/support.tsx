@@ -1,10 +1,6 @@
 import { CommandRoute } from '@/features/command/kit/CommandRoute';
-import { LiveCommandSecurity } from '@/features/command/LiveCommandScreens';
+import { LiveSupport } from '@/features/command/security/LiveSupport';
 import { SupportDesk, SupportPhone } from '@/features/command/views/SupportViews';
-
-function LiveSupport() {
-  return <LiveCommandSecurity title="Support & Escalations" />;
-}
 
 /** Maple Command › Security › Support & Escalations (`/(command)/security/support`). */
 export default function SupportScreen() {

@@ -79,6 +79,7 @@ export const Palette = {
   pink50b: '#FDF0F6',
   pink100: '#FCE7F3',
   pink100b: '#FDE7F1',
+  pink400: '#F472B6',
   pink500: '#E2459A',
   pink500b: '#E5487F',
   pink500c: '#EC4899',

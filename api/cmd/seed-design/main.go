@@ -358,6 +358,10 @@ func run() error {
 		return fmt.Errorf("audit logs: %w", err)
 	}
 	fmt.Println("Linked the audit log's events into its chain and stored the opened record, the filters and the log's figures.")
+	if err := seedSupport(ctx, pool, exported); err != nil {
+		return fmt.Errorf("support desk: %w", err)
+	}
+	fmt.Println("Stored the support tickets' conversations and notes, the support team and the desk's figures and daily volume.")
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

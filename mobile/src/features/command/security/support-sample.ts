@@ -1,0 +1,118 @@
+/**
+ * The Support & Escalations desk as the Go API answers it for October 2026, for the adapter's and the page's tests:
+ * the figures with what was brought forward, the categories, October's daily volume, the team with its L2 lead, and
+ * three tickets newest first: an open one with its conversation and notes, an escalated one, and a resolved one with
+ * no photos, details or conversation kept.
+ */
+import type { components } from '@/lib/api/schema';
+
+export type SupportApi = components['schemas']['SupportPage'];
+
+const day = (n: number, created: number) => ({ day: `2026-10-${String(n).padStart(2, '0')}`, created, resolved: 12, escalated: 5 });
+
+export const SUPPORT_API: SupportApi = {
+  as_of: '2026-10-26T12:12:00Z',
+  from: '2026-10-01',
+  to: '2026-10-31',
+  me: 'Amina Kato',
+  figures: { total: 342, open: 48, resolved: 256, escalated: 21, unassigned: 14, awaiting: 32, mine: 12, sla_within: 305, sla_breached: 37, response_minutes: 252, csat_tenths: 47, csat_before_tenths: 42 },
+  changes: { total: 28, open: 15, resolved: 42, escalated: 31, response_minutes: -38, csat_tenths: 12 },
+  categories: [
+    { label: 'Technical Issue', count: 109 },
+    { label: 'Account & Access', count: 68 },
+    { label: 'Billing & Payments', count: 48 },
+    { label: 'Content & Curriculum', count: 41 },
+    { label: 'AI Copilot', count: 34 },
+    { label: 'Safety & Policy', count: 25 },
+    { label: 'Other', count: 17 },
+  ],
+  days: Array.from({ length: 31 }, (_, i) => day(i + 1, 20 + (i % 7))),
+  team: [
+    { name: 'Alex R.', photo: '/api/v1/site/assets/security/tutor-d.png', l2_lead: false },
+    { name: 'Daniel K.', photo: '/api/v1/site/assets/security/john.png', l2_lead: true },
+    { name: 'Ruth N.', photo: null, l2_lead: false },
+  ],
+  tickets: [
+    {
+      n: 1,
+      ref: 'TK-20261026-001',
+      subject: 'Cannot join live class',
+      category: 'Technical Issue',
+      requester: 'Agnes Nakato',
+      email: 'agnes.nakato@gmail.com',
+      photo: '/api/v1/site/assets/security/agnes.png',
+      tenant: 'Green Valley Academy',
+      priority: 'High',
+      status: 'Open',
+      created_at: '2026-10-26T11:32:00Z',
+      sla_hours: 2,
+      assignee: 'Alex R.',
+      assignee_photo: '/api/v1/site/assets/security/tutor-d.png',
+      level: '',
+      description: 'Student is unable to join the scheduled live class. Receiving an error message.',
+      room: 'Mathematics - P5 (room_8f2a1)',
+      device: 'Chrome 118.0 (Mac OS)',
+      ip: '197.210.12.5',
+      ip_place: 'Kampala, Uganda',
+      earlier_messages: 2,
+      messages: [
+        { at: '2026-10-26T11:32:00Z', author: 'Agnes Nakato', body: 'Student is unable to join the scheduled live class. Receiving an error message.' },
+        { at: '2026-10-26T11:32:00Z', author: 'Alex R.', body: 'Thanks — we’re looking into it now. Could you try again in 5 minutes?' },
+      ],
+      notes: [
+        { at: '2026-10-26T12:12:00Z', body: 'Checked LiveKit logs: token expired before join.', by: '' },
+        { at: '2026-10-26T12:11:59Z', body: 'Asked the learner to refresh; still failing.', by: '' },
+      ],
+    },
+    {
+      n: 4,
+      ref: 'TK-20261026-004',
+      subject: 'Account locked',
+      category: 'Account & Access',
+      requester: 'James Kato',
+      email: 'james.kato@gmail.com',
+      photo: '/api/v1/site/assets/security/james.png',
+      tenant: "St. Mark's College",
+      priority: 'High',
+      status: 'Escalated',
+      created_at: '2026-10-26T08:52:00Z',
+      sla_hours: 1,
+      assignee: 'Daniel K.',
+      assignee_photo: '/api/v1/site/assets/security/john.png',
+      level: 'L2',
+      description: 'Account locked.',
+      room: '',
+      device: 'Chrome 118.0 (Mac OS)',
+      ip: '197.210.12.5',
+      ip_place: 'Kampala, Uganda',
+      earlier_messages: 2,
+      messages: [],
+      notes: [],
+    },
+    {
+      n: 11,
+      ref: 'TK-20261020-011',
+      subject: 'Password reset email never arrived',
+      category: 'Data Request',
+      requester: 'Ruth Achieng',
+      email: 'ruth.achieng@gmail.com',
+      photo: null,
+      tenant: 'Hope International',
+      priority: 'Low',
+      status: 'Resolved',
+      created_at: '2026-10-20T06:00:00Z',
+      sla_hours: 24,
+      assignee: 'Ruth N.',
+      assignee_photo: null,
+      level: '',
+      description: 'Password reset email never arrived.',
+      room: '',
+      device: '',
+      ip: '',
+      ip_place: '',
+      earlier_messages: 0,
+      messages: [],
+      notes: [{ at: '2026-10-21T09:00:00Z', body: 'Resolved: Sent a new link.', by: 'Amina Kato' }],
+    },
+  ],
+};
