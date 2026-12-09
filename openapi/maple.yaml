@@ -1645,6 +1645,181 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/curricula/:
+    get:
+      summary: "Maple Command: Global Curriculum & Living Past-Paper Master Taxonomies (platform admins)"
+      description: >-
+        Every shared curriculum template in the page's order, each with the subjects still taught, its published
+        versions (newest first) and its crest. A framework's subjects and copies add what Maple counted before these
+        records; the tiles count active frameworks, subjects, past papers and schools' copies, with the subjects,
+        grade-level nodes and schools using the templates from before the records brought forward. The change in
+        schools using the templates is a percentage Maple measured before them.
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CurriculaPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: add a curriculum"
+      description: The curriculum starts as a draft at version 1 until it is first published. 409 when its short name is taken.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [short, region]
+              properties:
+                short: { type: string, maxLength: 40 }
+                name: { type: string, maxLength: 160 }
+                board: { type: string, maxLength: 200 }
+                region: { type: string, enum: [East Africa, West Africa, Southern Africa, North Africa, International, Americas, Europe, Asia] }
+                grade_range: { type: string, maxLength: 60 }
+      responses:
+        "201":
+          description: The curriculum as the page lists it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [framework]
+                properties:
+                  framework: { $ref: "#/components/schemas/CurriculumFramework" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: There is already a curriculum with that short name
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/curricula/{code}/subjects/:
+    post:
+      summary: "Maple Command: add a subject to a curriculum"
+      description: 409 when the framework already has a subject of that name.
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectPlace" }
+      responses:
+        "201":
+          description: The subject
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subject]
+                properties:
+                  subject: { $ref: "#/components/schemas/FrameworkSubject" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The framework already has that subject
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/curricula/{code}/subjects/{id}/:
+    patch:
+      summary: "Maple Command: move a subject between categories or grades, or retire it"
+      description: A retired subject leaves the template.
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectPlace" }
+      responses:
+        "200":
+          description: The subject as changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subject, retired]
+                properties:
+                  subject: { $ref: "#/components/schemas/FrameworkSubject" }
+                  retired: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/curricula/{code}/clone/:
+    post:
+      summary: "Maple Command: clone a curriculum template for a school"
+      description: The school gets its own copy of the current version; the shared template is unchanged. 409 for a draft.
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [school]
+              properties:
+                school: { type: string, maxLength: 160 }
+      responses:
+        "201":
+          description: The copy's name and the template's copies now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [copy_name, clones]
+                properties:
+                  copy_name: { type: string }
+                  clones: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The curriculum is still a draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/curricula/{code}/publish/:
+    post:
+      summary: "Maple Command: publish a curriculum's next version"
+      description: >-
+        A draft is published at its current version and becomes active; an active curriculum moves to the next
+        version. The version is kept with the signed-in admin's name and what changed.
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The version published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, active]
+                properties:
+                  version: { type: integer }
+                  active: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -14232,6 +14407,79 @@ components:
               code: { type: string }
               schools: { type: integer, format: int64 }
               growth: { type: integer, format: int64, description: "The country's growth in opportunities, in percent" }
+    SubjectPlace:
+      type: object
+      required: [category, levels]
+      properties:
+        name: { type: string, maxLength: 120, description: Needed when adding a subject. }
+        category: { type: string, enum: [STEM, Languages, Humanities, Business, Arts, Health] }
+        levels: { type: string, pattern: "^[PS][1-7] – [PS][1-7]$", description: "The first and last grade it covers, like S1 – S6." }
+        retired: { type: boolean, description: Retire the subject (changes only). }
+    FrameworkSubject:
+      type: object
+      required: [id, name, category, levels, resources, papers, about, topics, schools, teachers]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        category: { type: string }
+        levels: { type: string }
+        resources: { type: integer }
+        papers: { type: integer }
+        about: { type: string }
+        topics: { type: array, items: { type: string } }
+        schools: { type: integer, nullable: true, description: Schools teaching it, where known. }
+        teachers: { type: integer, nullable: true, description: Teachers using it, where known. }
+    FrameworkVersion:
+      type: object
+      required: [version, published_on, published_by, note]
+      properties:
+        version: { type: integer }
+        published_on: { type: string, format: date }
+        published_by: { type: string }
+        note: { type: string }
+    CurriculumFramework:
+      type: object
+      required: [code, short, name, board, crest, subjects, grades, grade_range, schools, teachers, papers, paper_years, region, description, version, clones, active, subject_list, versions]
+      properties:
+        code: { type: string }
+        short: { type: string }
+        name: { type: string }
+        board: { type: string }
+        crest: { type: string, nullable: true, description: The crest's image address. }
+        subjects: { type: integer, format: int64 }
+        grades: { type: integer }
+        grade_range: { type: string }
+        schools: { type: integer }
+        teachers: { type: integer }
+        papers: { type: integer }
+        paper_years: { type: string }
+        region: { type: string }
+        description: { type: string }
+        version: { type: integer }
+        clones: { type: integer, format: int64 }
+        active: { type: boolean, description: False for a draft not yet published. }
+        subject_list: { type: array, items: { $ref: "#/components/schemas/FrameworkSubject" } }
+        versions: { type: array, items: { $ref: "#/components/schemas/FrameworkVersion" } }
+    CurriculaPage:
+      type: object
+      required: [as_of, frameworks, figures, changes]
+      properties:
+        as_of: { type: string, format: date }
+        frameworks: { type: array, items: { $ref: "#/components/schemas/CurriculumFramework" } }
+        figures:
+          type: object
+          required: [frameworks, subjects, grade_nodes, papers, schools_using]
+          properties:
+            frameworks: { type: integer, format: int64 }
+            subjects: { type: integer, format: int64 }
+            grade_nodes: { type: integer, format: int64 }
+            papers: { type: integer, format: int64 }
+            schools_using: { type: integer, format: int64 }
+        changes:
+          type: object
+          required: [schools_using]
+          properties:
+            schools_using: { type: integer, format: int64, description: Change since last term, in percent. }
     PayoutsPage:
       type: object
       required: [as_of, figures, sparks, queue, disbursements, retries, disputes, me, admins, dual_limit_ugx, max_attempts]

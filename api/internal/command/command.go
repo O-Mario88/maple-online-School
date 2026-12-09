@@ -1,5 +1,5 @@
 // Package command serves Maple Command's platform pages outside Finance (which the books package keeps): the school
-// pipeline first. Only Maple's admins read or change them, and nothing here is cached.
+// pipeline and the shared curriculum templates. Only Maple's admins read or change them, and nothing here is cached.
 package command
 
 import (
@@ -39,6 +39,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(institutionsPath, h.institutions)
 		r.Post(institutionsPath, h.addSchool)
 		r.Post(institutionsPath+"{ref}/advance/", h.advanceSchool)
+		r.Get(curriculaPath, h.curricula)
+		r.Post(curriculaPath, h.addCurriculum)
+		r.Post(curriculaPath+"{code}/subjects/", h.addFrameworkSubject)
+		r.Patch(curriculaPath+"{code}/subjects/{id}/", h.editFrameworkSubject)
+		r.Post(curriculaPath+"{code}/clone/", h.cloneTemplate)
+		r.Post(curriculaPath+"{code}/publish/", h.publishFramework)
 	})
 }
 

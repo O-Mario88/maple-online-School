@@ -4804,6 +4804,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/curricula/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Global Curriculum & Living Past-Paper Master Taxonomies (platform admins)
+         * @description Every shared curriculum template in the page's order, each with the subjects still taught, its published versions (newest first) and its crest. A framework's subjects and copies add what Maple counted before these records; the tiles count active frameworks, subjects, past papers and schools' copies, with the subjects, grade-level nodes and schools using the templates from before the records brought forward. The change in schools using the templates is a percentage Maple measured before them.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CurriculaPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: add a curriculum
+         * @description The curriculum starts as a draft at version 1 until it is first published. 409 when its short name is taken.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        short: string;
+                        name?: string;
+                        board?: string;
+                        /** @enum {string} */
+                        region: "East Africa" | "West Africa" | "Southern Africa" | "North Africa" | "International" | "Americas" | "Europe" | "Asia";
+                        grade_range?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The curriculum as the page lists it */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            framework: components["schemas"]["CurriculumFramework"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description There is already a curriculum with that short name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/curricula/{code}/subjects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: add a subject to a curriculum
+         * @description 409 when the framework already has a subject of that name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubjectPlace"];
+                };
+            };
+            responses: {
+                /** @description The subject */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subject: components["schemas"]["FrameworkSubject"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The framework already has that subject */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/curricula/{code}/subjects/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Maple Command: move a subject between categories or grades, or retire it
+         * @description A retired subject leaves the template.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubjectPlace"];
+                };
+            };
+            responses: {
+                /** @description The subject as changed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            subject: components["schemas"]["FrameworkSubject"];
+                            retired: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/command/curricula/{code}/clone/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: clone a curriculum template for a school
+         * @description The school gets its own copy of the current version; the shared template is unchanged. 409 for a draft.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        school: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The copy's name and the template's copies now */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            copy_name: string;
+                            /** Format: int64 */
+                            clones: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The curriculum is still a draft */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/curricula/{code}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: publish a curriculum's next version
+         * @description A draft is published at its current version and becomes active; an active curriculum moves to the next version. The version is kept with the signed-in admin's name and what changed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The version published */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            version: number;
+                            active: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -28794,6 +29114,87 @@ export interface components {
                  */
                 growth: number;
             }[];
+        };
+        SubjectPlace: {
+            /** @description Needed when adding a subject. */
+            name?: string;
+            /** @enum {string} */
+            category: "STEM" | "Languages" | "Humanities" | "Business" | "Arts" | "Health";
+            /** @description The first and last grade it covers, like S1 – S6. */
+            levels: string;
+            /** @description Retire the subject (changes only). */
+            retired?: boolean;
+        };
+        FrameworkSubject: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            category: string;
+            levels: string;
+            resources: number;
+            papers: number;
+            about: string;
+            topics: string[];
+            /** @description Schools teaching it */
+            schools: number | null;
+            /** @description Teachers using it */
+            teachers: number | null;
+        };
+        FrameworkVersion: {
+            version: number;
+            /** Format: date */
+            published_on: string;
+            published_by: string;
+            note: string;
+        };
+        CurriculumFramework: {
+            code: string;
+            short: string;
+            name: string;
+            board: string;
+            /** @description The crest's image address. */
+            crest: string | null;
+            /** Format: int64 */
+            subjects: number;
+            grades: number;
+            grade_range: string;
+            schools: number;
+            teachers: number;
+            papers: number;
+            paper_years: string;
+            region: string;
+            description: string;
+            version: number;
+            /** Format: int64 */
+            clones: number;
+            /** @description False for a draft not yet published. */
+            active: boolean;
+            subject_list: components["schemas"]["FrameworkSubject"][];
+            versions: components["schemas"]["FrameworkVersion"][];
+        };
+        CurriculaPage: {
+            /** Format: date */
+            as_of: string;
+            frameworks: components["schemas"]["CurriculumFramework"][];
+            figures: {
+                /** Format: int64 */
+                frameworks: number;
+                /** Format: int64 */
+                subjects: number;
+                /** Format: int64 */
+                grade_nodes: number;
+                /** Format: int64 */
+                papers: number;
+                /** Format: int64 */
+                schools_using: number;
+            };
+            changes: {
+                /**
+                 * Format: int64
+                 * @description Change since last term
+                 */
+                schools_using: number;
+            };
         };
         PayoutsPage: {
             /** Format: date */

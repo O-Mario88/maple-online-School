@@ -1,33 +1,87 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { CmdSelect, CmdStat, CountTabs, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { type CmdMe, CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { addSubject, cloneTemplate, filterSubjects, gradesIn, type Subject } from '@/features/command/logic/curricula';
 import { Btn, Card, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, MUTED, NAVY, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
+
+import { AddCurriculumModal, type NewCurriculum, type SubjectChange, SubjectMenuModal } from './CurriculaModals';
 import type { Framework } from '@/mock/command-center/curricula';
+import type { KpiData } from '@/mock/command-center/shared';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
-type K = CommandData['curricula'];
+/** A framework as the design draws it; a live build's crest is an image address, or none. */
+export type DesignFramework = Omit<Framework, 'crest'> & { crest: Picture | null };
+/** A subject as the design lists it; a live build's subjects carry their id. */
+export type DesignSubject = Subject & { id?: number };
+/** What the subject preview knows about a subject beyond its row; a live build may not know its schools or teachers. */
+export interface SubjectExtra {
+  about: string;
+  topics: readonly string[];
+  schools: number | null;
+  teachers: number | null;
+}
+export interface DesignVersion {
+  v: string;
+  date: string;
+  by: string;
+  note: string;
+}
+export interface CurriculaDesign {
+  stats: readonly KpiData[];
+  frameworks: readonly DesignFramework[];
+  regions: readonly string[];
+  statuses: readonly string[];
+  unebSubjects: readonly DesignSubject[];
+  tabs: readonly string[];
+  levels: readonly string[];
+  categories: readonly string[];
+  preview: Readonly<Record<string, SubjectExtra>>;
+  versions: readonly DesignVersion[];
+  /** Live builds: each framework's own subjects, subject detail and versions, by framework id. */
+  byFramework?: Readonly<Record<string, { subjects: readonly DesignSubject[]; preview: Readonly<Record<string, SubjectExtra>>; versions: readonly DesignVersion[] }>>;
+}
+export interface CurriculaData {
+  me: CmdMe;
+  curricula: CurriculaDesign;
+}
+export interface NewSubject {
+  name: string;
+  category: string;
+  levels: string;
+}
+/** What a live build's controls do; each answers the API's refusal in its own words, if any. */
+export interface CurriculaLive {
+  addSubject: (framework: string, n: NewSubject) => Promise<string | undefined>;
+  editSubject: (framework: string, id: number, change: SubjectChange) => Promise<string | undefined>;
+  clone: (framework: string, school: string) => Promise<{ error?: string; copyName?: string }>;
+  publish: (framework: string, note: string) => Promise<{ error?: string; version?: number }>;
+  addCurriculum: (n: NewCurriculum) => Promise<{ error?: string; code?: string }>;
+  exportTemplate: (f: DesignFramework, subjects: readonly DesignSubject[], versions: readonly DesignVersion[]) => void;
+  downloadTemplate: (f: DesignFramework, s: DesignSubject, extra: SubjectExtra | undefined) => void;
+  viewSyllabus: (f: DesignFramework, s: DesignSubject) => void;
+}
+
+type K = CurriculaDesign;
 const PER_PAGE = 10;
 const CATEGORY_TONE: Readonly<Record<string, Tone>> = { STEM: 'blue', Languages: 'purple', Humanities: 'grey', Business: 'orange', Arts: 'red', Health: 'green' };
 const ALL_GRADES = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 
-function useCurricula(k: K, me: string) {
-  const [frameworks, setFrameworks] = useState<readonly Framework[]>(k.frameworks);
+function useCurricula(k: K, me: string, live?: CurriculaLive) {
+  const [kept, setFrameworks] = useState<readonly DesignFramework[]>(k.frameworks);
   const [fid, setFid] = useState(k.frameworks[0].id);
   const [fQuery, setFQuery] = useState('');
   const [region, setRegion, regions] = useChoice(k.regions);
   const [status, setStatus, statuses] = useChoice(k.statuses);
-  const [subjectsBy, setSubjectsBy] = useState<Readonly<Record<string, readonly Subject[]>>>({ uneb: k.unebSubjects });
+  const [subjectsBy, setSubjectsBy] = useState<Readonly<Record<string, readonly DesignSubject[]>>>({ uneb: k.unebSubjects });
   const [tab, setTab] = useState(k.tabs[0]);
   const [query, setQuery] = useState('');
   const [level, setLevel, levels] = useChoice(k.levels);
@@ -36,12 +90,21 @@ function useCurricula(k: K, me: string) {
   const [subjectName, setSubjectName] = useState('Mathematics');
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const [adding, setAdding] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<DesignSubject | null>(null);
   const [clones, setClones] = useState<readonly string[]>([]);
 
-  const framework = frameworks.find((f) => f.id === fid) ?? frameworks[0];
-  // Frameworks other than UNEB share a sample subject list until their own syllabi are loaded.
-  const subjects = subjectsBy[fid] ?? k.unebSubjects.slice(0, Math.min(k.unebSubjects.length, framework.subjects));
-  const shownFrameworks = frameworks.filter((f) => (region === 'All Regions' || f.region === region) && (status === 'Status' || (status === 'Active') === f.active) && (!fQuery.trim() || `${f.name} ${f.board}`.toLowerCase().includes(fQuery.trim().toLowerCase())));
+  const all = live ? k.frameworks : kept;
+  const framework = all.find((f) => f.id === fid) ?? all[0];
+  const own = k.byFramework?.[framework.id];
+  // In the sample, frameworks other than UNEB share a sample subject list until their own syllabi are loaded.
+  const subjects = useMemo(
+    () => (live ? (own?.subjects ?? []) : (subjectsBy[fid] ?? k.unebSubjects.slice(0, Math.min(k.unebSubjects.length, framework.subjects)))),
+    [live, own, subjectsBy, fid, k.unebSubjects, framework.subjects],
+  );
+  const versions = live ? (own?.versions ?? []) : k.versions;
+  const previewOf = (name: string): SubjectExtra | undefined => (live ? own?.preview : k.preview)?.[name];
+  const shownFrameworks = all.filter((f) => (region === 'All Regions' || f.region === region) && (status === 'Status' || (status === 'Active') === f.active) && (!fQuery.trim() || `${f.name} ${f.board}`.toLowerCase().includes(fQuery.trim().toLowerCase())));
   const shown = useMemo(() => filterSubjects(subjects, { level, category, query }), [subjects, level, category, query]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
@@ -53,10 +116,15 @@ function useCurricula(k: K, me: string) {
     setPage(1);
     setTab(k.tabs[0]);
   };
-  const add = (name: string, cat: string, lv: string) => {
+  const add = async (name: string, cat: string, lv: string) => {
     const r = addSubject(subjects, { name, category: cat, levels: lv });
     if (r.error) return toast(r.error);
-    setSubjectsBy((prev) => ({ ...prev, [fid]: r.list }));
+    if (live) {
+      const problem = await live.addSubject(framework.id, { name: name.trim(), category: cat, levels: lv });
+      if (problem) return toast(problem);
+    } else {
+      setSubjectsBy((prev) => ({ ...prev, [fid]: r.list }));
+    }
     setSubjectName(name.trim());
     setAdding(false);
     toast(`${name.trim()} added to ${framework.short} as a draft. Schools see it after the next template version.`);
@@ -69,13 +137,61 @@ function useCurricula(k: K, me: string) {
       tone: 'blue',
       placeholder: 'School name',
       onConfirm: (school) => {
+        if (live) {
+          void live.clone(framework.id, school).then((r) => {
+            if (r.error || !r.copyName) return toast(r.error ?? 'That didn’t go through. Please try again.');
+            const made = r.copyName;
+            setClones((prev) => [`${made} • by ${me}`, ...prev]);
+            toast(`Created “${made}”.`);
+          });
+          return;
+        }
         const r = cloneTemplate(framework, school);
         setFrameworks((prev) => prev.map((f) => (f.id === fid ? r.framework : f)));
         setClones((prev) => [`${r.copyName} • by ${me}`, ...prev]);
         toast(`Created “${r.copyName}”.`);
       },
     });
+  /** Edit: in a live build, publish the framework's next version with what changed. */
+  const edit = (said: string) => {
+    if (!live) return toast(said);
+    const f = framework;
+    const next = f.active ? f.version + 1 : f.version;
+    setAsk({
+      title: `Publish ${f.short} v${next}`,
+      body: f.active ? `Schools keep v${f.version} until they update their copies. Say what changed.` : `${f.short} is a draft. Publishing it lets schools clone it. Say what this version holds.`,
+      confirm: `Publish v${next}`,
+      tone: 'blue',
+      placeholder: 'What changed',
+      maxLength: 300,
+      onConfirm: (note) =>
+        void live.publish(f.id, note.trim()).then((r) => toast(r.error ?? (f.active ? `${f.short} v${r.version} published. Schools’ copies stay on v${f.version} until they update.` : `${f.short} v${r.version} published. Schools can clone it now.`))),
+    });
+  };
+  const more = () => (live ? live.exportTemplate(framework, subjects, versions) : toast('Archive, export as JSON, or compare versions.'));
+  const newCurriculum = () => (live ? setCreating(true) : toast('Add a framework: board, grades, subjects; import a syllabus PDF or spreadsheet.'));
+  const create = async (n: NewCurriculum) => {
+    if (!live) return undefined;
+    const r = await live.addCurriculum(n);
+    if (r.error || !r.code) return r.error ?? 'That didn’t go through. Please try again.';
+    setCreating(false);
+    setRegion('All Regions');
+    setStatus('Status');
+    pickFramework(r.code);
+    toast(`${n.short.trim()} added as a draft. Publish it before schools clone it.`);
+    return undefined;
+  };
+  const menu = (s: DesignSubject) => (live && s.id ? setEditing(s) : toast(`${s.name}: edit, retire or move between categories.`));
+  const saveSubject = async (s: DesignSubject, change: SubjectChange) => {
+    if (!live || !s.id) return undefined;
+    const problem = await live.editSubject(framework.id, s.id, change);
+    if (problem) return problem;
+    setEditing(null);
+    toast(change.retired ? `${s.name} retired from ${framework.short}.` : `${s.name} is now ${change.category}, ${change.levels}.`);
+    return undefined;
+  };
   return {
+    live,
     framework,
     frameworks: shownFrameworks,
     pickFramework,
@@ -88,6 +204,8 @@ function useCurricula(k: K, me: string) {
     setStatus,
     statuses,
     subjects,
+    versions,
+    previewOf,
     rows,
     shown,
     page: p,
@@ -112,11 +230,22 @@ function useCurricula(k: K, me: string) {
     add,
     clone,
     clones,
+    edit,
+    more,
+    creating,
+    setCreating,
+    newCurriculum,
+    create,
+    editing,
+    setEditing,
+    menu,
+    saveSubject,
   };
 }
 type U = ReturnType<typeof useCurricula>;
 
-function Crest({ src, size }: { src: number; size: number }) {
+function Crest({ src, size }: { src: Picture | null; size: number }) {
+  if (!src) return <View style={[styles.crestBlank, { width: size, height: size, borderRadius: size / 2 }]} />;
   return <Image decorative source={src} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
@@ -136,7 +265,7 @@ function FrameworkList({ u }: { u: U }) {
       {u.frameworks.map((f) => {
         const on = f.id === u.framework.id;
         return (
-          <Pressable key={f.id} style={[styles.fw, on && styles.fwOn]} onPress={() => u.pickFramework(f.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${f.name}, ${f.subjects} subjects`}>
+          <Pressable key={f.id} style={[styles.fw, on && styles.fwOn]} onPress={() => u.pickFramework(f.id)} accessibilityRole="button" accessibilityState={{ selected: on }}>
             <Crest src={f.crest} size={52} />
             <View style={styles.flex}>
               <View style={styles.inline}>
@@ -180,22 +309,22 @@ function FrameworkHead({ u, phone = false }: { u: U; phone?: boolean }) {
         <View style={styles.flex}>
           <View style={styles.inline}>
             <Text style={styles.fwTitle}>{f.name}</Text>
-            <Pill label="Active" tone="green" icon="check" size={11.5} />
+            <Pill label={f.active ? 'Active' : 'Draft'} tone={f.active ? 'green' : 'grey'} icon="check" size={11.5} />
           </View>
           <Text style={styles.body}>{f.board}</Text>
         </View>
         {phone ? null : (
           <>
-            <OutlineBtn label="Edit" icon="edit" small onPress={() => toast(`Editing ${f.short} opens a draft version; schools keep v${f.version} until you publish.`)} />
+            <OutlineBtn label="Edit" icon="edit" small onPress={() => u.edit(`Editing ${f.short} opens a draft version; schools keep v${f.version} until you publish.`)} />
             <OutlineBtn label="Clone Template" icon="layers" small onPress={u.clone} />
-            <OutlineBtn icon="more" small onPress={() => toast('Archive, export as JSON, or compare versions.')} />
+            <OutlineBtn icon="more" small spoken="More options" onPress={u.more} />
           </>
         )}
       </View>
       <Text style={styles.body}>{f.description}</Text>
       {phone ? (
         <View style={styles.inline}>
-          <OutlineBtn label="Edit" icon="edit" small onPress={() => toast(`Editing ${f.short} opens a draft version.`)} style={styles.flex} />
+          <OutlineBtn label="Edit" icon="edit" small onPress={() => u.edit(`Editing ${f.short} opens a draft version.`)} style={styles.flex} />
           <OutlineBtn label="Clone Template" icon="layers" small onPress={u.clone} style={styles.flex} />
         </View>
       ) : null}
@@ -221,7 +350,7 @@ function FrameworkHead({ u, phone = false }: { u: U; phone?: boolean }) {
   );
 }
 
-function subjectCols(u: U): readonly Column<Subject>[] {
+function subjectCols(u: U): readonly Column<DesignSubject>[] {
   return [
     { label: '#', width: 26, render: (_s, i) => <Cell small>{(u.page - 1) * PER_PAGE + i + 1}</Cell> },
     {
@@ -259,14 +388,14 @@ function OtherTab({ k, u }: { k: K; u: U }) {
   if (u.tab === 'Version History') {
     return (
       <View style={styles.listGap}>
-        {k.versions.map((v) => (
+        {u.versions.map((v) => (
           <Text key={v.v} style={styles.body}>{`${v.v} • ${v.date} • ${v.by}: ${v.note}`}</Text>
         ))}
       </View>
     );
   }
   const text: Readonly<Record<string, string>> = {
-    'Learning Objectives': `${u.subjects.length} subjects carry 1,620 grade-level objectives, each tagged to lessons and questions.`,
+    'Learning Objectives': `${u.subjects.length} subjects carry ${k.stats.find((x) => x.label === 'Grade/Level Nodes')?.value ?? '0'} grade-level objectives, each tagged to lessons and questions.`,
     'Assessment Framework': 'Continuous assessment 20%, end-of-cycle exam 80%. Grades D1–F9 (O-Level) and A–F (A-Level).',
     'Past Papers': `${f.papers.toLocaleString('en-US')} papers from ${f.paperYears}, digitised with marking guides and topic tags.`,
     Resources: `${u.subjects.reduce((s, x) => s + x.resources, 0).toLocaleString('en-US')} lessons, notes and videos linked to this framework.`,
@@ -290,7 +419,7 @@ function SubjectsTable({ k, u }: { k: K; u: U }) {
             <CmdSelect value={u.category} options={u.categories} onChange={u.setCategory} width={134} label="Category" />
             <PrimaryBtn label="Add Subject" icon="plus" onPress={() => u.setAdding(true)} style={styles.addBtn} />
           </View>
-          <DataTable columns={subjectCols(u)} rows={u.rows} rowKey={(s) => s.name} compact menu onMenu={(s) => toast(`${s.name}: edit, retire or move between categories.`)} onRowPress={(s) => u.setSubjectName(s.name)} activeKey={u.subject?.name} />
+          <DataTable columns={subjectCols(u)} rows={u.rows} rowKey={(s) => s.name} compact menu onMenu={u.menu} onRowPress={(s) => u.setSubjectName(s.name)} activeKey={u.subject?.name} />
           <PageStrip label={`Showing ${u.shown.length ? (u.page - 1) * PER_PAGE + 1 : 0}–${Math.min(u.page * PER_PAGE, u.shown.length)} of ${u.shown.length} subjects`} page={u.page} pages={u.pages} onPage={u.setPage} />
         </>
       ) : (
@@ -304,7 +433,7 @@ function SubjectPreview({ k, u }: { k: K; u: U }) {
   const s = u.subject;
   const [tab, setTab] = useState('Overview');
   if (!s) return null;
-  const extra = k.preview[s.name];
+  const extra = u.previewOf(s.name);
   const covered = gradesIn(s.levels);
   const f = u.framework;
   return (
@@ -332,8 +461,8 @@ function SubjectPreview({ k, u }: { k: K; u: U }) {
             {[
               [s.resources.toLocaleString('en-US'), 'Resources'],
               [s.papers.toLocaleString('en-US'), 'Past Papers'],
-              [(extra?.schools ?? Math.round(f.schools * 0.7)).toLocaleString('en-US'), 'Schools'],
-              [(extra?.teachers ?? Math.round(f.teachers * 0.2)).toLocaleString('en-US'), 'Teachers'],
+              [known(extra?.schools, u.live ? null : Math.round(f.schools * 0.7)), 'Schools'],
+              [known(extra?.teachers, u.live ? null : Math.round(f.teachers * 0.2)), 'Teachers'],
             ].map(([v, l]) => (
               <View key={l} style={styles.previewStat}>
                 <Text style={styles.previewValue}>{v}</Text>
@@ -358,8 +487,8 @@ function SubjectPreview({ k, u }: { k: K; u: U }) {
               <Text style={styles.link}>View All</Text>
             </Pressable>
           </View>
-          {(extra?.topics ?? ['Core concepts', 'Applications', 'Problem solving', 'Practical work', 'Revision and past papers']).map((t) => (
-            <Pressable key={t} style={styles.topic} onPress={() => toast(`${t}: objectives, lessons and linked past-paper questions.`)} accessibilityRole="button" accessibilityLabel={t}>
+          {(extra?.topics ?? (u.live ? [] : ['Core concepts', 'Applications', 'Problem solving', 'Practical work', 'Revision and past papers'])).map((t) => (
+            <Pressable key={t} style={styles.topic} onPress={() => (u.live ? setTab('Learning Objectives') : toast(`${t}: objectives, lessons and linked past-paper questions.`))} accessibilityRole="button" accessibilityLabel={t}>
               <Icon name="doc" size={15} color={BLUE} />
               <Text style={[styles.topicText, styles.flex]}>{t}</Text>
               <Icon name="chevronRight" size={13} color={BLUE} />
@@ -370,8 +499,8 @@ function SubjectPreview({ k, u }: { k: K; u: U }) {
         <Text style={styles.body}>{tab === 'Past Papers' ? `${s.papers.toLocaleString('en-US')} papers with marking guides, ${f.paperYears}.` : tab === 'Resources' ? `${s.resources.toLocaleString('en-US')} lessons, notes and videos.` : `${covered.length} grades × about 12 objectives each, tagged to lessons and questions.`}</Text>
       )}
       <View style={styles.inline}>
-        <PrimaryBtn label="View Full Syllabus" onPress={() => toast(`Opening the ${f.short} ${s.name} syllabus (${s.levels}).`)} style={styles.flex} />
-        <OutlineBtn label="Download Template" icon="download" onPress={() => toast(`${f.short}-${s.name.replace(/\s+/g, '-')}-template.xlsx: units, objectives and tags.`)} style={styles.flex} />
+        <PrimaryBtn label="View Full Syllabus" onPress={() => (u.live ? u.live.viewSyllabus(f, s) : toast(`Opening the ${f.short} ${s.name} syllabus (${s.levels}).`))} style={styles.flex} />
+        <OutlineBtn label="Download Template" icon="download" onPress={() => (u.live ? u.live.downloadTemplate(f, s, extra) : toast(`${f.short}-${s.name.replace(/\s+/g, '-')}-template.xlsx: units, objectives and tags.`))} style={styles.flex} />
       </View>
     </Card>
   );
@@ -395,7 +524,7 @@ function AddSubjectModal({ u, k }: { u: U; k: K }) {
           <CmdSelect value={lv} options={ranges} onChange={setLv} label="Levels" />
           <View style={styles.inline}>
             <Btn label="Cancel" kind="outline" onPress={() => u.setAdding(false)} height={44} style={styles.flex} />
-            <Btn label="Add Subject" onPress={() => u.add(name, cat, lv)} height={44} style={styles.flex} />
+            <Btn label="Add Subject" onPress={() => void u.add(name, cat, lv)} height={44} style={styles.flex} />
           </View>
         </View>
       </View>
@@ -403,17 +532,34 @@ function AddSubjectModal({ u, k }: { u: U; k: K }) {
   );
 }
 
+/** A figure the preview knows, or a dash when a live build doesn't know it. */
+function known(n: number | null | undefined, otherwise: number | null): string {
+  const v = n ?? otherwise;
+  return v === null ? '—' : v.toLocaleString('en-US');
+}
+
+/** A live build's own dialogs: adding a curriculum, and editing or retiring a subject. */
+function CurriculaDialogs({ u, k }: { u: U; k: K }) {
+  if (!u.live) return null;
+  return (
+    <>
+      <AddCurriculumModal open={u.creating} regions={k.regions.slice(1)} onClose={() => u.setCreating(false)} onAdd={u.create} />
+      <SubjectMenuModal subject={u.editing} framework={u.framework.short} categories={k.categories.slice(1)} onClose={() => u.setEditing(null)} onSave={u.saveSubject} />
+    </>
+  );
+}
+
 /** Maple Command › Global Curriculum & Living Past-Paper Master Taxonomies on the desktop reference. */
-export function CurriculaDesk({ c }: { c: CommandData }) {
+export function CurriculaDesk({ c, live }: { c: CurriculaData; live?: CurriculaLive }) {
   const k = c.curricula;
-  const u = useCurricula(k, c.me.name);
+  const u = useCurricula(k, c.me.name, live);
   return (
     <CommandDesk me={c.me} search="Search curricula, subjects, grades, or past papers..." active="Curricula">
       <CmdHead
         icon="library"
         title="Global Curriculum & Living Past-Paper Master Taxonomies"
         subtitle="Manage shared national curriculum templates, subject taxonomies, and living past-paper banks for schools and teachers to clone from."
-        right={<PrimaryBtn label="Add Curriculum" icon="plus" chevron onPress={() => toast('Add a framework: board, grades, subjects; import a syllabus PDF or spreadsheet.')} />}
+        right={<PrimaryBtn label="Add Curriculum" icon="plus" chevron onPress={u.newCurriculum} />}
       />
       <View style={styles.kpis}>
         {k.stats.map((x) => (
@@ -440,14 +586,15 @@ export function CurriculaDesk({ c }: { c: CommandData }) {
       </View>
       <ReasonModal ask={u.ask} onClose={() => u.setAsk(null)} />
       <AddSubjectModal u={u} k={k} />
+      <CurriculaDialogs u={u} k={k} />
     </CommandDesk>
   );
 }
 
 /** The phone version: framework chips, its header and stats, subjects as a list; tapping one previews it. */
-export function CurriculaPhone({ c }: { c: CommandData }) {
+export function CurriculaPhone({ c, live }: { c: CurriculaData; live?: CurriculaLive }) {
   const k = c.curricula;
-  const u = useCurricula(k, c.me.name);
+  const u = useCurricula(k, c.me.name, live);
   const [view, setView] = useState<'list' | 'subject'>('list');
   if (view === 'subject') {
     return (
@@ -516,11 +663,13 @@ export function CurriculaPhone({ c }: { c: CommandData }) {
       )}
       <ReasonModal ask={u.ask} onClose={() => u.setAsk(null)} />
       <AddSubjectModal u={u} k={k} />
+      <CurriculaDialogs u={u} k={k} />
     </CommandPhone>
   );
 }
 
 const styles = StyleSheet.create({
+  crestBlank: { backgroundColor: LINE },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
   midRow: { marginTop: 14 },

@@ -560,6 +560,54 @@ type CoCurricularVisit struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type CommandCurriculumFramework struct {
+	ID          int64
+	Code        string
+	Short       string
+	Name        string
+	Board       string
+	CrestKey    string
+	Grades      int32
+	GradeRange  string
+	Schools     int32
+	Teachers    int32
+	Papers      int32
+	PaperYears  string
+	Region      string
+	Description string
+	Version     int32
+	Active      bool
+	Position    int32
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CommandFrameworkSubject struct {
+	ID          int64
+	FrameworkID int64
+	Name        string
+	Category    string
+	Levels      string
+	Resources   int32
+	Papers      int32
+	About       string
+	Topics      []string
+	Schools     pgtype.Int4
+	Teachers    pgtype.Int4
+	Position    int32
+	RetiredAt   pgtype.Timestamptz
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CommandFrameworkVersion struct {
+	FrameworkID int64
+	Version     int32
+	PublishedOn pgtype.Date
+	PublishedBy string
+	Note        string
+}
+
 type CommandPayoutApproval struct {
 	RequestID int64
 	ByUserID  int64
@@ -634,6 +682,16 @@ type CommandSchoolStageEvent struct {
 	Stage      string
 	ByUserID   pgtype.Int8
 	At         pgtype.Timestamptz
+}
+
+type CommandTemplateClone struct {
+	ID          int64
+	FrameworkID int64
+	School      string
+	CopyName    string
+	Version     int32
+	ClonedBy    pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
 }
 
 type CommandTenantQuotum struct {

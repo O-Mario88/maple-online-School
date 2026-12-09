@@ -5,13 +5,12 @@ import { useState } from 'react';
 import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat, useShell } from '@/components/ui';
 import { API_URL, api } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
-import { useProgramme } from '@/lib/curriculum/queries';
 import { useInbox } from '@/lib/inbox/queries';
 import { useLiveSessions } from '@/lib/lessons/queries';
 import { useThreads } from '@/lib/messages/queries';
 import { useModerate, useModeration } from '@/lib/network/feed-queries';
 import { useNetworkSchools } from '@/lib/network/queries';
-import { useClassLevels, useClasses } from '@/lib/school/queries';
+import { useClasses } from '@/lib/school/queries';
 import { useMembers } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
@@ -173,34 +172,6 @@ export function LiveCommandVerificationQueue() {
     </>
   );
   return <Screen width="wide">{wide ? <TeacherQueueDesk below={byId} /> : <TeacherQueuePhone below={byId} />}</Screen>;
-}
-
-export function LiveCommandCurricula() {
-  const ug = useProgramme('UG');
-  const ke = useProgramme('KE');
-  const rw = useProgramme('RW');
-  const levels = useClassLevels();
-
-  return (
-    <Screen title="National Curricula" subtitle="Live curriculum programmes and canonical class levels from PostgreSQL">
-      {ug.isPending || levels.isPending ? <Loading label="Loading curricula" /> : null}
-      <Card title="Programmes" icon="book">
-        {[ug.data, ke.data, rw.data].filter(Boolean).map((p) => (
-          <Row
-            key={p!.country}
-            icon="globe"
-            title={p!.country}
-            detail={`${p!.tracks.length} curriculum tracks configured`}
-          />
-        ))}
-      </Card>
-      <Card title="Canonical class levels" icon="layers">
-        {(levels.data ?? []).map((lv) => (
-          <Row key={lv.id} icon="book" title={lv.name} detail={`Canonical grade ${lv.internal_canonical_grade}`} />
-        ))}
-      </Card>
-    </Screen>
-  );
 }
 
 export function LiveCommandOps() {

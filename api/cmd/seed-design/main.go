@@ -329,6 +329,11 @@ func run() error {
 		return fmt.Errorf("the school pipeline: %w", err)
 	}
 	fmt.Printf("Stored %d schools in the onboarding pipeline, their owners, the tenant quota and the pipeline's figures.\n", schoolsInPipeline)
+	frameworks, err := seedCurricula(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("the curricula: %w", err)
+	}
+	fmt.Printf("Stored %d curriculum frameworks, their crests, UNEB's subjects and versions and the page's figures.\n", frameworks)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
