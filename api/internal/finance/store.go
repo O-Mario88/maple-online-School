@@ -768,18 +768,18 @@ func (s *PostgresStore) Export(ctx context.Context, school int64) ([]dbgen.Journ
 
 // ---- helpers ------------------------------------------------------------------------------
 
-// ledgerAccounts makes sure the school has its accounts and returns their ids by code.
+// ledgerAccounts makes sure the school has an account for each role and returns their ids by role.
 func ledgerAccounts(ctx context.Context, q *dbgen.Queries, school int64) (map[string]int64, error) {
 	if err := q.EnsureSchoolAccounts(ctx, school); err != nil {
 		return nil, fmt.Errorf("set up accounts: %w", err)
 	}
 	out := map[string]int64{}
-	for _, code := range []string{acctCash, acctBank, acctMobile, acctCard, acctReceivable, acctFeeIncome, acctBursary} {
-		accountID, err := q.SchoolAccountID(ctx, dbgen.SchoolAccountIDParams{SchoolID: school, Code: code})
+	for _, role := range []string{acctCash, acctBank, acctMobile, acctCard, acctReceivable, acctFeeIncome, acctBursary} {
+		accountID, err := q.SchoolAccountByRole(ctx, dbgen.SchoolAccountByRoleParams{SchoolID: school, Role: pgtype.Text{String: role, Valid: true}})
 		if err != nil {
-			return nil, fmt.Errorf("find account %s: %w", code, err)
+			return nil, fmt.Errorf("find the %s account: %w", role, err)
 		}
-		out[code] = accountID
+		out[role] = accountID
 	}
 	return out, nil
 }

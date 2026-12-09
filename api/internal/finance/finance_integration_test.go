@@ -776,3 +776,63 @@ func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
 		}
 	}
 }
+
+// A school that keeps its own chart (other codes, and 5100 for salaries) has its fees posted to the accounts that
+// hold each role, and no default account is added beside them.
+func TestFeesPostToTheAccountsThatHoldEachRole(t *testing.T) {
+	s := newSchool(t)
+	ctx := context.Background()
+	for _, a := range [][4]string{
+		{"1001", "Cash at Bank", "asset", "bank"},
+		{"1003", "Petty Cash", "asset", "cash"},
+		{"1004", "Mobile Money Wallet", "asset", "mobile"},
+		{"1009", "Card Payments", "asset", "card"},
+		{"1005", "Fees Receivable", "asset", "receivable"},
+		{"4101", "Tuition Fees - Primary", "income", "fee_income"},
+		{"5100", "Teacher Salaries", "expense", ""},
+		{"5110", "Bursaries & Scholarships", "expense", "bursary"},
+	} {
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO fin_accounts (school_id, code, name, kind, role) VALUES ($1, $2, $3, $4, NULLIF($5, ''))`,
+			s.id, a[0], a[1], a[2], a[3]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	invoice := s.billed(t)
+	if code, _ := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 100000, "method": "bank"}, map[string]string{"Idempotency-Key": "own-chart-1"}); code != http.StatusCreated {
+		t.Fatalf("bank payment: %d", code)
+	}
+	_, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{"school": s.id, "name": "Fund", "percent": 10, "applies_to": "tuition", "budget_minor": 1000000})
+	if code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
+		t.Fatalf("award: %d %v", code, res)
+	}
+	net := func(code string) (debit, credit int64) {
+		t.Helper()
+		if err := s.w.Pool.QueryRow(ctx, `SELECT COALESCE(sum(e.debit_minor), 0), COALESCE(sum(e.credit_minor), 0)
+			FROM fin_entries e JOIN fin_accounts a ON a.id = e.account_id WHERE a.school_id = $1 AND a.code = $2`, s.id, code).Scan(&debit, &credit); err != nil {
+			t.Fatal(err)
+		}
+		return debit, credit
+	}
+	if d, _ := net("1001"); d != 100000 {
+		t.Errorf("the bank payment is in the school's bank account: %d", d)
+	}
+	if _, c := net("4101"); c != 1300000 {
+		t.Errorf("both invoices' fees are the school's fee income: %d", c)
+	}
+	if d, c := net("5100"); d != 0 || c != 0 {
+		t.Errorf("nothing lands in Teacher Salaries: %d %d", d, c)
+	}
+	if d, _ := net("5110"); d != 50000 {
+		t.Errorf("the bursary is in the school's bursary account: %d", d)
+	}
+	var defaults int
+	if err := s.w.Pool.QueryRow(ctx, `SELECT count(*) FROM fin_accounts WHERE school_id = $1 AND code IN ('1000', '1010', '1020', '1030', '1100', '4000')`, s.id).Scan(&defaults); err != nil {
+		t.Fatal(err)
+	}
+	if defaults != 0 {
+		t.Errorf("no default account is added beside the school's own: %d", defaults)
+	}
+	if got := s.balance(t, s.head, s.student); got != 650000-100000-50000 {
+		t.Errorf("the statement reads the school's receivable account: %v", got)
+	}
+}

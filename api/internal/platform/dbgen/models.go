@@ -1132,6 +1132,7 @@ type FinAccount struct {
 	Code     string
 	Name     string
 	Kind     string
+	Role     pgtype.Text
 }
 
 type FinBursary struct {

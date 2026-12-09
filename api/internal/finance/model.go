@@ -19,15 +19,15 @@ var (
 	ErrCannotReverse   = errors.New("only settled payments can be reversed")
 )
 
-// Ledger account codes (see EnsureSchoolAccounts).
+// Ledger account roles: Maple posts to whichever of the school's accounts holds each (see EnsureSchoolAccounts).
 const (
-	acctCash       = "1000"
-	acctBank       = "1010"
-	acctMobile     = "1020"
-	acctCard       = "1030"
-	acctReceivable = "1100"
-	acctFeeIncome  = "4000"
-	acctBursary    = "5100"
+	acctCash       = "cash"
+	acctBank       = "bank"
+	acctMobile     = "mobile"
+	acctCard       = "card"
+	acctReceivable = "receivable"
+	acctFeeIncome  = "fee_income"
+	acctBursary    = "bursary"
 )
 
 const (

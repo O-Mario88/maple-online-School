@@ -3,19 +3,22 @@
 -- ---- chart of accounts and posting ----------------------------------------------
 
 -- name: EnsureSchoolAccounts :exec
--- The accounts every school needs, created on first use.
-INSERT INTO fin_accounts (school_id, code, name, kind)
-VALUES ($1, '1000', 'Cash at hand', 'asset'),
-       ($1, '1010', 'Bank', 'asset'),
-       ($1, '1020', 'Mobile money clearing', 'asset'),
-       ($1, '1030', 'Card clearing', 'asset'),
-       ($1, '1100', 'Student fees receivable', 'asset'),
-       ($1, '4000', 'Fee income', 'income'),
-       ($1, '5100', 'Bursaries and scholarships', 'expense')
+-- The accounts every school needs, created on first use: each default is added only when none of the school's
+-- accounts holds its role yet (a school with its own chart keeps it) and its code is free.
+INSERT INTO fin_accounts (school_id, code, name, kind, role)
+SELECT $1, d.code, d.name, d.kind, d.role
+FROM (VALUES ('1000', 'Cash at hand', 'asset', 'cash'),
+             ('1010', 'Bank', 'asset', 'bank'),
+             ('1020', 'Mobile money clearing', 'asset', 'mobile'),
+             ('1030', 'Card clearing', 'asset', 'card'),
+             ('1100', 'Student fees receivable', 'asset', 'receivable'),
+             ('4000', 'Fee income', 'income', 'fee_income'),
+             ('5100', 'Bursaries and scholarships', 'expense', 'bursary')) AS d(code, name, kind, role)
+WHERE NOT EXISTS (SELECT 1 FROM fin_accounts a WHERE a.school_id = $1 AND a.role = d.role)
 ON CONFLICT (school_id, code) DO NOTHING;
 
--- name: SchoolAccountID :one
-SELECT id FROM fin_accounts WHERE school_id = $1 AND code = $2;
+-- name: SchoolAccountByRole :one
+SELECT id FROM fin_accounts WHERE school_id = $1 AND role = $2;
 
 -- name: CreateJournal :one
 -- created_at is when the money moved; imported history passes its own day, everything else now.
@@ -309,7 +312,7 @@ SELECT j.created_at, j.kind, j.reference, j.memo, e.currency, e.debit_minor, e.c
 FROM fin_entries e
 JOIN fin_journals j ON j.id = e.journal_id
 JOIN fin_accounts a ON a.id = e.account_id
-WHERE a.school_id = $1 AND a.code = '1100' AND e.student_id = $2
+WHERE a.school_id = $1 AND a.role = 'receivable' AND e.student_id = $2
 ORDER BY j.created_at, j.id;
 
 -- name: SchoolSummary :one
@@ -317,7 +320,7 @@ SELECT
   COALESCE((SELECT sum(total_minor) FROM fin_invoices WHERE school_id = sqlc.arg(school_id)::bigint AND status <> 'void' AND currency = sqlc.arg(currency)::text), 0)::bigint AS billed_minor,
   COALESCE((SELECT sum(amount_minor) FROM fin_payments WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'successful' AND currency = sqlc.arg(currency)::text), 0)::bigint AS collected_minor,
   COALESCE((SELECT sum(e.debit_minor - e.credit_minor) FROM fin_entries e JOIN fin_accounts a ON a.id = e.account_id
-            WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.code = '1100' AND e.currency = sqlc.arg(currency)::text), 0)::bigint AS outstanding_minor,
+            WHERE a.school_id = sqlc.arg(school_id)::bigint AND a.role = 'receivable' AND e.currency = sqlc.arg(currency)::text), 0)::bigint AS outstanding_minor,
   (SELECT count(*) FROM fin_payments WHERE school_id = sqlc.arg(school_id)::bigint AND status = 'pending')::bigint AS pending_payments;
 
 -- name: JournalExport :many
