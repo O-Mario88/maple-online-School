@@ -6258,6 +6258,200 @@ paths:
                         - { type: object, required: [code], properties: { code: { type: string } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/accounts/:
+    get:
+      summary: Chart of accounts
+      description: >-
+        The school's accounts with each balance on its normal side (the balance brought forward plus everything
+        posted to the ledger), the sub-categories the school has named, and the latest twenty changes to the chart.
+        The accounts Maple posts fees, payments and bursaries to are created on first read and carry their role. For
+        the school's head, deputy and registrar.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The chart
+          content: { application/json: { schema: { $ref: "#/components/schemas/BooksChart" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Add an account
+      description: >-
+        Adds an account under a sub-category, optionally below a parent of the same type. Codes are four digits in the
+        type's range: assets 1000–1999, liabilities 2000–2999, equity 3000–3999, income 4000–4999, expenses 5000–6999.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, type, sub]
+              properties:
+                code: { type: string }
+                name: { type: string, maxLength: 120 }
+                type: { $ref: "#/components/schemas/BooksAccountType" }
+                sub: { type: string, maxLength: 80 }
+                parent: { type: string, description: The parent account's code }
+                description: { type: string, maxLength: 500 }
+                opening_minor: { type: integer, format: int64, minimum: 0, description: The balance brought forward }
+                is_bank: { type: boolean }
+      responses:
+        "201": { description: The account, content: { application/json: { schema: { type: object } } } }
+        "400": { description: The code, name, type, sub-category or parent is not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The code is already in use (conflict) }
+  /api/v1/schools/{school}/books/accounts/{id}/:
+    patch:
+      summary: Edit or deactivate an account
+      description: >-
+        Changes an account's name, sub-category, parent, description or status. An inactive account keeps its history
+        and takes no new entries; the accounts Maple posts fees and payments to stay active.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                sub: { type: string }
+                parent: { type: string }
+                description: { type: string }
+                status: { type: string, enum: [active, inactive] }
+      responses:
+        "200": { description: The account, content: { application/json: { schema: { type: object } } } }
+        "400": { description: A field is not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such account at the school }
+        "409": { description: The account takes the school's fees and stays active (conflict) }
+    delete:
+      summary: Delete an unused account
+      description: Deletes an account with no entries, no sub-accounts and no role in posting fees; otherwise make it inactive.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Deleted, content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such account at the school }
+        "409": { description: The account is in use (conflict) }
+  /api/v1/schools/{school}/books/groups/:
+    post:
+      summary: Name a sub-category
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, name]
+              properties:
+                type: { $ref: "#/components/schemas/BooksAccountType" }
+                name: { type: string, maxLength: 80 }
+      responses:
+        "201": { description: The sub-category, content: { application/json: { schema: { $ref: "#/components/schemas/BooksGroup" } } } }
+        "400": { description: The type or name is not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/entries/:
+    get:
+      summary: Journal entries
+      description: The school's hand-written journal entries, newest first, with their lines and the counts by tab.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, counts]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksEntry" } }
+                  counts:
+                    type: object
+                    required: [all, draft, posted, recurring, reversing]
+                    properties:
+                      all: { type: integer }
+                      draft: { type: integer }
+                      posted: { type: integer }
+                      recurring: { type: integer }
+                      reversing: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Draft a journal entry
+      description: Saves a draft, numbered JE-n. A draft need not balance until it is posted, and only active accounts take lines.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntryInput" } } }
+      responses:
+        "201": { description: The draft, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "400": { description: The date, description or lines are not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/entries/{id}/:
+    patch:
+      summary: Edit a draft
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntryInput" } } }
+      responses:
+        "200": { description: The draft, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "400": { description: The date, description or lines are not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry at the school }
+        "409": { description: The entry is posted and locked }
+  /api/v1/schools/{school}/books/entries/{id}/post/:
+    post:
+      summary: Post a draft
+      description: Writes the draft to the school's ledger as one balanced journal dated on the entry's day, and locks it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The posted entry, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "400": { description: The entry doesn't balance or names an inactive account (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry at the school }
+        "409": { description: The entry is already posted }
+  /api/v1/schools/{school}/books/entries/{id}/reverse/:
+    post:
+      summary: Reverse a posted entry
+      description: Posts a new entry on the given day with the original's debits and credits swapped. An entry is reversed once.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [date], properties: { date: { type: string, format: date } } }
+      responses:
+        "201": { description: The reversing entry, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "400": { description: The date is not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry at the school }
+        "409": { description: The entry is a draft or already reversed }
   /api/v1/schools/{school}/growth/:
     get:
       summary: School Growth
@@ -13849,6 +14043,81 @@ components:
             detail: { type: string }
             role: { type: string, enum: [student, teacher] }
             photo: { type: string, description: Their profile photo's link, or empty }
+    BooksAccountType: { type: string, enum: [asset, liability, equity, income, expense] }
+    BooksAccount:
+      type: object
+      required: [id, code, name, type, sub, status, parent, description, is_bank, role, opening_minor, balance_minor, used, created_at, updated_at]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/BooksAccountType" }
+        sub: { type: string }
+        status: { type: string, enum: [active, inactive] }
+        parent: { type: string, nullable: true, description: The parent account's code }
+        description: { type: string }
+        is_bank: { type: boolean }
+        role: { type: string, description: "What Maple posts here (cash, bank, mobile, card, receivable, fee_income, bursary), or empty" }
+        opening_minor: { type: integer, format: int64 }
+        balance_minor: { type: integer, format: int64 }
+        used: { type: boolean, description: Whether any entry or draft line names the account }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    BooksGroup:
+      type: object
+      required: [type, name]
+      properties:
+        type: { $ref: "#/components/schemas/BooksAccountType" }
+        name: { type: string }
+    BooksChart:
+      type: object
+      required: [accounts, groups, activity]
+      properties:
+        accounts: { type: array, items: { $ref: "#/components/schemas/BooksAccount" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/BooksGroup" } }
+        activity:
+          type: array
+          items:
+            type: object
+            required: [line, actor, at]
+            properties:
+              line: { type: string }
+              actor: { type: string }
+              at: { type: string, format: date-time }
+    BooksLine:
+      type: object
+      required: [account, debit_minor, credit_minor]
+      properties:
+        account: { type: string, description: The account's code }
+        debit_minor: { type: integer, format: int64 }
+        credit_minor: { type: integer, format: int64 }
+    BooksEntryInput:
+      type: object
+      required: [date, description, lines]
+      properties:
+        date: { type: string, format: date }
+        description: { type: string, maxLength: 120 }
+        notes: { type: string, maxLength: 1000 }
+        recurring: { type: boolean }
+        lines: { type: array, minItems: 2, maxItems: 50, items: { $ref: "#/components/schemas/BooksLine" } }
+    BooksEntry:
+      type: object
+      required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines]
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: string, description: JE-n }
+        date: { type: string, format: date }
+        description: { type: string }
+        notes: { type: string }
+        status: { type: string, enum: [draft, posted] }
+        recurring: { type: boolean }
+        reverses: { type: string, nullable: true }
+        reversed_by: { type: string, nullable: true }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        posted_by: { type: string }
+        posted_at: { type: string, format: date-time, nullable: true }
+        lines: { type: array, items: { $ref: "#/components/schemas/BooksLine" } }
     ScannerDay:
       type: object
       required: [school, lesson, today, recent]

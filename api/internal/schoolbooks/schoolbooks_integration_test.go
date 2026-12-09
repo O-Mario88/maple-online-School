@@ -1,0 +1,210 @@
+package schoolbooks_test
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolbooks"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+type booksSchool struct {
+	*testkit.World
+	id, head, teacher, registrar, outsider int64
+}
+
+func (s booksSchool) path(rest string) string {
+	return "/api/v1/schools/" + strconv.FormatInt(s.id, 10) + "/books/" + rest
+}
+
+func setup(t *testing.T) booksSchool {
+	t.Helper()
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	schoolbooks.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	s := booksSchool{World: w, id: w.School("Books School")}
+	s.head = w.Person("teacher", "headteacher", s.id)
+	s.teacher = w.Person("teacher", "subject_teacher", s.id)
+	s.registrar = w.Person("teacher", "registrar", s.id)
+	s.outsider = w.Person("teacher", "headteacher", w.School("Other School"))
+	// Ledger rows are immutable; purge them before the testkit removes the school.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		school := strconv.FormatInt(s.id, 10)
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			for _, q := range []string{
+				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM fin_manual_lines WHERE entry_id IN (SELECT id FROM fin_manual_entries WHERE school_id = ` + school + `)`,
+				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,
+				`DELETE FROM fin_manual_entries WHERE school_id = ` + school,
+				`DELETE FROM fin_entries WHERE journal_id IN (SELECT id FROM fin_journals WHERE school_id = ` + school + `)`,
+				`DELETE FROM fin_journals WHERE school_id = ` + school,
+				`DELETE FROM fin_account_log WHERE school_id = ` + school,
+				`DELETE FROM fin_account_groups WHERE school_id = ` + school,
+				`UPDATE fin_accounts SET parent_id = NULL WHERE school_id = ` + school,
+				`DELETE FROM fin_accounts WHERE school_id = ` + school,
+			} {
+				if _, err := tx.Exec(ctx, q); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	})
+	return s
+}
+
+func account(t *testing.T, res map[string]any, code string) map[string]any {
+	t.Helper()
+	for _, a := range res["accounts"].([]any) {
+		if m := a.(map[string]any); m["code"] == code {
+			return m
+		}
+	}
+	t.Fatalf("no account %s in %v", code, res["accounts"])
+	return nil
+}
+
+func accountPath(s booksSchool, a map[string]any) string {
+	return s.path("accounts/" + strconv.FormatInt(int64(a["id"].(float64)), 10) + "/")
+}
+
+func TestTheChartOfAccounts(t *testing.T) {
+	s := setup(t)
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("accounts/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the school's books: %d", code)
+	}
+	if code, _ := s.Call(s.outsider, http.MethodGet, s.path("accounts/"), nil); code != http.StatusForbidden {
+		t.Errorf("another school's head doesn't either: %d", code)
+	}
+	code, chart := s.Call(s.registrar, http.MethodGet, s.path("accounts/"), nil)
+	if code != http.StatusOK {
+		t.Fatalf("chart: %d %v", code, chart)
+	}
+	if a := account(t, chart, "4000"); a["type"] != "income" || a["role"] != "fee_income" || a["balance_minor"] != float64(0) {
+		t.Errorf("a new school starts with Maple's accounts for its fees: %v", a)
+	}
+
+	add := func(body map[string]any) (int, map[string]any) {
+		return s.Call(s.head, http.MethodPost, s.path("accounts/"), body)
+	}
+	if code, res := add(map[string]any{"code": "4100", "name": "School Fees Income", "type": "income", "sub": "School Fees"}); code != http.StatusCreated {
+		t.Fatalf("add a parent account: %d %v", code, res)
+	}
+	code, res := add(map[string]any{"code": "4101", "name": "Tuition Fees - Primary", "type": "income", "sub": "School Fees", "parent": "4100", "description": "Fees for Primary section students"})
+	if code != http.StatusCreated || res["parent"] != "4100" {
+		t.Fatalf("add a sub-account: %d %v", code, res)
+	}
+	if code, res := add(map[string]any{"code": "5101", "name": "Wrong", "type": "income", "sub": "School Fees"}); code != http.StatusBadRequest {
+		t.Errorf("an income account's code is 4000–4999: %d %v", code, res)
+	}
+	if code, _ := add(map[string]any{"code": "4101", "name": "Again", "type": "income", "sub": "School Fees"}); code != http.StatusConflict {
+		t.Errorf("a code is used once: %d", code)
+	}
+	if code, _ := add(map[string]any{"code": "4102", "name": "Bad parent", "type": "income", "sub": "School Fees", "parent": "1000"}); code != http.StatusBadRequest {
+		t.Errorf("a parent is an account of the same type: %d", code)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodPost, s.path("accounts/"), map[string]any{"code": "4103", "name": "No", "type": "income", "sub": "x"}); code != http.StatusForbidden {
+		t.Errorf("a teacher can't add accounts: %d", code)
+	}
+
+	if code, res := s.Call(s.head, http.MethodPatch, accountPath(s, res), map[string]any{"name": "Tuition - Primary", "status": "inactive"}); code != http.StatusOK || res["name"] != "Tuition - Primary" || res["status"] != "inactive" {
+		t.Errorf("edit and deactivate: %d %v", code, res)
+	}
+	if code, res := s.Call(s.head, http.MethodPost, s.path("groups/"), map[string]any{"type": "income", "name": "Grants & Donations"}); code != http.StatusCreated {
+		t.Errorf("name a sub-category: %d %v", code, res)
+	}
+	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if groups := chart["groups"].([]any); len(groups) != 1 {
+		t.Errorf("the empty sub-category is listed: %v", groups)
+	}
+	if log := chart["activity"].([]any); len(log) < 3 {
+		t.Errorf("each change is in the activity log: %v", log)
+	}
+
+	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4100")), nil); code != http.StatusConflict {
+		t.Errorf("an account with sub-accounts isn't deleted: %d", code)
+	}
+	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4000")), nil); code != http.StatusConflict {
+		t.Errorf("an account Maple posts fees to isn't deleted: %d", code)
+	}
+	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4101")), nil); code != http.StatusOK {
+		t.Errorf("an unused account is deleted: %d", code)
+	}
+}
+
+func TestJournalEntries(t *testing.T) {
+	s := setup(t)
+	add := func(code, name, kind string, opening int64) {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": name, "type": kind, "sub": "Main", "opening_minor": opening}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", name, code, res)
+		}
+	}
+	add("1001", "Cash at Bank", "asset", 5_000_000)
+	add("5205", "Rent", "expense", 0)
+	add("5206", "Closed", "expense", 0)
+	_, chart := s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if code, _ := s.Call(s.head, http.MethodPatch, accountPath(s, account(t, chart, "5206")), map[string]any{"status": "inactive"}); code != http.StatusOK {
+		t.Fatal("deactivate")
+	}
+	line := func(code string, debit, credit int64) map[string]any {
+		return map[string]any{"account": code, "debit_minor": debit, "credit_minor": credit}
+	}
+	entry := func(lines ...map[string]any) map[string]any {
+		return map[string]any{"date": "2026-10-20", "description": "Rent Payment", "notes": "October rent", "recurring": true, "lines": lines}
+	}
+
+	code, draft := s.Call(s.registrar, http.MethodPost, s.path("entries/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_700_000)))
+	if code != http.StatusCreated || draft["status"] != "draft" || draft["number"] != "JE-1001" {
+		t.Fatalf("an unbalanced draft is kept as a draft: %d %v", code, draft)
+	}
+	id := strconv.FormatInt(testkit.ID(draft), 10)
+	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusBadRequest {
+		t.Errorf("an unbalanced entry can't be posted: %d %v", code, res)
+	}
+	if code, res := s.Call(s.head, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_800_000))); code != http.StatusOK {
+		t.Fatalf("a draft can be edited: %d %v", code, res)
+	}
+	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"), entry(line("5206", 10, 0), line("1001", 0, 10))); code != http.StatusBadRequest {
+		t.Errorf("an inactive account takes no new entries: %d %v", code, res)
+	}
+	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" || res["posted_by"] == "" {
+		t.Fatalf("post: %d %v", code, res)
+	}
+	if code, _ := s.Call(s.head, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1, 0), line("1001", 0, 1))); code != http.StatusConflict {
+		t.Errorf("a posted entry is locked: %d", code)
+	}
+	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if a := account(t, chart, "1001"); a["balance_minor"] != float64(3_200_000) || a["used"] != true {
+		t.Errorf("the bank balance is the opening less the rent: %v", a)
+	}
+
+	code, rev := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"})
+	if code != http.StatusCreated || rev["status"] != "posted" || rev["reverses"] != "JE-1001" {
+		t.Fatalf("reverse: %d %v", code, rev)
+	}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"}); code != http.StatusConflict {
+		t.Errorf("an entry is reversed once: %d", code)
+	}
+	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if a := account(t, chart, "1001"); a["balance_minor"] != float64(5_000_000) {
+		t.Errorf("the reversal restores the balance: %v", a)
+	}
+	_, list := s.Call(s.head, http.MethodGet, s.path("entries/"), nil)
+	rows := list["results"].([]any)
+	if len(rows) != 2 || rows[0].(map[string]any)["number"] != "JE-1002" || rows[1].(map[string]any)["reversed_by"] != "JE-1002" {
+		t.Errorf("entries newest first, the original naming its reversal: %v", rows)
+	}
+	if counts := list["counts"].(map[string]any); counts["all"] != float64(2) || counts["recurring"] != float64(1) || counts["reversing"] != float64(1) {
+		t.Errorf("the tabs' counts: %v", counts)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("entries/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the journals: %d", code)
+	}
+}

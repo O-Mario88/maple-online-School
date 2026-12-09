@@ -1127,12 +1127,36 @@ type FamilyLinkDecision struct {
 }
 
 type FinAccount struct {
+	ID           int64
+	SchoolID     int64
+	Code         string
+	Name         string
+	Kind         string
+	Role         pgtype.Text
+	Sub          string
+	ParentID     pgtype.Int8
+	Status       string
+	Description  string
+	OpeningMinor int64
+	IsBank       bool
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type FinAccountGroup struct {
 	ID       int64
 	SchoolID int64
-	Code     string
-	Name     string
 	Kind     string
-	Role     pgtype.Text
+	Name     string
+}
+
+type FinAccountLog struct {
+	ID        int64
+	SchoolID  int64
+	AccountID pgtype.Int8
+	ActorID   pgtype.Int8
+	Line      string
+	At        pgtype.Timestamptz
 }
 
 type FinBursary struct {
@@ -1227,6 +1251,31 @@ type FinJournal struct {
 	Memo      string
 	CreatedBy pgtype.Int8
 	CreatedAt pgtype.Timestamptz
+}
+
+type FinManualEntry struct {
+	ID          int64
+	SchoolID    int64
+	Number      int32
+	EntryDate   pgtype.Date
+	Description string
+	Notes       string
+	Status      string
+	Recurring   bool
+	ReversesID  pgtype.Int8
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+	PostedBy    pgtype.Int8
+	PostedAt    pgtype.Timestamptz
+	JournalID   pgtype.Int8
+}
+
+type FinManualLine struct {
+	ID          int64
+	EntryID     int64
+	AccountID   int64
+	DebitMinor  int64
+	CreditMinor int64
 }
 
 type FinPayLink struct {

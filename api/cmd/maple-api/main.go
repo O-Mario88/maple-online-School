@@ -58,6 +58,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 	"github.com/O-Mario88/maple-online-School/api/internal/rosterimport"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolbooks"
 	"github.com/O-Mario88/maple-online-School/api/internal/server"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
@@ -174,6 +175,7 @@ func run() error {
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
+	modules = append(modules, schoolbooks.NewHandler(pool, signedIn).Mount)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

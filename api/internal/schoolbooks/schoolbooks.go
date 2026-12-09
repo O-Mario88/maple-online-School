@@ -1,0 +1,99 @@
+// Package schoolbooks keeps a school's own books (playbook 11A Tier 2): its chart of accounts and the journal entries
+// its bursar writes by hand, on the same immutable ledger the fees post to. Only the school's finance staff
+// (roles.Finance) read or change them. Each balance is the account's opening, brought forward from before Maple kept
+// the books, plus everything posted.
+package schoolbooks
+
+import (
+	"log/slog"
+	"net/http"
+	"slices"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+)
+
+const prefix = "/api/v1/schools/{school}/books/"
+
+// Handler serves a school's books.
+type Handler struct {
+	pool        *pgxpool.Pool
+	q           *dbgen.Queries
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, q: dbgen.New(pool), requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(prefix+"accounts/", h.chart)
+		r.Post(prefix+"accounts/", h.addAccount)
+		r.Patch(prefix+"accounts/{id}/", h.editAccount)
+		r.Delete(prefix+"accounts/{id}/", h.deleteAccount)
+		r.Post(prefix+"groups/", h.addGroup)
+		r.Get(prefix+"entries/", h.entries)
+		r.Post(prefix+"entries/", h.createEntry)
+		r.Patch(prefix+"entries/{id}/", h.editEntry)
+		r.Post(prefix+"entries/{id}/post/", h.postEntry)
+		r.Post(prefix+"entries/{id}/reverse/", h.reverseEntry)
+	})
+}
+
+// finance answers the school in the path when the signed-in person runs its money; otherwise it writes the refusal.
+func (h *Handler) finance(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	school, err := strconv.ParseInt(chi.URLParam(r, "school"), 10, 64)
+	if err != nil || school <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return 0, false
+	}
+	held, err := h.q.AttendanceViewerRoles(r.Context(), dbgen.AttendanceViewerRolesParams{InstitutionID: school, UserID: identity.UserFrom(r.Context()).ID})
+	if err != nil {
+		serverError(w, "roles", err)
+		return 0, false
+	}
+	if !slices.ContainsFunc(held, func(role string) bool { return slices.Contains(roles.Finance, role) }) {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only the school's head, deputy and registrar keep its books.")
+		return 0, false
+	}
+	return school, true
+}
+
+func pathID(r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func serverError(w http.ResponseWriter, action string, err error) {
+	slog.Error("school books: "+action, "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}
+
+func badRequest(w http.ResponseWriter, detail string) {
+	httpx.WriteError(w, http.StatusBadRequest, "invalid", detail)
+}
+
+func conflict(w http.ResponseWriter, detail string) {
+	httpx.WriteError(w, http.StatusConflict, "conflict", detail)
+}
+
+func actor(r *http.Request) pgtype.Int8 {
+	return pgtype.Int8{Int64: identity.UserFrom(r.Context()).ID, Valid: true}
+}
+
+// balance is an account's balance on its normal side: assets and expenses grow with debits, the rest with credits.
+func balance(kind string, opening, debit, credit int64) int64 {
+	if kind == "asset" || kind == "expense" {
+		return opening + debit - credit
+	}
+	return opening + credit - debit
+}

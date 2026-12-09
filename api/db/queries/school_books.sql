@@ -1,0 +1,114 @@
+-- A school's books (migration 00127): its chart of accounts and the journal entries its bursar writes by hand.
+-- Balances are each account's opening (brought forward) plus everything posted to the ledger.
+
+-- ---- chart of accounts ------------------------------------------------------------------------------------------
+
+-- name: ChartAccounts :many
+SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, a.is_bank, COALESCE(a.role, '')::text AS role,
+       a.opening_minor, COALESCE(p.code, '')::text AS parent, a.created_at, a.updated_at,
+       COALESCE(e.debit, 0)::bigint AS debit_minor, COALESCE(e.credit, 0)::bigint AS credit_minor,
+       (COALESCE(e.n, 0) > 0 OR EXISTS (SELECT 1 FROM fin_manual_lines l WHERE l.account_id = a.id))::boolean AS used
+FROM fin_accounts a
+LEFT JOIN fin_accounts p ON p.id = a.parent_id
+LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_minor) AS credit, count(*) AS n
+           FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+           WHERE j.school_id = sqlc.arg(school_id) GROUP BY en.account_id) e ON e.account_id = a.id
+WHERE a.school_id = sqlc.arg(school_id)
+ORDER BY a.code;
+
+-- name: AccountGroups :many
+SELECT kind, name FROM fin_account_groups WHERE school_id = $1 ORDER BY kind, name;
+
+-- name: AccountLog :many
+SELECT l.line, COALESCE(u.full_name, '')::text AS actor, l.at
+FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id
+WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 20;
+
+-- name: SchoolAccount :one
+SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id
+FROM fin_accounts a WHERE a.school_id = sqlc.arg(school_id) AND a.id = sqlc.arg(id);
+
+-- name: AccountByCode :one
+SELECT id, kind, status FROM fin_accounts WHERE school_id = $1 AND code = $2;
+
+-- name: CreateBookAccount :one
+INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank)
+VALUES (sqlc.arg(school_id), sqlc.arg(code), sqlc.arg(name), sqlc.arg(kind), sqlc.arg(sub), sqlc.narg(parent_id),
+        sqlc.arg(description), sqlc.arg(opening_minor), sqlc.arg(is_bank))
+ON CONFLICT (school_id, code) DO NOTHING
+RETURNING id;
+
+-- name: UpdateBookAccount :exec
+UPDATE fin_accounts SET name = sqlc.arg(name), sub = sqlc.arg(sub), parent_id = sqlc.narg(parent_id),
+       description = sqlc.arg(description), status = sqlc.arg(status), updated_at = now()
+WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id);
+
+-- name: AccountInUse :one
+-- Whether anything hangs on the account: ledger entries, draft lines or sub-accounts.
+SELECT (EXISTS (SELECT 1 FROM fin_entries en WHERE en.account_id = sqlc.arg(id)::bigint)
+    OR EXISTS (SELECT 1 FROM fin_manual_lines ml WHERE ml.account_id = sqlc.arg(id)::bigint))::boolean AS used,
+       EXISTS (SELECT 1 FROM fin_accounts ch WHERE ch.parent_id = sqlc.arg(id)::bigint)::boolean AS has_children;
+
+-- name: DeleteBookAccount :exec
+DELETE FROM fin_accounts WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id);
+
+-- name: AddAccountGroup :exec
+INSERT INTO fin_account_groups (school_id, kind, name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;
+
+-- name: LogAccountChange :exec
+INSERT INTO fin_account_log (school_id, account_id, actor_id, line) VALUES ($1, $2, $3, $4);
+
+-- ---- journal entries ---------------------------------------------------------------------------------------------
+
+-- name: NextEntryNumber :one
+SELECT (COALESCE(max(number), 1000) + 1)::int AS number FROM fin_manual_entries WHERE school_id = $1;
+
+-- name: CreateManualEntry :one
+INSERT INTO fin_manual_entries (school_id, number, entry_date, description, notes, recurring, reverses_id, created_by)
+VALUES (sqlc.arg(school_id), sqlc.arg(number), sqlc.arg(entry_date), sqlc.arg(description), sqlc.arg(notes),
+        sqlc.arg(recurring), sqlc.narg(reverses_id), sqlc.arg(created_by))
+RETURNING id;
+
+-- name: UpdateManualEntry :exec
+UPDATE fin_manual_entries SET entry_date = sqlc.arg(entry_date), description = sqlc.arg(description),
+       notes = sqlc.arg(notes), recurring = sqlc.arg(recurring)
+WHERE id = sqlc.arg(id) AND status = 'draft';
+
+-- name: AddManualLine :exec
+INSERT INTO fin_manual_lines (entry_id, account_id, debit_minor, credit_minor) VALUES ($1, $2, $3, $4);
+
+-- name: ClearManualLines :exec
+DELETE FROM fin_manual_lines WHERE entry_id = $1;
+
+-- name: LockManualEntry :one
+SELECT id, number, entry_date, description, status, journal_id
+FROM fin_manual_entries WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
+
+-- name: ManualEntryReversed :one
+SELECT EXISTS (SELECT 1 FROM fin_manual_entries WHERE reverses_id = $1)::boolean AS reversed;
+
+-- name: ManualEntryLines :many
+SELECT l.account_id, a.code, a.status, l.debit_minor, l.credit_minor
+FROM fin_manual_lines l JOIN fin_accounts a ON a.id = l.account_id
+WHERE l.entry_id = $1 ORDER BY l.id;
+
+-- name: MarkEntryPosted :exec
+UPDATE fin_manual_entries SET status = 'posted', posted_by = sqlc.arg(posted_by), posted_at = now(), journal_id = sqlc.arg(journal_id)
+WHERE id = sqlc.arg(id);
+
+-- name: ManualEntries :many
+SELECT e.id, e.number, e.entry_date, e.description, e.notes, e.status, e.recurring, e.created_at, e.posted_at,
+       COALESCE(cu.full_name, '')::text AS created_by, COALESCE(pu.full_name, '')::text AS posted_by,
+       COALESCE(r.number, 0)::int AS reverses, COALESCE(rb.number, 0)::int AS reversed_by
+FROM fin_manual_entries e
+LEFT JOIN accounts_user cu ON cu.id = e.created_by
+LEFT JOIN accounts_user pu ON pu.id = e.posted_by
+LEFT JOIN fin_manual_entries r ON r.id = e.reverses_id
+LEFT JOIN fin_manual_entries rb ON rb.reverses_id = e.id
+WHERE e.school_id = $1
+ORDER BY e.entry_date DESC, e.number DESC;
+
+-- name: SchoolManualLines :many
+SELECT l.entry_id, a.code, l.debit_minor, l.credit_minor
+FROM fin_manual_lines l JOIN fin_manual_entries e ON e.id = l.entry_id JOIN fin_accounts a ON a.id = l.account_id
+WHERE e.school_id = $1 ORDER BY l.entry_id, l.id;
