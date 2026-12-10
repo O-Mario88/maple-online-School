@@ -3,7 +3,9 @@ package schoolbooks_test
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -357,5 +359,58 @@ func TestChartBalancesAsOfADayAndActivityByAccount(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("each change names its account: %v", now["activity"])
+	}
+}
+
+func TestReversalReasonEntryPDFAndEntriesImport(t *testing.T) {
+	s := setup(t)
+	for _, a := range [][3]string{{"1001", "Cash at Bank", "asset"}, {"5205", "Rent", "expense"}, {"5206", "Water", "expense"}} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a[1], code, res)
+		}
+	}
+	line := func(code string, debit, credit int64) map[string]any {
+		return map[string]any{"account": code, "debit_minor": debit, "credit_minor": credit}
+	}
+	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-20", "description": "Rent Payment (October)", "lines": []any{line("5205", 900_000, 0), line("1001", 0, 900_000)}})
+	id := strconv.FormatInt(testkit.ID(e), 10)
+	s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil)
+	code, rev := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21", "reason": "Paid twice by mistake"})
+	if code != http.StatusCreated || rev["notes"] != "Paid twice by mistake" {
+		t.Fatalf("the reason for a reversal is kept with it: %d %v", code, rev)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, s.path("entries/"+id+"/pdf/"), nil)
+	code, body := s.Raw(s.registrar, req)
+	if code != http.StatusOK || !strings.HasPrefix(body, "%PDF-1.4") || !strings.Contains(body, "JE-1001") || !strings.Contains(body, "Rent Payment \\(October\\)") || !strings.Contains(body, "900,000") {
+		t.Errorf("an entry downloads as a PDF with its lines: %d %.120q", code, body)
+	}
+	if code, _ := s.Raw(s.teacher, httptest.NewRequest(http.MethodGet, s.path("entries/"+id+"/pdf/"), nil)); code != http.StatusForbidden {
+		t.Errorf("a teacher can't download the school's entries: %d", code)
+	}
+
+	bad := []any{
+		map[string]any{"date": "2026-10-22", "description": "Water bill", "lines": []any{line("5206", 50_000, 0), line("1001", 0, 50_000)}},
+		map[string]any{"date": "2026-10-22", "description": "Unknown account", "lines": []any{line("9999", 1, 0), line("1001", 0, 1)}},
+		map[string]any{"date": "not a day", "description": "", "lines": []any{line("5206", 1, 0)}},
+	}
+	code, res := s.Call(s.head, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad})
+	problems, _ := res["rows"].([]any)
+	if code != http.StatusBadRequest || len(problems) != 2 {
+		t.Fatalf("an import with wrong entries names each and adds none: %d %v", code, res)
+	}
+	if _, list := s.Call(s.head, http.MethodGet, s.path("entries/"), nil); len(list["results"].([]any)) != 2 {
+		t.Errorf("nothing was imported: %v", list["results"])
+	}
+	code, res = s.Call(s.head, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad[:1]})
+	if code != http.StatusCreated || res["added"] != float64(1) {
+		t.Fatalf("an import of right entries adds them as drafts: %d %v", code, res)
+	}
+	_, list := s.Call(s.head, http.MethodGet, s.path("entries/"), nil)
+	if first := list["results"].([]any)[0].(map[string]any); first["number"] != "JE-1003" || first["status"] != "draft" || first["description"] != "Water bill" {
+		t.Errorf("the imported entry is a draft under the next number: %v", first)
+	}
+	if list["next"] != "JE-1004" {
+		t.Errorf("the list names the number the next entry takes: %v", list["next"])
 	}
 }

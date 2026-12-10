@@ -6471,8 +6471,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [results, counts, term, previous]
+                required: [results, counts, term, previous, next]
                 properties:
+                  next: { type: string, description: The number the school's next entry takes, JE-n }
                   results: { type: array, items: { $ref: "#/components/schemas/BooksEntry" } }
                   counts: { $ref: "#/components/schemas/BooksEntryCounts" }
                   term: { type: integer, format: int64, nullable: true }
@@ -6523,6 +6524,67 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is already posted }
+  /api/v1/schools/{school}/books/entries/import/:
+    post:
+      summary: Import journal entries
+      description: >-
+        Adds up to 500 entries, from a spreadsheet, as drafts, all or none, numbered in order. Drafts need not balance
+        until they are posted. When any entry is wrong nothing is added and every wrong entry is listed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entries]
+              properties:
+                entries: { type: array, minItems: 1, maxItems: 500, items: { $ref: "#/components/schemas/BooksEntryInput" } }
+      responses:
+        "201":
+          description: Every entry was added as a draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [added, numbers]
+                properties:
+                  added: { type: integer }
+                  numbers: { type: array, items: { type: string } }
+        "400":
+          description: Nothing was added; rows lists each wrong entry (code is its description)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, detail]
+                properties:
+                  code: { type: string }
+                  detail: { type: string }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [row, code, problem]
+                      properties:
+                        row: { type: integer }
+                        code: { type: string }
+                        problem: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/entries/{id}/pdf/:
+    get:
+      summary: Download a journal entry as a PDF
+      description: The entry as a printable A4 PDF with its details, its lines with the accounts' names, and its totals.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry at the school }
   /api/v1/schools/{school}/books/entries/{id}/reverse/:
     post:
       summary: Reverse a posted entry
@@ -6534,7 +6596,12 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [date], properties: { date: { type: string, format: date } } }
+            schema:
+              type: object
+              required: [date]
+              properties:
+                date: { type: string, format: date }
+                reason: { type: string, maxLength: 1000, description: Why the entry is reversed; kept as the reversal's notes }
       responses:
         "201": { description: The reversing entry, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
         "400": { description: The date is not valid (invalid) }

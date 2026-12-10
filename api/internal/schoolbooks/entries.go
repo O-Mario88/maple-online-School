@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -103,7 +104,12 @@ func (h *Handler) entries(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "counts", err)
 		return
 	}
-	out := map[string]any{"results": shown, "counts": counts, "term": nil, "previous": nil}
+	next, err := h.q.NextEntryNumber(ctx, school)
+	if err != nil {
+		serverError(w, "next number", err)
+		return
+	}
+	out := map[string]any{"results": shown, "counts": counts, "term": nil, "previous": nil, "next": number(next)}
 	if term == nil {
 		httpx.WriteJSON(w, http.StatusOK, out)
 		return
@@ -469,6 +475,16 @@ func (h *Handler) postEntry(w http.ResponseWriter, r *http.Request) {
 	h.answer(w, r, school, id, http.StatusOK, refusal, status, err)
 }
 
+// reversalOf describes a reversal within the description's limit.
+func reversalOf(n, description string) string {
+	d := "Reversal of " + n + ": " + description
+	for len(d) > maxName {
+		_, size := utf8.DecodeLastRuneInString(d)
+		d = d[:len(d)-size]
+	}
+	return d
+}
+
 // reverseEntry posts a new entry with the original's debits and credits swapped, once per posted entry.
 func (h *Handler) reverseEntry(w http.ResponseWriter, r *http.Request) {
 	school, ok := h.finance(w, r)
@@ -481,10 +497,15 @@ func (h *Handler) reverseEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Date string `json:"date"`
+		Date   string `json:"date"`
+		Reason string `json:"reason"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		badRequest(w, "Send the reversal's date.")
+		return
+	}
+	if in.Reason = strings.TrimSpace(in.Reason); len(in.Reason) > maxNotes {
+		badRequest(w, "Keep the reason to 1,000 characters.")
 		return
 	}
 	day, err := time.Parse(dateLayout, in.Date)
@@ -525,7 +546,7 @@ func (h *Handler) reverseEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		rev, err = q.CreateManualEntry(ctx, dbgen.CreateManualEntryParams{
 			SchoolID: school, Number: n, EntryDate: pgtype.Date{Time: day, Valid: true},
-			Description: "Reversal of " + number(e.Number) + ": " + e.Description, ReversesID: pgtype.Int8{Int64: id, Valid: true},
+			Description: reversalOf(number(e.Number), e.Description), Notes: in.Reason, ReversesID: pgtype.Int8{Int64: id, Valid: true},
 			CreatedBy: actor(r),
 		})
 		if err != nil {

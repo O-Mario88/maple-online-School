@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 )
 
@@ -208,30 +209,29 @@ func (h *Handler) takeOnContracts(w http.ResponseWriter, r *http.Request) {
 // contractsDocument lays out the contract register.
 func contractsDocument(list []Contract, today time.Time) []byte {
 	const colInstitution, colType, colValue, colEnds, colStatus = marginX + 82, marginX + 230, marginX + 310, marginX + 395, marginX + 460
-	p := &pdfPages{}
-	p.newPage()
-	p.text(marginX, maple, true, 20)
-	p.next(26)
-	p.text(marginX, "Contract register, "+today.Format(dayMonth), true, 12)
-	p.next(28)
+	p := pdfdoc.New()
+	p.Text(marginX, maple, true, 20)
+	p.Next(26)
+	p.Text(marginX, "Contract register, "+today.Format(dayMonth), true, 12)
+	p.Next(28)
 	head := [][2]any{{marginX, "Contract"}, {colInstitution, "Institution"}, {colType, "Type"}, {colValue, "Value (UGX)"}, {colEnds, "Ends"}, {colStatus, "Status"}}
 	for _, h := range head {
-		p.text(h[0].(int), h[1].(string), true, 9)
+		p.Text(h[0].(int), h[1].(string), true, 9)
 	}
-	p.next(lineGap)
-	p.rule()
+	p.Next(lineGap)
+	p.Rule()
 	for _, c := range list {
-		p.text(marginX, c.Number, false, 9)
-		p.text(colInstitution, c.Institution, false, 9)
-		p.text(colType, c.Type, false, 9)
-		p.text(colValue, grouped(c.ValueUGX), false, 9)
-		p.text(colEnds, c.EndsOn, false, 9)
-		p.text(colStatus, c.Status, false, 9)
-		p.next(lineGap)
+		p.Text(marginX, c.Number, false, 9)
+		p.Text(colInstitution, c.Institution, false, 9)
+		p.Text(colType, c.Type, false, 9)
+		p.Text(colValue, grouped(c.ValueUGX), false, 9)
+		p.Text(colEnds, c.EndsOn, false, 9)
+		p.Text(colStatus, c.Status, false, 9)
+		p.Next(lineGap)
 	}
-	p.rule()
-	p.text(marginX, plural(len(list), "contract"), true, 9)
-	return p.bytes()
+	p.Rule()
+	p.Text(marginX, plural(len(list), "contract"), true, 9)
+	return p.Bytes()
 }
 
 // contractsPDF downloads the chosen contracts, or every one when none is chosen, as a PDF register.

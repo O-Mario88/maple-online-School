@@ -1,9 +1,10 @@
 import type { components } from '@/lib/api/schema';
 
-import { accountActivity, accountsDelta, accountsFromCsv, bookAccount, bookEntry, bookPeriods, chartCsv, importProblem, trendSeries } from './books-design';
+import { accountActivity, accountsDelta, accountsFromCsv, bookAccount, bookEntry, bookPeriods, chartCsv, entriesFromCsv, importProblem, journalActivity, journalCsv, termChange, trendSeries } from './books-design';
 
 type ApiAccount = components['schemas']['BooksAccount'];
 type Term = components['schemas']['Term'];
+type ApiEntry = components['schemas']['BooksEntry'];
 
 const account = (over: Partial<ApiAccount> = {}): ApiAccount => ({
   id: 1,
@@ -128,5 +129,74 @@ describe('the Chart of Accounts on the API', () => {
     expect(bookEntry({ ...{ id: 8, number: 'JE-1031', date: '2026-12-10', description: 'Laptops', notes: 'For the lab', status: 'draft', recurring: true, reverses: null, reversed_by: null, created_by: 'James O.', created_at: '2026-12-10T13:12:00Z', posted_by: '', posted_at: null, lines: [] } })).toMatchObject({
       status: 'Draft', postedBy: undefined, postedAt: undefined, source: 'Recurring Entry', notes: 'For the lab', createdAt: 'Dec 10, 2026, 04:12 PM',
     });
+  });
+});
+
+const entry = (over: Partial<ApiEntry> = {}): ApiEntry => ({
+  id: 1,
+  number: 'JE-1024',
+  date: '2026-12-05',
+  description: 'Rent Payment (December)',
+  notes: '',
+  status: 'posted',
+  recurring: false,
+  reverses: null,
+  reversed_by: null,
+  created_by: 'Grace A.',
+  created_at: '2026-12-05T06:45:00Z',
+  posted_by: 'Sarah Namutebi',
+  posted_at: '2026-12-05T07:00:00Z',
+  lines: [
+    { account: '5205', debit_minor: 1_800_000, credit_minor: 0 },
+    { account: '1001', debit_minor: 0, credit_minor: 1_800_000 },
+  ],
+  ...over,
+});
+
+describe('the Journal Entries page on the API', () => {
+  test('a reversing entry keeps the reason it was reversed for as its notes', () => {
+    expect(bookEntry(entry({ number: 'JE-1025', reverses: 'JE-1024', notes: 'Paid twice' }))).toMatchObject({ status: 'Reversing', source: 'Manual Entry', reverses: 'JE-1024', notes: 'Paid twice' });
+  });
+
+  test("each KPI's change is against the term before, and none when that term had none", () => {
+    expect(termChange(120, 100)).toEqual({ delta: '20%', down: false });
+    expect(termChange(80, 100)).toEqual({ delta: '20%', down: true });
+    expect(termChange(5, 5)).toEqual({ delta: '0%', down: false });
+    expect(termChange(5, 0)).toBeNull();
+    expect(termChange(5, undefined)).toBeNull();
+  });
+
+  test('recent activity is who created, posted and reversed entries, newest first', () => {
+    const list = [
+      entry({ number: 'JE-1025', reverses: 'JE-1024', created_by: 'Mary N.', posted_by: 'Mary N.', created_at: '2026-12-09T08:00:00Z', posted_at: '2026-12-09T08:00:00Z' }),
+      entry({ number: 'JE-1026', status: 'draft', created_by: 'James O.', created_at: '2026-12-08T10:00:00Z', posted_by: '', posted_at: null }),
+      entry(),
+    ];
+    expect(journalActivity(list)).toEqual([
+      { who: 'Mary N.', what: 'reversed JE-1024 with JE-1025', when: 'Dec 9, 2026, 11:00 AM', icon: 'undo' },
+      { who: 'James O.', what: 'created JE-1026 (Draft)', when: 'Dec 8, 2026, 01:00 PM', icon: 'cart' },
+      { who: 'Sarah Namutebi', what: 'posted JE-1024', when: 'Dec 5, 2026, 10:00 AM', icon: 'arrowUp' },
+      { who: 'Grace A.', what: 'created JE-1024', when: 'Dec 5, 2026, 09:45 AM', icon: 'edit' },
+    ]);
+  });
+
+  test('the export lists each line of each entry, so it imports again as drafts', () => {
+    const text = journalCsv([entry({ description: 'Rent, December' })], (code) => (code === '5205' ? 'Rent' : 'Cash at Bank'));
+    expect(text.split('\n')).toEqual([
+      'Reference,Date,Description,Account,Account Name,Debit (UGX),Credit (UGX),Status',
+      'JE-1024,2026-12-05,"Rent, December",5205,Rent,1800000,0,Posted',
+      'JE-1024,2026-12-05,"Rent, December",1001,Cash at Bank,0,1800000,Posted',
+    ]);
+    expect(entriesFromCsv(text)).toEqual({
+      entries: [{ date: '2026-12-05', description: 'Rent, December', lines: [{ account: '5205', debit_minor: 1_800_000, credit_minor: 0 }, { account: '1001', debit_minor: 0, credit_minor: 1_800_000 }] }],
+    });
+  });
+
+  test('a spreadsheet of entries groups its lines by reference and says what is missing', () => {
+    const text = 'Date,Description,Account,Debit,Credit,Reference\n2026-12-01,Water,5206,"50,000",,W1\n2026-12-01,Water,1001,,50000,W1\n2026-12-02,Fuel,5207,20000,,F1\n2026-12-02,Fuel,1003,,20000,F1\n';
+    const read = entriesFromCsv(text);
+    expect('entries' in read && read.entries.map((e) => [e.description, e.lines.length, e.lines[0].debit_minor])).toEqual([['Water', 2, 50_000], ['Fuel', 2, 20_000]]);
+    expect(entriesFromCsv('Date,Description\n2026-12-01,Water\n')).toEqual({ error: 'The spreadsheet needs Date, Description, Account, Debit and Credit columns.' });
+    expect(entriesFromCsv('Date,Description,Account,Debit,Credit\n2026-12-01,Water,5206,fifty,\n')).toEqual({ error: 'Row 2: fifty is not an amount in shillings.' });
   });
 });

@@ -14,6 +14,8 @@ import { bookPeriods, type BookTerm, importProblem, type ImportRow } from './boo
 import { useTerms } from './timetable-queries';
 
 type ApiType = components['schemas']['BooksAccountType'];
+type EntryInput = components['schemas']['BooksEntryInput'];
+type ApiEntry = components['schemas']['BooksEntry'];
 type Problem = { detail?: string } | undefined;
 
 const booksKey = (school: number) => ['school', school, 'books'] as const;
@@ -83,6 +85,35 @@ export function useBooksActions(school: number) {
       if (!data) return { error: importProblem(error as Parameters<typeof importProblem>[0]) };
       await refresh();
       return { added: data.added };
+    },
+  };
+}
+
+/** The journal's changes: each answers the entry, or the problem to show, and refreshes the school's books. */
+export function useEntryActions(school: number) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: booksKey(school) });
+  const answer = async (out: { data?: ApiEntry; error?: unknown }, fallback: string): Promise<ApiEntry | { error: string }> => {
+    if (!out.data) return { error: problem(out.error as Problem, fallback) };
+    await refresh();
+    return out.data;
+  };
+  const one = (id: number) => ({ params: { path: { school, id } } });
+  return {
+    create: async (e: EntryInput) => answer(await api.POST('/api/v1/schools/{school}/books/entries/', { params: { path: { school } }, body: e }), 'The entry could not be saved.'),
+    edit: async (id: number, e: EntryInput) => answer(await api.PATCH('/api/v1/schools/{school}/books/entries/{id}/', { ...one(id), body: e }), 'The entry could not be saved.'),
+    post: async (id: number) => answer(await api.POST('/api/v1/schools/{school}/books/entries/{id}/post/', one(id)), 'The entry could not be posted.'),
+    reverse: async (id: number, date: string, reason: string) =>
+      answer(await api.POST('/api/v1/schools/{school}/books/entries/{id}/reverse/', { ...one(id), body: { date, reason } }), 'The entry could not be reversed.'),
+    importEntries: async (entries: readonly EntryInput[]): Promise<{ added: number } | { error: string }> => {
+      const { data, error } = await api.POST('/api/v1/schools/{school}/books/entries/import/', { params: { path: { school } }, body: { entries: [...entries] } });
+      if (!data) return { error: importProblem(error as Parameters<typeof importProblem>[0], 'The entries could not be imported.') };
+      await refresh();
+      return { added: data.added };
+    },
+    pdf: async (id: number): Promise<ArrayBuffer | { error: string }> => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/entries/{id}/pdf/', { ...one(id), parseAs: 'arrayBuffer' });
+      return data ? data : { error: problem(error as Problem, 'The PDF could not be made.') };
     },
   };
 }

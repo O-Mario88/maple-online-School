@@ -6,6 +6,7 @@
  * accounts (on the web), Export saves the chart as one, and the trend shows the account's month-end balances for the
  * chosen year or the one before. While the page loads, or when it doesn't, the frame stays and says so.
  */
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -53,7 +54,9 @@ function SchoolChart({ school, person }: { school: SchoolChoice; person: ChartDa
   const chart = useBooksChart(school.id, asOf);
   const entries = useBooksEntries(school.id, term?.id ?? null);
   const actions = useBooksActions(school.id);
-  const [open, setOpen] = useState<string | null | undefined>(undefined);
+  // View in General Ledger on a journal entry opens its account here (?account=).
+  const asked = useLocalSearchParams<{ account?: string }>().account;
+  const [open, setOpen] = useState<string | null | undefined>(asked || undefined);
   const [span, setSpan] = useState(SPANS[0]);
 
   const rows = useMemo(() => chart.data?.accounts ?? [], [chart.data]);

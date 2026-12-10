@@ -10,20 +10,18 @@ import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/f
 import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
 import { dayLabel } from '@/lib/day-label';
-import type { BookEntry } from '@/mock/school-books';
+import type { BookAccount, BookEntry } from '@/mock/school-books';
 
 import { canEdit, type EntryStatus, entryTotals, type JournalLine, nextEntryId, postEntry, reverseEntry } from './books';
-import { BooksDesk, BooksHead } from './BooksFrame';
+import { BooksDesk, type BooksFrameData, BooksHead, type BooksMe, type BooksPeriod } from './BooksFrame';
 import { EntryModal } from './BooksModals';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type Admin = MockData['schoolAdmin'];
 const PER_PAGE = 10;
 const STATUS_TONE: Readonly<Record<EntryStatus, Tone>> = { Posted: 'green', Draft: 'grey', Reversing: 'red' };
-type TabKey = 'all' | 'Draft' | 'Posted' | 'Reversing' | 'Recurring';
+export type TabKey = 'all' | 'Draft' | 'Posted' | 'Reversing' | 'Recurring';
 const TABS: readonly { label: string; key: TabKey }[] = [
   { label: 'All Entries', key: 'all' },
   { label: 'Draft', key: 'Draft' },
@@ -34,31 +32,81 @@ const TABS: readonly { label: string; key: TabKey }[] = [
 const ugx = (n: number) => n.toLocaleString('en-US');
 const nowLabel = () => `Oct 26, 2026, ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
 
+/** What the page draws: the sample school's journal on the design, the school's own on a live page. */
+export type JournalData = {
+  me: BooksMe;
+  books: BooksFrameData['books'] & {
+    accounts: readonly BookAccount[];
+    entries: readonly BookEntry[];
+    entryTotals: Readonly<Record<TabKey, number>>;
+    /** The day the page stands on, YYYY-MM-DD. */
+    today: string;
+  };
+};
+
+/** One line of Recent Activity. */
+export type JournalActivity = { who: string; what: string; when: string; icon: IconName };
+
+/** A KPI's change since last term: the percentage and which way it went; null when last term had none. */
+export type TermChange = { delta: string; down: boolean } | null;
+
+/** A live page's records and controls on the Go API; without it the page is the design's own sample. */
+export interface JournalLive {
+  /** The chosen term's count in each tab, and each KPI's change since the term before. */
+  counts: Readonly<Record<TabKey, number>>;
+  changes: Readonly<Record<'all' | 'Posted' | 'Draft' | 'Reversing', TermChange>>;
+  open: string | null;
+  setOpen: (id: string | null) => void;
+  activity: readonly JournalActivity[];
+  /** The number the next entry will take. */
+  nextId: string;
+  save: (d: { description: string; lines: readonly JournalLine[]; post: boolean }, editing: BookEntry | null) => Promise<string | undefined>;
+  post: (e: BookEntry) => Promise<void>;
+  reverse: (e: BookEntry, reason: string) => Promise<void>;
+  importEntries: () => void;
+  exportEntries: () => void;
+  downloadPdf: (e: BookEntry) => void;
+  viewLedger: (e: BookEntry) => void;
+  period: BooksPeriod;
+}
+
+/** The first day of the week and the month that end on today, for the Dates filter. */
+function dateFloors(today: string): { week: string; month: string } {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 6);
+  return { week: d.toISOString().slice(0, 10), month: today.slice(0, 7) };
+}
+
 const inTab = (e: BookEntry, key: TabKey) => (key === 'all' ? true : key === 'Recurring' ? !!e.recurring : e.status === key);
 
 type Editor = { mode: 'new' } | { mode: 'edit' | 'copy'; from: BookEntry };
 
-function useJournal(a: Admin) {
+function useJournal(a: JournalData, live?: JournalLive) {
   const b = a.books;
   const ME = a.me.name;
-  const [list, setList] = useState<readonly BookEntry[]>(b.entries);
+  const [sampleList, setList] = useState<readonly BookEntry[]>(b.entries);
+  const list = live ? b.entries : sampleList;
   const [tab, setTab] = useState(TABS[0].label);
   const [query, setQuery] = useState('');
   const [dates, setDates, dateOptions] = useChoice(['All Dates', 'Last 7 Days', 'This Month']);
   const [kind, setKind, kinds] = useChoice(['All Types', 'Manual Entry', 'Recurring Entry']);
   const [status, setStatus, statuses] = useChoice(['All Statuses', 'Posted', 'Draft', 'Reversing']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(b.entries[0]?.id ?? null);
+  const [sampleOpen, setSampleOpen] = useState<string | null>(b.entries[0]?.id ?? null);
+  const openId = live ? live.open : sampleOpen;
+  const setOpenId = live ? live.setOpen : setSampleOpen;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
-  const [activity, setActivity] = useState<readonly { who: string; what: string; when: string; icon: IconName }[]>(() =>
+  const [sampleActivity, setActivity] = useState<readonly JournalActivity[]>(() =>
     b.entries.slice(0, 4).map((e) => ({ who: e.createdBy, what: e.status === 'Draft' ? `created ${e.id} (Draft)` : `posted ${e.id}`, when: e.postedAt ?? e.createdAt, icon: e.status === 'Draft' ? 'cart' : 'arrowUp' })),
   );
+  const activity = live ? live.activity : sampleActivity;
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
     const key = TABS.find((t) => t.label === tab)?.key ?? 'all';
     const q = query.trim().toLowerCase();
-    const inDates = (e: BookEntry) => dates === 'All Dates' || (dates === 'Last 7 Days' ? e.date >= '2026-10-20' : e.date.startsWith('2026-10'));
+    const floors = dateFloors(b.today);
+    const inDates = (e: BookEntry) => dates === 'All Dates' || (dates === 'Last 7 Days' ? e.date >= floors.week : e.date.startsWith(floors.month));
     return list.filter(
       (e) =>
         inTab(e, key) &&
@@ -67,19 +115,20 @@ function useJournal(a: Admin) {
         (status === 'All Statuses' || e.status === status) &&
         (!q || `${e.id} ${e.description} ${e.createdBy} ${e.date} ${e.lines.map((l) => l.account).join(' ')}`.toLowerCase().includes(q)),
     );
-  }, [list, tab, query, dates, kind, status]);
+  }, [list, tab, query, dates, kind, status, b.today]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = list.find((e) => e.id === openId) ?? null;
-  const nextId = nextEntryId(list);
+  const nextId = live ? live.nextId : nextEntryId(list);
   const accounts = b.accounts;
   const name = (code: string) => accounts.find((x) => x.code === code)?.name ?? code;
   const note = (what: string, icon: IconName) => setActivity((prev) => [{ who: ME, what, when: nowLabel(), icon }, ...prev]);
   const update = (e: BookEntry) => setList((prev) => prev.map((x) => (x.id === e.id ? e : x)));
 
-  const save = (d: { description: string; lines: readonly JournalLine[]; post: boolean }): string | undefined => {
+  const save = (d: { description: string; lines: readonly JournalLine[]; post: boolean }): string | undefined | Promise<string | undefined> => {
     const editing = editor?.mode === 'edit' ? editor.from : null;
+    if (live) return live.save(d, editing);
     const base: BookEntry = editing
       ? { ...editing, description: d.description, lines: d.lines }
       : { id: nextId, date: b.today, description: d.description, lines: d.lines, status: 'Draft', createdBy: ME, createdAt: nowLabel(), source: 'Manual Entry', notes: d.description, attachments: [] };
@@ -93,6 +142,7 @@ function useJournal(a: Admin) {
     return undefined;
   };
   const post = (e: BookEntry) => {
+    if (live) return void live.post(e);
     const r = postEntry(e, accounts, ME, nowLabel());
     if (r.error) return toast(r.error);
     update(r.entry);
@@ -107,6 +157,7 @@ function useJournal(a: Admin) {
       confirm: 'Reverse Entry',
       tone: 'red',
       onConfirm: (reason) => {
+        if (live) return void live.reverse(e, reason);
         const r = reverseEntry(e, nextId, b.today, ME);
         if (r.error || !r.reversal) return toast(r.error ?? 'Could not reverse this entry.');
         const reversal: BookEntry = { ...r.reversal, createdAt: nowLabel(), postedAt: nowLabel(), source: 'Reversal', notes: reason, attachments: [] };
@@ -117,23 +168,33 @@ function useJournal(a: Admin) {
       },
     });
   const counts = (key: TabKey) => {
-    const live = (l: readonly BookEntry[]) => l.filter((e) => inTab(e, key)).length;
-    return b.entryTotals[key] + live(list) - live(b.entries);
+    if (live) return live.counts[key];
+    const here = (l: readonly BookEntry[]) => l.filter((e) => inTab(e, key)).length;
+    return b.entryTotals[key] + here(list) - here(b.entries);
   };
   const pick = (x: string) => {
     setTab(x);
     setPage(1);
   };
-  return { b, list, rows, shown, tab, setTab: pick, query, setQuery, dates, setDates, dateOptions, kind, setKind, kinds, status, setStatus, statuses, page: p, pages, setPage, open, setOpenId, editor, setEditor, save, post, edit, reverse, ask, setAsk, activity, counts, name, nextId, selected, toggle };
+  return { b, live, list, rows, shown, tab, setTab: pick, query, setQuery, dates, setDates, dateOptions, kind, setKind, kinds, status, setStatus, statuses, page: p, pages, setPage, open, setOpenId, editor, setEditor, save, post, edit, reverse, ask, setAsk, activity, counts, name, nextId, selected, toggle };
 }
 type U = ReturnType<typeof useJournal>;
 
+const SAMPLE_CHANGES: JournalLive['changes'] = {
+  all: { delta: '12%', down: false },
+  Posted: { delta: '15%', down: false },
+  Draft: { delta: '5%', down: true },
+  Reversing: { delta: '20%', down: true },
+};
+
 function kpis(u: U): readonly Kpi[] {
+  const c = u.live?.changes ?? SAMPLE_CHANGES;
+  const change = (k: keyof typeof c) => (c[k] ? { delta: c[k].delta, down: c[k].down || undefined } : {});
   return [
-    { label: 'Total Entries', value: String(u.counts('all')), icon: 'doc', tone: 'blue', delta: '12%', caption: 'vs. last term' },
-    { label: 'Posted Entries', value: String(u.counts('Posted')), icon: 'doc', tone: 'green', delta: '15%' },
-    { label: 'Draft Entries', value: String(u.counts('Draft')), icon: 'doc', tone: 'orange', delta: '5%', down: true },
-    { label: 'Reversing Entries', value: String(u.counts('Reversing')), icon: 'undo', tone: 'red', delta: '20%', down: true },
+    { label: 'Total Entries', value: String(u.counts('all')), icon: 'doc', tone: 'blue', ...change('all'), caption: 'vs. last term' },
+    { label: 'Posted Entries', value: String(u.counts('Posted')), icon: 'doc', tone: 'green', ...change('Posted') },
+    { label: 'Draft Entries', value: String(u.counts('Draft')), icon: 'doc', tone: 'orange', ...change('Draft') },
+    { label: 'Reversing Entries', value: String(u.counts('Reversing')), icon: 'undo', tone: 'red', ...change('Reversing') },
     { label: 'Awaiting Approval', value: '0', icon: 'clock', tone: 'purple', caption: 'No change' },
   ];
 }
@@ -257,8 +318,8 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
         </Pressable>
       </View>
       <View style={styles.inline}>
-        <OutlineBtn label="View in General Ledger" icon="doc" small onPress={() => toast(`General ledger: ${e.lines.map((l) => `${l.account} ${u.name(l.account)}`).join(' and ')}.`)} style={styles.flex} />
-        <OutlineBtn label="Download PDF" icon="download" small onPress={() => toast(`${e.id}.pdf with lines, totals and approvals.`)} style={styles.flex} />
+        <OutlineBtn label="View in General Ledger" icon="doc" small onPress={() => (u.live ? u.live.viewLedger(e) : toast(`General ledger: ${e.lines.map((l) => `${l.account} ${u.name(l.account)}`).join(' and ')}.`))} style={styles.flex} />
+        <OutlineBtn label="Download PDF" icon="download" small onPress={() => (u.live ? u.live.downloadPdf(e) : toast(`${e.id}.pdf with lines, totals and approvals.`))} style={styles.flex} />
       </View>
     </Card>
   );
@@ -267,7 +328,7 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
 function QuickActions({ u }: { u: U }) {
   const items: readonly [IconName, Tone, string, string, () => void][] = [
     ['plus', 'blue', 'New Journal Entry', 'Record a new transaction', () => u.setEditor({ mode: 'new' })],
-    ['doc', 'green', 'Import from Excel', 'Bulk import entries', () => toast('Import entries from Excel: each row is a line; entries must balance to import.')],
+    ['doc', 'green', 'Import from Excel', 'Bulk import entries', () => (u.live ? u.live.importEntries() : toast('Import entries from Excel: each row is a line; entries must balance to import.'))],
     ['sync', 'purple', 'Recurring Entries', 'Set up auto entries', () => u.setTab('Recurring')],
     ['undo', 'red', 'Reverse Entry', 'Create reversing entry', () => (u.open ? u.reverse(u.open) : toast('Pick a posted entry first.'))],
   ];
@@ -318,19 +379,20 @@ function Editors({ u }: { u: U }) {
 }
 
 /** School admin › Accounting › Journal Entries on the desktop reference. */
-export function JournalDesk({ a }: { a: Admin }) {
-  const u = useJournal(a);
+export function JournalDesk({ a, live }: { a: JournalData; live?: JournalLive }) {
+  const u = useJournal(a, live);
   return (
     <BooksDesk a={a} sub="Journal Entries" search="Search accounts, transactions, vendors, or reports...">
       <BooksHead
         a={a}
+        period={live?.period}
         icon="doc"
         title="Journal Entries"
         subtitle="Record, review, and manage all financial transactions for your school. Ensure accurate and compliant accounting."
         actions={
           <>
-            <OutlineBtn label="Import" icon="upload" onPress={() => toast('Import entries from Excel or CSV.')} />
-            <OutlineBtn label="Export" chevron onPress={() => toast('Journal export: CSV, XLSX or PDF.')} />
+            <OutlineBtn label="Import" icon="upload" onPress={() => (live ? live.importEntries() : toast('Import entries from Excel or CSV.'))} />
+            <OutlineBtn label="Export" chevron onPress={() => (live ? live.exportEntries() : toast('Journal export: CSV, XLSX or PDF.'))} />
             <PrimaryBtn label="New Journal Entry" icon="plus" onPress={() => u.setEditor({ mode: 'new' })} />
           </>
         }
@@ -368,10 +430,13 @@ export function JournalDesk({ a }: { a: Admin }) {
 }
 
 /** The phone version: tabs, tiles and entry cards, with New Journal Entry at the bottom. */
-export function JournalPhone({ a }: { a: Admin }) {
-  const u = useJournal(a);
+export function JournalPhone({ a, live }: { a: JournalData; live?: JournalLive }) {
+  const u = useJournal(a, live);
   const [view, setView] = useState<'list' | 'detail'>('list');
-  const [term, setTerm, terms] = useChoice(a.books.terms);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(a.books.terms);
+  const term = live ? live.period.anyTerm.value : sampleTerm;
+  const setTerm = live ? live.period.anyTerm.set : setSampleTerm;
+  const terms = live ? live.period.anyTerm.options : sampleTerms;
   const phoneTabs = ['All Entries', 'Draft', 'Posted', 'Recurring'];
   if (view === 'detail') {
     return (

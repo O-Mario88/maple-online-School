@@ -45,6 +45,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"groups/", h.addGroup)
 		r.Get(prefix+"entries/", h.entries)
 		r.Post(prefix+"entries/", h.createEntry)
+		r.Post(prefix+"entries/import/", h.importEntries)
+		r.Get(prefix+"entries/{id}/pdf/", h.entryPDF)
 		r.Patch(prefix+"entries/{id}/", h.editEntry)
 		r.Post(prefix+"entries/{id}/post/", h.postEntry)
 		r.Post(prefix+"entries/{id}/reverse/", h.reverseEntry)

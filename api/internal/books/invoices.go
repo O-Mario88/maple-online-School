@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 )
 
 // Invoices: what Maple bills schools and independent learners, in UGX, KES or USD. An invoice is a draft until it is
@@ -191,13 +191,7 @@ func money(minor int64, currency string) string {
 }
 
 // grouped writes a whole number with thousands separators: 1,000,000.
-func grouped(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
-}
+func grouped(n int64) string { return pdfdoc.Grouped(n) }
 
 func totalsOf(i Invoice) InvoiceTotals {
 	var t InvoiceTotals

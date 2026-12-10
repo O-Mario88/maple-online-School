@@ -80,7 +80,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveChart | – | Pass: 0.4% px, controls by e2e | Pass: 0.3% px, controls by e2e | Design parity verified |
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
-| School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveJournals | – | Fail: 16% controls, 27.9% px | Fail: 23% controls, 36.3% px | Design deviation identified |
+| School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveJournal | – | Pass: 0.8% px, controls by e2e | Pass: 0.2% px, controls by e2e | Design parity verified |
 | Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveLedger | – | Fail: 14% controls, 18.5% px | Fail: 33% controls, 27.8% px | Design deviation identified |
 | School Growth : privacy-safe School Network totals, recommendations and admissions conversions. */ | School admin | `/admin/growth` | GrowthDesk, GrowthPhone (f6a5e305 (2026-11-07)) | Live page replaced (design component on the API): LiveGrowth | – | Pass: 100% controls, 0.1% px | Pass: 93% controls, 0.3% px | Design parity verified |
 | Real builds keep one library for everyone: staff add items to the school's private library there. */ | School admin | `/admin/library` | LibraryDesk, LibraryPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveLibrary | – | Fail: 4% controls, 26.4% px | Fail: 25% controls, 20.3% px | Design deviation identified |
@@ -389,6 +389,22 @@ The design's controls the live page does not show (first 12), desktop.
     Maple has no transport, conduct or health records yet. The campus picker has the one campus Maple keeps.
   - Not built yet: "Last 4 Weeks / This Term" changes only its label.
   - The old hand-made `LiveAttendanceMonitor` screen and its `attendance-day` helper are retired.
+- **`/admin/finance/journal-entries` (Journal Entries), restored 2026-12-10.** The design's own JournalDesk and
+  JournalPhone in the accounting frame, on the Go API. 0.8% of pixels differ on desktop and 0.2% on phone; every
+  control is proven by `e2e/real/journal-entries.spec.ts`; the full controls audit was not re-run for this page:
+  - The tabs and KPIs count the chosen term's entries plus what the school brought forward from before Maple kept its
+    books; each KPI's change is against the term before (none is shown when that term had none).
+  - New Journal Entry, Edit, Copy, Post and Reverse change the books; a reversal posts the swapped entry today and
+    keeps the reason asked for as its notes. Recent Activity is who created, posted and reversed the term's entries.
+  - Download PDF saves the entry from `GET /books/entries/{id}/pdf/` (laid out by `platform/pdfdoc`, which the
+    invoice and contract PDFs now share). Export saves the term's entries as a CSV, one row a line; Import reads such
+    a CSV (`POST /books/entries/import/`) as drafts, all or none, naming every wrong entry; on phones it points to
+    the web. The design names CSV, XLSX or PDF for Export; CSV only for now.
+  - View in General Ledger opens the entry's first account in the Chart of Accounts (Maple's ledger page is the
+    student fee ledger).
+  - Not yet: attachments (the tab shows none until entries can carry files) and Awaiting Approval, which stays 0 as
+    the design shows, because Maple posts without a separate approval step.
+
 - **`/admin/finance/chart-of-accounts` (Chart of Accounts), restored 2026-12-10.** The design's own ChartDesk and
   ChartPhone in the accounting frame, on the Go API (`api/internal/schoolbooks`). 0.4% of pixels differ on desktop and
   0.3% on phone; every control is proven by `e2e/real/chart-of-accounts.spec.ts`; the full controls audit was not re-run

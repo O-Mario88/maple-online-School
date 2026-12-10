@@ -12,7 +12,7 @@ import { useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
 
-export function LiveAdminAccounting({ section = 'overview' }: { section?: 'overview' | 'chart' | 'journals' }) {
+export function LiveAdminAccounting() {
   const schools = useSchools();
   const school = (schools.data ?? [])[0] ?? null;
   const summary = useSummary(school?.id ?? null);
@@ -36,7 +36,7 @@ export function LiveAdminAccounting({ section = 'overview' }: { section?: 'overv
     }
   }
 
-  const title = section === 'chart' ? 'Chart of Accounts' : section === 'journals' ? 'Journal Entries' : 'Institutional Accounting';
+  const title = 'Institutional Accounting';
 
   return (
     <Screen

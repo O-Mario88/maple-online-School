@@ -75,7 +75,8 @@ function useChart(a: ChartData, live?: ChartLive) {
   const list = live ? b.accounts : sampleList;
   const [sampleSubs, setExtraSubs] = useState<readonly { type: AccountType; name: string }[]>([]);
   const extraSubs = live ? live.groups : sampleSubs;
-  const [type, setType] = useState<AccountType>('Income');
+  // A live page asked to open an account (from a journal entry) starts on its type.
+  const [type, setType] = useState<AccountType>(() => (live ? b.accounts.find((x) => x.code === live.open)?.type : undefined) ?? 'Income');
   const [sub, setSub] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus, statuses] = useChoice(['All Statuses', 'Active', 'Inactive']);

@@ -13,6 +13,7 @@ type Activity = components['schemas']['BooksChart']['activity'][number];
 type Term = components['schemas']['Term'];
 type ApiType = components['schemas']['BooksAccountType'];
 type ApiEntry = components['schemas']['BooksEntry'];
+type EntryInput = components['schemas']['BooksEntryInput'];
 
 export type ImportRow = {
   code: string;
@@ -231,8 +232,96 @@ export function accountsFromCsv(text: string): { accounts: ImportRow[] } | { err
 }
 
 /** What the API said was wrong with an import: its detail, then each wrong row. */
-export function importProblem(error: { detail?: string; rows?: readonly { row: number; code: string; problem: string }[] } | undefined): string {
-  if (!error?.detail) return 'The accounts could not be imported.';
+export function importProblem(error: { detail?: string; rows?: readonly { row: number; code: string; problem: string }[] } | undefined, fallback = 'The accounts could not be imported.'): string {
+  if (!error?.detail) return fallback;
   const rows = (error.rows ?? []).map((r) => `Row ${r.row} (${r.code}): ${r.problem}.`);
   return [error.detail, ...rows].join(' ');
+}
+
+/** A KPI's change against the term before, as the design writes it; none when that term had none to compare. */
+export function termChange(now: number, before: number | undefined): { delta: string; down: boolean } | null {
+  if (!before) return null;
+  const change = Math.round(((now - before) / before) * 100);
+  return { delta: `${Math.abs(change)}%`, down: change < 0 };
+}
+
+type ActivityIcon = 'undo' | 'cart' | 'arrowUp' | 'edit';
+export type JournalEvent = { who: string; what: string; when: string; icon: ActivityIcon };
+
+/** Recent Activity from the entries themselves: who created, posted and reversed each, newest first. */
+export function journalActivity(entries: readonly ApiEntry[]): JournalEvent[] {
+  const events: { at: number; rank: number; e: JournalEvent }[] = [];
+  for (const x of entries) {
+    const posted = x.status === 'posted' && x.posted_at ? x.posted_at : null;
+    if (x.reverses) {
+      events.push({ at: Date.parse(posted ?? x.created_at), rank: 1, e: { who: x.posted_by || x.created_by, what: `reversed ${x.reverses} with ${x.number}`, when: clockLabel(posted ?? x.created_at), icon: 'undo' } });
+      continue;
+    }
+    const draft = x.status === 'draft';
+    events.push({ at: Date.parse(x.created_at), rank: 0, e: { who: x.created_by, what: `created ${x.number}${draft ? ' (Draft)' : ''}`, when: clockLabel(x.created_at), icon: draft ? 'cart' : 'edit' } });
+    if (posted) events.push({ at: Date.parse(posted), rank: 1, e: { who: x.posted_by, what: `posted ${x.number}`, when: clockLabel(posted), icon: 'arrowUp' } });
+  }
+  return events.sort((p, q) => q.at - p.at || q.rank - p.rank).map((x) => x.e);
+}
+
+const JOURNAL_HEADER = ['Reference', 'Date', 'Description', 'Account', 'Account Name', 'Debit (UGX)', 'Credit (UGX)', 'Status'];
+
+/** The entries as a spreadsheet, one row per line, in the columns an import reads. */
+export function journalCsv(entries: readonly ApiEntry[], name: (code: string) => string): string {
+  const rows = entries.flatMap((e) => {
+    const status = bookEntry(e).status;
+    return e.lines.map((l) => [e.number, e.date, e.description, l.account, name(l.account), l.debit_minor, l.credit_minor, status]);
+  });
+  return [JOURNAL_HEADER, ...rows].map((r) => r.map(cell).join(',')).join('\n');
+}
+
+type EntryColumn = 'reference' | 'date' | 'description' | 'account' | 'debit' | 'credit' | 'notes';
+const ENTRY_COLUMNS: Readonly<Record<string, EntryColumn>> = {
+  reference: 'reference',
+  'reference no.': 'reference',
+  date: 'date',
+  description: 'description',
+  account: 'account',
+  'account code': 'account',
+  debit: 'debit',
+  'debit (ugx)': 'debit',
+  credit: 'credit',
+  'credit (ugx)': 'credit',
+  notes: 'notes',
+};
+
+/** Shillings in a cell, "1,800,000" or blank for none; null when the cell isn't an amount. */
+function shillings(v: string): number | null {
+  const s = v.replace(/[,\s]/g, '');
+  if (!s) return 0;
+  return /^\d+$/.test(s) ? Number(s) : null;
+}
+
+/**
+ * The entries in a spreadsheet, one row per line, read by its headings: lines with one Reference make one entry (or,
+ * without a Reference column, lines with one date and description). The page's own export imports again.
+ */
+export function entriesFromCsv(text: string): { entries: EntryInput[] } | { error: string } {
+  const [head, ...body] = csvRows(text);
+  const keys = (head ?? []).map((h) => ENTRY_COLUMNS[h.trim().toLowerCase()]);
+  if (!(['date', 'description', 'account', 'debit', 'credit'] as const).every((k) => keys.includes(k))) return { error: 'The spreadsheet needs Date, Description, Account, Debit and Credit columns.' };
+  if (body.length === 0) return { error: 'The spreadsheet has no entries.' };
+  const byKey = new Map<string, EntryInput>();
+  for (const [n, cells] of body.entries()) {
+    const read = (k: EntryColumn): string => (cells[keys.indexOf(k)] ?? '').trim();
+    const debit = shillings(read('debit'));
+    const credit = shillings(read('credit'));
+    const bad = debit === null ? read('debit') : credit === null ? read('credit') : null;
+    if (bad !== null) return { error: `Row ${n + 2}: ${bad} is not an amount in shillings.` };
+    const key = keys.includes('reference') && read('reference') ? read('reference') : `${read('date')}|${read('description')}`;
+    const line = { account: read('account'), debit_minor: debit ?? 0, credit_minor: credit ?? 0 };
+    const found = byKey.get(key);
+    if (found) {
+      byKey.set(key, { ...found, lines: [...found.lines, line] });
+      continue;
+    }
+    const e: EntryInput = { date: read('date'), description: read('description'), lines: [line] };
+    byKey.set(key, read('notes') ? { ...e, notes: read('notes') } : e);
+  }
+  return { entries: [...byKey.values()] };
 }

@@ -1,0 +1,31 @@
+package pdfdoc
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGroupedAndEscape(t *testing.T) {
+	for n, want := range map[int64]string{0: "0", 999: "999", 1000: "1,000", 1800000: "1,800,000", -100000: "-100,000"} {
+		if got := Grouped(n); got != want {
+			t.Errorf("Grouped(%d) = %q, want %q", n, got, want)
+		}
+	}
+	if got := Escape("Rent (Oct) – £5 ✓"); got != `Rent \(Oct\) \226 \2435 ?` {
+		t.Errorf("Escape: %q", got)
+	}
+}
+
+func TestPagesBreakAtTheBottom(t *testing.T) {
+	p := New()
+	for range 60 {
+		p.Text(MarginX, "line", false, 10)
+		p.Next(LineGap)
+	}
+	if p.Count() != 2 {
+		t.Errorf("60 lines take two pages: %d", p.Count())
+	}
+	if out := string(p.Bytes()); !strings.HasPrefix(out, "%PDF-1.4") || !strings.Contains(out, "/Count 2") || !strings.HasSuffix(out, "%%EOF\n") {
+		t.Errorf("a two-page PDF: %.80q", out)
+	}
+}

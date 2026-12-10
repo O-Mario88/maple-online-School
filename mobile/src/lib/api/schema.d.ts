@@ -18072,6 +18072,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
+                            /** @description The number the school's next entry takes */
+                            next: string;
                             results: components["schemas"]["BooksEntry"][];
                             counts: components["schemas"]["BooksEntryCounts"];
                             /** Format: int64 */
@@ -18268,6 +18270,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/entries/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import journal entries
+         * @description Adds up to 500 entries, from a spreadsheet, as drafts, all or none, numbered in order. Drafts need not balance until they are posted. When any entry is wrong nothing is added and every wrong entry is listed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["BooksEntryInput"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Every entry was added as a draft */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            added: number;
+                            numbers: string[];
+                        };
+                    };
+                };
+                /** @description Nothing was added; rows lists each wrong entry (code is its description) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            rows?: {
+                                row: number;
+                                code: string;
+                                problem: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/entries/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a journal entry as a PDF
+         * @description The entry as a printable A4 PDF with its details, its lines with the accounts' names, and its totals.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such entry at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/entries/{id}/reverse/": {
         parameters: {
             query?: never;
@@ -18296,6 +18418,8 @@ export interface paths {
                     "application/json": {
                         /** Format: date */
                         date: string;
+                        /** @description Why the entry is reversed; kept as the reversal's notes */
+                        reason?: string;
                     };
                 };
             };
