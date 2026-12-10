@@ -41,8 +41,26 @@ export const BOOKS_NAV: readonly NavGroup[] = [
   { label: 'Settings', icon: 'settings', href: '/admin/settings' },
 ];
 
+/** What the frame and its pickers need: the person signed in, and the years, terms and campuses to pick from. */
+export type BooksFrameData = { me: BooksMe; books: { years: readonly string[]; terms: readonly string[]; campuses: readonly string[] } };
+
+/** The person signed in; a live page has no picture of them. */
+export type BooksMe = Omit<Admin['me'], 'avatar'> & { avatar?: number };
+
+/** A live page's pickers: the Academic Year and Term choose the books shown. */
+export interface BooksPeriod {
+  year: string;
+  years: readonly string[];
+  setYear: (year: string) => void;
+  term: string;
+  terms: readonly string[];
+  setTerm: (term: string) => void;
+  /** The phone's one picker: every term with its year, "Term 3, 2026". */
+  anyTerm: { value: string; options: readonly string[]; set: (term: string) => void };
+}
+
 /** A school accounting desktop page on the dark sidebar. */
-export function BooksDesk({ a, sub, search, children }: { a: Admin; sub: string; search: string; children: ReactNode }) {
+export function BooksDesk({ a, sub, search, children }: { a: BooksFrameData; sub: string; search: string; children: ReactNode }) {
   return (
     <CommandDesk me={a.me} search={search} active="Accounting" sub={sub} nav={BOOKS_NAV} home="/">
       {children}
@@ -51,11 +69,13 @@ export function BooksDesk({ a, sub, search, children }: { a: Admin; sub: string;
 }
 
 /** The page head: icon, "Accounting & Finance › Page", the year, term and campus pickers and the page's buttons. */
-export function BooksHead({ a, icon, title, subtitle, actions }: { a: Admin; icon: IconName; title: string; subtitle: string; actions: ReactNode }) {
+export function BooksHead({ a, icon, title, subtitle, actions, period }: { a: BooksFrameData; icon: IconName; title: string; subtitle: string; actions: ReactNode; period?: BooksPeriod }) {
   const b = a.books;
-  const [year, setYear, years] = useChoice(b.years);
-  const [term, setTerm, terms] = useChoice(b.terms.map((t) => t.replace(', 2026', '')));
+  const [sampleYear, setSampleYear, sampleYears] = useChoice(b.years);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(b.terms.map((t) => t.replace(', 2026', '')));
   const [campus, setCampus, campuses] = useChoice(b.campuses);
+  const [year, setYear, years] = period ? [period.year, period.setYear, period.years] : [sampleYear, setSampleYear, sampleYears];
+  const [term, setTerm, terms] = period ? [period.term, period.setTerm, period.terms] : [sampleTerm, setSampleTerm, sampleTerms];
   return (
     <CmdHead
       icon={icon}

@@ -78,7 +78,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | Admissions & Leads : consent-based inquiries, the pipeline, applications, enrolments and campaigns. */ | School admin | `/admin/admissions` | AdmissionsDesk, AdmissionsPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveAdmissions | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
 | /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveAttendance | – | Pass: 97% controls, 0.4% px | Pass: 92% controls, 0.6% px | Design parity verified |
 | Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
-| School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveChart | – | Fail: 12% controls, 28% px | Fail: 23% controls, 43.8% px | Design deviation identified |
+| School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveChart | – | Pass: 0.4% px, controls by e2e | Pass: 0.3% px, controls by e2e | Design parity verified |
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveJournals | – | Fail: 16% controls, 27.9% px | Fail: 23% controls, 36.3% px | Design deviation identified |
 | Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveLedger | – | Fail: 14% controls, 18.5% px | Fail: 33% controls, 27.8% px | Design deviation identified |
@@ -389,6 +389,24 @@ The design's controls the live page does not show (first 12), desktop.
     Maple has no transport, conduct or health records yet. The campus picker has the one campus Maple keeps.
   - Not built yet: "Last 4 Weeks / This Term" changes only its label.
   - The old hand-made `LiveAttendanceMonitor` screen and its `attendance-day` helper are retired.
+- **`/admin/finance/chart-of-accounts` (Chart of Accounts), restored 2026-12-10.** The design's own ChartDesk and
+  ChartPhone in the accounting frame, on the Go API (`api/internal/schoolbooks`). 0.4% of pixels differ on desktop and
+  0.3% on phone; every control is proven by `e2e/real/chart-of-accounts.spec.ts`; the full controls audit was not re-run
+  for this page:
+  - One set of books (recommended to Edwin, 10 Dec 2026): Kampala Hill keeps the design's 94 accounts, laid down
+    before its fees post, and fees, payments and bursaries post to the accounts holding Maple's roles (bank 1001,
+    card 1002, cash 1003, mobile money 1004, receivable 1005, fee income 4101, bursaries 5109). Balances are the
+    opening brought forward plus the ledger, so 4101 includes the school's real fee invoices on top of the design's
+    sample figure.
+  - The Academic Year and Term pickers choose the books: a closed term shows its balances at its close
+    (`?as_of=`), the term under way shows today's. Maple keeps one campus per school, so Campus names it.
+  - Total Accounts' "12% vs. last year" comes from the accounts' dates: the seed dates ten of the design's 94
+    accounts within the past year (the design's own sample dates them all 2023).
+  - Import reads a CSV with the chart's headings (the export imports again), all or none, naming every wrong row;
+    on phones it points to the web. Export saves the chart with each balance as a CSV (the design names CSV, XLSX or
+    PDF; CSV only for now).
+  - Created By names who added the account; the design shows the signed-in person.
+
 - **`/admin/scan` (QR Scanner), restored 2026-12-10.** Measured on the real build against the design database: 2.1%
   of pixels different on desktop and 3.7% on phone, all of it the day's real figures (this scanner's counts and its
   earlier scans, which the design's sample starts empty) and the frame's unread badges. Every control is proven by

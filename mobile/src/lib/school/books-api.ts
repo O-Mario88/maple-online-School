@@ -1,0 +1,129 @@
+/**
+ * The school's books on the Go API: the chart of accounts (balances as at a day when asked), an account's month-end
+ * trend, and the changes the Chart of Accounts page makes. Each change answers the problem to show, or nothing, and
+ * refreshes the chart.
+ */
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+
+import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
+import { api } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+
+import { bookPeriods, type BookTerm, importProblem, type ImportRow } from './books-design';
+import { useTerms } from './timetable-queries';
+
+type ApiType = components['schemas']['BooksAccountType'];
+type Problem = { detail?: string } | undefined;
+
+const booksKey = (school: number) => ['school', school, 'books'] as const;
+const problem = (error: Problem, fallback: string): string => error?.detail ?? fallback;
+
+export function useBooksChart(school: number, asOf: string | null) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'chart', asOf],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/accounts/', { params: { path: { school }, query: asOf ? { as_of: asOf } : {} } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the chart of accounts.'));
+      return data;
+    },
+  });
+}
+
+export function useAccountTrend(school: number, id: number | null, year: number) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'trend', id, year],
+    enabled: id !== null,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/accounts/{id}/trend/', { params: { path: { school, id: id ?? 0 }, query: { year } } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the balance trend.'));
+      return data;
+    },
+  });
+}
+
+export interface AccountInput {
+  code: string;
+  name: string;
+  type: ApiType;
+  sub: string;
+  parent?: string;
+  description?: string;
+}
+
+/** The chart's changes, each refreshing the school's books once the API has answered. */
+export function useBooksActions(school: number) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: booksKey(school) });
+  const done = async (error: unknown, fallback: string): Promise<string | undefined> => {
+    if (error) return problem(error as Problem, fallback);
+    await refresh();
+    return undefined;
+  };
+  const path = { school };
+  return {
+    add: async (a: AccountInput) => {
+      const { error } = await api.POST('/api/v1/schools/{school}/books/accounts/', { params: { path }, body: a });
+      return done(error, 'The account could not be added.');
+    },
+    edit: async (id: number, a: { name?: string; sub?: string; parent?: string; description?: string; status?: 'active' | 'inactive' }) => {
+      const { error } = await api.PATCH('/api/v1/schools/{school}/books/accounts/{id}/', { params: { path: { school, id } }, body: a });
+      return done(error, 'The account could not be saved.');
+    },
+    remove: async (id: number) => {
+      const { error } = await api.DELETE('/api/v1/schools/{school}/books/accounts/{id}/', { params: { path: { school, id } } });
+      return done(error, 'The account could not be deleted.');
+    },
+    addGroup: async (type: ApiType, name: string) => {
+      const { error } = await api.POST('/api/v1/schools/{school}/books/groups/', { params: { path }, body: { type, name } });
+      return done(error, 'The sub-category could not be added.');
+    },
+    importRows: async (accounts: readonly ImportRow[]): Promise<{ added: number } | { error: string }> => {
+      const { data, error } = await api.POST('/api/v1/schools/{school}/books/accounts/import/', { params: { path }, body: { accounts: [...accounts] } });
+      if (!data) return { error: importProblem(error as Parameters<typeof importProblem>[0]) };
+      await refresh();
+      return { added: data.added };
+    },
+  };
+}
+
+/** A term's journal entries with the tabs' counts and last term's; the term under way when none is named. */
+export function useBooksEntries(school: number, term: number | null) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'entries', term],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/entries/', { params: { path: { school }, query: term ? { term } : {} } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the journal entries.'));
+      return data;
+    },
+  });
+}
+
+/**
+ * The Academic Year and Term pickers on the school's own terms: they open on the term under way; choosing a year
+ * opens its latest term. Gives the term chosen and the day its balances stand at.
+ */
+export function useBooksPeriod(school: number): { period: BooksPeriod; term: BookTerm | null; asOf: string | null; ready: boolean } {
+  const terms = useTerms();
+  const periods = useMemo(() => bookPeriods((terms.data ?? []).filter((t) => t.institution === school), new Date()), [terms.data, school]);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const all = periods.years.flatMap((y) => periods.terms(y).map((t) => ({ year: y, t })));
+  const pick = all.find((x) => x.t.id === chosen) ?? all.find((x) => x.t.id === periods.term?.id) ?? null;
+  const year = pick?.year ?? periods.year;
+  const inYear = periods.terms(year);
+  const withYear = (x: { year: string; t: BookTerm }) => `${x.t.label}, ${x.year}`;
+  const period: BooksPeriod = {
+    year,
+    years: periods.years,
+    setYear: (y) => setChosen(periods.terms(y).at(-1)?.id ?? null),
+    term: pick?.t.label ?? '',
+    terms: inYear.map((t) => t.label),
+    setTerm: (label) => setChosen(inYear.find((t) => t.label === label)?.id ?? null),
+    anyTerm: {
+      value: pick ? withYear(pick) : '',
+      options: all.map(withYear),
+      set: (v) => setChosen(all.find((x) => withYear(x) === v)?.t.id ?? null),
+    },
+  };
+  return { period, term: pick?.t ?? null, asOf: pick ? periods.asOf(pick.t) : null, ready: !terms.isLoading };
+}

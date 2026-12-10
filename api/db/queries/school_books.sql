@@ -19,7 +19,8 @@ LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_min
                   OR j.created_at < (sqlc.narg(as_of)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala')
            GROUP BY en.account_id) e ON e.account_id = a.id
 WHERE a.school_id = sqlc.arg(school_id)
-ORDER BY a.code;
+-- In the order the school set them up, so its sub-categories keep that order; pages sort the accounts by code.
+ORDER BY a.id;
 
 -- name: AccountMonthEnds :many
 -- What had been posted to the account by the end of each month of the year, in Kampala time.

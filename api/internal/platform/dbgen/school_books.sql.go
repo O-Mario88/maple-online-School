@@ -283,7 +283,7 @@ LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_min
                   OR j.created_at < ($2::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala')
            GROUP BY en.account_id) e ON e.account_id = a.id
 WHERE a.school_id = $1
-ORDER BY a.code
+ORDER BY a.id
 `
 
 type ChartAccountsParams struct {
@@ -314,6 +314,7 @@ type ChartAccountsRow struct {
 // A school's books (migration 00127): its chart of accounts and the journal entries its bursar writes by hand.
 // Balances are each account's opening (brought forward) plus everything posted to the ledger, by a day when asked.
 // ---- chart of accounts ------------------------------------------------------------------------------------------
+// In the order the school set them up, so its sub-categories keep that order; pages sort the accounts by code.
 func (q *Queries) ChartAccounts(ctx context.Context, arg ChartAccountsParams) ([]ChartAccountsRow, error) {
 	rows, err := q.db.Query(ctx, chartAccounts, arg.SchoolID, arg.AsOf)
 	if err != nil {

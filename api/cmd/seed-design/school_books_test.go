@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"testing"
 	"time"
 )
@@ -33,5 +34,33 @@ func TestSampleTimesMoveToTheSeedsToday(t *testing.T) {
 	}
 	if _, err := newShift("1990-01-01", time.Now()); err == nil {
 		t.Error("a sample day years away is refused")
+	}
+}
+
+func TestTheChartsGrowthIsInItsAccountsDates(t *testing.T) {
+	var books sampleBooks
+	for i := range 94 {
+		books.Accounts = append(books.Accounts, struct {
+			Code        string `json:"code"`
+			Name        string `json:"name"`
+			Type        string `json:"type"`
+			Sub         string `json:"sub"`
+			Status      string `json:"status"`
+			Parent      string `json:"parent"`
+			Description string `json:"description"`
+			Opening     int64  `json:"opening"`
+			Created     string `json:"created"`
+			Updated     string `json:"updated"`
+		}{Code: strconv.Itoa(4000 + i)})
+	}
+	books.Accounts[93].Code = "4101" // the featured account keeps the date the design shows
+	added := addedThisYear(books)
+	if _, featured := added["4101"]; len(added) != 10 || featured || added["4092"] == 0 || added["4083"] == 0 || added["4082"] != 0 {
+		t.Errorf("12%% more accounts than a year before: the ten listed last, not the featured one: %v", added)
+	}
+	for code, days := range added {
+		if days <= 0 || days >= 365 {
+			t.Errorf("%s is added within the year: %d days ago", code, days)
+		}
 	}
 }

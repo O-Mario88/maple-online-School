@@ -17631,7 +17631,7 @@ export interface paths {
         };
         /**
          * Chart of accounts
-         * @description The school's accounts with each balance on its normal side (the balance brought forward plus everything posted to the ledger, or posted by the end of the day as_of names, in Kampala time), the sub-categories the school has named, and the latest 200 changes to the chart, each naming its account. The accounts Maple posts fees, payments and bursaries to are created on first read and carry their role. For the school's head, deputy and registrar.
+         * @description The school's accounts, in the order it set them up, with each balance on its normal side (the balance brought forward plus everything posted to the ledger, or posted by the end of the day as_of names, in Kampala time), the sub-categories the school has named, and the latest 200 changes to the chart, each naming its account. The accounts Maple posts fees, payments and bursaries to are created on first read and carry their role. For the school's head, deputy and registrar.
          */
         get: {
             parameters: {

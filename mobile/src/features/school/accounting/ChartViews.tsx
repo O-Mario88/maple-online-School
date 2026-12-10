@@ -11,15 +11,53 @@ import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/port
 import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
-import type { BookAccount } from '@/mock/school-books';
+import type { BookAccount, BookEntry } from '@/mock/school-books';
 
 import { accountBalance, ACCOUNT_TYPES, type AccountType, addAccount, canDelete, categoryTree } from './books';
-import { BooksDesk, BooksHead } from './BooksFrame';
+import { BooksDesk, type BooksFrameData, BooksHead, type BooksMe, type BooksPeriod } from './BooksFrame';
 import { type AccountDraft, AccountModal } from './BooksModals';
 import { Maple } from '@/constants/maple';
 
-type Admin = MockData['schoolAdmin'];
+/** What the page draws: the sample school's books on the design, the school's own on a live page. */
+export type ChartData = {
+  me: BooksMe;
+  books: BooksFrameData['books'] & {
+    accounts: readonly BookAccount[];
+    entries: readonly BookEntry[];
+    featuredAccount: string;
+    bankCodes: readonly string[];
+    balanceTrend: { labels: readonly string[]; values: readonly number[] };
+  };
+};
+
+/** A live page's records and controls on the Go API; without it the page is the design's own sample. */
+export interface ChartLive {
+  /** An account's balance on its normal side, at the chosen term's close or today. */
+  balance: (code: string) => number;
+  createdBy: (code: string) => string;
+  isBank: (code: string) => boolean;
+  /** The sub-categories the school has named that hold no account yet. */
+  groups: readonly { type: AccountType; name: string }[];
+  /** An account's own changes, newest first. */
+  activity: (code: string) => readonly string[];
+  /** The change in the number of accounts since a year before; null when none stood then. */
+  delta: string | null;
+  open: string | null;
+  setOpen: (code: string | null) => void;
+  /** The open account's month-end balances in millions for the chosen span, and the chart's scale. */
+  trend: { labels: readonly string[]; values: readonly number[]; max: number } | null;
+  span: string;
+  spans: readonly string[];
+  setSpan: (span: string) => void;
+  save: (d: AccountDraft, editing: BookAccount | null) => Promise<string | undefined>;
+  setStatus: (acc: BookAccount, next: 'Active' | 'Inactive') => Promise<void>;
+  remove: (acc: BookAccount) => Promise<void>;
+  addGroup: (type: AccountType, name: string) => Promise<void>;
+  importAccounts: () => void;
+  exportAccounts: () => void;
+  period: BooksPeriod;
+}
+
 const PER_PAGE = 15;
 export const TYPE_LOOK: Readonly<Record<AccountType, { tone: Tone; icon: IconName; plural: string }>> = {
   Income: { tone: 'green', icon: 'plus', plural: 'Income' },
@@ -30,21 +68,25 @@ export const TYPE_LOOK: Readonly<Record<AccountType, { tone: Tone; icon: IconNam
 };
 const short = (n: number) => (n >= 1e6 ? `UGX ${(n / 1e6).toFixed(1)}M` : `UGX ${n.toLocaleString('en-US')}`);
 
-function useChart(a: Admin) {
+function useChart(a: ChartData, live?: ChartLive) {
   const b = a.books;
   const ME = a.me.name;
-  const [list, setList] = useState<readonly BookAccount[]>(b.accounts);
-  const [extraSubs, setExtraSubs] = useState<readonly { type: AccountType; name: string }[]>([]);
+  const [sampleList, setList] = useState<readonly BookAccount[]>(b.accounts);
+  const list = live ? b.accounts : sampleList;
+  const [sampleSubs, setExtraSubs] = useState<readonly { type: AccountType; name: string }[]>([]);
+  const extraSubs = live ? live.groups : sampleSubs;
   const [type, setType] = useState<AccountType>('Income');
   const [sub, setSub] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus, statuses] = useChoice(['All Statuses', 'Active', 'Inactive']);
   const [page, setPage] = useState(1);
-  const [openCode, setOpenCode] = useState<string | null>(b.featuredAccount);
+  const [sampleOpen, setSampleOpen] = useState<string | null>(b.featuredAccount);
+  const openCode = live ? live.open : sampleOpen;
+  const setOpenCode = live ? live.setOpen : setSampleOpen;
   const [modal, setModal] = useState<'add' | 'edit' | null>(null);
-  const [activity, setActivity] = useState<readonly string[]>([]);
+  const [sampleActivity, setActivity] = useState<readonly string[]>([]);
   const [selected, toggle] = useSelection();
-  const balance = (acc: BookAccount) => acc.opening + accountBalance(acc.code, b.entries, list);
+  const balance = (acc: BookAccount) => (live ? live.balance(acc.code) : acc.opening + accountBalance(acc.code, b.entries, list));
   const tree = useMemo(() => {
     const base = categoryTree(list);
     return base.map((t) => ({ ...t, subs: [...t.subs, ...extraSubs.filter((x) => x.type === t.type && !t.subs.some((s) => s.name === x.name)).map((x) => ({ name: x.name, count: 0 }))] }));
@@ -57,6 +99,7 @@ function useChart(a: Admin) {
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = list.find((x) => x.code === openCode) ?? null;
+  const activity = live ? (open ? live.activity(open.code) : []) : sampleActivity;
   const log = (line: string) => setActivity((prev) => [`Oct 26, 2026 • ${ME}: ${line}`, ...prev]);
   const subsOf = (t: AccountType) => tree.find((x) => x.type === t)?.subs.map((s) => s.name) ?? [];
   const totals = ACCOUNT_TYPES.map((t) => ({ type: t, count: list.filter((x) => x.type === t).length, amount: list.filter((x) => x.type === t).reduce((s, x) => s + balance(x), 0) }));
@@ -67,7 +110,18 @@ function useChart(a: Admin) {
     setPage(1);
     setQuery('');
   };
-  const save = (d: AccountDraft): string | undefined => {
+  const saveLive = async (on: ChartLive, d: AccountDraft): Promise<string | undefined> => {
+    const editing = modal === 'edit' ? open : null;
+    const problem = await on.save(d, editing);
+    if (problem) return problem;
+    if (!editing) {
+      pickCategory(d.type, d.sub);
+      on.setOpen(d.code);
+    }
+    return undefined;
+  };
+  const save = (d: AccountDraft): string | undefined | Promise<string | undefined> => {
+    if (live) return saveLive(live, d);
     if (modal === 'edit' && open) {
       if (!d.name.trim()) return 'Give the account a name.';
       setList((prev) => prev.map((x) => (x.code === open.code ? { ...x, name: d.name.trim(), sub: d.sub, parent: d.parent, description: d.description, updated: 'Oct 26, 2026, 10:30' } : x)));
@@ -87,11 +141,13 @@ function useChart(a: Admin) {
   };
   const toggleStatus = (acc: BookAccount) => {
     const next = acc.status === 'Active' ? 'Inactive' : 'Active';
+    if (live) return void live.setStatus(acc, next);
     setList((prev) => prev.map((x) => (x.code === acc.code ? { ...x, status: next } : x)));
     log(`${next === 'Active' ? 'reactivated' : 'deactivated'} ${acc.code}`);
     toast(next === 'Active' ? `${acc.code} is active again.` : `${acc.code} is inactive. It keeps its history but takes no new entries.`);
   };
   const remove = (acc: BookAccount) => {
+    if (live) return void live.remove(acc);
     const r = canDelete(acc.code, b.entries);
     if (!r.ok) return toast(r.reason ?? 'This account cannot be deleted.');
     if (list.some((x) => x.parent === acc.code)) return toast(`${acc.code} has sub-accounts. Move them first.`);
@@ -101,19 +157,25 @@ function useChart(a: Admin) {
   };
   const addCategory = () => {
     const name = `New ${TYPE_LOOK[type].plural} Group ${extraSubs.filter((x) => x.type === type).length + 1}`;
+    if (live) {
+      void live.addGroup(type, name).then(() => setSub(name));
+      return;
+    }
     setExtraSubs((prev) => [...prev, { type, name }]);
     setSub(name);
     toast(`Sub-category "${name}" added under ${TYPE_LOOK[type].plural}. Add accounts to it.`);
   };
   const pick = (code: string) => setOpenCode(code);
-  return { b, me: ME, list, tree, totals, type, sub, pickCategory, query, setQuery, status, setStatus, statuses, page: p, pages, setPage, rows, shown, open, pick, setOpenCode, modal, setModal, save, toggleStatus, remove, addCategory, balance, subsOf, activity, selected, toggle };
+  return { b, live, me: ME, list, tree, totals, type, sub, pickCategory, query, setQuery, status, setStatus, statuses, page: p, pages, setPage, rows, shown, open, pick, setOpenCode, modal, setModal, save, toggleStatus, remove, addCategory, balance, subsOf, activity, selected, toggle };
 }
 type U = ReturnType<typeof useChart>;
 
 function kpis(u: U): readonly Kpi[] {
   const c = (t: AccountType) => u.totals.find((x) => x.type === t)?.count ?? 0;
   return [
-    { label: 'Total Accounts', value: String(u.list.length), icon: 'clipboard', tone: 'green', delta: '12%', caption: 'vs. last year' },
+    u.live && !u.live.delta
+      ? { label: 'Total Accounts', value: String(u.list.length), icon: 'clipboard', tone: 'green' }
+      : { label: 'Total Accounts', value: String(u.list.length), icon: 'clipboard', tone: 'green', delta: u.live?.delta ?? '12%', caption: 'vs. last year' },
     { label: 'Income Accounts', value: String(c('Income')), icon: 'plus', tone: 'red' },
     { label: 'Expense Accounts', value: String(c('Expense')), icon: 'minus', tone: 'orange' },
     { label: 'Asset Accounts', value: String(c('Asset')), icon: 'building', tone: 'blue' },
@@ -236,10 +298,10 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
           <DetailRow label="Parent Account" value={parent ? `${parent.code} - ${parent.name}` : '—'} />
           <DetailRow label="Currency" value="UGX" />
           <DetailRow label="Tax Applicable" value="No" />
-          <DetailRow label="Is Bank Account" value={u.b.bankCodes.includes(x.code) ? 'Yes' : 'No'} />
+          <DetailRow label="Is Bank Account" value={(u.live ? u.live.isBank(x.code) : u.b.bankCodes.includes(x.code)) ? 'Yes' : 'No'} />
           <DetailRow label="Created" value={x.created} />
           <DetailRow label="Last Updated" value={x.updated} />
-          <DetailRow label="Created By" value={u.me} />
+          <DetailRow label="Created By" value={u.live ? u.live.createdBy(x.code) || 'Maple' : u.me} />
         </>
       ) : null}
       {tab === 'Settings' ? (
@@ -271,11 +333,13 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
 }
 
 function Trend({ u }: { u: U }) {
-  const [span, setSpan] = useState('This Year');
+  const [sampleSpan, setSampleSpan] = useState('This Year');
+  const [span, setSpan, spans] = u.live ? [u.live.span, u.live.setSpan, u.live.spans] : [sampleSpan, setSampleSpan, ['This Year', 'Last Year']];
   const t = u.b.balanceTrend;
+  const shown = u.live ? (u.live.trend ?? { labels: t.labels, values: t.labels.map(() => 0), max: 10 }) : { labels: t.labels, values: span === 'This Year' ? t.values : t.values.map((v) => Math.round(v * 0.8)), max: 300 };
   return (
-    <Panel title="Account Balance Trend" right={<CmdSelect value={span} options={['This Year', 'Last Year']} onChange={setSpan} width={110} label="Period" />} style={[styles.block, styles.flex]}>
-      <ComboChart labels={t.labels} bars={[{ name: u.open?.name ?? 'Balance', color: Maple.successText, values: span === 'This Year' ? t.values : t.values.map((v) => Math.round(v * 0.8)) }]} max={300} height={150} format={(n) => (n ? `${n}M` : '0')} barWidth={14} />
+    <Panel title="Account Balance Trend" right={<CmdSelect value={span} options={spans} onChange={setSpan} width={110} label="Period" />} style={[styles.block, styles.flex]}>
+      <ComboChart labels={shown.labels} bars={[{ name: u.open?.name ?? 'Balance', color: Maple.successText, values: shown.values }]} max={shown.max} height={150} format={(n) => (n ? `${n}M` : '0')} barWidth={14} />
     </Panel>
   );
 }
@@ -312,8 +376,8 @@ function Modal({ u }: { u: U }) {
 }
 
 /** School admin › Accounting › Chart of Accounts on the desktop reference. */
-export function ChartDesk({ a }: { a: Admin }) {
-  const u = useChart(a);
+export function ChartDesk({ a, live }: { a: ChartData; live?: ChartLive }) {
+  const u = useChart(a, live);
   return (
     <BooksDesk a={a} sub="Chart of Accounts" search="Search accounts, transactions, vendors, or reports...">
       <BooksHead
@@ -321,10 +385,11 @@ export function ChartDesk({ a }: { a: Admin }) {
         icon="clipboard"
         title="Chart of Accounts"
         subtitle="Manage your school's chart of accounts for accurate financial reporting and compliance."
+        period={live?.period}
         actions={
           <>
-            <OutlineBtn label="Import" icon="upload" onPress={() => toast('Import accounts from CSV or Excel. Codes are checked against their type ranges.')} />
-            <OutlineBtn label="Export" chevron onPress={() => toast('Chart of accounts export: CSV, XLSX or PDF.')} />
+            <OutlineBtn label="Import" icon="upload" onPress={live ? live.importAccounts : () => toast('Import accounts from CSV or Excel. Codes are checked against their type ranges.')} />
+            <OutlineBtn label="Export" chevron onPress={live ? live.exportAccounts : () => toast('Chart of accounts export: CSV, XLSX or PDF.')} />
             <PrimaryBtn label="Add Account" icon="plus" onPress={() => u.setModal('add')} />
           </>
         }
@@ -357,11 +422,12 @@ export function ChartDesk({ a }: { a: Admin }) {
 const CHIPS: readonly { label: string; type: AccountType | null }[] = [{ label: 'All', type: null }, ...ACCOUNT_TYPES.map((t) => ({ label: TYPE_LOOK[t].plural, type: t }))];
 
 /** The phone version: three tiles, search, type chips and the category cards. */
-export function ChartPhone({ a }: { a: Admin }) {
-  const u = useChart(a);
+export function ChartPhone({ a, live }: { a: ChartData; live?: ChartLive }) {
+  const u = useChart(a, live);
   const [chip, setChip] = useState('All');
   const [view, setView] = useState<'list' | 'accounts' | 'detail'>('list');
-  const [term, setTerm, terms] = useChoice(a.books.terms);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(a.books.terms);
+  const [term, setTerm, terms] = live ? [live.period.anyTerm.value, live.period.anyTerm.set, live.period.anyTerm.options] : [sampleTerm, setSampleTerm, sampleTerms];
   if (view === 'detail') {
     return (
       <AdminPhone key="detail" me={a.me}>

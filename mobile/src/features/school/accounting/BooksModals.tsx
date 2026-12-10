@@ -57,6 +57,9 @@ function Actions({ onCancel, confirm, onConfirm, second }: { onCancel: () => voi
   );
 }
 
+/** What saving answers: a problem to show, or nothing; at once on the design, once the API answers on a live page. */
+export type Saved = string | undefined | Promise<string | undefined>;
+
 export interface AccountDraft {
   code: string;
   name: string;
@@ -80,7 +83,8 @@ export function AccountModal({
   accounts: readonly Account[];
   subs: (type: AccountType) => readonly string[];
   editing?: Account | null;
-  onSave: (d: AccountDraft) => string | undefined;
+  /** Answers the problem to show, if any; a live page answers once the API has. */
+  onSave: (d: AccountDraft) => Saved;
 }) {
   const [type, setType] = useState<AccountType>(editing?.type ?? 'Income');
   const [code, setCode] = useState(editing?.code ?? '');
@@ -97,8 +101,8 @@ export function AccountModal({
     setParent('None');
     setError('');
   };
-  const save = () => {
-    const err = onSave({ code: code.trim(), name, type, sub, parent: parent === 'None' ? undefined : parent.slice(0, 4), description: description.trim() || undefined });
+  const save = async () => {
+    const err = await onSave({ code: code.trim(), name, type, sub, parent: parent === 'None' ? undefined : parent.slice(0, 4), description: description.trim() || undefined });
     if (err) return setError(err);
     setError('');
     onClose();
@@ -122,7 +126,7 @@ export function AccountModal({
       <Text style={styles.label}>Description</Text>
       <TextInput style={styles.field} value={description} onChangeText={setDescription} placeholder="What this account records" placeholderTextColor={MUTED} accessibilityLabel="Description" />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Actions onCancel={onClose} confirm={editing ? 'Save Changes' : 'Add Account'} onConfirm={save} />
+      <Actions onCancel={onClose} confirm={editing ? 'Save Changes' : 'Add Account'} onConfirm={() => void save()} />
     </Frame>
   );
 }
@@ -154,7 +158,7 @@ export function EntryModal({
   onClose: () => void;
   accounts: readonly Account[];
   id: string;
-  onSave: (e: { description: string; lines: readonly JournalLine[]; post: boolean }) => string | undefined;
+  onSave: (e: { description: string; lines: readonly JournalLine[]; post: boolean }) => Saved;
   /** Starts from these lines: editing a draft, or copying an entry. */
   initial?: { description: string; lines: readonly JournalLine[] };
   editing?: boolean;
@@ -173,13 +177,13 @@ export function EntryModal({
     setError('');
     onClose();
   };
-  const save = (post: boolean) => {
+  const save = async (post: boolean) => {
     if (!description.trim()) return setError('Describe the transaction.');
     if (post) {
       const errs = validateEntry({ lines: parsed }, accounts);
       if (errs.length) return setError(errs.join('\n'));
     }
-    const err = onSave({ description: description.trim(), lines: parsed, post });
+    const err = await onSave({ description: description.trim(), lines: parsed, post });
     if (err) return setError(err);
     close();
   };
@@ -237,7 +241,7 @@ export function EntryModal({
       </View>
       <Text style={[styles.small, { color: t.balanced ? GREEN : RED }]}>{t.balanced ? 'Balanced. Ready to post.' : `Out of balance by ${fmt(Math.abs(t.debit - t.credit))}.`}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Actions onCancel={close} confirm="Post Entry" onConfirm={() => save(true)} second={{ label: 'Save Draft', onPress: () => save(false) }} />
+      <Actions onCancel={close} confirm="Post Entry" onConfirm={() => void save(true)} second={{ label: 'Save Draft', onPress: () => void save(false) }} />
     </Frame>
   );
 }

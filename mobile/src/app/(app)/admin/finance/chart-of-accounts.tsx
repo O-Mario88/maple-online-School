@@ -1,10 +1,6 @@
 import { ChartDesk, ChartPhone } from '@/features/school/accounting/ChartViews';
 import { AdminRoute } from '@/features/school/kit/AdminRoute';
-import { LiveAdminAccounting } from '@/features/school/live/LiveSchoolScreens';
-
-function LiveChart() {
-  return <LiveAdminAccounting section="chart" />;
-}
+import { LiveChart } from '@/features/school/live/LiveChart';
 
 /** School admin › Accounting › Chart of Accounts (`/(school-admin)/finance/chart-of-accounts`). */
 export default function ChartOfAccountsScreen() {

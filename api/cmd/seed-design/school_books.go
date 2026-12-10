@@ -116,6 +116,12 @@ func newShift(sampleToday string, now time.Time) (shift, error) {
 	return shift{days: days, zone: zone}, nil
 }
 
+// today is the seed's day, in Kampala.
+func (sh shift) today() time.Time {
+	local := time.Now().In(sh.zone)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, sh.zone)
+}
+
 func (sh shift) stamp(label, layout string) (time.Time, error) {
 	at, err := time.ParseInLocation(layout, label, sh.zone)
 	if err != nil {
@@ -124,16 +130,43 @@ func (sh shift) stamp(label, layout string) (time.Time, error) {
 	return at.AddDate(0, 0, sh.days), nil
 }
 
+// chartGrowth is the design's "12% vs. last year" on Total Accounts: the chart's accounts that stood a year before.
+const chartGrowth = 1.12
+
+// addedDays spaces the accounts the school added this year a month apart.
+const addedDays = 30
+
+// addedThisYear gives the accounts the school added within the year, and how many days before today each was: the
+// design's 12% more accounts than a year before, taken from the end of its list (not the account the page opens on,
+// nor one Maple posts to, whose dates the design shows).
+func addedThisYear(books sampleBooks) map[string]int {
+	n := len(books.Accounts) - int(math.Round(float64(len(books.Accounts))/chartGrowth))
+	added := map[string]int{}
+	for i := len(books.Accounts) - 1; i >= 0 && len(added) < n; i-- {
+		code := books.Accounts[i].Code
+		if _, role := schoolAccountRoles[code]; role {
+			continue
+		}
+		added[code] = (len(added) + 1) * addedDays
+	}
+	return added
+}
+
 // seedSchoolChart lays down the school's chart of accounts, its roles included, before any fee posts.
 func (s *seeder) seedSchoolChart(books sampleBooks, school, head int64, sh shift) error {
 	bank := map[string]bool{}
 	for _, code := range books.BankCodes {
 		bank[code] = true
 	}
+	added := addedThisYear(books)
 	for _, a := range books.Accounts {
 		created, err := sh.stamp(a.Created, sampleStamp)
 		if err != nil {
 			return err
+		}
+		if days, ok := added[a.Code]; ok {
+			clock := time.Duration(created.Hour())*time.Hour + time.Duration(created.Minute())*time.Minute
+			created = sh.today().AddDate(0, 0, -days).Add(clock)
 		}
 		updated, err := sh.stamp(a.Updated, sampleStamp)
 		if err != nil {
