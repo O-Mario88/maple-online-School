@@ -1,0 +1,114 @@
+# School Admin shell and school accounting: audit and plan
+
+Edwin's specification of 10 December 2026, "Unified School Administrator Navigation, Fees Management and Enterprise
+Accounting System" (parts A–V), asks for two things:
+
+- one School Admin shell whose sidebar menus expand and collapse;
+- a full double-entry accounting system for schools under Fees & Finance.
+
+This document is Phase 1 of that specification. It records what exists today and the order in which the rest will be
+built. Status lines are updated as phases land. Nothing here is complete until its tests have run; see the last
+section.
+
+## 1. Navigation audit (Phase 1)
+
+### Sidebars in use today
+
+School Admin pages draw one of two sidebars, and the two disagree.
+
+| Sidebar | Where | Pages |
+|---|---|---|
+| `ADMIN_NAV` (`src/features/school/kit/AdminKit.tsx`), white, flat, 18 items | `AdminDesk` / `SchoolDesk` | Rosters, Admissions, Academics, Timetable, Attendance, Report Cards, Library, Fees & Finance, Student Ledger, School Growth, Settings, School Profile, Subscription, QR Scanner |
+| `BOOKS_NAV` (`src/features/school/accounting/BooksFrame.tsx`), dark, one nested group (Accounting) | `BooksDesk` on `CommandDesk` | Accounting overview, Chart of Accounts, Journal Entries |
+
+Problems found:
+
+- **Two sidebars, two widths and two styles.** Moving from Student Ledger to Accounting swaps the whole frame.
+- **Duplicate items.**
+  - `ADMIN_NAV` has both Students and Rosters pointing at `/admin/rosters`.
+  - `BOOKS_NAV` has Students and Teachers both at `/admin/rosters`, and Classes and Timetable both at `/admin/timetable`.
+- **Wrong destinations in `BOOKS_NAV`.**
+  - Accounts Payable, Bank Reconciliation and Financial Reports all open the Accounting overview.
+  - Accounts Receivable opens the Student Ledger.
+  - Expenses opens Journal Entries.
+  - Reports opens Report Cards.
+- **Items with no page.** Vendors and Payroll have no `href`.
+- **Routes missing from both sidebars.**
+  - `/admin/scan` (QR Scanner) is reached only from Attendance.
+  - `/admin/onboarding` and `/admin/community` are not linked from either sidebar.
+  - `/admin/accounting` only redirects to `/admin/finance/accounting`.
+- **Active state.** `ADMIN_NAV` highlights by label, so a page whose label is not in the list (such as QR Scanner) shows no active item.
+- **Phones.** Each frame has its own phone tab bar and More menu (`AdminPhone`, `CommandPhone`), built from different lists.
+
+### Target hierarchy (part C)
+
+One configuration, `src/features/school/shell/admin-nav.ts`, will drive the sidebar on the web, the collapsed rail and
+the phone drawer. Each item states:
+
+- its route, or "not built yet";
+- the roles and finance profiles that see it.
+
+Menus with nothing built yet are left out, not shown as finished.
+
+## 2. Finance and accounting audit
+
+### What exists (Go)
+
+| Area | Package | What it does |
+|---|---|---|
+| Double-entry core | `internal/finance` (`fin_journals`, `fin_entries`) | Every journal must balance and is immutable (a trigger refuses edits; purges only under `maple.ledger_purge`). |
+| Chart of Accounts | `internal/schoolbooks` (`fin_accounts`, `fin_account_groups`, `fin_account_log`) | Hierarchical accounts with codes, normal balances, deactivation, CSV import, change log, account trend. Maple's posting roles (bank 1001, card 1002, cash 1003, mobile money 1004, receivable 1005, fee income 4101, bursaries 5109) map onto the school's own accounts. |
+| Fee items and invoices | `internal/finance` (`fin_fee_items`, `fin_invoices`, `fin_invoice_lines`) | Fee items by grade, term and boarding; bulk class invoicing that skips learners already billed; void. Issuing posts Dr receivable / Cr fee income. |
+| Payments | `internal/finance` (`fin_payments`) | Cash, bank, MTN, Airtel; checkout through sandbox providers with webhooks; idempotent; duplicate-payment guard; payer references unique per method; reversal. Settling posts Dr bank / cash / mobile money / Cr receivable. |
+| Bursaries, adjustments, plans, links, reminders | `internal/finance` | Bursary schemes and awards; fee adjustments with a reason (head teacher or deputy above UGX 500,000); installment plans; two-week pay links; reminders. |
+| Student ledger and statement | `internal/finance` | Term ledger with opening balance, postings, running balance, fee breakdown, trend; CSV and QuickBooks / Xero journal exports. |
+| Manual journals | `internal/schoolbooks` (`fin_manual_entries`, `fin_manual_lines`, `fin_entry_files`) | Draft, edit, post, reverse with a reason; CSV import as drafts; PDF; receipts attached. |
+| Bills | `internal/schoolbooks` (`fin_bills`) | Vendor bills, approve, pay (posts the payable and the payment). |
+| Bank statements | `internal/schoolbooks` (`fin_bank_statements`, `fin_bank_lines`) | Statement lines matched to the ledger, reconcile. |
+| Budgets | `internal/schoolbooks` (`fin_budgets`) | Term budget by account; Budget vs Actual. |
+| Reports | `internal/schoolbooks` | Trial Balance, Income & Expenditure, Balance Sheet, General Ledger, Cash Flow, Budget vs Actual, as PDF or CSV, from the ledger plus opening balances. |
+| Brought forward | `school_brought_forward` | Figures from before Maple kept the books. |
+
+Maple's own corporate books (`internal/books`, Maple Command) are separate and stay separate (part O, section 65).
+
+### Gaps against the specification
+
+| Spec | Gap |
+|---|---|
+| §56–57 Financial periods, closing, locking | No financial year separate from the academic year; no period close; nothing stops backdated postings. |
+| §62–63 Permission profiles, maker-checker | Finance rights follow the school role (headteacher, deputy, registrar); there are no Bursar, Accountant, Cashier or Auditor profiles and no general approval step (only bills and large adjustments). |
+| §64 Audit trail | Journals and the chart keep who and when; there is no single audit log page or export log. |
+| §37 Suppliers | Bills name a vendor as text; no supplier register, terms, statements, credit notes or payables aging. |
+| §39 Expenses | No expense workflow (category, department, receipt, approval threshold); expenses are entered as manual journals or bills. |
+| §40 Other income | No donations, grants or other income records outside manual journals. |
+| §41–42 Accounts, transfers, petty cash | One account per posting role; no named bank or Mobile Money accounts list, no transfers workflow, no petty cash. |
+| §44–45 Statement import, Auto Accountant | Statements are seeded; no upload with column mapping, duplicate detection or scored match suggestions. |
+| §49 Fixed assets | None. |
+| §50 Payroll accounting | None for schools. |
+| §35 Opening balances | Only `school_brought_forward` and chart opening balances; no import workflow with validation and approval. |
+| §24 Advance payments, unapplied payments, credit notes, refunds | Overpayment and refunds are not modelled; reversal is the only correction for a payment. |
+| §58–59 Dashboard and Action Centre | The approved Accounting overview exists; there is no action centre. |
+
+## 3. Plan
+
+Phases follow part T, adjusted to what exists. Each phase lands as its own commits with tests. Where a phase needs a
+page the approved designs do not have, the page waits for a design Edwin approves (`CLAUDE.md`, section 33).
+
+| # | Phase | Status |
+|---|---|---|
+| 1 | Audit (this document) | Done |
+| 2 | Shared School Admin shell: one nav config; expandable, collapsible sidebar; icon rail; phone drawer; active parents expanded; state kept per user | Waiting on Edwin's design decision |
+| 3 | Every admin route under the new menus; duplicates and wrong links removed | After 2 |
+| 4 | Financial periods, closing checklist, period locking (Go refuses postings dated in a closed period) | Planned |
+| 5 | Finance permission profiles and maker-checker approvals; audit log | Planned |
+| 6 | Suppliers, purchase bills, supplier payments, payables aging | Planned |
+| 7 | Expenses with categories, receipts and approval thresholds; other income | Planned |
+| 8 | Named bank, Mobile Money, cash and petty cash accounts; transfers; statement upload and match suggestions | Planned |
+| 9 | Fixed assets and depreciation; payroll journals | Planned |
+| 10 | Advance and unapplied payments, credit notes and refunds | Planned |
+| 11 | Remaining approved design pages on the API (library, onboarding, report cards, school profile, settings, subscription, timetable) | Planned |
+| 12 | Full lifecycle test (part R, section 74) with independently computed expectations, two institutions for isolation | Planned |
+
+## 4. Tests
+
+Results are recorded here as each phase runs. No item is marked passed before it has run.
