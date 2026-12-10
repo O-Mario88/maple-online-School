@@ -1161,6 +1161,19 @@ type FinAccountLog struct {
 	At        pgtype.Timestamptz
 }
 
+type FinAudit struct {
+	ID        int64
+	SchoolID  int64
+	Actor     pgtype.Int8
+	Action    string
+	Object    string
+	ObjectID  pgtype.Int8
+	Reference string
+	Before    []byte
+	After     []byte
+	At        pgtype.Timestamptz
+}
+
 type FinBankLine struct {
 	ID          int64
 	StatementID int64

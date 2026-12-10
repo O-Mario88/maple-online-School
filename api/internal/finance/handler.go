@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaudit"
+	"github.com/jackc/pgx/v5/pgtype"
 	"io"
 	"log/slog"
 	"net/http"
@@ -63,6 +65,8 @@ type Store interface {
 	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
 	Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error)
 	ApprovesAdjustments(ctx context.Context, school, user int64) (bool, error)
+	// Audit adds an event to the school's finance audit trail.
+	Audit(ctx context.Context, e finaudit.Event) error
 	Ledger(ctx context.Context, school, student int64, term *int64, now time.Time) (StudentLedger, error)
 	LedgerJournalLines(ctx context.Context, student int64, journals []int64) ([]dbgen.LedgerJournalLinesRow, error)
 }
@@ -491,6 +495,8 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
+		h.audit(inv.School, v.UserID, "payment_recorded", "payment", paymentID, inv.Number, nil,
+			map[string]any{"invoice": inv.Number, "amount_minor": in.AmountMinor, "method": in.Method, "reference": reference})
 	}
 	h.respondPayment(w, r, paymentID, status)
 }
@@ -676,6 +682,7 @@ func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, "reverse payment", err)
 	default:
+		h.audit(p.School, v.UserID, "payment_reversed", "payment", p.ID, "", map[string]any{"amount_minor": p.AmountMinor, "status": "successful"}, map[string]any{"status": "reversed", "reason": reason})
 		h.respondPayment(w, r, p.ID, http.StatusOK)
 	}
 }
@@ -880,6 +887,15 @@ func forbidden(w http.ResponseWriter, msg string) {
 
 func notFound(w http.ResponseWriter) {
 	httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+}
+
+// audit adds what a member of staff just did to the school's finance audit trail. The change itself is already kept,
+// so a trail that can't be written is logged rather than undoing it.
+func (h *Handler) audit(school, user int64, action, object string, id int64, ref string, before, after any) {
+	e := finaudit.Event{School: school, Actor: pgtype.Int8{Int64: user, Valid: user > 0}, Action: action, Object: object, ObjectID: id, Reference: ref, Before: before, After: after}
+	if err := h.store.Audit(context.Background(), e); err != nil {
+		slog.Error("finance: audit trail", "school", school, "action", action, "err", err)
+	}
 }
 
 func serverError(w http.ResponseWriter, action string, err error) {

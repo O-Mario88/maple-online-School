@@ -132,10 +132,16 @@ func (h *Handler) setProfile(w http.ResponseWriter, r *http.Request) {
 	for _, r := range rs {
 		names = append(names, string(r))
 	}
+	custom, err := finaccess.Custom(r.Context(), h.q, school)
+	if err != nil {
+		serverError(w, "profile rights", err)
+		return
+	}
 	if err := h.q.SetFinanceProfileRights(r.Context(), dbgen.SetFinanceProfileRightsParams{SchoolID: school, Profile: p.Key, Rights: names, UpdatedBy: actor(r)}); err != nil {
 		serverError(w, "set profile", err)
 		return
 	}
+	h.record(r, school, "profile_changed", "profile", 0, p.Key, map[string]any{"rights": profileView(p, custom).Rights}, map[string]any{"rights": rs})
 	httpx.WriteJSON(w, http.StatusOK, profileView(p, map[string][]finaccess.Right{p.Key: rs}))
 }
 
@@ -172,6 +178,11 @@ func (h *Handler) setStaff(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Only the school's own staff are given a finance profile.")
 		return
 	}
+	held, err := h.q.FinanceProfilesOf(r.Context(), dbgen.FinanceProfilesOfParams{SchoolID: school, UserID: user})
+	if err != nil {
+		serverError(w, "finance profiles", err)
+		return
+	}
 	_, _, err = h.inTx(r.Context(), func(q *dbgen.Queries) (string, int, error) {
 		if err := q.ClearFinanceProfiles(r.Context(), dbgen.ClearFinanceProfilesParams{SchoolID: school, UserID: user}); err != nil {
 			return "", 0, err
@@ -187,5 +198,7 @@ func (h *Handler) setStaff(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "set staff profiles", err)
 		return
 	}
+	given := append([]string{}, in.Profiles...)
+	h.record(r, school, "permissions_changed", "staff", user, "", map[string]any{"profiles": held}, map[string]any{"profiles": given})
 	h.writeAccess(w, r, school)
 }

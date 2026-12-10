@@ -193,6 +193,7 @@ func (h *Handler) loadStatement(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, refusal, status)
 		return
 	}
+	h.record(r, school, "statement_loaded", "bank_statement", id, in.Month, nil, map[string]any{"account": in.Account, "month": in.Month, "closing_minor": in.ClosingMinor, "lines": len(in.Lines)})
 	h.answerStatement(w, r, school, id, http.StatusCreated, 0)
 }
 
@@ -234,6 +235,7 @@ func (h *Handler) reconcile(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, refusal, status)
 		return
 	}
+	h.record(r, school, "statement_reconciled", "bank_statement", id, "", nil, map[string]any{"newly_matched": newly})
 	h.answerStatement(w, r, school, id, http.StatusOK, newly)
 }
 

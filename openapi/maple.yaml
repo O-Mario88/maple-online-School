@@ -6709,6 +6709,44 @@ paths:
         "400": { description: An unknown profile, or the person isn't on the school's staff (invalid) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/audit/:
+    get:
+      summary: The school's finance audit trail
+      description: >-
+        Who created, edited, approved, sent back, posted, reversed, imported, reconciled, closed, reopened, exported or
+        changed access to what in the school's books and fees, when, with the record before and after; newest first,
+        up to 500 events. The database refuses to change or delete it. For those allowed to export reports or manage
+        access; format=csv downloads it (and is itself kept as report_exported).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: action, in: query, required: false, schema: { type: string, pattern: "^[a-z_]{3,40}$" }, description: "Only this action, such as entry_posted" }
+        - { name: format, in: query, required: false, schema: { type: string, enum: [csv] } }
+      responses:
+        "200":
+          description: The trail (or a CSV file with format=csv)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, by, action, object, reference, before, after]
+                      properties:
+                        at: { type: string, format: date-time }
+                        by: { type: string }
+                        action: { type: string }
+                        object: { type: string }
+                        reference: { type: string }
+                        before: { type: object, nullable: true, additionalProperties: true }
+                        after: { type: object, nullable: true, additionalProperties: true }
+            text/csv: { schema: { type: string } }
+        "400": { description: The action isn't a valid name (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/books/settings/:
     get:
       summary: The school's finance settings

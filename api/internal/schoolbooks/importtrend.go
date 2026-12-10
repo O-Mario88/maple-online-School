@@ -77,6 +77,7 @@ func (h *Handler) importAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.logChange(r, school, 0, fmt.Sprintf("imported %d accounts", len(added)))
+	h.record(r, school, "accounts_imported", "account", 0, "", nil, map[string]any{"codes": added})
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"added": len(added), "codes": added})
 }
 

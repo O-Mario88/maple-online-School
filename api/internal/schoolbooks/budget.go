@@ -136,5 +136,6 @@ func (h *Handler) setBudget(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "budget", err)
 		return
 	}
+	h.record(r, school, "budget_set", "budget", 0, "", nil, map[string]any{"lines": in.Lines})
 	httpx.WriteJSON(w, http.StatusOK, out)
 }

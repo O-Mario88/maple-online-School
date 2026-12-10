@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaudit"
 	"log/slog"
 	"time"
 
@@ -81,6 +82,11 @@ const pendingHold = 30 * time.Minute
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool, q: dbgen.New(pool), now: time.Now}
+}
+
+// Audit adds an event to the school's finance audit trail.
+func (s *PostgresStore) Audit(ctx context.Context, e finaudit.Event) error {
+	return finaudit.Record(ctx, s.q, e)
 }
 
 func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (Viewer, error) {

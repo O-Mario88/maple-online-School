@@ -377,10 +377,25 @@ func (h *Handler) createEntry(w http.ResponseWriter, r *http.Request) {
 		refusal, err := writeLines(r.Context(), q, school, id, in.Lines)
 		return refusal, 0, err
 	})
-	h.answer(w, r, school, id, http.StatusCreated, refusal, status, err)
+	h.answer(w, r, school, id, http.StatusCreated, refusal, status, err, "entry_created", nil)
 }
 
-func (h *Handler) answer(w http.ResponseWriter, r *http.Request, school, id int64, ok int, refusal string, status int, err error) {
+// entrySnap is what the audit trail keeps of an entry.
+type entrySnap struct {
+	Date        string    `json:"date"`
+	Description string    `json:"description"`
+	Notes       string    `json:"notes"`
+	Status      string    `json:"status"`
+	Lines       []lineOut `json:"lines"`
+}
+
+func snapOf(e entryOut) entrySnap {
+	return entrySnap{Date: e.Date, Description: e.Description, Notes: e.Notes, Status: e.Status, Lines: e.Lines}
+}
+
+// answer writes the entry once its change is kept, and adds the change to the audit trail (action, with the entry
+// as it was before, if any).
+func (h *Handler) answer(w http.ResponseWriter, r *http.Request, school, id int64, ok int, refusal string, status int, err error, action string, before *entrySnap) {
 	if err != nil {
 		serverError(w, "entry", err)
 		return
@@ -393,6 +408,13 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request, school, id int6
 	if err != nil {
 		serverError(w, "entry", err)
 		return
+	}
+	if action != "" {
+		var was any
+		if before != nil {
+			was = before
+		}
+		h.record(r, school, action, "entry", id, e.Number, was, snapOf(e))
 	}
 	httpx.WriteJSON(w, ok, e)
 }
@@ -417,6 +439,11 @@ func (h *Handler) editEntry(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, msg)
 		return
 	}
+	var before *entrySnap
+	if e, err := h.entryByID(r.Context(), school, id); err == nil {
+		was := snapOf(e)
+		before = &was
+	}
 	refusal, status, err := h.inTx(r.Context(), func(q *dbgen.Queries) (string, int, error) {
 		e, err := q.LockManualEntry(r.Context(), dbgen.LockManualEntryParams{SchoolID: school, ID: id})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -434,7 +461,7 @@ func (h *Handler) editEntry(w http.ResponseWriter, r *http.Request) {
 		refusal, err := writeLines(r.Context(), q, school, id, in.Lines)
 		return refusal, 0, err
 	})
-	h.answer(w, r, school, id, http.StatusOK, refusal, status, err)
+	h.answer(w, r, school, id, http.StatusOK, refusal, status, err, "entry_edited", before)
 }
 
 // post writes a draft's lines to the ledger as one balanced journal dated on the entry's day, and locks the draft.
@@ -499,7 +526,7 @@ func (h *Handler) postEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		return post(r.Context(), q, school, e, actor(r), false)
 	})
-	h.answer(w, r, school, id, http.StatusOK, refusal, status, err)
+	h.answer(w, r, school, id, http.StatusOK, refusal, status, err, "entry_posted", nil)
 }
 
 // reversalOf describes a reversal within the description's limit.
@@ -590,5 +617,5 @@ func (h *Handler) reverseEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		return post(ctx, q, school, locked, actor(r), true)
 	})
-	h.answer(w, r, school, rev, http.StatusCreated, refusal, status, err)
+	h.answer(w, r, school, rev, http.StatusCreated, refusal, status, err, "entry_reversed", nil)
 }

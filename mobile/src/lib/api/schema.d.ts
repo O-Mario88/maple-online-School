@@ -18797,6 +18797,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The school's finance audit trail
+         * @description Who created, edited, approved, sent back, posted, reversed, imported, reconciled, closed, reopened, exported or changed access to what in the school's books and fees, when, with the record before and after; newest first, up to 500 events. The database refuses to change or delete it. For those allowed to export reports or manage access; format=csv downloads it (and is itself kept as report_exported).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only this action, such as entry_posted */
+                    action?: string;
+                    format?: "csv";
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The trail (or a CSV file with format=csv) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                /** Format: date-time */
+                                at: string;
+                                by: string;
+                                action: string;
+                                object: string;
+                                reference: string;
+                                before: {
+                                    [key: string]: unknown;
+                                } | null;
+                                after: {
+                                    [key: string]: unknown;
+                                } | null;
+                            }[];
+                        };
+                        "text/csv": string;
+                    };
+                };
+                /** @description The action isn't a valid name (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/settings/": {
         parameters: {
             query?: never;

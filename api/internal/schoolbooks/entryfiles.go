@@ -166,6 +166,7 @@ func (h *Handler) importEntries(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "import entries", err)
 		return
 	}
+	h.record(r, school, "entries_imported", "entry", 0, "", nil, map[string]any{"numbers": added})
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"added": len(added), "numbers": added})
 }
 

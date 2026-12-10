@@ -119,15 +119,25 @@ func (h *Handler) setSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		limit = pgtype.Int8{Int64: *in.Threshold, Valid: true}
 	}
+	was, wasSet, err := threshold(r.Context(), h.q, school)
+	if err != nil {
+		serverError(w, "settings", err)
+		return
+	}
 	if err := h.q.SetFinanceSettings(r.Context(), dbgen.SetFinanceSettingsParams{SchoolID: school, ApprovalThresholdMinor: limit, UpdatedBy: actor(r)}); err != nil {
 		serverError(w, "set settings", err)
 		return
 	}
+	before := map[string]any{"approval_threshold_minor": nil}
+	if wasSet {
+		before["approval_threshold_minor"] = was
+	}
+	h.record(r, school, "settings_changed", "settings", 0, "", before, map[string]any{"approval_threshold_minor": in.Threshold})
 	h.writeSettings(w, r, school)
 }
 
 // checkEntry runs one approval step on a draft the signed-in person didn't write.
-func (h *Handler) checkStep(w http.ResponseWriter, r *http.Request, step func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error) {
+func (h *Handler) checkStep(w http.ResponseWriter, r *http.Request, action string, step func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error) {
 	school, ok := h.finance(w, r, finaccess.Approve)
 	if !ok {
 		return
@@ -153,11 +163,11 @@ func (h *Handler) checkStep(w http.ResponseWriter, r *http.Request, step func(q 
 		}
 		return "", 0, step(q, e)
 	})
-	h.answer(w, r, school, id, http.StatusOK, refusal, status, err)
+	h.answer(w, r, school, id, http.StatusOK, refusal, status, err, action, nil)
 }
 
 func (h *Handler) approveEntry(w http.ResponseWriter, r *http.Request) {
-	h.checkStep(w, r, func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error {
+	h.checkStep(w, r, "entry_approved", func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error {
 		return q.ApproveManualEntry(r.Context(), dbgen.ApproveManualEntryParams{By: actor(r), ID: e.ID})
 	})
 }
@@ -172,7 +182,7 @@ func (h *Handler) rejectEntry(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Say why the entry is sent back, in 5 to 300 characters.")
 		return
 	}
-	h.checkStep(w, r, func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error {
+	h.checkStep(w, r, "entry_rejected", func(q *dbgen.Queries, e dbgen.LockManualEntryRow) error {
 		return q.RejectManualEntry(r.Context(), dbgen.RejectManualEntryParams{By: actor(r), Reason: reason, ID: e.ID})
 	})
 }

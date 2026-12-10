@@ -228,6 +228,7 @@ func (h *Handler) addAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.logChange(r, school, id, "added "+in.Code+" "+in.Name)
+	h.record(r, school, "account_created", "account", id, in.Code, nil, map[string]any{"code": in.Code, "name": in.Name, "type": in.Type, "sub": in.Sub, "opening_minor": in.OpeningMinor})
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"id": id, "code": in.Code, "name": in.Name, "type": in.Type, "sub": in.Sub, "parent": optional(in.Parent),
 		"description": in.Description, "status": "active", "opening_minor": in.OpeningMinor,
@@ -315,6 +316,9 @@ func (h *Handler) editAccount(w http.ResponseWriter, r *http.Request) {
 	if next.Name != a.Name || next.Sub != a.Sub || next.Description != a.Description || next.ParentID != a.ParentID {
 		h.logChange(r, school, id, "edited "+a.Code)
 	}
+	h.record(r, school, "account_changed", "account", id, a.Code,
+		map[string]any{"name": a.Name, "sub": a.Sub, "description": a.Description, "status": a.Status},
+		map[string]any{"name": next.Name, "sub": next.Sub, "description": next.Description, "status": next.Status})
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "code": a.Code, "name": next.Name, "type": a.Kind, "sub": next.Sub, "description": next.Description, "status": next.Status})
 }
 
@@ -375,6 +379,7 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "delete account", err)
 		return
 	}
+	h.record(r, school, "account_deleted", "account", id, a.Code, map[string]any{"code": a.Code, "name": a.Name}, nil)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"deleted": a.Code})
 }
 

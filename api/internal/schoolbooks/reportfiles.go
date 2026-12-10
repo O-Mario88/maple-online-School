@@ -25,16 +25,13 @@ const (
 )
 
 func (h *Handler) financialReport(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r, finaccess.View)
+	school, ok := h.finance(w, r, finaccess.Export)
 	if !ok {
 		return
 	}
 	kind := chi.URLParam(r, "kind")
 	build, known := reports[kind]
 	format := r.URL.Query().Get("format")
-	if format != "" && !h.allowed(w, r, school, finaccess.Export, "Only finance staff allowed to export reports download them.") {
-		return
-	}
 	if !known || (format != "" && format != "pdf" && format != "csv") {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Maple makes the trial balance, income & expenditure, balance sheet, general ledger, cash flow and budget vs actual.")
 		return
@@ -73,6 +70,10 @@ func (h *Handler) financialReport(w http.ResponseWriter, r *http.Request) {
 	if term == nil {
 		file = kind + "-to-" + p.end.Format(dateLayout)
 	}
+	if format == "" {
+		format = "pdf"
+	}
+	h.record(r, school, "report_exported", "report", 0, file+"."+format, nil, map[string]any{"report": kind, "format": format})
 	if format == "csv" {
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+file+`.csv"`)

@@ -108,6 +108,7 @@ func (h *Handler) createPeriod(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "create period", err)
 		return
 	}
+	h.record(r, school, "period_created", "period", id, name, nil, map[string]any{"name": name, "start": in.Start, "end": in.End})
 	h.writePeriod(w, r, school, id, http.StatusCreated)
 }
 
@@ -196,7 +197,7 @@ func (h *Handler) closePeriod(w http.ResponseWriter, r *http.Request) {
 		}
 		return "", 0, q.LogPeriod(r.Context(), dbgen.LogPeriodParams{PeriodID: id, Action: "closed", Reason: "", ActedBy: actor(r)})
 	})
-	h.periodAnswer(w, r, school, id, refusal, status, err)
+	h.periodAnswer(w, r, school, id, refusal, status, err, "period_closed", nil)
 }
 
 func (h *Handler) reopenPeriod(w http.ResponseWriter, r *http.Request) {
@@ -231,10 +232,10 @@ func (h *Handler) reopenPeriod(w http.ResponseWriter, r *http.Request) {
 		}
 		return "", 0, q.LogPeriod(r.Context(), dbgen.LogPeriodParams{PeriodID: id, Action: "reopened", Reason: reason, ActedBy: actor(r)})
 	})
-	h.periodAnswer(w, r, school, id, refusal, status, err)
+	h.periodAnswer(w, r, school, id, refusal, status, err, "period_reopened", map[string]any{"reason": reason})
 }
 
-func (h *Handler) periodAnswer(w http.ResponseWriter, r *http.Request, school, id int64, refusal string, status int, err error) {
+func (h *Handler) periodAnswer(w http.ResponseWriter, r *http.Request, school, id int64, refusal string, status int, err error, action string, after any) {
 	if err != nil {
 		serverError(w, "period", err)
 		return
@@ -243,5 +244,6 @@ func (h *Handler) periodAnswer(w http.ResponseWriter, r *http.Request, school, i
 		h.refuse(w, refusal, status)
 		return
 	}
+	h.record(r, school, action, "period", id, "", nil, after)
 	h.writePeriod(w, r, school, id, http.StatusOK)
 }

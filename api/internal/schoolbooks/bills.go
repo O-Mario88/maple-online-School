@@ -178,6 +178,7 @@ func (h *Handler) createBill(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "create bill", err)
 		return
 	}
+	h.record(r, school, "bill_created", "bill", id, "", nil, map[string]any{"vendor": in.Vendor, "account": in.Account, "amount_minor": in.AmountMinor})
 	h.answerBill(w, r, school, id, http.StatusCreated)
 }
 
@@ -214,6 +215,8 @@ func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, right finacce
 		h.refuse(w, refusal, status)
 		return
 	}
+	action := map[finaccess.Right]string{finaccess.Approve: "bill_approved", finaccess.Post: "bill_paid"}[right]
+	h.record(r, school, action, "bill", id, "", nil, nil)
 	h.answerBill(w, r, school, id, http.StatusOK)
 }
 

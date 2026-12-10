@@ -72,6 +72,7 @@ func (h *Handler) adjust(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, "adjust", err)
 	default:
+		h.audit(inv.School, v.UserID, "fee_adjusted", "invoice", inv.ID, inv.Number, nil, map[string]any{"amount_minor": in.AmountMinor, "reason": reason})
 		httpx.WriteJSON(w, http.StatusCreated, adj)
 	}
 }

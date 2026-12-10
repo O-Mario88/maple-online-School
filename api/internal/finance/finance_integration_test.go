@@ -439,6 +439,10 @@ func TestFeesFollowFinanceProfiles(t *testing.T) {
 	if code, _ := s.w.Call(s.teacher, http.MethodGet, "/api/v1/finance/export.csv?school="+itoa(s.id), nil); code != http.StatusForbidden {
 		t.Errorf("the cashier doesn't export: %d", code)
 	}
+	var by int64
+	if err := s.w.Pool.QueryRow(ctx, `SELECT actor FROM fin_audit WHERE school_id = $1 AND action = 'payment_recorded'`, s.id).Scan(&by); err != nil || by != s.teacher {
+		t.Errorf("the payment is on the audit trail with the cashier's name: %v %d", err, by)
+	}
 }
 
 func TestMoneyIsNotRecordedInAClosedFinancialPeriod(t *testing.T) {

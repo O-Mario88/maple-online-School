@@ -66,6 +66,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(prefix+"entries/{id}/", h.editEntry)
 		r.Post(prefix+"entries/{id}/post/", h.postEntry)
 		r.Post(prefix+"entries/{id}/reverse/", h.reverseEntry)
+		r.Get(prefix+"audit/", h.auditTrail)
 		r.Get(prefix+"settings/", h.settings)
 		r.Put(prefix+"settings/", h.setSettings)
 		r.Post(prefix+"entries/{id}/approve/", h.approveEntry)
@@ -118,20 +119,6 @@ func (h *Handler) finance(w http.ResponseWriter, r *http.Request, right finacces
 		return 0, false
 	}
 	return school, true
-}
-
-// allowed checks one more right at a school the person already sees the books of.
-func (h *Handler) allowed(w http.ResponseWriter, r *http.Request, school int64, right finaccess.Right, refusal string) bool {
-	a, err := finaccess.Load(r.Context(), h.q, school, identity.UserFrom(r.Context()).ID)
-	if err != nil {
-		serverError(w, "finance access", err)
-		return false
-	}
-	if !a.Can(right) {
-		httpx.WriteError(w, http.StatusForbidden, "permission_denied", refusal)
-		return false
-	}
-	return true
 }
 
 func pathID(r *http.Request) (int64, bool) {
