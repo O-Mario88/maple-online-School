@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -20,14 +21,22 @@ import (
 const room = "https://meet.google.com/abc-defg-hij"
 
 func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
+	w, q, _ := newPaidWorld(t)
+	return w, q
+}
+
+// newPaidWorld is a world whose tutoring is paid through the sandbox provider, with the store to confirm payments.
+func newPaidWorld(t *testing.T) (*testkit.World, *dbgen.Queries, *PostgresStore) {
 	w := testkit.New(t)
 	signer := media.NewSigner([]byte("media-test-key-media-test-key-1234"), time.Hour)
+	store := NewPostgresStore(w.Pool).WithProviders(map[string]finance.Provider{
+		"mtn_momo": finance.Sandbox{}, "airtel_money": finance.Sandbox{}, "card": finance.Sandbox{}})
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), media.NewPhotoLinks(w.Pool, signer), w.Auth.RequireUser).Mount(r)
+	NewHandler(store, media.NewPhotoLinks(w.Pool, signer), w.Auth.RequireUser).Mount(r)
 	w.Router = r
-	// testkit removes this world's bookings, tutor profiles and wallet entries with its people; a broader
+	// testkit removes this world's bookings, payments, tutor profiles and wallet entries with its people; a broader
 	// cleanup here would remove other packages' test data while their tests run.
-	return w, dbgen.New(w.Pool)
+	return w, dbgen.New(w.Pool), store
 }
 
 func tutorFor(t *testing.T, w *testkit.World, q *dbgen.Queries, subject string) int64 {
@@ -43,12 +52,32 @@ func tutorFor(t *testing.T, w *testkit.World, q *dbgen.Queries, subject string) 
 	return tutor
 }
 
-func book(w *testkit.World, learner, tutor int64, key string) (int, map[string]any) {
-	return w.CallWithHeaders(learner, http.MethodPost, "/api/v1/tutoring/bookings/", map[string]any{"tutor": tutor}, map[string]string{"Idempotency-Key": key})
+var momo = map[string]any{"method": "mtn_momo", "phone": "+256772000111"}
+
+func book(w *testkit.World, learner, tutor int64, key string, pay map[string]any) (int, map[string]any) {
+	body := map[string]any{"tutor": tutor}
+	for k, v := range pay {
+		body[k] = v
+	}
+	return w.CallWithHeaders(learner, http.MethodPost, "/api/v1/tutoring/bookings/", body, map[string]string{"Idempotency-Key": key})
 }
 
-func TestALearnerBooksARescueFromTheirWallet(t *testing.T) {
-	w, q := newWorld(t)
+// reference is the provider's reference for a booking's latest payment.
+func reference(t *testing.T, w *testkit.World, booking any) string {
+	t.Helper()
+	var ref string
+	if err := w.Pool.QueryRow(context.Background(), `SELECT provider_reference FROM tutoring_payments WHERE booking_id = $1 ORDER BY id DESC LIMIT 1`,
+		int64(booking.(float64))).Scan(&ref); err != nil {
+		t.Fatalf("the payment's reference: %v", err)
+	}
+	return ref
+}
+
+// A learner books a Homework Rescue and pays the tutor's price by mobile money there and then: nothing is taken
+// from or held in a Maple wallet, and the session starts only once the provider confirms the payment.
+func TestALearnerBooksARescuePaidByMobileMoney(t *testing.T) {
+	w, q, store := newPaidWorld(t)
+	ctx := context.Background()
 	tutor := tutorFor(t, w, q, "Mathematics")
 	learner := w.Person("student", "", 0)
 
@@ -63,43 +92,84 @@ func TestALearnerBooksARescueFromTheirWallet(t *testing.T) {
 		t.Fatalf("the tutor is listed with price and length: %v", found)
 	}
 
-	if code, res := book(w, learner, tutor, "k1"); code != http.StatusPaymentRequired {
-		t.Errorf("an empty wallet can't pay: %d %v", code, res)
+	for name, pay := range map[string]map[string]any{
+		"no payment method": nil,
+		"an unknown method": {"method": "bitcoin", "phone": "+256772000111"},
+		"no phone number":   {"method": "mtn_momo"},
+	} {
+		if code, res := book(w, learner, tutor, "k1", pay); code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d %v", name, code, res)
+		}
 	}
-	if err := q.AddWalletEntry(context.Background(), dbgen.AddWalletEntryParams{UserID: learner, AmountMinor: 42000, Currency: "UGX", Kind: "topup", Reference: "TEST"}); err != nil {
-		t.Fatal(err)
+	code, b := book(w, learner, tutor, "k2", momo)
+	if code != http.StatusAccepted || b["status"] != "awaiting_payment" || b["starts_at"] != nil || b["price_minor"] != float64(8000) {
+		t.Fatalf("a booking waits for its payment: %d %v", code, b)
 	}
-	code, b := book(w, learner, tutor, "k2")
-	if code != http.StatusCreated || b["subject"] != "Mathematics" || b["minutes"] != float64(15) || b["price_minor"] != float64(8000) || b["meeting_link"] != room {
-		t.Fatalf("book a rescue: %d %v", code, b)
-	}
-	starts, _ := time.Parse(time.RFC3339, b["starts_at"].(string))
-	if time.Since(starts) > time.Minute || time.Until(starts) > time.Minute {
-		t.Errorf("a rescue starts now: %v", starts)
-	}
-	if code, again := book(w, learner, tutor, "k2"); code != http.StatusOK || again["id"] != b["id"] {
+	if code, again := book(w, learner, tutor, "k2", momo); code != http.StatusOK || again["id"] != b["id"] {
 		t.Errorf("the same tap again returns the same booking: %d %v", code, again)
 	}
-	_, wallet := w.Call(learner, http.MethodGet, "/api/v1/wallet/", nil)
-	if wallet["balance_minor"] != float64(34000) {
-		t.Errorf("charged once: %v", wallet)
+	var attempts int
+	_ = w.Pool.QueryRow(ctx, `SELECT count(*) FROM tutoring_payments WHERE booking_id = $1`, int64(b["id"].(float64))).Scan(&attempts)
+	if attempts != 1 {
+		t.Errorf("charged once: %d payment attempts", attempts)
+	}
+	if w.Notes(tutor, "tutoring") != 0 {
+		t.Error("the tutor hears nothing until it is paid")
+	}
+
+	ref := reference(t, w, b["id"])
+	if err := store.Confirm(ctx, "sandbox", ref, true, 7000, "UGX", ""); !errors.Is(err, finance.ErrMismatch) {
+		t.Errorf("a confirmation for the wrong amount: %v", err)
+	}
+	if err := store.Confirm(ctx, "sandbox", "sbx_not_ours", true, 8000, "UGX", ""); !errors.Is(err, finance.ErrNotFound) {
+		t.Errorf("someone else's reference: %v", err)
+	}
+	for range 2 {
+		if err := store.Confirm(ctx, "sandbox", ref, true, 8000, "UGX", ""); err != nil {
+			t.Fatalf("confirm: %v", err)
+		}
+	}
+	_, mine := w.Call(learner, http.MethodGet, "/api/v1/tutoring/bookings/", nil)
+	paid := mine["results"].([]any)[0].(map[string]any)
+	starts, _ := time.Parse(time.RFC3339, fmt.Sprint(paid["starts_at"]))
+	if paid["status"] != "booked" || time.Since(starts) > time.Minute || paid["meeting_link"] != room {
+		t.Errorf("once paid, the rescue starts now: %v", paid)
 	}
 	if w.Notes(tutor, "tutoring") != 1 {
-		t.Error("the tutor hears about the booking")
+		t.Error("the tutor hears about the paid booking, once")
 	}
-	if code, _ := book(w, tutor, tutor, "k3"); code != http.StatusForbidden {
+	_, wallet := w.Call(learner, http.MethodGet, "/api/v1/wallet/", nil)
+	if wallet["balance_minor"] != float64(0) || len(wallet["entries"].([]any)) != 0 {
+		t.Errorf("no money passes through a wallet: %v", wallet)
+	}
+
+	// A payment the provider refuses leaves the booking unpaid; the learner can pay again.
+	_, failed := book(w, learner, tutor, "k5", momo)
+	if err := store.Confirm(ctx, "sandbox", reference(t, w, failed["id"]), false, 8000, "UGX", "Not enough funds"); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/api/v1/tutoring/bookings/%d/pay/", int64(failed["id"].(float64)))
+	if code, res := w.Call(tutor, http.MethodPost, path, momo); code != http.StatusNotFound {
+		t.Errorf("only whoever pays for it pays again: %d %v", code, res)
+	}
+	if code, res := w.Call(learner, http.MethodPost, path, map[string]any{"method": "airtel_money", "phone": "+256701000111"}); code != http.StatusAccepted || res["status"] != "awaiting_payment" {
+		t.Errorf("paying again: %d %v", code, res)
+	}
+	if code, _ := w.Call(learner, http.MethodPost, path, momo); code != http.StatusConflict {
+		t.Errorf("a payment already waiting isn't started twice: %d", code)
+	}
+
+	if code, _ := book(w, tutor, tutor, "k3", momo); code != http.StatusForbidden {
 		t.Errorf("only learners book a rescue: %d", code)
 	}
-	if code, _ := book(w, learner, learner, "k4"); code != http.StatusNotFound {
+	if code, _ := book(w, learner, learner, "k4", momo); code != http.StatusNotFound {
 		t.Errorf("someone who isn't a tutor can't be booked: %d", code)
 	}
-	if code, _ := w.Call(learner, http.MethodPost, "/api/v1/tutoring/bookings/", map[string]any{"tutor": tutor}); code != http.StatusBadRequest {
+	if code, _ := w.Call(learner, http.MethodPost, "/api/v1/tutoring/bookings/", map[string]any{"tutor": tutor, "method": "mtn_momo", "phone": "+256772000111"}); code != http.StatusBadRequest {
 		t.Errorf("a booking needs an Idempotency-Key: %d", code)
 	}
-	for who, user := range map[string]int64{"learner": learner, "tutor": tutor} {
-		if _, mine := w.Call(user, http.MethodGet, "/api/v1/tutoring/bookings/", nil); len(mine["results"].([]any)) != 1 {
-			t.Errorf("the %s sees the booking: %v", who, mine)
-		}
+	if _, theirs := w.Call(tutor, http.MethodGet, "/api/v1/tutoring/bookings/", nil); len(theirs["results"].([]any)) != 1 {
+		t.Errorf("the tutor sees only the paid booking: %v", theirs)
 	}
 }
 
@@ -131,26 +201,25 @@ func TestATutorsRatingComesFromReviews(t *testing.T) {
 }
 
 func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
-	w, q := newWorld(t)
+	w, q, store := newPaidWorld(t)
 	ctx := context.Background()
 	tutor := tutorFor(t, w, q, "Mathematics")
 	child := w.Person("student", "", 0)
 	parent := w.Person("parent", "", 0)
+	pay := Pay{Method: "airtel_money", Phone: "+256701000111"}
 	request := func(key string) (int64, error) {
-		return RequestSession(ctx, q, SessionRequest{Payer: parent, Learner: child, Tutor: tutor, Key: key})
+		return RequestSession(ctx, q, SessionRequest{Payer: parent, Learner: child, Tutor: tutor, Key: key, Pay: pay})
 	}
-	balance := func() float64 {
-		_, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil)
-		return wallet["balance_minor"].(float64)
+	confirm := func(id int64) {
+		t.Helper()
+		if err := store.StartCharge(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Confirm(ctx, "sandbox", reference(t, w, float64(id)), true, 8000, "UGX", ""); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	var short Shortfall
-	if _, err := request("r1"); !errors.As(err, &short) || short.Balance != 0 || short.Price != 8000 {
-		t.Fatalf("an empty wallet can't pay: %v", err)
-	}
-	if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{UserID: parent, AmountMinor: 20000, Currency: "UGX", Kind: "topup", Reference: "TEST"}); err != nil {
-		t.Fatal(err)
-	}
 	first, err := request("r2")
 	if err != nil {
 		t.Fatal(err)
@@ -158,11 +227,12 @@ func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
 	if again, err := request("r2"); err != nil || again != first {
 		t.Errorf("the same request twice books once: %d %v", again, err)
 	}
-	if balance() != 12000 {
-		t.Errorf("the parent's wallet pays, once: %v", balance())
+	if n := w.Notes(tutor, "tutoring_request"); n != 0 {
+		t.Errorf("the tutor isn't asked before it is paid: %d", n)
 	}
+	confirm(first)
 	if n := w.Notes(tutor, "tutoring_request"); n != 1 {
-		t.Errorf("the tutor is asked to set a time: %d", n)
+		t.Errorf("once paid, the tutor is asked to set a time: %d", n)
 	}
 	for _, who := range []int64{parent, child, tutor} {
 		_, list := w.Call(who, http.MethodGet, "/api/v1/tutoring/bookings/", nil)
@@ -199,15 +269,39 @@ func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
 		}
 	}
 
-	// A declined request is cancelled and the parent refunded in full.
+	// A declined request is cancelled and the money goes back to the number that paid, not into a wallet.
 	second, err := request("r3")
-	if err != nil || balance() != 4000 {
-		t.Fatalf("a second request: %v %v", err, balance())
+	if err != nil {
+		t.Fatal(err)
 	}
+	confirm(second)
 	if code, b := w.Call(tutor, http.MethodPost, "/api/v1/tutoring/bookings/"+strconv.FormatInt(second, 10)+"/decline/", nil); code != http.StatusOK || b["status"] != "cancelled" {
 		t.Fatalf("the tutor declines: %d %v", code, b)
 	}
-	if balance() != 12000 {
-		t.Errorf("refunded in full: %v", balance())
+	var refund, refundRef string
+	if err := w.Pool.QueryRow(ctx, `SELECT refund_status, refund_reference FROM tutoring_payments WHERE booking_id = $1 AND status = 'succeeded'`, second).Scan(&refund, &refundRef); err != nil {
+		t.Fatal(err)
+	}
+	if refund != "refunded" || refundRef == "" {
+		t.Errorf("refunded through the provider: %s %q", refund, refundRef)
+	}
+	if _, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil); wallet["balance_minor"] != float64(0) {
+		t.Errorf("nothing goes into the wallet: %v", wallet)
+	}
+
+	// A session paid from the wallet before this change is refunded to the wallet, the way it was paid.
+	old, err := q.CreateSessionRequest(ctx, dbgen.CreateSessionRequestParams{LearnerID: child, TutorID: tutor, Subject: "Mathematics", Minutes: 15,
+		PriceMinor: 8000, Currency: "UGX", IdempotencyKey: "legacy", PayerID: pgtype.Int8{Int64: parent, Valid: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{UserID: parent, AmountMinor: -8000, Currency: "UGX", Kind: "booking", Reference: "TUTOR-LEGACY"}); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := w.Call(tutor, http.MethodPost, "/api/v1/tutoring/bookings/"+strconv.FormatInt(old, 10)+"/decline/", nil); code != http.StatusOK {
+		t.Fatalf("declining a wallet-paid request: %d", code)
+	}
+	if _, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil); wallet["balance_minor"] != float64(0) {
+		t.Errorf("the wallet-paid session goes back to the wallet: %v", wallet)
 	}
 }

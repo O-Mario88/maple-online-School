@@ -26,12 +26,15 @@ export interface HubOps {
   join: (x: Session | HubLiveClass) => void;
   watch: (x: Session) => void;
   joinCamp: (b: HubCampRow) => void;
-  /** Books a rescue; true once it is on the schedule (real builds refetch it), false if it couldn't. */
-  book: (t: Tutor) => Promise<boolean>;
+  /** Books a rescue paid by mobile money; true once it is booked (real builds wait for the payment), false if it couldn't. */
+  book: (t: Tutor, pay: HubPay) => Promise<boolean>;
   /** Sets or clears a reminder, or adds a "this week" session to the calendar; false if it couldn't. */
   remind: (x: Remindable, on: boolean) => Promise<boolean>;
   add: (x: Session, on: boolean) => Promise<boolean>;
 }
+
+/** How a rescue is paid there and then: MTN or Airtel mobile money, from this number. */
+export type HubPay = { method: 'mtn_momo' | 'airtel_money'; phone: string };
 
 /** Anything with a Remind Me button. */
 export type Remindable = { id: string; remindItem?: string };
@@ -62,6 +65,7 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
   const [booked, setBooked] = useState<readonly Session[]>([]);
   const [booking, setBooking] = useState<Tutor | null>(null);
   const [paying, setPaying] = useState(false);
+  const [pay, setPay] = useState<HubPay>({ method: 'mtn_momo', phone: '' });
 
   const all = [...hub.sessions, ...hub.thisWeek.filter((x) => added.includes(x.id)), ...booked];
   const action = (x: { day: string; start: string; end: string }) => sessionAction(x, hub.now);
@@ -106,6 +110,8 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
     booking,
     setBooking,
     paying,
+    pay,
+    setPay,
     dot: (d: string) => dayDot(all.filter((x) => x.day === d), d < hub.now.day),
     reminded: (id: string) => reminders.includes(id),
     toggleReminder: (x: Remindable) => {
@@ -126,7 +132,7 @@ export function useLiveHub(hub: Hub, ops?: HubOps) {
     book: async (t: Tutor) => {
       setPaying(true);
       try {
-        const done = ops ? await ops.book(t) : (bookHere(t), true);
+        const done = ops ? await ops.book(t, pay) : (bookHere(t), true);
         if (!done) return;
         setBooking(null);
         setDay(hub.now.day);

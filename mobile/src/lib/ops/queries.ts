@@ -5,6 +5,7 @@
  * - study next (/api/v1/library/study-next/): a learner's own study material, with no marks or risk.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TutoringPay } from '@/lib/tutoring/queries';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
@@ -52,17 +53,19 @@ export function useSuggestions(enabled = true) {
 export function useDecideSuggestion() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, action, tutor }: { id: number; action: 'accept' | 'dismiss'; tutor?: number }): Promise<void> => {
+    mutationFn: async ({ id, action, tutor, pay }: { id: number; action: 'accept' | 'dismiss'; tutor?: number; pay?: TutoringPay }): Promise<void> => {
       if (action === 'dismiss') {
         const { error } = await api.POST('/api/v1/ops/recommendations/{id}/dismiss/', { params: { path: { id } } });
         if (error) fail(error, 'Could not save that. Please try again.');
         return;
       }
-      const { error } = await api.POST('/api/v1/ops/recommendations/{id}/accept/', {
+      const { data, error } = await api.POST('/api/v1/ops/recommendations/{id}/accept/', {
         params: { path: { id } },
-        body: tutor ? { tutor } : {},
+        body: tutor ? { tutor, method: pay?.method, phone: pay?.phone } : {},
       });
       if (error) fail(error, 'Could not do that. Please try again.');
+      // Booked, but the payment didn't start: the session can be paid again.
+      if (data?.payment === 'failed') throw new Error(data.detail ?? 'The payment couldn’t be started. Try again.');
     },
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['ops', 'suggestions'] });

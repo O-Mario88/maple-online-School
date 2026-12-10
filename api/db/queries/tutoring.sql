@@ -64,7 +64,8 @@ FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
 JOIN tutor_profiles p ON p.user_id = b.tutor_id
-WHERE b.learner_id = $1 OR b.tutor_id = $1 OR b.payer_id = $1
+-- A tutor sees a booking only once it is paid.
+WHERE b.learner_id = $1 OR b.payer_id = $1 OR (b.tutor_id = $1 AND b.status NOT IN ('awaiting_payment', 'payment_failed'))
 ORDER BY b.starts_at DESC NULLS FIRST, b.id DESC
 LIMIT 50;
 
@@ -74,13 +75,13 @@ ON CONFLICT (booking_id) DO NOTHING;
 
 -- name: CreateSessionRequest :one
 -- A session someone else pays for (a parent for their child), waiting for the tutor to set a time.
-INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id)
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id, kind)
 VALUES (sqlc.arg(learner_id), sqlc.arg(tutor_id), sqlc.arg(subject), NULL, sqlc.arg(minutes), sqlc.arg(price_minor), sqlc.arg(currency),
-        'requested', sqlc.arg(idempotency_key), sqlc.arg(payer_id))
+        'requested', sqlc.arg(idempotency_key), sqlc.arg(payer_id), 'request')
 RETURNING id;
 
 -- name: LockBooking :one
-SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency
+SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency, kind, minutes
 FROM tutor_bookings WHERE id = $1 FOR UPDATE;
 
 -- name: ScheduleBooking :exec
@@ -88,3 +89,50 @@ UPDATE tutor_bookings SET status = 'booked', starts_at = sqlc.arg(starts_at) WHE
 
 -- name: CancelBooking :exec
 UPDATE tutor_bookings SET status = 'cancelled' WHERE id = $1;
+
+-- Tutoring paid directly (migration 00140).
+
+-- name: CreateUnpaidBooking :one
+-- A booking waiting for its payment: a rescue (it starts when paid) or a parent's request (it then waits for a time).
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id, kind)
+VALUES (@learner_id, @tutor_id, @subject, NULL, @minutes, @price_minor, @currency, 'awaiting_payment', @idempotency_key,
+        sqlc.narg(payer_id), @kind)
+RETURNING id;
+
+-- name: AddTutoringPayment :one
+INSERT INTO tutoring_payments (booking_id, payer_id, method, phone, amount_minor, currency)
+VALUES (@booking_id, @payer_id, @method, @phone, @amount_minor, @currency)
+RETURNING id;
+
+-- name: WaitingTutoringPayment :one
+-- A booking's payment that hasn't been sent to its provider yet.
+SELECT id, method, phone, provider, amount_minor, currency FROM tutoring_payments
+WHERE booking_id = @booking_id AND status = 'pending' AND provider_reference IS NULL;
+
+-- name: SetTutoringPaymentReference :exec
+UPDATE tutoring_payments SET provider = @provider, provider_reference = @provider_reference WHERE id = @id;
+
+-- name: FailTutoringPayment :one
+UPDATE tutoring_payments SET status = 'failed', failure_reason = @failure_reason, settled_at = now()
+WHERE id = @id AND status = 'pending'
+RETURNING booking_id;
+
+-- name: TutoringPaymentByReference :one
+SELECT id, booking_id, payer_id, status, amount_minor, currency FROM tutoring_payments
+WHERE provider = @provider AND provider_reference = @provider_reference FOR UPDATE;
+
+-- name: SucceedTutoringPayment :exec
+UPDATE tutoring_payments SET status = 'succeeded', settled_at = now() WHERE id = @id AND status = 'pending';
+
+-- name: SetBookingStatus :exec
+UPDATE tutor_bookings SET status = @status WHERE id = @id;
+
+-- name: StartPaidRescue :exec
+UPDATE tutor_bookings SET status = 'booked', starts_at = @starts_at WHERE id = @id AND status = 'awaiting_payment';
+
+-- name: PaidTutoringPayment :one
+SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status
+FROM tutoring_payments WHERE booking_id = @booking_id AND status = 'succeeded' FOR UPDATE;
+
+-- name: SetTutoringRefund :exec
+UPDATE tutoring_payments SET refund_status = @refund_status, refund_reference = @refund_reference WHERE id = @id;

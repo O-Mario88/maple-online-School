@@ -851,10 +851,30 @@ paths:
         "400": { description: "No time, or one that has passed", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "Already scheduled or cancelled", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/tutoring/bookings/{id}/pay/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Pay again for a session whose payment failed (whoever pays for it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string }
+      responses:
+        "202": { description: "Waiting for the payment to be approved", content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "A payment is already waiting, or the session isn't waiting for one", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "The provider wouldn't start the payment", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/tutoring/bookings/{id}/decline/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: The tutor declines a requested session; it is cancelled and whoever paid is refunded in full
+      summary: The tutor declines a requested session; it is cancelled and whoever paid is refunded in full, to the number that paid
       responses:
         "200": { description: The session, cancelled, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -918,10 +938,17 @@ paths:
   /api/v1/ops/recommendations/{id}/accept/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: "Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid from your wallet, for the tutor to schedule"
+      summary: "Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid by mobile money or card; once paid the tutor schedules it"
       requestBody:
         required: false
-        content: { application/json: { schema: { type: object, properties: { tutor: { type: integer, format: int64, description: "For tutors: which of the suggested tutors to book" } } } } }
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tutor: { type: integer, format: int64, description: "For tutors: which of the suggested tutors to book" }
+                method: { type: string, enum: [mtn_momo, airtel_money, card], description: "For tutors: how you pay" }
+                phone: { type: string, description: "For tutors paying by mobile money: the number that pays" }
       responses:
         "200":
           description: Accepted, with what it did
@@ -934,8 +961,9 @@ paths:
                   id: { type: integer, format: int64 }
                   status: { type: string }
                   outcome: { type: object, additionalProperties: true, description: "remedial_set: assigned, class. intervention: done. marketplace_tutor: booking, tutor" }
-        "400": { description: "Tutors: none chosen, or one not suggested", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "402": { description: "Tutors: your wallet can't pay", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+                  payment: { type: string, enum: [failed], description: "Tutors: the payment couldn't be started; pay again from the session" }
+                  detail: { type: string }
+        "400": { description: "Tutors: none chosen, one not suggested, or no valid way to pay", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { description: "A student account", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The learner left your class, or the tutor isn't taking sessions", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -8883,7 +8911,7 @@ paths:
                   previous: { type: [string, "null"] }
                   results: { type: array, items: { $ref: "#/components/schemas/TutorBooking" } }
     post:
-      summary: Book a rescue with a tutor, starting now, paid from your wallet (learners)
+      summary: "Book a rescue with a tutor, paid by mobile money or card (learners): it waits as awaiting_payment and starts as soon as the payment is approved"
       parameters: [{ name: Idempotency-Key, in: header, required: true, description: "A unique key per tap; a retry with the same key returns the first booking and charges nothing", schema: { type: string, maxLength: 100 } }]
       requestBody:
         required: true
@@ -8891,14 +8919,16 @@ paths:
           application/json:
             schema:
               type: object
-              required: [tutor]
+              required: [tutor, method]
               properties:
                 tutor: { type: integer, format: int64 }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string, description: "The mobile money number that pays (not needed for a card)" }
       responses:
-        "201": { description: Booked, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
+        "202": { description: "Booked, waiting for the payment to be approved on the payer's phone", content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
         "200": { description: The same Idempotency-Key booked before; this is that booking, content: { application/json: { schema: { $ref: "#/components/schemas/TutorBooking" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
-        "402": { description: The wallet can't pay for this session, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "502": { description: "The provider wouldn't start the payment; the booking is payment_failed and can be paid again", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/wallet/:
@@ -16805,7 +16835,7 @@ components:
         minutes: { type: integer }
         price_minor: { type: integer, format: int64 }
         currency: { type: string }
-        status: { type: string, enum: [requested, booked, done, cancelled] }
+        status: { type: string, enum: [awaiting_payment, payment_failed, requested, booked, done, cancelled], description: "awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)" }
         meeting_link: { type: string }
         payer: { type: integer, format: int64, description: "Who paid when it wasn't the learner (a parent booking for their child), else 0" }
     WalletEntry:

@@ -1,6 +1,6 @@
 // Package tutoring is instant tutoring ("15-minute Homework Rescue"): learners see the tutors taking
-// sessions now and book one that starts at once, paid from their Maple wallet. A booking checks the
-// balance and spends it in one step, and the same tap twice (same Idempotency-Key) books once.
+// sessions now and book one that starts once it is paid, by mobile money or card (payments.go). The same
+// tap twice (same Idempotency-Key) books, and charges, once.
 package tutoring
 
 import (
@@ -18,9 +18,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -84,17 +84,7 @@ type Wallet struct {
 	Entries      []Entry `json:"entries"`
 }
 
-var (
-	errNoTutor = errors.New("no such tutor")
-	// errShort carries the balance and price when the wallet can't pay.
-	errShort = errors.New("wallet short")
-)
-
-// Shortfall is a wallet that can't pay: its balance and the price.
-type Shortfall struct{ Balance, Price int64 }
-
-func (s Shortfall) Error() string   { return errShort.Error() }
-func (s Shortfall) Is(t error) bool { return t == errShort }
+var errNoTutor = errors.New("no such tutor")
 
 // Photos gives people's photo links (media.PhotoLinks).
 type Photos interface {
@@ -104,7 +94,8 @@ type Photos interface {
 // Store is what the handler needs from the database.
 type Store interface {
 	Tutors(ctx context.Context, subject string) ([]Tutor, error)
-	Book(ctx context.Context, learner, tutor int64, key string, now time.Time) (Booking, bool, error)
+	Book(ctx context.Context, learner, tutor int64, key string, pay Pay) (Booking, bool, error)
+	PayAgain(ctx context.Context, user, id int64, pay Pay) (Booking, error)
 	Bookings(ctx context.Context, user int64) ([]Booking, error)
 	Wallet(ctx context.Context, user int64) (Wallet, error)
 	Schedule(ctx context.Context, tutor, id int64, at time.Time) (Booking, error)
@@ -112,8 +103,9 @@ type Store interface {
 }
 
 type PostgresStore struct {
-	pool *pgxpool.Pool
-	q    *dbgen.Queries
+	pool      *pgxpool.Pool
+	q         *dbgen.Queries
+	providers map[string]finance.Provider
 }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
@@ -151,19 +143,22 @@ func (s *PostgresStore) booking(ctx context.Context, q *dbgen.Queries, id int64)
 	return toBooking(r.ID, r.LearnerID, r.LearnerName, r.TutorID, r.TutorName, r.Subject, r.StartsAt, r.Minutes, r.PriceMinor, r.Currency, r.Status, r.MeetingLink, r.PayerID), nil
 }
 
-// Book books a session with the tutor starting now, paid from the learner's wallet. created is false
-// when the same key booked before (that booking comes back, and nothing is charged again).
-func (s *PostgresStore) Book(ctx context.Context, learner, tutor int64, key string, now time.Time) (Booking, bool, error) {
-	var out Booking
+// Book books a session with the tutor, waiting for the learner's payment, and sends the payment to its
+// provider: the session starts when the provider confirms it (Confirm). created is false when the same key
+// booked before (that booking comes back, and nothing is charged again). A provider that won't start the
+// payment leaves the booking payment_failed and returns ErrNoProvider or ErrChargeFailed with it.
+func (s *PostgresStore) Book(ctx context.Context, learner, tutor int64, key string, pay Pay) (Booking, bool, error) {
+	var id int64
 	created := false
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
+		// One booking at a time per learner, so the same key twice can't book twice.
 		if err := q.LockWalletOwner(ctx, learner); err != nil {
-			return fmt.Errorf("lock wallet: %w", err)
+			return fmt.Errorf("lock learner: %w", err)
 		}
-		if id, err := q.BookingByKey(ctx, dbgen.BookingByKeyParams{LearnerID: learner, IdempotencyKey: key}); err == nil {
-			out, err = s.booking(ctx, q, id)
-			return err
+		var err error
+		if id, err = q.BookingByKey(ctx, dbgen.BookingByKeyParams{LearnerID: learner, IdempotencyKey: key}); err == nil {
+			return nil
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("check key: %w", err)
 		}
@@ -174,30 +169,25 @@ func (s *PostgresStore) Book(ctx context.Context, learner, tutor int64, key stri
 		if err != nil {
 			return fmt.Errorf("get tutor: %w", err)
 		}
-		balance, err := q.WalletBalance(ctx, dbgen.WalletBalanceParams{UserID: learner, Currency: t.Currency})
-		if err != nil {
-			return fmt.Errorf("wallet balance: %w", err)
-		}
-		if balance < t.PriceMinor {
-			return Shortfall{Balance: balance, Price: t.PriceMinor}
-		}
-		id, err := q.CreateBooking(ctx, dbgen.CreateBookingParams{LearnerID: learner, TutorID: tutor, Subject: t.Subject,
-			StartsAt: pgtype.Timestamptz{Time: now, Valid: true}, Minutes: t.SessionMinutes, PriceMinor: t.PriceMinor, Currency: t.Currency, IdempotencyKey: key})
-		if err != nil {
+		if id, err = q.CreateUnpaidBooking(ctx, dbgen.CreateUnpaidBookingParams{LearnerID: learner, TutorID: tutor, Subject: t.Subject,
+			Minutes: t.SessionMinutes, PriceMinor: t.PriceMinor, Currency: t.Currency, IdempotencyKey: key, Kind: kindRescue}); err != nil {
 			return fmt.Errorf("create booking: %w", err)
 		}
-		ref := fmt.Sprintf("RESCUE-%06d", id)
-		if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{UserID: learner, AmountMinor: -t.PriceMinor, Currency: t.Currency, Kind: "booking", Reference: ref}); err != nil {
-			return fmt.Errorf("charge wallet: %w", err)
-		}
-		if out, err = s.booking(ctx, q, id); err != nil {
-			return err
-		}
 		created = true
-		return inbox.Notify(ctx, q, tutor, inbox.Note{Kind: "tutoring", Title: "Homework Rescue now: " + t.Subject,
-			Body: out.LearnerName + " booked " + fmt.Sprint(t.SessionMinutes) + " minutes with you, starting now. Open your room.", Link: "/teach"})
+		return addPayment(ctx, q, id, learner, pay, t.PriceMinor, t.Currency)
 	})
-	return out, created, err
+	if err != nil {
+		return Booking{}, false, err
+	}
+	var chargeErr error
+	if created {
+		chargeErr = s.StartCharge(ctx, id)
+	}
+	out, err := s.booking(ctx, s.q, id)
+	if err != nil {
+		return Booking{}, false, err
+	}
+	return out, created, chargeErr
 }
 
 func (s *PostgresStore) Bookings(ctx context.Context, user int64) ([]Booking, error) {
@@ -247,6 +237,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"bookings/", h.book)
 		r.Post(prefix+"bookings/{id}/schedule/", h.schedule)
 		r.Post(prefix+"bookings/{id}/decline/", h.decline)
+		r.Post(prefix+"bookings/{id}/pay/", h.payAgain)
 		r.Get(walletPath, h.wallet)
 	})
 }
@@ -287,25 +278,63 @@ func (h *Handler) book(w http.ResponseWriter, r *http.Request) {
 	}
 	var in struct {
 		Tutor int64 `json:"tutor"`
+		Pay
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil || in.Tutor <= 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the tutor to book.")
 		return
 	}
-	b, created, err := h.store.Book(r.Context(), user.ID, in.Tutor, key, time.Now())
-	var short Shortfall
+	pay, err := in.Pay.Clean()
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	b, created, err := h.store.Book(r.Context(), user.ID, in.Tutor, key, pay)
 	switch {
 	case errors.Is(err, errNoTutor):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That tutor isn't taking sessions right now.")
-	case errors.As(err, &short):
-		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
-			fmt.Sprintf("Your wallet has UGX %d and this session costs UGX %d. Top up your wallet to book.", short.Balance, short.Price))
-	case err != nil:
-		serverError(w, err)
+	case paymentError(w, err):
 	case created:
-		httpx.WriteJSON(w, http.StatusCreated, b)
+		// Accepted: the session is booked once the payment is approved on the payer's phone.
+		httpx.WriteJSON(w, http.StatusAccepted, b)
 	default:
 		httpx.WriteJSON(w, http.StatusOK, b)
+	}
+}
+
+// paymentError writes the answer for a payment that couldn't start, or any other error; false when err is nil.
+func paymentError(w http.ResponseWriter, err error) bool {
+	switch {
+	case err == nil:
+		return false
+	case errors.Is(err, ErrNoProvider), errors.Is(err, ErrChargeFailed):
+		httpx.WriteError(w, http.StatusBadGateway, "provider_failed", "The payment couldn't be started. Try again, or choose another way to pay.")
+	case errors.Is(err, errPaymentWaits):
+		httpx.WriteError(w, http.StatusConflict, "payment_waiting", "A payment for this session is already waiting. Approve it on your phone.")
+	case errors.Is(err, errNotPayable):
+		httpx.WriteError(w, http.StatusConflict, "not_payable", "This session isn't waiting for a payment.")
+	case errors.Is(err, errNotTutors):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+	default:
+		serverError(w, err)
+	}
+	return true
+}
+
+func (h *Handler) payAgain(w http.ResponseWriter, r *http.Request) {
+	var in Pay
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send how to pay.")
+		return
+	}
+	pay, err := in.Clean()
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	b, err := h.store.PayAgain(r.Context(), identity.UserFrom(r.Context()).ID, bookingID(r), pay)
+	if !paymentError(w, err) {
+		httpx.WriteJSON(w, http.StatusAccepted, b)
 	}
 }
 

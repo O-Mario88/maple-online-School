@@ -9,7 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+	"github.com/O-Mario88/maple-online-School/api/internal/tutoring"
 )
 
 const (
@@ -20,6 +22,7 @@ const (
 type school struct {
 	w                                *testkit.World
 	store                            *PostgresStore
+	tutors                           *tutoring.PostgresStore
 	id, other                        int64
 	head, teacher, otherHead, parent int64
 	struggling, steady               int64
@@ -27,11 +30,12 @@ type school struct {
 
 func newSchool(t *testing.T) school {
 	w := testkit.New(t)
-	store := NewPostgresStore(w.Pool)
+	tutors := tutoring.NewPostgresStore(w.Pool).WithProviders(map[string]finance.Provider{"mtn_momo": finance.Sandbox{}, "airtel_money": finance.Sandbox{}})
+	store := NewPostgresStore(w.Pool).WithCharger(tutors)
 	r := chi.NewRouter()
 	NewHandler(store, w.Auth.RequireUser).Mount(r)
 	w.Router = r
-	s := school{w: w, store: store, id: w.School("Ops School"), other: w.School("Other Ops School")}
+	s := school{w: w, store: store, tutors: tutors, id: w.School("Ops School"), other: w.School("Other Ops School")}
 	s.head = w.Person("teacher", "headteacher", s.id)
 	s.teacher = w.Person("teacher", "subject_teacher", s.id)
 	s.otherHead = w.Person("teacher", "headteacher", s.other)
@@ -349,8 +353,7 @@ func TestRiskTurnsIntoRecommendationsForTeachersAndParents(t *testing.T) {
 	if code := decide(s.teacher, r["id"], "accept"); code != http.StatusNotFound {
 		t.Errorf("a decided suggestion stays decided: %d", code)
 	}
-	s.fund(t, 50000)
-	if code, _ := s.accept(s.parent, tutors[0]["id"], map[string]any{"tutor": verified}); code != http.StatusOK {
+	if code, _ := s.accept(s.parent, tutors[0]["id"], map[string]any{"tutor": verified, "method": "mtn_momo", "phone": "+256772000222"}); code != http.StatusOK {
 		t.Errorf("the parent books one of the tutors: %d", code)
 	}
 	if sum, err := s.store.SweepSchool(ctx, s.id, now); err != nil || sum.Recommended != 0 {
@@ -365,11 +368,6 @@ func TestRiskTurnsIntoRecommendationsForTeachersAndParents(t *testing.T) {
 	if got := s.recs(t, s.parent, "accepted"); len(got) != 1 {
 		t.Errorf("listed as accepted: %v", got)
 	}
-}
-
-func (s school) fund(t *testing.T, amount int64) {
-	t.Helper()
-	s.exec(t, `INSERT INTO wallet_entries (user_id, amount_minor, currency, kind, reference) VALUES ($1, $2, 'UGX', 'topup', 'TEST')`, s.parent, amount)
 }
 
 func (s school) accept(who int64, id any, body any) (int, map[string]any) {
@@ -411,7 +409,7 @@ func TestAcceptingAssignsTheSetAndBooksTheTutor(t *testing.T) {
 		t.Errorf("a check-in is marked done: %d %v", code, res)
 	}
 
-	// The parent books one of the suggested tutors, paid from their wallet; the tutor sets the time.
+	// The parent books one of the suggested tutors and pays by mobile money; once it is paid the tutor sets the time.
 	tutors := byType(s.recs(t, s.parent, "pending"), "marketplace_tutor")[0]
 	if code, _ := s.accept(s.parent, tutors["id"], nil); code != http.StatusBadRequest {
 		t.Errorf("which tutor: want 400, got %d", code)
@@ -419,14 +417,13 @@ func TestAcceptingAssignsTheSetAndBooksTheTutor(t *testing.T) {
 	if code, _ := s.accept(s.parent, tutors["id"], map[string]any{"tutor": unverified}); code != http.StatusBadRequest {
 		t.Errorf("only a tutor the suggestion lists: want 400, got %d", code)
 	}
-	if code, res := s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified}); code != http.StatusPaymentRequired {
-		t.Errorf("an empty wallet: want 402, got %d %v", code, res)
+	if code, res := s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified}); code != http.StatusBadRequest {
+		t.Errorf("how to pay: want 400, got %d %v", code, res)
 	}
 	if got := byType(s.recs(t, s.parent, "pending"), "marketplace_tutor"); len(got) != 1 {
-		t.Errorf("still waiting after a failed booking: %v", got)
+		t.Errorf("still waiting after a refused booking: %v", got)
 	}
-	s.fund(t, 30000)
-	code, res = s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified})
+	code, res = s.accept(s.parent, tutors["id"], map[string]any{"tutor": verified, "method": "airtel_money", "phone": "+256701000222"})
 	if code != http.StatusOK {
 		t.Fatalf("the parent books the tutor: %d %v", code, res)
 	}
@@ -436,12 +433,24 @@ func TestAcceptingAssignsTheSetAndBooksTheTutor(t *testing.T) {
 	if err := s.w.Pool.QueryRow(ctx, `SELECT status, learner_id, payer_id FROM tutor_bookings WHERE id = $1`, booking).Scan(&status, &learner, &payer); err != nil {
 		t.Fatal(err)
 	}
-	if status != "requested" || learner != s.struggling || payer != s.parent {
-		t.Errorf("a session for the child, paid by the parent, waiting for a time: %s %d %d", status, learner, payer)
+	if status != "awaiting_payment" || learner != s.struggling || payer != s.parent {
+		t.Errorf("a session for the child, paid by the parent, waiting for the payment: %s %d %d", status, learner, payer)
 	}
-	var balance int64
-	if err := s.w.Pool.QueryRow(ctx, `SELECT COALESCE(sum(amount_minor), 0) FROM wallet_entries WHERE user_id = $1`, s.parent).Scan(&balance); err != nil || balance != 10000 {
-		t.Errorf("the tutor's price (20,000) came out of the parent's wallet: %d %v", balance, err)
+	var ref string
+	var amount int64
+	if err := s.w.Pool.QueryRow(ctx, `SELECT provider_reference, amount_minor FROM tutoring_payments WHERE booking_id = $1 AND payer_id = $2`,
+		booking, s.parent).Scan(&ref, &amount); err != nil || ref == "" || amount != 20000 {
+		t.Fatalf("the tutor's price (20,000) is charged to the parent's number: %q %d %v", ref, amount, err)
+	}
+	if n := s.w.Notes(verified, "tutoring_request"); n != 0 {
+		t.Errorf("the tutor isn't asked before it is paid: %d", n)
+	}
+	if err := s.tutors.Confirm(ctx, "sandbox", ref, true, 20000, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	var walletRows int
+	if err := s.w.Pool.QueryRow(ctx, `SELECT count(*) FROM wallet_entries WHERE user_id = $1`, s.parent).Scan(&walletRows); err != nil || walletRows != 0 {
+		t.Errorf("nothing passes through the parent's wallet: %d %v", walletRows, err)
 	}
 	if n := s.w.Notes(verified, "tutoring_request"); n != 1 {
 		t.Errorf("the tutor is asked to set a time: %d", n)

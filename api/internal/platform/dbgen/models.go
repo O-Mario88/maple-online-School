@@ -3665,6 +3665,7 @@ type TutorBooking struct {
 	IdempotencyKey string
 	CreatedAt      pgtype.Timestamptz
 	PayerID        pgtype.Int8
+	Kind           string
 }
 
 type TutorProfile struct {
@@ -3685,6 +3686,24 @@ type TutorReview struct {
 	Rating    int32
 	Comment   string
 	CreatedAt pgtype.Timestamptz
+}
+
+type TutoringPayment struct {
+	ID                int64
+	BookingID         int64
+	PayerID           int64
+	Method            string
+	Phone             string
+	Provider          string
+	ProviderReference pgtype.Text
+	AmountMinor       int64
+	Currency          string
+	Status            string
+	FailureReason     string
+	RefundStatus      string
+	RefundReference   string
+	CreatedAt         pgtype.Timestamptz
+	SettledAt         pgtype.Timestamptz
 }
 
 type WalletEntry struct {

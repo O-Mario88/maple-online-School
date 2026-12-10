@@ -2322,6 +2322,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutoring/bookings/{id}/pay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay again for a session whose payment failed (whoever pays for it) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        phone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Waiting for the payment to be approved */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TutorBooking"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description A payment is already waiting, or the session isn't waiting for one */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description The provider wouldn't start the payment */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tutoring/bookings/{id}/decline/": {
         parameters: {
             query?: never;
@@ -2333,7 +2401,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The tutor declines a requested session; it is cancelled and whoever paid is refunded in full */
+        /** The tutor declines a requested session; it is cancelled and whoever paid is refunded in full, to the number that paid */
         post: {
             parameters: {
                 query?: never;
@@ -2615,7 +2683,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid from your wallet, for the tutor to schedule */
+        /** Accept one of your pending recommendations, which acts on it: a remedial set becomes the learner's assigned reading (and they are told), a check-in is marked done, and tutors book the chosen one for your child, paid by mobile money or card; once paid the tutor schedules it */
         post: {
             parameters: {
                 query?: never;
@@ -2633,6 +2701,13 @@ export interface paths {
                          * @description For tutors: which of the suggested tutors to book
                          */
                         tutor?: number;
+                        /**
+                         * @description For tutors: how you pay
+                         * @enum {string}
+                         */
+                        method?: "mtn_momo" | "airtel_money" | "card";
+                        /** @description For tutors paying by mobile money: the number that pays */
+                        phone?: string;
                     };
                 };
             };
@@ -2651,20 +2726,17 @@ export interface paths {
                             outcome: {
                                 [key: string]: unknown;
                             };
+                            /**
+                             * @description Tutors: the payment couldn't be started; pay again from the session
+                             * @enum {string}
+                             */
+                            payment?: "failed";
+                            detail?: string;
                         };
                     };
                 };
-                /** @description Tutors: none chosen, or one not suggested */
+                /** @description Tutors: none chosen, one not suggested, or no valid way to pay */
                 400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                /** @description Tutors: your wallet can't pay */
-                402: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24915,7 +24987,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Book a rescue with a tutor, starting now, paid from your wallet (learners) */
+        /** Book a rescue with a tutor, paid by mobile money or card (learners): it waits as awaiting_payment and starts as soon as the payment is approved */
         post: {
             parameters: {
                 query?: never;
@@ -24931,6 +25003,10 @@ export interface paths {
                     "application/json": {
                         /** Format: int64 */
                         tutor: number;
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        /** @description The mobile money number that pays (not needed for a card) */
+                        phone?: string;
                     };
                 };
             };
@@ -24944,8 +25020,8 @@ export interface paths {
                         "application/json": components["schemas"]["TutorBooking"];
                     };
                 };
-                /** @description Booked */
-                201: {
+                /** @description Booked, waiting for the payment to be approved on the payer's phone */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24954,8 +25030,10 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description The wallet can't pay for this session */
-                402: {
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The provider wouldn't start the payment; the booking is payment_failed and can be paid again */
+                502: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -24963,8 +25041,6 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
             };
         };
         delete?: never;
@@ -34504,8 +34580,11 @@ export interface components {
             /** Format: int64 */
             price_minor: number;
             currency: string;
-            /** @enum {string} */
-            status: "requested" | "booked" | "done" | "cancelled";
+            /**
+             * @description awaiting_payment until the provider confirms the payment; payment_failed when it was refused (pay again)
+             * @enum {string}
+             */
+            status: "awaiting_payment" | "payment_failed" | "requested" | "booked" | "done" | "cancelled";
             meeting_link: string;
             /**
              * Format: int64

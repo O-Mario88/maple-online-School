@@ -256,6 +256,7 @@ func (w *World) cleanup() {
 		`DELETE FROM assessments_assessment WHERE created_by_id = ANY($1)`,
 		`DELETE FROM inbox_notifications WHERE user_id = ANY($1)`,
 		`DELETE FROM tutor_reviews WHERE booking_id IN (SELECT id FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1))`,
+		`DELETE FROM tutoring_payments WHERE booking_id IN (SELECT id FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1))`,
 		`DELETE FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1)`,
 		`DELETE FROM tutor_profiles WHERE user_id = ANY($1)`,
 		`DELETE FROM wallet_entries WHERE user_id = ANY($1)`,

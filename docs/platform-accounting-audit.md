@@ -5,7 +5,7 @@ an audit of Maple's own money before Maple's corporate books are built. This is 
 against the code on `claude/project-thread-dip25y` at 53bad2d2. The school side is audited in
 `docs/school-admin-accounting.md`, section 2.
 
-Each finding names the code, says what the spec asks, and says what is planned. P4 has been fixed; the rest are planned.
+Each finding names the code, says what the spec asks, and says what is planned. P4 has been fixed and P10 decided and partly fixed; the rest are planned.
 
 ## 1. What exists
 
@@ -32,7 +32,7 @@ Each finding names the code, says what the spec asks, and says what is planned. 
 | P7 | Payroll rates are hardcoded in `payslip.go` (PAYE bands, NSSF 5% and 10%, withholding 6%, benefits 8%) and calculated in floating point | 13, 22, 23 | High | Phases 18 and 25: effective-dated tax rules in the database with their source and approval, and whole-shilling integer arithmetic |
 | P8 | Only platform admins read Maple's books, and every admin does. The spec wants separate corporate finance roles (CFO, Financial Controller, Platform Accountant, Treasury Officer, Internal Auditor, Executive Viewer) and no automatic access for admins | 28 | High | Phase 23, with the institutional roles programme |
 | P9 | No marketplace accounting. Contract commissions exist (3% standard, 4% service, as constants), but gross marketplace value, Maple's revenue, teacher settlement and processor fees aren't kept apart, and there is no principal-or-agent rule per arrangement | 20 | High | Phase 23: posting rules per arrangement; BYOS at 0% commission |
-| P10 | The learner wallet holds customers' money (top-ups) | 20 (regulatory review before stored value) | Needs a decision | Flag for Edwin: the spec asks for a regulatory review before stored value; until then the wallet is accounted for as customer funds held, a liability, never revenue |
+| P10 | The learner wallet holds customers' money (top-ups) | 20 (regulatory review before stored value) | High | **Decided and partly fixed** (Edwin, 10 Dec 2026; migration 00140): tutoring (Homework Rescue and tutors parents book) is paid directly by mobile money or card when booked, never from the wallet. A booking waits as `awaiting_payment` until the provider's signed confirmation; a refused payment leaves it `payment_failed` to pay again; a declined session is refunded to the number that paid. There is no top-up, so no new money enters the wallet. The wallet stays a closed-loop prepaid balance, a liability, for Maple's own services and refund credits only, with no transfers or cash-out. Still open for phase 23: book that liability and Maple's agent position on tutoring (commission as revenue, the rest a teacher payable) in Maple's ledger, hold balances in a segregated account reconciled daily, and confirm the Bank of Uganda / National Payment Systems Act position with a lawyer before any top-up is offered. Bootcamps still spend existing wallet balances |
 | P11 | `maple_brought_forward` adds stored figures to what the records hold on several Command pages | 37 | Medium | Kept as the evidence of figures from before the records (the owner's design-data rule), but posted as opening balances through the engine, so statements come from journals |
 | P12 | No financial audit trail on the platform side like the school side's `fin_audit` | 35 | High | Phase 23: Maple's books write to the same audit trail |
 

@@ -115,12 +115,13 @@ function useHubOps(hub: ClassesHub | null): HubOps {
         return false;
       }
     },
-    book: async (t) => {
+    book: async (t, pay) => {
       const key = keys.current.get(t.id) ?? newIdempotencyKey();
       keys.current.set(t.id, key);
       try {
-        await bookRescue.mutateAsync({ tutor: Number(t.id), key });
+        const b = await bookRescue.mutateAsync({ tutor: Number(t.id), key, pay });
         keys.current.delete(t.id);
+        if (b.status === 'awaiting_payment') toast(`Approve the payment of UGX ${b.price_minor.toLocaleString('en-US')} on your phone. Your session starts as soon as it goes through.`);
         return true;
       } catch (e) {
         toast((e as Error).message);

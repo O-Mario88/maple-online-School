@@ -67,13 +67,27 @@ type Store interface {
 	Snapshots(ctx context.Context, viewer int64, minTier string) ([]Snapshot, error)
 	SetStatus(ctx context.Context, viewer, id int64, status string) error
 	Recommendations(ctx context.Context, viewer int64, status string) ([]Recommendation, error)
-	Accept(ctx context.Context, viewer, id, chosenTutor int64) (map[string]any, error)
+	Accept(ctx context.Context, viewer, id, chosenTutor int64, pay tutoring.Pay) (map[string]any, error)
 	Dismiss(ctx context.Context, viewer, id int64) error
 }
 
-type PostgresStore struct{ pool *pgxpool.Pool }
+type PostgresStore struct {
+	pool    *pgxpool.Pool
+	charger Charger
+}
+
+// Charger sends a tutoring booking's waiting payment to its provider (tutoring.PostgresStore).
+type Charger interface {
+	StartCharge(ctx context.Context, booking int64) error
+}
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore{pool: pool} }
+
+// WithCharger sets who sends a parent's tutoring payment to its provider once the booking is made.
+func (s *PostgresStore) WithCharger(c Charger) *PostgresStore {
+	s.charger = c
+	return s
+}
 
 func rank(tier string) int { return slices.Index(tiers, tier) }
 
@@ -357,15 +371,15 @@ func recID(r *http.Request) int64 {
 func (h *Handler) accept(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Tutor int64 `json:"tutor"`
+		tutoring.Pay
 	}
 	if r.ContentLength != 0 {
 		if err := httpx.DecodeJSON(r, &in); err != nil {
-			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the tutor to book, or nothing.")
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the tutor to book and how to pay, or nothing.")
 			return
 		}
 	}
-	outcome, err := h.store.Accept(r.Context(), identity.UserFrom(r.Context()).ID, recID(r), in.Tutor)
-	var short tutoring.Shortfall
+	outcome, err := h.store.Accept(r.Context(), identity.UserFrom(r.Context()).ID, recID(r), in.Tutor, in.Pay)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		notFound(w, r)
@@ -375,9 +389,12 @@ func (h *Handler) accept(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "not_in_class", "This learner isn't in one of your classes any more.")
 	case errors.Is(err, tutoring.ErrNoTutor):
 		httpx.WriteError(w, http.StatusConflict, "tutor_unavailable", "That tutor isn't taking sessions right now. Choose another.")
-	case errors.As(err, &short):
-		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
-			fmt.Sprintf("Your wallet has UGX %d and this session costs UGX %d. Top up your wallet to book.", short.Balance, short.Price))
+	case tutoring.IsInvalidPay(err):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+	case errors.Is(err, tutoring.ErrNoProvider), errors.Is(err, tutoring.ErrChargeFailed):
+		// The suggestion is accepted and the session booked; only the payment didn't start. It can be paid again.
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": recID(r), "status": "accepted", "outcome": outcome,
+			"payment": "failed", "detail": "The payment couldn't be started. Pay again from the session."})
 	case err != nil:
 		serverError(w, "accept recommendation", err)
 	default:

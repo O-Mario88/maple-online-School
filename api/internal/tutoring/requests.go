@@ -1,9 +1,10 @@
 package tutoring
 
 // Sessions booked for someone else: a parent books a tutor for their child (from a recommendation on their
-// dashboard, internal/ops). The parent's wallet pays when they book; the session waits as 'requested' until
-// the tutor schedules it as a live session (it becomes 'booked', and the child and parent are told when) or
-// declines it (it is cancelled and the payer refunded in full).
+// dashboard, internal/ops). The parent pays by mobile money or card when they book (payments.go); once the
+// payment is confirmed the session waits as 'requested' until the tutor schedules it as a live session (it
+// becomes 'booked', and the child and parent are told when) or declines it (it is cancelled and the payment
+// refunded in full to the number that paid).
 
 import (
 	"context"
@@ -40,13 +41,19 @@ var kampala = time.FixedZone("EAT", 3*60*60)
 type SessionRequest struct {
 	Payer, Learner, Tutor int64
 	Key                   string // the same key books once
+	Pay                   Pay    // how the payer pays (checked with Pay.Clean)
 }
 
-// RequestSession books the tutor for the learner, paid now from the payer's wallet, waiting for the tutor to
-// set a time. It runs in the caller's transaction (q) and returns the booking.
+// RequestSession books the tutor for the learner, waiting for the payer's payment. It runs in the caller's
+// transaction (q) and returns the booking; once that commits, the caller sends the payment to its provider
+// with StartCharge. The tutor is asked for a time when the payment is confirmed.
 func RequestSession(ctx context.Context, q *dbgen.Queries, r SessionRequest) (int64, error) {
+	pay, err := r.Pay.Clean()
+	if err != nil {
+		return 0, err
+	}
 	if err := q.LockWalletOwner(ctx, r.Payer); err != nil {
-		return 0, fmt.Errorf("lock wallet: %w", err)
+		return 0, fmt.Errorf("lock payer: %w", err)
 	}
 	if id, err := q.BookingByKey(ctx, dbgen.BookingByKeyParams{LearnerID: r.Learner, IdempotencyKey: r.Key}); err == nil {
 		return id, nil
@@ -60,34 +67,18 @@ func RequestSession(ctx context.Context, q *dbgen.Queries, r SessionRequest) (in
 	if err != nil {
 		return 0, fmt.Errorf("get tutor: %w", err)
 	}
-	balance, err := q.WalletBalance(ctx, dbgen.WalletBalanceParams{UserID: r.Payer, Currency: t.Currency})
-	if err != nil {
-		return 0, fmt.Errorf("wallet balance: %w", err)
-	}
-	if balance < t.PriceMinor {
-		return 0, Shortfall{Balance: balance, Price: t.PriceMinor}
-	}
-	id, err := q.CreateSessionRequest(ctx, dbgen.CreateSessionRequestParams{
+	id, err := q.CreateUnpaidBooking(ctx, dbgen.CreateUnpaidBookingParams{
 		LearnerID: r.Learner, TutorID: r.Tutor, Subject: t.Subject, Minutes: t.SessionMinutes, PriceMinor: t.PriceMinor,
-		Currency: t.Currency, IdempotencyKey: r.Key, PayerID: pgtype.Int8{Int64: r.Payer, Valid: true},
+		Currency: t.Currency, IdempotencyKey: r.Key, PayerID: pgtype.Int8{Int64: r.Payer, Valid: true}, Kind: kindRequest,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("request session: %w", err)
 	}
-	if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{
-		UserID: r.Payer, AmountMinor: -t.PriceMinor, Currency: t.Currency, Kind: "booking", Reference: fmt.Sprintf("TUTOR-%06d", id),
-	}); err != nil {
-		return 0, fmt.Errorf("charge wallet: %w", err)
-	}
-	b, err := q.GetBooking(ctx, id)
-	if err != nil {
-		return 0, fmt.Errorf("get booking: %w", err)
-	}
-	return id, inbox.Notify(ctx, q, r.Tutor, inbox.Note{
-		Kind: "tutoring_request", Title: "Tutoring request: " + t.Subject, Link: "/",
-		Body: fmt.Sprintf("%s's parent booked %d minutes with you. Set a time for the live session.", b.LearnerName, t.SessionMinutes),
-	})
+	return id, addPayment(ctx, q, id, r.Payer, pay, t.PriceMinor, t.Currency)
 }
+
+// IsInvalidPay is payment details RequestSession refused; its message says what to fix.
+func IsInvalidPay(err error) bool { return errors.Is(err, errInvalidPaying) }
 
 // tell lets the learner and the payer (if someone else paid) know what happened to a session.
 func tell(ctx context.Context, q *dbgen.Queries, b dbgen.LockBookingRow, note inbox.Note) error {
@@ -139,7 +130,8 @@ func (s *PostgresStore) Schedule(ctx context.Context, tutor, id int64, at time.T
 	return out, err
 }
 
-// Decline cancels a requested session and refunds whoever paid, in full.
+// Decline cancels a requested session and refunds whoever paid, in full, the way they paid: to the number that
+// paid, or to the wallet for a session paid from it before tutoring was paid directly.
 func (s *PostgresStore) Decline(ctx context.Context, tutor, id int64) (Booking, error) {
 	var out Booking
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -151,24 +143,47 @@ func (s *PostgresStore) Decline(ctx context.Context, tutor, id int64) (Booking, 
 		if err := q.CancelBooking(ctx, id); err != nil {
 			return fmt.Errorf("cancel: %w", err)
 		}
-		payer := b.PayerID
-		if payer == 0 {
-			payer = b.LearnerID
-		}
-		if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{
-			UserID: payer, AmountMinor: b.PriceMinor, Currency: b.Currency, Kind: "refund", Reference: fmt.Sprintf("REFUND-%06d", id),
-		}); err != nil {
-			return fmt.Errorf("refund: %w", err)
+		back := "the full amount is being refunded to the number that paid"
+		paid, err := q.PaidTutoringPayment(ctx, id)
+		switch {
+		case err == nil:
+			if err := q.SetTutoringRefund(ctx, dbgen.SetTutoringRefundParams{ID: paid.ID, RefundStatus: refundDue}); err != nil {
+				return fmt.Errorf("refund due: %w", err)
+			}
+		case errors.Is(err, pgx.ErrNoRows):
+			if err := walletRefund(ctx, q, b); err != nil {
+				return err
+			}
+			back = "the full amount is back in the wallet"
+		default:
+			return fmt.Errorf("payment: %w", err)
 		}
 		if out, err = s.booking(ctx, q, id); err != nil {
 			return err
 		}
 		return tell(ctx, q, b, inbox.Note{
 			Kind: "tutoring", Title: "Tutoring not available: " + b.Subject, Link: "/",
-			Body: fmt.Sprintf("%s can't take this session, so it's cancelled and the full amount is back in the wallet.", out.TutorName),
+			Body: fmt.Sprintf("%s can't take this session, so it's cancelled and %s.", out.TutorName, back),
 		})
 	})
+	if err == nil {
+		s.refund(ctx, id)
+	}
 	return out, err
+}
+
+// walletRefund returns a session paid from the wallet (before tutoring was paid directly) to the wallet.
+func walletRefund(ctx context.Context, q *dbgen.Queries, b dbgen.LockBookingRow) error {
+	payer := b.PayerID
+	if payer == 0 {
+		payer = b.LearnerID
+	}
+	if err := q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{
+		UserID: payer, AmountMinor: b.PriceMinor, Currency: b.Currency, Kind: "refund", Reference: fmt.Sprintf("REFUND-%06d", b.ID),
+	}); err != nil {
+		return fmt.Errorf("refund: %w", err)
+	}
+	return nil
 }
 
 func bookingError(w http.ResponseWriter, err error) {

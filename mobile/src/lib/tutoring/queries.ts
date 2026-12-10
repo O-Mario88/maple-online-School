@@ -20,10 +20,17 @@ export function useTutors() {
   });
 }
 
-/** The person's rescue sessions, as learner or tutor. */
+/** Mobile money, or a card, that pays for a session there and then (nothing is held in a wallet). */
+export type TutoringPay = { method: 'mtn_momo' | 'airtel_money'; phone: string };
+
+/** How often to look again while a payment waits to be approved on the payer's phone. */
+const PAYMENT_POLL_MS = 5000;
+
+/** The person's rescue sessions, as learner or tutor; looked at again while a payment is waiting. */
 export function useRescueBookings() {
   return useQuery({
     queryKey: ['tutoring', 'bookings'],
+    refetchInterval: (query) => (query.state.data?.some((b) => b.status === 'awaiting_payment') ? PAYMENT_POLL_MS : false),
     queryFn: async (): Promise<ApiBooking[]> => {
       const { data, error } = await api.GET('/api/v1/tutoring/bookings/');
       if (error || !data) fail(error, 'Could not load your sessions.');
@@ -45,14 +52,17 @@ export function useWallet() {
 }
 
 /**
- * Books a rescue starting now, paid from the wallet. One key per booking attempt, so a double tap
- * books (and charges) once; the API explains when the wallet is short.
+ * Books a rescue paid by mobile money: the booking waits until the payer approves the payment on their
+ * phone, then starts. One key per booking attempt, so a double tap books (and charges) once.
  */
 export function useBookRescue() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ tutor, key }: { tutor: number; key: string }): Promise<ApiBooking> => {
-      const { data, error } = await api.POST('/api/v1/tutoring/bookings/', { params: { header: { 'Idempotency-Key': key } }, body: { tutor } });
+    mutationFn: async ({ tutor, key, pay }: { tutor: number; key: string; pay: TutoringPay }): Promise<ApiBooking> => {
+      const { data, error } = await api.POST('/api/v1/tutoring/bookings/', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: { tutor, method: pay.method, phone: pay.phone },
+      });
       if (error || !data) fail(error, 'Could not book the session.');
       return data;
     },

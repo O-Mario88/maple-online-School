@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { type Href, router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -94,7 +94,12 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
   );
 }
 
-/** Confirms a rescue booking: tutor, length, price and the wallet it is paid from. */
+const PAY_METHODS = [
+  ['mtn_momo', 'MTN MoMo'],
+  ['airtel_money', 'Airtel Money'],
+] as const;
+
+/** Confirms a rescue booking: tutor, length, price, and the mobile money that pays for it there and then. */
 export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
   const insets = useSafeAreaInsets();
   const t = s.booking;
@@ -118,14 +123,35 @@ export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
             {[
               ['Session', `${hub.sessionMinutes} minutes, starts now`],
               ['Price', ugx(t.priceUGX)],
-              ['Pay from', `Maple Wallet • ${ugx(hub.walletUGX)} balance`],
             ].map(([k, v]) => (
               <View key={k} style={styles.sheetRow}>
                 <Text style={styles.sheetKey}>{k}</Text>
                 <Text style={styles.sheetValue}>{v}</Text>
               </View>
             ))}
-            <Pressable style={styles.confirm} onPress={() => void s.book(t)} disabled={s.paying} accessibilityRole="button" accessibilityState={{ disabled: s.paying, busy: s.paying }}>
+            <View style={styles.sheetRow}>
+              <Text style={styles.sheetKey}>Pay with</Text>
+              <View style={styles.payMethods} accessibilityRole="radiogroup">
+                {PAY_METHODS.map(([m, label]) => (
+                  <Pressable key={m} style={[styles.payMethod, s.pay.method === m && styles.payMethodOn]} onPress={() => s.setPay({ ...s.pay, method: m })} accessibilityRole="radio" accessibilityState={{ checked: s.pay.method === m }}>
+                    <Text style={[styles.sheetValue, s.pay.method === m && styles.payMethodTextOn]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <View style={styles.sheetRow}>
+              <Text style={styles.sheetKey}>Number</Text>
+              <TextInput
+                style={[styles.sheetValue, styles.payPhone]}
+                value={s.pay.phone}
+                onChangeText={(phone) => s.setPay({ ...s.pay, phone })}
+                placeholder="+256 772 000 111"
+                placeholderTextColor={BODY}
+                keyboardType="phone-pad"
+                accessibilityLabel="Mobile Money number that pays"
+              />
+            </View>
+            <Pressable style={[styles.confirm, s.pay.phone.trim() === '' && styles.confirmOff]} onPress={() => void s.book(t)} disabled={s.paying || s.pay.phone.trim() === ''} accessibilityRole="button" accessibilityState={{ disabled: s.paying || s.pay.phone.trim() === '', busy: s.paying }}>
               <Text style={styles.confirmText}>{`Confirm and pay ${ugx(t.priceUGX)}`}</Text>
             </Pressable>
             <Pressable style={styles.cancel} onPress={() => s.setBooking(null)} accessibilityRole="button">
@@ -316,6 +342,12 @@ const styles = StyleSheet.create({
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
   sheetKey: { fontSize: 13, color: BODY },
   sheetValue: { fontSize: 13, fontWeight: '600', color: INK },
+  confirmOff: { opacity: 0.5 },
+  payMethods: { flexDirection: 'row', gap: 6 },
+  payMethod: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected },
+  payMethodOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSelected },
+  payMethodTextOn: { color: Maple.blue },
+  payPhone: { minWidth: 150, textAlign: 'right', paddingVertical: 0 },
   confirm: { height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 12, borderRadius: 8, backgroundColor: Maple.blue },
   confirmText: { fontSize: 15, fontWeight: '600', color: Maple.surface },
   cancel: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 4 },

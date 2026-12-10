@@ -27,6 +27,35 @@ func (q *Queries) AddReview(ctx context.Context, arg AddReviewParams) error {
 	return err
 }
 
+const addTutoringPayment = `-- name: AddTutoringPayment :one
+INSERT INTO tutoring_payments (booking_id, payer_id, method, phone, amount_minor, currency)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id
+`
+
+type AddTutoringPaymentParams struct {
+	BookingID   int64
+	PayerID     int64
+	Method      string
+	Phone       string
+	AmountMinor int64
+	Currency    string
+}
+
+func (q *Queries) AddTutoringPayment(ctx context.Context, arg AddTutoringPaymentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addTutoringPayment,
+		arg.BookingID,
+		arg.PayerID,
+		arg.Method,
+		arg.Phone,
+		arg.AmountMinor,
+		arg.Currency,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addWalletEntry = `-- name: AddWalletEntry :exec
 INSERT INTO wallet_entries (user_id, amount_minor, currency, kind, reference) VALUES ($1, $2, $3, $4, $5)
 `
@@ -169,9 +198,9 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (i
 }
 
 const createSessionRequest = `-- name: CreateSessionRequest :one
-INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id)
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id, kind)
 VALUES ($1, $2, $3, NULL, $4, $5, $6,
-        'requested', $7, $8)
+        'requested', $7, $8, 'request')
 RETURNING id
 `
 
@@ -201,6 +230,63 @@ func (q *Queries) CreateSessionRequest(ctx context.Context, arg CreateSessionReq
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createUnpaidBooking = `-- name: CreateUnpaidBooking :one
+
+INSERT INTO tutor_bookings (learner_id, tutor_id, subject, starts_at, minutes, price_minor, currency, status, idempotency_key, payer_id, kind)
+VALUES ($1, $2, $3, NULL, $4, $5, $6, 'awaiting_payment', $7,
+        $8, $9)
+RETURNING id
+`
+
+type CreateUnpaidBookingParams struct {
+	LearnerID      int64
+	TutorID        int64
+	Subject        string
+	Minutes        int32
+	PriceMinor     int64
+	Currency       string
+	IdempotencyKey string
+	PayerID        pgtype.Int8
+	Kind           string
+}
+
+// Tutoring paid directly (migration 00140).
+// A booking waiting for its payment: a rescue (it starts when paid) or a parent's request (it then waits for a time).
+func (q *Queries) CreateUnpaidBooking(ctx context.Context, arg CreateUnpaidBookingParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createUnpaidBooking,
+		arg.LearnerID,
+		arg.TutorID,
+		arg.Subject,
+		arg.Minutes,
+		arg.PriceMinor,
+		arg.Currency,
+		arg.IdempotencyKey,
+		arg.PayerID,
+		arg.Kind,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const failTutoringPayment = `-- name: FailTutoringPayment :one
+UPDATE tutoring_payments SET status = 'failed', failure_reason = $1, settled_at = now()
+WHERE id = $2 AND status = 'pending'
+RETURNING booking_id
+`
+
+type FailTutoringPaymentParams struct {
+	FailureReason string
+	ID            int64
+}
+
+func (q *Queries) FailTutoringPayment(ctx context.Context, arg FailTutoringPaymentParams) (int64, error) {
+	row := q.db.QueryRow(ctx, failTutoringPayment, arg.FailureReason, arg.ID)
+	var booking_id int64
+	err := row.Scan(&booking_id)
+	return booking_id, err
 }
 
 const getBooking = `-- name: GetBooking :one
@@ -284,7 +370,7 @@ func (q *Queries) GetTutor(ctx context.Context, userID int64) (GetTutorRow, erro
 }
 
 const lockBooking = `-- name: LockBooking :one
-SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency
+SELECT id, learner_id, tutor_id, COALESCE(payer_id, 0)::bigint AS payer_id, subject, status, price_minor, currency, kind, minutes
 FROM tutor_bookings WHERE id = $1 FOR UPDATE
 `
 
@@ -297,6 +383,8 @@ type LockBookingRow struct {
 	Status     string
 	PriceMinor int64
 	Currency   string
+	Kind       string
+	Minutes    int32
 }
 
 func (q *Queries) LockBooking(ctx context.Context, id int64) (LockBookingRow, error) {
@@ -311,6 +399,8 @@ func (q *Queries) LockBooking(ctx context.Context, id int64) (LockBookingRow, er
 		&i.Status,
 		&i.PriceMinor,
 		&i.Currency,
+		&i.Kind,
+		&i.Minutes,
 	)
 	return i, err
 }
@@ -332,7 +422,7 @@ FROM tutor_bookings b
 JOIN accounts_user l ON l.id = b.learner_id
 JOIN accounts_user t ON t.id = b.tutor_id
 JOIN tutor_profiles p ON p.user_id = b.tutor_id
-WHERE b.learner_id = $1 OR b.tutor_id = $1 OR b.payer_id = $1
+WHERE b.learner_id = $1 OR b.payer_id = $1 OR (b.tutor_id = $1 AND b.status NOT IN ('awaiting_payment', 'payment_failed'))
 ORDER BY b.starts_at DESC NULLS FIRST, b.id DESC
 LIMIT 50
 `
@@ -354,6 +444,7 @@ type MyBookingsRow struct {
 }
 
 // A learner's bookings, a tutor's, or the ones a parent paid for: requests waiting for a time first, then newest.
+// A tutor sees a booking only once it is paid.
 func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookingsRow, error) {
 	rows, err := q.db.Query(ctx, myBookings, learnerID)
 	if err != nil {
@@ -388,6 +479,34 @@ func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookings
 	return items, nil
 }
 
+const paidTutoringPayment = `-- name: PaidTutoringPayment :one
+SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status
+FROM tutoring_payments WHERE booking_id = $1 AND status = 'succeeded' FOR UPDATE
+`
+
+type PaidTutoringPaymentRow struct {
+	ID                int64
+	Provider          string
+	ProviderReference string
+	AmountMinor       int64
+	Currency          string
+	RefundStatus      string
+}
+
+func (q *Queries) PaidTutoringPayment(ctx context.Context, bookingID int64) (PaidTutoringPaymentRow, error) {
+	row := q.db.QueryRow(ctx, paidTutoringPayment, bookingID)
+	var i PaidTutoringPaymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Provider,
+		&i.ProviderReference,
+		&i.AmountMinor,
+		&i.Currency,
+		&i.RefundStatus,
+	)
+	return i, err
+}
+
 const scheduleBooking = `-- name: ScheduleBooking :exec
 UPDATE tutor_bookings SET status = 'booked', starts_at = $1 WHERE id = $2 AND status = 'requested'
 `
@@ -400,6 +519,106 @@ type ScheduleBookingParams struct {
 func (q *Queries) ScheduleBooking(ctx context.Context, arg ScheduleBookingParams) error {
 	_, err := q.db.Exec(ctx, scheduleBooking, arg.StartsAt, arg.ID)
 	return err
+}
+
+const setBookingStatus = `-- name: SetBookingStatus :exec
+UPDATE tutor_bookings SET status = $1 WHERE id = $2
+`
+
+type SetBookingStatusParams struct {
+	Status string
+	ID     int64
+}
+
+func (q *Queries) SetBookingStatus(ctx context.Context, arg SetBookingStatusParams) error {
+	_, err := q.db.Exec(ctx, setBookingStatus, arg.Status, arg.ID)
+	return err
+}
+
+const setTutoringPaymentReference = `-- name: SetTutoringPaymentReference :exec
+UPDATE tutoring_payments SET provider = $1, provider_reference = $2 WHERE id = $3
+`
+
+type SetTutoringPaymentReferenceParams struct {
+	Provider          string
+	ProviderReference pgtype.Text
+	ID                int64
+}
+
+func (q *Queries) SetTutoringPaymentReference(ctx context.Context, arg SetTutoringPaymentReferenceParams) error {
+	_, err := q.db.Exec(ctx, setTutoringPaymentReference, arg.Provider, arg.ProviderReference, arg.ID)
+	return err
+}
+
+const setTutoringRefund = `-- name: SetTutoringRefund :exec
+UPDATE tutoring_payments SET refund_status = $1, refund_reference = $2 WHERE id = $3
+`
+
+type SetTutoringRefundParams struct {
+	RefundStatus    string
+	RefundReference string
+	ID              int64
+}
+
+func (q *Queries) SetTutoringRefund(ctx context.Context, arg SetTutoringRefundParams) error {
+	_, err := q.db.Exec(ctx, setTutoringRefund, arg.RefundStatus, arg.RefundReference, arg.ID)
+	return err
+}
+
+const startPaidRescue = `-- name: StartPaidRescue :exec
+UPDATE tutor_bookings SET status = 'booked', starts_at = $1 WHERE id = $2 AND status = 'awaiting_payment'
+`
+
+type StartPaidRescueParams struct {
+	StartsAt pgtype.Timestamptz
+	ID       int64
+}
+
+func (q *Queries) StartPaidRescue(ctx context.Context, arg StartPaidRescueParams) error {
+	_, err := q.db.Exec(ctx, startPaidRescue, arg.StartsAt, arg.ID)
+	return err
+}
+
+const succeedTutoringPayment = `-- name: SucceedTutoringPayment :exec
+UPDATE tutoring_payments SET status = 'succeeded', settled_at = now() WHERE id = $1 AND status = 'pending'
+`
+
+func (q *Queries) SucceedTutoringPayment(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, succeedTutoringPayment, id)
+	return err
+}
+
+const tutoringPaymentByReference = `-- name: TutoringPaymentByReference :one
+SELECT id, booking_id, payer_id, status, amount_minor, currency FROM tutoring_payments
+WHERE provider = $1 AND provider_reference = $2 FOR UPDATE
+`
+
+type TutoringPaymentByReferenceParams struct {
+	Provider          string
+	ProviderReference pgtype.Text
+}
+
+type TutoringPaymentByReferenceRow struct {
+	ID          int64
+	BookingID   int64
+	PayerID     int64
+	Status      string
+	AmountMinor int64
+	Currency    string
+}
+
+func (q *Queries) TutoringPaymentByReference(ctx context.Context, arg TutoringPaymentByReferenceParams) (TutoringPaymentByReferenceRow, error) {
+	row := q.db.QueryRow(ctx, tutoringPaymentByReference, arg.Provider, arg.ProviderReference)
+	var i TutoringPaymentByReferenceRow
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.PayerID,
+		&i.Status,
+		&i.AmountMinor,
+		&i.Currency,
+	)
+	return i, err
 }
 
 const upsertTutorProfile = `-- name: UpsertTutorProfile :exec
@@ -435,6 +654,35 @@ func (q *Queries) UpsertTutorProfile(ctx context.Context, arg UpsertTutorProfile
 		arg.Available,
 	)
 	return err
+}
+
+const waitingTutoringPayment = `-- name: WaitingTutoringPayment :one
+SELECT id, method, phone, provider, amount_minor, currency FROM tutoring_payments
+WHERE booking_id = $1 AND status = 'pending' AND provider_reference IS NULL
+`
+
+type WaitingTutoringPaymentRow struct {
+	ID          int64
+	Method      string
+	Phone       string
+	Provider    string
+	AmountMinor int64
+	Currency    string
+}
+
+// A booking's payment that hasn't been sent to its provider yet.
+func (q *Queries) WaitingTutoringPayment(ctx context.Context, bookingID int64) (WaitingTutoringPaymentRow, error) {
+	row := q.db.QueryRow(ctx, waitingTutoringPayment, bookingID)
+	var i WaitingTutoringPaymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.Method,
+		&i.Phone,
+		&i.Provider,
+		&i.AmountMinor,
+		&i.Currency,
+	)
+	return i, err
 }
 
 const walletBalance = `-- name: WalletBalance :one

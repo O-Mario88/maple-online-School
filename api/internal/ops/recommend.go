@@ -227,7 +227,10 @@ var (
 // Accept acts on one of the viewer's own pending suggestions and records what it did: a remedial set
 // becomes the learner's assigned reading, a check-in is marked done, and tutors book the chosen one
 // (tutor) for the learner, paid from the viewer's wallet. If acting fails, nothing changes.
-func (s *PostgresStore) Accept(ctx context.Context, viewer, id, chosenTutor int64) (map[string]any, error) {
+// A tutor booked from a suggestion is paid by the viewer by mobile money or card: the payment goes to its
+// provider once the acceptance is saved, and the tutor is asked for a time when it is confirmed.
+func (s *PostgresStore) Accept(ctx context.Context, viewer, id, chosenTutor int64, pay tutoring.Pay) (map[string]any, error) {
+	var booking int64
 	var outcome map[string]any
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
@@ -242,7 +245,10 @@ func (s *PostgresStore) Accept(ctx context.Context, viewer, id, chosenTutor int6
 		case "remedial_set":
 			outcome, err = assignSet(ctx, q, viewer, rec)
 		case "marketplace_tutor":
-			outcome, err = bookTutor(ctx, q, viewer, rec, chosenTutor)
+			outcome, err = bookTutor(ctx, q, viewer, rec, chosenTutor, pay)
+			if err == nil {
+				booking, _ = outcome["booking"].(int64)
+			}
 		default:
 			outcome = map[string]any{"done": true}
 		}
@@ -258,7 +264,10 @@ func (s *PostgresStore) Accept(ctx context.Context, viewer, id, chosenTutor int6
 		}
 		return nil
 	})
-	return outcome, err
+	if err != nil || booking == 0 || s.charger == nil {
+		return outcome, err
+	}
+	return outcome, s.charger.StartCharge(ctx, booking)
 }
 
 // assignSet makes a remedial set the learner's assigned reading from their teacher, and tells the learner
@@ -302,7 +311,7 @@ func assignSet(ctx context.Context, q *dbgen.Queries, teacher int64, rec dbgen.P
 }
 
 // bookTutor books the chosen tutor (one the suggestion lists) for the learner, paid by the viewer.
-func bookTutor(ctx context.Context, q *dbgen.Queries, payer int64, rec dbgen.PendingRecommendationRow, chosen int64) (map[string]any, error) {
+func bookTutor(ctx context.Context, q *dbgen.Queries, payer int64, rec dbgen.PendingRecommendationRow, chosen int64, pay tutoring.Pay) (map[string]any, error) {
 	var p struct {
 		Tutors []tutor `json:"tutors"`
 	}
@@ -313,7 +322,7 @@ func bookTutor(ctx context.Context, q *dbgen.Queries, payer int64, rec dbgen.Pen
 		return nil, errChooseTutor
 	}
 	booking, err := tutoring.RequestSession(ctx, q, tutoring.SessionRequest{
-		Payer: payer, Learner: rec.StudentID, Tutor: chosen, Key: fmt.Sprintf("rec-%d", rec.ID),
+		Payer: payer, Learner: rec.StudentID, Tutor: chosen, Key: fmt.Sprintf("rec-%d", rec.ID), Pay: pay,
 	})
 	if err != nil {
 		return nil, err
