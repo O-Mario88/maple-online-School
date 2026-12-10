@@ -6,6 +6,7 @@ import { balanceShares, designBill, journalRow, overviewStats, recentTransaction
 type ApiEntry = components['schemas']['BooksEntry'];
 
 const entry = (over: Partial<ApiEntry>): ApiEntry => ({
+  approval: { needed: false, approved_by: '', approved_at: null, rejected_by: '', rejection: '' },
   id: 1,
   number: 'JE-1023',
   date: '2026-12-09',

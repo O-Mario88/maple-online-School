@@ -249,6 +249,13 @@ func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 		if b.Status != "pending" {
 			return billNumber(b.Number) + " is " + b.Status + "; only a bill waiting for approval can be approved.", http.StatusConflict, nil
 		}
+		limit, set, err := threshold(ctx, q, school)
+		if err != nil {
+			return "", 0, err
+		}
+		if above(b.AmountMinor, limit, set) && b.CreatedBy == by {
+			return "Someone other than the person who raised the bill approves it.", http.StatusForbidden, nil
+		}
 		payable, missing, err := roleAccount(ctx, q, school, rolePayable, "Mark one liability account as the school's Accounts Payable before approving bills.")
 		if err != nil || missing != "" {
 			return missing, http.StatusConflict, err

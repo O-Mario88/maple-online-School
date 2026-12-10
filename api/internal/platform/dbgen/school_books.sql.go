@@ -284,6 +284,21 @@ func (q *Queries) AddManualLine(ctx context.Context, arg AddManualLineParams) er
 	return err
 }
 
+const approveManualEntry = `-- name: ApproveManualEntry :exec
+UPDATE fin_manual_entries SET approved_by = $1, approved_at = now(), rejected_by = NULL, rejected_at = NULL, rejection = ''
+WHERE id = $2 AND status = 'draft'
+`
+
+type ApproveManualEntryParams struct {
+	By pgtype.Int8
+	ID int64
+}
+
+func (q *Queries) ApproveManualEntry(ctx context.Context, arg ApproveManualEntryParams) error {
+	_, err := q.db.Exec(ctx, approveManualEntry, arg.By, arg.ID)
+	return err
+}
+
 const bankStatements = `-- name: BankStatements :many
 
 SELECT s.id, a.id AS account_id, a.code AS account, a.name AS account_name, s.label, s.month, s.closing_minor, s.reconciled_at,
@@ -815,6 +830,17 @@ func (q *Queries) EntryFile(ctx context.Context, arg EntryFileParams) (EntryFile
 	return i, err
 }
 
+const financeSettings = `-- name: FinanceSettings :one
+SELECT approval_threshold_minor FROM fin_settings WHERE school_id = $1
+`
+
+func (q *Queries) FinanceSettings(ctx context.Context, schoolID int64) (pgtype.Int8, error) {
+	row := q.db.QueryRow(ctx, financeSettings, schoolID)
+	var approval_threshold_minor pgtype.Int8
+	err := row.Scan(&approval_threshold_minor)
+	return approval_threshold_minor, err
+}
+
 const journalsBroughtForward = `-- name: JournalsBroughtForward :many
 SELECT measure, amount FROM school_brought_forward WHERE school_id = $1 AND page = 'journals' AND term_id = $2
 `
@@ -928,7 +954,7 @@ func (q *Queries) LockBankStatement(ctx context.Context, arg LockBankStatementPa
 }
 
 const lockBill = `-- name: LockBill :one
-SELECT id, number, vendor, account_id, amount_minor, status FROM fin_bills
+SELECT id, number, vendor, account_id, amount_minor, status, created_by FROM fin_bills
 WHERE school_id = $1 AND id = $2 FOR UPDATE
 `
 
@@ -944,6 +970,7 @@ type LockBillRow struct {
 	AccountID   int64
 	AmountMinor int64
 	Status      string
+	CreatedBy   pgtype.Int8
 }
 
 func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (LockBillRow, error) {
@@ -956,12 +983,13 @@ func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (LockBillRow
 		&i.AccountID,
 		&i.AmountMinor,
 		&i.Status,
+		&i.CreatedBy,
 	)
 	return i, err
 }
 
 const lockManualEntry = `-- name: LockManualEntry :one
-SELECT id, number, entry_date, description, status, journal_id
+SELECT id, number, entry_date, description, status, journal_id, created_by, approved_by
 FROM fin_manual_entries WHERE school_id = $1 AND id = $2 FOR UPDATE
 `
 
@@ -977,6 +1005,8 @@ type LockManualEntryRow struct {
 	Description string
 	Status      string
 	JournalID   pgtype.Int8
+	CreatedBy   pgtype.Int8
+	ApprovedBy  pgtype.Int8
 }
 
 func (q *Queries) LockManualEntry(ctx context.Context, arg LockManualEntryParams) (LockManualEntryRow, error) {
@@ -989,6 +1019,8 @@ func (q *Queries) LockManualEntry(ctx context.Context, arg LockManualEntryParams
 		&i.Description,
 		&i.Status,
 		&i.JournalID,
+		&i.CreatedBy,
+		&i.ApprovedBy,
 	)
 	return i, err
 }
@@ -1017,10 +1049,14 @@ func (q *Queries) LogAccountChange(ctx context.Context, arg LogAccountChangePara
 const manualEntries = `-- name: ManualEntries :many
 SELECT e.id, e.number, e.entry_date, e.description, e.notes, e.status, e.recurring, e.created_at, e.posted_at,
        COALESCE(cu.full_name, '')::text AS created_by, COALESCE(pu.full_name, '')::text AS posted_by,
-       COALESCE(r.number, 0)::int AS reverses, COALESCE(rb.number, 0)::int AS reversed_by
+       COALESCE(r.number, 0)::int AS reverses, COALESCE(rb.number, 0)::int AS reversed_by,
+       COALESCE(au.full_name, '')::text AS approved_by, e.approved_at,
+       COALESCE(ju.full_name, '')::text AS rejected_by, e.rejection
 FROM fin_manual_entries e
 LEFT JOIN accounts_user cu ON cu.id = e.created_by
 LEFT JOIN accounts_user pu ON pu.id = e.posted_by
+LEFT JOIN accounts_user au ON au.id = e.approved_by
+LEFT JOIN accounts_user ju ON ju.id = e.rejected_by
 LEFT JOIN fin_manual_entries r ON r.id = e.reverses_id
 LEFT JOIN fin_manual_entries rb ON rb.reverses_id = e.id
 WHERE e.school_id = $1
@@ -1041,6 +1077,10 @@ type ManualEntriesRow struct {
 	PostedBy    string
 	Reverses    int32
 	ReversedBy  int32
+	ApprovedBy  string
+	ApprovedAt  pgtype.Timestamptz
+	RejectedBy  string
+	Rejection   string
 }
 
 func (q *Queries) ManualEntries(ctx context.Context, schoolID int64) ([]ManualEntriesRow, error) {
@@ -1066,6 +1106,10 @@ func (q *Queries) ManualEntries(ctx context.Context, schoolID int64) ([]ManualEn
 			&i.PostedBy,
 			&i.Reverses,
 			&i.ReversedBy,
+			&i.ApprovedBy,
+			&i.ApprovedAt,
+			&i.RejectedBy,
+			&i.Rejection,
 		); err != nil {
 			return nil, err
 		}
@@ -1210,6 +1254,22 @@ func (q *Queries) NextEntryNumber(ctx context.Context, schoolID int64) (int32, e
 	var number int32
 	err := row.Scan(&number)
 	return number, err
+}
+
+const rejectManualEntry = `-- name: RejectManualEntry :exec
+UPDATE fin_manual_entries SET rejected_by = $1, rejected_at = now(), rejection = $2, approved_by = NULL, approved_at = NULL
+WHERE id = $3 AND status = 'draft'
+`
+
+type RejectManualEntryParams struct {
+	By     pgtype.Int8
+	Reason string
+	ID     int64
+}
+
+func (q *Queries) RejectManualEntry(ctx context.Context, arg RejectManualEntryParams) error {
+	_, err := q.db.Exec(ctx, rejectManualEntry, arg.By, arg.Reason, arg.ID)
+	return err
 }
 
 const schoolAccount = `-- name: SchoolAccount :one
@@ -1428,6 +1488,23 @@ func (q *Queries) SetBudgetLine(ctx context.Context, arg SetBudgetLineParams) er
 	return err
 }
 
+const setFinanceSettings = `-- name: SetFinanceSettings :exec
+INSERT INTO fin_settings (school_id, approval_threshold_minor, updated_by) VALUES ($1, $2, $3)
+ON CONFLICT (school_id) DO UPDATE SET approval_threshold_minor = EXCLUDED.approval_threshold_minor,
+    updated_by = EXCLUDED.updated_by, updated_at = now()
+`
+
+type SetFinanceSettingsParams struct {
+	SchoolID               int64
+	ApprovalThresholdMinor pgtype.Int8
+	UpdatedBy              pgtype.Int8
+}
+
+func (q *Queries) SetFinanceSettings(ctx context.Context, arg SetFinanceSettingsParams) error {
+	_, err := q.db.Exec(ctx, setFinanceSettings, arg.SchoolID, arg.ApprovalThresholdMinor, arg.UpdatedBy)
+	return err
+}
+
 const termBudget = `-- name: TermBudget :many
 
 SELECT a.code AS account, a.name AS account_name, b.amount_minor,
@@ -1596,7 +1673,8 @@ func (q *Queries) UpdateBookAccount(ctx context.Context, arg UpdateBookAccountPa
 
 const updateManualEntry = `-- name: UpdateManualEntry :exec
 UPDATE fin_manual_entries SET entry_date = $1, description = $2,
-       notes = $3, recurring = $4
+       notes = $3, recurring = $4,
+       approved_by = NULL, approved_at = NULL, rejected_by = NULL, rejected_at = NULL, rejection = ''
 WHERE id = $5 AND status = 'draft'
 `
 

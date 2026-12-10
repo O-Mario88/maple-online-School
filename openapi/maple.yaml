@@ -6644,7 +6644,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
-        "409": { description: The entry is a draft or already reversed }
+        "409": { description: The entry is a draft or already reversed, or its day is in a closed period (period_closed) }
   /api/v1/schools/{school}/books/access/me/:
     get:
       summary: What the signed-in member of staff may do with the school's money
@@ -6709,6 +6709,65 @@ paths:
         "400": { description: An unknown profile, or the person isn't on the school's staff (invalid) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/settings/:
+    get:
+      summary: The school's finance settings
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The settings, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceSettings" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Set or clear the approval threshold
+      description: >-
+        With a threshold, a journal entry at or above it is posted only once someone other than its writer approves
+        it, and no one approves a bill at or above it that they raised. Null turns approvals off. Needs the policies right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FinanceSettings" } } }
+      responses:
+        "200": { description: The settings, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceSettings" } } } }
+        "400": { description: The threshold isn't above zero (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/entries/{id}/approve/:
+    post:
+      summary: Approve a draft entry
+      description: Needs the approve right; no one approves an entry they wrote.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The entry, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: No approve right, or the entry is the approver's own }
+        "404": { description: No such entry at the school }
+        "409": { description: The entry is already posted }
+  /api/v1/schools/{school}/books/entries/{id}/reject/:
+    post:
+      summary: Send a draft entry back with a reason
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200": { description: The entry, content: { application/json: { schema: { $ref: "#/components/schemas/BooksEntry" } } } }
+        "400": { description: No reason given (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: No approve right, or the entry is the approver's own }
+        "404": { description: No such entry at the school }
+        "409": { description: The entry is already posted }
   /api/v1/schools/{school}/books/periods/:
     get:
       summary: A school's financial periods
@@ -9359,6 +9418,11 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    FinanceSettings:
+      type: object
+      required: [approval_threshold_minor]
+      properties:
+        approval_threshold_minor: { type: integer, format: int64, nullable: true, description: Entries and bills at or above this need someone else's approval; null when approvals are off }
     FinanceRight:
       type: string
       enum: [view, create, edit, approve, post, refund, reconcile, close, payroll, export, policies]
@@ -14909,8 +14973,18 @@ components:
         size: { type: integer, description: Bytes }
     BooksEntry:
       type: object
-      required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines, attachments]
+      required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines, attachments, approval]
       properties:
+        approval:
+          type: object
+          description: Maker-checker. A draft at or above the school's approval threshold is posted only once someone other than its writer approves it.
+          required: [needed, approved_by, approved_at, rejected_by, rejection]
+          properties:
+            needed: { type: boolean, description: True while the entry is a draft at or above the threshold }
+            approved_by: { type: string, description: Who approved it; empty if no one has }
+            approved_at: { type: string, format: date-time, nullable: true }
+            rejected_by: { type: string, description: Who sent it back; empty if no one has }
+            rejection: { type: string, description: Why it was sent back }
         id: { type: integer, format: int64 }
         number: { type: string, description: JE-n }
         date: { type: string, format: date }

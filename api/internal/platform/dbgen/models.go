@@ -1345,6 +1345,11 @@ type FinManualEntry struct {
 	PostedBy    pgtype.Int8
 	PostedAt    pgtype.Timestamptz
 	JournalID   pgtype.Int8
+	ApprovedBy  pgtype.Int8
+	ApprovedAt  pgtype.Timestamptz
+	RejectedBy  pgtype.Int8
+	RejectedAt  pgtype.Timestamptz
+	Rejection   string
 }
 
 type FinManualLine struct {
@@ -1417,6 +1422,13 @@ type FinProfileRight struct {
 	Rights    []string
 	UpdatedBy pgtype.Int8
 	UpdatedAt pgtype.Timestamptz
+}
+
+type FinSetting struct {
+	SchoolID               int64
+	ApprovalThresholdMinor pgtype.Int8
+	UpdatedBy              pgtype.Int8
+	UpdatedAt              pgtype.Timestamptz
 }
 
 type FinStaff struct {

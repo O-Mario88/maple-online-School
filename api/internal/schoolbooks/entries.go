@@ -65,6 +65,7 @@ type entryOut struct {
 	PostedAt    *time.Time      `json:"posted_at"`
 	Lines       []lineOut       `json:"lines"`
 	Attachments []attachmentOut `json:"attachments"`
+	Approval    approvalOut     `json:"approval"`
 }
 
 func number(n int32) string { return entryPrefix + strconv.Itoa(int(n)) }
@@ -216,9 +217,15 @@ func (h *Handler) loadEntries(ctx context.Context, school int64) ([]entryOut, er
 	if err != nil {
 		return nil, err
 	}
+	limit, set, err := threshold(ctx, h.q, school)
+	if err != nil {
+		return nil, err
+	}
 	byEntry := map[int64][]lineOut{}
+	debits := map[int64]int64{}
 	for _, l := range lines {
 		byEntry[l.EntryID] = append(byEntry[l.EntryID], lineOut{Account: l.Code, DebitMinor: l.DebitMinor, CreditMinor: l.CreditMinor})
+		debits[l.EntryID] += l.DebitMinor
 	}
 	out := make([]entryOut, 0, len(rows))
 	for _, e := range rows {
@@ -227,6 +234,14 @@ func (h *Handler) loadEntries(ctx context.Context, school int64) ([]entryOut, er
 			Notes: e.Notes, Status: e.Status, Recurring: e.Recurring, Reverses: optionalNumber(e.Reverses),
 			ReversedBy: optionalNumber(e.ReversedBy), CreatedBy: e.CreatedBy, CreatedAt: e.CreatedAt.Time,
 			PostedBy: e.PostedBy, Lines: byEntry[e.ID], Attachments: files[e.ID],
+			Approval: approvalOut{
+				Needed:     e.Status == "draft" && above(debits[e.ID], limit, set),
+				ApprovedBy: e.ApprovedBy, RejectedBy: e.RejectedBy, Rejection: e.Rejection,
+			},
+		}
+		if e.ApprovedAt.Valid {
+			at := e.ApprovedAt.Time
+			item.Approval.ApprovedAt = &at
 		}
 		if item.Attachments == nil {
 			item.Attachments = []attachmentOut{}
@@ -478,6 +493,9 @@ func (h *Handler) postEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		if e.Status != "draft" {
 			return number(e.Number) + " is already posted.", http.StatusConflict, nil
+		}
+		if refusal, err := needsApproval(r.Context(), q, school, e); err != nil || refusal != "" {
+			return refusal, http.StatusConflict, err
 		}
 		return post(r.Context(), q, school, e, actor(r), false)
 	})

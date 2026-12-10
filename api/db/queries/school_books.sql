@@ -88,7 +88,8 @@ RETURNING id;
 
 -- name: UpdateManualEntry :exec
 UPDATE fin_manual_entries SET entry_date = sqlc.arg(entry_date), description = sqlc.arg(description),
-       notes = sqlc.arg(notes), recurring = sqlc.arg(recurring)
+       notes = sqlc.arg(notes), recurring = sqlc.arg(recurring),
+       approved_by = NULL, approved_at = NULL, rejected_by = NULL, rejected_at = NULL, rejection = ''
 WHERE id = sqlc.arg(id) AND status = 'draft';
 
 -- name: AddManualLine :exec
@@ -98,7 +99,7 @@ INSERT INTO fin_manual_lines (entry_id, account_id, debit_minor, credit_minor) V
 DELETE FROM fin_manual_lines WHERE entry_id = $1;
 
 -- name: LockManualEntry :one
-SELECT id, number, entry_date, description, status, journal_id
+SELECT id, number, entry_date, description, status, journal_id, created_by, approved_by
 FROM fin_manual_entries WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
 
 -- name: ManualEntryReversed :one
@@ -116,10 +117,14 @@ WHERE id = sqlc.arg(id);
 -- name: ManualEntries :many
 SELECT e.id, e.number, e.entry_date, e.description, e.notes, e.status, e.recurring, e.created_at, e.posted_at,
        COALESCE(cu.full_name, '')::text AS created_by, COALESCE(pu.full_name, '')::text AS posted_by,
-       COALESCE(r.number, 0)::int AS reverses, COALESCE(rb.number, 0)::int AS reversed_by
+       COALESCE(r.number, 0)::int AS reverses, COALESCE(rb.number, 0)::int AS reversed_by,
+       COALESCE(au.full_name, '')::text AS approved_by, e.approved_at,
+       COALESCE(ju.full_name, '')::text AS rejected_by, e.rejection
 FROM fin_manual_entries e
 LEFT JOIN accounts_user cu ON cu.id = e.created_by
 LEFT JOIN accounts_user pu ON pu.id = e.posted_by
+LEFT JOIN accounts_user au ON au.id = e.approved_by
+LEFT JOIN accounts_user ju ON ju.id = e.rejected_by
 LEFT JOIN fin_manual_entries r ON r.id = e.reverses_id
 LEFT JOIN fin_manual_entries rb ON rb.reverses_id = e.id
 WHERE e.school_id = $1
@@ -198,7 +203,7 @@ VALUES (sqlc.arg(school_id), (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills
 RETURNING id;
 
 -- name: LockBill :one
-SELECT id, number, vendor, account_id, amount_minor, status FROM fin_bills
+SELECT id, number, vendor, account_id, amount_minor, status, created_by FROM fin_bills
 WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
 
 -- name: MarkBillApproved :exec
@@ -308,3 +313,19 @@ WHERE f.id = @id AND f.entry_id = @entry_id AND f.school_id = @school_id;
 
 -- name: SchoolEntryExists :one
 SELECT EXISTS (SELECT 1 FROM fin_manual_entries WHERE id = @id AND school_id = @school_id);
+
+-- name: ApproveManualEntry :exec
+UPDATE fin_manual_entries SET approved_by = sqlc.arg(by), approved_at = now(), rejected_by = NULL, rejected_at = NULL, rejection = ''
+WHERE id = sqlc.arg(id) AND status = 'draft';
+
+-- name: RejectManualEntry :exec
+UPDATE fin_manual_entries SET rejected_by = sqlc.arg(by), rejected_at = now(), rejection = sqlc.arg(reason), approved_by = NULL, approved_at = NULL
+WHERE id = sqlc.arg(id) AND status = 'draft';
+
+-- name: FinanceSettings :one
+SELECT approval_threshold_minor FROM fin_settings WHERE school_id = $1;
+
+-- name: SetFinanceSettings :exec
+INSERT INTO fin_settings (school_id, approval_threshold_minor, updated_by) VALUES ($1, $2, $3)
+ON CONFLICT (school_id) DO UPDATE SET approval_threshold_minor = EXCLUDED.approval_threshold_minor,
+    updated_by = EXCLUDED.updated_by, updated_at = now();
