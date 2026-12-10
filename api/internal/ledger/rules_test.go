@@ -1,0 +1,189 @@
+package ledger
+
+import (
+	"testing"
+	"time"
+)
+
+var day = time.Date(2027, time.February, 3, 0, 0, 0, 0, time.UTC)
+
+// amounts reads an entry as account → signed amount (debit positive), summing lines on the same account.
+func amounts(t *testing.T, e Entry) map[string]int64 {
+	t.Helper()
+	if err := e.check(); err != nil {
+		t.Fatalf("%s: %v", e.Key, err)
+	}
+	got := map[string]int64{}
+	for _, l := range e.Lines {
+		got[l.Account] += l.Debit - l.Credit
+	}
+	return got
+}
+
+func expect(t *testing.T, e Entry, want map[string]int64) {
+	t.Helper()
+	got := amounts(t, e)
+	for account, n := range want {
+		if got[account] != n {
+			t.Errorf("%s: account %s = %d, want %d", e.Key, account, got[account], n)
+		}
+	}
+	for account := range got {
+		if _, ok := want[account]; !ok {
+			t.Errorf("%s: unexpected line on %s (%d)", e.Key, account, got[account])
+		}
+	}
+}
+
+func TestFeesAndPoolSharesRoundToTheSpecsFigures(t *testing.T) {
+	p := DefaultPolicy
+	for _, c := range []struct {
+		name      string
+		got, want int64
+	}{
+		{"MoMo fee on 125,000", p.GatewayFee(125_000, MobileMoneyClearing), 3_750},
+		{"MoMo fee on 320,000", p.GatewayFee(320_000, MobileMoneyClearing), 9_600},
+		{"MoMo fee on 40,000", p.GatewayFee(40_000, MobileMoneyClearing), 1_200},
+		{"card fee on 125,000", p.GatewayFee(125_000, CardClearing), 6_000},
+		{"App Store SBP commission on 147,059", p.AppStoreCommission(147_059, false), 22_059},
+		{"App Store standard commission on 100,000", p.AppStoreCommission(100_000, true), 30_000},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: %d, want %d", c.name, c.got, c.want)
+		}
+	}
+}
+
+func TestFlowAMonthlySubscription(t *testing.T) {
+	entries := DefaultPolicy.Subscription("momo:tx-9", day, Receipt{Gross: 125_000, Fee: 3_750, Clearing: MobileMoneyClearing})
+	if len(entries) != 2 {
+		t.Fatalf("want revenue and pool accrual, got %d entries", len(entries))
+	}
+	expect(t, entries[0], map[string]int64{MobileMoneyClearing: 121_250, GatewayFees: 3_750, B2CRevenue: -125_000})
+	expect(t, entries[1], map[string]int64{AsyncCOGS: 30_313, LiveCOGS: 18_188, AsyncPool: -30_313, LivePool: -18_188})
+	if entries[0].Key != "momo:tx-9" || entries[1].Key != "momo:tx-9:pools" {
+		t.Errorf("keys: %q, %q", entries[0].Key, entries[1].Key)
+	}
+	for _, e := range entries {
+		if e.Stream != B2CMarketplace {
+			t.Errorf("%s is B2C marketplace: %s", e.Key, e.Stream)
+		}
+	}
+}
+
+func TestFlowBTermlyPassIsDeferredAndRecognizedMonthByMonth(t *testing.T) {
+	p := DefaultPolicy
+	pass := Receipt{Gross: 320_000, Fee: 9_600, Clearing: MobileMoneyClearing}
+	expect(t, p.TermlyPass("momo:tx-10", day, pass), map[string]int64{
+		MobileMoneyClearing: 310_400, PrepaidGatewayFees: 9_600, DeferredB2C: -320_000,
+	})
+
+	wantRevenue := []int64{106_667, 106_667, 106_666}
+	wantAsync := []int64{25_867, 25_867, 25_867}
+	wantLive := []int64{15_520, 15_520, 15_520}
+	var revenue, fees int64
+	for month := 1; month <= 3; month++ {
+		entries := p.TermlyRecognition("revrec:sub-4", day.AddDate(0, month, 0), pass, month, 3)
+		if len(entries) != 2 {
+			t.Fatalf("month %d: want recognition and pool accrual, got %d", month, len(entries))
+		}
+		expect(t, entries[0], map[string]int64{
+			DeferredB2C: wantRevenue[month-1], B2CRevenue: -wantRevenue[month-1], GatewayFees: 3_200, PrepaidGatewayFees: -3_200,
+		})
+		expect(t, entries[1], map[string]int64{
+			AsyncCOGS: wantAsync[month-1], LiveCOGS: wantLive[month-1], AsyncPool: -wantAsync[month-1], LivePool: -wantLive[month-1],
+		})
+		revenue += wantRevenue[month-1]
+		fees += 3_200
+	}
+	if revenue != 320_000 || fees != 9_600 {
+		t.Errorf("the term recognizes all of the pass and its fee: %d, %d", revenue, fees)
+	}
+}
+
+func TestFlowCAppleInAppPurchaseAndItsSettlement(t *testing.T) {
+	p := DefaultPolicy
+	sale := AppleSale{Gross: 147_059, USDCents: 3_378, RateMicros: 3_700_000_000}
+	entries := p.AppleSubscription("apple:orig-7:2027-02", day, sale)
+	if len(entries) != 2 {
+		t.Fatalf("want revenue and pool accrual, got %d", len(entries))
+	}
+	expect(t, entries[0], map[string]int64{AppleReceivable: 125_000, AppStoreCommissions: 22_059, B2CRevenue: -147_059})
+	expect(t, entries[1], map[string]int64{AsyncCOGS: 31_250, LiveCOGS: 18_750, AsyncPool: -31_250, LivePool: -18_750})
+	if f := entries[0].Lines[0].Foreign; f == nil || f.Currency != "USD" || f.AmountMinor != 3_378 || f.RateMicros != 3_700_000_000 {
+		t.Errorf("the receivable keeps the USD amount and rate: %+v", f)
+	}
+
+	gain := p.AppleSettlement("apple-payout:p-1", day, AppleSettlement{Booked: 125_000, USDCents: 3_378, RateMicros: 3_750_000_000})
+	expect(t, gain, map[string]int64{USDBank: 126_675, AppleReceivable: -125_000, RealizedFX: -1_675})
+	loss := p.AppleSettlement("apple-payout:p-2", day, AppleSettlement{Booked: 125_000, USDCents: 3_378, RateMicros: 3_650_000_000})
+	expect(t, loss, map[string]int64{USDBank: 123_297, AppleReceivable: -125_000, RealizedFX: 1_703})
+	if gain.Stream != Settlement {
+		t.Errorf("a settlement carries no revenue: %s", gain.Stream)
+	}
+}
+
+func TestFlowDTutoringIsSplitOnDelivery(t *testing.T) {
+	teacher := Entity{Kind: EntityTeacher, ID: 77}
+	e := DefaultPolicy.Tutoring("tutoring:booking-5", day, Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}, teacher.ID)
+	expect(t, e, map[string]int64{MobileMoneyClearing: 38_800, TeacherPayable: -29_100, TutoringCommission: -9_700})
+	if e.Stream != AddonTutoring || e.Metadata["gross"] != int64(40_000) || e.Metadata["fee"] != int64(1_200) {
+		t.Errorf("stream and gateway metadata: %s %v", e.Stream, e.Metadata)
+	}
+	for _, l := range e.Lines {
+		if l.Account == TeacherPayable && (l.Entity == nil || *l.Entity != teacher) {
+			t.Errorf("the payable names the teacher: %+v", l.Entity)
+		}
+	}
+	odd := DefaultPolicy.Tutoring("tutoring:booking-6", day, Receipt{Gross: 10_001, Fee: 300, Clearing: MobileMoneyClearing}, teacher.ID)
+	expect(t, odd, map[string]int64{MobileMoneyClearing: 9_701, TeacherPayable: -7_275, TutoringCommission: -2_426})
+}
+
+func TestFlowEInstitutionalLevyNeverTouchesTheTeacherPools(t *testing.T) {
+	p := DefaultPolicy
+	school := int64(12)
+	expect(t, p.SchoolInvoice("b2b-invoice:inv-1", day, 22_500_000), map[string]int64{B2BReceivable: 22_500_000, DeferredB2B: -22_500_000})
+	expect(t, p.SchoolRemittance("b2b-remit:r-1", day, 22_500_000), map[string]int64{OperatingBank: 22_500_000, B2BReceivable: -22_500_000})
+	var recognized int64
+	for month := 1; month <= 3; month++ {
+		e := p.SchoolRecognition("revrec:inv-1", day.AddDate(0, month, 0), 22_500_000, month, 3)
+		expect(t, e, map[string]int64{DeferredB2B: 7_500_000, B2BRevenue: -7_500_000})
+		recognized += 7_500_000
+	}
+	if recognized != 22_500_000 {
+		t.Errorf("the term recognizes the invoice: %d", recognized)
+	}
+	expect(t, p.SchoolDirectCollection("b2b-collect:c-1", day, OperatingBank, 25_000_000, 2_500_000, school), map[string]int64{
+		OperatingBank: 25_000_000, SchoolRebate: -2_500_000, DeferredB2B: -22_500_000,
+	})
+	expect(t, p.SchoolRebatePayout("b2b-rebate:c-1", day, 2_500_000, school), map[string]int64{SchoolRebate: 2_500_000, OperatingBank: -2_500_000})
+	for _, e := range []Entry{p.SchoolInvoice("k", day, 1), p.SchoolRecognition("k", day, 3, 1, 3)} {
+		if e.Stream != B2BInstitutional {
+			t.Errorf("%s is B2B institutional: %s", e.Key, e.Stream)
+		}
+	}
+}
+
+func TestSplittingAnAmountKeepsEveryShilling(t *testing.T) {
+	for _, c := range []struct {
+		total int64
+		n     int
+		want  []int64
+	}{
+		{320_000, 3, []int64{106_667, 106_667, 106_666}},
+		{9_600, 3, []int64{3_200, 3_200, 3_200}},
+		{10, 4, []int64{3, 3, 2, 2}},
+	} {
+		var sum int64
+		for i := 1; i <= c.n; i++ {
+			got := share(c.total, i, c.n)
+			if got != c.want[i-1] {
+				t.Errorf("share(%d, %d, %d) = %d, want %d", c.total, i, c.n, got, c.want[i-1])
+			}
+			sum += got
+		}
+		if sum != c.total {
+			t.Errorf("shares of %d add to %d", c.total, sum)
+		}
+	}
+}

@@ -1,0 +1,229 @@
+package ledger
+
+import (
+	"fmt"
+	"time"
+)
+
+// Policy holds the rates the posting rules use, in basis points (1/100 of a percent). The figures are Edwin's
+// ledger spec of 10 Dec 2026; a later phase keeps them as dated policy rows so a change applies from a date on.
+type Policy struct {
+	MoMoFeeBP          int64
+	CardFeeBP          int64
+	AppStoreSBPBP      int64
+	AppStoreStandardBP int64
+	AsyncPoolBP        int64
+	LivePoolBP         int64
+	// TutorShareBP is the teacher's share of a tutoring or marking add-on's net; Maple keeps the rest.
+	TutorShareBP int64
+}
+
+var DefaultPolicy = Policy{
+	MoMoFeeBP: 300, CardFeeBP: 480, AppStoreSBPBP: 1500, AppStoreStandardBP: 3000,
+	AsyncPoolBP: 2500, LivePoolBP: 1500, TutorShareBP: 7500,
+}
+
+const basisPoints = 10_000
+
+// ofBP is amount × bp / 10,000, rounded half up (the spec's accruals: 25% of 121,250 is 30,313).
+func ofBP(amount, bp int64) int64 {
+	return (amount*bp + basisPoints/2) / basisPoints
+}
+
+// share is the i-th of n near-equal parts of total (i from 1); earlier parts take the odd shillings, so the parts
+// always add up to total (320,000 over three months: 106,667, 106,667, 106,666).
+func share(total int64, i, n int) int64 {
+	part := total / int64(n)
+	if int64(i) <= total%int64(n) {
+		part++
+	}
+	return part
+}
+
+// GatewayFee is the expected processing fee on a gross amount paid into a clearing account.
+func (p Policy) GatewayFee(gross int64, clearing string) int64 {
+	if clearing == CardClearing {
+		return ofBP(gross, p.CardFeeBP)
+	}
+	return ofBP(gross, p.MoMoFeeBP)
+}
+
+// AppStoreCommission is Apple's commission: the Small Business Program rate, or the standard rate.
+func (p Policy) AppStoreCommission(gross int64, standard bool) int64 {
+	if standard {
+		return ofBP(gross, p.AppStoreStandardBP)
+	}
+	return ofBP(gross, p.AppStoreSBPBP)
+}
+
+// Receipt is money a payment provider confirmed: the gross the payer paid, the provider's fee and the clearing
+// account it lands in (1010 mobile money, 1020 card).
+type Receipt struct {
+	Gross    int64
+	Fee      int64
+	Clearing string
+}
+
+func (r Receipt) net() int64 { return r.Gross - r.Fee }
+
+// lines drops zero amounts, so an entry never carries an empty side.
+func lines(all ...Line) []Line {
+	out := make([]Line, 0, len(all))
+	for _, l := range all {
+		if l.Debit != 0 || l.Credit != 0 {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// poolAccrual sets aside the teacher pools' capped shares of B2C net recognized revenue (Flow A2, B2, C2).
+func (p Policy) poolAccrual(key string, date time.Time, net int64) Entry {
+	async, live := ofBP(net, p.AsyncPoolBP), ofBP(net, p.LivePoolBP)
+	return Entry{Key: key + ":pools", Stream: B2CMarketplace, Date: date,
+		Description: fmt.Sprintf("Teacher pools on net revenue of UGX %d", net),
+		Lines: lines(
+			Line{Account: AsyncCOGS, Debit: async}, Line{Account: LiveCOGS, Debit: live},
+			Line{Account: AsyncPool, Credit: async}, Line{Account: LivePool, Credit: live},
+		)}
+}
+
+// Subscription posts a monthly B2C subscription when its payment succeeds (Flow A1) and accrues the pools (A2).
+func (p Policy) Subscription(key string, date time.Time, r Receipt) []Entry {
+	revenue := Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "Monthly subscription",
+		Lines: lines(
+			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: GatewayFees, Debit: r.Fee},
+			Line{Account: B2CRevenue, Credit: r.Gross},
+		)}
+	return []Entry{revenue, p.poolAccrual(key, date, r.net())}
+}
+
+// TermlyPass defers a Termly Pass paid up front, with its fee held as a prepayment (Flow B1). Nothing reaches the
+// pools until a month is recognized.
+func (p Policy) TermlyPass(key string, date time.Time, r Receipt) Entry {
+	return Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "Termly Pass paid",
+		Lines: lines(
+			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: PrepaidGatewayFees, Debit: r.Fee},
+			Line{Account: DeferredB2C, Credit: r.Gross},
+		)}
+}
+
+// TermlyRecognition earns month (1 to months) of a Termly Pass and its fee, and accrues the pools on that month's
+// net (Flow B2). The early months take any odd shilling, so the term recognizes the whole pass.
+func (p Policy) TermlyRecognition(key string, date time.Time, r Receipt, month, months int) []Entry {
+	gross, fee := share(r.Gross, month, months), share(r.Fee, month, months)
+	key = fmt.Sprintf("%s:m%d", key, month)
+	revenue := Entry{Key: key, Stream: B2CMarketplace, Date: date,
+		Description: fmt.Sprintf("Termly Pass month %d of %d", month, months),
+		Lines: lines(
+			Line{Account: DeferredB2C, Debit: gross}, Line{Account: B2CRevenue, Credit: gross},
+			Line{Account: GatewayFees, Debit: fee}, Line{Account: PrepaidGatewayFees, Credit: fee},
+		)}
+	return []Entry{revenue, p.poolAccrual(key, date, gross-fee)}
+}
+
+// AppleSale is an App Store subscription: the grossed-up shilling price, and Apple's proceeds in US cents at the
+// Bank of Uganda rate of the day (shillings per dollar × 1e6).
+type AppleSale struct {
+	Gross      int64
+	Standard   bool
+	USDCents   int64
+	RateMicros int64
+}
+
+// AppleSubscription posts an in-app purchase (Flow C1) and accrues the pools on its net (C2).
+func (p Policy) AppleSubscription(key string, date time.Time, s AppleSale) []Entry {
+	commission := p.AppStoreCommission(s.Gross, s.Standard)
+	net := s.Gross - commission
+	revenue := Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "App Store subscription",
+		Metadata: map[string]any{"usd_cents": s.USDCents, "fx_rate_micros": s.RateMicros},
+		Lines: lines(
+			Line{Account: AppleReceivable, Debit: net, Foreign: &Foreign{Currency: "USD", AmountMinor: s.USDCents, RateMicros: s.RateMicros}},
+			Line{Account: AppStoreCommissions, Debit: commission},
+			Line{Account: B2CRevenue, Credit: s.Gross},
+		)}
+	return []Entry{revenue, p.poolAccrual(key, date, net)}
+}
+
+// AppleSettlement is Apple paying out receivables booked at Booked shillings, received as USDCents at the rate of
+// the settlement day.
+type AppleSettlement struct {
+	Booked     int64
+	USDCents   int64
+	RateMicros int64
+}
+
+const centsTimesMicros = 100 * 1_000_000
+
+// AppleSettlement moves settled receivables into the dollar account at the day's rate, booking the difference
+// from the original rate as realized FX (Flow C3).
+func (p Policy) AppleSettlement(key string, date time.Time, s AppleSettlement) Entry {
+	settled := (s.USDCents*s.RateMicros + centsTimesMicros/2) / centsTimesMicros
+	bookedRate := (s.Booked*centsTimesMicros + s.USDCents/2) / s.USDCents
+	gain := settled - s.Booked
+	fx := Line{Account: RealizedFX, Credit: gain}
+	if gain < 0 {
+		fx = Line{Account: RealizedFX, Debit: -gain}
+	}
+	return Entry{Key: key, Stream: Settlement, Date: date, Description: "App Store payout",
+		Lines: lines(
+			Line{Account: USDBank, Debit: settled, Foreign: &Foreign{Currency: "USD", AmountMinor: s.USDCents, RateMicros: s.RateMicros}},
+			Line{Account: AppleReceivable, Credit: s.Booked, Foreign: &Foreign{Currency: "USD", AmountMinor: s.USDCents, RateMicros: bookedRate}},
+			fx,
+		)}
+}
+
+// Tutoring posts a delivered tutoring session or marking add-on: the teacher's share of the net to their payable,
+// Maple's commission the rest (Flow D1). Maple acts as agent, so the gross isn't Maple's revenue; the gross and fee
+// stay in the metadata for gateway reconciliation.
+func (p Policy) Tutoring(key string, date time.Time, r Receipt, teacher int64) Entry {
+	net := r.net()
+	teacherShare := net * p.TutorShareBP / basisPoints
+	return Entry{Key: key, Stream: AddonTutoring, Date: date, Description: "Tutoring delivered",
+		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
+		Lines: lines(
+			Line{Account: r.Clearing, Debit: net},
+			Line{Account: TeacherPayable, Credit: teacherShare, Entity: &Entity{Kind: EntityTeacher, ID: teacher}},
+			Line{Account: TutoringCommission, Credit: net - teacherShare},
+		)}
+}
+
+// SchoolInvoice bills a partner school its termly licence (Flow E1).
+func (p Policy) SchoolInvoice(key string, date time.Time, amount int64) Entry {
+	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "School termly licence invoiced",
+		Lines: lines(Line{Account: B2BReceivable, Debit: amount}, Line{Account: DeferredB2B, Credit: amount})}
+}
+
+// SchoolRemittance is a school's bank transfer against its invoice (Flow E1).
+func (p Policy) SchoolRemittance(key string, date time.Time, amount int64) Entry {
+	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "School remittance received",
+		Lines: lines(Line{Account: OperatingBank, Debit: amount}, Line{Account: B2BReceivable, Credit: amount})}
+}
+
+// SchoolRecognition earns month (1 to months) of a school's termly licence (Flow E1). It never reaches the pools.
+func (p Policy) SchoolRecognition(key string, date time.Time, total int64, month, months int) Entry {
+	amount := share(total, month, months)
+	return Entry{Key: fmt.Sprintf("%s:m%d", key, month), Stream: B2BInstitutional, Date: date,
+		Description: fmt.Sprintf("School licence month %d of %d", month, months),
+		Lines:       lines(Line{Account: DeferredB2B, Debit: amount}, Line{Account: B2BRevenue, Credit: amount})}
+}
+
+// SchoolDirectCollection is Maple collecting a school's parent levy itself: the school's rebate is owed to it and
+// the rest deferred (Flow E2).
+func (p Policy) SchoolDirectCollection(key string, date time.Time, cash string, gross, rebate, school int64) Entry {
+	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "Parent levy collected for a school",
+		Lines: lines(
+			Line{Account: cash, Debit: gross},
+			Line{Account: SchoolRebate, Credit: rebate, Entity: &Entity{Kind: EntitySchool, ID: school}},
+			Line{Account: DeferredB2B, Credit: gross - rebate},
+		)}
+}
+
+// SchoolRebatePayout pays a school the rebate it is owed (Flow E2).
+func (p Policy) SchoolRebatePayout(key string, date time.Time, amount, school int64) Entry {
+	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "School rebate paid",
+		Lines: lines(
+			Line{Account: SchoolRebate, Debit: amount, Entity: &Entity{Kind: EntitySchool, ID: school}},
+			Line{Account: OperatingBank, Credit: amount},
+		)}
+}
