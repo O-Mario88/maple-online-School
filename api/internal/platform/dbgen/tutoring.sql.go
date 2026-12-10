@@ -271,6 +271,57 @@ func (q *Queries) CreateUnpaidBooking(ctx context.Context, arg CreateUnpaidBooki
 	return id, err
 }
 
+const deliveredUnpostedTutoring = `-- name: DeliveredUnpostedTutoring :many
+SELECT p.id, p.booking_id, p.method, p.amount_minor, COALESCE(p.settled_at, p.created_at)::timestamptz AS settled_at, b.tutor_id
+FROM tutoring_payments p JOIN tutor_bookings b ON b.id = p.booking_id
+WHERE p.status = 'succeeded' AND p.refund_status = 'none' AND p.currency = 'UGX'
+  AND b.status IN ('booked', 'done') AND b.starts_at + make_interval(mins => b.minutes) <= $1
+  AND NOT EXISTS (SELECT 1 FROM journal_entries e WHERE e.idempotency_key = 'tutoring:' || p.id || ':delivered')
+ORDER BY p.id LIMIT $2
+`
+
+type DeliveredUnpostedTutoringParams struct {
+	Now   pgtype.Timestamptz
+	Batch int32
+}
+
+type DeliveredUnpostedTutoringRow struct {
+	ID          int64
+	BookingID   int64
+	Method      string
+	AmountMinor int64
+	SettledAt   pgtype.Timestamptz
+	TutorID     int64
+}
+
+// Paid sessions that have ended and whose delivery Maple's ledger hasn't recorded yet (phase 23c, Flow D1).
+func (q *Queries) DeliveredUnpostedTutoring(ctx context.Context, arg DeliveredUnpostedTutoringParams) ([]DeliveredUnpostedTutoringRow, error) {
+	rows, err := q.db.Query(ctx, deliveredUnpostedTutoring, arg.Now, arg.Batch)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeliveredUnpostedTutoringRow{}
+	for rows.Next() {
+		var i DeliveredUnpostedTutoringRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BookingID,
+			&i.Method,
+			&i.AmountMinor,
+			&i.SettledAt,
+			&i.TutorID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const failTutoringPayment = `-- name: FailTutoringPayment :one
 UPDATE tutoring_payments SET status = 'failed', failure_reason = $1, settled_at = now()
 WHERE id = $2 AND status = 'pending'
@@ -480,7 +531,8 @@ func (q *Queries) MyBookings(ctx context.Context, learnerID int64) ([]MyBookings
 }
 
 const paidTutoringPayment = `-- name: PaidTutoringPayment :one
-SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status
+SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status,
+       method, COALESCE(settled_at, created_at)::timestamptz AS settled_at
 FROM tutoring_payments WHERE booking_id = $1 AND status = 'succeeded' FOR UPDATE
 `
 
@@ -491,6 +543,8 @@ type PaidTutoringPaymentRow struct {
 	AmountMinor       int64
 	Currency          string
 	RefundStatus      string
+	Method            string
+	SettledAt         pgtype.Timestamptz
 }
 
 func (q *Queries) PaidTutoringPayment(ctx context.Context, bookingID int64) (PaidTutoringPaymentRow, error) {
@@ -503,6 +557,8 @@ func (q *Queries) PaidTutoringPayment(ctx context.Context, bookingID int64) (Pai
 		&i.AmountMinor,
 		&i.Currency,
 		&i.RefundStatus,
+		&i.Method,
+		&i.SettledAt,
 	)
 	return i, err
 }
@@ -589,7 +645,7 @@ func (q *Queries) SucceedTutoringPayment(ctx context.Context, id int64) error {
 }
 
 const tutoringPaymentByReference = `-- name: TutoringPaymentByReference :one
-SELECT id, booking_id, payer_id, status, amount_minor, currency FROM tutoring_payments
+SELECT id, booking_id, payer_id, status, amount_minor, currency, method FROM tutoring_payments
 WHERE provider = $1 AND provider_reference = $2 FOR UPDATE
 `
 
@@ -605,6 +661,7 @@ type TutoringPaymentByReferenceRow struct {
 	Status      string
 	AmountMinor int64
 	Currency    string
+	Method      string
 }
 
 func (q *Queries) TutoringPaymentByReference(ctx context.Context, arg TutoringPaymentByReferenceParams) (TutoringPaymentByReferenceRow, error) {
@@ -617,6 +674,7 @@ func (q *Queries) TutoringPaymentByReference(ctx context.Context, arg TutoringPa
 		&i.Status,
 		&i.AmountMinor,
 		&i.Currency,
+		&i.Method,
 	)
 	return i, err
 }

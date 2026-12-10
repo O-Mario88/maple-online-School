@@ -42,6 +42,7 @@ func (b book) purge() {
 			return err
 		}
 		for _, q := range []string{
+			`DELETE FROM ledger_deferrals WHERE idempotency_key LIKE $1 || '%'`,
 			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE $1 || '%')`,
 			`DELETE FROM journal_entries WHERE idempotency_key LIKE $1 || '%' AND reverses_id IS NOT NULL`,
 			`DELETE FROM journal_entries WHERE idempotency_key LIKE $1 || '%'`,
@@ -127,7 +128,7 @@ func TestTheChartOfAccountsIsSeeded(t *testing.T) {
 	b := newBook(t)
 	want := map[string]string{
 		"1000": "asset", "1010": "asset", "1020": "asset", "1030": "asset", "1040": "asset", "1050": "asset", "1150": "asset",
-		"2010": "liability", "2020": "liability", "2100": "liability", "2110": "liability", "2120": "liability", "2200": "liability", "2300": "liability",
+		"2010": "liability", "2020": "liability", "2100": "liability", "2110": "liability", "2120": "liability", "2130": "liability", "2200": "liability", "2300": "liability",
 		"4010": "revenue", "4020": "revenue", "4030": "revenue", "4900": "revenue",
 		"5010": "expense", "5020": "expense", "5100": "expense", "5110": "expense",
 	}
@@ -350,7 +351,8 @@ func TestEveryFlowPostsThroughTheLedger(t *testing.T) {
 	all = append(all, p.TermlyRecognition("revrec:b", day, pass, 1, 3)...)
 	all = append(all, p.AppleSubscription("apple:c", day, AppleSale{Gross: 147_059, USDCents: 3_378, RateMicros: 3_700_000_000})...)
 	all = append(all, p.AppleSettlement("apple-payout:c", day, AppleSettlement{Booked: 125_000, USDCents: 3_378, RateMicros: 3_750_000_000}),
-		p.Tutoring("tutoring:d", day, Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}, 77),
+		p.TutoringPaid("tutoring:d", day, Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}),
+		p.TutoringDelivered("tutoring:d", day, Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}, 77),
 		p.SchoolInvoice("b2b-invoice:e", day, 22_500_000), p.SchoolRemittance("b2b-remit:e", day, 22_500_000),
 		p.SchoolRecognition("revrec:e", day, 22_500_000, 1, 3),
 		p.SchoolDirectCollection("b2b-collect:e2", day, OperatingBank, 25_000_000, 2_500_000, 12),
@@ -362,7 +364,7 @@ func TestEveryFlowPostsThroughTheLedger(t *testing.T) {
 	}
 	var total int64
 	for _, account := range []string{OperatingBank, MobileMoneyClearing, AppleReceivable, USDBank, B2BReceivable, PrepaidGatewayFees,
-		DeferredB2C, DeferredB2B, AsyncPool, LivePool, TeacherPayable, SchoolRebate, B2CRevenue, B2BRevenue, TutoringCommission,
+		DeferredB2C, DeferredB2B, AsyncPool, LivePool, TeacherPayable, TutoringEscrow, SchoolRebate, B2CRevenue, B2BRevenue, TutoringCommission,
 		RealizedFX, GatewayFees, AppStoreCommissions, AsyncCOGS, LiveCOGS} {
 		total += b.balance(account, nil)
 	}

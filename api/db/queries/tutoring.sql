@@ -118,7 +118,7 @@ WHERE id = @id AND status = 'pending'
 RETURNING booking_id;
 
 -- name: TutoringPaymentByReference :one
-SELECT id, booking_id, payer_id, status, amount_minor, currency FROM tutoring_payments
+SELECT id, booking_id, payer_id, status, amount_minor, currency, method FROM tutoring_payments
 WHERE provider = @provider AND provider_reference = @provider_reference FOR UPDATE;
 
 -- name: SucceedTutoringPayment :exec
@@ -131,8 +131,18 @@ UPDATE tutor_bookings SET status = @status WHERE id = @id;
 UPDATE tutor_bookings SET status = 'booked', starts_at = @starts_at WHERE id = @id AND status = 'awaiting_payment';
 
 -- name: PaidTutoringPayment :one
-SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status
+SELECT id, provider, COALESCE(provider_reference, '')::text AS provider_reference, amount_minor, currency, refund_status,
+       method, COALESCE(settled_at, created_at)::timestamptz AS settled_at
 FROM tutoring_payments WHERE booking_id = @booking_id AND status = 'succeeded' FOR UPDATE;
 
 -- name: SetTutoringRefund :exec
 UPDATE tutoring_payments SET refund_status = @refund_status, refund_reference = @refund_reference WHERE id = @id;
+
+-- name: DeliveredUnpostedTutoring :many
+-- Paid sessions that have ended and whose delivery Maple's ledger hasn't recorded yet (phase 23c, Flow D1).
+SELECT p.id, p.booking_id, p.method, p.amount_minor, COALESCE(p.settled_at, p.created_at)::timestamptz AS settled_at, b.tutor_id
+FROM tutoring_payments p JOIN tutor_bookings b ON b.id = p.booking_id
+WHERE p.status = 'succeeded' AND p.refund_status = 'none' AND p.currency = 'UGX'
+  AND b.status IN ('booked', 'done') AND b.starts_at + make_interval(mins => b.minutes) <= @now
+  AND NOT EXISTS (SELECT 1 FROM journal_entries e WHERE e.idempotency_key = 'tutoring:' || p.id || ':delivered')
+ORDER BY p.id LIMIT @batch;

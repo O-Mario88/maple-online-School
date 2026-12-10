@@ -285,6 +285,10 @@ func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
 	if refund != "refunded" || refundRef == "" {
 		t.Errorf("refunded through the provider: %s %q", refund, refundRef)
 	}
+	// Maple's ledger takes the refund out of escrow; the provider's fee stays an expense.
+	if got := ledgerBalances(t, w, second); got["2130"] != 0 || got["1010"] != -240 || got["5010"] != 240 || got["2120"] != 0 {
+		t.Errorf("the declined session's ledger: %v", got)
+	}
 	if _, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil); wallet["balance_minor"] != float64(0) {
 		t.Errorf("nothing goes into the wallet: %v", wallet)
 	}
@@ -303,5 +307,68 @@ func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
 	}
 	if _, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil); wallet["balance_minor"] != float64(0) {
 		t.Errorf("the wallet-paid session goes back to the wallet: %v", wallet)
+	}
+}
+
+// ledgerBalances is the debit-minus-credit balance per account of Maple's ledger entries for a booking.
+func ledgerBalances(t *testing.T, w *testkit.World, booking int64) map[string]int64 {
+	t.Helper()
+	rows, err := w.Pool.Query(context.Background(), `SELECT l.account_code, sum(l.debit_minor - l.credit_minor)::bigint
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE e.source_type = 'tutoring_booking' AND e.source_id = $1 GROUP BY l.account_code`, strconv.FormatInt(booking, 10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	out := map[string]int64{}
+	for rows.Next() {
+		var code string
+		var n int64
+		if err := rows.Scan(&code, &n); err != nil {
+			t.Fatal(err)
+		}
+		out[code] = n
+	}
+	return out
+}
+
+func TestTutoringMoneyIsHeldInEscrowUntilTheSessionIsDelivered(t *testing.T) {
+	w, q, store := newPaidWorld(t)
+	ctx := context.Background()
+	tutor := tutorFor(t, w, q, "Mathematics")
+	learner := w.Person("student", "", 0)
+	_, b := book(w, learner, tutor, "esc1", momo)
+	id := int64(b["id"].(float64))
+	if got := ledgerBalances(t, w, id); len(got) != 0 {
+		t.Errorf("nothing posts before the money arrives: %v", got)
+	}
+	if err := store.Confirm(ctx, "sandbox", reference(t, w, b["id"]), true, 8000, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	// UGX 8,000 by mobile money: a 3% fee of 240 leaves 7,760, held until the session is delivered.
+	if got := ledgerBalances(t, w, id); got["1010"] != 7_760 || got["2130"] != -7_760 || len(got) != 2 {
+		t.Errorf("paid money waits in escrow: %v", got)
+	}
+	if n, err := store.PostDelivered(ctx, time.Now()); err != nil || n != 0 {
+		t.Errorf("a rescue still running isn't delivered: %d %v", n, err)
+	}
+	later := time.Now().Add(time.Hour)
+	if n, err := store.PostDelivered(ctx, later); err != nil || n < 1 {
+		t.Fatalf("the finished rescue is delivered: %d %v", n, err)
+	}
+	got := ledgerBalances(t, w, id)
+	if got["2130"] != 0 || got["2120"] != -5_820 || got["4030"] != -1_940 {
+		t.Errorf("delivery splits the net 75/25: %v", got)
+	}
+	var teacher int64
+	if err := w.Pool.QueryRow(ctx, `SELECT l.entity_id FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE e.source_type = 'tutoring_booking' AND e.source_id = $1 AND l.account_code = '2120'`, strconv.FormatInt(id, 10)).Scan(&teacher); err != nil || teacher != tutor {
+		t.Errorf("the payable is the tutor's: %d %v", teacher, err)
+	}
+	if _, err := store.PostDelivered(ctx, later); err != nil {
+		t.Fatal(err)
+	}
+	if again := ledgerBalances(t, w, id); again["2120"] != -5_820 {
+		t.Errorf("a second run posts nothing more: %v", again)
 	}
 }

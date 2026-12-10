@@ -91,6 +91,12 @@ type AccountSetupSubject struct {
 	SubjectID int64
 }
 
+type AccountingPeriod struct {
+	PeriodStart pgtype.Date
+	Status      string
+	ChangedAt   pgtype.Timestamptz
+}
+
 type AccountsInstitutionadminprofile struct {
 	ID     int64
 	UserID int64
@@ -447,6 +453,16 @@ type Certificate struct {
 	Competencies []string
 	WithdrawnAt  pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
+}
+
+type ChartOfAccount struct {
+	Code        string
+	Name        string
+	AccountType string
+	Currency    string
+	Purpose     string
+	EntityKind  pgtype.Text
+	Active      bool
 }
 
 type ClassesClass struct {
@@ -1728,6 +1744,34 @@ type InterventionsStudentriskalert struct {
 	StudentID     int64
 }
 
+type JournalEntry struct {
+	ID             int64
+	IdempotencyKey string
+	RevenueStream  string
+	EntryDate      pgtype.Date
+	Description    string
+	SourceType     string
+	SourceID       string
+	Metadata       []byte
+	ReversesID     pgtype.Int8
+	PostedBy       pgtype.Int8
+	PostedAt       pgtype.Timestamptz
+}
+
+type JournalLine struct {
+	ID                 int64
+	EntryID            int64
+	LineNo             int32
+	AccountCode        string
+	DebitMinor         int64
+	CreditMinor        int64
+	EntityType         pgtype.Text
+	EntityID           pgtype.Int8
+	ForeignCurrency    pgtype.Text
+	ForeignAmountMinor pgtype.Int8
+	FxRateMicros       pgtype.Int8
+}
+
 type LearnerBadge struct {
 	ID            int64
 	LearnerID     int64
@@ -1815,6 +1859,33 @@ type LearningActivityElement struct {
 type LearningActivityTopic struct {
 	ActivityID int64
 	TopicID    int64
+}
+
+type LedgerDeferral struct {
+	ID             int64
+	IdempotencyKey string
+	RevenueStream  string
+	Clearing       string
+	Gross          int64
+	Fee            int64
+	Months         int32
+	FirstMonth     pgtype.Date
+	Recognized     int32
+	RefundedOn     pgtype.Date
+	SourceType     string
+	SourceID       string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type LedgerPolicy struct {
+	EffectiveFrom      pgtype.Date
+	MomoFeeBp          int64
+	CardFeeBp          int64
+	AppStoreSbpBp      int64
+	AppStoreStandardBp int64
+	AsyncPoolBp        int64
+	LivePoolBp         int64
+	TutorShareBp       int64
 }
 
 type LessonPlan struct {

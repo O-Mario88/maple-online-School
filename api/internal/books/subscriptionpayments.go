@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
@@ -77,7 +79,7 @@ func (h *Handler) retrySubscription(w http.ResponseWriter, r *http.Request) {
 
 // confirmRetry settles a retry when its provider's signed confirmation arrives: the cycle is paid and the
 // failures cleared, or the failure counts. It answers finance.ErrNotFound for a reference that isn't a retry.
-func (h *Handler) confirmRetry(ctx context.Context, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) error {
+func (h *Handler) confirmRetry(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) error {
 	p, err := q.PaymentRetryByReference(ctx, dbgen.PaymentRetryByReferenceParams{Provider: provider, ProviderRef: ref})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Not a subscription's retry: perhaps one of Maple's payments asked again from the transactions page.
@@ -123,7 +125,23 @@ func (h *Handler) confirmRetry(ctx context.Context, q *dbgen.Queries, provider, 
 	if err := recordRecovered(ctx, q, x, s, p, provider, ref, email, h.now()); err != nil {
 		return err
 	}
+	if err := postSubscriptionPayment(ctx, tx, x, s, provider, ref, p.AmountMinor/accessMinorPerUGX, h.now()); err != nil {
+		return err
+	}
 	return subscriptionEvent(ctx, q, x.ID, "recovered", 0, "Payment recovered: "+x.Name)
+}
+
+// postSubscriptionPayment posts a confirmed subscription payment to Maple's ledger in the same transaction: a
+// learner's is B2C marketplace revenue, a school's B2B, earned over the months the cycle pays for.
+func postSubscriptionPayment(ctx context.Context, tx pgx.Tx, x dbgen.LockCommandSubscriptionRow, s Subscription, provider, ref string, gross int64, at time.Time) error {
+	stream := ledger.B2CMarketplace
+	if x.SchoolID.Valid {
+		stream = ledger.B2BInstitutional
+	}
+	return ledger.RecordSubscription(ctx, tx, ledger.SubscriptionPayment{
+		Key: "subscription:" + provider + ":" + ref, Stream: stream, Date: at, Gross: gross, Method: x.PayMethod,
+		Months: cycleMonths[s.Billing], SourceType: "access_subscription", SourceID: strconv.FormatInt(x.ID, 10),
+	})
 }
 
 // readSubscriptionIDs reads the chosen subscriptions for a bulk action.

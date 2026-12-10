@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/account"
@@ -40,6 +42,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerhome"
 	"github.com/O-Mario88/maple-online-School/api/internal/learning"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
@@ -83,6 +86,9 @@ const reminderPass = time.Minute
 
 // payoutPass is how often the API sends the payouts due.
 const payoutPass = time.Minute
+
+// ledgerPass is how often Maple's ledger earns the months that have begun and records delivered tutoring.
+const ledgerPass = 15 * time.Minute
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
@@ -152,6 +158,7 @@ func run() error {
 	go remind.Run(ctx, reminderPass)
 	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
 	go mapleBooks.RunPayouts(ctx, payoutPass)
+	go runLedger(ctx, pool, tutoringStore, ledgerPass)
 	// Applications to teach: the documents live beside the other media, behind their own signed links.
 	applications := teachapply.NewHandler(pool, teachapply.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: teachapply.DocumentSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn)
 	rescue := tutoring.NewHandler(tutoringStore, media.NewPhotoLinks(pool, signer), signedIn)
@@ -219,6 +226,36 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// runLedger keeps Maple's ledger current every so often until ctx ends: each prepaid month that has begun is
+// earned (with its teacher pool accrual), and each tutoring session that has ended moves out of escrow.
+func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.PostgresStore, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			now := time.Now()
+			err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				n, err := ledger.Recognize(ctx, tx, now, "")
+				if n > 0 {
+					slog.Info("ledger: months earned", "months", n)
+				}
+				return err
+			})
+			if err != nil {
+				slog.Error("ledger: recognition run", "err", err)
+			}
+			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
+				slog.Error("ledger: tutoring delivery run", "err", err)
+			} else if n > 0 {
+				slog.Info("ledger: tutoring delivered", "sessions", n)
+			}
+		}
+	}
 }
 
 // mailer sends sign-up and password emails through SMTP, or logs them when

@@ -123,20 +123,33 @@ func TestFlowCAppleInAppPurchaseAndItsSettlement(t *testing.T) {
 	}
 }
 
-func TestFlowDTutoringIsSplitOnDelivery(t *testing.T) {
+func TestFlowDTutoringIsHeldInEscrowAndSplitOnDelivery(t *testing.T) {
+	p := DefaultPolicy
 	teacher := Entity{Kind: EntityTeacher, ID: 77}
-	e := DefaultPolicy.Tutoring("tutoring:booking-5", day, Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}, teacher.ID)
-	expect(t, e, map[string]int64{MobileMoneyClearing: 38_800, TeacherPayable: -29_100, TutoringCommission: -9_700})
-	if e.Stream != AddonTutoring || e.Metadata["gross"] != int64(40_000) || e.Metadata["fee"] != int64(1_200) {
-		t.Errorf("stream and gateway metadata: %s %v", e.Stream, e.Metadata)
+	paid := Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}
+	held := p.TutoringPaid("tutoring:booking-5", day, paid)
+	expect(t, held, map[string]int64{MobileMoneyClearing: 38_800, TutoringEscrow: -38_800})
+	if held.Stream != AddonTutoring || held.Metadata["gross"] != int64(40_000) || held.Metadata["fee"] != int64(1_200) {
+		t.Errorf("stream and gateway metadata: %s %v", held.Stream, held.Metadata)
 	}
+
+	// D1 on delivery: the spec's split of the net, taken out of escrow.
+	e := p.TutoringDelivered("tutoring:booking-5", day, paid, teacher.ID)
+	expect(t, e, map[string]int64{TutoringEscrow: 38_800, TeacherPayable: -29_100, TutoringCommission: -9_700})
 	for _, l := range e.Lines {
 		if l.Account == TeacherPayable && (l.Entity == nil || *l.Entity != teacher) {
 			t.Errorf("the payable names the teacher: %+v", l.Entity)
 		}
 	}
-	odd := DefaultPolicy.Tutoring("tutoring:booking-6", day, Receipt{Gross: 10_001, Fee: 300, Clearing: MobileMoneyClearing}, teacher.ID)
-	expect(t, odd, map[string]int64{MobileMoneyClearing: 9_701, TeacherPayable: -7_275, TutoringCommission: -2_426})
+	odd := p.TutoringDelivered("tutoring:booking-6", day, Receipt{Gross: 10_001, Fee: 300, Clearing: MobileMoneyClearing}, teacher.ID)
+	expect(t, odd, map[string]int64{TutoringEscrow: 9_701, TeacherPayable: -7_275, TutoringCommission: -2_426})
+
+	// A declined session goes back to the number that paid in full; the provider keeps its fee, which Maple bears.
+	refund := p.TutoringRefunded("tutoring:booking-7", day, paid)
+	expect(t, refund, map[string]int64{TutoringEscrow: 38_800, GatewayFees: 1_200, MobileMoneyClearing: -40_000})
+	if refund.Stream != AddonTutoring {
+		t.Errorf("a refund stays in the tutoring stream: %s", refund.Stream)
+	}
 }
 
 func TestFlowEInstitutionalLevyNeverTouchesTheTeacherPools(t *testing.T) {

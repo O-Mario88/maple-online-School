@@ -38,6 +38,7 @@ const (
 	AsyncPool           = "2100"
 	LivePool            = "2110"
 	TeacherPayable      = "2120"
+	TutoringEscrow      = "2130"
 	SchoolRebate        = "2200"
 	WithholdingTax      = "2300"
 	B2CRevenue          = "4010"

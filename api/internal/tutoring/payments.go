@@ -166,7 +166,13 @@ func (s *PostgresStore) Confirm(ctx context.Context, provider, ref string, ok bo
 		if amount != p.AmountMinor || !strings.EqualFold(cur, p.Currency) {
 			return finance.ErrMismatch
 		}
-		return s.paid(ctx, q, p)
+		if err := s.paid(ctx, q, p); err != nil {
+			return err
+		}
+		if !strings.EqualFold(p.Currency, ledgerCurrency) {
+			return nil
+		}
+		return postPaid(ctx, tx, tutoringMoney{payment: p.ID, booking: p.BookingID, method: p.Method, gross: p.AmountMinor, settled: time.Now()})
 	})
 }
 
@@ -292,7 +298,19 @@ func (s *PostgresStore) refund(ctx context.Context, booking int64) {
 			slog.Warn("tutoring: refund failed, still due", "payment", p.ID, "err", err)
 			return nil
 		}
-		return q.SetTutoringRefund(ctx, dbgen.SetTutoringRefundParams{ID: p.ID, RefundStatus: refunded, RefundReference: ref})
+		if err := q.SetTutoringRefund(ctx, dbgen.SetTutoringRefundParams{ID: p.ID, RefundStatus: refunded, RefundReference: ref}); err != nil {
+			return err
+		}
+		if !strings.EqualFold(p.Currency, ledgerCurrency) {
+			return nil
+		}
+		// The provider has already sent the money back, so the refund's status must stand even if the ledger can't
+		// take the entry; the entry is tried in a savepoint and a failure is left for reconciliation to find.
+		m := tutoringMoney{payment: p.ID, booking: booking, method: p.Method, gross: p.AmountMinor, settled: p.SettledAt.Time}
+		if err := pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error { return postRefunded(ctx, sp, m, time.Now()) }); err != nil {
+			slog.Error("tutoring: refund not posted to the ledger", "payment", p.ID, "err", err)
+		}
+		return nil
 	})
 	if err != nil {
 		slog.Error("tutoring: refund", "booking", booking, "err", err)

@@ -276,6 +276,26 @@ func TestAConfirmedSubscriptionRetryIsRecordedAsAPayment(t *testing.T) {
 	if kind != "Subscription" || status != "Successful" || customer != s["name"] || amount != 400_000 {
 		t.Errorf("the recorded payment: %s %s %s %d", kind, status, customer, amount)
 	}
+	// Maple's ledger earns the school's month as B2B revenue, and none of it reaches the teacher pools.
+	var b2b, pools int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT
+		COALESCE(sum(l.credit_minor - l.debit_minor) FILTER (WHERE l.account_code = '4020'), 0)::bigint,
+		count(*) FILTER (WHERE l.account_code IN ('2100', '2110', '5100', '5110'))
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE e.source_type = 'access_subscription' AND e.source_id = $1`, fmt.Sprint(int64(s["id"].(float64)))).Scan(&b2b, &pools); err != nil {
+		t.Fatal(err)
+	}
+	if b2b != 400_000 || pools != 0 {
+		t.Errorf("the ledger: B2B revenue %d, pool lines %d", b2b, pools)
+	}
+	if err := h.Confirm(t.Context(), "sandbox", ref, true, 400_000, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	var entries int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM journal_entries WHERE source_type = 'access_subscription' AND source_id = $1`,
+		fmt.Sprint(int64(s["id"].(float64)))).Scan(&entries); err != nil || entries != 2 {
+		t.Errorf("a repeated webhook posts nothing more: %d entries, %v", entries, err)
+	}
 }
 
 func TestOnlyMaplesAdminsSeeTransactions(t *testing.T) {

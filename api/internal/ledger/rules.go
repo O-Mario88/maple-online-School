@@ -122,6 +122,33 @@ func (p Policy) TermlyRecognition(key string, date time.Time, r Receipt, month, 
 	return []Entry{revenue, p.poolAccrual(key, date, gross-fee)}
 }
 
+// DeferredReceipt holds a payment that is earned over several months: a B2C Termly Pass (Flow B1) or a school's
+// subscription paid in advance, with the fee held as a prepayment either way.
+func (p Policy) DeferredReceipt(key string, date time.Time, stream Stream, r Receipt) Entry {
+	if stream == B2CMarketplace {
+		return p.TermlyPass(key, date, r)
+	}
+	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "School subscription paid in advance",
+		Lines: lines(
+			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: PrepaidGatewayFees, Debit: r.Fee},
+			Line{Account: DeferredB2B, Credit: r.Gross},
+		)}
+}
+
+// DeferredRecognition earns month (1 to months) of a deferred payment. Only a B2C pass accrues the teacher pools.
+func (p Policy) DeferredRecognition(key string, date time.Time, stream Stream, r Receipt, month, months int) []Entry {
+	if stream == B2CMarketplace {
+		return p.TermlyRecognition(key, date, r, month, months)
+	}
+	gross, fee := share(r.Gross, month, months), share(r.Fee, month, months)
+	return []Entry{{Key: fmt.Sprintf("%s:m%d", key, month), Stream: B2BInstitutional, Date: date,
+		Description: fmt.Sprintf("School subscription month %d of %d", month, months),
+		Lines: lines(
+			Line{Account: DeferredB2B, Debit: gross}, Line{Account: B2BRevenue, Credit: gross},
+			Line{Account: GatewayFees, Debit: fee}, Line{Account: PrepaidGatewayFees, Credit: fee},
+		)}}
+}
+
 // AppleSale is an App Store subscription: the grossed-up shilling price, and Apple's proceeds in US cents at the
 // Bank of Uganda rate of the day (shillings per dollar × 1e6).
 type AppleSale struct {
@@ -173,18 +200,37 @@ func (p Policy) AppleSettlement(key string, date time.Time, s AppleSettlement) E
 		)}
 }
 
-// Tutoring posts a delivered tutoring session or marking add-on: the teacher's share of the net to their payable,
-// Maple's commission the rest (Flow D1). Maple acts as agent, so the gross isn't Maple's revenue; the gross and fee
-// stay in the metadata for gateway reconciliation.
-func (p Policy) Tutoring(key string, date time.Time, r Receipt, teacher int64) Entry {
+// TutoringPaid holds a tutoring or marking add-on's net receipt in escrow until the session is delivered (the
+// cash side of Flow D). The gross and fee stay in the metadata for gateway reconciliation.
+func (p Policy) TutoringPaid(key string, date time.Time, r Receipt) Entry {
+	return Entry{Key: key + ":paid", Stream: AddonTutoring, Date: date, Description: "Tutoring paid, held until delivered",
+		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
+		Lines:    lines(Line{Account: r.Clearing, Debit: r.net()}, Line{Account: TutoringEscrow, Credit: r.net()})}
+}
+
+// TutoringDelivered splits a delivered session's net out of escrow: the teacher's share to their payable, Maple's
+// commission the rest (Flow D1). Maple acts as agent, so only its commission is revenue; the teacher's share is
+// rounded down, so any odd shilling is Maple's.
+func (p Policy) TutoringDelivered(key string, date time.Time, r Receipt, teacher int64) Entry {
 	net := r.net()
 	teacherShare := net * p.TutorShareBP / basisPoints
-	return Entry{Key: key, Stream: AddonTutoring, Date: date, Description: "Tutoring delivered",
+	return Entry{Key: key + ":delivered", Stream: AddonTutoring, Date: date, Description: "Tutoring delivered",
 		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
 		Lines: lines(
-			Line{Account: r.Clearing, Debit: net},
+			Line{Account: TutoringEscrow, Debit: net},
 			Line{Account: TeacherPayable, Credit: teacherShare, Entity: &Entity{Kind: EntityTeacher, ID: teacher}},
 			Line{Account: TutoringCommission, Credit: net - teacherShare},
+		)}
+}
+
+// TutoringRefunded returns an undelivered session's gross to the number that paid. The provider keeps its fee, so
+// Maple bears it.
+func (p Policy) TutoringRefunded(key string, date time.Time, r Receipt) Entry {
+	return Entry{Key: key + ":refunded", Stream: AddonTutoring, Date: date, Description: "Tutoring refunded",
+		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
+		Lines: lines(
+			Line{Account: TutoringEscrow, Debit: r.net()}, Line{Account: GatewayFees, Debit: r.Fee},
+			Line{Account: r.Clearing, Credit: r.Gross},
 		)}
 }
 
