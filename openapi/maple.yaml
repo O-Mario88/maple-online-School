@@ -8989,6 +8989,49 @@ paths:
                         amount_ugx: { type: integer, format: int64 }
                         method: { type: string }
         "400": { description: More than is held, or still in the hold (code held), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/payment-methods/:
+    get:
+      summary: The mobile money numbers and cards a parent or learner pays Maple with, primary first
+      responses:
+        "200":
+          description: The methods
+          content:
+            application/json:
+              schema: { type: object, required: [methods], properties: { methods: { type: array, items: { $ref: "#/components/schemas/PaymentMethod" } } } }
+        "403": { description: Not a parent or learner, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: Save an MTN or Airtel mobile money number (cards are saved from the provider's secure page); the first method saved is primary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [kind, phone], properties: { kind: { type: string, enum: [mtn, airtel] }, phone: { type: string } } }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { type: object, required: [method], properties: { method: { $ref: "#/components/schemas/PaymentMethod" } } }
+        "400": { description: Not a number on that network, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Already saved, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/payment-methods/{id}/primary/:
+    post:
+      summary: Make one of the holder's methods their primary
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The methods
+          content:
+            application/json:
+              schema: { type: object, required: [methods], properties: { methods: { type: array, items: { $ref: "#/components/schemas/PaymentMethod" } } } }
+        "404": { description: Not one of the holder's methods, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/payment-methods/{id}/:
+    delete:
+      summary: Remove a saved method; if it was primary, the oldest one left becomes primary
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "204": { description: Removed }
+        "404": { description: Not one of the holder's methods, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/purchases/:
     get:
       summary: What a parent or learner paid Maple for, newest first (the Billing page's Recent Purchases)
@@ -16948,6 +16991,16 @@ components:
               status: { type: string, enum: [pending, succeeded, failed] }
               failure_reason: { type: string }
               created_at: { type: string, format: date-time }
+    PaymentMethod:
+      type: object
+      required: [id, kind, label, sub, phone, primary]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [mtn, airtel, card] }
+        label: { type: string, description: "As the page shows it: MTN Mobile Money, Airtel Money or Visa ending 4242" }
+        sub: { type: string, description: The number as +256 772 123 456, or the card's expiry }
+        phone: { type: string, description: The number in +256 form; empty for a card }
+        primary: { type: boolean }
     Purchase:
       type: object
       required: [id, kind, title, amount_ugx, date, method, status]

@@ -2791,6 +2791,19 @@ type PastPaper struct {
 	PaperLabel   string
 }
 
+type PaymentMethod struct {
+	ID            int64
+	HolderID      int64
+	Kind          string
+	Phone         string
+	CardBrand     string
+	CardLast4     string
+	CardExpiry    string
+	ProviderToken pgtype.Text
+	IsPrimary     bool
+	CreatedAt     pgtype.Timestamptz
+}
+
 type PracticalBrief struct {
 	ActivityID  int64
 	Objectives  []string
