@@ -1,4 +1,4 @@
-// Package studycredits lets a parent buy Study Credits, Maple's closed-loop prepaid balance
+// Package studycredits lets a parent or a learner buy Study Credits, Maple's closed-loop prepaid balance
 // (docs/maple-wallet-ledger-spec.md; phase 23h), by mobile money or card, and see their balance. A purchase waits
 // until the provider's signed confirmation reaches finance's webhook, which hands it to Confirm; only then are the
 // credits added, through internal/ledger.TopUpWallet, which also posts the ledger entry. Purchases still waiting
@@ -27,9 +27,10 @@ import (
 )
 
 const (
-	walletPath = "/api/v1/wallet/"
-	parentRole = "parent"
-	currency   = "UGX"
+	walletPath  = "/api/v1/study-credits/"
+	parentRole  = "parent"
+	learnerRole = "student"
+	currency    = "UGX"
 	// balanceCap and velocityCap mirror the database's chk_wallet_balance_bounds and chk_wallet_topup_velocity.
 	balanceCap  = 500_000
 	velocityCap = 1_000_000
@@ -60,17 +61,20 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler,
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser, parentsOnly)
+		r.Use(h.requireUser, holdersOnly)
 		r.Get(walletPath, h.wallet)
 		r.Post(walletPath+"topups/", h.topUp)
+		r.Post(walletPath+"refunds/", h.refund)
 	})
 }
 
-func parentsOnly(next http.Handler) http.Handler {
+// holdersOnly lets parents and learners hold Study Credits (Edwin, 10 Dec 2026: "parents/learners" pay for
+// bootcamps with them).
+func holdersOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		if identity.UserFrom(r.Context()).Role != parentRole {
-			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Study Credits are bought by a parent.")
+		if role := identity.UserFrom(r.Context()).Role; role != parentRole && role != learnerRole {
+			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Study Credits are bought by parents and learners.")
 			return
 		}
 		next.ServeHTTP(w, r)

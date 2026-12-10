@@ -149,3 +149,50 @@ func TestStudyCreditsAreFencedAndCapped(t *testing.T) {
 		t.Errorf("2005 matches the wallet after refusals: %d", got)
 	}
 }
+
+func (b book) refund(holder int64, key string, amount int64) (Wallet, error) {
+	var out Wallet
+	err := pgx.BeginFunc(context.Background(), b.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = RefundWallet(context.Background(), tx, Refund{Key: b.prefix + key, Holder: holder, Date: b.month.AddDate(0, 0, 12), Amount: amount})
+		return err
+	})
+	return out, err
+}
+
+// Flow 7, Option A: unspent credits go back in full and Maple absorbs their embedded fee.
+func TestUnspentStudyCreditsAreRefundedInFullWithMapleAbsorbingTheFee(t *testing.T) {
+	b := newBook(t)
+	parent := b.w.Person("parent", "", 0)
+	if _, err := b.topUp(parent, "momo:1", 100_000, "mtn_momo"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.refund(parent, "refund:big", 100_001); !errors.Is(err, ErrWalletShort) {
+		t.Errorf("more than the balance: %v", err)
+	}
+	if _, err := b.refund(parent, "refund:none", 0); !errors.Is(err, ErrInvalid) {
+		t.Errorf("nothing to refund: %v", err)
+	}
+	for range 2 {
+		w, err := b.refund(parent, "refund:1", 100_000)
+		if err != nil || w != (Wallet{}) {
+			t.Fatalf("the refund: %+v %v", w, err)
+		}
+	}
+	for _, c := range []struct {
+		account string
+		entity  *Entity
+		want    int64
+	}{
+		{WalletLiability, &Entity{Kind: EntityParent, ID: parent}, 0},
+		{DeferredWalletFees, nil, 0},
+		{RefundLoss, nil, 3_000},
+	} {
+		if got := b.balance(c.account, c.entity); got != c.want {
+			t.Errorf("%s: %d, want %d", c.account, got, c.want)
+		}
+	}
+	if got := b.balance(SegregatedWallet, nil); got != -100_000 {
+		t.Errorf("1005 pays the 100,000 back: %d", got)
+	}
+}

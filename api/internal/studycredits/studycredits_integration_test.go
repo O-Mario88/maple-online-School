@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -14,7 +15,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
-const walletPath = "/api/v1/wallet/"
+const walletPath = "/api/v1/study-credits/"
 
 func world(t *testing.T) (*testkit.World, *studycredits.Handler) {
 	t.Helper()
@@ -31,7 +32,13 @@ func world(t *testing.T) (*testkit.World, *studycredits.Handler) {
 // holder is a parent whose top-ups, wallet and ledger entries are removed after the test.
 func holder(t *testing.T, w *testkit.World) int64 {
 	t.Helper()
-	id := w.Person("parent", "", 0)
+	return holderAs(t, w, "parent")
+}
+
+// holderAs is someone in role whose Study Credits are removed after the test.
+func holderAs(t *testing.T, w *testkit.World, role string) int64 {
+	t.Helper()
+	id := w.Person(role, "", 0)
 	t.Cleanup(func() {
 		ctx := context.Background()
 		err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
@@ -42,6 +49,10 @@ func holder(t *testing.T, w *testkit.World) int64 {
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key IN
 					(SELECT 'studycredits:topup:' || id FROM study_credit_topups WHERE holder_id = $1))`,
 				`DELETE FROM journal_entries WHERE idempotency_key IN (SELECT 'studycredits:topup:' || id FROM study_credit_topups WHERE holder_id = $1)`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key IN
+					(SELECT 'studycredits:refund:' || id FROM study_credit_refunds WHERE holder_id = $1))`,
+				`DELETE FROM journal_entries WHERE idempotency_key IN (SELECT 'studycredits:refund:' || id FROM study_credit_refunds WHERE holder_id = $1)`,
+				`DELETE FROM study_credit_refunds WHERE holder_id = $1`,
 				`DELETE FROM study_credit_topups WHERE holder_id = $1`,
 				`DELETE FROM wallet_topups WHERE holder_id = $1`,
 				`DELETE FROM wallet_accounts WHERE holder_id = $1`,
@@ -146,7 +157,7 @@ func TestTopUpsStayInsideTheWalletCapsCountingThoseStillWaiting(t *testing.T) {
 	}
 }
 
-func TestOnlyParentsBuyStudyCreditsWithGoodDetails(t *testing.T) {
+func TestParentsAndLearnersBuyStudyCreditsWithGoodDetails(t *testing.T) {
 	w, _ := world(t)
 	parent := holder(t, w)
 	for _, bad := range []struct {
@@ -162,10 +173,53 @@ func TestOnlyParentsBuyStudyCreditsWithGoodDetails(t *testing.T) {
 			t.Errorf("%v: want 400, got %d %v", bad, code, out)
 		}
 	}
-	for _, role := range []string{"learner", "teacher"} {
+	for _, role := range []string{"teacher", "admin"} {
 		someone := w.Person(role, "", 0)
 		if code, _ := topUp(w, someone, 10_000, "card", ""); code != http.StatusForbidden {
 			t.Errorf("a %s buying Study Credits: %d", role, code)
 		}
+	}
+	learner := holderAs(t, w, "student")
+	if code, out := topUp(w, learner, 10_000, "card", ""); code != http.StatusAccepted {
+		t.Errorf("a learner buying Study Credits: %d %v", code, out)
+	}
+}
+
+// Flow 7: unspent credits go back to the rail that paid for them, once the top-up has been held 7 days.
+func TestUnspentStudyCreditsGoBackToThePayingRailAfterTheHold(t *testing.T) {
+	w, h := world(t)
+	parent := holder(t, w)
+	_, out := topUp(w, parent, 100_000, "mtn_momo", "+256772000111")
+	if err := h.Confirm(t.Context(), "sandbox", reference(t, w, out), true, 100_000, "UGX", ""); err != nil {
+		t.Fatal(err)
+	}
+	refund := func(amount int64) (int, map[string]any) {
+		return w.Call(parent, http.MethodPost, walletPath+"refunds/", map[string]any{"amount_ugx": amount})
+	}
+	if code, got := refund(60_000); code != http.StatusBadRequest || got["code"] != "held" {
+		t.Errorf("a top-up is held for 7 days: %d %v", code, got)
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE study_credit_topups SET settled_at = now() - interval '8 days' WHERE holder_id = $1`, parent); err != nil {
+		t.Fatal(err)
+	}
+	if code, got := refund(0); code != http.StatusBadRequest {
+		t.Errorf("nothing to refund: %d %v", code, got)
+	}
+	if code, got := refund(60_000); code != http.StatusOK || got["refunded_ugx"] != 60_000.0 {
+		t.Fatalf("the refund: %d %v", code, got)
+	}
+	if code, got := refund(50_000); code != http.StatusBadRequest {
+		t.Errorf("more than is left: %d %v", code, got)
+	}
+	if got := balance(t, w, parent); got["balance_ugx"] != 40_000.0 {
+		t.Errorf("40,000 is left: %v", got)
+	}
+	var rail string
+	var owed int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT r.provider_reference,
+		(SELECT COALESCE(sum(l.debit_minor), 0)::bigint FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		 WHERE l.account_code = '2005' AND e.idempotency_key = 'studycredits:refund:' || r.id)
+		FROM study_credit_refunds r WHERE r.holder_id = $1`, parent).Scan(&rail, &owed); err != nil || !strings.HasPrefix(rail, "sbx_rf_") || owed != 60_000 {
+		t.Errorf("one refund through the provider, posted to 2005: %q %d %v", rail, owed, err)
 	}
 }

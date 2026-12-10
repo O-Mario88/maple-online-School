@@ -245,3 +245,56 @@ func postSpend(ctx context.Context, tx pgx.Tx, p Policy, s Spend, released int64
 		return postAll(ctx, tx, withSource(p.WalletSale(s.Key, s.Date, s.Holder, s.Amount, released, "Monthly plan"), s.SourceType, s.SourceID))
 	}
 }
+
+// Refund returns unspent Study Credits to the rail that paid for them (Flow 7).
+type Refund struct {
+	Key    string
+	Holder int64
+	Date   time.Time
+	Amount int64
+}
+
+// WalletRefund is Flow 7, Option A: the holder is paid back in full out of the segregated bank, and Maple absorbs
+// the credits' embedded fee as a refund loss. Option B (passing the fee on) waits for legal approval.
+func (p Policy) WalletRefund(key string, date time.Time, holder, amount, released int64) Entry {
+	return Entry{Key: key, Stream: WalletTreasury, Date: date, Description: "Study Credits refunded", SourceType: "wallet_refund",
+		Metadata: map[string]any{"amount": amount, "fee": released},
+		Lines: lines(
+			Line{Account: WalletLiability, Debit: amount, Entity: &Entity{Kind: EntityParent, ID: holder}},
+			Line{Account: SegregatedWallet, Credit: amount},
+			Line{Account: RefundLoss, Debit: released}, Line{Account: DeferredWalletFees, Credit: released},
+		)}
+}
+
+// RefundWallet takes refunded credits out of the wallet once, with their share of the embedded fees, and posts
+// Flow 7. Checking the hold and sending the money back through the provider are the caller's.
+func RefundWallet(ctx context.Context, tx pgx.Tx, r Refund) (Wallet, error) {
+	if r.Holder <= 0 || r.Amount <= 0 || r.Key == "" || r.Date.IsZero() {
+		return Wallet{}, fmt.Errorf("%w: a refund names its holder, key, date and a positive amount", ErrInvalid)
+	}
+	w, err := lockWallet(ctx, tx, r.Holder)
+	if err != nil {
+		return Wallet{}, err
+	}
+	if _, done, err := byKey(ctx, tx, r.Key); err != nil || done {
+		return w, err
+	}
+	if r.Amount > w.Balance {
+		return Wallet{}, ErrWalletShort
+	}
+	p, err := PolicyAt(ctx, tx, r.Date)
+	if err != nil {
+		return Wallet{}, err
+	}
+	released := releasedFee(r.Amount, w)
+	if _, err := Post(ctx, tx, p.WalletRefund(r.Key, r.Date, r.Holder, r.Amount, released)); err != nil {
+		return Wallet{}, err
+	}
+	var after Wallet
+	err = tx.QueryRow(ctx, `UPDATE wallet_accounts SET balance_ugx = balance_ugx - $2, deferred_fee_ugx = deferred_fee_ugx - $3, updated_at = now()
+		WHERE holder_id = $1 RETURNING balance_ugx, deferred_fee_ugx`, r.Holder, r.Amount, released).Scan(&after.Balance, &after.DeferredFee)
+	if err != nil {
+		return Wallet{}, fmt.Errorf("debit the wallet: %w", walletError(err))
+	}
+	return after, nil
+}
