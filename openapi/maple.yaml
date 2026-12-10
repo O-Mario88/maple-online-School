@@ -6609,6 +6609,75 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is a draft or already reversed }
+  /api/v1/schools/{school}/books/bills/:
+    get:
+      summary: A school's vendor bills
+      description: Every bill, newest first, with its expense account, due date and where it stands.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The bills
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksBill" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Record a vendor bill
+      description: A draft, or (by default) a bill waiting for approval. Nothing posts to the ledger until it is approved.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vendor, account, amount_minor, date, due]
+              properties:
+                vendor: { type: string, maxLength: 200 }
+                description: { type: string, maxLength: 500 }
+                account: { type: string, description: The code of an active expense account }
+                amount_minor: { type: integer, format: int64, minimum: 1 }
+                date: { type: string, format: date }
+                due: { type: string, format: date }
+                status: { type: string, enum: [draft, pending] }
+      responses:
+        "201": { description: The bill, content: { application/json: { schema: { $ref: "#/components/schemas/BooksBill" } } } }
+        "400": { description: The bill can't be kept as sent (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/bills/{id}/approve/:
+    post:
+      summary: Approve a bill
+      description: Posts the bill's expense against the school's Accounts Payable account (the one with the payable role).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The approved bill, content: { application/json: { schema: { $ref: "#/components/schemas/BooksBill" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such bill at the school }
+        "409": { description: The bill isn't waiting for approval, or the school has no Accounts Payable account }
+  /api/v1/schools/{school}/books/bills/{id}/pay/:
+    post:
+      summary: Pay an approved bill
+      description: Clears the bill from Accounts Payable out of the school's bank account (the one with the bank role).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The paid bill, content: { application/json: { schema: { $ref: "#/components/schemas/BooksBill" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such bill at the school }
+        "409": { description: The bill isn't approved, or the school has no Accounts Payable or bank account }
   /api/v1/schools/{school}/books/overview/:
     get:
       summary: The Accounting overview's figures
@@ -14319,6 +14388,24 @@ components:
         notes: { type: string, maxLength: 1000 }
         recurring: { type: boolean }
         lines: { type: array, minItems: 2, maxItems: 50, items: { $ref: "#/components/schemas/BooksLine" } }
+    BooksBill:
+      type: object
+      required: [id, number, vendor, description, account, account_name, amount_minor, date, due, status, approved_by, approved_at, paid_at, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: string, example: B-0013 }
+        vendor: { type: string }
+        description: { type: string }
+        account: { type: string }
+        account_name: { type: string }
+        amount_minor: { type: integer, format: int64 }
+        date: { type: string, format: date }
+        due: { type: string, format: date }
+        status: { type: string, enum: [draft, pending, approved, paid] }
+        approved_by: { type: string }
+        approved_at: { type: string, format: date-time, nullable: true }
+        paid_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
     BooksFlows:
       type: object
       required: [income_minor, expenses_minor]

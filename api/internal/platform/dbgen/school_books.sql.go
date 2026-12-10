@@ -477,6 +477,43 @@ func (q *Queries) ClearManualLines(ctx context.Context, entryID int64) error {
 	return err
 }
 
+const createBill = `-- name: CreateBill :one
+INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by)
+VALUES ($1, (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills WHERE school_id = $1),
+        $2, $3, $4, $5, $6,
+        $7, $8, $9)
+RETURNING id
+`
+
+type CreateBillParams struct {
+	SchoolID    int64
+	Vendor      string
+	Description string
+	AccountID   int64
+	AmountMinor int64
+	BillDate    pgtype.Date
+	DueOn       pgtype.Date
+	Status      string
+	CreatedBy   pgtype.Int8
+}
+
+func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createBill,
+		arg.SchoolID,
+		arg.Vendor,
+		arg.Description,
+		arg.AccountID,
+		arg.AmountMinor,
+		arg.BillDate,
+		arg.DueOn,
+		arg.Status,
+		arg.CreatedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createBookAccount = `-- name: CreateBookAccount :one
 INSERT INTO fin_accounts (school_id, code, name, kind, sub, parent_id, description, opening_minor, is_bank, created_by)
 VALUES ($1, $2, $3, $4, $5, $6,
@@ -596,6 +633,39 @@ func (q *Queries) JournalsBroughtForward(ctx context.Context, arg JournalsBrough
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockBill = `-- name: LockBill :one
+SELECT id, number, vendor, account_id, amount_minor, status FROM fin_bills
+WHERE school_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockBillParams struct {
+	SchoolID int64
+	ID       int64
+}
+
+type LockBillRow struct {
+	ID          int64
+	Number      int32
+	Vendor      string
+	AccountID   int64
+	AmountMinor int64
+	Status      string
+}
+
+func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (LockBillRow, error) {
+	row := q.db.QueryRow(ctx, lockBill, arg.SchoolID, arg.ID)
+	var i LockBillRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.Vendor,
+		&i.AccountID,
+		&i.AmountMinor,
+		&i.Status,
+	)
+	return i, err
 }
 
 const lockManualEntry = `-- name: LockManualEntry :one
@@ -766,6 +836,38 @@ func (q *Queries) ManualEntryReversed(ctx context.Context, reversesID pgtype.Int
 	return reversed, err
 }
 
+const markBillApproved = `-- name: MarkBillApproved :exec
+UPDATE fin_bills SET status = 'approved', approved_by = $1, approved_at = now(), approve_journal_id = $2
+WHERE id = $3
+`
+
+type MarkBillApprovedParams struct {
+	By        pgtype.Int8
+	JournalID pgtype.Int8
+	ID        int64
+}
+
+func (q *Queries) MarkBillApproved(ctx context.Context, arg MarkBillApprovedParams) error {
+	_, err := q.db.Exec(ctx, markBillApproved, arg.By, arg.JournalID, arg.ID)
+	return err
+}
+
+const markBillPaid = `-- name: MarkBillPaid :exec
+UPDATE fin_bills SET status = 'paid', paid_by = $1, paid_at = now(), pay_journal_id = $2
+WHERE id = $3
+`
+
+type MarkBillPaidParams struct {
+	By        pgtype.Int8
+	JournalID pgtype.Int8
+	ID        int64
+}
+
+func (q *Queries) MarkBillPaid(ctx context.Context, arg MarkBillPaidParams) error {
+	_, err := q.db.Exec(ctx, markBillPaid, arg.By, arg.JournalID, arg.ID)
+	return err
+}
+
 const markEntryPosted = `-- name: MarkEntryPosted :exec
 UPDATE fin_manual_entries SET status = 'posted', posted_by = $1, posted_at = now(), journal_id = $2
 WHERE id = $3
@@ -834,6 +936,69 @@ func (q *Queries) SchoolAccount(ctx context.Context, arg SchoolAccountParams) (S
 		&i.OpeningMinor,
 	)
 	return i, err
+}
+
+const schoolBills = `-- name: SchoolBills :many
+
+SELECT b.id, b.number, b.vendor, b.description, a.code AS account, a.name AS account_name, b.amount_minor,
+       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at,
+       COALESCE(ab.full_name, '')::text AS approved_by
+FROM fin_bills b JOIN fin_accounts a ON a.id = b.account_id LEFT JOIN accounts_user ab ON ab.id = b.approved_by
+WHERE b.school_id = $1
+ORDER BY b.number DESC
+`
+
+type SchoolBillsRow struct {
+	ID          int64
+	Number      int32
+	Vendor      string
+	Description string
+	Account     string
+	AccountName string
+	AmountMinor int64
+	BillDate    pgtype.Date
+	DueOn       pgtype.Date
+	Status      string
+	CreatedAt   pgtype.Timestamptz
+	ApprovedAt  pgtype.Timestamptz
+	PaidAt      pgtype.Timestamptz
+	ApprovedBy  string
+}
+
+// ---- vendor bills (migration 00128) -----------------------------------------------------------------------------
+func (q *Queries) SchoolBills(ctx context.Context, schoolID int64) ([]SchoolBillsRow, error) {
+	rows, err := q.db.Query(ctx, schoolBills, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SchoolBillsRow{}
+	for rows.Next() {
+		var i SchoolBillsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Vendor,
+			&i.Description,
+			&i.Account,
+			&i.AccountName,
+			&i.AmountMinor,
+			&i.BillDate,
+			&i.DueOn,
+			&i.Status,
+			&i.CreatedAt,
+			&i.ApprovedAt,
+			&i.PaidAt,
+			&i.ApprovedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const schoolManualLines = `-- name: SchoolManualLines :many

@@ -1160,6 +1160,27 @@ type FinAccountLog struct {
 	At        pgtype.Timestamptz
 }
 
+type FinBill struct {
+	ID               int64
+	SchoolID         int64
+	Number           int32
+	Vendor           string
+	Description      string
+	AccountID        int64
+	AmountMinor      int64
+	BillDate         pgtype.Date
+	DueOn            pgtype.Date
+	Status           string
+	CreatedBy        pgtype.Int8
+	CreatedAt        pgtype.Timestamptz
+	ApprovedBy       pgtype.Int8
+	ApprovedAt       pgtype.Timestamptz
+	ApproveJournalID pgtype.Int8
+	PaidBy           pgtype.Int8
+	PaidAt           pgtype.Timestamptz
+	PayJournalID     pgtype.Int8
+}
+
 type FinBursary struct {
 	ID          int64
 	SchoolID    int64

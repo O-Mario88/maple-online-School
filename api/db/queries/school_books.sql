@@ -179,3 +179,32 @@ ORDER BY m.month;
 -- name: BroughtForwardFor :many
 -- A page's figures brought forward from before Maple kept the school's books, by measure, over all its terms.
 SELECT measure, amount, term_id FROM school_brought_forward WHERE school_id = sqlc.arg(school_id) AND page = sqlc.arg(page);
+
+-- ---- vendor bills (migration 00128) -----------------------------------------------------------------------------
+
+-- name: SchoolBills :many
+SELECT b.id, b.number, b.vendor, b.description, a.code AS account, a.name AS account_name, b.amount_minor,
+       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at,
+       COALESCE(ab.full_name, '')::text AS approved_by
+FROM fin_bills b JOIN fin_accounts a ON a.id = b.account_id LEFT JOIN accounts_user ab ON ab.id = b.approved_by
+WHERE b.school_id = $1
+ORDER BY b.number DESC;
+
+-- name: CreateBill :one
+INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by)
+VALUES (sqlc.arg(school_id), (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills WHERE school_id = sqlc.arg(school_id)),
+        sqlc.arg(vendor), sqlc.arg(description), sqlc.arg(account_id), sqlc.arg(amount_minor), sqlc.arg(bill_date),
+        sqlc.arg(due_on), sqlc.arg(status), sqlc.narg(created_by))
+RETURNING id;
+
+-- name: LockBill :one
+SELECT id, number, vendor, account_id, amount_minor, status FROM fin_bills
+WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
+
+-- name: MarkBillApproved :exec
+UPDATE fin_bills SET status = 'approved', approved_by = sqlc.narg(by), approved_at = now(), approve_journal_id = sqlc.arg(journal_id)
+WHERE id = sqlc.arg(id);
+
+-- name: MarkBillPaid :exec
+UPDATE fin_bills SET status = 'paid', paid_by = sqlc.narg(by), paid_at = now(), pay_journal_id = sqlc.arg(journal_id)
+WHERE id = sqlc.arg(id);

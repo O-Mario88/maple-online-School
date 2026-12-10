@@ -46,6 +46,7 @@ func setup(t *testing.T) booksSchool {
 				`DELETE FROM fin_manual_lines WHERE entry_id IN (SELECT id FROM fin_manual_entries WHERE school_id = ` + school + `)`,
 				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,
 				`DELETE FROM fin_manual_entries WHERE school_id = ` + school,
+				`DELETE FROM fin_bills WHERE school_id = ` + school,
 				`DELETE FROM fin_entries WHERE journal_id IN (SELECT id FROM fin_journals WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_journals WHERE school_id = ` + school,
 				`DELETE FROM fin_account_log WHERE school_id = ` + school,
@@ -497,5 +498,81 @@ func TestAccountingOverviewFromTheLedger(t *testing.T) {
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("overview/"), nil); code != http.StatusForbidden {
 		t.Errorf("a teacher doesn't see the books: %d", code)
+	}
+}
+
+func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
+	s := setup(t)
+	for _, a := range []struct{ code, kind string }{{"5205", "expense"}, {"2001", "liability"}, {"1001", "asset"}} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a.code, code, res)
+		}
+	}
+	today := time.Now().Format("2006-01-02")
+	bill := map[string]any{"vendor": "UMEME", "description": "Power", "account": "5205", "amount_minor": 850_000, "date": today, "due": today}
+	code, b := s.Call(s.head, http.MethodPost, s.path("bills/"), bill)
+	if code != http.StatusCreated || b["number"] != "B-0001" || b["status"] != "pending" {
+		t.Fatalf("record a bill: %d %v", code, b)
+	}
+	id := strconv.FormatInt(testkit.ID(b), 10)
+	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
+		t.Errorf("approving with no Accounts Payable account: %d %v", code, res)
+	}
+	if _, err := s.Pool.Exec(context.Background(), `UPDATE fin_accounts SET role = 'payable' WHERE school_id = $1 AND code = '2001'`, s.id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Pool.Exec(context.Background(), `UPDATE fin_accounts SET role = 'bank' WHERE school_id = $1 AND code = '1001'`, s.id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusConflict {
+		t.Errorf("paying a bill not yet approved: %d", code)
+	}
+	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusOK || res["status"] != "approved" {
+		t.Fatalf("approve: %d %v", code, res)
+	}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
+		t.Errorf("approving twice: %d", code)
+	}
+	balances := func() map[string]float64 {
+		_, chart := s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+		out := map[string]float64{}
+		for _, a := range chart["accounts"].([]any) {
+			m := a.(map[string]any)
+			out[m["code"].(string)] = m["balance_minor"].(float64)
+		}
+		return out
+	}
+	if b := balances(); b["5205"] != 850_000 || b["2001"] != 850_000 || b["1001"] != 0 {
+		t.Errorf("approving owes the vendor: %v", b)
+	}
+	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusOK || res["status"] != "paid" {
+		t.Fatalf("pay: %d %v", code, res)
+	}
+	if b := balances(); b["5205"] != 850_000 || b["2001"] != 0 || b["1001"] != -850_000 {
+		t.Errorf("paying clears the vendor from the bank: %v", b)
+	}
+
+	bill["status"], bill["vendor"] = "draft", "ICT Solutions"
+	if code, d := s.Call(s.head, http.MethodPost, s.path("bills/"), bill); code != http.StatusCreated || d["number"] != "B-0002" || d["status"] != "draft" {
+		t.Errorf("a draft bill: %d %v", code, d)
+	} else if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+strconv.FormatInt(testkit.ID(d), 10)+"/approve/"), nil); code != http.StatusConflict {
+		t.Errorf("a draft isn't approved until it is sent: %d", code)
+	}
+	_, list := s.Call(s.registrar, http.MethodGet, s.path("bills/"), nil)
+	if rows := list["results"].([]any); len(rows) != 2 || rows[0].(map[string]any)["number"] != "B-0002" || rows[1].(map[string]any)["paid_at"] == nil {
+		t.Errorf("the bills, newest first: %v", rows)
+	}
+	for _, bad := range []map[string]any{
+		{"vendor": "", "account": "5205", "amount_minor": 1, "date": today, "due": today},
+		{"vendor": "X", "account": "1001", "amount_minor": 1, "date": today, "due": today},
+		{"vendor": "X", "account": "5205", "amount_minor": 0, "date": today, "due": today},
+		{"vendor": "X", "account": "5205", "amount_minor": 1, "date": today, "due": "2000-01-01"},
+	} {
+		if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"), bad); code != http.StatusBadRequest {
+			t.Errorf("a bill that can't be kept %v: %d", bad, code)
+		}
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("bills/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the bills: %d", code)
 	}
 }
