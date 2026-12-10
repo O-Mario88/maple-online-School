@@ -52,6 +52,8 @@ func setup(t *testing.T) booksSchool {
 				`DELETE FROM fin_manual_entries WHERE school_id = ` + school,
 				`DELETE FROM fin_bill_payments WHERE bill_id IN (SELECT id FROM fin_bills WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_bills WHERE school_id = ` + school,
+				`DELETE FROM fin_expenses WHERE school_id = ` + school,
+				`DELETE FROM fin_income WHERE school_id = ` + school,
 				`DELETE FROM fin_suppliers WHERE school_id = ` + school,
 				`DELETE FROM fin_bank_statements WHERE school_id = ` + school,
 				`DELETE FROM fin_budgets WHERE school_id = ` + school,

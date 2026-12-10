@@ -1283,6 +1283,38 @@ type FinEntryFile struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type FinExpense struct {
+	ID          int64
+	SchoolID    int64
+	Number      int32
+	SpentOn     pgtype.Date
+	AccountID   int64
+	Description string
+	AmountMinor int64
+	Method      string
+	PaidFrom    int64
+	SupplierID  pgtype.Int8
+	Payee       string
+	Department  string
+	Campus      string
+	Repeat      string
+	Status      string
+	ReceiptName pgtype.Text
+	ReceiptType pgtype.Text
+	ReceiptSize pgtype.Int4
+	ReceiptKey  pgtype.Text
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+	ApprovedBy  pgtype.Int8
+	ApprovedAt  pgtype.Timestamptz
+	RejectedBy  pgtype.Int8
+	RejectedAt  pgtype.Timestamptz
+	Rejection   string
+	PostedBy    pgtype.Int8
+	PostedAt    pgtype.Timestamptz
+	JournalID   pgtype.Int8
+}
+
 type FinFeeAdjustment struct {
 	ID                int64
 	SchoolID          int64
@@ -1309,6 +1341,24 @@ type FinFeeItem struct {
 	CreatedAt    pgtype.Timestamptz
 	AppliesTo    string
 	GradeGroup   pgtype.Text
+}
+
+type FinIncome struct {
+	ID          int64
+	SchoolID    int64
+	Number      int32
+	ReceivedOn  pgtype.Date
+	AccountID   int64
+	Source      string
+	Payer       string
+	Description string
+	AmountMinor int64
+	ReceivedIn  int64
+	Reference   string
+	Restricted  bool
+	JournalID   int64
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
 }
 
 type FinInstallment struct {

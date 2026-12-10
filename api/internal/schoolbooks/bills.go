@@ -284,9 +284,17 @@ func roleAccount(ctx context.Context, q *dbgen.Queries, school int64, role, miss
 	return id, "", err
 }
 
-// postPair writes one journal moving amount from the credited account to the debited one.
+// postPair writes one journal, dated now, moving amount from the credited account to the debited one.
 func postPair(ctx context.Context, q *dbgen.Queries, school int64, by pgtype.Int8, ref, memo string, debit, credit, amount int64) (int64, error) {
-	journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{SchoolID: school, Kind: journalKindAdj, Reference: ref, Memo: memo, CreatedBy: by})
+	return postPairOn(ctx, q, school, by, ref, memo, debit, credit, amount, time.Time{})
+}
+
+// postPairOn is postPair dated on the day the money moved (now when day is zero); a closed period refuses it.
+func postPairOn(ctx context.Context, q *dbgen.Queries, school int64, by pgtype.Int8, ref, memo string, debit, credit, amount int64, day time.Time) (int64, error) {
+	journal, err := q.CreateJournal(ctx, dbgen.CreateJournalParams{
+		SchoolID: school, Kind: journalKindAdj, Reference: ref, Memo: memo, CreatedBy: by,
+		CreatedAt: pgtype.Timestamptz{Time: day, Valid: !day.IsZero()},
+	})
 	if err != nil {
 		return 0, fmt.Errorf("journal: %w", err)
 	}

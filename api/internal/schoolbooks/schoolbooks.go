@@ -86,6 +86,16 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(prefix+"suppliers/{id}/", h.editSupplier)
 		r.Get(prefix+"suppliers/{id}/statement/", h.supplierStatement)
 		r.Get(prefix+"payables/aging/", h.payablesAging)
+		r.Get(prefix+"expenses/", h.expenses)
+		r.Post(prefix+"expenses/", h.createExpense)
+		r.Post(prefix+"expenses/{id}/approve/", h.approveExpense)
+		r.Post(prefix+"expenses/{id}/reject/", h.rejectExpense)
+		r.Post(prefix+"expenses/{id}/post/", h.postExpense)
+		r.Post(prefix+"expenses/{id}/repeat/", h.repeatExpense)
+		r.Post(prefix+"expenses/{id}/receipt/", h.attachReceipt)
+		r.Get(prefix+"expenses/{id}/receipt/", h.receipt)
+		r.Get(prefix+"income/", h.income)
+		r.Post(prefix+"income/", h.recordIncome)
 	})
 }
 

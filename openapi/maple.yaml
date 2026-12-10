@@ -7206,6 +7206,180 @@ paths:
                   totals: { type: object, additionalProperties: { type: integer, format: int64 } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/expenses/:
+    get:
+      summary: The school's expenses, newest first
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The expenses
+          content: { application/json: { schema: { type: object, required: [results], properties: { results: { type: array, items: { $ref: "#/components/schemas/BooksExpense" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Record an expense
+      description: >-
+        For finance staff allowed to record transactions. The category is an active expense account and the paying
+        account an active cash, bank or Mobile Money account. Waits to be posted (or is a draft).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, account, amount_minor, method, paid_from]
+              properties:
+                date: { type: string, format: date }
+                account: { type: string, description: The expense account (category) code }
+                description: { type: string, maxLength: 500 }
+                amount_minor: { type: integer, format: int64, minimum: 1 }
+                method: { type: string, enum: [cash, bank, mobile_money, cheque, card] }
+                paid_from: { type: string, description: The paying account's code }
+                supplier: { type: integer, format: int64, description: An active supplier; names the payee when payee is left out }
+                payee: { type: string, maxLength: 200, description: Needed unless supplier is given }
+                department: { type: string, maxLength: 100 }
+                campus: { type: string, maxLength: 100 }
+                repeat: { type: string, enum: ["", monthly] }
+                status: { type: string, enum: [draft, pending] }
+      responses:
+        "201": { description: The expense, content: { application/json: { schema: { $ref: "#/components/schemas/BooksExpense" } } } }
+        "400": { description: The expense can't be kept as sent (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/expenses/{id}/approve/:
+    post:
+      summary: Approve an expense
+      description: Records that someone other than its writer authorizes it; posts nothing. Needed before posting an expense at or above the school's approval threshold.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The expense, content: { application/json: { schema: { $ref: "#/components/schemas/BooksExpense" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense at the school }
+        "409": { description: The expense isn't in a state for this step; 403 when its writer approves it }
+  /api/v1/schools/{school}/books/expenses/{id}/reject/:
+    post:
+      summary: Send an expense back
+      description: With the reason (5 to 300 characters); it can't then be posted.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 300 } } } } }
+      responses:
+        "200": { description: The expense, content: { application/json: { schema: { $ref: "#/components/schemas/BooksExpense" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense at the school }
+        "409": { description: The expense isn't in a state for this step }
+  /api/v1/schools/{school}/books/expenses/{id}/post/:
+    post:
+      summary: Post an expense
+      description: Books it on the day it was spent: the category debited, the paying account credited. At or above the approval threshold it must be approved first; a closed period refuses it (409 period_closed).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The expense, content: { application/json: { schema: { $ref: "#/components/schemas/BooksExpense" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense at the school }
+        "409": { description: The expense isn't in a state for this step }
+  /api/v1/schools/{school}/books/expenses/{id}/repeat/:
+    post:
+      summary: Repeat a monthly expense
+      description: Records the same expense a month on, waiting to be posted.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "201": { description: The expense, content: { application/json: { schema: { $ref: "#/components/schemas/BooksExpense" } } } }
+        "400": { description: The expense doesn't repeat }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense at the school }
+  /api/v1/schools/{school}/books/expenses/{id}/receipt/:
+    get:
+      summary: The receipt kept with an expense
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The file as attached, content: { application/pdf: { schema: { type: string, format: binary } }, image/png: { schema: { type: string, format: binary } }, image/jpeg: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense, or none kept }
+    post:
+      summary: Keep the receipt behind an expense
+      description: A PDF, JPEG or PNG of at most 10 MB, as the form's "file"; replaces any receipt kept before.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } }
+      responses:
+        "201": { description: The receipt kept, content: { application/json: { schema: { type: object, required: [id, name, size], properties: { id: { type: integer, format: int64 }, name: { type: string }, size: { type: integer } } } } } }
+        "400": { description: Not a PDF or picture (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such expense at the school }
+        "413": { description: Larger than 10 MB }
+  /api/v1/schools/{school}/books/income/:
+    get:
+      summary: The school's income other than fees
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Newest first, with restricted and unrestricted totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, restricted_minor, unrestricted_minor]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksIncome" } }
+                  restricted_minor: { type: integer, format: int64 }
+                  unrestricted_minor: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Record income other than fees
+      description: >-
+        Posted at once on the day received: the receiving account (active cash, bank or Mobile Money) debited and an
+        active income account credited. Loans, transfers and refundable deposits are not income and are refused.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, account, source, payer, amount_minor, into]
+              properties:
+                date: { type: string, format: date }
+                account: { type: string, description: The income account's code }
+                source: { type: string, enum: [donation, grant, fundraising, facility_rental, transport, uniform_sales, book_sales, other] }
+                payer: { type: string, maxLength: 200 }
+                description: { type: string, maxLength: 500 }
+                amount_minor: { type: integer, format: int64, minimum: 1 }
+                into: { type: string, description: The receiving account's code }
+                reference: { type: string, maxLength: 80 }
+                restricted: { type: boolean, description: Funds given for a stated purpose }
+      responses:
+        "201": { description: The income recorded, content: { application/json: { schema: { $ref: "#/components/schemas/BooksIncome" } } } }
+        "400": { description: The income can't be kept as sent (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The day falls in a closed financial period (period_closed) }
   /api/v1/schools/{school}/books/reports/{kind}/:
     get:
       summary: A financial report for a term
@@ -15090,6 +15264,52 @@ components:
         supplier_invoice: { type: string }
         paid_minor: { type: integer, format: int64 }
         balance_minor: { type: integer, format: int64, description: What is still unpaid }
+    BooksExpense:
+      type: object
+      required: [id, number, date, account, account_name, description, amount_minor, method, paid_from, paid_from_name, supplier, payee, department, campus, repeat, status, receipt, needs_approval, created_by, approved_by, approved_at, rejected_by, rejection, posted_at]
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: string, example: E-0007 }
+        date: { type: string, format: date }
+        account: { type: string }
+        account_name: { type: string }
+        description: { type: string }
+        amount_minor: { type: integer, format: int64 }
+        method: { type: string, enum: [cash, bank, mobile_money, cheque, card] }
+        paid_from: { type: string }
+        paid_from_name: { type: string }
+        supplier: { type: integer, format: int64 }
+        payee: { type: string }
+        department: { type: string }
+        campus: { type: string }
+        repeat: { type: string, enum: ["", monthly] }
+        status: { type: string, enum: [draft, pending, approved, rejected, posted] }
+        receipt: { type: string, description: The receipt's file name; empty when none is kept }
+        needs_approval: { type: boolean, description: At or above the school's approval threshold }
+        created_by: { type: string }
+        approved_by: { type: string }
+        approved_at: { type: string, format: date-time, nullable: true }
+        rejected_by: { type: string }
+        rejection: { type: string }
+        posted_at: { type: string, format: date-time, nullable: true }
+    BooksIncome:
+      type: object
+      required: [id, number, date, account, account_name, source, payer, description, amount_minor, into, into_name, reference, restricted, recorded_at]
+      properties:
+        id: { type: integer, format: int64 }
+        number: { type: string, example: I-0003 }
+        date: { type: string, format: date }
+        account: { type: string }
+        account_name: { type: string }
+        source: { type: string, enum: [donation, grant, fundraising, facility_rental, transport, uniform_sales, book_sales, other] }
+        payer: { type: string }
+        description: { type: string }
+        amount_minor: { type: integer, format: int64 }
+        into: { type: string }
+        into_name: { type: string }
+        reference: { type: string }
+        restricted: { type: boolean }
+        recorded_at: { type: string, format: date-time }
     BooksSupplier:
       type: object
       required: [id, name, contact, phone, email, address, terms_days, status, bills, balance_minor]
