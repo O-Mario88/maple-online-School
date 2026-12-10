@@ -388,3 +388,32 @@ func TestEveryFlowPostsThroughTheLedger(t *testing.T) {
 		t.Errorf("the school's rebate is paid: %d", got)
 	}
 }
+
+// What Maple's ledger owes a teacher in 2120 shows on their earnings page as a marketplace earning they can withdraw,
+// once for each line; a payout out of 2120, or a line for someone who isn't a user, adds nothing.
+func TestATeachersLedgerEarningsShowOnTheirEarningsPage(t *testing.T) {
+	b := newBook(t)
+	p := DefaultPolicy
+	teacher := b.w.Person("teacher", "", 0)
+	day := b.month.AddDate(0, 0, 4)
+	paid := Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}
+	for _, e := range []Entry{p.TutoringPaid("tutoring:earn", day, paid), p.TutoringDelivered("tutoring:earn", day, paid, teacher),
+		p.TutoringDelivered("tutoring:ghost", day, paid, 0x7fff_ffff_0000), p.TeacherPayout("payout:earn", day, teacher, 10_000, OperatingBank)} {
+		if _, err := b.post(e); err != nil {
+			t.Fatalf("%s: %v", e.Key, err)
+		}
+	}
+	if _, err := b.post(p.TutoringDelivered("tutoring:earn", day, paid, teacher)); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	var amount int64
+	var source, status, description string
+	if err := b.pool.QueryRow(t.Context(), `SELECT count(*), COALESCE(sum(amount_minor), 0)::bigint, min(source_type), min(status), min(description)
+		FROM teacher_earning_records WHERE teacher_id = $1`, teacher).Scan(&count, &amount, &source, &status, &description); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 || amount != 29_100 || source != "marketplace_class" || status != "completed" || description != "Tutoring delivered" {
+		t.Errorf("the earning: %d rows, %d, %s %s %q", count, amount, source, status, description)
+	}
+}
