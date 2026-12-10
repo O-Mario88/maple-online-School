@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/ledgerlock"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -66,6 +67,11 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(prefix+"entries/{id}/", h.editEntry)
 		r.Post(prefix+"entries/{id}/post/", h.postEntry)
 		r.Post(prefix+"entries/{id}/reverse/", h.reverseEntry)
+		r.Get(prefix+"periods/", h.periods)
+		r.Post(prefix+"periods/", h.createPeriod)
+		r.Get(prefix+"periods/{id}/", h.period)
+		r.Post(prefix+"periods/{id}/close/", h.closePeriod)
+		r.Post(prefix+"periods/{id}/reopen/", h.reopenPeriod)
 	})
 }
 
@@ -94,6 +100,10 @@ func pathID(r *http.Request) (int64, bool) {
 }
 
 func serverError(w http.ResponseWriter, action string, err error) {
+	if ledgerlock.Closed(err) {
+		httpx.WriteError(w, http.StatusConflict, ledgerlock.Code, ledgerlock.Detail)
+		return
+	}
 	slog.Error("school books: "+action, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 }

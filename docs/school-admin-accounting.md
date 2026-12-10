@@ -75,7 +75,7 @@ Maple's own corporate books (`internal/books`, Maple Command) are separate and s
 
 | Spec | Gap |
 |---|---|
-| §56–57 Financial periods, closing, locking | No financial year separate from the academic year; no period close; nothing stops backdated postings. |
+| §56–57 Financial periods, closing, locking | Built (phase 4): `fin_periods` set by finance staff, independent of the academic year; a closing checklist (drafts dated inside, unreconciled statements); the head teacher or deputy closes, only the head teacher reopens with a reason; `fin_period_log` keeps both. A database trigger on `fin_journals` refuses any journal dated in a closed period, so fees, bills, bursaries and manual entries are all locked, answered as 409 `period_closed`. Still to come: year-end close to retained earnings, and the page in the new shell. |
 | §62–63 Permission profiles, maker-checker | Finance rights follow the school role (headteacher, deputy, registrar); there are no Bursar, Accountant, Cashier or Auditor profiles and no general approval step (only bills and large adjustments). |
 | §64 Audit trail | Journals and the chart keep who and when; there is no single audit log page or export log. |
 | §37 Suppliers | Bills name a vendor as text; no supplier register, terms, statements, credit notes or payables aging. |
@@ -99,7 +99,7 @@ page the approved designs do not have, the page waits for a design Edwin approve
 | 1 | Audit (this document) | Done |
 | 2 | Shared School Admin shell: one nav config; expandable, collapsible sidebar; icon rail; phone drawer; active parents expanded; state kept per user | Waiting on Edwin's design decision |
 | 3 | Every admin route under the new menus; duplicates and wrong links removed | After 2 |
-| 4 | Financial periods, closing checklist, period locking (Go refuses postings dated in a closed period) | Planned |
+| 4 | Financial periods, closing checklist, period locking (Go refuses postings dated in a closed period) | API built and tested; page waits on the shell |
 | 5 | Finance permission profiles and maker-checker approvals; audit log | Planned |
 | 6 | Suppliers, purchase bills, supplier payments, payables aging | Planned |
 | 7 | Expenses with categories, receipts and approval thresholds; other income | Planned |

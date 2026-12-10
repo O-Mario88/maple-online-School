@@ -6645,6 +6645,96 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is a draft or already reversed }
+  /api/v1/schools/{school}/books/periods/:
+    get:
+      summary: A school's financial periods
+      description: Every period the school's finance staff set up, the latest first, open or closed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The periods
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksPeriod" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Set up a financial period
+      description: A month, term, quarter or year of the school's books, independent of the academic calendar.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, start, end]
+              properties:
+                name: { type: string, maxLength: 80 }
+                start: { type: string, format: date }
+                end: { type: string, format: date }
+      responses:
+        "201": { description: The period with its closing checklist, content: { application/json: { schema: { $ref: "#/components/schemas/BooksPeriod" } } } }
+        "400": { description: The name or days are not valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The school already has a period with that name }
+  /api/v1/schools/{school}/books/periods/{id}/:
+    get:
+      summary: A financial period with its closing checklist and history
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The period, content: { application/json: { schema: { $ref: "#/components/schemas/BooksPeriod" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such period at the school }
+  /api/v1/schools/{school}/books/periods/{id}/close/:
+    post:
+      summary: Close a financial period
+      description: >-
+        The head teacher or deputy closes a period once its last day is over, its draft entries are posted and its
+        bank statements reconciled. From then on the database refuses any journal dated inside it, from any module,
+        answering 409 period_closed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The closed period, content: { application/json: { schema: { $ref: "#/components/schemas/BooksPeriod" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such period at the school }
+        "409": { description: Already closed, not yet ended, or drafts or unreconciled statements remain }
+  /api/v1/schools/{school}/books/periods/{id}/reopen/:
+    post:
+      summary: Reopen a closed financial period
+      description: Only the head teacher reopens a period, with a reason; the reopening is kept in its history.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200": { description: The reopened period, content: { application/json: { schema: { $ref: "#/components/schemas/BooksPeriod" } } } }
+        "400": { description: No reason given (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such period at the school }
+        "409": { description: The period isn't closed }
   /api/v1/schools/{school}/books/bank/:
     get:
       summary: A school's bank statements
@@ -9205,6 +9295,31 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    BooksPeriod:
+      type: object
+      required: [id, name, start, end, status, closed_at, closed_by]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+        status: { type: string, enum: [open, closed] }
+        closed_at: { type: string, format: date-time, nullable: true }
+        closed_by: { type: string, description: Who closed it; empty while open }
+        drafts: { type: integer, description: Draft entries dated inside the period (single period only) }
+        unreconciled: { type: integer, description: Bank statements for its months not yet reconciled (single period only) }
+        ready: { type: boolean, description: True once the period has ended with nothing left on its checklist }
+        history:
+          type: array
+          description: Every close and reopen, newest first
+          items:
+            type: object
+            required: [action, reason, by, at]
+            properties:
+              action: { type: string, enum: [closed, reopened] }
+              reason: { type: string }
+              by: { type: string }
+              at: { type: string, format: date-time }
     CatalogueItem:
       type: object
       required: [id, slug, kind, title, board, country, level, subject, teacher, teacher_photo_url, photo_url, meta, tint, price_ugx, was_ugx, popularity, rating, reviews, has_page]

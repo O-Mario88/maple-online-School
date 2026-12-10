@@ -408,6 +408,31 @@ func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
 	}
 }
 
+func TestMoneyIsNotRecordedInAClosedFinancialPeriod(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t)
+	ctx := context.Background()
+	t.Cleanup(func() { _, _ = s.w.Pool.Exec(ctx, `DELETE FROM fin_periods WHERE school_id = $1`, s.id) })
+	// The invoice was issued in October, and October's books have since been closed.
+	if _, err := s.w.Pool.Exec(ctx, `UPDATE fin_invoices SET created_at = '2026-10-01 08:00+03' WHERE id = $1`, invoice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO fin_periods (school_id, name, starts_on, ends_on, closed_at) VALUES ($1, 'October 2026', '2026-10-01', '2026-10-31', now())`, s.id); err != nil {
+		t.Fatal(err)
+	}
+	pay := func(key, day string) (int, map[string]any) {
+		return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+			"invoice": invoice, "amount_minor": 10000, "method": "cash", "received_on": day,
+		}, map[string]string{"Idempotency-Key": key})
+	}
+	if code, res := pay("in-october", "2026-10-15"); code != http.StatusConflict || res["code"] != "period_closed" {
+		t.Errorf("cash dated inside a closed period is refused: %d %v", code, res)
+	}
+	if code, res := pay("in-november", "2026-11-02"); code != http.StatusCreated {
+		t.Errorf("cash dated after the period is recorded: %d %v", code, res)
+	}
+}
+
 func TestImportedHistoryKeepsItsDates(t *testing.T) {
 	s := newSchool(t)
 	ctx := context.Background()

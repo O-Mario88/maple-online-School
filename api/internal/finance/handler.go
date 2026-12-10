@@ -18,6 +18,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/ledgerlock"
 )
 
 const (
@@ -877,6 +878,10 @@ func notFound(w http.ResponseWriter) {
 }
 
 func serverError(w http.ResponseWriter, action string, err error) {
+	if ledgerlock.Closed(err) {
+		httpx.WriteError(w, http.StatusConflict, ledgerlock.Code, ledgerlock.Detail)
+		return
+	}
 	slog.Error("finance: "+action, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 }

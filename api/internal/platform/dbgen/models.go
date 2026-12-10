@@ -1390,6 +1390,27 @@ type FinPayment struct {
 	PayerReference    pgtype.Text
 }
 
+type FinPeriod struct {
+	ID        int64
+	SchoolID  int64
+	Name      string
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	CreatedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+	ClosedAt  pgtype.Timestamptz
+	ClosedBy  pgtype.Int8
+}
+
+type FinPeriodLog struct {
+	ID       int64
+	PeriodID int64
+	Action   string
+	Reason   string
+	ActedBy  pgtype.Int8
+	ActedAt  pgtype.Timestamptz
+}
+
 type GradingGraderecord struct {
 	ID              int64
 	Score           pgtype.Numeric
