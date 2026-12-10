@@ -8,9 +8,11 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -230,5 +232,71 @@ func TestOpenClassesCountTowardTheWeeksFreeLiveClasses(t *testing.T) {
 	}
 	if code, res := join(classes[2]); code != http.StatusForbidden || res["code"] != "live_limit" {
 		t.Errorf("a third open class in the week: want 403 live_limit, got %d %v", code, res)
+	}
+}
+
+// A learner paying for their own plan who joins a live class is recorded as a B2C attendee, which weighs the
+// class's teacher's share of the live teacher pool; a learner in their free month is not.
+func TestPaidLearnersJoiningALiveClassAreRecordedForTheTeacherPool(t *testing.T) {
+	w, q := newWorld(t)
+	ctx := context.Background()
+	host := w.Person("teacher", "", 0)
+	paid, trial := w.Person("student", "", 0), w.Person("student", "", 0)
+	school := w.School("Open Attendance School")
+	homeroom := w.Class(school, w.Person("teacher", "class_teacher", school))
+	w.Enrol(homeroom, paid)
+	w.Enrol(homeroom, trial)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM access_subscriptions WHERE user_id = ANY($1)`, []int64{paid, trial})
+	})
+	today := pgtype.Date{Time: time.Now(), Valid: true}
+	if err := q.UpsertPersonSubscription(ctx, dbgen.UpsertPersonSubscriptionParams{Payer: "learner", UserID: pgtype.Int8{Int64: paid, Valid: true},
+		TrialStart: pgtype.Date{Time: time.Now().AddDate(0, -3, 0), Valid: true}, PaidUntil: pgtype.Date{Time: time.Now().AddDate(0, 1, 0), Valid: true},
+		Tier: pgtype.Text{String: "pro", Valid: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := q.UpsertPersonSubscription(ctx, dbgen.UpsertPersonSubscriptionParams{Payer: "learner", UserID: pgtype.Int8{Int64: trial, Valid: true}, TrialStart: today}); err != nil {
+		t.Fatal(err)
+	}
+	class := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open attendance", Subject: "Mathematics", Kind: "class",
+		HostID: pgtype.Int8{Int64: host, Valid: true}, StartsAt: after(-5 * time.Minute)})
+	for _, learner := range []int64{paid, trial, paid} {
+		if code, res := w.Call(learner, http.MethodPost, fmt.Sprintf("/api/v1/open-classes/%d/join/", class), nil); code != http.StatusOK {
+			t.Fatalf("join: %d %v", code, res)
+		}
+	}
+	var attendees []int64
+	rows, err := w.Pool.Query(ctx, `SELECT user_id FROM b2c_live_attendance WHERE kind = 'open' AND class_id = $1`, class)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		_ = rows.Scan(&id)
+		attendees = append(attendees, id)
+	}
+	if len(attendees) != 1 || attendees[0] != paid {
+		t.Errorf("only the paying learner is recorded, once: %v", attendees)
+	}
+	var weights map[int64]int64
+	if err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+		var err error
+		weights, err = ledger.LiveWeights(ctx, tx, time.Now())
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if weights[host] != 1 {
+		t.Errorf("the host's live weight this month is one B2C attendee: %v", weights[host])
+	}
+	var last map[int64]int64
+	_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+		var err error
+		last, err = ledger.LiveWeights(ctx, tx, time.Now().AddDate(0, -1, 0))
+		return err
+	})
+	if last[host] != 0 {
+		t.Errorf("nothing counts toward last month: %v", last[host])
 	}
 }

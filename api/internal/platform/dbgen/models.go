@@ -288,6 +288,13 @@ type AttendanceLessonattendance struct {
 	StudentID        int64
 }
 
+type B2cLiveAttendance struct {
+	UserID   int64
+	Kind     string
+	ClassID  int64
+	JoinedAt pgtype.Timestamptz
+}
+
 type BookPlanExtent struct {
 	ClassLevelID int64
 	SubjectID    int64

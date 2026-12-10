@@ -200,3 +200,21 @@ func TestSplittingAnAmountKeepsEveryShilling(t *testing.T) {
 		}
 	}
 }
+
+func TestPoolsSettleOnTheFirstAt2AMKampalaTime(t *testing.T) {
+	eat := time.FixedZone("EAT", 3*60*60)
+	for _, c := range []struct {
+		at   time.Time
+		want string
+	}{
+		{time.Date(2027, 2, 1, 1, 59, 0, 0, eat), "2026-12"},
+		{time.Date(2027, 2, 1, 2, 0, 0, 0, eat), "2027-01"},
+		{time.Date(2027, 2, 28, 23, 0, 0, 0, eat), "2027-01"},
+		{time.Date(2027, 1, 31, 23, 30, 0, 0, time.UTC), "2027-01"}, // 02:30 on 1 February in Kampala
+		{time.Date(2027, 1, 1, 5, 0, 0, 0, eat), "2026-12"},
+	} {
+		if got := DueMonth(c.at).Format("2006-01"); got != c.want {
+			t.Errorf("%v: %s, want %s", c.at, got, c.want)
+		}
+	}
+}

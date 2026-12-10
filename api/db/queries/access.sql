@@ -62,3 +62,7 @@ ON CONFLICT DO NOTHING;
 SELECT DISTINCT c.institution_id::bigint FROM classes_classenrollment e
 JOIN classes_class c ON c.id = e.enrolled_class_id
 WHERE e.student_id = $1 AND e.status = 'active' AND c.institution_id IS NOT NULL;
+
+-- name: RecordB2CLiveAttendance :exec
+INSERT INTO b2c_live_attendance (user_id, kind, class_id) VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING;

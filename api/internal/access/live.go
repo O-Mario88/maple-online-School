@@ -62,11 +62,30 @@ func NewLiveAllowance(pool *pgxpool.Pool) *LiveAllowance {
 // toward the week's free classes, and a class already joined this week counts once.
 func (a *LiveAllowance) AdmitLive(ctx context.Context, learner int64, class LiveClass) (bool, error) {
 	now := time.Now().In(schoolZone)
-	open, err := a.plansOpenLive(ctx, learner, now)
-	if err != nil || open {
-		return open, err
+	admitted, err := a.plansOpenLive(ctx, learner, now)
+	if err == nil && !admitted {
+		admitted, err = a.countJoin(ctx, learner, class, weekStart(now))
 	}
-	return a.countJoin(ctx, learner, class, weekStart(now))
+	if err != nil || !admitted {
+		return false, err
+	}
+	return true, a.recordIfPaying(ctx, learner, class, now)
+}
+
+// recordIfPaying records a learner who pays for their own plan as a B2C attendee of the class, which weighs its
+// teacher's share of the live teacher pool (ledger.LiveWeights). Free-month and school learners are not recorded.
+func (a *LiveAllowance) recordIfPaying(ctx context.Context, learner int64, class LiveClass, now time.Time) error {
+	own, err := a.store.PersonSubscription(ctx, "learner", learner)
+	if err != nil {
+		return fmt.Errorf("learner plan: %w", err)
+	}
+	if standingOn(own, now).Phase != "paid" {
+		return nil
+	}
+	if err := a.store.q.RecordB2CLiveAttendance(ctx, dbgen.RecordB2CLiveAttendanceParams{UserID: learner, Kind: class.Kind, ClassID: class.ID}); err != nil {
+		return fmt.Errorf("record attendance: %w", err)
+	}
+	return nil
 }
 
 func (a *LiveAllowance) plansOpenLive(ctx context.Context, learner int64, now time.Time) (bool, error) {

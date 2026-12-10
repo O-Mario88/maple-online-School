@@ -169,6 +169,22 @@ func (q *Queries) PersonSubscription(ctx context.Context, arg PersonSubscription
 	return i, err
 }
 
+const recordB2CLiveAttendance = `-- name: RecordB2CLiveAttendance :exec
+INSERT INTO b2c_live_attendance (user_id, kind, class_id) VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+`
+
+type RecordB2CLiveAttendanceParams struct {
+	UserID  int64
+	Kind    string
+	ClassID int64
+}
+
+func (q *Queries) RecordB2CLiveAttendance(ctx context.Context, arg RecordB2CLiveAttendanceParams) error {
+	_, err := q.db.Exec(ctx, recordB2CLiveAttendance, arg.UserID, arg.Kind, arg.ClassID)
+	return err
+}
+
 const recordLiveJoin = `-- name: RecordLiveJoin :exec
 INSERT INTO access_live_joins (user_id, week_start, kind, class_id) VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING

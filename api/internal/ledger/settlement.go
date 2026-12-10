@@ -160,3 +160,26 @@ func periodClosed(ctx context.Context, tx pgx.Tx, month time.Time) (bool, error)
 	}
 	return status == PeriodClosed, nil
 }
+
+// kampala is the school's time zone: months settle on the 1st at 02:00 EAT.
+var kampala = time.FixedZone("EAT", 3*60*60)
+
+// settlementHour is when, on the 1st, the month before settles.
+const settlementHour = 2
+
+// DueMonth is the latest month whose pools are due to settle at now: the month before, from 02:00 EAT on the 1st.
+func DueMonth(now time.Time) time.Time {
+	eat := now.In(kampala).Add(-settlementHour * time.Hour)
+	return time.Date(eat.Year(), eat.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, -1, 0)
+}
+
+// SettleDue settles the month due at now with the teachers' live weights, unless it is settled already. The async
+// pool's weights need watch minutes Maple doesn't record yet, so it rolls forward whole until they exist.
+func SettleDue(ctx context.Context, tx pgx.Tx, now time.Time) (PoolSettlement, error) {
+	month := DueMonth(now)
+	live, err := LiveWeights(ctx, tx, month)
+	if err != nil {
+		return PoolSettlement{}, err
+	}
+	return Settle(ctx, tx, month, Weights{Live: live}, "")
+}

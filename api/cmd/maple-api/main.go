@@ -229,7 +229,8 @@ func run() error {
 }
 
 // runLedger keeps Maple's ledger current every so often until ctx ends: each prepaid month that has begun is
-// earned (with its teacher pool accrual), and each tutoring session that has ended moves out of escrow.
+// earned (with its teacher pool accrual), the month before settles its teacher pools from 02:00 EAT on the 1st,
+// and each tutoring session that has ended moves out of escrow.
 func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.PostgresStore, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
@@ -248,6 +249,16 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			})
 			if err != nil {
 				slog.Error("ledger: recognition run", "err", err)
+			}
+			err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				s, err := ledger.SettleDue(ctx, tx, now)
+				if err == nil {
+					slog.Info("ledger: teacher pools settled", "async_pool", s.AsyncPool, "live_pool", s.LivePool, "live", s.Live, "teachers", len(s.Shares))
+				}
+				return err
+			})
+			if err != nil && !errors.Is(err, ledger.ErrAlreadySettled) {
+				slog.Error("ledger: month-end settlement", "err", err)
 			}
 			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
 				slog.Error("ledger: tutoring delivery run", "err", err)
