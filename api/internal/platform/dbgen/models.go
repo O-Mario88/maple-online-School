@@ -1868,6 +1868,15 @@ type LearningActivityTopic struct {
 	TopicID    int64
 }
 
+type LedgerControlRun struct {
+	Day       pgtype.Date
+	Control   string
+	Passed    bool
+	Variance  int64
+	Detail    string
+	CheckedAt pgtype.Timestamptz
+}
+
 type LedgerDeferral struct {
 	ID             int64
 	IdempotencyKey string
@@ -1893,6 +1902,8 @@ type LedgerPolicy struct {
 	AsyncPoolBp        int64
 	LivePoolBp         int64
 	TutorShareBp       int64
+	WhtBp              int64
+	WhtThresholdUgx    int64
 }
 
 type LessonPlan struct {
@@ -3511,6 +3522,29 @@ type SmsOutbox struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type StudyCreditRefund struct {
+	ID                int64
+	HolderID          int64
+	TopupID           int64
+	AmountUgx         int64
+	ProviderReference string
+	CreatedAt         pgtype.Timestamptz
+}
+
+type StudyCreditTopup struct {
+	ID                int64
+	HolderID          int64
+	Method            string
+	Phone             string
+	Provider          string
+	ProviderReference pgtype.Text
+	AmountUgx         int64
+	Status            string
+	FailureReason     string
+	CreatedAt         pgtype.Timestamptz
+	SettledAt         pgtype.Timestamptz
+}
+
 type TeacherApplication struct {
 	UserID        int64
 	Status        string
@@ -3628,6 +3662,7 @@ type TeacherEarningRecord struct {
 	Status       string
 	EarnedAt     pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
+	LedgerLineID pgtype.Int8
 }
 
 type TeacherLearnerIntervention struct {
@@ -3784,6 +3819,13 @@ type TutoringPayment struct {
 	SettledAt         pgtype.Timestamptz
 }
 
+type WalletAccount struct {
+	HolderID       int64
+	BalanceUgx     int64
+	DeferredFeeUgx int64
+	UpdatedAt      pgtype.Timestamptz
+}
+
 type WalletEntry struct {
 	ID          int64
 	UserID      int64
@@ -3792,4 +3834,14 @@ type WalletEntry struct {
 	Kind        string
 	Reference   string
 	CreatedAt   pgtype.Timestamptz
+}
+
+type WalletTopup struct {
+	ID             int64
+	HolderID       int64
+	IdempotencyKey string
+	Method         string
+	GrossUgx       int64
+	FeeUgx         int64
+	ToppedUpAt     pgtype.Timestamptz
 }
