@@ -294,3 +294,21 @@ func PayoutsFrozen(ctx context.Context, tx pgx.Tx) (bool, error) {
 	}
 	return frozen, nil
 }
+
+// InClearing is what still waits in a clearing account for its provider: Study Credits top-ups when wallet is
+// true, every other payment when false.
+func InClearing(ctx context.Context, tx pgx.Tx, clearing string, wallet bool) (int64, error) {
+	var n int64
+	err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0)::bigint
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE l.account_code = $1 AND (e.revenue_stream = $2) = $3`, clearing, string(WalletTreasury), wallet).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("read %s: %w", clearing, err)
+	}
+	return n, nil
+}
+
+// Balance is Σ(debit − credit) on an account over the whole ledger.
+func Balance(ctx context.Context, tx pgx.Tx, account string) (int64, error) {
+	return sum(ctx, tx, account, time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC), "", "", nil)
+}
