@@ -230,7 +230,7 @@ func run() error {
 
 // runLedger keeps Maple's ledger current every so often until ctx ends: each prepaid month that has begun is
 // earned (with its teacher pool accrual), the month before settles its teacher pools from 02:00 EAT on the 1st,
-// and each tutoring session that has ended moves out of escrow.
+// the day's treasury controls run from 06:00 EAT, and each tutoring session that has ended moves out of escrow.
 func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.PostgresStore, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
@@ -260,6 +260,9 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			if err != nil && !errors.Is(err, ledger.ErrAlreadySettled) {
 				slog.Error("ledger: month-end settlement", "err", err)
 			}
+			if err := runControls(ctx, pool, now); err != nil {
+				slog.Error("ledger: daily treasury controls", "err", err)
+			}
 			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
 				slog.Error("ledger: tutoring delivery run", "err", err)
 			} else if n > 0 {
@@ -267,6 +270,38 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			}
 		}
 	}
+}
+
+// runControls runs the day's treasury controls once, from 06:00 EAT, records them and closes the settled months
+// when they pass. A failure that freezes automated payouts is logged as a P1 for finance.
+func runControls(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	day, due := ledger.ControlsDay(now)
+	if !due {
+		return nil
+	}
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		done, err := ledger.ControlsRecorded(ctx, tx, day)
+		if err != nil || done {
+			return err
+		}
+		c, err := ledger.CheckControls(ctx, tx, now, "")
+		if err != nil {
+			return err
+		}
+		closed, err := ledger.RecordControls(ctx, tx, day, c)
+		if err != nil {
+			return err
+		}
+		for _, r := range c.Results {
+			if !r.Passed {
+				slog.Error("ledger: P1 treasury control failed", "control", r.Name, "variance", r.Variance, "detail", r.Detail,
+					"payouts_frozen", c.FreezePayouts)
+			}
+		}
+		slog.Info("ledger: daily treasury controls", "day", day.Format("2006-01-02"), "sweep", c.Sweep, "margin", c.Margin,
+			"payouts_frozen", c.FreezePayouts, "months_closed", closed)
+		return nil
+	})
 }
 
 // mailer sends sign-up and password emails through SMTP, or logs them when
