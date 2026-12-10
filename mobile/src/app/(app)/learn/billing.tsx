@@ -31,7 +31,7 @@ function Desktop({ s }: { s: BillingState }) {
         <Text style={styles.title} {...PAGE_TITLE}>
           Billing & Subscriptions
         </Text>
-        <Text style={styles.sub}>Manage your study passes, tutoring credits, payment methods and purchase history.</Text>
+        <Text style={styles.sub}>Manage your study passes, Study Credits, payment methods and purchase history.</Text>
         <View style={styles.row}>
           <View style={styles.colA}>
             <CurrentPlan s={s} />
@@ -122,7 +122,7 @@ function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
   );
 }
 
-/** Billing & Subscriptions: study passes, tutoring credits, payment methods and receipts. */
+/** Billing & Subscriptions: study passes, Study Credits, payment methods and receipts. */
 export default function BillingScreen() {
   const mock = useMemo(() => mockData(), []);
   if (!mock) return <PreviewScreen title="Billing & Subscriptions">{() => null}</PreviewScreen>;

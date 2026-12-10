@@ -5,7 +5,7 @@ import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
-import { CREDIT_MINUTES, type Cycle, CYCLES, packSaving, planPrice } from '@/lib/billing';
+import { type Cycle, CYCLES, planPrice } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 import type { IconName } from '@/lib/icons';
 import { openMenuPage } from '@/lib/menu-nav';
@@ -19,6 +19,8 @@ const BODY = Maple.body;
 const BLUE = Maple.blue;
 const GREEN = Maple.successText;
 const ugx = (n: number) => formatMoney(n, 'UGX');
+/** What Study Credits are for, under the balance (the wallet spec's closed loop: never tutoring). */
+const CREDITS_USE = 'Pays for study passes and bootcamps';
 
 export function Card({ title, right, children, style }: { title?: string; right?: React.ReactNode; children: React.ReactNode; style?: object }) {
   return (
@@ -133,7 +135,7 @@ export function Wallet({ s, compact = false }: { s: BillingState; compact?: bool
   const packs = s.hub.credits.packs;
   return (
     <Card
-      title="Tutoring Credits Wallet"
+      title="Study Credits"
       style={compact ? undefined : styles.walletCard}
       right={
         <Pressable style={styles.topUp} onPress={() => s.open({ kind: 'pay', what: { type: 'credits', pack: s.pack } })} accessibilityRole="button">
@@ -145,33 +147,22 @@ export function Wallet({ s, compact = false }: { s: BillingState; compact?: bool
           <Image decorative source={s.hub.icons.wallet} style={styles.walletIcon} contentFit="contain" />
         </View>
         <View style={styles.flex}>
-          <Text style={styles.balance}>{`${s.balance} Credits`}</Text>
-          <Text style={styles.balanceSub}>{`Each credit = ${CREDIT_MINUTES} minutes of 1-to-1 tutoring`}</Text>
+          <Text style={styles.balance}>{ugx(s.balance)}</Text>
+          <Text style={styles.balanceSub}>{CREDITS_USE}</Text>
         </View>
       </View>
       <View style={styles.packs}>
         {packs.map((p, i) => {
           const on = s.pack === i;
-          const save = packSaving(p, packs[0]);
           return (
-            <Pressable key={p.credits} style={[styles.pack, on && styles.packOn]} onPress={() => s.setPack(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${p.credits} credits, ${ugx(p.price)}${save ? `, save ${save}%` : ''}`}>
-              <Text style={styles.packCredits}>{`${p.credits} Credits`}</Text>
-              <Text style={[styles.packPrice, on && styles.blue]}>{ugx(p.price)}</Text>
-              {save ? <Text style={styles.save}>{`Save ${save}%`}</Text> : null}
+            <Pressable key={p.amount} style={[styles.pack, on && styles.packOn]} onPress={() => s.setPack(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Top up ${ugx(p.amount)}`}>
+              <Text style={styles.packCredits}>Top up</Text>
+              <Text style={[styles.packPrice, on && styles.blue]}>{ugx(p.amount)}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Pressable style={styles.auto} onPress={s.toggleAuto} accessibilityRole="switch" accessibilityState={{ checked: s.auto }}>
-        <Image decorative source={s.hub.icons.bolt} style={styles.bolt} contentFit="contain" />
-        <View style={styles.flex}>
-          <Text style={styles.autoTitle}>Auto Top-Up (Recommended)</Text>
-          <Text style={styles.autoText}>{`Automatically add ${s.hub.credits.auto.add} credits when balance falls below ${s.hub.credits.auto.below} credits.`}</Text>
-        </View>
-        <View style={[styles.switch, s.auto && styles.switchOn]}>
-          <View style={[styles.knob, s.auto && styles.knobOn]} />
-        </View>
-      </Pressable>
+      {/* Auto Top-Up stays hidden until a saved-payment rule exists for it (Edwin, 10 Dec 2026). */}
     </Card>
   );
 }
@@ -345,7 +336,6 @@ const PHONE_FEATURES: readonly { label: string; icon: IconName }[] = [
 export function PhoneOverview({ s }: { s: BillingState }) {
   const p = s.currentPlan;
   const price = planPrice(p.monthly, s.current.cycle);
-  const total = s.balance + s.hub.credits.usedThisMonth;
   return (
     <>
       <Card title="Current Plan" right={<StatusChip s={s} />}>
@@ -375,7 +365,7 @@ export function PhoneOverview({ s }: { s: BillingState }) {
         </View>
       </Card>
       <Card
-        title="Tutoring Credits"
+        title="Study Credits"
         right={
           <Pressable style={styles.topUp} onPress={() => s.open({ kind: 'pay', what: { type: 'credits', pack: s.pack } })} accessibilityRole="button">
             <Text style={styles.primaryText}>Top Up</Text>
@@ -384,9 +374,9 @@ export function PhoneOverview({ s }: { s: BillingState }) {
         <View style={styles.balanceRow}>
           <Image decorative source={s.hub.icons.credits} style={styles.coins} contentFit="contain" />
           <View style={styles.flex}>
-            <Text style={styles.balance}>{`${s.balance} Credits`}</Text>
-            <Bar value={s.balance / total} color={GREEN} track={Maple.blueSelected} height={7} />
-            <Text style={styles.balanceSub}>{`Each credit = ${CREDIT_MINUTES} minutes of 1-to-1 tutoring`}</Text>
+            <Text style={styles.balance}>{ugx(s.balance)}</Text>
+            <Bar value={s.balance / s.hub.credits.cap} color={GREEN} track={Maple.blueSelected} height={7} />
+            <Text style={styles.balanceSub}>{CREDITS_USE}</Text>
           </View>
         </View>
       </Card>
@@ -453,14 +443,6 @@ const styles = StyleSheet.create({
   packCredits: { fontSize: 12.5, fontWeight: '600', color: NAVY },
   packPrice: { fontSize: 12, color: BODY },
   save: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: Maple.successSoft, fontSize: 10.5, fontWeight: '500', color: Maple.successText, overflow: 'hidden' },
-  auto: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: Maple.blueSoft },
-  bolt: { width: 16, height: 26 },
-  autoTitle: { fontSize: 12, fontWeight: '700', color: NAVY },
-  autoText: { marginTop: 2, fontSize: 10.5, lineHeight: 14, color: BODY },
-  switch: { width: 36, height: 20, justifyContent: 'center', paddingHorizontal: 2, borderRadius: 10, backgroundColor: Maple.blueLine },
-  switchOn: { backgroundColor: Maple.blue },
-  knob: { width: 16, height: 16, borderRadius: 8, backgroundColor: Maple.surface },
-  knobOn: { alignSelf: 'flex-end' },
   plansCard: { height: 522 },
   plansHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   link: { fontSize: 12, fontWeight: '500', color: BLUE },

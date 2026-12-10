@@ -1,6 +1,6 @@
 /**
- * Learner billing rules: study-pass prices per billing cycle, tutoring-credit packs and
- * auto top-up, mobile money numbers (MTN and Airtel Uganda) and receipt text.
+ * Learner billing rules: study-pass prices per billing cycle, mobile money numbers (MTN and Airtel Uganda) and
+ * receipt text.
  */
 import { formatMoney } from '@/lib/finance/fees';
 
@@ -13,25 +13,10 @@ export const CYCLES: Readonly<Record<Cycle, { months: number; saving: number; la
   annual: { months: 12, saving: 20, label: 'Annual', unit: 'per year' },
 };
 
-/** One credit buys this many minutes of 1-to-1 tutoring. */
-export const CREDIT_MINUTES = 15;
-
 export function planPrice(monthly: number, cycle: Cycle): { total: number; months: number; perMonth: number; saving: number } {
   const c = CYCLES[cycle];
   const total = Math.round(monthly * c.months * (1 - c.saving / 100));
   return { total, months: c.months, perMonth: Math.round(total / c.months), saving: c.saving };
-}
-
-type Pack = { credits: number; price: number };
-
-/** How much cheaper (%) a pack is per credit than the base pack. */
-export function packSaving(pack: Pack, base: Pack): number {
-  const unit = base.price / base.credits;
-  return Math.round((1 - pack.price / (pack.credits * unit)) * 100);
-}
-
-export function needsTopUp(balance: number, auto: { on: boolean; below: number }): boolean {
-  return auto.on && balance < auto.below;
 }
 
 export type Network = 'mtn' | 'airtel';

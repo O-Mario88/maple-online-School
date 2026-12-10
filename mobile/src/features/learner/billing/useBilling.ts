@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { type Cycle, CYCLES, planPrice } from '@/lib/billing';
+import { formatMoney } from '@/lib/finance/fees';
 import type { MockData } from '@/mock';
 
 export type Hub = MockData['learner']['billingHub'];
@@ -25,7 +26,6 @@ export function useBilling(hub: Hub) {
   const [pending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
   const [balance, setBalance] = useState(hub.credits.balance);
   const [pack, setPack] = useState(1);
-  const [auto, setAuto] = useState(hub.credits.auto.on);
   const [methods, setMethods] = useState<readonly Method[]>(hub.methods);
   const [purchases, setPurchases] = useState<readonly PurchaseRow[]>(hub.purchases);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -41,7 +41,10 @@ export function useBilling(hub: Hub) {
   const plan = (id: Plan['id']) => hub.plans.find((p) => p.id === id) ?? hub.plans[1];
   const method = (id: string) => methods.find((m) => m.id === id) ?? methods[0];
   const priceOf = (what: PayFor) => {
-    if (what.type === 'credits') return { title: `${hub.credits.packs[what.pack].credits} Tutoring Credits`, amount: hub.credits.packs[what.pack].price, icon: hub.icons.credits };
+    if (what.type === 'credits') {
+      const amount = hub.credits.packs[what.pack].amount;
+      return { title: `Study Credits (${formatMoney(amount, 'UGX')})`, amount, icon: hub.icons.credits };
+    }
     const p = plan(what.plan);
     return { title: `${p.name} (${CYCLES[what.cycle].label})`, amount: planPrice(p.monthly, what.cycle).total, icon: hub.icons.pass };
   };
@@ -59,11 +62,6 @@ export function useBilling(hub: Hub) {
     balance,
     pack,
     setPack,
-    auto,
-    toggleAuto: () => {
-      setAuto(!auto);
-      toast(auto ? 'Auto Top-Up is off' : `Auto Top-Up is on: we'll add ${hub.credits.auto.add} credits when you drop below ${hub.credits.auto.below}`);
-    },
     methods,
     method,
     purchases: allPurchases ? purchases : purchases.slice(0, 5),
@@ -95,7 +93,7 @@ export function useBilling(hub: Hub) {
       setTimeout(() => {
         const p = priceOf(what);
         record(p.title, p.amount, p.icon);
-        if (what.type === 'credits') setBalance((b) => b + hub.credits.packs[what.pack].credits);
+        if (what.type === 'credits') setBalance((b) => b + hub.credits.packs[what.pack].amount);
         else {
           setCurrent((c) => ({ ...c, plan: what.plan, cycle: what.cycle, autoRenew: true }));
           setPending(null);

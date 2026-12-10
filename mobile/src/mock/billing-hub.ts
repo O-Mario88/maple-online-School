@@ -1,6 +1,6 @@
 /**
  * Sample data for the learner's Billing & Subscriptions page: study pass plans, the current
- * pass, tutoring credits, payment methods, purchases and the referral offer. Today is 31 Oct 2026.
+ * pass, Study Credits, payment methods, purchases and the referral offer. Today is 31 Oct 2026.
  */
 import type { Cycle } from '@/lib/billing';
 
@@ -75,15 +75,11 @@ export const billingHub = {
   ],
   /** What the Pro pass includes, as the current plan card lists it. */
   included: ['All core subjects', 'Live classes', 'Past papers', 'Step-by-step solutions', 'Digital library', 'Assignments & feedback', 'No ads', 'Progress analytics'],
+  /** Study Credits: shillings held for study passes and bootcamps (never tutoring), within Maple's balance cap. */
   credits: {
-    balance: 15,
-    usedThisMonth: 10,
-    packs: [
-      { credits: 5, price: 25000 },
-      { credits: 10, price: 45000 },
-      { credits: 20, price: 80000 },
-    ],
-    auto: { on: false, below: 3, add: 10 },
+    balance: 75000,
+    cap: 500000,
+    packs: [{ amount: 20000 }, { amount: 50000 }, { amount: 100000 }],
   },
   methods: [
     { id: 'visa', kind: 'card' as MethodKind, label: 'Visa ending 4242', sub: 'Expires 08/2028', logo: b('visa'), primary: true },
@@ -92,9 +88,9 @@ export const billingHub = {
   ],
   purchases: [
     { id: 'r-1042', title: 'Pro Study Pass (Monthly)', amount: 90000, date: '15 Oct 2026', method: 'Visa ending 4242', icon: b('buy-pass') },
-    { id: 'r-1039', title: '10 Tutoring Credits', amount: 45000, date: '10 Oct 2026', method: 'MTN Mobile Money', icon: b('buy-credits') },
+    { id: 'r-1039', title: 'Study Credits top-up', amount: 50000, date: '10 Oct 2026', method: 'MTN Mobile Money', icon: b('buy-credits') },
     { id: 'r-1024', title: 'Live Bootcamp – Science', amount: 25000, date: '15 Sep 2026', method: 'Visa ending 4242', icon: b('buy-bootcamp') },
-    { id: 'r-1017', title: '5 Tutoring Credits', amount: 25000, date: '2 Sep 2026', method: 'MTN Mobile Money', icon: b('buy-credits-2') },
+    { id: 'r-1017', title: 'Study Credits top-up', amount: 20000, date: '2 Sep 2026', method: 'MTN Mobile Money', icon: b('buy-credits-2') },
   ],
   referral: { reward: 10000, code: 'DANIEL-10K' },
   icons: { trophy: b('trophy'), wallet: b('wallet'), bolt: b('bolt'), gift: b('gift'), credits: b('buy-credits'), pass: b('buy-pass') },
