@@ -6649,8 +6649,9 @@ paths:
     get:
       summary: What the signed-in member of staff may do with the school's money
       description: >-
-        Until the school gives anyone a finance profile, rights follow the school roles (head teacher, deputy,
-        registrar). Once it has a finance team, only profiles grant rights; the head teacher keeps view and policies.
+        Maple's finance policy: the head teacher and the Director read, export, authorize and decide who the Bursar
+        is; the Bursar is the only position that operates the books; every other member of staff has no finance
+        rights. A person holding an oversight position and the Bursar's only reads, and conflict says why.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
       responses:
@@ -6666,32 +6667,13 @@ paths:
         "200": { description: The finance team, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceTeam" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/v1/schools/{school}/books/access/profiles/{profile}/:
-    put:
-      summary: Change what a finance profile allows at the school
-      description: Every profile keeps view. Needs the policies right.
-      parameters:
-        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
-        - { name: profile, in: path, required: true, schema: { $ref: "#/components/schemas/FinanceProfileKey" } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [rights]
-              properties:
-                rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
-      responses:
-        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceProfile" } } } }
-        "400": { description: An unknown right (invalid) }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { description: No such profile }
   /api/v1/schools/{school}/books/access/staff/{user}/:
     put:
-      summary: Give a member of staff their finance profiles
-      description: Replaces the profiles they held; an empty list takes them all away. Needs the policies right.
+      summary: Give a member of staff their finance positions
+      description: >-
+        Replaces the positions they held; an empty list takes them all away. Needs the policies right. Nobody changes
+        their own, the disabled templates (assistant_bursar, accounts_clerk) aren't given, and the head teacher or
+        Director can't also be the Bursar.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: user, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -6706,9 +6688,57 @@ paths:
                 profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfileKey" } }
       responses:
         "200": { description: The finance team, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceTeam" } } } }
-        "400": { description: An unknown profile, or the person isn't on the school's staff (invalid) }
+        "400": { description: An unknown or disabled position, or the person isn't on the school's staff (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not allowed to manage finance positions, or changing their own (permission_denied) }
+        "409": { description: An oversight position and the Bursar's held together (invalid) }
+  /api/v1/schools/{school}/books/authorizations/:
+    get:
+      summary: Independent authorizations recorded on the school's high-risk items
+      description: Newest first, up to 500; each says what it was used for, by whom and when, or that it is unused.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: object, in: query, schema: { $ref: "#/components/schemas/BooksAuthorizationObject" } }
+        - { name: id, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The authorizations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksAuthorization" } }
+        "400": { description: An unknown kind of item (invalid) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: The Director or Head Teacher authorizes a high-risk item
+      description: >-
+        Records that a bill at or above the approval threshold, a refund of a payment, a fee adjustment above UGX
+        500,000 on an invoice, or reopening a closed period may go ahead. It changes no accounting record; the Bursar
+        then executes the item, which uses the authorization once. Needs the approve right. Kept on the audit trail as
+        authorization_recorded, and never changed or deleted.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object, id, note]
+              properties:
+                object: { $ref: "#/components/schemas/BooksAuthorizationObject" }
+                id: { type: integer, format: int64 }
+                note: { type: string, minLength: 5, maxLength: 300, description: What is authorized, and on what grounds }
+      responses:
+        "201": { description: The authorization is recorded }
+        "400": { description: No item or note (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: The school has no such item }
   /api/v1/schools/{school}/books/audit/:
     get:
       summary: The school's finance audit trail
@@ -7281,7 +7311,9 @@ paths:
   /api/v1/schools/{school}/books/expenses/{id}/post/:
     post:
       summary: Post an expense
-      description: Books it on the day it was spent: the category debited, the paying account credited. At or above the approval threshold it must be approved first; a closed period refuses it (409 period_closed).
+      description: >-
+        Books it on the day it was spent, the category debited and the paying account credited. At or above the
+        approval threshold it must be approved first; a closed period refuses it (409 period_closed).
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
         - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -8299,7 +8331,7 @@ paths:
   /api/v1/finance/invoices/{id}/adjust/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Waive part of an invoice for a stated reason (finance staff; above UGX 500,000 the head teacher or deputy)
+      summary: Waive part of an invoice for a stated reason (the Bursar; above UGX 500,000 on an independent authorization)
       requestBody:
         required: true
         content:
@@ -8319,6 +8351,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Above UGX 500,000 with no unused authorization on the invoice (authorization_needed) }
   /api/v1/finance/invoices/{id}/pay-link/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -8406,8 +8439,10 @@ paths:
   /api/v1/finance/payments/{id}/reverse/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Reverse a settled payment with a balancing journal (the school's finance staff)
-      description: The invoice's balance is restored and the learner's family is told.
+      summary: Refund a settled payment with a balancing journal (the Bursar, on an independent authorization)
+      description: >-
+        The invoice's balance is restored and the learner's family is told. Each reversal uses an unused authorization
+        the Director or Head Teacher recorded on the payment.
       requestBody:
         required: true
         content:
@@ -8426,7 +8461,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: The payment was already reversed (already_reversed) }
+        "409": { description: The payment was already reversed (already_reversed), or nobody has authorized it (authorization_needed) }
   /api/v1/finance/webhooks/{provider}/:
     parameters: [{ name: provider, in: path, required: true, schema: { type: string } }]
     post:
@@ -9764,23 +9799,38 @@ components:
       enum: [view, create, edit, approve, post, refund, reconcile, close, payroll, export, policies]
     FinanceProfileKey:
       type: string
-      enum: [director, finance_manager, accountant, bursar, cashier, approver, auditor]
+      enum: [director, bursar, assistant_bursar, accounts_clerk]
     FinanceAccess:
       type: object
-      required: [team, profiles, rights]
+      required: [profiles, rights, conflict]
       properties:
-        team: { type: boolean, description: True once the school has given anyone a finance profile }
         profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfileKey" } }
         rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+        conflict: { type: string, description: Why the person's positions were refused together (they then only read); empty when none }
     FinanceProfile:
       type: object
-      required: [key, name, rights, defaults, custom]
+      required: [key, name, rights, grantable]
       properties:
         key: { $ref: "#/components/schemas/FinanceProfileKey" }
         name: { type: string }
         rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
-        defaults: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
-        custom: { type: boolean, description: True when the school changed what the profile allows }
+        grantable: { type: boolean, description: False for the templates that grant nothing until a revised finance policy is approved }
+    BooksAuthorizationObject:
+      type: string
+      enum: [bill, payment, invoice, period]
+    BooksAuthorization:
+      type: object
+      required: [id, object, object_id, note, authorized_by, authorized_at, used_for, used_by, used_at]
+      properties:
+        id: { type: integer, format: int64 }
+        object: { $ref: "#/components/schemas/BooksAuthorizationObject" }
+        object_id: { type: integer, format: int64 }
+        note: { type: string }
+        authorized_by: { type: string }
+        authorized_at: { type: string, format: date-time }
+        used_for: { type: string, description: The action it let through; empty while unused }
+        used_by: { type: string }
+        used_at: { type: string, format: date-time, nullable: true }
     FinanceTeam:
       type: object
       required: [rights, profiles, staff]

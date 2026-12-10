@@ -21,7 +21,7 @@ import (
 
 type booksSchool struct {
 	*testkit.World
-	id, head, teacher, registrar, outsider int64
+	id, head, teacher, registrar, bursar, outsider int64
 }
 
 func (s booksSchool) path(rest string) string {
@@ -38,6 +38,11 @@ func setup(t *testing.T) booksSchool {
 	s.head = w.Person("teacher", "headteacher", s.id)
 	s.teacher = w.Person("teacher", "subject_teacher", s.id)
 	s.registrar = w.Person("teacher", "registrar", s.id)
+	// The school's Bursar/Accountant, the only operating finance position under Maple's finance policy.
+	s.bursar = w.Person("teacher", "class_teacher", s.id)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'bursar')`, s.id, s.bursar); err != nil {
+		t.Fatal(err)
+	}
 	s.outsider = w.Person("teacher", "headteacher", w.School("Other School"))
 	// Ledger rows are immutable; purge them before the testkit removes the school.
 	t.Cleanup(func() {
@@ -46,6 +51,10 @@ func setup(t *testing.T) booksSchool {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM fin_authorization_uses WHERE authorization_id IN (SELECT id FROM fin_authorizations WHERE school_id = ` + school + `)`,
+				`DELETE FROM fin_authorizations WHERE school_id = ` + school,
+				`DELETE FROM fin_staff WHERE school_id = ` + school,
+				`DELETE FROM fin_settings WHERE school_id = ` + school,
 				`DELETE FROM fin_manual_lines WHERE entry_id IN (SELECT id FROM fin_manual_entries WHERE school_id = ` + school + `)`,
 				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,
 				`DELETE FROM fin_entry_files WHERE school_id = ` + school,
@@ -97,7 +106,7 @@ func TestTheChartOfAccounts(t *testing.T) {
 	if code, _ := s.Call(s.outsider, http.MethodGet, s.path("accounts/"), nil); code != http.StatusForbidden {
 		t.Errorf("another school's head doesn't either: %d", code)
 	}
-	code, chart := s.Call(s.registrar, http.MethodGet, s.path("accounts/"), nil)
+	code, chart := s.Call(s.bursar, http.MethodGet, s.path("accounts/"), nil)
 	if code != http.StatusOK {
 		t.Fatalf("chart: %d %v", code, chart)
 	}
@@ -106,7 +115,7 @@ func TestTheChartOfAccounts(t *testing.T) {
 	}
 
 	add := func(body map[string]any) (int, map[string]any) {
-		return s.Call(s.head, http.MethodPost, s.path("accounts/"), body)
+		return s.Call(s.bursar, http.MethodPost, s.path("accounts/"), body)
 	}
 	if code, res := add(map[string]any{"code": "4100", "name": "School Fees Income", "type": "income", "sub": "School Fees"}); code != http.StatusCreated {
 		t.Fatalf("add a parent account: %d %v", code, res)
@@ -128,10 +137,10 @@ func TestTheChartOfAccounts(t *testing.T) {
 		t.Errorf("a teacher can't add accounts: %d", code)
 	}
 
-	if code, res := s.Call(s.head, http.MethodPatch, accountPath(s, res), map[string]any{"name": "Tuition - Primary", "status": "inactive"}); code != http.StatusOK || res["name"] != "Tuition - Primary" || res["status"] != "inactive" {
+	if code, res := s.Call(s.bursar, http.MethodPatch, accountPath(s, res), map[string]any{"name": "Tuition - Primary", "status": "inactive"}); code != http.StatusOK || res["name"] != "Tuition - Primary" || res["status"] != "inactive" {
 		t.Errorf("edit and deactivate: %d %v", code, res)
 	}
-	if code, res := s.Call(s.head, http.MethodPost, s.path("groups/"), map[string]any{"type": "income", "name": "Grants & Donations"}); code != http.StatusCreated {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("groups/"), map[string]any{"type": "income", "name": "Grants & Donations"}); code != http.StatusCreated {
 		t.Errorf("name a sub-category: %d %v", code, res)
 	}
 	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
@@ -142,16 +151,16 @@ func TestTheChartOfAccounts(t *testing.T) {
 		t.Errorf("each change is in the activity log: %v", log)
 	}
 
-	if code, _ := s.Call(s.head, http.MethodPatch, accountPath(s, account(t, chart, "4100")), map[string]any{"parent": "4101"}); code != http.StatusBadRequest {
+	if code, _ := s.Call(s.bursar, http.MethodPatch, accountPath(s, account(t, chart, "4100")), map[string]any{"parent": "4101"}); code != http.StatusBadRequest {
 		t.Errorf("an account can't move under its own sub-account: %d", code)
 	}
-	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4100")), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodDelete, accountPath(s, account(t, chart, "4100")), nil); code != http.StatusConflict {
 		t.Errorf("an account with sub-accounts isn't deleted: %d", code)
 	}
-	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4000")), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodDelete, accountPath(s, account(t, chart, "4000")), nil); code != http.StatusConflict {
 		t.Errorf("an account Maple posts fees to isn't deleted: %d", code)
 	}
-	if code, _ := s.Call(s.head, http.MethodDelete, accountPath(s, account(t, chart, "4101")), nil); code != http.StatusOK {
+	if code, _ := s.Call(s.bursar, http.MethodDelete, accountPath(s, account(t, chart, "4101")), nil); code != http.StatusOK {
 		t.Errorf("an unused account is deleted: %d", code)
 	}
 }
@@ -159,7 +168,7 @@ func TestTheChartOfAccounts(t *testing.T) {
 func TestJournalEntries(t *testing.T) {
 	s := setup(t)
 	add := func(code, name, kind string, opening int64) {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": name, "type": kind, "sub": "Main", "opening_minor": opening}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": name, "type": kind, "sub": "Main", "opening_minor": opening}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", name, code, res)
 		}
 	}
@@ -167,7 +176,7 @@ func TestJournalEntries(t *testing.T) {
 	add("5205", "Rent", "expense", 0)
 	add("5206", "Closed", "expense", 0)
 	_, chart := s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
-	if code, _ := s.Call(s.head, http.MethodPatch, accountPath(s, account(t, chart, "5206")), map[string]any{"status": "inactive"}); code != http.StatusOK {
+	if code, _ := s.Call(s.bursar, http.MethodPatch, accountPath(s, account(t, chart, "5206")), map[string]any{"status": "inactive"}); code != http.StatusOK {
 		t.Fatal("deactivate")
 	}
 	line := func(code string, debit, credit int64) map[string]any {
@@ -177,24 +186,24 @@ func TestJournalEntries(t *testing.T) {
 		return map[string]any{"date": "2026-10-20", "description": "Rent Payment", "notes": "October rent", "recurring": true, "lines": lines}
 	}
 
-	code, draft := s.Call(s.registrar, http.MethodPost, s.path("entries/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_700_000)))
+	code, draft := s.Call(s.bursar, http.MethodPost, s.path("entries/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_700_000)))
 	if code != http.StatusCreated || draft["status"] != "draft" || draft["number"] != "JE-1001" {
 		t.Fatalf("an unbalanced draft is kept as a draft: %d %v", code, draft)
 	}
 	id := strconv.FormatInt(testkit.ID(draft), 10)
-	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusBadRequest {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusBadRequest {
 		t.Errorf("an unbalanced entry can't be posted: %d %v", code, res)
 	}
-	if code, res := s.Call(s.head, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_800_000))); code != http.StatusOK {
+	if code, res := s.Call(s.bursar, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1_800_000, 0), line("1001", 0, 1_800_000))); code != http.StatusOK {
 		t.Fatalf("a draft can be edited: %d %v", code, res)
 	}
-	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"), entry(line("5206", 10, 0), line("1001", 0, 10))); code != http.StatusBadRequest {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"), entry(line("5206", 10, 0), line("1001", 0, 10))); code != http.StatusBadRequest {
 		t.Errorf("an inactive account takes no new entries: %d %v", code, res)
 	}
-	if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" || res["posted_by"] == "" {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" || res["posted_by"] == "" {
 		t.Fatalf("post: %d %v", code, res)
 	}
-	if code, _ := s.Call(s.head, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1, 0), line("1001", 0, 1))); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPatch, s.path("entries/"+id+"/"), entry(line("5205", 1, 0), line("1001", 0, 1))); code != http.StatusConflict {
 		t.Errorf("a posted entry is locked: %d", code)
 	}
 	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
@@ -202,11 +211,11 @@ func TestJournalEntries(t *testing.T) {
 		t.Errorf("the bank balance is the opening less the rent: %v", a)
 	}
 
-	code, rev := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"})
+	code, rev := s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"})
 	if code != http.StatusCreated || rev["status"] != "posted" || rev["reverses"] != "JE-1001" {
 		t.Fatalf("reverse: %d %v", code, rev)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"}); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21"}); code != http.StatusConflict {
 		t.Errorf("an entry is reversed once: %d", code)
 	}
 	_, chart = s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
@@ -233,8 +242,8 @@ func TestAccountTrendCreatorAndImport(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec(`UPDATE accounts_user SET full_name = 'Hana Head' WHERE id = $1`, s.head)
-	code, res := s.Call(s.head, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
+	exec(`UPDATE accounts_user SET full_name = 'Hana Head' WHERE id = $1`, s.bursar)
+	code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
 		{"code": "1001", "name": "Cash at Bank", "type": "asset", "sub": "Cash & Bank", "opening_minor": 1_000_000, "is_bank": true},
 		{"code": "5205", "name": "Rent", "type": "expense", "sub": "Premises"},
 		{"code": "5206", "name": "Rent - Annex", "type": "expense", "sub": "Premises", "parent": "5205"},
@@ -242,7 +251,7 @@ func TestAccountTrendCreatorAndImport(t *testing.T) {
 	if code != http.StatusCreated || res["added"] != float64(3) {
 		t.Fatalf("import adds every row, parents included: %d %v", code, res)
 	}
-	code, res = s.Call(s.head, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
+	code, res = s.Call(s.bursar, http.MethodPost, s.path("accounts/import/"), map[string]any{"accounts": []map[string]any{
 		{"code": "5300", "name": "Fine", "type": "expense", "sub": "Other"},
 		{"code": "1001", "name": "Again", "type": "asset", "sub": "Cash & Bank"},
 		{"code": "9000", "name": "Bad", "type": "asset", "sub": "Other"},
@@ -263,8 +272,8 @@ func TestAccountTrendCreatorAndImport(t *testing.T) {
 		return map[string]any{"account": code, "debit_minor": debit, "credit_minor": credit}
 	}
 	for _, day := range []string{"2026-02-10", "2026-05-03"} {
-		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": []any{line("5205", 100_000, 0), line("1001", 0, 100_000)}})
-		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+		_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": []any{line("5205", 100_000, 0), line("1001", 0, 100_000)}})
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
 			t.Fatalf("post: %d %v", code, res)
 		}
 	}
@@ -301,7 +310,7 @@ func TestJournalsByTermWithBroughtForwardCounts(t *testing.T) {
 	}
 	for _, code := range []string{"1001", "5205"} {
 		kind := map[string]string{"1001": "asset", "5205": "expense"}[code]
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add: %d %v", code, res)
 		}
 	}
@@ -309,7 +318,7 @@ func TestJournalsByTermWithBroughtForwardCounts(t *testing.T) {
 	today := time.Now().Format("2006-01-02")
 	before := time.Now().AddDate(0, 0, -100).Format("2006-01-02")
 	for _, day := range []string{today, before} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines}); code != http.StatusCreated {
 			t.Fatalf("draft: %d %v", code, res)
 		}
 	}
@@ -340,14 +349,14 @@ func TestJournalsByTermWithBroughtForwardCounts(t *testing.T) {
 func TestChartBalancesAsOfADayAndActivityByAccount(t *testing.T) {
 	s := setup(t)
 	for code, kind := range map[string]string{"1001": "asset", "5205": "expense"} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add: %d %v", code, res)
 		}
 	}
 	lines := []any{map[string]any{"account": "5205", "debit_minor": 40, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": 40}}
 	for _, day := range []string{time.Now().AddDate(0, 0, -20).Format("2006-01-02"), time.Now().Format("2006-01-02")} {
-		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines})
-		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(int64(e["id"].(float64)), 10)+"/post/"), nil); code != http.StatusOK {
+		_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines})
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(int64(e["id"].(float64)), 10)+"/post/"), nil); code != http.StatusOK {
 			t.Fatalf("post: %d %v", code, res)
 		}
 	}
@@ -376,23 +385,23 @@ func TestChartBalancesAsOfADayAndActivityByAccount(t *testing.T) {
 func TestReversalReasonEntryPDFAndEntriesImport(t *testing.T) {
 	s := setup(t)
 	for _, a := range [][3]string{{"1001", "Cash at Bank", "asset"}, {"5205", "Rent", "expense"}, {"5206", "Water", "expense"}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a[1], code, res)
 		}
 	}
 	line := func(code string, debit, credit int64) map[string]any {
 		return map[string]any{"account": code, "debit_minor": debit, "credit_minor": credit}
 	}
-	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-20", "description": "Rent Payment (October)", "lines": []any{line("5205", 900_000, 0), line("1001", 0, 900_000)}})
+	_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-20", "description": "Rent Payment (October)", "lines": []any{line("5205", 900_000, 0), line("1001", 0, 900_000)}})
 	id := strconv.FormatInt(testkit.ID(e), 10)
-	s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil)
-	code, rev := s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21", "reason": "Paid twice by mistake"})
+	s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/post/"), nil)
+	code, rev := s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/reverse/"), map[string]any{"date": "2026-10-21", "reason": "Paid twice by mistake"})
 	if code != http.StatusCreated || rev["notes"] != "Paid twice by mistake" {
 		t.Fatalf("the reason for a reversal is kept with it: %d %v", code, rev)
 	}
 
 	req := httptest.NewRequest(http.MethodGet, s.path("entries/"+id+"/pdf/"), nil)
-	code, body := s.Raw(s.registrar, req)
+	code, body := s.Raw(s.bursar, req)
 	if code != http.StatusOK || !strings.HasPrefix(body, "%PDF-1.4") || !strings.Contains(body, "JE-1001") || !strings.Contains(body, "Rent Payment \\(October\\)") || !strings.Contains(body, "900,000") {
 		t.Errorf("an entry downloads as a PDF with its lines: %d %.120q", code, body)
 	}
@@ -405,7 +414,7 @@ func TestReversalReasonEntryPDFAndEntriesImport(t *testing.T) {
 		map[string]any{"date": "2026-10-22", "description": "Unknown account", "lines": []any{line("9999", 1, 0), line("1001", 0, 1)}},
 		map[string]any{"date": "not a day", "description": "", "lines": []any{line("5206", 1, 0)}},
 	}
-	code, res := s.Call(s.head, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad})
+	code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad})
 	problems, _ := res["rows"].([]any)
 	if code != http.StatusBadRequest || len(problems) != 2 {
 		t.Fatalf("an import with wrong entries names each and adds none: %d %v", code, res)
@@ -413,7 +422,7 @@ func TestReversalReasonEntryPDFAndEntriesImport(t *testing.T) {
 	if _, list := s.Call(s.head, http.MethodGet, s.path("entries/"), nil); len(list["results"].([]any)) != 2 {
 		t.Errorf("nothing was imported: %v", list["results"])
 	}
-	code, res = s.Call(s.head, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad[:1]})
+	code, res = s.Call(s.bursar, http.MethodPost, s.path("entries/import/"), map[string]any{"entries": bad[:1]})
 	if code != http.StatusCreated || res["added"] != float64(1) {
 		t.Fatalf("an import of right entries adds them as drafts: %d %v", code, res)
 	}
@@ -442,15 +451,15 @@ func TestAccountingOverviewFromTheLedger(t *testing.T) {
 		{"2001", "liability", "Current Liabilities", 500_000}, {"3002", "equity", "Capital & Reserves", 3_500_000},
 		{"4101", "income", "School Fees", 0}, {"5205", "expense", "Operational Expenses", 0},
 	} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
 	post := func(day string, debit, credit string, amount int64) {
 		t.Helper()
 		lines := []any{map[string]any{"account": debit, "debit_minor": amount, "credit_minor": 0}, map[string]any{"account": credit, "debit_minor": 0, "credit_minor": amount}}
-		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Entry", "lines": lines})
-		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+		_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Entry", "lines": lines})
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
 			t.Fatalf("post: %d %v", code, res)
 		}
 	}
@@ -464,7 +473,7 @@ func TestAccountingOverviewFromTheLedger(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	code, o := s.Call(s.registrar, http.MethodGet, s.path("overview/"), nil)
+	code, o := s.Call(s.bursar, http.MethodGet, s.path("overview/"), nil)
 	if code != http.StatusOK {
 		t.Fatalf("overview: %d %v", code, o)
 	}
@@ -514,18 +523,18 @@ func TestAccountingOverviewFromTheLedger(t *testing.T) {
 func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 	s := setup(t)
 	for _, a := range []struct{ code, kind string }{{"5205", "expense"}, {"2001", "liability"}, {"1001", "asset"}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
 	today := time.Now().Format("2006-01-02")
 	bill := map[string]any{"vendor": "UMEME", "description": "Power", "account": "5205", "amount_minor": 850_000, "date": today, "due": today}
-	code, b := s.Call(s.head, http.MethodPost, s.path("bills/"), bill)
+	code, b := s.Call(s.bursar, http.MethodPost, s.path("bills/"), bill)
 	if code != http.StatusCreated || b["number"] != "B-0001" || b["status"] != "pending" {
 		t.Fatalf("record a bill: %d %v", code, b)
 	}
 	id := strconv.FormatInt(testkit.ID(b), 10)
-	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
 		t.Errorf("approving with no Accounts Payable account: %d %v", code, res)
 	}
 	if _, err := s.Pool.Exec(context.Background(), `UPDATE fin_accounts SET role = 'payable' WHERE school_id = $1 AND code = '2001'`, s.id); err != nil {
@@ -534,13 +543,13 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 	if _, err := s.Pool.Exec(context.Background(), `UPDATE fin_accounts SET role = 'bank' WHERE school_id = $1 AND code = '1001'`, s.id); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusConflict {
 		t.Errorf("paying a bill not yet approved: %d", code)
 	}
-	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusOK || res["status"] != "approved" {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusOK || res["status"] != "approved" {
 		t.Fatalf("approve: %d %v", code, res)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bills/"+id+"/approve/"), nil); code != http.StatusConflict {
 		t.Errorf("approving twice: %d", code)
 	}
 	balances := func() map[string]float64 {
@@ -555,7 +564,7 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 	if b := balances(); b["5205"] != 850_000 || b["2001"] != 850_000 || b["1001"] != 0 {
 		t.Errorf("approving owes the vendor: %v", b)
 	}
-	if code, res := s.Call(s.head, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusOK || res["status"] != "paid" {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("bills/"+id+"/pay/"), nil); code != http.StatusOK || res["status"] != "paid" {
 		t.Fatalf("pay: %d %v", code, res)
 	}
 	if b := balances(); b["5205"] != 850_000 || b["2001"] != 0 || b["1001"] != -850_000 {
@@ -563,12 +572,12 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 	}
 
 	bill["status"], bill["vendor"] = "draft", "ICT Solutions"
-	if code, d := s.Call(s.head, http.MethodPost, s.path("bills/"), bill); code != http.StatusCreated || d["number"] != "B-0002" || d["status"] != "draft" {
+	if code, d := s.Call(s.bursar, http.MethodPost, s.path("bills/"), bill); code != http.StatusCreated || d["number"] != "B-0002" || d["status"] != "draft" {
 		t.Errorf("a draft bill: %d %v", code, d)
-	} else if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"+strconv.FormatInt(testkit.ID(d), 10)+"/approve/"), nil); code != http.StatusConflict {
+	} else if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bills/"+strconv.FormatInt(testkit.ID(d), 10)+"/approve/"), nil); code != http.StatusConflict {
 		t.Errorf("a draft isn't approved until it is sent: %d", code)
 	}
-	_, list := s.Call(s.registrar, http.MethodGet, s.path("bills/"), nil)
+	_, list := s.Call(s.bursar, http.MethodGet, s.path("bills/"), nil)
 	if rows := list["results"].([]any); len(rows) != 2 || rows[0].(map[string]any)["number"] != "B-0002" || rows[1].(map[string]any)["paid_at"] == nil {
 		t.Errorf("the bills, newest first: %v", rows)
 	}
@@ -578,7 +587,7 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 		{"vendor": "X", "account": "5205", "amount_minor": 0, "date": today, "due": today},
 		{"vendor": "X", "account": "5205", "amount_minor": 1, "date": today, "due": "2000-01-01"},
 	} {
-		if code, _ := s.Call(s.head, http.MethodPost, s.path("bills/"), bad); code != http.StatusBadRequest {
+		if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bills/"), bad); code != http.StatusBadRequest {
 			t.Errorf("a bill that can't be kept %v: %d", bad, code)
 		}
 	}
@@ -590,7 +599,7 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 func TestBankStatementsReconciledAgainstTheBooks(t *testing.T) {
 	s := setup(t)
 	for _, a := range []struct{ code, kind string }{{"1001", "asset"}, {"4101", "income"}, {"5205", "expense"}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main", "is_bank": a.code == "1001"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main", "is_bank": a.code == "1001"}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
@@ -599,8 +608,8 @@ func TestBankStatementsReconciledAgainstTheBooks(t *testing.T) {
 	post := func(debit, credit string, amount int64) {
 		t.Helper()
 		lines := []any{map[string]any{"account": debit, "debit_minor": amount, "credit_minor": 0}, map[string]any{"account": credit, "debit_minor": 0, "credit_minor": amount}}
-		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day.Format("2006-01-02"), "description": "Entry", "lines": lines})
-		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+		_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": day.Format("2006-01-02"), "description": "Entry", "lines": lines})
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
 			t.Fatalf("post: %d %v", code, res)
 		}
 	}
@@ -612,24 +621,24 @@ func TestBankStatementsReconciledAgainstTheBooks(t *testing.T) {
 		map[string]any{"date": date, "description": "UMEME", "amount_minor": -120_000},
 		map[string]any{"date": date, "description": "Deposit not yet in the books", "amount_minor": 300_000},
 	}}
-	code, st := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), statement)
+	code, st := s.Call(s.bursar, http.MethodPost, s.path("bank/statements/"), statement)
 	if code != http.StatusCreated || st["bank_minor"] != float64(680_000) || st["book_minor"] != float64(380_000) || st["matched"] != float64(0) || st["lines"] != float64(3) {
 		t.Fatalf("load a statement: %d %v", code, st)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), statement); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bank/statements/"), statement); code != http.StatusConflict {
 		t.Errorf("a second statement for the same month: %d", code)
 	}
 	id := strconv.FormatInt(testkit.ID(st), 10)
-	code, st = s.Call(s.head, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
+	code, st = s.Call(s.bursar, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
 	if code != http.StatusOK || st["matched"] != float64(2) || st["newly_matched"] != float64(2) || st["unreconciled_minor"] != float64(300_000) || st["unmatched_lines"] != float64(1) {
 		t.Fatalf("reconcile matches the lines the books have: %d %v", code, st)
 	}
 	post("1001", "4101", 300_000)
-	_, st = s.Call(s.head, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
+	_, st = s.Call(s.bursar, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
 	if st["matched"] != float64(3) || st["newly_matched"] != float64(1) || st["unreconciled_minor"] != float64(0) || st["book_minor"] != float64(680_000) {
 		t.Errorf("once the deposit is in the books, it reconciles: %v", st)
 	}
-	_, list := s.Call(s.registrar, http.MethodGet, s.path("bank/"), nil)
+	_, list := s.Call(s.bursar, http.MethodGet, s.path("bank/"), nil)
 	if rows := list["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["label"] != "Stanbic Bank – Main Account" || rows[0].(map[string]any)["month"] != month {
 		t.Errorf("the statements: %v", list)
 	}
@@ -639,7 +648,7 @@ func TestBankStatementsReconciledAgainstTheBooks(t *testing.T) {
 		{"account": "1001", "month": "2025-01", "label": "X", "closing_minor": 0, "lines": []any{map[string]any{"date": "2025-01-01", "description": "X", "amount_minor": 0}}},
 		{"account": "1001", "month": "2025-01", "label": "X", "closing_minor": 0, "lines": []any{map[string]any{"date": "2025-02-01", "description": "X", "amount_minor": 5}}},
 	} {
-		if code, _ := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), bad); code != http.StatusBadRequest {
+		if code, _ := s.Call(s.bursar, http.MethodPost, s.path("bank/statements/"), bad); code != http.StatusBadRequest {
 			t.Errorf("a statement that can't be kept %v: %d", bad, code)
 		}
 	}
@@ -652,20 +661,20 @@ func TestTermBudgetAgainstWhatWasSpent(t *testing.T) {
 	s := setup(t)
 	now := s.Term(s.id)
 	for _, a := range []struct{ code, kind string }{{"1001", "asset"}, {"5205", "expense"}, {"5301", "expense"}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
 	lines := []any{map[string]any{"account": "5205", "debit_minor": 460, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": 460}}
-	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Rent", "lines": lines})
-	s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil)
+	_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Rent", "lines": lines})
+	s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil)
 
 	_, o := s.Call(s.head, http.MethodGet, s.path("overview/"), nil)
 	if o["budget"] != nil {
 		t.Errorf("no budget yet: %v", o["budget"])
 	}
 	budget := map[string]any{"lines": []any{map[string]any{"account": "5205", "amount_minor": 400}, map[string]any{"account": "5301", "amount_minor": 100}}}
-	code, b := s.Call(s.head, http.MethodPut, s.path("budget/"), budget)
+	code, b := s.Call(s.bursar, http.MethodPut, s.path("budget/"), budget)
 	if code != http.StatusOK || b["term"] != float64(now) || b["budget_minor"] != float64(500) || b["spent_minor"] != float64(460) {
 		t.Fatalf("set the term's budget: %d %v", code, b)
 	}
@@ -677,11 +686,11 @@ func TestTermBudgetAgainstWhatWasSpent(t *testing.T) {
 		t.Errorf("the overview's budget utilisation: %v", bu)
 	}
 	budget["lines"] = []any{map[string]any{"account": "5205", "amount_minor": 1000}}
-	_, b = s.Call(s.head, http.MethodPut, s.path("budget/"), budget)
+	_, b = s.Call(s.bursar, http.MethodPut, s.path("budget/"), budget)
 	if b["budget_minor"] != float64(1000) || len(b["lines"].([]any)) != 1 {
 		t.Errorf("setting the budget again replaces it: %v", b)
 	}
-	if code, _ := s.Call(s.head, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "1001", "amount_minor": 5}}}); code != http.StatusBadRequest {
+	if code, _ := s.Call(s.bursar, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "1001", "amount_minor": 5}}}); code != http.StatusBadRequest {
 		t.Errorf("only expenses are budgeted: %d", code)
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("budget/"), nil); code != http.StatusForbidden {
@@ -701,7 +710,7 @@ func TestFinancialReportsForATerm(t *testing.T) {
 		{"2001", "liability", "Current Liabilities", 500, false}, {"3002", "equity", "Capital & Reserves", 3500, false},
 		{"4101", "income", "School Fees", 0, false}, {"5205", "expense", "Operational Expenses", 0, false},
 	} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": "Acc " + a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening, "is_bank": a.bank}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": "Acc " + a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening, "is_bank": a.bank}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
@@ -710,10 +719,10 @@ func TestFinancialReportsForATerm(t *testing.T) {
 		amount        int64
 	}{{"1001", "4101", 600}, {"5205", "1001", 200}} {
 		lines := []any{map[string]any{"account": e.debit, "debit_minor": e.amount, "credit_minor": 0}, map[string]any{"account": e.credit, "debit_minor": 0, "credit_minor": e.amount}}
-		_, d := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Entry " + e.debit, "lines": lines})
-		s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(d), 10)+"/post/"), nil)
+		_, d := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Entry " + e.debit, "lines": lines})
+		s.Call(s.bursar, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(d), 10)+"/post/"), nil)
 	}
-	s.Call(s.head, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "5205", "amount_minor": 300}}})
+	s.Call(s.bursar, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "5205", "amount_minor": 300}}})
 
 	pair, err := s.Tokens.IssuePair(s.head)
 	if err != nil {
@@ -779,9 +788,9 @@ func upload(t *testing.T, s booksSchool, user int64, path, name string, data []b
 func TestAnEntryKeepsItsReceiptsAndOpensThem(t *testing.T) {
 	s := setup(t)
 	for _, a := range [][3]string{{"1001", "Cash at Bank", "asset"}, {"4101", "Tuition Fees", "income"}} {
-		s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"})
+		s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"})
 	}
-	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-26", "description": "School Fees Collection", "lines": []any{
+	_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-26", "description": "School Fees Collection", "lines": []any{
 		map[string]any{"account": "1001", "debit_minor": 450_000, "credit_minor": 0}, map[string]any{"account": "4101", "debit_minor": 0, "credit_minor": 450_000},
 	}})
 	files := s.path("entries/" + strconv.FormatInt(testkit.ID(e), 10) + "/files/")
@@ -790,21 +799,21 @@ func TestAnEntryKeepsItsReceiptsAndOpensThem(t *testing.T) {
 	if code, _ := upload(t, s, s.teacher, files, "Receipt.pdf", receipt); code != http.StatusForbidden {
 		t.Errorf("a teacher can't attach to the school's books: %d", code)
 	}
-	if code, body := upload(t, s, s.head, files, "notes.txt", []byte("just text")); code != http.StatusBadRequest {
+	if code, body := upload(t, s, s.bursar, files, "notes.txt", []byte("just text")); code != http.StatusBadRequest {
 		t.Errorf("an attachment is a PDF or a picture: %d %s", code, body)
 	}
-	code, body := upload(t, s, s.head, files, `C:\Scans\Receipt_RCT-20261026-118.pdf`, receipt)
+	code, body := upload(t, s, s.bursar, files, `C:\Scans\Receipt_RCT-20261026-118.pdf`, receipt)
 	if code != http.StatusCreated || !strings.Contains(body, `"name":"Receipt_RCT-20261026-118.pdf"`) {
 		t.Fatalf("a receipt is attached under its own name: %d %s", code, body)
 	}
 
-	_, list := s.Call(s.registrar, http.MethodGet, s.path("entries/"), nil)
+	_, list := s.Call(s.bursar, http.MethodGet, s.path("entries/"), nil)
 	attached := list["results"].([]any)[0].(map[string]any)["attachments"].([]any)
 	if len(attached) != 1 || attached[0].(map[string]any)["name"] != "Receipt_RCT-20261026-118.pdf" || attached[0].(map[string]any)["size"] != float64(len(receipt)) {
 		t.Fatalf("the entry lists its attachments: %v", attached)
 	}
 	file := files + strconv.FormatInt(int64(attached[0].(map[string]any)["id"].(float64)), 10) + "/"
-	if code, got := s.Raw(s.registrar, httptest.NewRequest(http.MethodGet, file, nil)); code != http.StatusOK || got != string(receipt) {
+	if code, got := s.Raw(s.bursar, httptest.NewRequest(http.MethodGet, file, nil)); code != http.StatusOK || got != string(receipt) {
 		t.Errorf("the receipt opens as it was attached: %d %q", code, got)
 	}
 	if code, _ := s.Raw(s.outsider, httptest.NewRequest(http.MethodGet, file, nil)); code != http.StatusForbidden {

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -200,8 +201,10 @@ func (h *Handler) closePeriod(w http.ResponseWriter, r *http.Request) {
 	h.periodAnswer(w, r, school, id, refusal, status, err, "period_closed", nil)
 }
 
+// reopenPeriod reopens a closed period with the reason, once the Director or Head Teacher has authorized it: the
+// Bursar executes it, and each authorization reopens it once.
 func (h *Handler) reopenPeriod(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r, finaccess.Policies)
+	school, ok := h.finance(w, r, finaccess.Close)
 	if !ok {
 		return
 	}
@@ -229,6 +232,9 @@ func (h *Handler) reopenPeriod(w http.ResponseWriter, r *http.Request) {
 		}
 		if n == 0 {
 			return "This period isn't closed.", http.StatusConflict, nil
+		}
+		if refusal, status, err := spendAuthorization(r.Context(), q, school, finaccess.OnPeriod, id, "period_reopened", identity.UserFrom(r.Context()).ID, "Reopening a period"); err != nil || refusal != "" {
+			return refusal, status, err
 		}
 		return "", 0, q.LogPeriod(r.Context(), dbgen.LogPeriodParams{PeriodID: id, Action: "reopened", Reason: reason, ActedBy: actor(r)})
 	})

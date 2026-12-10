@@ -22,17 +22,17 @@ func TestTheFinanceAuditTrail(t *testing.T) {
 		_, _ = s.Pool.Exec(ctx, `DELETE FROM fin_settings WHERE school_id = $1`, s.id)
 	})
 	for _, a := range []struct{ code, kind string }{{"1001", "asset"}, {"5205", "expense"}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
 	lines := func(amount int64) []any {
 		return []any{map[string]any{"account": "5205", "debit_minor": amount, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": amount}}
 	}
-	_, e := s.Call(s.registrar, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-11-20", "description": "Rent", "lines": lines(1000)})
+	_, e := s.Call(s.bursar, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-11-20", "description": "Rent", "lines": lines(1000)})
 	id := strconv.FormatInt(testkit.ID(e), 10)
-	s.Call(s.registrar, http.MethodPatch, s.path("entries/"+id+"/"), map[string]any{"date": "2026-11-20", "description": "Rent for November", "lines": lines(2000)})
-	s.Call(s.head, http.MethodPost, s.path("entries/"+id+"/post/"), nil)
+	s.Call(s.bursar, http.MethodPatch, s.path("entries/"+id+"/"), map[string]any{"date": "2026-11-20", "description": "Rent for November", "lines": lines(2000)})
+	s.Call(s.bursar, http.MethodPost, s.path("entries/"+id+"/post/"), nil)
 	s.Call(s.head, http.MethodPut, s.path("settings/"), map[string]any{"approval_threshold_minor": 5_000_000})
 	raw := func(path string) (int, string) {
 		t.Helper()
@@ -50,7 +50,7 @@ func TestTheFinanceAuditTrail(t *testing.T) {
 		t.Fatalf("export the trial balance: %d %s", code, body)
 	}
 
-	code, log := s.Call(s.registrar, http.MethodGet, s.path("audit/"), nil)
+	code, log := s.Call(s.bursar, http.MethodGet, s.path("audit/"), nil)
 	if code != http.StatusOK {
 		t.Fatalf("the registrar reads the trail: %d %v", code, log)
 	}
@@ -94,13 +94,16 @@ func TestTheFinanceAuditTrail(t *testing.T) {
 		t.Error("no one changes the trail")
 	}
 
-	cashier := s.Person("teacher", "class_teacher", s.id)
-	s.Call(s.head, http.MethodPut, s.path("access/staff/"+strconv.FormatInt(cashier, 10)+"/"), map[string]any{"profiles": []any{"cashier"}})
-	if code, _ := s.Call(cashier, http.MethodGet, s.path("audit/"), nil); code != http.StatusForbidden {
-		t.Errorf("a cashier doesn't read the trail: %d", code)
+	director := s.Person("teacher", "class_teacher", s.id)
+	s.Call(s.head, http.MethodPut, s.path("access/staff/"+strconv.FormatInt(director, 10)+"/"), map[string]any{"profiles": []any{"director"}})
+	if code, _ := s.Call(director, http.MethodGet, s.path("audit/"), nil); code != http.StatusOK {
+		t.Errorf("the director reads the trail: %d", code)
+	}
+	if code, _ := s.Call(s.registrar, http.MethodGet, s.path("audit/"), nil); code != http.StatusForbidden {
+		t.Errorf("the registrar doesn't: %d", code)
 	}
 	_, perm := s.Call(s.head, http.MethodGet, s.path("audit/?action=permissions_changed"), nil)
-	if rows := perm["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["after"].(map[string]any)["profiles"].([]any)[0] != "cashier" {
+	if rows := perm["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["after"].(map[string]any)["profiles"].([]any)[0] != "director" {
 		t.Errorf("giving a profile is kept: %v", perm)
 	}
 	if code, _ := s.Call(s.outsider, http.MethodGet, s.path("audit/"), nil); code != http.StatusForbidden {

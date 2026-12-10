@@ -20,7 +20,7 @@ func (s school) recordCash(invoice, amount int64, key string, confirm bool) (int
 	if confirm {
 		body["confirm_duplicate"] = true
 	}
-	return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", body, map[string]string{"Idempotency-Key": key})
+	return s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", body, map[string]string{"Idempotency-Key": key})
 }
 
 func (s school) payments(t *testing.T, invoice int64) int {
@@ -101,7 +101,7 @@ func TestTheSameAmountAfterTwoMinutesIsNotQuestioned(t *testing.T) {
 func TestIdenticalPaymentsArrivingTogetherRecordOnce(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t)
-	pair, err := s.w.Tokens.IssuePair(s.head)
+	pair, err := s.w.Tokens.IssuePair(s.bursar)
 	if err != nil {
 		t.Fatal(err)
 	}

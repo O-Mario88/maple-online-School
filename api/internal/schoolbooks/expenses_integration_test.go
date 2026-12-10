@@ -27,7 +27,7 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		code, kind string
 		bank       bool
 	}{{"5205", "expense", false}, {"1001", "asset", true}, {"4300", "income", false}, {"2100", "liability", false}} {
-		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": "Acc " + a.code, "type": a.kind, "sub": "Main", "is_bank": a.bank}); code != http.StatusCreated {
+		if code, res := s.Call(s.bursar, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": "Acc " + a.code, "type": a.kind, "sub": "Main", "is_bank": a.bank}); code != http.StatusCreated {
 			t.Fatalf("add %s: %d %v", a.code, code, res)
 		}
 	}
@@ -48,7 +48,7 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		for k, v := range extra {
 			in[k] = v
 		}
-		code, res := s.Call(s.registrar, http.MethodPost, s.path("expenses/"), in)
+		code, res := s.Call(s.bursar, http.MethodPost, s.path("expenses/"), in)
 		if code != http.StatusCreated {
 			t.Fatalf("record an expense: %d %v", code, res)
 		}
@@ -60,13 +60,13 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		t.Errorf("an expense waits to be posted: %v", small)
 	}
 	sid := strconv.FormatInt(testkit.ID(small), 10)
-	if code, res := s.Call(s.head, http.MethodPost, s.path("expenses/"+sid+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+sid+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" {
 		t.Fatalf("post an expense under the threshold: %d %v", code, res)
 	}
 	if balance("5205") != 200_000 || balance("1001") != -200_000 {
 		t.Errorf("posting books the expense against the paying account: %d %d", balance("5205"), balance("1001"))
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("expenses/"+sid+"/post/"), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+sid+"/post/"), nil); code != http.StatusConflict {
 		t.Errorf("posting twice: %d", code)
 	}
 
@@ -75,10 +75,10 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 	if big["needs_approval"] != true {
 		t.Errorf("an expense at the threshold needs approval: %v", big)
 	}
-	if code, _ := s.Call(s.head, http.MethodPost, s.path("expenses/"+bid+"/post/"), nil); code != http.StatusConflict {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+bid+"/post/"), nil); code != http.StatusConflict {
 		t.Errorf("posting it unapproved: %d", code)
 	}
-	if code, _ := s.Call(s.registrar, http.MethodPost, s.path("expenses/"+bid+"/approve/"), nil); code != http.StatusForbidden {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+bid+"/approve/"), nil); code != http.StatusForbidden {
 		t.Errorf("its writer approving it: %d", code)
 	}
 	if code, res := s.Call(s.head, http.MethodPost, s.path("expenses/"+bid+"/approve/"), nil); code != http.StatusOK || res["status"] != "approved" || res["approved_by"] == "" {
@@ -87,17 +87,17 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 	if balance("5205") != 200_000 {
 		t.Errorf("approval alone books nothing: %d", balance("5205"))
 	}
-	if code, res := s.Call(s.registrar, http.MethodPost, s.path("expenses/"+bid+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" {
+	if code, res := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+bid+"/post/"), nil); code != http.StatusOK || res["status"] != "posted" {
 		t.Fatalf("posting the approved expense: %d %v", code, res)
 	}
 	if balance("5205") != 1_700_000 {
 		t.Errorf("the approved expense is booked: %d", balance("5205"))
 	}
-	code, next := s.Call(s.registrar, http.MethodPost, s.path("expenses/"+bid+"/repeat/"), nil)
+	code, next := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+bid+"/repeat/"), nil)
 	if code != http.StatusCreated || next["date"] != "2026-12-25" || next["status"] != "pending" || next["amount_minor"] != float64(1_500_000) || next["number"] != "E-0003" {
 		t.Errorf("a monthly expense repeats a month on: %d %v", code, next)
 	}
-	if code, _ := s.Call(s.registrar, http.MethodPost, s.path("expenses/"+sid+"/repeat/"), nil); code != http.StatusBadRequest {
+	if code, _ := s.Call(s.bursar, http.MethodPost, s.path("expenses/"+sid+"/repeat/"), nil); code != http.StatusBadRequest {
 		t.Errorf("a one-off expense doesn't repeat: %d", code)
 	}
 
@@ -119,14 +119,14 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		for k, v := range bad {
 			in[k] = v
 		}
-		if code, _ := s.Call(s.registrar, http.MethodPost, s.path("expenses/"), in); code != http.StatusBadRequest {
+		if code, _ := s.Call(s.bursar, http.MethodPost, s.path("expenses/"), in); code != http.StatusBadRequest {
 			t.Errorf("%s: %d", name, code)
 		}
 	}
 
 	receipts := s.path("expenses/" + sid + "/receipt/")
 	png := []byte("\x89PNG\r\n\x1a\n" + strings.Repeat("\x00", 32))
-	if code, body := upload(t, s, s.registrar, receipts, "gas.png", png); code != http.StatusCreated {
+	if code, body := upload(t, s, s.bursar, receipts, "gas.png", png); code != http.StatusCreated {
 		t.Fatalf("attach the receipt: %d %s", code, body)
 	}
 	pair, err := s.Tokens.IssuePair(s.head)
@@ -146,7 +146,7 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		t.Errorf("the expenses, newest first, with the receipt named: %v", list)
 	}
 
-	code, gift := s.Call(s.registrar, http.MethodPost, s.path("income/"), map[string]any{
+	code, gift := s.Call(s.bursar, http.MethodPost, s.path("income/"), map[string]any{
 		"date": "2026-11-20", "account": "4300", "source": "donation", "payer": "Rotary Club of Kampala", "description": "Library books fund",
 		"amount_minor": 3_000_000, "into": "1001", "reference": "RC-12", "restricted": true,
 	})
@@ -156,7 +156,7 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 	if balance("4300") != -3_000_000 || balance("1001") != -1_700_000+3_000_000 {
 		t.Errorf("the donation is credited to income and banked: %d %d", balance("4300"), balance("1001"))
 	}
-	s.Call(s.registrar, http.MethodPost, s.path("income/"), map[string]any{"date": "2026-11-21", "account": "4300", "source": "facility_rental", "payer": "Church", "amount_minor": 500_000, "into": "1001"})
+	s.Call(s.bursar, http.MethodPost, s.path("income/"), map[string]any{"date": "2026-11-21", "account": "4300", "source": "facility_rental", "payer": "Church", "amount_minor": 500_000, "into": "1001"})
 	for name, bad := range map[string]map[string]any{
 		"a loan as income":         {"source": "loan"},
 		"credited to a liability":  {"account": "2100"},
@@ -166,7 +166,7 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 		for k, v := range bad {
 			in[k] = v
 		}
-		if code, _ := s.Call(s.registrar, http.MethodPost, s.path("income/"), in); code != http.StatusBadRequest {
+		if code, _ := s.Call(s.bursar, http.MethodPost, s.path("income/"), in); code != http.StatusBadRequest {
 			t.Errorf("%s: %d", name, code)
 		}
 	}
@@ -176,12 +176,12 @@ func TestExpensesAndOtherIncome(t *testing.T) {
 	}
 
 	auditor := s.Person("teacher", "class_teacher", s.id)
-	s.Call(s.head, http.MethodPut, s.path("access/staff/"+strconv.FormatInt(auditor, 10)+"/"), map[string]any{"profiles": []any{"auditor"}})
+	s.Call(s.head, http.MethodPut, s.path("access/staff/"+strconv.FormatInt(auditor, 10)+"/"), map[string]any{"profiles": []any{"director"}})
 	if code, _ := s.Call(auditor, http.MethodPost, s.path("expenses/"), map[string]any{"date": "2026-11-25", "account": "5205", "amount_minor": 1000, "method": "cash", "paid_from": "1001", "payee": "X"}); code != http.StatusForbidden {
-		t.Errorf("an auditor doesn't record expenses: %d", code)
+		t.Errorf("the director doesn't record expenses: %d", code)
 	}
 	if code, _ := s.Call(auditor, http.MethodGet, s.path("expenses/"), nil); code != http.StatusOK {
-		t.Errorf("an auditor reads them: %d", code)
+		t.Errorf("the director reads them: %d", code)
 	}
 	if code, _ := s.Call(s.outsider, http.MethodGet, s.path("income/"), nil); code != http.StatusForbidden {
 		t.Errorf("another school doesn't: %d", code)

@@ -5,23 +5,26 @@ import (
 	"testing"
 )
 
+// The strict finance policy (institutional roles spec §6–7): the Director and Headteacher read the books and may
+// authorize high-risk items but never change accounting records; the Bursar/Accountant is the only operating role;
+// every other position has no finance access at all, whatever its seniority.
 func TestResolve(t *testing.T) {
+	changing := []Right{Create, Edit, Post, Refund, Reconcile, Close, Payroll}
 	cases := []struct {
 		name     string
 		in       Inputs
 		has, not []Right
 	}{
-		{"no school role, no team", Inputs{Roles: []string{"subject_teacher"}}, nil, []Right{View}},
-		{"registrar before a team", Inputs{Roles: []string{"registrar"}}, []Right{View, Create, Post, Refund, Export}, []Right{Approve, Close, Policies}},
-		{"deputy before a team", Inputs{Roles: []string{"deputy"}}, []Right{Post, Approve, Close}, []Right{Policies}},
-		{"head before a team", Inputs{Roles: []string{"headteacher"}}, AllRights, nil},
-		{"head once a team is set up", Inputs{Roles: []string{"headteacher"}, Team: true}, []Right{View, Policies}, []Right{Create, Post, Approve}},
-		{"registrar once a team is set up", Inputs{Roles: []string{"registrar"}, Team: true}, nil, []Right{View}},
-		{"bursar", Inputs{Roles: []string{"subject_teacher"}, Team: true, Profiles: []string{"bursar"}}, []Right{View, Create, Edit}, []Right{Post, Approve}},
-		{"auditor", Inputs{Roles: []string{"class_teacher"}, Team: true, Profiles: []string{"auditor"}}, []Right{View, Export}, []Right{Create, Post}},
-		{"two profiles add up", Inputs{Roles: []string{"class_teacher"}, Team: true, Profiles: []string{"cashier", "approver"}}, []Right{Create, Approve}, []Right{Post}},
-		{"a school's own bursar", Inputs{Roles: []string{"class_teacher"}, Team: true, Profiles: []string{"bursar"}, Custom: map[string][]Right{"bursar": {View, Post}}}, []Right{Post}, []Right{Create}},
-		{"a profile without school staff role", Inputs{Team: true, Profiles: []string{"accountant"}}, nil, []Right{View}},
+		{"a teacher", Inputs{Roles: []string{"subject_teacher"}}, nil, []Right{View}},
+		{"the registrar", Inputs{Roles: []string{"registrar"}}, nil, []Right{View, Export}},
+		{"a deputy", Inputs{Roles: []string{"deputy"}}, nil, []Right{View}},
+		{"the head teacher", Inputs{Roles: []string{"headteacher"}}, []Right{View, Export, Approve, Policies}, changing},
+		{"the director", Inputs{Roles: []string{"class_teacher"}, Profiles: []string{"director"}}, []Right{View, Export, Approve, Policies}, changing},
+		{"the bursar", Inputs{Roles: []string{"class_teacher"}, Profiles: []string{"bursar"}}, Operating, []Right{Approve, Policies}},
+		{"a disabled template", Inputs{Roles: []string{"class_teacher"}, Profiles: []string{"accounts_clerk", "assistant_bursar"}}, nil, []Right{View}},
+		{"a bursar without a school staff role", Inputs{Profiles: []string{"bursar"}}, nil, []Right{View}},
+		{"the head teacher can't also be the bursar", Inputs{Roles: []string{"headteacher"}, Profiles: []string{"bursar"}}, []Right{View}, append([]Right{Approve, Policies}, changing...)},
+		{"the director can't also be the bursar", Inputs{Roles: []string{"class_teacher"}, Profiles: []string{"director", "bursar"}}, []Right{View}, append([]Right{Approve, Policies}, changing...)},
 	}
 	for _, c := range cases {
 		a := Resolve(c.in)
@@ -38,24 +41,32 @@ func TestResolve(t *testing.T) {
 	}
 }
 
-func TestEveryDefaultProfileAllowsViewing(t *testing.T) {
-	if len(Profiles) != 7 {
-		t.Fatalf("seven profiles: %d", len(Profiles))
-	}
-	for _, p := range Profiles {
-		if !slices.Contains(p.Defaults, View) {
-			t.Errorf("%s can't view", p.Key)
-		}
-		for _, r := range p.Defaults {
-			if !slices.Contains(AllRights, r) {
-				t.Errorf("%s has an unknown right %s", p.Key, r)
-			}
+func TestProfilesAndConflicts(t *testing.T) {
+	for _, key := range []string{"director", "bursar"} {
+		if p, ok := ProfileOf(key); !ok || !p.Grantable {
+			t.Errorf("%s is given to staff", key)
 		}
 	}
-	if _, err := ParseRights([]string{"view", "fly"}); err == nil {
-		t.Error("an unknown right is refused")
+	for _, key := range []string{"assistant_bursar", "accounts_clerk"} {
+		if p, ok := ProfileOf(key); !ok || p.Grantable {
+			t.Errorf("%s exists as a template but isn't given", key)
+		}
 	}
-	if got, err := ParseRights([]string{"post", "view", "post"}); err != nil || len(got) != 2 || got[0] != View {
-		t.Errorf("rights are put in their usual order without repeats: %v %v", got, err)
+	if _, ok := ProfileOf("cashier"); ok {
+		t.Error("the old cashier profile is gone")
+	}
+	if msg := Conflict([]string{"headteacher"}, []string{"bursar"}); msg == "" {
+		t.Error("the head teacher made bursar is refused")
+	}
+	if msg := Conflict([]string{"class_teacher"}, []string{"director", "bursar"}); msg == "" {
+		t.Error("the director made bursar is refused")
+	}
+	if msg := Conflict([]string{"class_teacher"}, []string{"bursar"}); msg != "" {
+		t.Errorf("a teacher made bursar is fine: %s", msg)
+	}
+	for _, r := range Operating {
+		if !slices.Contains(AllRights, r) {
+			t.Errorf("unknown right %s", r)
+		}
 	}
 }

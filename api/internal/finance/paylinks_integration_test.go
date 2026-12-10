@@ -13,7 +13,7 @@ func payLinkPath(token string) string { return "/api/v1/pay-links/" + token + "/
 // issuePayLink has the headteacher issue a link for the invoice and returns its token.
 func (s school) issuePayLink(t *testing.T, invoice int64) string {
 	t.Helper()
-	code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/pay-link/", nil)
+	code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/pay-link/", nil)
 	token, _ := res["token"].(string)
 	if code != http.StatusCreated || len(token) != 43 || res["path"] != "/pay/"+token || res["expires_at"] == nil {
 		t.Fatalf("issue a pay link: %d %v", code, res)

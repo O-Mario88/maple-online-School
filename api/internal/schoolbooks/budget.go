@@ -83,7 +83,7 @@ func (h *Handler) budget(w http.ResponseWriter, r *http.Request) {
 
 // setBudget answers PUT books/budget/?term=: the term's budget, replaced by the lines sent.
 func (h *Handler) setBudget(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r, finaccess.Approve)
+	school, ok := h.finance(w, r, finaccess.Edit)
 	if !ok {
 		return
 	}

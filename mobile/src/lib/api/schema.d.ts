@@ -18596,7 +18596,7 @@ export interface paths {
         };
         /**
          * What the signed-in member of staff may do with the school's money
-         * @description Until the school gives anyone a finance profile, rights follow the school roles (head teacher, deputy, registrar). Once it has a finance team, only profiles grant rights; the head teacher keeps view and policies.
+         * @description Maple's finance policy: the head teacher and the Director read, export, authorize and decide who the Bursar is; the Bursar is the only position that operates the books; every other member of staff has no finance rights. A person holding an oversight position and the Bursar's only reads, and conflict says why.
          */
         get: {
             parameters: {
@@ -18676,70 +18676,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/schools/{school}/books/access/profiles/{profile}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change what a finance profile allows at the school
-         * @description Every profile keeps view. Needs the policies right.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    school: number;
-                    profile: components["schemas"]["FinanceProfileKey"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        rights: components["schemas"]["FinanceRight"][];
-                    };
-                };
-            };
-            responses: {
-                /** @description The profile */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FinanceProfile"];
-                    };
-                };
-                /** @description An unknown right (invalid) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
-                /** @description No such profile */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/schools/{school}/books/access/staff/{user}/": {
         parameters: {
             query?: never;
@@ -18749,8 +18685,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Give a member of staff their finance profiles
-         * @description Replaces the profiles they held; an empty list takes them all away. Needs the policies right.
+         * Give a member of staff their finance positions
+         * @description Replaces the positions they held; an empty list takes them all away. Needs the policies right. Nobody changes their own, the disabled templates (assistant_bursar, accounts_clerk) aren't given, and the head teacher or Director can't also be the Bursar.
          */
         put: {
             parameters: {
@@ -18779,7 +18715,74 @@ export interface paths {
                         "application/json": components["schemas"]["FinanceTeam"];
                     };
                 };
-                /** @description An unknown profile */
+                /** @description An unknown or disabled position */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not allowed to manage finance positions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description An oversight position and the Bursar's held together (invalid) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/authorizations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Independent authorizations recorded on the school's high-risk items
+         * @description Newest first, up to 500; each says what it was used for, by whom and when, or that it is unused.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    object?: components["schemas"]["BooksAuthorizationObject"];
+                    id?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The authorizations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["BooksAuthorization"][];
+                        };
+                    };
+                };
+                /** @description An unknown kind of item (invalid) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -18790,7 +18793,57 @@ export interface paths {
                 403: components["responses"]["Forbidden"];
             };
         };
-        post?: never;
+        put?: never;
+        /**
+         * The Director or Head Teacher authorizes a high-risk item
+         * @description Records that a bill at or above the approval threshold, a refund of a payment, a fee adjustment above UGX 500,000 on an invoice, or reopening a closed period may go ahead. It changes no accounting record; the Bursar then executes the item, which uses the authorization once. Needs the approve right. Kept on the audit trail as authorization_recorded, and never changed or deleted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        object: components["schemas"]["BooksAuthorizationObject"];
+                        /** Format: int64 */
+                        id: number;
+                        /** @description What is authorized */
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The authorization is recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No item or note (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school has no such item */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -20190,6 +20243,567 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's expenses, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The expenses */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["BooksExpense"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Record an expense
+         * @description For finance staff allowed to record transactions. The category is an active expense account and the paying account an active cash, bank or Mobile Money account. Waits to be posted (or is a draft).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** @description The expense account (category) code */
+                        account: string;
+                        description?: string;
+                        /** Format: int64 */
+                        amount_minor: number;
+                        /** @enum {string} */
+                        method: "cash" | "bank" | "mobile_money" | "cheque" | "card";
+                        /** @description The paying account's code */
+                        paid_from: string;
+                        /**
+                         * Format: int64
+                         * @description An active supplier; names the payee when payee is left out
+                         */
+                        supplier?: number;
+                        /** @description Needed unless supplier is given */
+                        payee?: string;
+                        department?: string;
+                        campus?: string;
+                        /** @enum {string} */
+                        repeat?: "" | "monthly";
+                        /** @enum {string} */
+                        status?: "draft" | "pending";
+                    };
+                };
+            };
+            responses: {
+                /** @description The expense */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksExpense"];
+                    };
+                };
+                /** @description The expense can't be kept as sent (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an expense
+         * @description Records that someone other than its writer authorizes it; posts nothing. Needed before posting an expense at or above the school's approval threshold.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The expense */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksExpense"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The expense isn't in a state for this step; 403 when its writer approves it */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an expense back
+         * @description With the reason (5 to 300 characters); it can't then be posted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The expense */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksExpense"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The expense isn't in a state for this step */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/{id}/post/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post an expense
+         * @description Books it on the day it was spent, the category debited and the paying account credited. At or above the approval threshold it must be approved first; a closed period refuses it (409 period_closed).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The expense */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksExpense"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The expense isn't in a state for this step */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/{id}/repeat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repeat a monthly expense
+         * @description Records the same expense a month on, waiting to be posted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The expense */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksExpense"];
+                    };
+                };
+                /** @description The expense doesn't repeat */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/expenses/{id}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The receipt kept with an expense */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file as attached */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "image/png": string;
+                        "image/jpeg": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Keep the receipt behind an expense
+         * @description A PDF, JPEG or PNG of at most 10 MB, as the form's "file"; replaces any receipt kept before.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The receipt kept */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            name: string;
+                            size: number;
+                        };
+                    };
+                };
+                /** @description Not a PDF or picture (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such expense at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Larger than 10 MB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/income/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's income other than fees */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Newest first, with restricted and unrestricted totals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["BooksIncome"][];
+                            /** Format: int64 */
+                            restricted_minor: number;
+                            /** Format: int64 */
+                            unrestricted_minor: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Record income other than fees
+         * @description Posted at once on the day received: the receiving account (active cash, bank or Mobile Money) debited and an active income account credited. Loans, transfers and refundable deposits are not income and are refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        /** @description The income account's code */
+                        account: string;
+                        /** @enum {string} */
+                        source: "donation" | "grant" | "fundraising" | "facility_rental" | "transport" | "uniform_sales" | "book_sales" | "other";
+                        payer: string;
+                        description?: string;
+                        /** Format: int64 */
+                        amount_minor: number;
+                        /** @description The receiving account's code */
+                        into: string;
+                        reference?: string;
+                        /** @description Funds given for a stated purpose */
+                        restricted?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The income recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksIncome"];
+                    };
+                };
+                /** @description The income can't be kept as sent (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The day falls in a closed financial period (period_closed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -22645,7 +23259,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Waive part of an invoice for a stated reason (finance staff; above UGX 500,000 the head teacher or deputy) */
+        /** Waive part of an invoice for a stated reason (the Bursar; above UGX 500,000 on an independent authorization) */
         post: {
             parameters: {
                 query?: never;
@@ -22680,6 +23294,13 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Above UGX 500 */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -22935,8 +23556,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reverse a settled payment with a balancing journal (the school's finance staff)
-         * @description The invoice's balance is restored and the learner's family is told.
+         * Refund a settled payment with a balancing journal (the Bursar, on an independent authorization)
+         * @description The invoice's balance is restored and the learner's family is told. Each reversal uses an unused authorization the Director or Head Teacher recorded on the payment.
          */
         post: {
             parameters: {
@@ -26970,20 +27591,37 @@ export interface components {
         /** @enum {string} */
         FinanceRight: "view" | "create" | "edit" | "approve" | "post" | "refund" | "reconcile" | "close" | "payroll" | "export" | "policies";
         /** @enum {string} */
-        FinanceProfileKey: "director" | "finance_manager" | "accountant" | "bursar" | "cashier" | "approver" | "auditor";
+        FinanceProfileKey: "director" | "bursar" | "assistant_bursar" | "accounts_clerk";
         FinanceAccess: {
-            /** @description True once the school has given anyone a finance profile */
-            team: boolean;
             profiles: components["schemas"]["FinanceProfileKey"][];
             rights: components["schemas"]["FinanceRight"][];
+            /** @description Why the person's positions were refused together (they then only read); empty when none */
+            conflict: string;
         };
         FinanceProfile: {
             key: components["schemas"]["FinanceProfileKey"];
             name: string;
             rights: components["schemas"]["FinanceRight"][];
-            defaults: components["schemas"]["FinanceRight"][];
-            /** @description True when the school changed what the profile allows */
-            custom: boolean;
+            /** @description False for the templates that grant nothing until a revised finance policy is approved */
+            grantable: boolean;
+        };
+        /** @enum {string} */
+        BooksAuthorizationObject: "bill" | "payment" | "invoice" | "period";
+        BooksAuthorization: {
+            /** Format: int64 */
+            id: number;
+            object: components["schemas"]["BooksAuthorizationObject"];
+            /** Format: int64 */
+            object_id: number;
+            note: string;
+            authorized_by: string;
+            /** Format: date-time */
+            authorized_at: string;
+            /** @description The action it let through; empty while unused */
+            used_for: string;
+            used_by: string;
+            /** Format: date-time */
+            used_at: string | null;
         };
         FinanceTeam: {
             rights: components["schemas"]["FinanceRight"][];
@@ -32251,6 +32889,66 @@ export interface components {
              * @description What is still unpaid
              */
             balance_minor: number;
+        };
+        BooksExpense: {
+            /** Format: int64 */
+            id: number;
+            /** @example E-0007 */
+            number: string;
+            /** Format: date */
+            date: string;
+            account: string;
+            account_name: string;
+            description: string;
+            /** Format: int64 */
+            amount_minor: number;
+            /** @enum {string} */
+            method: "cash" | "bank" | "mobile_money" | "cheque" | "card";
+            paid_from: string;
+            paid_from_name: string;
+            /** Format: int64 */
+            supplier: number;
+            payee: string;
+            department: string;
+            campus: string;
+            /** @enum {string} */
+            repeat: "" | "monthly";
+            /** @enum {string} */
+            status: "draft" | "pending" | "approved" | "rejected" | "posted";
+            /** @description The receipt's file name; empty when none is kept */
+            receipt: string;
+            /** @description At or above the school's approval threshold */
+            needs_approval: boolean;
+            created_by: string;
+            approved_by: string;
+            /** Format: date-time */
+            approved_at: string | null;
+            rejected_by: string;
+            rejection: string;
+            /** Format: date-time */
+            posted_at: string | null;
+        };
+        BooksIncome: {
+            /** Format: int64 */
+            id: number;
+            /** @example I-0003 */
+            number: string;
+            /** Format: date */
+            date: string;
+            account: string;
+            account_name: string;
+            /** @enum {string} */
+            source: "donation" | "grant" | "fundraising" | "facility_rental" | "transport" | "uniform_sales" | "book_sales" | "other";
+            payer: string;
+            description: string;
+            /** Format: int64 */
+            amount_minor: number;
+            into: string;
+            into_name: string;
+            reference: string;
+            restricted: boolean;
+            /** Format: date-time */
+            recorded_at: string;
         };
         BooksSupplier: {
             /** Format: int64 */

@@ -23,17 +23,22 @@ import (
 const secret = "test-webhook-secret-of-enough-length"
 
 type school struct {
-	w                                   *testkit.World
-	id, head, teacher, student, other   int64
-	parent, outsiderParent, class, term int64
-	router                              http.Handler
-	store                               *PostgresStore
+	w                                         *testkit.World
+	id, head, bursar, teacher, student, other int64
+	parent, outsiderParent, class, term       int64
+	router                                    http.Handler
+	store                                     *PostgresStore
 }
 
 func newSchool(t *testing.T) school {
 	w := testkit.New(t)
 	s := school{w: w, id: w.School("Fees School")}
 	s.head = w.Person("teacher", "headteacher", s.id)
+	// The school's Bursar/Accountant, the only operating finance position under Maple's finance policy.
+	s.bursar = w.Person("teacher", "class_teacher", s.id)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'bursar')`, s.id, s.bursar); err != nil {
+		t.Fatal(err)
+	}
 	s.teacher = w.Person("teacher", "subject_teacher", s.id)
 	s.student = w.Person("student", "student", s.id)
 	s.other = w.Person("student", "student", s.id)
@@ -62,6 +67,9 @@ func newSchool(t *testing.T) school {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM fin_authorization_uses WHERE authorization_id IN (SELECT id FROM fin_authorizations WHERE school_id = ` + school + `)`,
+				`DELETE FROM fin_authorizations WHERE school_id = ` + school,
+				`DELETE FROM fin_staff WHERE school_id = ` + school,
 				`DELETE FROM fin_bursary_awards WHERE bursary_id IN (SELECT id FROM fin_bursaries WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_bursaries WHERE school_id = ` + school,
 				`DELETE FROM fin_installments WHERE school_id = ` + school,
@@ -95,13 +103,13 @@ func (s school) billed(t *testing.T) (invoice int64) {
 		{"name": "Lunch", "amount_minor": 150000, "currency": "UGX", "term": s.term},
 	} {
 		f["school"] = s.id
-		code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/fee-items/", f)
+		code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/fee-items/", f)
 		if code != http.StatusCreated {
 			t.Fatalf("fee item: %d %v", code, res)
 		}
 		items = append(items, testkit.ID(res))
 	}
-	code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{
+	code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{
 		"class": s.class, "term": s.term, "fee_items": items, "due_date": "2026-12-01",
 	})
 	if code != http.StatusCreated || res["created"] != float64(2) {
@@ -150,8 +158,8 @@ func TestFeesInvoicesAndWhoSeesThem(t *testing.T) {
 	}{
 		{"a teacher", s.teacher, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 1000, "currency": "UGX"}, http.StatusForbidden},
 		{"a parent", s.parent, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 1000, "currency": "UGX"}, http.StatusForbidden},
-		{"no amount", s.head, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 0, "currency": "UGX"}, http.StatusBadRequest},
-		{"bad currency", s.head, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 1000, "currency": "shillings"}, http.StatusBadRequest},
+		{"no amount", s.bursar, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 0, "currency": "UGX"}, http.StatusBadRequest},
+		{"bad currency", s.bursar, map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 1000, "currency": "shillings"}, http.StatusBadRequest},
 	}
 	for _, r := range refused {
 		if code, res := s.w.Call(r.user, http.MethodPost, "/api/v1/finance/fee-items/", r.body); code != r.want {
@@ -179,12 +187,12 @@ func TestFeesInvoicesAndWhoSeesThem(t *testing.T) {
 		t.Errorf("the student owes 650000, statement says %v", got)
 	}
 
-	code, again := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{"class": s.class, "term": s.term, "fee_items": []int64{}})
+	code, again := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{"class": s.class, "term": s.term, "fee_items": []int64{}})
 	if code != http.StatusBadRequest {
 		t.Errorf("generating needs fee items: %d %v", code, again)
 	}
-	_, items := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/fee-items/?school="+itoa(s.id), nil)
-	code, again = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{"class": s.class, "term": s.term, "fee_items": testkit.IDs(items)})
+	_, items := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/fee-items/?school="+itoa(s.id), nil)
+	code, again = s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{"class": s.class, "term": s.term, "fee_items": testkit.IDs(items)})
 	if code != http.StatusCreated || again["created"] != float64(0) || again["skipped"] != float64(2) {
 		t.Errorf("generating twice for a term doesn't bill twice: %d %v", code, again)
 	}
@@ -194,7 +202,7 @@ func TestCashPaymentsAreIdempotent(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t)
 	pay := func(key string) (int, map[string]any) {
-		return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		return s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": 200000, "method": "cash",
 		}, map[string]string{"Idempotency-Key": key})
 	}
@@ -209,17 +217,17 @@ func TestCashPaymentsAreIdempotent(t *testing.T) {
 	if n := s.w.Notes(s.parent, "payment"); n != 1 {
 		t.Errorf("the family hears about a payment once, got %d", n)
 	}
-	if got := s.balance(t, s.head, s.student); got != 450000 {
+	if got := s.balance(t, s.bursar, s.student); got != 450000 {
 		t.Errorf("one payment posted, balance should be 450000: %v", got)
 	}
-	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	_, inv := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
 	if inv["status"] != "partially_paid" || inv["paid_minor"] != float64(200000) {
 		t.Errorf("invoice after part payment: %v", inv)
 	}
 	if code, _ := s.w.CallWithHeaders(s.parent, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 1, "method": "cash"}, map[string]string{"Idempotency-Key": "x"}); code != http.StatusForbidden {
 		t.Errorf("parents can't record cash: %d", code)
 	}
-	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 1, "method": "cash"}); code != http.StatusBadRequest {
+	if code, _ := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 1, "method": "cash"}); code != http.StatusBadRequest {
 		t.Errorf("recording money needs an Idempotency-Key: %d", code)
 	}
 }
@@ -287,27 +295,27 @@ func TestLedgerGuarantees(t *testing.T) {
 		t.Errorf("an unbalanced journal fails at commit: %v", err)
 	}
 
-	if code, _ := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 1000, "method": "bank"}, map[string]string{"Idempotency-Key": "bank-1"}); code != http.StatusCreated {
+	if code, _ := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 1000, "method": "bank"}, map[string]string{"Idempotency-Key": "bank-1"}); code != http.StatusCreated {
 		t.Fatalf("bank payment: %d", code)
 	}
-	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/void/", nil); code != http.StatusConflict {
+	if code, _ := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/void/", nil); code != http.StatusConflict {
 		t.Errorf("an invoice with payments can't be voided: %d", code)
 	}
-	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.other), nil)
+	_, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.other), nil)
 	otherInvoice := testkit.IDs(page)[0]
-	if code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/"+itoa(otherInvoice)+"/void/", nil); code != http.StatusOK || res["status"] != "void" {
+	if code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/"+itoa(otherInvoice)+"/void/", nil); code != http.StatusOK || res["status"] != "void" {
 		t.Errorf("void: %d %v", code, res)
 	}
-	if got := s.balance(t, s.head, s.other); got != 0 {
+	if got := s.balance(t, s.bursar, s.other); got != 0 {
 		t.Errorf("voiding posts a reversal, so the balance returns to 0: %v", got)
 	}
 
-	_, sum := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/summary/?school="+itoa(s.id), nil)
+	_, sum := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/summary/?school="+itoa(s.id), nil)
 	if sum["billed_minor"] != float64(650000) || sum["collected_minor"] != float64(1000) || sum["outstanding_minor"] != float64(649000) {
 		t.Errorf("summary: %v", sum)
 	}
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/finance/export.csv?school="+itoa(s.id), nil)
-	code, body := s.w.Raw(s.head, req)
+	code, body := s.w.Raw(s.bursar, req)
 	if code != http.StatusOK || !strings.HasPrefix(body, "journal,date,kind,reference,memo,account_code,account_name,student,currency,debit,credit") || strings.Count(body, "\n") < 6 {
 		t.Errorf("export: %d %q", code, body)
 	}
@@ -320,14 +328,14 @@ func TestFinanceStaffListTheSchoolsPayments(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t)
 	for i, amount := range []int64{100000, 50000} {
-		code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": amount, "method": "cash",
 		}, map[string]string{"Idempotency-Key": "list-" + itoa(int64(i))})
 		if code != http.StatusCreated {
 			t.Fatalf("cash payment: %d %v", code, res)
 		}
 	}
-	code, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil)
+	code, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil)
 	if code != http.StatusOK || page["count"] != float64(2) {
 		t.Fatalf("the headteacher lists the school's payments: %d %v", code, page)
 	}
@@ -342,39 +350,39 @@ func TestFinanceStaffListTheSchoolsPayments(t *testing.T) {
 	if code, _ := s.w.Call(s.parent, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code != http.StatusForbidden {
 		t.Errorf("a parent can't see the school's payments: %d", code)
 	}
-	if code, _ := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/", nil); code != http.StatusBadRequest {
+	if code, _ := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/payments/", nil); code != http.StatusBadRequest {
 		t.Errorf("listing payments needs a school: %d", code)
 	}
 }
 
 func TestArrearsRemindersReachFamiliesOnceADay(t *testing.T) {
 	s := newSchool(t)
-	code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/fee-items/", map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 500000, "currency": "UGX"})
+	code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/fee-items/", map[string]any{"school": s.id, "name": "Tuition", "amount_minor": 500000, "currency": "UGX"})
 	if code != http.StatusCreated {
 		t.Fatalf("fee item: %d %v", code, res)
 	}
-	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{
+	code, res = s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/generate/", map[string]any{
 		"class": s.class, "fee_items": []int64{testkit.ID(res)}, "due_date": "2020-01-15",
 	})
 	if code != http.StatusCreated {
 		t.Fatalf("generate: %d %v", code, res)
 	}
 	// One learner pays in full, so only the other is in arrears.
-	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.other), nil)
+	_, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.other), nil)
 	paid := testkit.IDs(page)[0]
-	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": paid, "amount_minor": 500000, "method": "cash"}, map[string]string{"Idempotency-Key": "full"}); code != http.StatusCreated {
+	if code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": paid, "amount_minor": 500000, "method": "cash"}, map[string]string{"Idempotency-Key": "full"}); code != http.StatusCreated {
 		t.Fatalf("pay in full: %d %v", code, res)
 	}
 
 	before := s.w.Notes(s.parent, "fee_reminder")
-	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	code, res = s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
 	if code != http.StatusOK || res["reminded"] != float64(1) || res["skipped"] != float64(0) {
 		t.Fatalf("one family in arrears is reminded: %d %v", code, res)
 	}
 	if got := s.w.Notes(s.parent, "fee_reminder") - before; got != 1 {
 		t.Errorf("the parent of the learner in arrears gets one reminder, got %d", got)
 	}
-	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	code, res = s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
 	if code != http.StatusOK || res["reminded"] != float64(0) || res["skipped"] != float64(1) {
 		t.Errorf("a second press the same day reminds nobody again: %d %v", code, res)
 	}
@@ -389,7 +397,7 @@ func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
 	kampala, _ := time.LoadLocation("Africa/Kampala")
 	today := time.Now().In(kampala)
 	pay := func(key, day string) (int, map[string]any) {
-		return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		return s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": 10000, "method": "cash", "received_on": day,
 		}, map[string]string{"Idempotency-Key": key})
 	}
@@ -408,40 +416,43 @@ func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
 	}
 }
 
-// Once a school sets up its finance team, fees follow the profiles: a cashier records cash but doesn't refund it,
-// and the head teacher sees the fees but records money only with a profile that allows it.
+// Fees follow Maple's finance policy: the Bursar records money; the head teacher sees the fees but records none;
+// the registrar and deputy have no part in them.
 func TestFeesFollowFinanceProfiles(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t)
 	ctx := context.Background()
-	t.Cleanup(func() { _, _ = s.w.Pool.Exec(ctx, `DELETE FROM fin_staff WHERE school_id = $1`, s.id) })
-	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'cashier')`, s.id, s.teacher); err != nil {
-		t.Fatal(err)
-	}
 	pay := func(user int64, key string) (int, map[string]any) {
 		return s.w.CallWithHeaders(user, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": 10000, "method": "cash",
 		}, map[string]string{"Idempotency-Key": key})
 	}
-	if code, res := pay(s.head, "head"); code != http.StatusForbidden {
-		t.Errorf("the head teacher without a profile doesn't record money: %d %v", code, res)
+	registrar := s.w.Person("teacher", "registrar", s.id)
+	deputy := s.w.Person("teacher", "deputy", s.id)
+	for name, who := range map[string]int64{"the head teacher": s.head, "the registrar": registrar, "the deputy": deputy} {
+		if code, res := pay(who, name); code != http.StatusForbidden && code != http.StatusNotFound {
+			t.Errorf("%s doesn't record money: %d %v", name, code, res)
+		}
 	}
-	code, p := pay(s.teacher, "cashier")
+	code, p := pay(s.bursar, "bursar")
 	if code != http.StatusCreated {
-		t.Fatalf("the cashier records cash: %d %v", code, p)
+		t.Fatalf("the bursar records cash: %d %v", code, p)
 	}
-	if code, _ := s.w.Call(s.teacher, http.MethodPost, "/api/v1/finance/payments/"+itoa(testkit.ID(p))+"/reverse/", map[string]any{"reason": "Duplicate entry"}); code != http.StatusForbidden {
-		t.Errorf("the cashier doesn't refund: %d", code)
+	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(testkit.ID(p))+"/reverse/", map[string]any{"reason": "Duplicate entry"}); code != http.StatusForbidden {
+		t.Errorf("the head teacher doesn't refund: %d", code)
 	}
 	if code, _ := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code != http.StatusOK {
-		t.Errorf("the head teacher still sees the fees: %d", code)
+		t.Errorf("the head teacher sees the fees: %d", code)
 	}
-	if code, _ := s.w.Call(s.teacher, http.MethodGet, "/api/v1/finance/export.csv?school="+itoa(s.id), nil); code != http.StatusForbidden {
-		t.Errorf("the cashier doesn't export: %d", code)
+	if code, _ := s.w.Call(registrar, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code == http.StatusOK {
+		t.Errorf("the registrar doesn't: %d", code)
+	}
+	if code, _ := s.w.Call(registrar, http.MethodGet, "/api/v1/finance/export.csv?school="+itoa(s.id), nil); code == http.StatusOK {
+		t.Errorf("nor exports them: %d", code)
 	}
 	var by int64
-	if err := s.w.Pool.QueryRow(ctx, `SELECT actor FROM fin_audit WHERE school_id = $1 AND action = 'payment_recorded'`, s.id).Scan(&by); err != nil || by != s.teacher {
-		t.Errorf("the payment is on the audit trail with the cashier's name: %v %d", err, by)
+	if err := s.w.Pool.QueryRow(ctx, `SELECT actor FROM fin_audit WHERE school_id = $1 AND action = 'payment_recorded'`, s.id).Scan(&by); err != nil || by != s.bursar {
+		t.Errorf("the payment is on the audit trail with the bursar's name: %v %d", err, by)
 	}
 }
 
@@ -458,7 +469,7 @@ func TestMoneyIsNotRecordedInAClosedFinancialPeriod(t *testing.T) {
 		t.Fatal(err)
 	}
 	pay := func(key, day string) (int, map[string]any) {
-		return s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		return s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": 10000, "method": "cash", "received_on": day,
 		}, map[string]string{"Idempotency-Key": key})
 	}
@@ -481,10 +492,10 @@ func TestImportedHistoryKeepsItsDates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := store.GenerateInvoices(ctx, Generate{School: s.id, Class: s.class, Items: []FeeItem{item}, By: s.head, IssuedAt: &issued}); err != nil {
+	if _, _, err := store.GenerateInvoices(ctx, Generate{School: s.id, Class: s.class, Items: []FeeItem{item}, By: s.bursar, IssuedAt: &issued}); err != nil {
 		t.Fatal(err)
 	}
-	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.student), nil)
+	_, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/?student="+itoa(s.student), nil)
 	inv, err := store.Invoice(ctx, testkit.IDs(page)[0])
 	if err != nil {
 		t.Fatal(err)
@@ -492,7 +503,7 @@ func TestImportedHistoryKeepsItsDates(t *testing.T) {
 	if !inv.CreatedAt.Equal(issued) {
 		t.Errorf("the invoice keeps the day it was issued: %v", inv.CreatedAt)
 	}
-	id, _, err := store.RecordPayment(ctx, NewPayment{Invoice: inv, AmountMinor: 200000, Method: "cash", Status: statusSucceeded, IdempotencyKey: "import-1", By: s.head, ReceivedAt: &received})
+	id, _, err := store.RecordPayment(ctx, NewPayment{Invoice: inv, AmountMinor: 200000, Method: "cash", Status: statusSucceeded, IdempotencyKey: "import-1", By: s.bursar, ReceivedAt: &received})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -516,34 +527,34 @@ func TestAnInstallmentPlanSetsWhenFeesFallDue(t *testing.T) {
 		return s.w.Call(who, http.MethodPut, "/api/v1/finance/installments/", map[string]any{"school": s.id, "term": s.term, "items": items})
 	}
 
-	if code, _ := plan(s.head, []map[string]any{{"title": "First", "due_date": past, "percent": 40}, {"title": "Second", "due_date": future, "percent": 50}}); code != http.StatusBadRequest {
+	if code, _ := plan(s.bursar, []map[string]any{{"title": "First", "due_date": past, "percent": 40}, {"title": "Second", "due_date": future, "percent": 50}}); code != http.StatusBadRequest {
 		t.Errorf("a plan's shares must add up to 100%%: %d", code)
 	}
-	if code, _ := plan(s.head, []map[string]any{{"title": "First", "due_date": future, "percent": 40}, {"title": "Second", "due_date": past, "percent": 60}}); code != http.StatusBadRequest {
+	if code, _ := plan(s.bursar, []map[string]any{{"title": "First", "due_date": future, "percent": 40}, {"title": "Second", "due_date": past, "percent": 60}}); code != http.StatusBadRequest {
 		t.Errorf("installments fall due in order: %d", code)
 	}
 	if code, _ := plan(s.teacher, []map[string]any{{"title": "All", "due_date": past, "percent": 100}}); code != http.StatusForbidden {
 		t.Errorf("only finance staff set a plan: %d", code)
 	}
-	code, res := plan(s.head, []map[string]any{{"title": "First Installment", "due_date": past, "percent": 40}, {"title": "Final Installment", "due_date": future, "percent": 60}})
+	code, res := plan(s.bursar, []map[string]any{{"title": "First Installment", "due_date": past, "percent": 40}, {"title": "Final Installment", "due_date": future, "percent": 60}})
 	if code != http.StatusOK || len(res["results"].([]any)) != 2 {
 		t.Fatalf("set the plan: %d %v", code, res)
 	}
-	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/installments/?school="+itoa(s.id), nil)
+	_, list := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/installments/?school="+itoa(s.id), nil)
 	first := list["results"].([]any)[0].(map[string]any)
 	if first["title"] != "First Installment" || first["percent"] != float64(40) || first["due_date"] != past || first["term"] != float64(s.term) {
 		t.Errorf("the plan lists in order: %v", list)
 	}
 
 	// 40% of 650,000 (260,000) has fallen due. One learner has paid 300,000; the other nothing.
-	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 300000, "method": "cash"}, map[string]string{"Idempotency-Key": "plan-1"}); code != http.StatusCreated {
+	if code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 300000, "method": "cash"}, map[string]string{"Idempotency-Key": "plan-1"}); code != http.StatusCreated {
 		t.Fatalf("pay: %d %v", code, res)
 	}
-	code, res = s.w.Call(s.head, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
+	code, res = s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/reminders/", map[string]any{"school": s.id})
 	if code != http.StatusOK || res["reminded"] != float64(1) {
 		t.Errorf("only the learner behind the plan is in arrears: %d %v", code, res)
 	}
-	if code, _ := plan(s.head, []map[string]any{}); code != http.StatusOK {
+	if code, _ := plan(s.bursar, []map[string]any{}); code != http.StatusOK {
 		t.Errorf("an empty plan clears it, and the invoice's own due date applies again: %d", code)
 	}
 }
@@ -558,22 +569,22 @@ func TestBursariesWaiveFeesThroughTheLedger(t *testing.T) {
 	if code, _ := create(s.teacher, map[string]any{"name": "Nope", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000}); code != http.StatusForbidden {
 		t.Errorf("only finance staff create bursaries: %d", code)
 	}
-	code, b := create(s.head, map[string]any{"name": "Bright Futures Bursary", "percent": 50, "applies_to": "tuition", "budget_minor": 5400000})
+	code, b := create(s.bursar, map[string]any{"name": "Bright Futures Bursary", "percent": 50, "applies_to": "tuition", "budget_minor": 5400000})
 	if code != http.StatusCreated {
 		t.Fatalf("create bursary: %d %v", code, b)
 	}
 	award := func(bursary int64) (int, map[string]any) {
-		return s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(bursary)+"/awards/", map[string]any{"invoice": invoice})
+		return s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(bursary)+"/awards/", map[string]any{"invoice": invoice})
 	}
 	code, res := award(testkit.ID(b))
 	if code != http.StatusCreated || res["amount_minor"] != float64(250000) {
 		t.Fatalf("half the tuition is waived: %d %v", code, res)
 	}
-	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	_, inv := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
 	if inv["credited_minor"] != float64(250000) || inv["balance_minor"] != float64(400000) {
 		t.Errorf("the invoice owes 400,000 after the bursary: %v", inv)
 	}
-	if got := s.balance(t, s.head, s.student); got != 400000 {
+	if got := s.balance(t, s.bursar, s.student); got != 400000 {
 		t.Errorf("the ledger agrees: %v", got)
 	}
 	if n := s.w.Notes(s.parent, "bursary"); n != 1 {
@@ -582,11 +593,11 @@ func TestBursariesWaiveFeesThroughTheLedger(t *testing.T) {
 	if code, _ := award(testkit.ID(b)); code != http.StatusConflict {
 		t.Errorf("a bursary is awarded once per invoice: %d", code)
 	}
-	_, small := create(s.head, map[string]any{"name": "Small Fund", "percent": 100, "applies_to": "tuition", "budget_minor": 100000})
+	_, small := create(s.bursar, map[string]any{"name": "Small Fund", "percent": 100, "applies_to": "tuition", "budget_minor": 100000})
 	if code, res := award(testkit.ID(small)); code != http.StatusBadRequest {
 		t.Errorf("an award can't exceed what the bursary has left: %d %v", code, res)
 	}
-	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
+	_, list := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
 	first := list["results"].([]any)[0].(map[string]any)
 	if first["name"] != "Bright Futures Bursary" || first["learners"] != float64(1) || first["awarded_minor"] != float64(250000) {
 		t.Errorf("each bursary lists its learners and what it has awarded: %v", list)
@@ -598,25 +609,25 @@ func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
 	invoice := s.billed(t) // 650,000 UGX
 
 	// LP-001: Cash payment above the invoice balance is refused with 400.
-	code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 650001, "method": "cash",
 	}, map[string]string{"Idempotency-Key": "overpay-1"})
 	if code != http.StatusBadRequest {
 		t.Fatalf("cash above balance must be 400, got %d %v", code, res)
 	}
-	if got := s.balance(t, s.head, s.student); got != 650000 {
+	if got := s.balance(t, s.bursar, s.student); got != 650000 {
 		t.Fatalf("balance unchanged after refused overpayment: %v", got)
 	}
 
 	// Partial cash payment of 250,000 leaves 400,000 remaining.
-	code, res = s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, res = s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 250000, "method": "cash",
 	}, map[string]string{"Idempotency-Key": "part-1"})
 	if code != http.StatusCreated {
 		t.Fatalf("partial cash payment: %d %v", code, res)
 	}
 	// Paying 400,001 when 400,000 is left is refused.
-	code, res = s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, res = s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 400001, "method": "bank",
 	}, map[string]string{"Idempotency-Key": "overpay-2"})
 	if code != http.StatusBadRequest {
@@ -637,7 +648,7 @@ func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
 	if code != http.StatusBadRequest {
 		t.Fatalf("second checkout exceeding uncommitted balance must be 400, got %d %v", code, second)
 	}
-	code, cashWhilePending := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, cashWhilePending := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 1000, "method": "cash",
 	}, map[string]string{"Idempotency-Key": "cash-while-pending"})
 	if code != http.StatusBadRequest {
@@ -646,13 +657,13 @@ func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
 
 	// Settle re-check defense-in-depth: if an award reduces the remaining balance before the
 	// pending checkout webhook arrives, webhook settlement refuses to over-settle and fails the payment.
-	code, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
+	code, b := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
 		"school": s.id, "name": "Emergency Relief", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000,
 	})
 	if code != http.StatusCreated {
 		t.Fatalf("create bursary: %d %v", code, b)
 	}
-	code, aw := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice})
+	code, aw := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice})
 	if code != http.StatusCreated {
 		t.Fatalf("award bursary: %d %v", code, aw)
 	}
@@ -665,7 +676,7 @@ func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
 		t.Errorf("over-settling payment must be marked failed, got %v", failedPay)
 	}
 	// The money was taken, so the school must refund it: its finance staff and the family are told.
-	if n := s.w.Notes(s.head, "payment_refund_due"); n != 1 {
+	if n := s.w.Notes(s.bursar, "payment_refund_due"); n != 1 {
 		t.Errorf("the school's finance staff get one refund-due notice, got %d", n)
 	}
 	if n := s.w.Notes(s.parent, "payment_refund_due"); n != 1 {
@@ -674,7 +685,7 @@ func TestOverpaymentAndDoubleSettlementAreRefused(t *testing.T) {
 	if code := s.webhook(map[string]any{"reference": ref, "status": "successful", "amount_minor": 400000, "currency": "UGX"}, true); code != http.StatusOK {
 		t.Errorf("a repeat delivery changes nothing: got %d", code)
 	}
-	if n := s.w.Notes(s.head, "payment_refund_due"); n != 1 {
+	if n := s.w.Notes(s.bursar, "payment_refund_due"); n != 1 {
 		t.Errorf("a repeat delivery sends no second notice, got %d", n)
 	}
 	if got := s.balance(t, s.parent, s.student); got != 150000 {
@@ -694,7 +705,7 @@ func TestAStalePromptStopsHoldingTheBalance(t *testing.T) {
 		t.Fatalf("checkout: %d %v", code, prompt)
 	}
 	cash := func(key string) int {
-		code, _ := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+		code, _ := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 			"invoice": invoice, "amount_minor": 650000, "method": "cash",
 		}, map[string]string{"Idempotency-Key": key})
 		return code
@@ -715,7 +726,7 @@ func TestAStalePromptStopsHoldingTheBalance(t *testing.T) {
 func TestAnOverpaidInvoiceFromBeforeTheGuardCanBeReversedDown(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t) // 650,000 UGX
-	code, pay := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, pay := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 650000, "method": "cash",
 	}, map[string]string{"Idempotency-Key": "history-1"})
 	if code != http.StatusCreated {
@@ -748,12 +759,13 @@ func TestAnOverpaidInvoiceFromBeforeTheGuardCanBeReversedDown(t *testing.T) {
 	})
 
 	for i, id := range dupes {
-		code, rev := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(id)+"/reverse/", map[string]any{"reason": "Duplicate from a double-click"})
+		s.authorize(t, s.head, "payment", id)
+		code, rev := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(id)+"/reverse/", map[string]any{"reason": "Duplicate from a double-click"})
 		if code != http.StatusOK || rev["status"] != "reversed" {
 			t.Fatalf("reverse duplicate %d of 2: %d %v", i+1, code, rev)
 		}
 	}
-	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	_, inv := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
 	if inv["total_minor"] != float64(650000) || inv["paid_minor"] != float64(650000) || inv["status"] != "paid" {
 		t.Errorf("the invoice keeps its total and ends paid once: %v", inv)
 	}
@@ -764,7 +776,7 @@ func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
 	invoice := s.billed(t) // 650,000 UGX
 
 	// Record a 200,000 cash payment, then reverse it (PV-002).
-	code, pay := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, pay := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 200000, "method": "cash",
 	}, map[string]string{"Idempotency-Key": "rev-cash-1"})
 	if code != http.StatusCreated {
@@ -776,20 +788,28 @@ func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
 	if code, _ := s.w.Call(s.teacher, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Duplicate entry"}); code != http.StatusForbidden {
 		t.Errorf("teacher cannot reverse payment: %d", code)
 	}
-	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "   "}); code != http.StatusBadRequest {
+	if code, _ := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "   "}); code != http.StatusBadRequest {
 		t.Errorf("reversal requires a reason: %d", code)
 	}
 
-	code, rev := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Mistyped receipt amount"})
+	if code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Mistyped receipt amount"}); code != http.StatusConflict || res["code"] != "authorization_needed" {
+		t.Errorf("a refund needs the head teacher's authorization first: %d %v", code, res)
+	}
+	s.authorize(t, s.bursar, "payment", payID)
+	if code, _ := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Mistyped receipt amount"}); code != http.StatusForbidden {
+		t.Errorf("the bursar's own authorization doesn't count: %d", code)
+	}
+	s.authorize(t, s.head, "payment", payID)
+	code, rev := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Mistyped receipt amount"})
 	if code != http.StatusOK || rev["status"] != "reversed" {
 		t.Fatalf("reverse payment: %d %v", code, rev)
 	}
 	// A second reversal is refused with 409.
-	if code, _ := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Again"}); code != http.StatusConflict {
+	if code, _ := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/payments/"+itoa(payID)+"/reverse/", map[string]any{"reason": "Again"}); code != http.StatusConflict {
 		t.Errorf("second reversal must be 409, got %d", code)
 	}
 	// Invoice balance and student statement return to 650,000, and statement shows the reversal line.
-	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	_, inv := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
 	if inv["paid_minor"] != float64(0) || inv["balance_minor"] != float64(650000) || inv["status"] != "issued" {
 		t.Errorf("invoice restored after reversal: %v", inv)
 	}
@@ -799,20 +819,20 @@ func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
 
 	// LP-003: Award a bursary (250,000) to the unpaid invoice, then void the invoice.
 	// Both the learner's net receivable (1100) and the school's bursary expense (5100) must return to 0.
-	code, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
+	code, b := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{
 		"school": s.id, "name": "Void Test Bursary", "percent": 50, "applies_to": "tuition", "budget_minor": 1000000,
 	})
 	if code != http.StatusCreated {
 		t.Fatalf("create bursary: %d %v", code, b)
 	}
-	if code, aw := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
+	if code, aw := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
 		t.Fatalf("award bursary: %d %v", code, aw)
 	}
-	code, voided := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/void/", nil)
+	code, voided := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/invoices/"+itoa(invoice)+"/void/", nil)
 	if code != http.StatusOK || voided["status"] != "void" || voided["balance_minor"] != float64(0) {
 		t.Fatalf("void invoice with bursary: %d %v", code, voided)
 	}
-	if got := s.balance(t, s.head, s.student); got != 0 {
+	if got := s.balance(t, s.bursar, s.student); got != 0 {
 		t.Errorf("net receivable after void-with-bursary must be 0, got %v", got)
 	}
 	var bursaryNet int64
@@ -832,7 +852,7 @@ func TestPaymentReversalAndVoidWithBursary(t *testing.T) {
 	if err != nil || !kept || !reversed {
 		t.Errorf("the voided invoice's award is kept and marked reversed: kept=%v reversed=%v err=%v", kept, reversed, err)
 	}
-	_, list := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
+	_, list := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/bursaries/?school="+itoa(s.id), nil)
 	for _, row := range list["results"].([]any) {
 		if r := row.(map[string]any); r["name"] == "Void Test Bursary" && r["awarded_minor"] != float64(0) {
 			t.Errorf("a reversed award no longer uses the bursary's budget: %v", r)
@@ -861,11 +881,11 @@ func TestFeesPostToTheAccountsThatHoldEachRole(t *testing.T) {
 		}
 	}
 	invoice := s.billed(t)
-	if code, _ := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 100000, "method": "bank"}, map[string]string{"Idempotency-Key": "own-chart-1"}); code != http.StatusCreated {
+	if code, _ := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{"invoice": invoice, "amount_minor": 100000, "method": "bank"}, map[string]string{"Idempotency-Key": "own-chart-1"}); code != http.StatusCreated {
 		t.Fatalf("bank payment: %d", code)
 	}
-	_, b := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{"school": s.id, "name": "Fund", "percent": 10, "applies_to": "tuition", "budget_minor": 1000000})
-	if code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
+	_, b := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/", map[string]any{"school": s.id, "name": "Fund", "percent": 10, "applies_to": "tuition", "budget_minor": 1000000})
+	if code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/bursaries/"+itoa(testkit.ID(b))+"/awards/", map[string]any{"invoice": invoice}); code != http.StatusCreated {
 		t.Fatalf("award: %d %v", code, res)
 	}
 	net := func(code string) (debit, credit int64) {
@@ -895,7 +915,15 @@ func TestFeesPostToTheAccountsThatHoldEachRole(t *testing.T) {
 	if defaults != 0 {
 		t.Errorf("no default account is added beside the school's own: %d", defaults)
 	}
-	if got := s.balance(t, s.head, s.student); got != 650000-100000-50000 {
+	if got := s.balance(t, s.bursar, s.student); got != 650000-100000-50000 {
 		t.Errorf("the statement reads the school's receivable account: %v", got)
+	}
+}
+
+// authorize records an independent authorization on an item, as the Director or Head Teacher does in the books.
+func (s school) authorize(t *testing.T, by int64, object string, id int64) {
+	t.Helper()
+	if _, err := s.w.Pool.Exec(context.Background(), `INSERT INTO fin_authorizations (school_id, object, object_id, note, authorized_by) VALUES ($1, $2, $3, 'Authorized in the test', $4)`, s.id, object, id, by); err != nil {
+		t.Fatal(err)
 	}
 }

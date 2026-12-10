@@ -10,7 +10,7 @@ import (
 // pay records a payment the bursar was handed, with the slip's reference when there is one.
 func (s school) pay(t *testing.T, invoice, amount int64, method, ref, key string) {
 	t.Helper()
-	code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": amount, "method": method, "reference": ref, "confirm_duplicate": true,
 	}, map[string]string{"Idempotency-Key": key})
 	if code != http.StatusCreated {
@@ -22,7 +22,7 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	s := newSchool(t)
 	registrar := s.w.Person("teacher", "registrar", s.id)
 	invoice := s.billed(t) // Tuition 500,000 + Lunch 150,000
-	if code, res := s.w.Call(s.head, http.MethodPost, "/api/v1/finance/fee-items/", map[string]any{
+	if code, res := s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/fee-items/", map[string]any{
 		"school": s.id, "name": "Boarding Fee", "amount_minor": 1200000, "currency": "UGX", "applies_to": "boarding",
 	}); code != http.StatusCreated {
 		t.Fatalf("boarding fee: %d %v", code, res)
@@ -34,32 +34,35 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	if code, _ := adjust(s.teacher, map[string]any{"amount_minor": 100000, "reason": "Sibling discount"}); code != http.StatusNotFound {
 		t.Errorf("a teacher doesn't see the invoice to adjust it: %d", code)
 	}
-	if code, _ := adjust(s.head, map[string]any{"amount_minor": 100000, "reason": "ok"}); code != http.StatusBadRequest {
+	if code, _ := adjust(s.bursar, map[string]any{"amount_minor": 100000, "reason": "ok"}); code != http.StatusBadRequest {
 		t.Errorf("an adjustment gives a reason of five characters or more: %d", code)
 	}
-	if code, _ := adjust(s.head, map[string]any{"amount_minor": 900000, "reason": "Too much waived"}); code != http.StatusBadRequest {
+	if code, _ := adjust(s.bursar, map[string]any{"amount_minor": 900000, "reason": "Too much waived"}); code != http.StatusBadRequest {
 		t.Errorf("an adjustment is at most what the invoice owes: %d", code)
 	}
-	code, adj := adjust(registrar, map[string]any{"amount_minor": 100000, "reason": "Partial Scholarship"})
+	if code, _ := adjust(registrar, map[string]any{"amount_minor": 100000, "reason": "Partial Scholarship"}); code == http.StatusCreated {
+		t.Errorf("the registrar doesn't adjust fees: %d", code)
+	}
+	code, adj := adjust(s.bursar, map[string]any{"amount_minor": 100000, "reason": "Partial Scholarship"})
 	if code != http.StatusCreated || adj["reference"] != "ADJ-000001" {
-		t.Fatalf("the registrar posts an adjustment journal: %d %v", code, adj)
+		t.Fatalf("the bursar posts an adjustment journal: %d %v", code, adj)
 	}
-	if code, res := adjust(registrar, map[string]any{"amount_minor": 520000, "reason": "Full bursary from the board"}); code != http.StatusForbidden {
-		t.Errorf("above UGX 500,000 the head teacher or deputy approves it: %d %v", code, res)
+	if code, res := adjust(s.bursar, map[string]any{"amount_minor": 520000, "reason": "Full bursary from the board"}); code != http.StatusConflict || res["code"] != "authorization_needed" {
+		t.Errorf("above UGX 500,000 it needs the head teacher's authorization: %d %v", code, res)
 	}
-	_, inv := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
+	_, inv := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/invoices/"+itoa(invoice)+"/", nil)
 	if inv["credited_minor"] != float64(100000) || inv["balance_minor"] != float64(550000) {
 		t.Errorf("the adjustment is credited on the invoice: %v", inv)
 	}
 
 	s.pay(t, invoice, 300000, "bank", "UTB789012", "ledger-bank")
 	s.pay(t, invoice, 120000, "airtel_money", "AIRTEL34567", "ledger-airtel")
-	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	if code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 1000, "method": "bank", "reference": "UTB789012", "confirm_duplicate": true,
 	}, map[string]string{"Idempotency-Key": "ledger-again"}); code != http.StatusConflict {
 		t.Errorf("a bank slip is recorded once: %d %v", code, res)
 	}
-	if code, res := s.w.CallWithHeaders(s.head, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+	if code, res := s.w.CallWithHeaders(s.bursar, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
 		"invoice": invoice, "amount_minor": 1000, "method": "mtn_momo",
 	}, map[string]string{"Idempotency-Key": "ledger-noref"}); code != http.StatusBadRequest {
 		t.Errorf("mobile money the bursar records carries its transaction reference: %d %v", code, res)
@@ -69,7 +72,10 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	if code, _ := s.w.Call(s.teacher, http.MethodGet, path, nil); code != http.StatusNotFound {
 		t.Errorf("a teacher doesn't see a learner's fees: %d", code)
 	}
-	code, l := s.w.Call(registrar, http.MethodGet, path, nil)
+	if code, _ := s.w.Call(registrar, http.MethodGet, path, nil); code != http.StatusNotFound {
+		t.Errorf("nor does the registrar: %d", code)
+	}
+	code, l := s.w.Call(s.bursar, http.MethodGet, path, nil)
 	if code != http.StatusOK {
 		t.Fatalf("ledger: %d %v", code, l)
 	}
@@ -127,7 +133,7 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	export := func(format string) string {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/finance/students/"+itoa(s.student)+"/ledger/export/?school="+itoa(s.id)+"&term="+itoa(s.term)+"&format="+format, nil)
-		code, body := s.w.Raw(registrar, req)
+		code, body := s.w.Raw(s.bursar, req)
 		if code != http.StatusOK {
 			t.Fatalf("export %s: %d %s", format, code, body)
 		}

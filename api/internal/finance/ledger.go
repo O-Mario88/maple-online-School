@@ -2,26 +2,26 @@ package finance
 
 // The Student Ledger (school admin › Student Ledger): one learner's fees account for a term as the ledger holds it,
 // with the totals, each fee item's share of what was settled, the months' payments and balance, and every posting
-// in order. Fee adjustments waive part of an invoice with a reason; above adjustmentApprovalMinor only the head
-// teacher or deputy may post one.
+// in order. Fee adjustments waive part of an invoice with a reason; the Bursar posts one above
+// adjustmentApprovalMinor only on the Director's or Head Teacher's independent authorization.
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
 const (
-	// adjustmentApprovalMinor is the largest adjustment a registrar posts alone (UGX 500,000).
+	// adjustmentApprovalMinor is the largest adjustment the Bursar posts without an authorization (UGX 500,000).
 	adjustmentApprovalMinor = 500_000
 	minReasonLen            = 5
 	maxReasonLen            = 300
@@ -51,6 +51,16 @@ type Adjustment struct {
 // Adjust waives amount of an invoice for reason: Dr bursaries and discounts, Cr the learner's fees receivable. at
 // dates an adjustment imported from a school's past records; nil means now.
 func (s *PostgresStore) Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error) {
+	return s.adjust(ctx, inv, amount, reason, by, at, false)
+}
+
+// AdjustAuthorized is Adjust for a member of staff: an adjustment above adjustmentApprovalMinor spends an
+// independent authorization on the invoice in the same transaction, or is refused with finaccess.ErrNotAuthorized.
+func (s *PostgresStore) AdjustAuthorized(ctx context.Context, inv Invoice, amount int64, reason string, by int64) (Adjustment, error) {
+	return s.adjust(ctx, inv, amount, reason, by, nil, amount > adjustmentApprovalMinor)
+}
+
+func (s *PostgresStore) adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time, authorize bool) (Adjustment, error) {
 	var out Adjustment
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
@@ -70,6 +80,11 @@ func (s *PostgresStore) Adjust(ctx context.Context, inv Invoice, amount int64, r
 		}
 		if amount > current.TotalMinor-current.PaidMinor-current.CreditedMinor {
 			return ErrExceedsBalance
+		}
+		if authorize {
+			if err := finaccess.UseAuthorization(ctx, q, inv.School, finaccess.OnInvoice, inv.ID, "fee_adjusted", by); err != nil {
+				return err
+			}
 		}
 		count, err := q.CountSchoolAdjustments(ctx, inv.School)
 		if err != nil {
@@ -115,15 +130,6 @@ func (s *PostgresStore) Adjust(ctx context.Context, inv Invoice, amount int64, r
 		return nil
 	})
 	return out, err
-}
-
-// ApprovesAdjustments reports whether the user may post an adjustment above adjustmentApprovalMinor at the school.
-func (s *PostgresStore) ApprovesAdjustments(ctx context.Context, school, user int64) (bool, error) {
-	a, err := finaccess.Load(ctx, s.q, school, user)
-	if err != nil {
-		return false, err
-	}
-	return a.Can(finaccess.Approve), nil
 }
 
 // ---- the ledger -------------------------------------------------------------------------------------------------

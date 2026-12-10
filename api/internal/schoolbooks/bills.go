@@ -256,7 +256,10 @@ func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, right finacce
 		h.refuse(w, refusal, status)
 		return
 	}
-	action := map[finaccess.Right]string{finaccess.Approve: "bill_approved", finaccess.Post: "bill_paid"}[right]
+	action := "bill_paid"
+	if strings.HasSuffix(r.URL.Path, "/approve/") {
+		action = "bill_approved"
+	}
 	h.record(r, school, action, "bill", id, "", before, h.billState(ctx, school, id))
 	h.answerBill(w, r, school, id, http.StatusOK)
 }
@@ -311,7 +314,7 @@ func postPairOn(ctx context.Context, q *dbgen.Queries, school int64, by pgtype.I
 
 func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 	by := actor(r)
-	h.moveBill(w, r, finaccess.Approve, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
+	h.moveBill(w, r, finaccess.Post, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
 		if b.Status != "pending" {
 			return billNumber(b.Number) + " is " + b.Status + "; only a bill waiting for approval can be approved.", http.StatusConflict, nil
 		}
@@ -319,8 +322,10 @@ func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return "", 0, err
 		}
-		if above(b.AmountMinor, limit, set) && b.CreatedBy == by {
-			return "Someone other than the person who raised the bill approves it.", http.StatusForbidden, nil
+		if above(b.AmountMinor, limit, set) {
+			if refusal, status, err := spendAuthorization(ctx, q, school, finaccess.OnBill, b.ID, "bill_approved", by.Int64, billNumber(b.Number)); err != nil || refusal != "" {
+				return refusal, status, err
+			}
 		}
 		payable, missing, err := roleAccount(ctx, q, school, rolePayable, "Mark one liability account as the school's Accounts Payable before approving bills.")
 		if err != nil || missing != "" {

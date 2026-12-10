@@ -15,11 +15,10 @@ import (
 )
 
 type profileOut struct {
-	Key      string            `json:"key"`
-	Name     string            `json:"name"`
-	Rights   []finaccess.Right `json:"rights"`
-	Defaults []finaccess.Right `json:"defaults"`
-	Custom   bool              `json:"custom"`
+	Key       string            `json:"key"`
+	Name      string            `json:"name"`
+	Rights    []finaccess.Right `json:"rights"`
+	Grantable bool              `json:"grantable"`
 }
 
 type memberOut struct {
@@ -28,12 +27,12 @@ type memberOut struct {
 	Profiles []string `json:"profiles"`
 }
 
-func profileView(p finaccess.Profile, custom map[string][]finaccess.Right) profileOut {
-	out := profileOut{Key: p.Key, Name: p.Name, Rights: p.Defaults, Defaults: p.Defaults}
-	if rs, ok := custom[p.Key]; ok {
-		out.Rights, out.Custom = rs, true
+func profileView(p finaccess.Profile) profileOut {
+	rights := p.Rights
+	if rights == nil {
+		rights = []finaccess.Right{}
 	}
-	return out
+	return profileOut{Key: p.Key, Name: p.Name, Rights: rights, Grantable: p.Grantable}
 }
 
 // isStaff answers whether the person works at the school.
@@ -70,7 +69,7 @@ func (h *Handler) myAccess(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, a)
 }
 
-// access answers the profiles, what each allows at this school, and who holds them.
+// access answers the finance positions, what each allows, and who holds them, for those who decide who the Bursar is.
 func (h *Handler) access(w http.ResponseWriter, r *http.Request) {
 	school, ok := h.finance(w, r, finaccess.Policies)
 	if !ok {
@@ -80,14 +79,9 @@ func (h *Handler) access(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) writeAccess(w http.ResponseWriter, r *http.Request, school int64) {
-	custom, err := finaccess.Custom(r.Context(), h.q, school)
-	if err != nil {
-		serverError(w, "profile rights", err)
-		return
-	}
 	profiles := make([]profileOut, 0, len(finaccess.Profiles))
 	for _, p := range finaccess.Profiles {
-		profiles = append(profiles, profileView(p, custom))
+		profiles = append(profiles, profileView(p))
 	}
 	rows, err := h.q.FinanceTeam(r.Context(), school)
 	if err != nil {
@@ -105,47 +99,9 @@ func (h *Handler) writeAccess(w http.ResponseWriter, r *http.Request, school int
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"rights": finaccess.AllRights, "profiles": profiles, "staff": staff})
 }
 
-// setProfile changes what a profile allows at this school. Every profile lets its holders see the books.
-func (h *Handler) setProfile(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r, finaccess.Policies)
-	if !ok {
-		return
-	}
-	p, known := finaccess.ProfileOf(chi.URLParam(r, "profile"))
-	if !known {
-		httpx.WriteError(w, http.StatusNotFound, "not_found", "Maple's finance profiles are Director, Finance Manager, Accountant, Bursar, Cashier, Financial Approver and Auditor.")
-		return
-	}
-	var in struct {
-		Rights []string `json:"rights"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil {
-		badRequest(w, "Send the rights the profile allows.")
-		return
-	}
-	rs, err := finaccess.ParseRights(append(in.Rights, string(finaccess.View)))
-	if err != nil {
-		badRequest(w, "Choose rights from view, create, edit, approve, post, refund, reconcile, close, payroll, export and policies.")
-		return
-	}
-	names := make([]string, 0, len(rs))
-	for _, r := range rs {
-		names = append(names, string(r))
-	}
-	custom, err := finaccess.Custom(r.Context(), h.q, school)
-	if err != nil {
-		serverError(w, "profile rights", err)
-		return
-	}
-	if err := h.q.SetFinanceProfileRights(r.Context(), dbgen.SetFinanceProfileRightsParams{SchoolID: school, Profile: p.Key, Rights: names, UpdatedBy: actor(r)}); err != nil {
-		serverError(w, "set profile", err)
-		return
-	}
-	h.record(r, school, "profile_changed", "profile", 0, p.Key, map[string]any{"rights": profileView(p, custom).Rights}, map[string]any{"rights": rs})
-	httpx.WriteJSON(w, http.StatusOK, profileView(p, map[string][]finaccess.Right{p.Key: rs}))
-}
-
-// setStaff gives a member of staff the profiles sent, replacing those they held; none takes them all away.
+// setStaff gives a member of staff the finance positions sent, replacing those they held; none takes them all away.
+// Nobody changes their own, the disabled templates aren't given, and the head teacher or Director can't also be the
+// Bursar.
 func (h *Handler) setStaff(w http.ResponseWriter, r *http.Request) {
 	school, ok := h.finance(w, r, finaccess.Policies)
 	if !ok {
@@ -160,25 +116,38 @@ func (h *Handler) setStaff(w http.ResponseWriter, r *http.Request) {
 		Profiles []string `json:"profiles"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
-		badRequest(w, "Send the profiles the member of staff holds.")
+		badRequest(w, "Send the finance positions the member of staff holds.")
 		return
 	}
 	for _, key := range in.Profiles {
-		if _, known := finaccess.ProfileOf(key); !known {
-			badRequest(w, "Choose from director, finance_manager, accountant, bursar, cashier, approver and auditor.")
+		p, known := finaccess.ProfileOf(key)
+		if !known {
+			badRequest(w, "Choose from director and bursar.")
+			return
+		}
+		if !p.Grantable {
+			badRequest(w, p.Name+" grants no finance access until a revised finance policy is approved.")
 			return
 		}
 	}
-	staff, err := h.isStaff(r, school, user)
+	if user == identity.UserFrom(r.Context()).ID {
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Nobody changes their own finance positions.")
+		return
+	}
+	held, err := h.q.AttendanceViewerRoles(r.Context(), dbgen.AttendanceViewerRolesParams{InstitutionID: school, UserID: user})
 	if err != nil {
 		serverError(w, "roles", err)
 		return
 	}
-	if !staff {
-		badRequest(w, "Only the school's own staff are given a finance profile.")
+	if !slices.ContainsFunc(held, func(role string) bool { return slices.Contains(roles.Staff, role) }) {
+		badRequest(w, "Only the school's own staff are given a finance position.")
 		return
 	}
-	held, err := h.q.FinanceProfilesOf(r.Context(), dbgen.FinanceProfilesOfParams{SchoolID: school, UserID: user})
+	if msg := finaccess.Conflict(held, in.Profiles); msg != "" {
+		conflict(w, msg)
+		return
+	}
+	was, err := h.q.FinanceProfilesOf(r.Context(), dbgen.FinanceProfilesOfParams{SchoolID: school, UserID: user})
 	if err != nil {
 		serverError(w, "finance profiles", err)
 		return
@@ -199,6 +168,6 @@ func (h *Handler) setStaff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	given := append([]string{}, in.Profiles...)
-	h.record(r, school, "permissions_changed", "staff", user, "", map[string]any{"profiles": held}, map[string]any{"profiles": given})
+	h.record(r, school, "permissions_changed", "staff", user, "", map[string]any{"profiles": was}, map[string]any{"profiles": given})
 	h.writeAccess(w, r, school)
 }

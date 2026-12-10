@@ -25,35 +25,6 @@ func (q *Queries) ClearFinanceProfiles(ctx context.Context, arg ClearFinanceProf
 	return err
 }
 
-const financeProfileRights = `-- name: FinanceProfileRights :many
-SELECT profile, rights FROM fin_profile_rights WHERE school_id = $1
-`
-
-type FinanceProfileRightsRow struct {
-	Profile string
-	Rights  []string
-}
-
-func (q *Queries) FinanceProfileRights(ctx context.Context, schoolID int64) ([]FinanceProfileRightsRow, error) {
-	rows, err := q.db.Query(ctx, financeProfileRights, schoolID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []FinanceProfileRightsRow{}
-	for rows.Next() {
-		var i FinanceProfileRightsRow
-		if err := rows.Scan(&i.Profile, &i.Rights); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const financeProfilesOf = `-- name: FinanceProfilesOf :many
 SELECT profile FROM fin_staff WHERE school_id = $1 AND user_id = $2 ORDER BY profile
 `
@@ -116,17 +87,6 @@ func (q *Queries) FinanceTeam(ctx context.Context, schoolID int64) ([]FinanceTea
 	return items, nil
 }
 
-const financeTeamSetUp = `-- name: FinanceTeamSetUp :one
-SELECT EXISTS (SELECT 1 FROM fin_staff WHERE school_id = $1)::bool
-`
-
-func (q *Queries) FinanceTeamSetUp(ctx context.Context, schoolID int64) (bool, error) {
-	row := q.db.QueryRow(ctx, financeTeamSetUp, schoolID)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const giveFinanceProfile = `-- name: GiveFinanceProfile :exec
 INSERT INTO fin_staff (school_id, user_id, profile, granted_by) VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING
@@ -149,24 +109,38 @@ func (q *Queries) GiveFinanceProfile(ctx context.Context, arg GiveFinanceProfile
 	return err
 }
 
-const setFinanceProfileRights = `-- name: SetFinanceProfileRights :exec
-INSERT INTO fin_profile_rights (school_id, profile, rights, updated_by) VALUES ($1, $2, $3, $4)
-ON CONFLICT (school_id, profile) DO UPDATE SET rights = EXCLUDED.rights, updated_by = EXCLUDED.updated_by, updated_at = now()
+const schoolBursars = `-- name: SchoolBursars :many
+SELECT s.user_id FROM fin_staff s
+JOIN institutions_institutionmembership m ON m.user_id = s.user_id AND m.institution_id = s.school_id
+WHERE s.school_id = $1 AND s.profile = 'bursar' AND m.status = 'active' AND m.role = ANY($2::text[])
+UNION
+SELECT m.user_id FROM institutions_institutionmembership m
+WHERE m.institution_id = $1 AND m.status = 'active' AND m.role = 'headteacher'
+ORDER BY 1
 `
 
-type SetFinanceProfileRightsParams struct {
-	SchoolID  int64
-	Profile   string
-	Rights    []string
-	UpdatedBy pgtype.Int8
+type SchoolBursarsParams struct {
+	SchoolID   int64
+	StaffRoles []string
 }
 
-func (q *Queries) SetFinanceProfileRights(ctx context.Context, arg SetFinanceProfileRightsParams) error {
-	_, err := q.db.Exec(ctx, setFinanceProfileRights,
-		arg.SchoolID,
-		arg.Profile,
-		arg.Rights,
-		arg.UpdatedBy,
-	)
-	return err
+// Who operates a school's books: its Bursars still on its active staff, and its head teacher, who oversees them.
+func (q *Queries) SchoolBursars(ctx context.Context, arg SchoolBursarsParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, schoolBursars, arg.SchoolID, arg.StaffRoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

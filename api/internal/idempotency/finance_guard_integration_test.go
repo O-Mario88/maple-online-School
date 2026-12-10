@@ -26,7 +26,8 @@ const webhookSecret = "test-webhook-secret-of-enough-length"
 // (cmd/maple-api wraps finance in it too).
 type bursary struct {
 	classroom
-	term int64
+	term   int64
+	bursar int64
 }
 
 func newBursary(t *testing.T) bursary {
@@ -38,6 +39,11 @@ func newBursary(t *testing.T) bursary {
 	}).Mount(r)
 	c.w.Router = r
 	b := bursary{classroom: c, term: c.w.Term(c.school)}
+	// The school's Bursar records fees and money under Maple's finance policy; the head teacher only oversees.
+	b.bursar = c.w.Person("teacher", "class_teacher", c.school)
+	if _, err := c.w.Pool.Exec(context.Background(), `INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'bursar')`, c.school, b.bursar); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() { purgeLedger(c.w, c.school) })
 	return b
 }
@@ -49,6 +55,8 @@ func purgeLedger(w *testkit.World, school int64) {
 	_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		for _, q := range []string{
 			`SET LOCAL maple.ledger_purge = 'on'`,
+			`DELETE FROM fin_audit WHERE school_id = ` + id,
+			`DELETE FROM fin_staff WHERE school_id = ` + id,
 			`DELETE FROM fin_payments WHERE school_id = ` + id,
 			`DELETE FROM fin_invoice_lines WHERE invoice_id IN (SELECT id FROM fin_invoices WHERE school_id = ` + id + `)`,
 			`DELETE FROM fin_invoices WHERE school_id = ` + id,
@@ -67,7 +75,7 @@ func purgeLedger(w *testkit.World, school int64) {
 
 func (b bursary) feeItem(t *testing.T, name, key string) (int, string) {
 	t.Helper()
-	return b.post(b.head, "/api/v1/finance/fee-items/", map[string]any{"school": b.school, "name": name, "amount_minor": 450000, "currency": "UGX", "term": b.term}, key)
+	return b.post(b.bursar, "/api/v1/finance/fee-items/", map[string]any{"school": b.school, "name": name, "amount_minor": 450000, "currency": "UGX", "term": b.term}, key)
 }
 
 func TestFeeItemsSaveOncePerKey(t *testing.T) {
@@ -90,8 +98,8 @@ func TestInvoicesAreGeneratedOncePerKey(t *testing.T) {
 	item := b.count(`SELECT id FROM fin_fee_items WHERE school_id = $1`, b.school)
 	// No term on purpose: without one the API can't tell a second run from the first (audit SC-002, T-34).
 	body := map[string]any{"class": b.class, "fee_items": []int{item}}
-	code1, first := b.post(b.head, "/api/v1/finance/invoices/generate/", body, "bill-once")
-	code2, second := b.post(b.head, "/api/v1/finance/invoices/generate/", body, "bill-once")
+	code1, first := b.post(b.bursar, "/api/v1/finance/invoices/generate/", body, "bill-once")
+	code2, second := b.post(b.bursar, "/api/v1/finance/invoices/generate/", body, "bill-once")
 	if code1 != http.StatusCreated || code2 != code1 || second != first {
 		t.Fatalf("the second press gets the first answer: %d %s / %d %s", code1, first, code2, second)
 	}
@@ -107,7 +115,7 @@ func (b bursary) invoice(t *testing.T) int64 {
 		t.Fatalf("fee item: %d %s", code, raw)
 	}
 	item := b.count(`SELECT id FROM fin_fee_items WHERE school_id = $1`, b.school)
-	if code, raw := b.post(b.head, "/api/v1/finance/invoices/generate/", map[string]any{"class": b.class, "term": b.term, "fee_items": []int{item}}, ""); code != http.StatusCreated {
+	if code, raw := b.post(b.bursar, "/api/v1/finance/invoices/generate/", map[string]any{"class": b.class, "term": b.term, "fee_items": []int{item}}, ""); code != http.StatusCreated {
 		t.Fatalf("generate: %d %s", code, raw)
 	}
 	return int64(b.count(`SELECT id FROM fin_invoices WHERE school_id = $1`, b.school))
@@ -117,11 +125,11 @@ func TestARepeatedPaymentIsAnsweredFromTheFirst(t *testing.T) {
 	b := newBursary(t)
 	invoice := b.invoice(t)
 	body := map[string]any{"invoice": invoice, "amount_minor": 1000, "method": "cash"}
-	code1, first := b.post(b.head, "/api/v1/finance/payments/", body, "pay-once")
+	code1, first := b.post(b.bursar, "/api/v1/finance/payments/", body, "pay-once")
 	if code1 != http.StatusCreated {
 		t.Fatalf("the first payment passes through to finance unchanged: %d %s", code1, first)
 	}
-	code2, second := b.post(b.head, "/api/v1/finance/payments/", body, "pay-once")
+	code2, second := b.post(b.bursar, "/api/v1/finance/payments/", body, "pay-once")
 	if code2 != code1 || second != first {
 		t.Errorf("the repeat is the first answer: %d %s, want %d %s", code2, second, code1, first)
 	}

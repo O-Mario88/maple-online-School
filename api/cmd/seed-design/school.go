@@ -241,13 +241,17 @@ func (s *seeder) seedMemberships() error {
 			return err
 		}
 	}
-	// The school's accountant: a registrar (roles.Finance), so the fees, invoices, payments and ledger
-	// pages can be tested as the person who runs them. The designs name no one in this role.
+	// The school's accountant: a registrar holding the Bursar's finance position, the only one that operates the
+	// books under Maple's finance policy, so the fees, invoices, payments and ledger pages can be tested as the
+	// person who runs them. The designs name no one in this role.
 	accountant, err := s.person(accountantName, "teacher", accountantEmail)
 	if err != nil {
 		return err
 	}
 	if err := s.member(accountant, s.schools[1], "registrar"); err != nil {
+		return err
+	}
+	if err := s.exec(`INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'bursar') ON CONFLICT DO NOTHING`, s.schools[1], accountant); err != nil {
 		return err
 	}
 	s.accountEmails["accountant"] = accountantEmail

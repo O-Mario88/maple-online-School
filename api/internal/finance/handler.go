@@ -64,7 +64,7 @@ type Store interface {
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
 	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
 	Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error)
-	ApprovesAdjustments(ctx context.Context, school, user int64) (bool, error)
+	AdjustAuthorized(ctx context.Context, inv Invoice, amount int64, reason string, by int64) (Adjustment, error)
 	// Audit adds an event to the school's finance audit trail.
 	Audit(ctx context.Context, e finaudit.Event) error
 	Ledger(ctx context.Context, school, student int64, term *int64, now time.Time) (StudentLedger, error)
@@ -658,7 +658,7 @@ func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !v.can(p.School, finaccess.Refund) {
-		forbidden(w, "Only the school's finance staff reverse payments.")
+		forbidden(w, "Only the Bursar processes refunds.")
 		return
 	}
 	var in struct {
@@ -679,6 +679,10 @@ func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "already_reversed", "This payment was already reversed.")
 	case errors.Is(err, ErrCannotReverse):
 		badRequest(w, "Only a settled payment can be reversed.")
+	case errors.Is(err, finaccess.ErrNotAuthorized):
+		httpx.WriteError(w, http.StatusConflict, "authorization_needed", "A refund needs the Director's or Head Teacher's authorization first.")
+	case errors.Is(err, finaccess.ErrOwnAuthorization):
+		forbidden(w, "Someone other than the person refunding authorizes it.")
 	case err != nil:
 		serverError(w, "reverse payment", err)
 	default:

@@ -40,7 +40,7 @@ func (h *Handler) adjust(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !v.can(inv.School, finaccess.Create) {
-		forbidden(w, "Only the school's finance staff adjust fees.")
+		forbidden(w, "Only the Bursar adjusts fees.")
 		return
 	}
 	reason := strings.TrimSpace(in.Reason)
@@ -52,19 +52,12 @@ func (h *Handler) adjust(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Enter an amount above zero.")
 		return
 	}
-	if in.AmountMinor > adjustmentApprovalMinor {
-		approves, err := h.store.ApprovesAdjustments(r.Context(), inv.School, v.UserID)
-		if err != nil {
-			serverError(w, "adjustment approver", err)
-			return
-		}
-		if !approves {
-			forbidden(w, "An adjustment above UGX 500,000 needs the head teacher or deputy to post it.")
-			return
-		}
-	}
-	adj, err := h.store.Adjust(r.Context(), inv, in.AmountMinor, reason, v.UserID, nil)
+	adj, err := h.store.AdjustAuthorized(r.Context(), inv, in.AmountMinor, reason, v.UserID)
 	switch {
+	case errors.Is(err, finaccess.ErrNotAuthorized):
+		httpx.WriteError(w, http.StatusConflict, "authorization_needed", "An adjustment above UGX 500,000 needs the Director's or Head Teacher's authorization first.")
+	case errors.Is(err, finaccess.ErrOwnAuthorization):
+		forbidden(w, "Someone other than the person adjusting the fees authorizes it.")
 	case errors.Is(err, ErrVoid):
 		badRequest(w, "That invoice was cancelled.")
 	case errors.Is(err, ErrExceedsBalance):

@@ -73,7 +73,6 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"entries/{id}/reject/", h.rejectEntry)
 		r.Get(prefix+"access/me/", h.myAccess)
 		r.Get(prefix+"access/", h.access)
-		r.Put(prefix+"access/profiles/{profile}/", h.setProfile)
 		r.Put(prefix+"access/staff/{user}/", h.setStaff)
 		r.Get(prefix+"periods/", h.periods)
 		r.Post(prefix+"periods/", h.createPeriod)
@@ -94,6 +93,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"expenses/{id}/repeat/", h.repeatExpense)
 		r.Post(prefix+"expenses/{id}/receipt/", h.attachReceipt)
 		r.Get(prefix+"expenses/{id}/receipt/", h.receipt)
+		r.Get(prefix+"authorizations/", h.authorizations)
+		r.Post(prefix+"authorizations/", h.authorize)
 		r.Get(prefix+"income/", h.income)
 		r.Post(prefix+"income/", h.recordIncome)
 	})
@@ -101,16 +102,16 @@ func (h *Handler) Mount(r chi.Router) {
 
 // refusals say who may do each thing, once a person can see the books but not do it.
 var refusals = map[finaccess.Right]string{
-	finaccess.Create:    "Only finance staff allowed to record transactions do that.",
-	finaccess.Edit:      "Only finance staff allowed to edit drafts do that.",
-	finaccess.Approve:   "Only finance staff allowed to approve do that.",
-	finaccess.Post:      "Only finance staff allowed to post to the ledger do that.",
-	finaccess.Refund:    "Only finance staff allowed to process refunds do that.",
-	finaccess.Reconcile: "Only finance staff allowed to reconcile accounts do that.",
-	finaccess.Close:     "Only the head teacher, deputy or finance staff allowed to close periods do that.",
-	finaccess.Payroll:   "Only finance staff allowed to see payroll do that.",
-	finaccess.Export:    "Only finance staff allowed to export reports do that.",
-	finaccess.Policies:  "Only the head teacher, or finance staff allowed to manage access, do that.",
+	finaccess.Create:    "Only the Bursar records transactions.",
+	finaccess.Edit:      "Only the Bursar edits drafts and budgets.",
+	finaccess.Approve:   "Only the Director or Head Teacher authorizes.",
+	finaccess.Post:      "Only the Bursar posts to the ledger.",
+	finaccess.Refund:    "Only the Bursar processes refunds.",
+	finaccess.Reconcile: "Only the Bursar reconciles accounts.",
+	finaccess.Close:     "Only the Bursar closes and reopens periods.",
+	finaccess.Payroll:   "Only the Bursar runs payroll.",
+	finaccess.Export:    "Only the Director, Head Teacher or Bursar exports the books.",
+	finaccess.Policies:  "Only the Director or Head Teacher decides who keeps the books.",
 }
 
 // finance answers the school in the path when the signed-in person may see its books and do this; otherwise it
@@ -126,12 +127,14 @@ func (h *Handler) finance(w http.ResponseWriter, r *http.Request, right finacces
 		serverError(w, "finance access", err)
 		return 0, false
 	}
-	if !a.Can(finaccess.View) {
-		httpx.WriteError(w, http.StatusForbidden, "permission_denied", "Only the school's finance staff keep its books.")
-		return 0, false
-	}
-	if !a.Can(right) {
-		httpx.WriteError(w, http.StatusForbidden, "permission_denied", refusals[right])
+	if !a.Can(finaccess.View) || !a.Can(right) {
+		// Every refused attempt is kept on the school's audit trail (spec §21).
+		h.record(r, school, "access_denied", "right", 0, string(right), nil, map[string]any{"method": r.Method, "path": r.URL.Path})
+		detail := refusals[right]
+		if !a.Can(finaccess.View) {
+			detail = "Only the school's Director, Head Teacher and Bursar see its books."
+		}
+		httpx.WriteError(w, http.StatusForbidden, "permission_denied", detail)
 		return 0, false
 	}
 	return school, true

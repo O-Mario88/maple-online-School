@@ -589,7 +589,7 @@ const refundDueReason = "The invoice no longer owed this amount when the payment
 func noticeRefundDue(ctx context.Context, q *dbgen.Queries, p dbgen.LockPaymentRow, inv dbgen.GetInvoiceRow) error {
 	amount := money(p.AmountMinor, p.Currency)
 	ref := fmt.Sprintf("PAY-%06d", p.ID)
-	staff, err := q.SchoolStaffInRoles(ctx, dbgen.SchoolStaffInRolesParams{InstitutionID: p.SchoolID, Roles: roles.Finance})
+	staff, err := q.SchoolBursars(ctx, dbgen.SchoolBursarsParams{SchoolID: p.SchoolID, StaffRoles: roles.Staff})
 	if err != nil {
 		return fmt.Errorf("find finance staff: %w", err)
 	}
@@ -645,6 +645,10 @@ func (s *PostgresStore) ReversePayment(ctx context.Context, paymentID int64, rea
 		}
 		if p.Status != statusSucceeded {
 			return ErrCannotReverse
+		}
+		// A refund goes ahead only on the Director's or Head Teacher's independent authorization (spec §7).
+		if err := finaccess.UseAuthorization(ctx, q, p.SchoolID, finaccess.OnPayment, p.ID, "payment_reversed", by); err != nil {
+			return err
 		}
 		accts, err := ledgerAccounts(ctx, q, p.SchoolID)
 		if err != nil {

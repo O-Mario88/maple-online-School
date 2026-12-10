@@ -12,7 +12,7 @@ func TestFeeItemsSayWhoTheyApplyTo(t *testing.T) {
 	s := newSchool(t)
 	post := func(body map[string]any) (int, map[string]any) {
 		body["school"], body["currency"], body["term"] = s.id, "UGX", s.term
-		return s.w.Call(s.head, http.MethodPost, "/api/v1/finance/fee-items/", body)
+		return s.w.Call(s.bursar, http.MethodPost, "/api/v1/finance/fee-items/", body)
 	}
 	code, boarding := post(map[string]any{"name": "Boarding Fee", "amount_minor": 1200000, "applies_to": "boarding"})
 	if code != http.StatusCreated || boarding["applies_to"] != "boarding" || boarding["grade_group"] != nil {
@@ -30,7 +30,7 @@ func TestFeeItemsSayWhoTheyApplyTo(t *testing.T) {
 			t.Errorf("%s: want 400, got %d %v", name, code, res)
 		}
 	}
-	_, page := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/fee-items/?school="+itoa(s.id), nil)
+	_, page := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/fee-items/?school="+itoa(s.id), nil)
 	results, _ := page["results"].([]any)
 	if len(results) != 2 || results[0].(map[string]any)["applies_to"] != "boarding" || results[1].(map[string]any)["grade_group"] != "Secondary" {
 		t.Errorf("the list says the same: %v", page)
@@ -65,7 +65,7 @@ func TestFeesBroughtForwardFiguresAreTheTermsOwn(t *testing.T) {
 	t.Cleanup(func() { _, _ = s.w.Pool.Exec(ctx, `DELETE FROM school_brought_forward WHERE school_id = $1`, s.id) })
 
 	url := "/api/v1/finance/brought-forward/?school=" + itoa(s.id) + "&term=" + itoa(s.term)
-	code, res := s.w.Call(s.head, http.MethodGet, url, nil)
+	code, res := s.w.Call(s.bursar, http.MethodGet, url, nil)
 	figures, _ := res["figures"].(map[string]any)
 	if code != http.StatusOK || res["term"] != float64(s.term) || len(figures) != 3 ||
 		figures["collected"] != float64(182540000) || figures["status:arrears"] != float64(202) || figures["trend:collected:jul"] != float64(18000000) {
@@ -74,11 +74,11 @@ func TestFeesBroughtForwardFiguresAreTheTermsOwn(t *testing.T) {
 	if code, res := s.w.Call(s.teacher, http.MethodGet, url, nil); code != http.StatusForbidden {
 		t.Errorf("a subject teacher doesn't run fees: %d %v", code, res)
 	}
-	if code, res := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/brought-forward/?school="+itoa(s.id), nil); code != http.StatusBadRequest {
+	if code, res := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/brought-forward/?school="+itoa(s.id), nil); code != http.StatusBadRequest {
 		t.Errorf("a term is needed: %d %v", code, res)
 	}
 	stranger := s.w.Term(s.w.School("Another School"))
-	if code, res := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/brought-forward/?school="+itoa(s.id)+"&term="+itoa(stranger), nil); code != http.StatusBadRequest {
+	if code, res := s.w.Call(s.bursar, http.MethodGet, "/api/v1/finance/brought-forward/?school="+itoa(s.id)+"&term="+itoa(stranger), nil); code != http.StatusBadRequest {
 		t.Errorf("another school's term: %d %v", code, res)
 	}
 }

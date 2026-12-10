@@ -1174,6 +1174,23 @@ type FinAudit struct {
 	At        pgtype.Timestamptz
 }
 
+type FinAuthorization struct {
+	ID           int64
+	SchoolID     int64
+	Object       string
+	ObjectID     int64
+	Note         string
+	AuthorizedBy int64
+	AuthorizedAt pgtype.Timestamptz
+}
+
+type FinAuthorizationUse struct {
+	AuthorizationID int64
+	Action          string
+	UsedBy          pgtype.Int8
+	UsedAt          pgtype.Timestamptz
+}
+
 type FinBankLine struct {
 	ID          int64
 	StatementID int64
@@ -1490,14 +1507,6 @@ type FinPeriodLog struct {
 	Reason   string
 	ActedBy  pgtype.Int8
 	ActedAt  pgtype.Timestamptz
-}
-
-type FinProfileRight struct {
-	SchoolID  int64
-	Profile   string
-	Rights    []string
-	UpdatedBy pgtype.Int8
-	UpdatedAt pgtype.Timestamptz
 }
 
 type FinSetting struct {
