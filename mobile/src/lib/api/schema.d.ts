@@ -19691,7 +19691,15 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        vendor: string;
+                        /** @description Needed unless supplier is given */
+                        vendor?: string;
+                        /**
+                         * Format: int64
+                         * @description An active supplier; names the vendor, and sets due from its terms when due is left out
+                         */
+                        supplier?: number;
+                        /** @description The supplier's invoice number; the same one twice is refused (409) */
+                        supplier_invoice?: string;
                         description?: string;
                         /** @description The code of an active expense account */
                         account: string;
@@ -19699,8 +19707,11 @@ export interface paths {
                         amount_minor: number;
                         /** Format: date */
                         date: string;
-                        /** Format: date */
-                        due: string;
+                        /**
+                         * Format: date
+                         * @description Needed unless supplier is given
+                         */
+                        due?: string;
                         /** @enum {string} */
                         status?: "draft" | "pending";
                     };
@@ -19725,6 +19736,13 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                /** @description A bill for this supplier's invoice is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -19801,8 +19819,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pay an approved bill
-         * @description Clears the bill from Accounts Payable out of the school's bank account (the one with the bank role).
+         * Pay an approved bill, in part or in full
+         * @description Clears the amount from Accounts Payable out of the account named (an active cash, bank or Mobile Money account; by default the one with the bank role). With no amount, pays all the bill still owes. Each payment is its own ledger journal, so the expense booked on approval is never booked again; the bill is part_paid until cleared.
          */
         post: {
             parameters: {
@@ -19814,9 +19832,21 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description Up to what the bill still owes
+                         */
+                        amount_minor?: number;
+                        /** @description The code of the account paid from */
+                        account?: string;
+                    };
+                };
+            };
             responses: {
-                /** @description The paid bill */
+                /** @description The bill */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -19824,6 +19854,13 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["BooksBill"];
                     };
+                };
+                /** @description More than the bill owes */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
@@ -19843,6 +19880,316 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/suppliers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's suppliers, with what it owes each */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Suppliers by name */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["BooksSupplier"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Register a supplier
+         * @description For finance staff allowed to record transactions. Two suppliers can't share a name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BooksSupplierIn"] & unknown;
+                };
+            };
+            responses: {
+                /** @description The supplier */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksSupplier"];
+                    };
+                };
+                /** @description The supplier can't be kept as sent (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school already has a supplier by that name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/suppliers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One supplier */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The supplier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksSupplier"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such supplier at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a supplier's details, terms or status
+         * @description The fields sent replace the supplier's; for finance staff allowed to edit.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BooksSupplierIn"];
+                };
+            };
+            responses: {
+                /** @description The supplier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksSupplier"];
+                    };
+                };
+                /** @description The change can't be kept (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such supplier at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Another supplier has that name */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/suppliers/{id}/statement/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A supplier's statement
+         * @description Each approved bill and each payment, oldest first, with the balance owed after it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The statement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            supplier: string;
+                            terms_days: number;
+                            /** Format: int64 */
+                            balance_minor: number;
+                            lines: {
+                                /** Format: date */
+                                date: string;
+                                /** @enum {string} */
+                                kind: "bill" | "payment";
+                                reference: string;
+                                description: string;
+                                /** Format: int64 */
+                                charge_minor: number;
+                                /** Format: int64 */
+                                paid_minor: number;
+                                /** Format: int64 */
+                                balance_minor: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such supplier at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payables/aging/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The payables ageing
+         * @description What the school owes on approved bills, by supplier and by days past due today (Kampala time).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ageing */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            as_of: string;
+                            results: components["schemas"]["PayablesAgingRow"][];
+                            /** Format: int64 */
+                            total_minor: number;
+                            totals: {
+                                [key: string]: number;
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -31880,14 +32227,80 @@ export interface components {
             /** Format: date */
             due: string;
             /** @enum {string} */
-            status: "draft" | "pending" | "approved" | "paid";
+            status: "draft" | "pending" | "approved" | "part_paid" | "paid";
             approved_by: string;
             /** Format: date-time */
             approved_at: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When it was paid in full
+             */
             paid_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: int64
+             * @description The supplier's id; 0 when only the vendor is named
+             */
+            supplier: number;
+            supplier_invoice: string;
+            /** Format: int64 */
+            paid_minor: number;
+            /**
+             * Format: int64
+             * @description What is still unpaid
+             */
+            balance_minor: number;
+        };
+        BooksSupplier: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            contact: string;
+            phone: string;
+            email: string;
+            address: string;
+            /** @description Days after a bill's date it falls due */
+            terms_days: number;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            bills: number;
+            /**
+             * Format: int64
+             * @description What the school owes on approved bills
+             */
+            balance_minor: number;
+        };
+        BooksSupplierIn: {
+            name?: string;
+            contact?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            address?: string;
+            terms_days?: number;
+            /** @enum {string} */
+            status?: "active" | "inactive";
+        };
+        PayablesAgingRow: {
+            /**
+             * Format: int64
+             * @description 0 for a vendor named only on its bills
+             */
+            supplier_id: number;
+            supplier: string;
+            /** Format: int64 */
+            current: number;
+            /** Format: int64 */
+            days_1_30: number;
+            /** Format: int64 */
+            days_31_60: number;
+            /** Format: int64 */
+            days_61_90: number;
+            /** Format: int64 */
+            over_90: number;
+            /** Format: int64 */
+            total_minor: number;
         };
         BooksStatement: {
             /** Format: int64 */

@@ -86,8 +86,11 @@ describe('the Accounting overview from the books API', () => {
 
   it('shows a bill and a bank statement as the design draws them', () => {
     expect(
-      designBill({ id: 3, number: 'B-0011', vendor: 'Safe Water Ltd', description: '', account: '5201', account_name: 'Water (NWSC)', amount_minor: 1_200_000, date: '2026-12-06', due: '2026-12-20', status: 'approved', approved_by: '', approved_at: null, paid_at: null, created_at: '2026-12-06T07:00:00Z' }),
+      designBill({ id: 3, number: 'B-0011', vendor: 'Safe Water Ltd', description: '', account: '5201', account_name: 'Water (NWSC)', amount_minor: 1_200_000, date: '2026-12-06', due: '2026-12-20', status: 'approved', approved_by: '', approved_at: null, paid_at: null, created_at: '2026-12-06T07:00:00Z', supplier: 0, supplier_invoice: '', paid_minor: 0, balance_minor: 1_200_000 }),
     ).toEqual({ id: 'B-0011', vendor: 'Safe Water Ltd', amount: 1_200_000, due: 'Dec 20, 2026', status: 'Approved' });
+    expect(
+      designBill({ id: 4, number: 'B-0012', vendor: 'Kampala Foods Ltd', description: '', account: '5205', account_name: 'Food', amount_minor: 900_000, date: '2026-12-06', due: '2026-12-20', status: 'part_paid', approved_by: '', approved_at: null, paid_at: null, created_at: '2026-12-06T07:00:00Z', supplier: 2, supplier_invoice: 'INV-778', paid_minor: 400_000, balance_minor: 500_000 }).status,
+    ).toBe('Part Paid');
     const st = statementView({ id: 1, account: '1001', account_name: 'Cash at Bank', label: 'Stanbic Bank – Main Account', month: '2026-12', bank_minor: 13_140_000, book_minor: 12_840_000, lines: 20, matched: 19, unmatched_lines: 1, unreconciled_minor: 300_000, reconciled_at: null, newly_matched: 0 });
     expect(st).toEqual({ month: 'Dec, 2026', bank: 13_140_000, book: 12_840_000, unreconciled: 300_000, pct: 95, reconciled: false });
   });

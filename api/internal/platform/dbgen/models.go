@@ -1214,6 +1214,19 @@ type FinBill struct {
 	PaidBy           pgtype.Int8
 	PaidAt           pgtype.Timestamptz
 	PayJournalID     pgtype.Int8
+	SupplierID       pgtype.Int8
+	SupplierInvoice  string
+	PaidMinor        int64
+}
+
+type FinBillPayment struct {
+	ID          int64
+	BillID      int64
+	AmountMinor int64
+	AccountID   int64
+	JournalID   int64
+	PaidBy      pgtype.Int8
+	PaidAt      pgtype.Timestamptz
 }
 
 type FinBudget struct {
@@ -1450,6 +1463,20 @@ type FinStaff struct {
 	Profile   string
 	GrantedBy pgtype.Int8
 	GrantedAt pgtype.Timestamptz
+}
+
+type FinSupplier struct {
+	ID        int64
+	SchoolID  int64
+	Name      string
+	Contact   string
+	Phone     string
+	Email     string
+	Address   string
+	TermsDays int32
+	Status    string
+	CreatedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
 }
 
 type GradingGraderecord struct {

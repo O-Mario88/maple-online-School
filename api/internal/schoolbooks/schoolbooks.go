@@ -80,6 +80,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"periods/{id}/", h.period)
 		r.Post(prefix+"periods/{id}/close/", h.closePeriod)
 		r.Post(prefix+"periods/{id}/reopen/", h.reopenPeriod)
+		r.Get(prefix+"suppliers/", h.suppliers)
+		r.Post(prefix+"suppliers/", h.createSupplier)
+		r.Get(prefix+"suppliers/{id}/", h.supplier)
+		r.Patch(prefix+"suppliers/{id}/", h.editSupplier)
+		r.Get(prefix+"suppliers/{id}/statement/", h.supplierStatement)
+		r.Get(prefix+"payables/aging/", h.payablesAging)
 	})
 }
 

@@ -189,29 +189,40 @@ SELECT measure, amount, term_id FROM school_brought_forward WHERE school_id = sq
 
 -- name: SchoolBills :many
 SELECT b.id, b.number, b.vendor, b.description, a.code AS account, a.name AS account_name, b.amount_minor,
-       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at,
+       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at, b.supplier_id, b.supplier_invoice, b.paid_minor,
        COALESCE(ab.full_name, '')::text AS approved_by
 FROM fin_bills b JOIN fin_accounts a ON a.id = b.account_id LEFT JOIN accounts_user ab ON ab.id = b.approved_by
 WHERE b.school_id = $1
 ORDER BY b.number DESC;
 
 -- name: CreateBill :one
-INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by)
+INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by,
+                       supplier_id, supplier_invoice)
 VALUES (sqlc.arg(school_id), (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills WHERE school_id = sqlc.arg(school_id)),
         sqlc.arg(vendor), sqlc.arg(description), sqlc.arg(account_id), sqlc.arg(amount_minor), sqlc.arg(bill_date),
-        sqlc.arg(due_on), sqlc.arg(status), sqlc.narg(created_by))
+        sqlc.arg(due_on), sqlc.arg(status), sqlc.narg(created_by), sqlc.narg(supplier_id), sqlc.arg(supplier_invoice))
+ON CONFLICT DO NOTHING
 RETURNING id;
 
 -- name: LockBill :one
-SELECT id, number, vendor, account_id, amount_minor, status, created_by FROM fin_bills
+SELECT id, number, vendor, account_id, amount_minor, status, created_by, paid_minor FROM fin_bills
 WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
 
 -- name: MarkBillApproved :exec
 UPDATE fin_bills SET status = 'approved', approved_by = sqlc.narg(by), approved_at = now(), approve_journal_id = sqlc.arg(journal_id)
 WHERE id = sqlc.arg(id);
 
+-- name: AddBillPayment :exec
+INSERT INTO fin_bill_payments (bill_id, amount_minor, account_id, journal_id, paid_by)
+VALUES (sqlc.arg(bill_id), sqlc.arg(amount_minor), sqlc.arg(account_id), sqlc.arg(journal_id), sqlc.narg(by));
+
 -- name: MarkBillPaid :exec
-UPDATE fin_bills SET status = 'paid', paid_by = sqlc.narg(by), paid_at = now(), pay_journal_id = sqlc.arg(journal_id)
+-- Adds a payment to the bill; the one that clears it marks it paid.
+UPDATE fin_bills SET paid_minor = paid_minor + sqlc.arg(amount_minor),
+    status = CASE WHEN paid_minor + sqlc.arg(amount_minor) = amount_minor THEN 'paid' ELSE 'part_paid' END,
+    paid_by = CASE WHEN paid_minor + sqlc.arg(amount_minor) = amount_minor THEN sqlc.narg(by)::bigint END,
+    paid_at = CASE WHEN paid_minor + sqlc.arg(amount_minor) = amount_minor THEN now() END,
+    pay_journal_id = CASE WHEN paid_minor + sqlc.arg(amount_minor) = amount_minor THEN sqlc.arg(journal_id)::bigint END
 WHERE id = sqlc.arg(id);
 
 -- ---- bank statements and reconciliation (migration 00129) -------------------------------------------------------

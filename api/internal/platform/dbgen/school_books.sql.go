@@ -233,6 +233,30 @@ func (q *Queries) AddBankLine(ctx context.Context, arg AddBankLineParams) error 
 	return err
 }
 
+const addBillPayment = `-- name: AddBillPayment :exec
+INSERT INTO fin_bill_payments (bill_id, amount_minor, account_id, journal_id, paid_by)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type AddBillPaymentParams struct {
+	BillID      int64
+	AmountMinor int64
+	AccountID   int64
+	JournalID   int64
+	By          pgtype.Int8
+}
+
+func (q *Queries) AddBillPayment(ctx context.Context, arg AddBillPaymentParams) error {
+	_, err := q.db.Exec(ctx, addBillPayment,
+		arg.BillID,
+		arg.AmountMinor,
+		arg.AccountID,
+		arg.JournalID,
+		arg.By,
+	)
+	return err
+}
+
 const addEntryFile = `-- name: AddEntryFile :one
 INSERT INTO fin_entry_files (school_id, entry_id, name, content_type, size_bytes, blob_key, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
@@ -683,23 +707,27 @@ func (q *Queries) CreateBankStatement(ctx context.Context, arg CreateBankStateme
 }
 
 const createBill = `-- name: CreateBill :one
-INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by)
+INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by,
+                       supplier_id, supplier_invoice)
 VALUES ($1, (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills WHERE school_id = $1),
         $2, $3, $4, $5, $6,
-        $7, $8, $9)
+        $7, $8, $9, $10, $11)
+ON CONFLICT DO NOTHING
 RETURNING id
 `
 
 type CreateBillParams struct {
-	SchoolID    int64
-	Vendor      string
-	Description string
-	AccountID   int64
-	AmountMinor int64
-	BillDate    pgtype.Date
-	DueOn       pgtype.Date
-	Status      string
-	CreatedBy   pgtype.Int8
+	SchoolID        int64
+	Vendor          string
+	Description     string
+	AccountID       int64
+	AmountMinor     int64
+	BillDate        pgtype.Date
+	DueOn           pgtype.Date
+	Status          string
+	CreatedBy       pgtype.Int8
+	SupplierID      pgtype.Int8
+	SupplierInvoice string
 }
 
 func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (int64, error) {
@@ -713,6 +741,8 @@ func (q *Queries) CreateBill(ctx context.Context, arg CreateBillParams) (int64, 
 		arg.DueOn,
 		arg.Status,
 		arg.CreatedBy,
+		arg.SupplierID,
+		arg.SupplierInvoice,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -954,7 +984,7 @@ func (q *Queries) LockBankStatement(ctx context.Context, arg LockBankStatementPa
 }
 
 const lockBill = `-- name: LockBill :one
-SELECT id, number, vendor, account_id, amount_minor, status, created_by FROM fin_bills
+SELECT id, number, vendor, account_id, amount_minor, status, created_by, paid_minor FROM fin_bills
 WHERE school_id = $1 AND id = $2 FOR UPDATE
 `
 
@@ -971,6 +1001,7 @@ type LockBillRow struct {
 	AmountMinor int64
 	Status      string
 	CreatedBy   pgtype.Int8
+	PaidMinor   int64
 }
 
 func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (LockBillRow, error) {
@@ -984,6 +1015,7 @@ func (q *Queries) LockBill(ctx context.Context, arg LockBillParams) (LockBillRow
 		&i.AmountMinor,
 		&i.Status,
 		&i.CreatedBy,
+		&i.PaidMinor,
 	)
 	return i, err
 }
@@ -1189,18 +1221,29 @@ func (q *Queries) MarkBillApproved(ctx context.Context, arg MarkBillApprovedPara
 }
 
 const markBillPaid = `-- name: MarkBillPaid :exec
-UPDATE fin_bills SET status = 'paid', paid_by = $1, paid_at = now(), pay_journal_id = $2
-WHERE id = $3
+UPDATE fin_bills SET paid_minor = paid_minor + $1,
+    status = CASE WHEN paid_minor + $1 = amount_minor THEN 'paid' ELSE 'part_paid' END,
+    paid_by = CASE WHEN paid_minor + $1 = amount_minor THEN $2::bigint END,
+    paid_at = CASE WHEN paid_minor + $1 = amount_minor THEN now() END,
+    pay_journal_id = CASE WHEN paid_minor + $1 = amount_minor THEN $3::bigint END
+WHERE id = $4
 `
 
 type MarkBillPaidParams struct {
-	By        pgtype.Int8
-	JournalID pgtype.Int8
-	ID        int64
+	AmountMinor int64
+	By          pgtype.Int8
+	JournalID   int64
+	ID          int64
 }
 
+// Adds a payment to the bill; the one that clears it marks it paid.
 func (q *Queries) MarkBillPaid(ctx context.Context, arg MarkBillPaidParams) error {
-	_, err := q.db.Exec(ctx, markBillPaid, arg.By, arg.JournalID, arg.ID)
+	_, err := q.db.Exec(ctx, markBillPaid,
+		arg.AmountMinor,
+		arg.By,
+		arg.JournalID,
+		arg.ID,
+	)
 	return err
 }
 
@@ -1316,7 +1359,7 @@ func (q *Queries) SchoolAccount(ctx context.Context, arg SchoolAccountParams) (S
 const schoolBills = `-- name: SchoolBills :many
 
 SELECT b.id, b.number, b.vendor, b.description, a.code AS account, a.name AS account_name, b.amount_minor,
-       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at,
+       b.bill_date, b.due_on, b.status, b.created_at, b.approved_at, b.paid_at, b.supplier_id, b.supplier_invoice, b.paid_minor,
        COALESCE(ab.full_name, '')::text AS approved_by
 FROM fin_bills b JOIN fin_accounts a ON a.id = b.account_id LEFT JOIN accounts_user ab ON ab.id = b.approved_by
 WHERE b.school_id = $1
@@ -1324,20 +1367,23 @@ ORDER BY b.number DESC
 `
 
 type SchoolBillsRow struct {
-	ID          int64
-	Number      int32
-	Vendor      string
-	Description string
-	Account     string
-	AccountName string
-	AmountMinor int64
-	BillDate    pgtype.Date
-	DueOn       pgtype.Date
-	Status      string
-	CreatedAt   pgtype.Timestamptz
-	ApprovedAt  pgtype.Timestamptz
-	PaidAt      pgtype.Timestamptz
-	ApprovedBy  string
+	ID              int64
+	Number          int32
+	Vendor          string
+	Description     string
+	Account         string
+	AccountName     string
+	AmountMinor     int64
+	BillDate        pgtype.Date
+	DueOn           pgtype.Date
+	Status          string
+	CreatedAt       pgtype.Timestamptz
+	ApprovedAt      pgtype.Timestamptz
+	PaidAt          pgtype.Timestamptz
+	SupplierID      pgtype.Int8
+	SupplierInvoice string
+	PaidMinor       int64
+	ApprovedBy      string
 }
 
 // ---- vendor bills (migration 00128) -----------------------------------------------------------------------------
@@ -1364,6 +1410,9 @@ func (q *Queries) SchoolBills(ctx context.Context, schoolID int64) ([]SchoolBill
 			&i.CreatedAt,
 			&i.ApprovedAt,
 			&i.PaidAt,
+			&i.SupplierID,
+			&i.SupplierInvoice,
+			&i.PaidMinor,
 			&i.ApprovedBy,
 		); err != nil {
 			return nil, err

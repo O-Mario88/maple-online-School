@@ -1,7 +1,8 @@
 package schoolbooks
 
-// A school's vendor bills (Accounts Payable): recorded as drafts or sent for approval; approving one posts its
-// expense against the account holding the payable role, and paying it clears that from the bank.
+// A school's vendor bills (Accounts Payable): recorded as drafts or sent for approval, against a supplier or a vendor
+// named on the bill; approving one posts its expense against the account holding the payable role, and each payment,
+// in part or in full, clears that from the account it is paid from.
 
 import (
 	"context"
@@ -20,11 +21,12 @@ import (
 )
 
 const (
-	maxVendor      = 200
-	maxBillAmount  = 1_000_000_000_000
-	rolePayable    = "payable"
-	roleBank       = "bank"
-	billNumberForm = "B-%04d"
+	maxVendor          = 200
+	maxSupplierInvoice = 80
+	maxBillAmount      = 1_000_000_000_000
+	rolePayable        = "payable"
+	roleBank           = "bank"
+	billNumberForm     = "B-%04d"
 )
 
 type billOut struct {
@@ -42,6 +44,11 @@ type billOut struct {
 	ApprovedAt   *string `json:"approved_at"`
 	PaidAt       *string `json:"paid_at"`
 	CreatedAtISO string  `json:"created_at"`
+	// The supplier the bill is from (0 when only the vendor is named) and the supplier's own invoice number.
+	Supplier        int64  `json:"supplier"`
+	SupplierInvoice string `json:"supplier_invoice"`
+	PaidMinor       int64  `json:"paid_minor"`
+	BalanceMinor    int64  `json:"balance_minor"`
 }
 
 type billIn struct {
@@ -52,6 +59,9 @@ type billIn struct {
 	Date        string `json:"date"`
 	Due         string `json:"due"`
 	Status      string `json:"status"`
+	// Supplier, when given, names the vendor and sets the due date from its payment terms if Due is empty.
+	Supplier        int64  `json:"supplier"`
+	SupplierInvoice string `json:"supplier_invoice"`
 }
 
 func billNumber(n int32) string { return fmt.Sprintf(billNumberForm, n) }
@@ -76,6 +86,7 @@ func (h *Handler) loadBills(ctx context.Context, school int64) ([]billOut, error
 			AccountName: b.AccountName, AmountMinor: b.AmountMinor, Date: b.BillDate.Time.Format(dateLayout),
 			Due: b.DueOn.Time.Format(dateLayout), Status: b.Status, ApprovedBy: b.ApprovedBy,
 			ApprovedAt: stamp(b.ApprovedAt), PaidAt: stamp(b.PaidAt), CreatedAtISO: b.CreatedAt.Time.UTC().Format(time.RFC3339),
+			Supplier: b.SupplierID.Int64, SupplierInvoice: b.SupplierInvoice, PaidMinor: b.PaidMinor, BalanceMinor: b.AmountMinor - b.PaidMinor,
 		})
 	}
 	return out, nil
@@ -113,12 +124,15 @@ func (h *Handler) answerBill(w http.ResponseWriter, r *http.Request, school, id 
 // checkBill answers what is wrong with a bill to record, or "".
 func checkBill(in *billIn) string {
 	in.Vendor, in.Description = strings.TrimSpace(in.Vendor), strings.TrimSpace(in.Description)
+	in.SupplierInvoice = strings.TrimSpace(in.SupplierInvoice)
 	if in.Status == "" {
 		in.Status = "pending"
 	}
 	switch {
 	case in.Vendor == "" || len([]rune(in.Vendor)) > maxVendor:
 		return "Name the vendor, in at most 200 characters."
+	case len([]rune(in.SupplierInvoice)) > maxSupplierInvoice:
+		return "Keep the supplier's invoice number to 80 characters."
 	case len([]rune(in.Description)) > maxDescription:
 		return "Keep the description to 500 characters."
 	case in.AmountMinor <= 0 || in.AmountMinor > maxBillAmount:
@@ -147,11 +161,28 @@ func (h *Handler) createBill(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send the bill's vendor, expense account, amount, date and due date.")
 		return
 	}
+	ctx := r.Context()
+	var supplier pgtype.Int8
+	if in.Supplier != 0 {
+		sup, err := h.q.SchoolSupplier(ctx, dbgen.SchoolSupplierParams{SchoolID: school, ID: in.Supplier})
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && sup.Status != "active") {
+			badRequest(w, "Raise the bill against one of the school's active suppliers.")
+			return
+		}
+		if err != nil {
+			serverError(w, "supplier", err)
+			return
+		}
+		supplier = pgtype.Int8{Int64: sup.ID, Valid: true}
+		in.Vendor = sup.Name
+		if date, err := time.Parse(dateLayout, in.Date); err == nil && in.Due == "" {
+			in.Due = date.AddDate(0, 0, int(sup.TermsDays)).Format(dateLayout)
+		}
+	}
 	if problem := checkBill(&in); problem != "" {
 		badRequest(w, problem)
 		return
 	}
-	ctx := r.Context()
 	acc, err := h.q.AccountByCode(ctx, dbgen.AccountByCodeParams{SchoolID: school, Code: in.Account})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (acc.Kind != "expense" || acc.Status != "active")) {
 		badRequest(w, "Charge the bill to one of the school's active expense accounts.")
@@ -164,21 +195,30 @@ func (h *Handler) createBill(w http.ResponseWriter, r *http.Request) {
 	date, _ := time.Parse(dateLayout, in.Date)
 	due, _ := time.Parse(dateLayout, in.Due)
 	var id int64
-	_, _, err = h.inTx(ctx, func(q *dbgen.Queries) (string, int, error) {
+	refusal, status, err := h.inTx(ctx, func(q *dbgen.Queries) (string, int, error) {
 		if err := q.LockSchoolLedger(ctx, school); err != nil {
 			return "", 0, fmt.Errorf("lock: %w", err)
 		}
 		id, err = q.CreateBill(ctx, dbgen.CreateBillParams{
 			SchoolID: school, Vendor: in.Vendor, Description: in.Description, AccountID: acc.ID, AmountMinor: in.AmountMinor,
 			BillDate: pgtype.Date{Time: date, Valid: true}, DueOn: pgtype.Date{Time: due, Valid: true}, Status: in.Status, CreatedBy: actor(r),
+			SupplierID: supplier, SupplierInvoice: in.SupplierInvoice,
 		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "A bill for " + in.Vendor + "'s invoice " + in.SupplierInvoice + " is already recorded.", http.StatusConflict, nil
+		}
 		return "", 0, err
 	})
 	if err != nil {
 		serverError(w, "create bill", err)
 		return
 	}
-	h.record(r, school, "bill_created", "bill", id, "", nil, map[string]any{"vendor": in.Vendor, "account": in.Account, "amount_minor": in.AmountMinor})
+	if refusal != "" {
+		h.refuse(w, refusal, status)
+		return
+	}
+	h.record(r, school, "bill_created", "bill", id, in.SupplierInvoice, nil,
+		map[string]any{"vendor": in.Vendor, "supplier": in.Supplier, "account": in.Account, "amount_minor": in.AmountMinor})
 	h.answerBill(w, r, school, id, http.StatusCreated)
 }
 
@@ -194,6 +234,7 @@ func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, right finacce
 		return
 	}
 	ctx := r.Context()
+	before := h.billState(ctx, school, id)
 	refusal, status, err := h.inTx(ctx, func(q *dbgen.Queries) (string, int, error) {
 		if err := q.LockSchoolLedger(ctx, school); err != nil {
 			return "", 0, fmt.Errorf("lock: %w", err)
@@ -216,8 +257,22 @@ func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, right finacce
 		return
 	}
 	action := map[finaccess.Right]string{finaccess.Approve: "bill_approved", finaccess.Post: "bill_paid"}[right]
-	h.record(r, school, action, "bill", id, "", nil, nil)
+	h.record(r, school, action, "bill", id, "", before, h.billState(ctx, school, id))
 	h.answerBill(w, r, school, id, http.StatusOK)
+}
+
+// billState is what the audit trail keeps of a bill around a step: its status and what has been paid.
+func (h *Handler) billState(ctx context.Context, school, id int64) map[string]any {
+	list, err := h.loadBills(ctx, school)
+	if err != nil {
+		return nil
+	}
+	for _, b := range list {
+		if b.ID == id {
+			return map[string]any{"number": b.Number, "status": b.Status, "amount_minor": b.AmountMinor, "paid_minor": b.PaidMinor}
+		}
+	}
+	return nil
 }
 
 // roleAccount finds the account holding a role, or answers what the school must set up.
@@ -271,24 +326,70 @@ func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// payBill pays an approved bill from the account named (by default the one holding the bank role): the amount given,
+// or all it still owes. A payment debits Accounts Payable, so the expense booked on approval is never booked again.
 func (h *Handler) payBill(w http.ResponseWriter, r *http.Request) {
 	by := actor(r)
+	var in struct {
+		AmountMinor int64  `json:"amount_minor"`
+		Account     string `json:"account"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(r, &in); err != nil || in.AmountMinor < 0 {
+			badRequest(w, "Send the amount to pay and, if not the bank, the account it is paid from.")
+			return
+		}
+	}
 	h.moveBill(w, r, finaccess.Post, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
-		if b.Status != "approved" {
+		if b.Status != "approved" && b.Status != "part_paid" {
 			return billNumber(b.Number) + " is " + b.Status + "; a bill is paid once it is approved.", http.StatusConflict, nil
+		}
+		amount := in.AmountMinor
+		if amount == 0 {
+			amount = b.AmountMinor - b.PaidMinor
+		}
+		if amount > b.AmountMinor-b.PaidMinor {
+			return "Pay up to what " + billNumber(b.Number) + " still owes.", http.StatusBadRequest, nil
 		}
 		payable, missing, err := roleAccount(ctx, q, school, rolePayable, "Mark one liability account as the school's Accounts Payable before paying bills.")
 		if err != nil || missing != "" {
 			return missing, http.StatusConflict, err
 		}
-		bank, missing, err := roleAccount(ctx, q, school, roleBank, "Mark the bank account bills are paid from before paying bills.")
-		if err != nil || missing != "" {
-			return missing, http.StatusConflict, err
+		from, refusal, err := payingAccount(ctx, q, school, in.Account)
+		if err != nil || refusal != "" {
+			return refusal, http.StatusBadRequest, err
 		}
-		journal, err := postPair(ctx, q, school, by, billNumber(b.Number), "Payment to "+b.Vendor, payable, bank, b.AmountMinor)
+		if from == 0 {
+			return "Mark the bank account bills are paid from before paying bills.", http.StatusConflict, nil
+		}
+		journal, err := postPair(ctx, q, school, by, billNumber(b.Number), "Payment to "+b.Vendor, payable, from, amount)
 		if err != nil {
 			return "", 0, err
 		}
-		return "", 0, q.MarkBillPaid(ctx, dbgen.MarkBillPaidParams{By: by, JournalID: pgtype.Int8{Int64: journal, Valid: true}, ID: b.ID})
+		if err := q.AddBillPayment(ctx, dbgen.AddBillPaymentParams{BillID: b.ID, AmountMinor: amount, AccountID: from, JournalID: journal, By: by}); err != nil {
+			return "", 0, fmt.Errorf("bill payment: %w", err)
+		}
+		return "", 0, q.MarkBillPaid(ctx, dbgen.MarkBillPaidParams{AmountMinor: amount, By: by, JournalID: journal, ID: b.ID})
 	})
+}
+
+// payingAccount finds the account a bill is paid from: the code given, which must be an active cash, bank or Mobile
+// Money account, or else the account holding the bank role (0 when there is none).
+func payingAccount(ctx context.Context, q *dbgen.Queries, school int64, code string) (int64, string, error) {
+	if code == "" {
+		id, _, err := roleAccount(ctx, q, school, roleBank, "")
+		return id, "", err
+	}
+	a, err := q.AccountForPayment(ctx, dbgen.AccountForPaymentParams{SchoolID: school, Code: code})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, "The school has no account " + code + ".", nil
+	}
+	if err != nil {
+		return 0, "", fmt.Errorf("paying account: %w", err)
+	}
+	moneyRole := a.Role.Valid && (a.Role.String == "cash" || a.Role.String == "bank" || a.Role.String == "mobile")
+	if a.Kind != "asset" || a.Status != "active" || (!a.IsBank && !moneyRole) {
+		return 0, "Pay bills from an active cash, bank or Mobile Money account.", nil
+	}
+	return a.ID, "", nil
 }

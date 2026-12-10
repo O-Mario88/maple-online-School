@@ -145,7 +145,7 @@ function dayLabel(day: string): string {
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function designBill(b: ApiBill): { id: string; vendor: string; amount: number; due: string; status: string } {
-  return { id: b.number, vendor: b.vendor, amount: b.amount_minor, due: dayLabel(b.due), status: capital(b.status) };
+  return { id: b.number, vendor: b.vendor, amount: b.amount_minor, due: dayLabel(b.due), status: b.status === 'part_paid' ? 'Part Paid' : capital(b.status) };
 }
 
 /** A statement's figures as the reconciliation card draws them; the share is of its lines matched to the books. */
