@@ -29,7 +29,8 @@ ORDER BY record_date, id;
 -- The child's newest invoice that wasn't voided, with what was paid and credited on it.
 SELECT i.number, i.currency, i.total_minor, i.status, COALESCE(t.name, '')::text AS term_name,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
+       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS credited_minor
 FROM fin_invoices i
 LEFT JOIN scheduling_academicterm t ON t.id = i.term_id
 WHERE i.student_id = $1 AND i.status <> 'void'

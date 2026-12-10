@@ -41,7 +41,10 @@ const (
 )
 
 var (
-	staffMethods    = []string{"cash", "bank"}
+	staffMethods = []string{"cash", "bank", "mtn_momo", "airtel_money"}
+	// mobileMethods recorded by the bursar carry the transaction's reference.
+	mobileMethods   = []string{"mtn_momo", "airtel_money"}
+	maxReferenceLen = 60
 	providerMethods = []string{"mtn_momo", "airtel_money", "card"}
 	currencyCode    = regexp.MustCompile(`^[A-Z]{3}$`)
 	phoneNumber     = regexp.MustCompile(`^\+?[0-9]{9,15}$`)

@@ -96,6 +96,10 @@ func (s *seeder) seedFinance() error {
 	if err != nil {
 		return err
 	}
+	// The ledger design's learner is billed first, so his invoice is the term's first and the class bills pass him.
+	if err := s.seedStudentLedger(fin, s.schools[1]); err != nil {
+		return fmt.Errorf("the student ledger: %w", err)
+	}
 	if err := s.fakeFinance(fin, head); err != nil {
 		return err
 	}
@@ -221,7 +225,8 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 	}
 	early := termStart(time.Now()).AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
 	for i, inv := range invoices {
-		if inv.PaidMinor > 0 {
+		// The ledger design's learner pays as that design shows, not as the sample API's invoice did.
+		if inv.PaidMinor > 0 && s.fakeStudents[inv.Student] != s.ledgerStudent {
 			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
 				return err
 			}

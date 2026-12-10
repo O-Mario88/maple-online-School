@@ -7747,6 +7747,29 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Invoice" }
         "409": { description: The invoice has payments }
+  /api/v1/finance/invoices/{id}/adjust/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Waive part of an invoice for a stated reason (finance staff; above UGX 500,000 the head teacher or deputy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_minor, reason]
+              properties:
+                amount_minor: { type: integer, format: int64, description: Up to what the invoice still owes }
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "201":
+          description: The adjustment, posted to the ledger (Dr bursaries and discounts, Cr fees receivable)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeeAdjustment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/invoices/{id}/pay-link/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -8053,6 +8076,36 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Statement" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/students/{id}/ledger/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: school, in: query, required: true, schema: { type: integer, format: int64 } }
+      - { name: term, in: query, description: The term (default the one under way), schema: { type: integer, format: int64 } }
+    get:
+      summary: A learner's fees ledger for a term (finance staff, the learner, their approved parents)
+      responses:
+        "200":
+          description: The ledger
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StudentLedger" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/finance/students/{id}/ledger/export/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: school, in: query, required: true, schema: { type: integer, format: int64 } }
+      - { name: term, in: query, schema: { type: integer, format: int64 } }
+      - { name: format, in: query, required: true, schema: { type: string, enum: [csv, quickbooks, xero] } }
+    get:
+      summary: The ledger as a CSV, or its double entries as a QuickBooks Online or Xero journal import
+      responses:
+        "200":
+          description: The file
+          content:
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/finance/summary/:
     get:
@@ -16123,6 +16176,91 @@ components:
         phone: { type: string, description: Mobile money number, for example +256772000111 }
         received_on: { type: string, format: date, description: "Cash or bank only: the day the bursar was handed the money (Kampala), if not today. Not in the future or before the invoice." }
         confirm_duplicate: { type: boolean, description: "Cash or bank only: record it even though the same amount was entered on this invoice in the last 2 minutes (the 409 possible_duplicate answer)." }
+        reference: { type: string, maxLength: 60, description: "The bank slip's or mobile money transaction's own reference; required for mtn_momo and airtel_money the bursar records. A school records each reference once per method (409 duplicate_reference)." }
+    FeeAdjustment:
+      type: object
+      required: [id, invoice, student, reference, amount_minor, currency, reason, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        invoice: { type: integer, format: int64 }
+        student: { type: integer, format: int64 }
+        reference: { type: string, description: ADJ-000001 }
+        amount_minor: { type: integer, format: int64 }
+        currency: { type: string }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+    StudentLedger:
+      type: object
+      required: [school, currency, student, term, totals, breakdown, trend, transactions]
+      properties:
+        school: { type: integer, format: int64 }
+        currency: { type: string }
+        student:
+          type: object
+          required: [id, name, admission, class, residence, active]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            admission: { type: string }
+            class: { type: string, description: The home class }
+            residence: { type: string, enum: [day, boarding] }
+            active: { type: boolean }
+        term:
+          type: object
+          required: [id, name, start, end]
+          properties:
+            id: { type: integer, format: int64 }
+            name: { type: string }
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+        totals:
+          type: object
+          required: [fees_minor, paid_minor, outstanding_minor, adjusted_minor, refunded_minor]
+          properties:
+            fees_minor: { type: integer, format: int64 }
+            paid_minor: { type: integer, format: int64 }
+            outstanding_minor: { type: integer, format: int64 }
+            adjusted_minor: { type: integer, format: int64 }
+            refunded_minor: { type: integer, format: int64 }
+        breakdown:
+          type: array
+          description: The term's fee items, with what was settled (paid and waived) spread over them in order; a boarding fee a day scholar doesn't pay is N/A
+          items:
+            type: object
+            required: [item, amount_minor, paid_minor, status]
+            properties:
+              item: { type: string }
+              amount_minor: { type: integer, format: int64 }
+              paid_minor: { type: integer, format: int64 }
+              status: { type: string, enum: [Paid, Partial, Unpaid, N/A] }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [month, paid_minor, outstanding_minor]
+            properties:
+              month: { type: string, description: YYYY-MM }
+              paid_minor: { type: integer, format: int64 }
+              outstanding_minor: { type: integer, format: int64, description: Owed at the month's end }
+        transactions:
+          type: array
+          items: { $ref: "#/components/schemas/LedgerLine" }
+    LedgerLine:
+      type: object
+      required: [journal, date, description, type, method, reference, debit_minor, credit_minor, balance_minor, by, payment, invoice]
+      properties:
+        journal: { type: integer, format: int64, description: 0 for the opening balance }
+        date: { type: string, format: date-time }
+        description: { type: string }
+        type: { type: string, enum: [Balance, Invoice, Payment, Adjustment, Reversal] }
+        method: { type: string }
+        reference: { type: string }
+        debit_minor: { type: integer, format: int64 }
+        credit_minor: { type: integer, format: int64 }
+        balance_minor: { type: integer, format: int64, description: Negative while the learner owes }
+        by: { type: string }
+        payment: { type: integer, format: int64, nullable: true }
+        invoice: { type: integer, format: int64, nullable: true }
     PossibleDuplicate:
       type: object
       required: [code, detail, receipt_number, recorded_at]

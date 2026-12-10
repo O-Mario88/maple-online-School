@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -26,6 +27,8 @@ type Generate struct {
 	By            int64
 	// IssuedAt dates the invoices when a school's past records are imported; nil means now.
 	IssuedAt *time.Time
+	// Student bills one learner of the class (one admitted late); nil bills the whole class.
+	Student *int64
 }
 
 // NewPayment is money to record or collect.
@@ -37,7 +40,9 @@ type NewPayment struct {
 	Phone          string
 	Provider       string
 	IdempotencyKey string
-	By             int64
+	// Reference is the payment's own reference (a bank slip, a mobile money transaction) when the bursar records it.
+	Reference string
+	By        int64
 	// ReceivedAt is when the bursar was handed the money, if not now (cash banked yesterday, imported history).
 	ReceivedAt *time.Time
 	// ConfirmDuplicate records a cash or bank payment even when the same amount was entered on the
@@ -162,6 +167,9 @@ func (s *PostgresStore) GenerateInvoices(ctx context.Context, g Generate) (creat
 			total += item.AmountMinor
 		}
 		for _, student := range students {
+			if g.Student != nil && student != *g.Student {
+				continue
+			}
 			if g.Term != nil {
 				open, err := q.OpenInvoiceForTerm(ctx, dbgen.OpenInvoiceForTermParams{SchoolID: g.School, StudentID: student, TermID: id(g.Term)})
 				if err != nil {
@@ -326,6 +334,11 @@ func (s *PostgresStore) VoidInvoice(ctx context.Context, inv Invoice, by int64) 
 			}); err != nil {
 				return fmt.Errorf("reverse bursary awards on void: %w", err)
 			}
+			if err := q.ReverseInvoiceAdjustments(ctx, dbgen.ReverseInvoiceAdjustmentsParams{
+				InvoiceID: inv.ID, JournalID: pgtype.Int8{Int64: journal, Valid: true},
+			}); err != nil {
+				return fmt.Errorf("reverse adjustments on void: %w", err)
+			}
 		}
 		if receivable := current.TotalMinor - current.CreditedMinor; receivable > 0 {
 			if err := post(ctx, q, journal, accts[acctReceivable], inv.Student, inv.Currency, 0, receivable); err != nil {
@@ -387,9 +400,14 @@ func (s *PostgresStore) RecordPayment(ctx context.Context, p NewPayment) (int64,
 		paymentID, err = q.CreatePayment(ctx, dbgen.CreatePaymentParams{
 			SchoolID: p.Invoice.School, StudentID: p.Invoice.Student, InvoiceID: id(&invoice), AmountMinor: p.AmountMinor,
 			Currency: p.Invoice.Currency, Method: p.Method, Status: statusPending, PayerPhone: p.Phone, Provider: p.Provider,
+			PayerReference: pgtype.Text{String: p.Reference, Valid: p.Reference != ""},
 			IdempotencyKey: pgtype.Text{String: p.IdempotencyKey, Valid: true}, InitiatedBy: person(p.By),
 			CreatedAt: stamp(p.ReceivedAt), RecordedAt: pgtype.Timestamptz{Time: now, Valid: true},
 		})
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.ConstraintName == "fin_payments_payer_reference" {
+			return ErrDuplicateReference
+		}
 		if err != nil {
 			return fmt.Errorf("record payment: %w", err)
 		}

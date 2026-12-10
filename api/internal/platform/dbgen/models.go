@@ -108,6 +108,7 @@ type AccountsStudentprofile struct {
 	StudentIDNumber      pgtype.Text
 	DefaultInstitutionID pgtype.Int8
 	UserID               int64
+	Residence            string
 }
 
 type AccountsTeacherprofile struct {
@@ -1256,6 +1257,20 @@ type FinEntryFile struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type FinFeeAdjustment struct {
+	ID                int64
+	SchoolID          int64
+	InvoiceID         int64
+	StudentID         int64
+	AmountMinor       int64
+	Reason            string
+	JournalID         int64
+	AdjustedBy        pgtype.Int8
+	CreatedAt         pgtype.Timestamptz
+	ReversedAt        pgtype.Timestamptz
+	ReversalJournalID pgtype.Int8
+}
+
 type FinFeeItem struct {
 	ID           int64
 	SchoolID     int64
@@ -1372,6 +1387,7 @@ type FinPayment struct {
 	ReversalReason    string
 	ReversedAt        pgtype.Timestamptz
 	ReversalJournalID pgtype.Int8
+	PayerReference    pgtype.Text
 }
 
 type GradingGraderecord struct {

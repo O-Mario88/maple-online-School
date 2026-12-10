@@ -21518,6 +21518,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/invoices/{id}/adjust/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waive part of an invoice for a stated reason (finance staff; above UGX 500,000 the head teacher or deputy) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description Up to what the invoice still owes
+                         */
+                        amount_minor: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The adjustment, posted to the ledger (Dr bursaries and discounts, Cr fees receivable) */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeeAdjustment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/invoices/{id}/pay-link/": {
         parameters: {
             query?: never;
@@ -22406,6 +22460,105 @@ export interface paths {
                         "application/json": components["schemas"]["Statement"];
                     };
                 };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/students/{id}/ledger/": {
+        parameters: {
+            query: {
+                school: number;
+                /** @description The term (default the one under way) */
+                term?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** A learner's fees ledger for a term (finance staff, the learner, their approved parents) */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                    /** @description The term (default the one under way) */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ledger */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudentLedger"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/students/{id}/ledger/export/": {
+        parameters: {
+            query: {
+                school: number;
+                term?: number;
+                format: "csv" | "quickbooks" | "xero";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** The ledger as a CSV, or its double entries as a QuickBooks Online or Xero journal import */
+        get: {
+            parameters: {
+                query: {
+                    school: number;
+                    term?: number;
+                    format: "csv" | "quickbooks" | "xero";
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
             };
         };
@@ -32554,6 +32707,111 @@ export interface components {
             received_on?: string;
             /** @description Cash or bank only: record it even though the same amount was entered on this invoice in the last 2 minutes (the 409 possible_duplicate answer). */
             confirm_duplicate?: boolean;
+            /** @description The bank slip's or mobile money transaction's own reference; required for mtn_momo and airtel_money the bursar records. A school records each reference once per method (409 duplicate_reference). */
+            reference?: string;
+        };
+        FeeAdjustment: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            invoice: number;
+            /** Format: int64 */
+            student: number;
+            /** @description ADJ-000001 */
+            reference: string;
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StudentLedger: {
+            /** Format: int64 */
+            school: number;
+            currency: string;
+            student: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                admission: string;
+                /** @description The home class */
+                class: string;
+                /** @enum {string} */
+                residence: "day" | "boarding";
+                active: boolean;
+            };
+            term: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start: string;
+                /** Format: date */
+                end: string;
+            };
+            totals: {
+                /** Format: int64 */
+                fees_minor: number;
+                /** Format: int64 */
+                paid_minor: number;
+                /** Format: int64 */
+                outstanding_minor: number;
+                /** Format: int64 */
+                adjusted_minor: number;
+                /** Format: int64 */
+                refunded_minor: number;
+            };
+            /** @description The term's fee items, with what was settled (paid and waived) spread over them in order; a boarding fee a day scholar doesn't pay is N/A */
+            breakdown: {
+                item: string;
+                /** Format: int64 */
+                amount_minor: number;
+                /** Format: int64 */
+                paid_minor: number;
+                /** @enum {string} */
+                status: "Paid" | "Partial" | "Unpaid" | "N/A";
+            }[];
+            trend: {
+                /** @description YYYY-MM */
+                month: string;
+                /** Format: int64 */
+                paid_minor: number;
+                /**
+                 * Format: int64
+                 * @description Owed at the month's end
+                 */
+                outstanding_minor: number;
+            }[];
+            transactions: components["schemas"]["LedgerLine"][];
+        };
+        LedgerLine: {
+            /**
+             * Format: int64
+             * @description 0 for the opening balance
+             */
+            journal: number;
+            /** Format: date-time */
+            date: string;
+            description: string;
+            /** @enum {string} */
+            type: "Balance" | "Invoice" | "Payment" | "Adjustment" | "Reversal";
+            method: string;
+            reference: string;
+            /** Format: int64 */
+            debit_minor: number;
+            /** Format: int64 */
+            credit_minor: number;
+            /**
+             * Format: int64
+             * @description Negative while the learner owes
+             */
+            balance_minor: number;
+            by: string;
+            /** Format: int64 */
+            payment: number | null;
+            /** Format: int64 */
+            invoice: number | null;
         };
         PossibleDuplicate: {
             /** @enum {string} */

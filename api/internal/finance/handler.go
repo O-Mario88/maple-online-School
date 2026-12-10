@@ -59,6 +59,10 @@ type Store interface {
 	Summary(ctx context.Context, school int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
 	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
+	Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error)
+	ApprovesAdjustments(ctx context.Context, school, user int64) (bool, error)
+	Ledger(ctx context.Context, school, student int64, term *int64, now time.Time) (StudentLedger, error)
+	LedgerJournalLines(ctx context.Context, student int64, journals []int64) ([]dbgen.LedgerJournalLinesRow, error)
 }
 
 // Handler serves school finance.
@@ -86,6 +90,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"invoices/", h.listInvoices)
 		r.Get(prefix+"invoices/{id}/", h.getInvoice)
 		r.Post(prefix+"invoices/{id}/void/", h.voidInvoice)
+		r.Post(prefix+"invoices/{id}/adjust/", h.adjust)
 		r.Get(prefix+"payments/", h.listPayments)
 		r.Post(prefix+"payments/", h.recordPayment)
 		r.Post(prefix+"payments/checkout/", h.checkout)
@@ -98,6 +103,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"bursaries/", h.createBursary)
 		r.Post(prefix+"bursaries/{id}/awards/", h.awardBursary)
 		r.Get(prefix+"students/{id}/statement/", h.statement)
+		r.Get(prefix+"students/{id}/ledger/", h.ledger)
+		r.Get(prefix+"students/{id}/ledger/export/", h.ledgerExport)
 		r.Get(prefix+"summary/", h.summary)
 		r.Get(prefix+"brought-forward/", h.broughtForward)
 		r.Get(prefix+"export.csv", h.export)
@@ -362,6 +369,8 @@ type paymentInput struct {
 	Method      string `json:"method"`
 	Phone       string `json:"phone"`
 	ReceivedOn  string `json:"received_on"`
+	// Reference is the slip's or mobile money transaction's own reference; mobile money the bursar records needs one.
+	Reference string `json:"reference"`
 	// ConfirmDuplicate records a cash or bank payment that matches one entered on the invoice a
 	// moment ago (the bursar has said it is a second payment, not a slip).
 	ConfirmDuplicate bool `json:"confirm_duplicate"`
@@ -415,7 +424,12 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	var in paymentInput
 	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(staffMethods, in.Method) {
-		badRequest(w, "Send the invoice, amount_minor and a method of cash or bank.")
+		badRequest(w, "Send the invoice, amount_minor and a method of cash, bank, mtn_momo or airtel_money.")
+		return
+	}
+	reference := strings.TrimSpace(in.Reference)
+	if len(reference) > maxReferenceLen || (reference == "" && slices.Contains(mobileMethods, in.Method)) {
+		badRequest(w, "Give the mobile money transaction's reference (up to 60 characters).")
 		return
 	}
 	inv, ok := h.visibleInvoice(w, r, v, in.Invoice)
@@ -441,7 +455,7 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusSucceeded, IdempotencyKey: key, By: v.UserID,
-		ReceivedAt: at, ConfirmDuplicate: in.ConfirmDuplicate,
+		ReceivedAt: at, ConfirmDuplicate: in.ConfirmDuplicate, Reference: reference,
 	})
 	var dup *DuplicateError
 	if errors.As(err, &dup) {
@@ -450,6 +464,10 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, ErrExceedsBalance) {
 		badRequest(w, "Pay up to the invoice's balance.")
+		return
+	}
+	if errors.Is(err, ErrDuplicateReference) {
+		httpx.WriteError(w, http.StatusConflict, "duplicate_reference", "A payment with reference "+reference+" is already recorded.")
 		return
 	}
 	if err != nil {

@@ -77,7 +77,8 @@ INSERT INTO fin_invoice_lines (invoice_id, fee_item_id, description, amount_mino
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
+       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE (i.school_id = ANY(sqlc.arg(finance_schools)::bigint[]) OR i.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
@@ -96,7 +97,8 @@ WHERE (i.school_id = ANY(sqlc.arg(finance_schools)::bigint[]) OR i.student_id = 
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
+       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE i.id = $1;
@@ -114,9 +116,9 @@ WHERE id = sqlc.arg(id);
 
 -- name: CreatePayment :one
 INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
-                          provider, provider_reference, idempotency_key, initiated_by, created_at, recorded_at)
+                          provider, provider_reference, payer_reference, idempotency_key, initiated_by, created_at, recorded_at)
 VALUES (sqlc.arg(school_id), sqlc.arg(student_id), sqlc.narg(invoice_id), sqlc.arg(amount_minor), sqlc.arg(currency), sqlc.arg(method),
-        sqlc.arg(status), sqlc.arg(payer_phone), sqlc.arg(provider), sqlc.narg(provider_reference), sqlc.narg(idempotency_key),
+        sqlc.arg(status), sqlc.arg(payer_phone), sqlc.arg(provider), sqlc.narg(provider_reference), sqlc.narg(payer_reference), sqlc.narg(idempotency_key),
         sqlc.narg(initiated_by), COALESCE(sqlc.narg(created_at)::timestamptz, now()), sqlc.arg(recorded_at))
 RETURNING id;
 
@@ -214,7 +216,8 @@ WITH today AS (SELECT (now() AT TIME ZONE 'Africa/Kampala')::date AS d),
 inv AS (
     SELECT i.id, i.student_id, i.currency, i.total_minor, i.due_date, i.term_id, i.school_id,
            (COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)
-            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0))::bigint AS settled,
+            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS settled,
            EXISTS (SELECT 1 FROM fin_installments f WHERE f.school_id = i.school_id AND f.term_id = i.term_id) AS planned
     FROM fin_invoices i
     WHERE i.school_id = $1 AND i.status <> 'void'
@@ -332,4 +335,80 @@ JOIN fin_journals j ON j.id = e.journal_id
 JOIN fin_accounts a ON a.id = e.account_id
 LEFT JOIN accounts_user u ON u.id = e.student_id
 WHERE j.school_id = $1
+ORDER BY j.created_at, j.id, e.id;
+
+-- ---- fee adjustments and the student ledger ----------------------------------------------------------------------
+
+-- name: CountSchoolAdjustments :one
+SELECT count(*) FROM fin_fee_adjustments WHERE school_id = $1;
+
+-- name: CreateFeeAdjustment :one
+INSERT INTO fin_fee_adjustments (school_id, invoice_id, student_id, amount_minor, reason, journal_id, adjusted_by, created_at)
+VALUES (sqlc.arg(school_id), sqlc.arg(invoice_id), sqlc.arg(student_id), sqlc.arg(amount_minor), sqlc.arg(reason), sqlc.arg(journal_id),
+        sqlc.narg(adjusted_by), COALESCE(sqlc.narg(created_at)::timestamptz, now()))
+RETURNING id, created_at;
+
+-- name: ReverseInvoiceAdjustments :exec
+-- Voiding an invoice keeps its adjustments, marked reversed by the void's journal.
+UPDATE fin_fee_adjustments SET reversed_at = now(), reversal_journal_id = sqlc.arg(journal_id)
+WHERE invoice_id = sqlc.arg(invoice_id) AND reversed_at IS NULL;
+
+-- name: LedgerStudent :one
+-- The learner a ledger is for: their name, admission number, whether they board, their class at the school and
+-- whether they are still on its roll.
+SELECT u.full_name, COALESCE(sp.student_id_number, '')::text AS admission, COALESCE(sp.residence, 'day')::text AS residence,
+       COALESCE((SELECT c.title FROM classes_classenrollment ce JOIN classes_class c ON c.id = ce.enrolled_class_id
+                 WHERE ce.student_id = u.id AND ce.status = 'active' AND c.institution_id = sqlc.arg(school_id)
+                   AND c.institution_subject_id IS NULL -- the home class, as the gate scanner names it
+                 ORDER BY ce.enrolled_at DESC, ce.id DESC LIMIT 1), '')::text AS class_title,
+       EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = u.id AND m.institution_id = sqlc.arg(school_id)
+               AND m.role = 'student' AND m.status = 'active')::boolean AS active
+FROM accounts_user u
+LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
+WHERE u.id = sqlc.arg(student_id);
+
+-- name: LedgerTerm :one
+-- The term a ledger shows: the one asked for, else the one under way, else the active one, else the latest.
+SELECT id, name, start_date, end_date FROM scheduling_academicterm
+WHERE institution_id = sqlc.arg(school_id) AND (sqlc.narg(id)::bigint IS NULL OR id = sqlc.narg(id))
+ORDER BY (current_date BETWEEN start_date AND end_date) DESC, is_active DESC, start_date DESC LIMIT 1;
+
+-- name: LedgerEntries :many
+-- Every posting to the learner's fees account at the school, with what it came from: its invoice and term, its
+-- payment (method and reference) and who posted it.
+SELECT j.id AS journal_id, j.created_at, j.kind, j.reference, j.memo, e.debit_minor, e.credit_minor,
+       COALESCE(u.full_name, '')::text AS posted_by,
+       p.id AS payment_id, COALESCE(p.method, '')::text AS method, COALESCE(p.payer_reference, p.provider_reference, '')::text AS payment_reference,
+       COALESCE(p.invoice_id, inv.id, adj.invoice_id, 0)::bigint AS invoice_id,
+       COALESCE(t.name, '')::text AS term_name,
+       COALESCE(adj.reason, '')::text AS reason
+FROM fin_entries e
+JOIN fin_journals j ON j.id = e.journal_id
+JOIN fin_accounts a ON a.id = e.account_id
+LEFT JOIN accounts_user u ON u.id = j.created_by
+LEFT JOIN fin_payments p ON p.journal_id = j.id OR p.reversal_journal_id = j.id
+LEFT JOIN fin_invoices inv ON inv.journal_id = j.id
+LEFT JOIN fin_fee_adjustments adj ON adj.journal_id = j.id
+LEFT JOIN scheduling_academicterm t ON t.id = inv.term_id
+WHERE a.school_id = sqlc.arg(school_id) AND a.role = 'receivable' AND e.student_id = sqlc.arg(student_id)
+ORDER BY j.created_at, j.id;
+
+-- name: LedgerInvoiceLines :many
+-- The fee items on the learner's invoices for a term that weren't cancelled, in the order the school set them up.
+SELECT l.fee_item_id, l.description, l.amount_minor
+FROM fin_invoice_lines l JOIN fin_invoices i ON i.id = l.invoice_id
+WHERE i.school_id = sqlc.arg(school_id) AND i.student_id = sqlc.arg(student_id) AND i.term_id = sqlc.arg(term_id) AND i.status <> 'void'
+ORDER BY COALESCE(l.fee_item_id, 0), l.id;
+
+-- name: SchoolBoardingItems :many
+SELECT id, name FROM fin_fee_items WHERE school_id = $1 AND applies_to = 'boarding' AND active ORDER BY id;
+
+-- name: LedgerJournalLines :many
+-- The double entries of the journals that touch a learner's fees account, for an accounting package's import.
+SELECT j.id AS journal_id, j.created_at, j.kind, j.reference, j.memo, a.code AS account_code, a.name AS account_name,
+       e.debit_minor, e.credit_minor
+FROM fin_entries e
+JOIN fin_journals j ON j.id = e.journal_id
+JOIN fin_accounts a ON a.id = e.account_id
+WHERE j.id = ANY(sqlc.arg(journal_ids)::bigint[]) AND e.student_id = sqlc.arg(student_id)
 ORDER BY j.created_at, j.id, e.id;

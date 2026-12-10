@@ -37,6 +37,7 @@ type seeder struct {
 	levels        map[string]int64  // "P4" -> curriculum class level id
 	subjects      map[string]int64  // subject name -> curriculum subject id
 	fakeStudents  map[int64]string  // fake API learner id -> canonical name
+	ledgerStudent string            // the Student Ledger design's learner, who pays as that design shows
 	lessons       map[int64]int64   // fake API lesson id -> id
 	assessments   map[int64]int64
 	submissions   map[int64]int64

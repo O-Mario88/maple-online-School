@@ -65,6 +65,7 @@ func newSchool(t *testing.T) school {
 				`DELETE FROM fin_bursary_awards WHERE bursary_id IN (SELECT id FROM fin_bursaries WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_bursaries WHERE school_id = ` + school,
 				`DELETE FROM fin_installments WHERE school_id = ` + school,
+				`DELETE FROM fin_fee_adjustments WHERE school_id = ` + school,
 				`DELETE FROM fin_payments WHERE school_id = ` + school,
 				`DELETE FROM fin_invoice_lines WHERE invoice_id IN (SELECT id FROM fin_invoices WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_invoices WHERE school_id = ` + school,

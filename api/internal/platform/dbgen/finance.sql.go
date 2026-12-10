@@ -164,6 +164,19 @@ func (q *Queries) CountInvoices(ctx context.Context, arg CountInvoicesParams) (i
 	return count, err
 }
 
+const countSchoolAdjustments = `-- name: CountSchoolAdjustments :one
+
+SELECT count(*) FROM fin_fee_adjustments WHERE school_id = $1
+`
+
+// ---- fee adjustments and the student ledger ----------------------------------------------------------------------
+func (q *Queries) CountSchoolAdjustments(ctx context.Context, schoolID int64) (int64, error) {
+	row := q.db.QueryRow(ctx, countSchoolAdjustments, schoolID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countSchoolBursaryAwards = `-- name: CountSchoolBursaryAwards :one
 SELECT count(*) FROM fin_bursary_awards a JOIN fin_bursaries b ON b.id = a.bursary_id WHERE b.school_id = $1 AND a.reversed_at IS NULL
 `
@@ -271,6 +284,45 @@ func (q *Queries) CreateBursaryAward(ctx context.Context, arg CreateBursaryAward
 		arg.AwardedBy,
 	)
 	var i CreateBursaryAwardRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
+const createFeeAdjustment = `-- name: CreateFeeAdjustment :one
+INSERT INTO fin_fee_adjustments (school_id, invoice_id, student_id, amount_minor, reason, journal_id, adjusted_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, COALESCE($8::timestamptz, now()))
+RETURNING id, created_at
+`
+
+type CreateFeeAdjustmentParams struct {
+	SchoolID    int64
+	InvoiceID   int64
+	StudentID   int64
+	AmountMinor int64
+	Reason      string
+	JournalID   int64
+	AdjustedBy  pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CreateFeeAdjustmentRow struct {
+	ID        int64
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CreateFeeAdjustment(ctx context.Context, arg CreateFeeAdjustmentParams) (CreateFeeAdjustmentRow, error) {
+	row := q.db.QueryRow(ctx, createFeeAdjustment,
+		arg.SchoolID,
+		arg.InvoiceID,
+		arg.StudentID,
+		arg.AmountMinor,
+		arg.Reason,
+		arg.JournalID,
+		arg.AdjustedBy,
+		arg.CreatedAt,
+	)
+	var i CreateFeeAdjustmentRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
 	return i, err
 }
@@ -396,10 +448,10 @@ func (q *Queries) CreateJournal(ctx context.Context, arg CreateJournalParams) (i
 const createPayment = `-- name: CreatePayment :one
 
 INSERT INTO fin_payments (school_id, student_id, invoice_id, amount_minor, currency, method, status, payer_phone,
-                          provider, provider_reference, idempotency_key, initiated_by, created_at, recorded_at)
+                          provider, provider_reference, payer_reference, idempotency_key, initiated_by, created_at, recorded_at)
 VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11,
-        $12, COALESCE($13::timestamptz, now()), $14)
+        $7, $8, $9, $10, $11, $12,
+        $13, COALESCE($14::timestamptz, now()), $15)
 RETURNING id
 `
 
@@ -414,6 +466,7 @@ type CreatePaymentParams struct {
 	PayerPhone        string
 	Provider          string
 	ProviderReference pgtype.Text
+	PayerReference    pgtype.Text
 	IdempotencyKey    pgtype.Text
 	InitiatedBy       pgtype.Int8
 	CreatedAt         pgtype.Timestamptz
@@ -433,6 +486,7 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (i
 		arg.PayerPhone,
 		arg.Provider,
 		arg.ProviderReference,
+		arg.PayerReference,
 		arg.IdempotencyKey,
 		arg.InitiatedBy,
 		arg.CreatedAt,
@@ -545,7 +599,8 @@ const getInvoice = `-- name: GetInvoice :one
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
+       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE i.id = $1
@@ -770,6 +825,254 @@ func (q *Queries) JournalExport(ctx context.Context, schoolID int64) ([]JournalE
 	return items, nil
 }
 
+const ledgerEntries = `-- name: LedgerEntries :many
+SELECT j.id AS journal_id, j.created_at, j.kind, j.reference, j.memo, e.debit_minor, e.credit_minor,
+       COALESCE(u.full_name, '')::text AS posted_by,
+       p.id AS payment_id, COALESCE(p.method, '')::text AS method, COALESCE(p.payer_reference, p.provider_reference, '')::text AS payment_reference,
+       COALESCE(p.invoice_id, inv.id, adj.invoice_id, 0)::bigint AS invoice_id,
+       COALESCE(t.name, '')::text AS term_name,
+       COALESCE(adj.reason, '')::text AS reason
+FROM fin_entries e
+JOIN fin_journals j ON j.id = e.journal_id
+JOIN fin_accounts a ON a.id = e.account_id
+LEFT JOIN accounts_user u ON u.id = j.created_by
+LEFT JOIN fin_payments p ON p.journal_id = j.id OR p.reversal_journal_id = j.id
+LEFT JOIN fin_invoices inv ON inv.journal_id = j.id
+LEFT JOIN fin_fee_adjustments adj ON adj.journal_id = j.id
+LEFT JOIN scheduling_academicterm t ON t.id = inv.term_id
+WHERE a.school_id = $1 AND a.role = 'receivable' AND e.student_id = $2
+ORDER BY j.created_at, j.id
+`
+
+type LedgerEntriesParams struct {
+	SchoolID  int64
+	StudentID pgtype.Int8
+}
+
+type LedgerEntriesRow struct {
+	JournalID        int64
+	CreatedAt        pgtype.Timestamptz
+	Kind             string
+	Reference        string
+	Memo             string
+	DebitMinor       int64
+	CreditMinor      int64
+	PostedBy         string
+	PaymentID        pgtype.Int8
+	Method           string
+	PaymentReference string
+	InvoiceID        int64
+	TermName         string
+	Reason           string
+}
+
+// Every posting to the learner's fees account at the school, with what it came from: its invoice and term, its
+// payment (method and reference) and who posted it.
+func (q *Queries) LedgerEntries(ctx context.Context, arg LedgerEntriesParams) ([]LedgerEntriesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerEntries, arg.SchoolID, arg.StudentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerEntriesRow{}
+	for rows.Next() {
+		var i LedgerEntriesRow
+		if err := rows.Scan(
+			&i.JournalID,
+			&i.CreatedAt,
+			&i.Kind,
+			&i.Reference,
+			&i.Memo,
+			&i.DebitMinor,
+			&i.CreditMinor,
+			&i.PostedBy,
+			&i.PaymentID,
+			&i.Method,
+			&i.PaymentReference,
+			&i.InvoiceID,
+			&i.TermName,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerInvoiceLines = `-- name: LedgerInvoiceLines :many
+SELECT l.fee_item_id, l.description, l.amount_minor
+FROM fin_invoice_lines l JOIN fin_invoices i ON i.id = l.invoice_id
+WHERE i.school_id = $1 AND i.student_id = $2 AND i.term_id = $3 AND i.status <> 'void'
+ORDER BY COALESCE(l.fee_item_id, 0), l.id
+`
+
+type LedgerInvoiceLinesParams struct {
+	SchoolID  int64
+	StudentID int64
+	TermID    pgtype.Int8
+}
+
+type LedgerInvoiceLinesRow struct {
+	FeeItemID   pgtype.Int8
+	Description string
+	AmountMinor int64
+}
+
+// The fee items on the learner's invoices for a term that weren't cancelled, in the order the school set them up.
+func (q *Queries) LedgerInvoiceLines(ctx context.Context, arg LedgerInvoiceLinesParams) ([]LedgerInvoiceLinesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerInvoiceLines, arg.SchoolID, arg.StudentID, arg.TermID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerInvoiceLinesRow{}
+	for rows.Next() {
+		var i LedgerInvoiceLinesRow
+		if err := rows.Scan(&i.FeeItemID, &i.Description, &i.AmountMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerJournalLines = `-- name: LedgerJournalLines :many
+SELECT j.id AS journal_id, j.created_at, j.kind, j.reference, j.memo, a.code AS account_code, a.name AS account_name,
+       e.debit_minor, e.credit_minor
+FROM fin_entries e
+JOIN fin_journals j ON j.id = e.journal_id
+JOIN fin_accounts a ON a.id = e.account_id
+WHERE j.id = ANY($1::bigint[]) AND e.student_id = $2
+ORDER BY j.created_at, j.id, e.id
+`
+
+type LedgerJournalLinesParams struct {
+	JournalIds []int64
+	StudentID  pgtype.Int8
+}
+
+type LedgerJournalLinesRow struct {
+	JournalID   int64
+	CreatedAt   pgtype.Timestamptz
+	Kind        string
+	Reference   string
+	Memo        string
+	AccountCode string
+	AccountName string
+	DebitMinor  int64
+	CreditMinor int64
+}
+
+// The double entries of the journals that touch a learner's fees account, for an accounting package's import.
+func (q *Queries) LedgerJournalLines(ctx context.Context, arg LedgerJournalLinesParams) ([]LedgerJournalLinesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerJournalLines, arg.JournalIds, arg.StudentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerJournalLinesRow{}
+	for rows.Next() {
+		var i LedgerJournalLinesRow
+		if err := rows.Scan(
+			&i.JournalID,
+			&i.CreatedAt,
+			&i.Kind,
+			&i.Reference,
+			&i.Memo,
+			&i.AccountCode,
+			&i.AccountName,
+			&i.DebitMinor,
+			&i.CreditMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ledgerStudent = `-- name: LedgerStudent :one
+SELECT u.full_name, COALESCE(sp.student_id_number, '')::text AS admission, COALESCE(sp.residence, 'day')::text AS residence,
+       COALESCE((SELECT c.title FROM classes_classenrollment ce JOIN classes_class c ON c.id = ce.enrolled_class_id
+                 WHERE ce.student_id = u.id AND ce.status = 'active' AND c.institution_id = $1
+                   AND c.institution_subject_id IS NULL -- the home class, as the gate scanner names it
+                 ORDER BY ce.enrolled_at DESC, ce.id DESC LIMIT 1), '')::text AS class_title,
+       EXISTS (SELECT 1 FROM institutions_institutionmembership m WHERE m.user_id = u.id AND m.institution_id = $1
+               AND m.role = 'student' AND m.status = 'active')::boolean AS active
+FROM accounts_user u
+LEFT JOIN accounts_studentprofile sp ON sp.user_id = u.id
+WHERE u.id = $2
+`
+
+type LedgerStudentParams struct {
+	SchoolID  int64
+	StudentID int64
+}
+
+type LedgerStudentRow struct {
+	FullName   string
+	Admission  string
+	Residence  string
+	ClassTitle string
+	Active     bool
+}
+
+// The learner a ledger is for: their name, admission number, whether they board, their class at the school and
+// whether they are still on its roll.
+func (q *Queries) LedgerStudent(ctx context.Context, arg LedgerStudentParams) (LedgerStudentRow, error) {
+	row := q.db.QueryRow(ctx, ledgerStudent, arg.SchoolID, arg.StudentID)
+	var i LedgerStudentRow
+	err := row.Scan(
+		&i.FullName,
+		&i.Admission,
+		&i.Residence,
+		&i.ClassTitle,
+		&i.Active,
+	)
+	return i, err
+}
+
+const ledgerTerm = `-- name: LedgerTerm :one
+SELECT id, name, start_date, end_date FROM scheduling_academicterm
+WHERE institution_id = $1 AND ($2::bigint IS NULL OR id = $2)
+ORDER BY (current_date BETWEEN start_date AND end_date) DESC, is_active DESC, start_date DESC LIMIT 1
+`
+
+type LedgerTermParams struct {
+	SchoolID int64
+	ID       pgtype.Int8
+}
+
+type LedgerTermRow struct {
+	ID        int64
+	Name      string
+	StartDate pgtype.Date
+	EndDate   pgtype.Date
+}
+
+// The term a ledger shows: the one asked for, else the one under way, else the active one, else the latest.
+func (q *Queries) LedgerTerm(ctx context.Context, arg LedgerTermParams) (LedgerTermRow, error) {
+	row := q.db.QueryRow(ctx, ledgerTerm, arg.SchoolID, arg.ID)
+	var i LedgerTermRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.StartDate,
+		&i.EndDate,
+	)
+	return i, err
+}
+
 const listFeeItems = `-- name: ListFeeItems :many
 SELECT id, school_id, name, amount_minor, currency, term_id, class_level_id, active, created_at, applies_to, grade_group
 FROM fin_fee_items WHERE school_id = ANY($1::bigint[]) AND active
@@ -812,7 +1115,8 @@ const listInvoices = `-- name: ListInvoices :many
 SELECT i.id, i.school_id, i.student_id, u.full_name AS student_name, i.term_id, i.class_id, i.number, i.currency,
        i.total_minor, i.status, i.due_date, i.created_at, i.voided_at,
        COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)::bigint AS paid_minor,
-       COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)::bigint AS credited_minor
+       (COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS credited_minor
 FROM fin_invoices i
 JOIN accounts_user u ON u.id = i.student_id
 WHERE (i.school_id = ANY($1::bigint[]) OR i.student_id = ANY($2::bigint[]))
@@ -1114,7 +1418,8 @@ WITH today AS (SELECT (now() AT TIME ZONE 'Africa/Kampala')::date AS d),
 inv AS (
     SELECT i.id, i.student_id, i.currency, i.total_minor, i.due_date, i.term_id, i.school_id,
            (COALESCE((SELECT sum(p.amount_minor) FROM fin_payments p WHERE p.invoice_id = i.id AND p.status = 'successful'), 0)
-            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0))::bigint AS settled,
+            + COALESCE((SELECT sum(a.amount_minor) FROM fin_bursary_awards a WHERE a.invoice_id = i.id AND a.reversed_at IS NULL), 0)
+         + COALESCE((SELECT sum(d.amount_minor) FROM fin_fee_adjustments d WHERE d.invoice_id = i.id AND d.reversed_at IS NULL), 0))::bigint AS settled,
            EXISTS (SELECT 1 FROM fin_installments f WHERE f.school_id = i.school_id AND f.term_id = i.term_id) AS planned
     FROM fin_invoices i
     WHERE i.school_id = $1 AND i.status <> 'void'
@@ -1241,6 +1546,22 @@ func (q *Queries) RemindedRecently(ctx context.Context, userID int64) (bool, err
 	return column_1, err
 }
 
+const reverseInvoiceAdjustments = `-- name: ReverseInvoiceAdjustments :exec
+UPDATE fin_fee_adjustments SET reversed_at = now(), reversal_journal_id = $1
+WHERE invoice_id = $2 AND reversed_at IS NULL
+`
+
+type ReverseInvoiceAdjustmentsParams struct {
+	JournalID pgtype.Int8
+	InvoiceID int64
+}
+
+// Voiding an invoice keeps its adjustments, marked reversed by the void's journal.
+func (q *Queries) ReverseInvoiceAdjustments(ctx context.Context, arg ReverseInvoiceAdjustmentsParams) error {
+	_, err := q.db.Exec(ctx, reverseInvoiceAdjustments, arg.JournalID, arg.InvoiceID)
+	return err
+}
+
 const reverseInvoiceBursaryAwards = `-- name: ReverseInvoiceBursaryAwards :exec
 UPDATE fin_bursary_awards SET reversed_at = now(), reversal_journal_id = $1
 WHERE invoice_id = $2 AND reversed_at IS NULL
@@ -1289,6 +1610,35 @@ func (q *Queries) SchoolAccountByRole(ctx context.Context, arg SchoolAccountByRo
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const schoolBoardingItems = `-- name: SchoolBoardingItems :many
+SELECT id, name FROM fin_fee_items WHERE school_id = $1 AND applies_to = 'boarding' AND active ORDER BY id
+`
+
+type SchoolBoardingItemsRow struct {
+	ID   int64
+	Name string
+}
+
+func (q *Queries) SchoolBoardingItems(ctx context.Context, schoolID int64) ([]SchoolBoardingItemsRow, error) {
+	rows, err := q.db.Query(ctx, schoolBoardingItems, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SchoolBoardingItemsRow{}
+	for rows.Next() {
+		var i SchoolBoardingItemsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const schoolBursaries = `-- name: SchoolBursaries :many
