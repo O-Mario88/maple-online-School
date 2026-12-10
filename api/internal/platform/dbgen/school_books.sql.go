@@ -11,6 +11,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountBalanceAt = `-- name: AccountBalanceAt :one
+SELECT a.kind, a.opening_minor,
+       COALESCE(sum(en.debit_minor), 0)::bigint AS debit_minor, COALESCE(sum(en.credit_minor), 0)::bigint AS credit_minor
+FROM fin_accounts a
+LEFT JOIN (fin_entries en JOIN fin_journals j ON j.id = en.journal_id)
+       ON en.account_id = a.id AND j.created_at < ($1::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+WHERE a.id = $2
+GROUP BY a.id
+`
+
+type AccountBalanceAtParams struct {
+	Day       pgtype.Date
+	AccountID int64
+}
+
+type AccountBalanceAtRow struct {
+	Kind         string
+	OpeningMinor int64
+	DebitMinor   int64
+	CreditMinor  int64
+}
+
+// An account's balance on its normal side at the end of a day, Kampala time.
+func (q *Queries) AccountBalanceAt(ctx context.Context, arg AccountBalanceAtParams) (AccountBalanceAtRow, error) {
+	row := q.db.QueryRow(ctx, accountBalanceAt, arg.Day, arg.AccountID)
+	var i AccountBalanceAtRow
+	err := row.Scan(
+		&i.Kind,
+		&i.OpeningMinor,
+		&i.DebitMinor,
+		&i.CreditMinor,
+	)
+	return i, err
+}
+
 const accountByCode = `-- name: AccountByCode :one
 SELECT id, kind, status FROM fin_accounts WHERE school_id = $1 AND code = $2
 `
@@ -177,6 +212,27 @@ func (q *Queries) AddAccountGroup(ctx context.Context, arg AddAccountGroupParams
 	return err
 }
 
+const addBankLine = `-- name: AddBankLine :exec
+INSERT INTO fin_bank_lines (statement_id, line_date, description, amount_minor) VALUES ($1, $2, $3, $4)
+`
+
+type AddBankLineParams struct {
+	StatementID int64
+	LineDate    pgtype.Date
+	Description string
+	AmountMinor int64
+}
+
+func (q *Queries) AddBankLine(ctx context.Context, arg AddBankLineParams) error {
+	_, err := q.db.Exec(ctx, addBankLine,
+		arg.StatementID,
+		arg.LineDate,
+		arg.Description,
+		arg.AmountMinor,
+	)
+	return err
+}
+
 const addManualLine = `-- name: AddManualLine :exec
 INSERT INTO fin_manual_lines (entry_id, account_id, debit_minor, credit_minor) VALUES ($1, $2, $3, $4)
 `
@@ -196,6 +252,66 @@ func (q *Queries) AddManualLine(ctx context.Context, arg AddManualLineParams) er
 		arg.CreditMinor,
 	)
 	return err
+}
+
+const bankStatements = `-- name: BankStatements :many
+
+SELECT s.id, a.id AS account_id, a.code AS account, a.name AS account_name, s.label, s.month, s.closing_minor, s.reconciled_at,
+       count(l.id)::int AS lines, count(l.entry_id)::int AS matched,
+       COALESCE(sum(abs(l.amount_minor)) FILTER (WHERE l.entry_id IS NULL), 0)::bigint AS unreconciled_minor
+FROM fin_bank_statements s
+JOIN fin_accounts a ON a.id = s.account_id
+LEFT JOIN fin_bank_lines l ON l.statement_id = s.id
+WHERE s.school_id = $1
+GROUP BY s.id, a.id
+ORDER BY s.month DESC, a.code
+`
+
+type BankStatementsRow struct {
+	ID                int64
+	AccountID         int64
+	Account           string
+	AccountName       string
+	Label             string
+	Month             pgtype.Date
+	ClosingMinor      int64
+	ReconciledAt      pgtype.Timestamptz
+	Lines             int32
+	Matched           int32
+	UnreconciledMinor int64
+}
+
+// ---- bank statements and reconciliation (migration 00129) -------------------------------------------------------
+func (q *Queries) BankStatements(ctx context.Context, schoolID int64) ([]BankStatementsRow, error) {
+	rows, err := q.db.Query(ctx, bankStatements, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BankStatementsRow{}
+	for rows.Next() {
+		var i BankStatementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.Account,
+			&i.AccountName,
+			&i.Label,
+			&i.Month,
+			&i.ClosingMinor,
+			&i.ReconciledAt,
+			&i.Lines,
+			&i.Matched,
+			&i.UnreconciledMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const booksFlows = `-- name: BooksFlows :one
@@ -477,6 +593,50 @@ func (q *Queries) ClearManualLines(ctx context.Context, entryID int64) error {
 	return err
 }
 
+const clearTermBudget = `-- name: ClearTermBudget :exec
+DELETE FROM fin_budgets WHERE school_id = $1 AND term_id = $2
+`
+
+type ClearTermBudgetParams struct {
+	SchoolID int64
+	TermID   int64
+}
+
+func (q *Queries) ClearTermBudget(ctx context.Context, arg ClearTermBudgetParams) error {
+	_, err := q.db.Exec(ctx, clearTermBudget, arg.SchoolID, arg.TermID)
+	return err
+}
+
+const createBankStatement = `-- name: CreateBankStatement :one
+INSERT INTO fin_bank_statements (school_id, account_id, month, label, closing_minor, created_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (school_id, account_id, month) DO NOTHING
+RETURNING id
+`
+
+type CreateBankStatementParams struct {
+	SchoolID     int64
+	AccountID    int64
+	Month        pgtype.Date
+	Label        string
+	ClosingMinor int64
+	CreatedBy    pgtype.Int8
+}
+
+func (q *Queries) CreateBankStatement(ctx context.Context, arg CreateBankStatementParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createBankStatement,
+		arg.SchoolID,
+		arg.AccountID,
+		arg.Month,
+		arg.Label,
+		arg.ClosingMinor,
+		arg.CreatedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createBill = `-- name: CreateBill :one
 INSERT INTO fin_bills (school_id, number, vendor, description, account_id, amount_minor, bill_date, due_on, status, created_by)
 VALUES ($1, (SELECT COALESCE(max(number), 0) + 1 FROM fin_bills WHERE school_id = $1),
@@ -633,6 +793,27 @@ func (q *Queries) JournalsBroughtForward(ctx context.Context, arg JournalsBrough
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockBankStatement = `-- name: LockBankStatement :one
+SELECT id, account_id FROM fin_bank_statements WHERE school_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockBankStatementParams struct {
+	SchoolID int64
+	ID       int64
+}
+
+type LockBankStatementRow struct {
+	ID        int64
+	AccountID int64
+}
+
+func (q *Queries) LockBankStatement(ctx context.Context, arg LockBankStatementParams) (LockBankStatementRow, error) {
+	row := q.db.QueryRow(ctx, lockBankStatement, arg.SchoolID, arg.ID)
+	var i LockBankStatementRow
+	err := row.Scan(&i.ID, &i.AccountID)
+	return i, err
 }
 
 const lockBill = `-- name: LockBill :one
@@ -884,6 +1065,29 @@ func (q *Queries) MarkEntryPosted(ctx context.Context, arg MarkEntryPostedParams
 	return err
 }
 
+const markStatementReconciled = `-- name: MarkStatementReconciled :exec
+UPDATE fin_bank_statements SET reconciled_at = now() WHERE id = $1
+`
+
+func (q *Queries) MarkStatementReconciled(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, markStatementReconciled, id)
+	return err
+}
+
+const matchBankLine = `-- name: MatchBankLine :exec
+UPDATE fin_bank_lines SET entry_id = $1 WHERE id = $2
+`
+
+type MatchBankLineParams struct {
+	EntryID pgtype.Int8
+	ID      int64
+}
+
+func (q *Queries) MatchBankLine(ctx context.Context, arg MatchBankLineParams) error {
+	_, err := q.db.Exec(ctx, matchBankLine, arg.EntryID, arg.ID)
+	return err
+}
+
 const nextEntryNumber = `-- name: NextEntryNumber :one
 
 SELECT (COALESCE(max(number), 1000) + 1)::int AS number FROM fin_manual_entries WHERE school_id = $1
@@ -1029,6 +1233,165 @@ func (q *Queries) SchoolManualLines(ctx context.Context, schoolID int64) ([]Scho
 			&i.DebitMinor,
 			&i.CreditMinor,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setBudgetLine = `-- name: SetBudgetLine :exec
+INSERT INTO fin_budgets (school_id, term_id, account_id, amount_minor) VALUES ($1, $2, $3, $4)
+ON CONFLICT (school_id, term_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.amount_minor
+`
+
+type SetBudgetLineParams struct {
+	SchoolID    int64
+	TermID      int64
+	AccountID   int64
+	AmountMinor int64
+}
+
+func (q *Queries) SetBudgetLine(ctx context.Context, arg SetBudgetLineParams) error {
+	_, err := q.db.Exec(ctx, setBudgetLine,
+		arg.SchoolID,
+		arg.TermID,
+		arg.AccountID,
+		arg.AmountMinor,
+	)
+	return err
+}
+
+const termBudget = `-- name: TermBudget :many
+
+SELECT a.code AS account, a.name AS account_name, b.amount_minor,
+       COALESCE((SELECT sum(en.debit_minor - en.credit_minor) FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+                 WHERE en.account_id = a.id
+                   AND j.created_at >= $1::date::timestamp AT TIME ZONE 'Africa/Kampala'
+                   AND j.created_at < ($2::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'), 0)::bigint AS spent_minor
+FROM fin_budgets b JOIN fin_accounts a ON a.id = b.account_id
+WHERE b.school_id = $3 AND b.term_id = $4
+ORDER BY a.code
+`
+
+type TermBudgetParams struct {
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+	SchoolID int64
+	TermID   int64
+}
+
+type TermBudgetRow struct {
+	Account     string
+	AccountName string
+	AmountMinor int64
+	SpentMinor  int64
+}
+
+// ---- budgets (migration 00129) ----------------------------------------------------------------------------------
+// Each budgeted expense account with what the term spent from it.
+func (q *Queries) TermBudget(ctx context.Context, arg TermBudgetParams) ([]TermBudgetRow, error) {
+	rows, err := q.db.Query(ctx, termBudget,
+		arg.FromDay,
+		arg.ToDay,
+		arg.SchoolID,
+		arg.TermID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TermBudgetRow{}
+	for rows.Next() {
+		var i TermBudgetRow
+		if err := rows.Scan(
+			&i.Account,
+			&i.AccountName,
+			&i.AmountMinor,
+			&i.SpentMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unmatchedAccountEntries = `-- name: UnmatchedAccountEntries :many
+SELECT en.id, (j.created_at AT TIME ZONE 'Africa/Kampala')::date AS day, en.debit_minor, en.credit_minor
+FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+WHERE en.account_id = $1
+  AND j.created_at >= $2::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < ($3::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND NOT EXISTS (SELECT 1 FROM fin_bank_lines l WHERE l.entry_id = en.id)
+ORDER BY j.created_at, en.id
+`
+
+type UnmatchedAccountEntriesParams struct {
+	AccountID int64
+	FromDay   pgtype.Date
+	ToDay     pgtype.Date
+}
+
+type UnmatchedAccountEntriesRow struct {
+	ID          int64
+	Day         pgtype.Date
+	DebitMinor  int64
+	CreditMinor int64
+}
+
+// The account's ledger entries between two days (Kampala time) that no statement line has matched yet.
+func (q *Queries) UnmatchedAccountEntries(ctx context.Context, arg UnmatchedAccountEntriesParams) ([]UnmatchedAccountEntriesRow, error) {
+	rows, err := q.db.Query(ctx, unmatchedAccountEntries, arg.AccountID, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UnmatchedAccountEntriesRow{}
+	for rows.Next() {
+		var i UnmatchedAccountEntriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Day,
+			&i.DebitMinor,
+			&i.CreditMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unmatchedBankLines = `-- name: UnmatchedBankLines :many
+SELECT id, line_date, amount_minor FROM fin_bank_lines WHERE statement_id = $1 AND entry_id IS NULL ORDER BY line_date, id
+`
+
+type UnmatchedBankLinesRow struct {
+	ID          int64
+	LineDate    pgtype.Date
+	AmountMinor int64
+}
+
+func (q *Queries) UnmatchedBankLines(ctx context.Context, statementID int64) ([]UnmatchedBankLinesRow, error) {
+	rows, err := q.db.Query(ctx, unmatchedBankLines, statementID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UnmatchedBankLinesRow{}
+	for rows.Next() {
+		var i UnmatchedBankLinesRow
+		if err := rows.Scan(&i.ID, &i.LineDate, &i.AmountMinor); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

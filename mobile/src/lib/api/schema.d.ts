@@ -18464,6 +18464,287 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/bank/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A school's bank statements
+         * @description Every statement, the latest month first: the bank's closing balance, the account's balance in the books at the month's end, how many lines are matched to the books, and the money on the lines that aren't.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The statements */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["BooksStatement"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/bank/statements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load a bank statement
+         * @description One month of one bank account as the bank reports it. Money in is positive, money out negative.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The code of the school's bank account */
+                        account: string;
+                        /** @example 2026-12 */
+                        month: string;
+                        /** @description The bank's own name for the account */
+                        label: string;
+                        /** Format: int64 */
+                        closing_minor: number;
+                        lines: {
+                            /** Format: date */
+                            date: string;
+                            description?: string;
+                            /** Format: int64 */
+                            amount_minor: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The statement */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksStatement"];
+                    };
+                };
+                /** @description The statement can't be kept as sent (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The account already has a statement for the month */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/bank/statements/{id}/reconcile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconcile a bank statement
+         * @description Matches each unmatched line to the account's ledger entry of the same amount and direction, on its day or within three days of it, and answers the statement with how many lines this run matched.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The statement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksStatement"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such statement at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/budget/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A term's budget
+         * @description What the school plans to spend from each expense account in the term, against what it spent.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term; by default the one under way */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The budget */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksBudget"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such term at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Set a term's budget
+         * @description Replaces the term's budget with the lines sent.
+         */
+        put: {
+            parameters: {
+                query?: {
+                    /** @description The term; by default the one under way */
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        lines: {
+                            /** @description The code of an expense account */
+                            account: string;
+                            /** Format: int64 */
+                            amount_minor: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The budget */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BooksBudget"];
+                    };
+                };
+                /** @description A line isn't for an expense account */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such term at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/bills/": {
         parameters: {
             query?: never;
@@ -18712,6 +18993,13 @@ export interface paths {
                         "application/json": {
                             /** Format: int64 */
                             term: number | null;
+                            /** @description The term's budget and its spending; null when the term has no budget */
+                            budget: {
+                                /** Format: int64 */
+                                budget_minor: number;
+                                /** Format: int64 */
+                                spent_minor: number;
+                            } | null;
                             figures: components["schemas"]["BooksFlows"];
                             previous: components["schemas"]["BooksFlows"] | null;
                             balances: {
@@ -30435,6 +30723,47 @@ export interface components {
             paid_at: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        BooksStatement: {
+            /** Format: int64 */
+            id: number;
+            account: string;
+            account_name: string;
+            label: string;
+            /** @example 2026-12 */
+            month: string;
+            /** Format: int64 */
+            bank_minor: number;
+            /** Format: int64 */
+            book_minor: number;
+            lines: number;
+            matched: number;
+            unmatched_lines: number;
+            /** Format: int64 */
+            unreconciled_minor: number;
+            /** Format: date-time */
+            reconciled_at: string | null;
+            /** @description Lines this reconcile matched; 0 elsewhere */
+            newly_matched: number;
+        };
+        BooksBudget: {
+            /** Format: int64 */
+            term: number;
+            /** Format: int64 */
+            budget_minor: number;
+            /**
+             * Format: int64
+             * @description The term's spending from every expense account
+             */
+            spent_minor: number;
+            lines: {
+                account: string;
+                account_name: string;
+                /** Format: int64 */
+                amount_minor: number;
+                /** Format: int64 */
+                spent_minor: number;
+            }[];
         };
         BooksFlows: {
             /** Format: int64 */

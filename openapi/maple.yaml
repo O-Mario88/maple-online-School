@@ -6609,6 +6609,123 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is a draft or already reversed }
+  /api/v1/schools/{school}/books/bank/:
+    get:
+      summary: A school's bank statements
+      description: >-
+        Every statement, the latest month first: the bank's closing balance, the account's balance in the books at the
+        month's end, how many lines are matched to the books, and the money on the lines that aren't.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The statements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/BooksStatement" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/bank/statements/:
+    post:
+      summary: Load a bank statement
+      description: One month of one bank account as the bank reports it. Money in is positive, money out negative.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, month, label, closing_minor, lines]
+              properties:
+                account: { type: string, description: The code of the school's bank account }
+                month: { type: string, example: 2026-12 }
+                label: { type: string, maxLength: 120, description: The bank's own name for the account }
+                closing_minor: { type: integer, format: int64 }
+                lines:
+                  type: array
+                  maxItems: 2000
+                  items:
+                    type: object
+                    required: [date, amount_minor]
+                    properties:
+                      date: { type: string, format: date }
+                      description: { type: string }
+                      amount_minor: { type: integer, format: int64 }
+      responses:
+        "201": { description: The statement, content: { application/json: { schema: { $ref: "#/components/schemas/BooksStatement" } } } }
+        "400": { description: The statement can't be kept as sent (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The account already has a statement for the month }
+  /api/v1/schools/{school}/books/bank/statements/{id}/reconcile/:
+    post:
+      summary: Reconcile a bank statement
+      description: >-
+        Matches each unmatched line to the account's ledger entry of the same amount and direction, on its day or within
+        three days of it, and answers the statement with how many lines this run matched.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The statement, content: { application/json: { schema: { $ref: "#/components/schemas/BooksStatement" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such statement at the school }
+  /api/v1/schools/{school}/books/budget/:
+    get:
+      summary: A term's budget
+      description: What the school plans to spend from each expense account in the term, against what it spent.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 }, description: The term; by default the one under way }
+      responses:
+        "200":
+          description: The budget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BooksBudget" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such term at the school }
+    put:
+      summary: Set a term's budget
+      description: Replaces the term's budget with the lines sent.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 }, description: The term; by default the one under way }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines]
+              properties:
+                lines:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [account, amount_minor]
+                    properties:
+                      account: { type: string, description: The code of an expense account }
+                      amount_minor: { type: integer, format: int64, minimum: 0 }
+      responses:
+        "200":
+          description: The budget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BooksBudget" }
+        "400": { description: A line isn't for an expense account, or its amount is below nothing (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such term at the school }
   /api/v1/schools/{school}/books/bills/:
     get:
       summary: A school's vendor bills
@@ -6696,9 +6813,17 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [term, figures, previous, balances, total_assets_minor, trend]
+                required: [term, figures, previous, budget, balances, total_assets_minor, trend]
                 properties:
                   term: { type: integer, format: int64, nullable: true }
+                  budget:
+                    type: object
+                    nullable: true
+                    description: The term's budget and its spending; null when the term has no budget
+                    required: [budget_minor, spent_minor]
+                    properties:
+                      budget_minor: { type: integer, format: int64 }
+                      spent_minor: { type: integer, format: int64 }
                   figures: { $ref: "#/components/schemas/BooksFlows" }
                   previous: { allOf: [{ $ref: "#/components/schemas/BooksFlows" }], nullable: true }
                   balances:
@@ -14406,6 +14531,40 @@ components:
         approved_at: { type: string, format: date-time, nullable: true }
         paid_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+    BooksStatement:
+      type: object
+      required: [id, account, account_name, label, month, bank_minor, book_minor, lines, matched, unmatched_lines, unreconciled_minor, reconciled_at, newly_matched]
+      properties:
+        id: { type: integer, format: int64 }
+        account: { type: string }
+        account_name: { type: string }
+        label: { type: string }
+        month: { type: string, example: 2026-12 }
+        bank_minor: { type: integer, format: int64 }
+        book_minor: { type: integer, format: int64 }
+        lines: { type: integer }
+        matched: { type: integer }
+        unmatched_lines: { type: integer }
+        unreconciled_minor: { type: integer, format: int64 }
+        reconciled_at: { type: string, format: date-time, nullable: true }
+        newly_matched: { type: integer, description: Lines this reconcile matched; 0 elsewhere }
+    BooksBudget:
+      type: object
+      required: [term, budget_minor, spent_minor, lines]
+      properties:
+        term: { type: integer, format: int64 }
+        budget_minor: { type: integer, format: int64 }
+        spent_minor: { type: integer, format: int64, description: The term's spending from every expense account }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [account, account_name, amount_minor, spent_minor]
+            properties:
+              account: { type: string }
+              account_name: { type: string }
+              amount_minor: { type: integer, format: int64 }
+              spent_minor: { type: integer, format: int64 }
     BooksFlows:
       type: object
       required: [income_minor, expenses_minor]

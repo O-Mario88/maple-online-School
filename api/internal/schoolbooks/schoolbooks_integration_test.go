@@ -47,6 +47,8 @@ func setup(t *testing.T) booksSchool {
 				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,
 				`DELETE FROM fin_manual_entries WHERE school_id = ` + school,
 				`DELETE FROM fin_bills WHERE school_id = ` + school,
+				`DELETE FROM fin_bank_statements WHERE school_id = ` + school,
+				`DELETE FROM fin_budgets WHERE school_id = ` + school,
 				`DELETE FROM fin_entries WHERE journal_id IN (SELECT id FROM fin_journals WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_journals WHERE school_id = ` + school,
 				`DELETE FROM fin_account_log WHERE school_id = ` + school,
@@ -574,5 +576,107 @@ func TestVendorBillsApprovedAndPaidThroughTheLedger(t *testing.T) {
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("bills/"), nil); code != http.StatusForbidden {
 		t.Errorf("a teacher doesn't see the bills: %d", code)
+	}
+}
+
+func TestBankStatementsReconciledAgainstTheBooks(t *testing.T) {
+	s := setup(t)
+	for _, a := range []struct{ code, kind string }{{"1001", "asset"}, {"4101", "income"}, {"5205", "expense"}} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main", "is_bank": a.code == "1001"}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a.code, code, res)
+		}
+	}
+	day := time.Now().In(time.FixedZone("EAT", 3*3600))
+	month := day.Format("2006-01")
+	post := func(debit, credit string, amount int64) {
+		t.Helper()
+		lines := []any{map[string]any{"account": debit, "debit_minor": amount, "credit_minor": 0}, map[string]any{"account": credit, "debit_minor": 0, "credit_minor": amount}}
+		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day.Format("2006-01-02"), "description": "Entry", "lines": lines})
+		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+			t.Fatalf("post: %d %v", code, res)
+		}
+	}
+	post("1001", "4101", 500_000)
+	post("5205", "1001", 120_000)
+	date := day.Format("2006-01-02")
+	statement := map[string]any{"account": "1001", "month": month, "label": "Stanbic Bank – Main Account", "closing_minor": 680_000, "lines": []any{
+		map[string]any{"date": date, "description": "Fees deposit", "amount_minor": 500_000},
+		map[string]any{"date": date, "description": "UMEME", "amount_minor": -120_000},
+		map[string]any{"date": date, "description": "Deposit not yet in the books", "amount_minor": 300_000},
+	}}
+	code, st := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), statement)
+	if code != http.StatusCreated || st["bank_minor"] != float64(680_000) || st["book_minor"] != float64(380_000) || st["matched"] != float64(0) || st["lines"] != float64(3) {
+		t.Fatalf("load a statement: %d %v", code, st)
+	}
+	if code, _ := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), statement); code != http.StatusConflict {
+		t.Errorf("a second statement for the same month: %d", code)
+	}
+	id := strconv.FormatInt(testkit.ID(st), 10)
+	code, st = s.Call(s.head, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
+	if code != http.StatusOK || st["matched"] != float64(2) || st["newly_matched"] != float64(2) || st["unreconciled_minor"] != float64(300_000) || st["unmatched_lines"] != float64(1) {
+		t.Fatalf("reconcile matches the lines the books have: %d %v", code, st)
+	}
+	post("1001", "4101", 300_000)
+	_, st = s.Call(s.head, http.MethodPost, s.path("bank/statements/"+id+"/reconcile/"), nil)
+	if st["matched"] != float64(3) || st["newly_matched"] != float64(1) || st["unreconciled_minor"] != float64(0) || st["book_minor"] != float64(680_000) {
+		t.Errorf("once the deposit is in the books, it reconciles: %v", st)
+	}
+	_, list := s.Call(s.registrar, http.MethodGet, s.path("bank/"), nil)
+	if rows := list["results"].([]any); len(rows) != 1 || rows[0].(map[string]any)["label"] != "Stanbic Bank – Main Account" || rows[0].(map[string]any)["month"] != month {
+		t.Errorf("the statements: %v", list)
+	}
+	for _, bad := range []map[string]any{
+		{"account": "5205", "month": "2026-01", "label": "X", "closing_minor": 0, "lines": []any{}},
+		{"account": "1001", "month": "2026-13", "label": "X", "closing_minor": 0, "lines": []any{}},
+		{"account": "1001", "month": "2025-01", "label": "X", "closing_minor": 0, "lines": []any{map[string]any{"date": "2025-01-01", "description": "X", "amount_minor": 0}}},
+		{"account": "1001", "month": "2025-01", "label": "X", "closing_minor": 0, "lines": []any{map[string]any{"date": "2025-02-01", "description": "X", "amount_minor": 5}}},
+	} {
+		if code, _ := s.Call(s.head, http.MethodPost, s.path("bank/statements/"), bad); code != http.StatusBadRequest {
+			t.Errorf("a statement that can't be kept %v: %d", bad, code)
+		}
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("bank/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the bank: %d", code)
+	}
+}
+
+func TestTermBudgetAgainstWhatWasSpent(t *testing.T) {
+	s := setup(t)
+	now := s.Term(s.id)
+	for _, a := range []struct{ code, kind string }{{"1001", "asset"}, {"5205", "expense"}, {"5301", "expense"}} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": "Main"}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a.code, code, res)
+		}
+	}
+	lines := []any{map[string]any{"account": "5205", "debit_minor": 460, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": 460}}
+	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Rent", "lines": lines})
+	s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil)
+
+	_, o := s.Call(s.head, http.MethodGet, s.path("overview/"), nil)
+	if o["budget"] != nil {
+		t.Errorf("no budget yet: %v", o["budget"])
+	}
+	budget := map[string]any{"lines": []any{map[string]any{"account": "5205", "amount_minor": 400}, map[string]any{"account": "5301", "amount_minor": 100}}}
+	code, b := s.Call(s.head, http.MethodPut, s.path("budget/"), budget)
+	if code != http.StatusOK || b["term"] != float64(now) || b["budget_minor"] != float64(500) || b["spent_minor"] != float64(460) {
+		t.Fatalf("set the term's budget: %d %v", code, b)
+	}
+	if rows := b["lines"].([]any); len(rows) != 2 || rows[0].(map[string]any)["spent_minor"] != float64(460) || rows[1].(map[string]any)["spent_minor"] != float64(0) {
+		t.Errorf("each line against what was spent: %v", rows)
+	}
+	_, o = s.Call(s.head, http.MethodGet, s.path("overview/"), nil)
+	if bu := o["budget"].(map[string]any); bu["budget_minor"] != float64(500) || bu["spent_minor"] != float64(460) {
+		t.Errorf("the overview's budget utilisation: %v", bu)
+	}
+	budget["lines"] = []any{map[string]any{"account": "5205", "amount_minor": 1000}}
+	_, b = s.Call(s.head, http.MethodPut, s.path("budget/"), budget)
+	if b["budget_minor"] != float64(1000) || len(b["lines"].([]any)) != 1 {
+		t.Errorf("setting the budget again replaces it: %v", b)
+	}
+	if code, _ := s.Call(s.head, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "1001", "amount_minor": 5}}}); code != http.StatusBadRequest {
+		t.Errorf("only expenses are budgeted: %d", code)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("budget/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the budget: %d", code)
 	}
 }

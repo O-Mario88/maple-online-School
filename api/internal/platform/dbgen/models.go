@@ -1160,6 +1160,27 @@ type FinAccountLog struct {
 	At        pgtype.Timestamptz
 }
 
+type FinBankLine struct {
+	ID          int64
+	StatementID int64
+	LineDate    pgtype.Date
+	Description string
+	AmountMinor int64
+	EntryID     pgtype.Int8
+}
+
+type FinBankStatement struct {
+	ID           int64
+	SchoolID     int64
+	AccountID    int64
+	Month        pgtype.Date
+	Label        string
+	ClosingMinor int64
+	CreatedBy    pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+	ReconciledAt pgtype.Timestamptz
+}
+
 type FinBill struct {
 	ID               int64
 	SchoolID         int64
@@ -1179,6 +1200,13 @@ type FinBill struct {
 	PaidBy           pgtype.Int8
 	PaidAt           pgtype.Timestamptz
 	PayJournalID     pgtype.Int8
+}
+
+type FinBudget struct {
+	SchoolID    int64
+	TermID      int64
+	AccountID   int64
+	AmountMinor int64
 }
 
 type FinBursary struct {

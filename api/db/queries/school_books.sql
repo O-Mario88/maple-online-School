@@ -208,3 +208,77 @@ WHERE id = sqlc.arg(id);
 -- name: MarkBillPaid :exec
 UPDATE fin_bills SET status = 'paid', paid_by = sqlc.narg(by), paid_at = now(), pay_journal_id = sqlc.arg(journal_id)
 WHERE id = sqlc.arg(id);
+
+-- ---- bank statements and reconciliation (migration 00129) -------------------------------------------------------
+
+-- name: BankStatements :many
+SELECT s.id, a.id AS account_id, a.code AS account, a.name AS account_name, s.label, s.month, s.closing_minor, s.reconciled_at,
+       count(l.id)::int AS lines, count(l.entry_id)::int AS matched,
+       COALESCE(sum(abs(l.amount_minor)) FILTER (WHERE l.entry_id IS NULL), 0)::bigint AS unreconciled_minor
+FROM fin_bank_statements s
+JOIN fin_accounts a ON a.id = s.account_id
+LEFT JOIN fin_bank_lines l ON l.statement_id = s.id
+WHERE s.school_id = $1
+GROUP BY s.id, a.id
+ORDER BY s.month DESC, a.code;
+
+-- name: AccountBalanceAt :one
+-- An account's balance on its normal side at the end of a day, Kampala time.
+SELECT a.kind, a.opening_minor,
+       COALESCE(sum(en.debit_minor), 0)::bigint AS debit_minor, COALESCE(sum(en.credit_minor), 0)::bigint AS credit_minor
+FROM fin_accounts a
+LEFT JOIN (fin_entries en JOIN fin_journals j ON j.id = en.journal_id)
+       ON en.account_id = a.id AND j.created_at < (sqlc.arg(day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+WHERE a.id = sqlc.arg(account_id)
+GROUP BY a.id;
+
+-- name: CreateBankStatement :one
+INSERT INTO fin_bank_statements (school_id, account_id, month, label, closing_minor, created_by)
+VALUES (sqlc.arg(school_id), sqlc.arg(account_id), sqlc.arg(month), sqlc.arg(label), sqlc.arg(closing_minor), sqlc.narg(created_by))
+ON CONFLICT (school_id, account_id, month) DO NOTHING
+RETURNING id;
+
+-- name: AddBankLine :exec
+INSERT INTO fin_bank_lines (statement_id, line_date, description, amount_minor) VALUES ($1, $2, $3, $4);
+
+-- name: LockBankStatement :one
+SELECT id, account_id FROM fin_bank_statements WHERE school_id = sqlc.arg(school_id) AND id = sqlc.arg(id) FOR UPDATE;
+
+-- name: UnmatchedBankLines :many
+SELECT id, line_date, amount_minor FROM fin_bank_lines WHERE statement_id = $1 AND entry_id IS NULL ORDER BY line_date, id;
+
+-- name: UnmatchedAccountEntries :many
+-- The account's ledger entries between two days (Kampala time) that no statement line has matched yet.
+SELECT en.id, (j.created_at AT TIME ZONE 'Africa/Kampala')::date AS day, en.debit_minor, en.credit_minor
+FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+WHERE en.account_id = sqlc.arg(account_id)
+  AND j.created_at >= sqlc.arg(from_day)::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < (sqlc.arg(to_day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND NOT EXISTS (SELECT 1 FROM fin_bank_lines l WHERE l.entry_id = en.id)
+ORDER BY j.created_at, en.id;
+
+-- name: MatchBankLine :exec
+UPDATE fin_bank_lines SET entry_id = sqlc.arg(entry_id) WHERE id = sqlc.arg(id);
+
+-- name: MarkStatementReconciled :exec
+UPDATE fin_bank_statements SET reconciled_at = now() WHERE id = $1;
+
+-- ---- budgets (migration 00129) ----------------------------------------------------------------------------------
+
+-- name: TermBudget :many
+-- Each budgeted expense account with what the term spent from it.
+SELECT a.code AS account, a.name AS account_name, b.amount_minor,
+       COALESCE((SELECT sum(en.debit_minor - en.credit_minor) FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+                 WHERE en.account_id = a.id
+                   AND j.created_at >= sqlc.arg(from_day)::date::timestamp AT TIME ZONE 'Africa/Kampala'
+                   AND j.created_at < (sqlc.arg(to_day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'), 0)::bigint AS spent_minor
+FROM fin_budgets b JOIN fin_accounts a ON a.id = b.account_id
+WHERE b.school_id = sqlc.arg(school_id) AND b.term_id = sqlc.arg(term_id)
+ORDER BY a.code;
+
+-- name: ClearTermBudget :exec
+DELETE FROM fin_budgets WHERE school_id = $1 AND term_id = $2;
+
+-- name: SetBudgetLine :exec
+INSERT INTO fin_budgets (school_id, term_id, account_id, amount_minor) VALUES ($1, $2, $3, $4)
+ON CONFLICT (school_id, term_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.amount_minor;

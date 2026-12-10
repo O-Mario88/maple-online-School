@@ -105,7 +105,7 @@ func (h *Handler) overviewFor(ctx context.Context, school int64, term *dbgen.Boo
 	if err != nil {
 		return nil, fmt.Errorf("brought forward: %w", err)
 	}
-	out := map[string]any{"term": nil, "previous": nil}
+	out := map[string]any{"term": nil, "previous": nil, "budget": nil}
 	from := pgtype.Date{Time: time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC), Valid: true}
 	to := pgtype.Date{Time: time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC), Valid: true}
 	asOf := pgtype.Date{}
@@ -118,6 +118,15 @@ func (h *Handler) overviewFor(ctx context.Context, school int64, term *dbgen.Boo
 	}
 	if out["figures"], err = h.termFlows(ctx, school, term, from, to, bf); err != nil {
 		return nil, err
+	}
+	if term != nil {
+		b, err := termBudget(ctx, h.q, school, term)
+		if err != nil {
+			return nil, err
+		}
+		if len(b.Lines) > 0 {
+			out["budget"] = map[string]any{"budget_minor": b.BudgetMinor, "spent_minor": b.SpentMinor}
+		}
 	}
 	if term != nil {
 		before, err := h.q.BooksTermBefore(ctx, dbgen.BooksTermBeforeParams{SchoolID: school, Before: term.StartDate})
