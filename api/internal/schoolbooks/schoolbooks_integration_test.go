@@ -680,3 +680,74 @@ func TestTermBudgetAgainstWhatWasSpent(t *testing.T) {
 		t.Errorf("a teacher doesn't see the budget: %d", code)
 	}
 }
+
+func TestFinancialReportsForATerm(t *testing.T) {
+	s := setup(t)
+	s.Term(s.id)
+	for _, a := range []struct {
+		code, kind, sub string
+		opening         int64
+		bank            bool
+	}{
+		{"1001", "asset", "Current Assets", 1000, true}, {"1500", "asset", "Fixed Assets", 3000, false},
+		{"2001", "liability", "Current Liabilities", 500, false}, {"3002", "equity", "Capital & Reserves", 3500, false},
+		{"4101", "income", "School Fees", 0, false}, {"5205", "expense", "Operational Expenses", 0, false},
+	} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": "Acc " + a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening, "is_bank": a.bank}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a.code, code, res)
+		}
+	}
+	for _, e := range []struct {
+		debit, credit string
+		amount        int64
+	}{{"1001", "4101", 600}, {"5205", "1001", 200}} {
+		lines := []any{map[string]any{"account": e.debit, "debit_minor": e.amount, "credit_minor": 0}, map[string]any{"account": e.credit, "debit_minor": 0, "credit_minor": e.amount}}
+		_, d := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": time.Now().Format("2006-01-02"), "description": "Entry " + e.debit, "lines": lines})
+		s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(d), 10)+"/post/"), nil)
+	}
+	s.Call(s.head, http.MethodPut, s.path("budget/"), map[string]any{"lines": []any{map[string]any{"account": "5205", "amount_minor": 300}}})
+
+	pair, err := s.Tokens.IssuePair(s.head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	csv := func(kind string) string {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, s.path("reports/"+kind+"/?format=csv"), nil)
+		req.Header.Set("Authorization", "Bearer "+pair.Access)
+		rec := httptest.NewRecorder()
+		s.Router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/csv") {
+			t.Fatalf("%s: %d %s", kind, rec.Code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+	for kind, want := range map[string][]string{
+		"trial-balance":      {"Code,Account,Debit (UGX),Credit (UGX)", "1001,Acc 1001,1400,", "2001,Acc 2001,,500", "4101,Acc 4101,,600", "Total,,4600,4600"},
+		"income-expenditure": {"4101,Acc 4101,600", "Total income,,600", "5205,Acc 5205,200", "Total expenses,,200", "Surplus,,400"},
+		"balance-sheet":      {"Total assets,,4400", "Total liabilities,,500", "Surplus to date,,400", "Total liabilities and equity,,4400"},
+		"general-ledger":     {"1001 Acc 1001,,,,,", ",,Opening balance,,,1000", ",JE-1001,Entry 1001,600,,1600", ",JE-1002,Entry 5205,,200,1400", ",,Closing balance,,,1400"},
+		"cash-flow":          {"Opening cash,1000", "Received from fees and other income,600", "Paid for expenses,-200", "Net change in cash,400", "Closing cash,1400"},
+		"budget-vs-actual":   {"5205,Acc 5205,300,200,100,67%", "Total,,300,200,100,67%"},
+	} {
+		got := csv(kind)
+		for _, line := range want {
+			if !strings.Contains(got, line+"\n") {
+				t.Errorf("%s is missing %q:\n%s", kind, line, got)
+			}
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, s.path("reports/balance-sheet/"), nil)
+	req.Header.Set("Authorization", "Bearer "+pair.Access)
+	rec := httptest.NewRecorder()
+	s.Router.ServeHTTP(rec, req)
+	if body := rec.Body.String(); rec.Code != http.StatusOK || !strings.HasPrefix(body, "%PDF-1.4") || !strings.Contains(body, "Balance Sheet") || !strings.Contains(rec.Header().Get("Content-Disposition"), "balance-sheet-") {
+		t.Errorf("the PDF: %d %s", rec.Code, rec.Header())
+	}
+	if code, _ := s.Call(s.head, http.MethodGet, s.path("reports/horoscope/"), nil); code != http.StatusNotFound {
+		t.Errorf("a report Maple doesn't make: %d", code)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("reports/trial-balance/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the reports: %d", code)
+	}
+}

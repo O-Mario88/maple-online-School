@@ -6795,6 +6795,30 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such bill at the school }
         "409": { description: The bill isn't approved, or the school has no Accounts Payable or bank account }
+  /api/v1/schools/{school}/books/reports/{kind}/:
+    get:
+      summary: A financial report for a term
+      description: >-
+        One of the six financial reports from the school's ledger and its accounts' opening balances, for the term asked
+        for (by default the one under way): balances as at the term's end, or today while it runs; movements are the
+        term's postings. A PDF by default, or a CSV with format=csv.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - name: kind
+          in: path
+          required: true
+          schema: { type: string, enum: [trial-balance, income-expenditure, balance-sheet, general-ledger, cash-flow, budget-vs-actual] }
+        - { name: term, in: query, schema: { type: integer, format: int64 } }
+        - { name: format, in: query, schema: { type: string, enum: [pdf, csv], default: pdf } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            text/csv: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such report or term }
   /api/v1/schools/{school}/books/overview/:
     get:
       summary: The Accounting overview's figures

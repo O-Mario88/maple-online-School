@@ -282,3 +282,15 @@ DELETE FROM fin_budgets WHERE school_id = $1 AND term_id = $2;
 -- name: SetBudgetLine :exec
 INSERT INTO fin_budgets (school_id, term_id, account_id, amount_minor) VALUES ($1, $2, $3, $4)
 ON CONFLICT (school_id, term_id, account_id) DO UPDATE SET amount_minor = EXCLUDED.amount_minor;
+
+-- ---- financial reports ------------------------------------------------------------------------------------------
+
+-- name: LedgerLines :many
+-- Every ledger line between two days (Kampala time), in the order it was posted, for the reports.
+SELECT en.account_id, j.id AS journal_id, (j.created_at AT TIME ZONE 'Africa/Kampala')::date AS day, j.reference, j.memo,
+       en.debit_minor, en.credit_minor
+FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+WHERE j.school_id = sqlc.arg(school_id)
+  AND j.created_at >= sqlc.arg(from_day)::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < (sqlc.arg(to_day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+ORDER BY j.created_at, j.id, en.id;

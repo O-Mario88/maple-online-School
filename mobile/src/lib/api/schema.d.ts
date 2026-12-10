@@ -18957,6 +18957,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/reports/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A financial report for a term
+         * @description One of the six financial reports from the school's ledger and its accounts' opening balances, for the term asked for (by default the one under way): balances as at the term's end, or today while it runs; movements are the term's postings. A PDF by default, or a CSV with format=csv.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    term?: number;
+                    format?: "pdf" | "csv";
+                };
+                header?: never;
+                path: {
+                    school: number;
+                    kind: "trial-balance" | "income-expenditure" | "balance-sheet" | "general-ledger" | "cash-flow" | "budget-vs-actual";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such report or term */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/overview/": {
         parameters: {
             query?: never;

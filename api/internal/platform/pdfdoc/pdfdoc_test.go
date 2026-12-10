@@ -29,3 +29,17 @@ func TestPagesBreakAtTheBottom(t *testing.T) {
 		t.Errorf("a two-page PDF: %.80q", out)
 	}
 }
+
+func TestWidthMeasuresHelveticaSoFiguresLineUpOnTheRight(t *testing.T) {
+	if w := Width("1,000", 10); w != 25.02 {
+		t.Errorf("four digits and a comma at 10 points: %v", w)
+	}
+	if Width("", 10) != 0 {
+		t.Error("nothing has no width")
+	}
+	p := New()
+	p.TextRight(545, "1,000", false, 10)
+	if !strings.Contains(string(p.Bytes()), "520 790 Td (1,000)") {
+		t.Errorf("the figure ends at the right edge: %s", p.Bytes())
+	}
+}

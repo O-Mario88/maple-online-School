@@ -6,6 +6,7 @@ package pdfdoc
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -68,6 +69,27 @@ func (p *Pages) Text(x int, s string, bold bool, size int) {
 		font = "F2"
 	}
 	fmt.Fprintf(p.pages[len(p.pages)-1], "BT /%s %d Tf %d %d Td (%s) Tj ET\n", font, size, x, p.y, Escape(s))
+}
+
+// TextRight writes s so that it ends at x, for columns of figures.
+func (p *Pages) TextRight(x int, s string, bold bool, size int) {
+	p.Text(x-int(math.Round(Width(s, size))), s, bold, size)
+}
+
+// helvetica is the width, in thousandths of the font size, of the characters figures use; others count as 556.
+var helvetica = map[rune]int{',': 278, '.': 278, ' ': 278, '-': 333, '(': 333, ')': 333, '%': 889}
+
+// Width is how wide s is in Helvetica at size, near enough to line figures up on the right.
+func Width(s string, size int) float64 {
+	units := 0
+	for _, r := range s {
+		w, ok := helvetica[r]
+		if !ok {
+			w = 556
+		}
+		units += w
+	}
+	return float64(units*size) / 1000
 }
 
 // Next moves down by gap, onto a new page when the page is full.

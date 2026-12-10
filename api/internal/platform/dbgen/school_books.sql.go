@@ -795,6 +795,63 @@ func (q *Queries) JournalsBroughtForward(ctx context.Context, arg JournalsBrough
 	return items, nil
 }
 
+const ledgerLines = `-- name: LedgerLines :many
+
+SELECT en.account_id, j.id AS journal_id, (j.created_at AT TIME ZONE 'Africa/Kampala')::date AS day, j.reference, j.memo,
+       en.debit_minor, en.credit_minor
+FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
+WHERE j.school_id = $1
+  AND j.created_at >= $2::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < ($3::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+ORDER BY j.created_at, j.id, en.id
+`
+
+type LedgerLinesParams struct {
+	SchoolID int64
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+}
+
+type LedgerLinesRow struct {
+	AccountID   int64
+	JournalID   int64
+	Day         pgtype.Date
+	Reference   string
+	Memo        string
+	DebitMinor  int64
+	CreditMinor int64
+}
+
+// ---- financial reports ------------------------------------------------------------------------------------------
+// Every ledger line between two days (Kampala time), in the order it was posted, for the reports.
+func (q *Queries) LedgerLines(ctx context.Context, arg LedgerLinesParams) ([]LedgerLinesRow, error) {
+	rows, err := q.db.Query(ctx, ledgerLines, arg.SchoolID, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LedgerLinesRow{}
+	for rows.Next() {
+		var i LedgerLinesRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.JournalID,
+			&i.Day,
+			&i.Reference,
+			&i.Memo,
+			&i.DebitMinor,
+			&i.CreditMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockBankStatement = `-- name: LockBankStatement :one
 SELECT id, account_id FROM fin_bank_statements WHERE school_id = $1 AND id = $2 FOR UPDATE
 `

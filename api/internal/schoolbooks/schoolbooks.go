@@ -49,6 +49,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"bank/statements/", h.loadStatement)
 		r.Post(prefix+"bank/statements/{id}/reconcile/", h.reconcile)
 		r.Get(prefix+"budget/", h.budget)
+		r.Get(prefix+"reports/{kind}/", h.financialReport)
 		r.Put(prefix+"budget/", h.setBudget)
 		r.Post(prefix+"bills/", h.createBill)
 		r.Post(prefix+"bills/{id}/approve/", h.approveBill)
