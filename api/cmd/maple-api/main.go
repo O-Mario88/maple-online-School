@@ -66,6 +66,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/storefront"
+	"github.com/O-Mario88/maple-online-School/api/internal/studycredits"
 	"github.com/O-Mario88/maple-online-School/api/internal/subjects"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachapply"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachercalendar"
@@ -138,7 +139,9 @@ func run() error {
 	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL))
 	// Tutoring is paid directly by mobile money or card (audit P10); its confirmations come through finance's webhook.
 	tutoringStore := tutoring.NewPostgresStore(pool).WithProviders(pay.Providers)
-	pay.Others = []finance.Confirmer{mapleBooks, tutoringStore}
+	// Parents buy Study Credits by mobile money or card; the providers' confirmations also come through finance.
+	credits := studycredits.NewHandler(pool, signedIn, pay.Providers)
+	pay.Others = []finance.Confirmer{mapleBooks, tutoringStore, credits}
 	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, pay)
 	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn, library.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)})
 	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)
@@ -174,7 +177,7 @@ func run() error {
 	// One-to-one career counselling: a learner books a checked counsellor and meets them in a private video room.
 	modules = append(modules, careercounselling.NewHandler(pool, signedIn).Mount)
 	// Maple's own books: the expenses and bills Maple itself pays, for its admins.
-	modules = append(modules, mapleBooks.Mount)
+	modules = append(modules, mapleBooks.Mount, credits.Mount)
 	// Maple Command's platform pages outside Finance: the school pipeline, for Maple's admins.
 	modules = append(modules, command.NewHandler(pool, signedIn).Mount)
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
