@@ -87,6 +87,10 @@ func (s *seeder) seedFinance() error {
 	if err != nil {
 		return err
 	}
+	// The design school keeps its own chart of accounts, so its fees post to the design's accounts.
+	if err := s.seedSchoolBooks(s.schools[1], head, time.Now()); err != nil {
+		return fmt.Errorf("the school's books: %w", err)
+	}
 	// The design's fee structures are set up first, so the page lists them in the design's order.
 	primaryFour, err := s.designFeeItems(fin)
 	if err != nil {

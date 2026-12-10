@@ -40,6 +40,7 @@ type seeder struct {
 	lessons       map[int64]int64   // fake API lesson id -> id
 	assessments   map[int64]int64
 	submissions   map[int64]int64
+	pages         pagesExport // every sample page, for the steps that store one
 }
 
 type step struct {

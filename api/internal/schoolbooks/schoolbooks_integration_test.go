@@ -205,7 +205,7 @@ func TestJournalEntries(t *testing.T) {
 	if len(rows) != 2 || rows[0].(map[string]any)["number"] != "JE-1002" || rows[1].(map[string]any)["reversed_by"] != "JE-1002" {
 		t.Errorf("entries newest first, the original naming its reversal: %v", rows)
 	}
-	if counts := list["counts"].(map[string]any); counts["all"] != float64(2) || counts["recurring"] != float64(1) || counts["reversing"] != float64(1) {
+	if counts := list["counts"].(map[string]any); counts["all"] != float64(2) || counts["posted"] != float64(1) || counts["recurring"] != float64(1) || counts["reversing"] != float64(1) {
 		t.Errorf("the tabs' counts: %v", counts)
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("entries/"), nil); code != http.StatusForbidden {

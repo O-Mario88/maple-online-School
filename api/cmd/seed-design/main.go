@@ -78,7 +78,13 @@ func run() error {
 		return fmt.Errorf("migrate %s: %w", name, err)
 	}
 
+	// Every sample page, for the steps that store one.
+	exported, err := loadPages(*pagesPath)
+	if err != nil {
+		return err
+	}
 	s := newSeeder(ctx, pool, data, hash)
+	s.pages = exported
 	for _, step := range s.steps() {
 		if err := step.run(); err != nil {
 			return fmt.Errorf("%s: %w", step.name, err)
@@ -89,10 +95,6 @@ func run() error {
 		return fmt.Errorf("sample pages: %w", err)
 	}
 	// The homepage is real site content now: the API serves it, so the app draws it from the API.
-	exported, err := loadPages(*pagesPath)
-	if err != nil {
-		return err
-	}
 	homeClasses, err := seedHome(ctx, pool, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("homepage: %w", err)
@@ -352,6 +354,9 @@ func run() error {
 	inquiries, err := seedAdmissions(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("admissions: %w", err)
+	}
+	if err := s.seedJournalsLastTerm(); err != nil {
+		return fmt.Errorf("journal entries last term: %w", err)
 	}
 	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
 	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())

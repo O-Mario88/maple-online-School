@@ -166,16 +166,18 @@ func inTerm(list []entryOut, term *dbgen.BooksTermRow) []entryOut {
 	return out
 }
 
-// termCounts counts the tabs: all, draft, posted, recurring and reversing (posted entries that reverse another).
+// termCounts counts the tabs: all, draft, posted, reversing (entries that reverse another) and recurring.
 func (h *Handler) termCounts(ctx context.Context, school int64, term *dbgen.BooksTermRow, list []entryOut) (map[string]int64, error) {
 	counts := map[string]int64{"all": int64(len(list)), "draft": 0, "posted": 0, "recurring": 0, "reversing": 0}
 	for _, e := range list {
-		counts[e.Status]++
-		if e.Recurring {
-			counts["recurring"]++
-		}
+		// Draft, posted and reversing are the page's three statuses: an entry that reverses another counts there.
 		if e.Reverses != nil {
 			counts["reversing"]++
+		} else {
+			counts[e.Status]++
+		}
+		if e.Recurring {
+			counts["recurring"]++
 		}
 	}
 	if term == nil {
