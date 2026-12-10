@@ -76,7 +76,7 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
           </Pressable>
         );
       })}
-      <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text>
+      {m ? <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text> : null}
       <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
         <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
       </Pressable>
@@ -185,7 +185,7 @@ function MethodDialog({ s }: { s: BillingState }) {
   const [kind, setKind] = useState<Network | 'card'>('mtn');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const logo = (k: string) => s.hub.methods.find((m) => m.kind === k)?.logo ?? s.hub.methods[0].logo;
+  const logo = (k: Network | 'card') => s.hub.logos[k];
   const add = () => {
     if (kind === 'card') return;
     const number = validMobileMoney(phone, kind);

@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { pageContentWidth } from '@/lib/layout';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useContentWidth, useShell } from '@/components/ui';
+import { ErrorText, useContentWidth, useShell } from '@/components/ui';
 import { AccountSide, CurrentPlan, PaymentMethods, PhoneOverview, Plans, Purchases, Wallet } from '@/features/learner/billing/BillingCards';
 import { BillingDialogs } from '@/features/learner/billing/BillingDialogs';
-import { type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
+import { type BillingOps, type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
+import { useLiveBilling } from '@/features/learner/billing/useLiveBilling';
 import { RefScale } from '@/features/public/home/RefScale';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -60,7 +61,7 @@ const TABS: readonly { key: PhoneTab; label: string }[] = [
   { key: 'history', label: 'History' },
 ];
 
-function Phone({ s, avatar }: { s: BillingState; avatar: number }) {
+function Phone({ s }: { s: BillingState }) {
   return (
     <View style={styles.phoneRoot}>
       <PageScroll contentContainerStyle={styles.phone}>
@@ -97,8 +98,8 @@ function Phone({ s, avatar }: { s: BillingState; avatar: number }) {
   );
 }
 
-function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
-  const s = useBilling(hub);
+function BillingView({ hub, ops }: { hub: Hub; ops?: BillingOps }) {
+  const s = useBilling(hub, ops);
   const { wide } = useShell();
   const width = useContentWidth();
   return (
@@ -110,7 +111,7 @@ function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
           </RefScale>
         </PageScroll>
       ) : (
-        <Phone s={s} avatar={avatar} />
+        <Phone s={s} />
       )}
       {s.toastText ? (
         <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
@@ -125,12 +126,24 @@ function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
 /** Billing & Subscriptions: study passes, Study Credits, payment methods and receipts. */
 export default function BillingScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen title="Billing & Subscriptions">{() => null}</PreviewScreen>;
-  return <BillingView hub={mock.learner.billingHub} avatar={mock.learner.dashboard.avatar} />;
+  // Real builds draw the design from the learner's records on the API; design builds keep the reference's sample.
+  if (!mock) return <LiveBilling />;
+  return <BillingView hub={mock.learner.billingHub} />;
+}
+
+function LiveBilling() {
+  const live = useLiveBilling();
+  if (live.hub) return <BillingView hub={live.hub} ops={live.ops} />;
+  return (
+    <View style={styles.status}>
+      {live.pending ? <ActivityIndicator color={Maple.blue} size="large" accessibilityLabel="Loading your billing" /> : <ErrorText message={live.error?.message ?? 'Could not load your billing.'} />}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  status: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.lg },
   gap: { gap: 12 },
   deskBg: { backgroundColor: Maple.blueSoft },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },

@@ -64,6 +64,8 @@ export function AccountSide({ s }: { s: BillingState }) {
         })}
       </View>
       <View style={styles.flex} />
+      {/* The referral card waits for Edwin's decision on what a referral earns (10 Dec 2026); live pages offer none until then. */}
+      {s.hub.referral.reward > 0 ? (
       <View style={styles.referral}>
         <Image decorative source={s.hub.icons.gift} style={styles.gift} contentFit="contain" />
         <Text style={styles.refTitle}>{`Get ${ugx(s.hub.referral.reward)} Free Credit`}</Text>
@@ -72,6 +74,7 @@ export function AccountSide({ s }: { s: BillingState }) {
           <Text style={styles.primaryText}>Invite Friends</Text>
         </Pressable>
       </View>
+      ) : null}
       <View style={styles.help}>
         <View style={styles.helpHead}>
           <Icon name="help" size={22} color={NAVY} />
@@ -232,6 +235,7 @@ export function Plans({ s, phone = false }: { s: BillingState; phone?: boolean }
 function MethodRow({ s, id }: { s: BillingState; id: string }) {
   const [menu, setMenu] = useState(false);
   const m = s.method(id);
+  if (!m) return null;
   return (
     <View style={[styles.method, menu && styles.raised]}>
       <Image decorative source={m.logo} style={styles.logo} contentFit="contain" />

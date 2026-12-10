@@ -94,5 +94,6 @@ export const billingHub = {
   ],
   referral: { reward: 10000, code: 'DANIEL-10K' },
   icons: { trophy: b('trophy'), wallet: b('wallet'), bolt: b('bolt'), gift: b('gift'), credits: b('buy-credits'), pass: b('buy-pass') },
+  logos: { card: b('visa'), mtn: b('mtn'), airtel: b('airtel') },
 };
 export type BillingHub = typeof billingHub;
