@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"io"
 	"net/http"
 	"path"
@@ -111,7 +112,7 @@ func (h *Handler) schoolEntry(w http.ResponseWriter, r *http.Request, school int
 
 // attach keeps a PDF or picture with an entry.
 func (h *Handler) attach(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Create)
 	if !ok {
 		return
 	}
@@ -155,7 +156,7 @@ func (h *Handler) attach(w http.ResponseWriter, r *http.Request) {
 
 // attachment answers the file kept with an entry, as it was attached.
 func (h *Handler) attachment(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}

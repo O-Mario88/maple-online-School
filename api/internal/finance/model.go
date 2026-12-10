@@ -5,6 +5,7 @@ package finance
 
 import (
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"regexp"
 	"slices"
 	"time"
@@ -165,12 +166,17 @@ type Summary struct {
 // Viewer is the signed-in person: the schools whose fees they run, and the
 // learners whose fees they may see (themselves, or a parent's children).
 type Viewer struct {
-	UserID   int64
+	UserID int64
+	// Finance are the schools whose fees the viewer sees; Access says what else they may do at each.
 	Finance  []int64
+	Access   map[int64]finaccess.Access
 	Learners []int64
 }
 
 func (v Viewer) runs(school int64) bool { return slices.Contains(v.Finance, school) }
+
+// can reports whether the viewer may do this with the school's money.
+func (v Viewer) can(school int64, right finaccess.Right) bool { return v.Access[school].Can(right) }
 
 // sees reports whether the viewer may see a student's fees at a school.
 func (v Viewer) sees(school, student int64) bool {

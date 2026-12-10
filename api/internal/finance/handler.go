@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"io"
 	"log/slog"
 	"net/http"
@@ -145,7 +146,7 @@ func (h *Handler) schoolParam(w http.ResponseWriter, r *http.Request, v Viewer) 
 		return 0, false
 	}
 	if !v.runs(school) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar manage its fees.")
+		forbidden(w, "Only the school's finance staff manage its fees.")
 		return 0, false
 	}
 	return school, true
@@ -206,8 +207,8 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send school, name, amount_minor and currency.")
 		return
 	}
-	if !v.runs(in.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar manage its fees.")
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff manage its fees.")
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
@@ -270,8 +271,8 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "load class", err)
 		return
 	}
-	if !v.runs(school) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar issue invoices.")
+	if !v.can(school, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff issue invoices.")
 		return
 	}
 	items, msg := h.checkItems(r.Context(), school, in.FeeItems)
@@ -355,8 +356,8 @@ func (h *Handler) voidInvoice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar cancel invoices.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff cancel invoices.")
 		return
 	}
 	err := h.store.VoidInvoice(r.Context(), inv, v.UserID)
@@ -449,8 +450,8 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar record payments.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff record payments.")
 		return
 	}
 	if inv.Status == "void" {
@@ -650,8 +651,8 @@ func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "load payment", err)
 		return
 	}
-	if !v.runs(p.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar reverse payments.")
+	if !v.can(p.School, finaccess.Refund) {
+		forbidden(w, "Only the school's finance staff reverse payments.")
 		return
 	}
 	var in struct {
@@ -720,8 +721,8 @@ func (h *Handler) remind(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Choose a school.")
 		return
 	}
-	if !v.runs(in.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar send fee reminders.")
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff send fee reminders.")
 		return
 	}
 	sent, err := h.store.RemindArrears(r.Context(), in.School)
@@ -814,6 +815,10 @@ func (h *Handler) export(w http.ResponseWriter, r *http.Request) {
 	}
 	school, ok := h.schoolParam(w, r, v)
 	if !ok {
+		return
+	}
+	if !v.can(school, finaccess.Export) {
+		forbidden(w, "Only the school's finance staff allowed to export reports download them.")
 		return
 	}
 	rows, err := h.store.Export(r.Context(), school)

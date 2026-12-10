@@ -1411,6 +1411,22 @@ type FinPeriodLog struct {
 	ActedAt  pgtype.Timestamptz
 }
 
+type FinProfileRight struct {
+	SchoolID  int64
+	Profile   string
+	Rights    []string
+	UpdatedBy pgtype.Int8
+	UpdatedAt pgtype.Timestamptz
+}
+
+type FinStaff struct {
+	SchoolID  int64
+	UserID    int64
+	Profile   string
+	GrantedBy pgtype.Int8
+	GrantedAt pgtype.Timestamptz
+}
+
 type GradingGraderecord struct {
 	ID              int64
 	Score           pgtype.Numeric

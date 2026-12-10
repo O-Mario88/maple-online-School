@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"time"
@@ -68,7 +69,7 @@ func (h *Handler) loadBroughtForward(ctx context.Context, school int64) (brought
 
 // overview answers GET books/overview/?term=&year=.
 func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}

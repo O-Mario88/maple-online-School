@@ -408,6 +408,39 @@ func TestCashIsRecordedOnTheDayItWasReceived(t *testing.T) {
 	}
 }
 
+// Once a school sets up its finance team, fees follow the profiles: a cashier records cash but doesn't refund it,
+// and the head teacher sees the fees but records money only with a profile that allows it.
+func TestFeesFollowFinanceProfiles(t *testing.T) {
+	s := newSchool(t)
+	invoice := s.billed(t)
+	ctx := context.Background()
+	t.Cleanup(func() { _, _ = s.w.Pool.Exec(ctx, `DELETE FROM fin_staff WHERE school_id = $1`, s.id) })
+	if _, err := s.w.Pool.Exec(ctx, `INSERT INTO fin_staff (school_id, user_id, profile) VALUES ($1, $2, 'cashier')`, s.id, s.teacher); err != nil {
+		t.Fatal(err)
+	}
+	pay := func(user int64, key string) (int, map[string]any) {
+		return s.w.CallWithHeaders(user, http.MethodPost, "/api/v1/finance/payments/", map[string]any{
+			"invoice": invoice, "amount_minor": 10000, "method": "cash",
+		}, map[string]string{"Idempotency-Key": key})
+	}
+	if code, res := pay(s.head, "head"); code != http.StatusForbidden {
+		t.Errorf("the head teacher without a profile doesn't record money: %d %v", code, res)
+	}
+	code, p := pay(s.teacher, "cashier")
+	if code != http.StatusCreated {
+		t.Fatalf("the cashier records cash: %d %v", code, p)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodPost, "/api/v1/finance/payments/"+itoa(testkit.ID(p))+"/reverse/", map[string]any{"reason": "Duplicate entry"}); code != http.StatusForbidden {
+		t.Errorf("the cashier doesn't refund: %d", code)
+	}
+	if code, _ := s.w.Call(s.head, http.MethodGet, "/api/v1/finance/payments/?school="+itoa(s.id), nil); code != http.StatusOK {
+		t.Errorf("the head teacher still sees the fees: %d", code)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, "/api/v1/finance/export.csv?school="+itoa(s.id), nil); code != http.StatusForbidden {
+		t.Errorf("the cashier doesn't export: %d", code)
+	}
+}
+
 func TestMoneyIsNotRecordedInAClosedFinancialPeriod(t *testing.T) {
 	s := newSchool(t)
 	invoice := s.billed(t)

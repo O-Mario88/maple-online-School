@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -72,7 +73,7 @@ func optional(s string) *string {
 
 // chart lists the school's accounts with their balances, the sub-categories it has named, and the latest changes.
 func (h *Handler) chart(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -203,7 +204,7 @@ func insertAccount(ctx context.Context, q *dbgen.Queries, school int64, in accou
 }
 
 func (h *Handler) addAccount(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
@@ -242,7 +243,7 @@ type accountEdit struct {
 }
 
 func (h *Handler) editAccount(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
@@ -334,7 +335,7 @@ func (h *Handler) below(ctx context.Context, school, account, ancestor int64) bo
 }
 
 func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
@@ -378,7 +379,7 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) addGroup(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}

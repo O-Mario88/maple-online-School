@@ -76,7 +76,7 @@ Maple's own corporate books (`internal/books`, Maple Command) are separate and s
 | Spec | Gap |
 |---|---|
 | §56–57 Financial periods, closing, locking | Built (phase 4): `fin_periods` set by finance staff, independent of the academic year; a closing checklist (drafts dated inside, unreconciled statements); the head teacher or deputy closes, only the head teacher reopens with a reason; `fin_period_log` keeps both. A database trigger on `fin_journals` refuses any journal dated in a closed period, so fees, bills, bursaries and manual entries are all locked, answered as 409 `period_closed`. Still to come: year-end close to retained earnings, and the page in the new shell. |
-| §62–63 Permission profiles, maker-checker | Finance rights follow the school role (headteacher, deputy, registrar); there are no Bursar, Accountant, Cashier or Auditor profiles and no general approval step (only bills and large adjustments). |
+| §62–63 Permission profiles, maker-checker | Profiles built (phase 5a, `internal/finaccess`): Director, Finance Manager, Accountant, Bursar, Cashier, Financial Approver and Auditor, with eleven rights (view, create, edit, approve, post, refund, reconcile, close, payroll, export, policies) and the spec's matrix as defaults a school may change. Until a school gives anyone a profile, rights follow the school roles as before; once it has, only profiles grant rights and the head teacher keeps view and policies. Every books and fees endpoint checks its right. Maker-checker still to come (5b). |
 | §64 Audit trail | Journals and the chart keep who and when; there is no single audit log page or export log. |
 | §37 Suppliers | Bills name a vendor as text; no supplier register, terms, statements, credit notes or payables aging. |
 | §39 Expenses | No expense workflow (category, department, receipt, approval threshold); expenses are entered as manual journals or bills. |
@@ -100,7 +100,7 @@ page the approved designs do not have, the page waits for a design Edwin approve
 | 2 | Shared School Admin shell: one nav config; expandable, collapsible sidebar; icon rail; phone drawer; active parents expanded; state kept per user | Waiting on Edwin's design decision |
 | 3 | Every admin route under the new menus; duplicates and wrong links removed | After 2 |
 | 4 | Financial periods, closing checklist, period locking (Go refuses postings dated in a closed period) | API built and tested; page waits on the shell |
-| 5 | Finance permission profiles and maker-checker approvals; audit log | Planned |
+| 5 | Finance permission profiles and maker-checker approvals; audit log | 5a profiles built; 5b approvals and 5c audit log next |
 | 6 | Suppliers, purchase bills, supplier payments, payables aging | Planned |
 | 7 | Expenses with categories, receipts and approval thresholds; other income | Planned |
 | 8 | Named bank, Mobile Money, cash and petty cash accounts; transfers; statement upload and match suggestions | Planned |

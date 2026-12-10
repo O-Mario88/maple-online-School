@@ -6645,6 +6645,70 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is a draft or already reversed }
+  /api/v1/schools/{school}/books/access/me/:
+    get:
+      summary: What the signed-in member of staff may do with the school's money
+      description: >-
+        Until the school gives anyone a finance profile, rights follow the school roles (head teacher, deputy,
+        registrar). Once it has a finance team, only profiles grant rights; the head teacher keeps view and policies.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Their access, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceAccess" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Not on the school's staff (permission_denied) }
+  /api/v1/schools/{school}/books/access/:
+    get:
+      summary: The finance profiles, what each allows at the school, and who holds them
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The finance team, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceTeam" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/access/profiles/{profile}/:
+    put:
+      summary: Change what a finance profile allows at the school
+      description: Every profile keeps view. Needs the policies right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: profile, in: path, required: true, schema: { $ref: "#/components/schemas/FinanceProfileKey" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rights]
+              properties:
+                rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceProfile" } } } }
+        "400": { description: An unknown right (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such profile }
+  /api/v1/schools/{school}/books/access/staff/{user}/:
+    put:
+      summary: Give a member of staff their finance profiles
+      description: Replaces the profiles they held; an empty list takes them all away. Needs the policies right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: user, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profiles]
+              properties:
+                profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfileKey" } }
+      responses:
+        "200": { description: The finance team, content: { application/json: { schema: { $ref: "#/components/schemas/FinanceTeam" } } } }
+        "400": { description: An unknown profile, or the person isn't on the school's staff (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/books/periods/:
     get:
       summary: A school's financial periods
@@ -9295,6 +9359,43 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    FinanceRight:
+      type: string
+      enum: [view, create, edit, approve, post, refund, reconcile, close, payroll, export, policies]
+    FinanceProfileKey:
+      type: string
+      enum: [director, finance_manager, accountant, bursar, cashier, approver, auditor]
+    FinanceAccess:
+      type: object
+      required: [team, profiles, rights]
+      properties:
+        team: { type: boolean, description: True once the school has given anyone a finance profile }
+        profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfileKey" } }
+        rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+    FinanceProfile:
+      type: object
+      required: [key, name, rights, defaults, custom]
+      properties:
+        key: { $ref: "#/components/schemas/FinanceProfileKey" }
+        name: { type: string }
+        rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+        defaults: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+        custom: { type: boolean, description: True when the school changed what the profile allows }
+    FinanceTeam:
+      type: object
+      required: [rights, profiles, staff]
+      properties:
+        rights: { type: array, items: { $ref: "#/components/schemas/FinanceRight" } }
+        profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfile" } }
+        staff:
+          type: array
+          items:
+            type: object
+            required: [user, name, profiles]
+            properties:
+              user: { type: integer, format: int64 }
+              name: { type: string }
+              profiles: { type: array, items: { $ref: "#/components/schemas/FinanceProfileKey" } }
     BooksPeriod:
       type: object
       required: [id, name, start, end, status, closed_at, closed_by]

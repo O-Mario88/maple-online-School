@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strings"
 	"time"
@@ -82,7 +83,7 @@ func (h *Handler) loadBills(ctx context.Context, school int64) ([]billOut, error
 
 // bills answers GET books/bills/: every bill, newest first.
 func (h *Handler) bills(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -137,7 +138,7 @@ func checkBill(in *billIn) string {
 }
 
 func (h *Handler) createBill(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Create)
 	if !ok {
 		return
 	}
@@ -181,8 +182,8 @@ func (h *Handler) createBill(w http.ResponseWriter, r *http.Request) {
 }
 
 // moveBill runs a bill's next step (approve or pay) in one transaction with the ledger posting.
-func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, step func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error)) {
-	school, ok := h.finance(w, r)
+func (h *Handler) moveBill(w http.ResponseWriter, r *http.Request, right finaccess.Right, step func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error)) {
+	school, ok := h.finance(w, r, right)
 	if !ok {
 		return
 	}
@@ -244,7 +245,7 @@ func postPair(ctx context.Context, q *dbgen.Queries, school int64, by pgtype.Int
 
 func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 	by := actor(r)
-	h.moveBill(w, r, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
+	h.moveBill(w, r, finaccess.Approve, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
 		if b.Status != "pending" {
 			return billNumber(b.Number) + " is " + b.Status + "; only a bill waiting for approval can be approved.", http.StatusConflict, nil
 		}
@@ -262,7 +263,7 @@ func (h *Handler) approveBill(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) payBill(w http.ResponseWriter, r *http.Request) {
 	by := actor(r)
-	h.moveBill(w, r, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
+	h.moveBill(w, r, finaccess.Post, func(ctx context.Context, q *dbgen.Queries, school int64, b dbgen.LockBillRow) (string, int, error) {
 		if b.Status != "approved" {
 			return billNumber(b.Number) + " is " + b.Status + "; a bill is paid once it is approved.", http.StatusConflict, nil
 		}

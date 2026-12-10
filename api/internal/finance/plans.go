@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"strings"
@@ -167,8 +168,8 @@ func (h *Handler) setInstallments(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send the school, the term and the plan's items.")
 		return
 	}
-	if !v.runs(in.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar set its installment plan.")
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff set its installment plan.")
 		return
 	}
 	if school, err := h.store.TermSchool(r.Context(), in.Term); err != nil || school != in.School {

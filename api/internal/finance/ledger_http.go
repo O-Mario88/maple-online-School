@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,8 +39,8 @@ func (h *Handler) adjust(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar adjust fees.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff adjust fees.")
 		return
 	}
 	reason := strings.TrimSpace(in.Reason)
@@ -125,6 +126,13 @@ func (h *Handler) ledgerExport(w http.ResponseWriter, r *http.Request) {
 	}
 	l, ok := h.studentLedger(w, r)
 	if !ok {
+		return
+	}
+	// Finance staff export only with the right to; a family exports its own child's ledger.
+	if v, ok := h.viewer(w, r); !ok {
+		return
+	} else if v.runs(l.School) && !v.can(l.School, finaccess.Export) {
+		forbidden(w, "Only the school's finance staff allowed to export reports download them.")
 		return
 	}
 	var rows [][]string

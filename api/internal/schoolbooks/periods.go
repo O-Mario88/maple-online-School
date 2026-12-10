@@ -2,8 +2,8 @@ package schoolbooks
 
 import (
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
-	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -20,12 +19,6 @@ const (
 	maxPeriodName   = 80
 	minReopenReason = 5
 	maxReopenReason = 300
-)
-
-var (
-	// periodClosers close a financial period; periodReopeners alone reopen one.
-	periodClosers   = []string{"headteacher", "deputy"}
-	periodReopeners = []string{"headteacher"}
 )
 
 type periodOut struct {
@@ -58,30 +51,8 @@ func periodRow(id int64, name string, start, end pgtype.Date, closedAt pgtype.Ti
 	return p
 }
 
-// holds answers whether the signed-in person holds one of these roles at the school.
-func (h *Handler) holds(r *http.Request, school int64, allowed []string) (bool, error) {
-	held, err := h.q.AttendanceViewerRoles(r.Context(), dbgen.AttendanceViewerRolesParams{InstitutionID: school, UserID: identity.UserFrom(r.Context()).ID})
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(held, func(role string) bool { return slices.Contains(allowed, role) }), nil
-}
-
-// may writes the refusal and answers false unless the signed-in person holds one of these roles.
-func (h *Handler) may(w http.ResponseWriter, r *http.Request, school int64, allowed []string, refusal string) bool {
-	ok, err := h.holds(r, school, allowed)
-	if err != nil {
-		serverError(w, "roles", err)
-		return false
-	}
-	if !ok {
-		httpx.WriteError(w, http.StatusForbidden, "permission_denied", refusal)
-	}
-	return ok
-}
-
 func (h *Handler) periods(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -98,7 +69,7 @@ func (h *Handler) periods(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) createPeriod(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Create)
 	if !ok {
 		return
 	}
@@ -177,7 +148,7 @@ func ended(end pgtype.Date) bool {
 }
 
 func (h *Handler) period(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -190,16 +161,13 @@ func (h *Handler) period(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) closePeriod(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Close)
 	if !ok {
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
-		return
-	}
-	if !h.may(w, r, school, periodClosers, "Only the head teacher or deputy closes a financial period.") {
 		return
 	}
 	refusal, status, err := h.inTx(r.Context(), func(q *dbgen.Queries) (string, int, error) {
@@ -232,16 +200,13 @@ func (h *Handler) closePeriod(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) reopenPeriod(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Policies)
 	if !ok {
 		return
 	}
 	id, ok := pathID(r)
 	if !ok {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
-		return
-	}
-	if !h.may(w, r, school, periodReopeners, "Only the head teacher reopens a closed financial period.") {
 		return
 	}
 	var in struct {

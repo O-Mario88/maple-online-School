@@ -6,6 +6,7 @@ package schoolbooks
 import (
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 
@@ -25,7 +26,7 @@ const (
 
 // entryPDF answers one journal entry as an A4 PDF: its details, its lines with the accounts' names, and its totals.
 func (h *Handler) entryPDF(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -121,7 +122,7 @@ func amount(minor int64) string {
 // importEntries adds a spreadsheet's entries as drafts, all or none, numbered in order. A refusal names every entry
 // that is wrong; drafts need not balance until they are posted.
 func (h *Handler) importEntries(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Create)
 	if !ok {
 		return
 	}

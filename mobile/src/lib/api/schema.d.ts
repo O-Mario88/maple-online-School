@@ -18587,6 +18587,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/access/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the signed-in member of staff may do with the school's money
+         * @description Until the school gives anyone a finance profile, rights follow the school roles (head teacher, deputy, registrar). Once it has a finance team, only profiles grant rights; the head teacher keeps view and policies.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their access */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceAccess"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not on the school's staff (permission_denied) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The finance profiles, what each allows at the school, and who holds them */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The finance team */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceTeam"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/access/profiles/{profile}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change what a finance profile allows at the school
+         * @description Every profile keeps view. Needs the policies right.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    profile: components["schemas"]["FinanceProfileKey"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        rights: components["schemas"]["FinanceRight"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceProfile"];
+                    };
+                };
+                /** @description An unknown right (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such profile */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/access/staff/{user}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give a member of staff their finance profiles
+         * @description Replaces the profiles they held; an empty list takes them all away. Needs the policies right.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    user: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        profiles: components["schemas"]["FinanceProfileKey"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The finance team */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinanceTeam"];
+                    };
+                };
+                /** @description An unknown profile */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/periods/": {
         parameters: {
             query?: never;
@@ -26117,6 +26327,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        FinanceRight: "view" | "create" | "edit" | "approve" | "post" | "refund" | "reconcile" | "close" | "payroll" | "export" | "policies";
+        /** @enum {string} */
+        FinanceProfileKey: "director" | "finance_manager" | "accountant" | "bursar" | "cashier" | "approver" | "auditor";
+        FinanceAccess: {
+            /** @description True once the school has given anyone a finance profile */
+            team: boolean;
+            profiles: components["schemas"]["FinanceProfileKey"][];
+            rights: components["schemas"]["FinanceRight"][];
+        };
+        FinanceProfile: {
+            key: components["schemas"]["FinanceProfileKey"];
+            name: string;
+            rights: components["schemas"]["FinanceRight"][];
+            defaults: components["schemas"]["FinanceRight"][];
+            /** @description True when the school changed what the profile allows */
+            custom: boolean;
+        };
+        FinanceTeam: {
+            rights: components["schemas"]["FinanceRight"][];
+            profiles: components["schemas"]["FinanceProfile"][];
+            staff: {
+                /** Format: int64 */
+                user: number;
+                name: string;
+                profiles: components["schemas"]["FinanceProfileKey"][];
+            }[];
+        };
         BooksPeriod: {
             /** Format: int64 */
             id: number;

@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"slices"
 	"time"
 
@@ -30,8 +31,6 @@ const (
 )
 
 var (
-	// adjustmentApprovers post adjustments above adjustmentApprovalMinor.
-	adjustmentApprovers = []string{"headteacher", "deputy"}
 	// ErrVoid is an invoice that was cancelled.
 	ErrVoid = errors.New("invoice void")
 	// ErrDuplicateReference is a payment reference the school already recorded for the same method.
@@ -120,11 +119,11 @@ func (s *PostgresStore) Adjust(ctx context.Context, inv Invoice, amount int64, r
 
 // ApprovesAdjustments reports whether the user may post an adjustment above adjustmentApprovalMinor at the school.
 func (s *PostgresStore) ApprovesAdjustments(ctx context.Context, school, user int64) (bool, error) {
-	held, err := s.q.AttendanceViewerRoles(ctx, dbgen.AttendanceViewerRolesParams{InstitutionID: school, UserID: user})
+	a, err := finaccess.Load(ctx, s.q, school, user)
 	if err != nil {
-		return false, fmt.Errorf("roles: %w", err)
+		return false, err
 	}
-	return slices.ContainsFunc(held, func(r string) bool { return slices.Contains(adjustmentApprovers, r) }), nil
+	return a.Can(finaccess.Approve), nil
 }
 
 // ---- the ledger -------------------------------------------------------------------------------------------------

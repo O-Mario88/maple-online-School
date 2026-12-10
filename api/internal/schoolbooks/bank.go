@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strings"
 	"time"
@@ -84,7 +85,7 @@ func (h *Handler) loadStatements(ctx context.Context, school int64) ([]statement
 
 // bankStatements answers GET books/bank/: every statement, the latest month first.
 func (h *Handler) bankStatements(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -140,7 +141,7 @@ func checkStatement(in *statementIn) (time.Time, string) {
 
 // loadStatement answers POST books/bank/statements/: one month of one bank account, as the bank reports it.
 func (h *Handler) loadStatement(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Reconcile)
 	if !ok {
 		return
 	}
@@ -197,7 +198,7 @@ func (h *Handler) loadStatement(w http.ResponseWriter, r *http.Request) {
 
 // reconcile answers POST books/bank/statements/{id}/reconcile/: it matches every line it can and says how many.
 func (h *Handler) reconcile(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Reconcile)
 	if !ok {
 		return
 	}

@@ -3,6 +3,7 @@ package schoolbooks
 import (
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"time"
@@ -27,7 +28,7 @@ type rowError struct {
 // importAccounts adds a list of accounts, from a spreadsheet, all or none. Rows are added in order, so a row may name
 // an earlier row as its parent. A refusal lists every row that is wrong.
 func (h *Handler) importAccounts(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
@@ -81,7 +82,7 @@ func (h *Handler) importAccounts(w http.ResponseWriter, r *http.Request) {
 
 // trend answers the account's balance at the end of each month of a year.
 func (h *Handler) trend(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}

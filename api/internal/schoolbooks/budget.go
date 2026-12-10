@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -64,7 +65,7 @@ func (h *Handler) budgetTerm(w http.ResponseWriter, r *http.Request, school int6
 
 // budget answers GET books/budget/?term=.
 func (h *Handler) budget(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -82,7 +83,7 @@ func (h *Handler) budget(w http.ResponseWriter, r *http.Request) {
 
 // setBudget answers PUT books/budget/?term=: the term's budget, replaced by the lines sent.
 func (h *Handler) setBudget(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Approve)
 	if !ok {
 		return
 	}

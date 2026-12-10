@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"log/slog"
 	"time"
 
@@ -83,10 +84,20 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (Viewer, error) {
-	v := Viewer{UserID: userID, Learners: []int64{}}
-	var err error
-	if v.Finance, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Finance}); err != nil {
-		return v, fmt.Errorf("load finance schools: %w", err)
+	v := Viewer{UserID: userID, Finance: []int64{}, Access: map[int64]finaccess.Access{}, Learners: []int64{}}
+	schools, err := s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Staff})
+	if err != nil {
+		return v, fmt.Errorf("load staff schools: %w", err)
+	}
+	for _, school := range schools {
+		a, err := finaccess.Load(ctx, s.q, school, userID)
+		if err != nil {
+			return v, err
+		}
+		if a.Can(finaccess.View) {
+			v.Finance = append(v.Finance, school)
+			v.Access[school] = a
+		}
 	}
 	switch role {
 	case "student":

@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -153,8 +154,8 @@ func (h *Handler) issuePayLink(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar send payment links.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff send payment links.")
 		return
 	}
 	if inv.Status == "void" || inv.Status == "paid" {

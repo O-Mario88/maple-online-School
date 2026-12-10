@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strings"
 	"time"
@@ -231,8 +232,8 @@ func (h *Handler) createBursary(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "Send the school, a name, the percent, what it covers (tuition or all) and the budget.")
 		return
 	}
-	if !v.runs(in.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar run its bursaries.")
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff run its bursaries.")
 		return
 	}
 	name := strings.TrimSpace(in.Name)
@@ -278,8 +279,8 @@ func (h *Handler) awardBursary(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar award bursaries.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff award bursaries.")
 		return
 	}
 	if inv.Status == "void" {

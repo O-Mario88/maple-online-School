@@ -6,6 +6,7 @@ package schoolbooks
 import (
 	"bytes"
 	"encoding/csv"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"time"
@@ -24,13 +25,16 @@ const (
 )
 
 func (h *Handler) financialReport(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
 	kind := chi.URLParam(r, "kind")
 	build, known := reports[kind]
 	format := r.URL.Query().Get("format")
+	if format != "" && !h.allowed(w, r, school, finaccess.Export, "Only finance staff allowed to export reports download them.") {
+		return
+	}
 	if !known || (format != "" && format != "pdf" && format != "csv") {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "Maple makes the trial balance, income & expenditure, balance sheet, general ledger, cash flow and budget vs actual.")
 		return

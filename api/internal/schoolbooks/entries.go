@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"net/http"
 	"strconv"
 	"strings"
@@ -80,7 +81,7 @@ func optionalNumber(n int32) *string {
 // what the school brought forward from before Maple kept its books, and last term's counts for the change. The term
 // is the one asked for, or the one under way; a school with no terms sees every entry.
 func (h *Handler) entries(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.View)
 	if !ok {
 		return
 	}
@@ -328,7 +329,7 @@ func (h *Handler) refuse(w http.ResponseWriter, refusal string, status int) {
 }
 
 func (h *Handler) createEntry(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Create)
 	if !ok {
 		return
 	}
@@ -382,7 +383,7 @@ func (h *Handler) answer(w http.ResponseWriter, r *http.Request, school, id int6
 }
 
 func (h *Handler) editEntry(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Edit)
 	if !ok {
 		return
 	}
@@ -458,7 +459,7 @@ func post(ctx context.Context, q *dbgen.Queries, school int64, e dbgen.LockManua
 }
 
 func (h *Handler) postEntry(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
@@ -495,7 +496,7 @@ func reversalOf(n, description string) string {
 
 // reverseEntry posts a new entry with the original's debits and credits swapped, once per posted entry.
 func (h *Handler) reverseEntry(w http.ResponseWriter, r *http.Request) {
-	school, ok := h.finance(w, r)
+	school, ok := h.finance(w, r, finaccess.Post)
 	if !ok {
 		return
 	}
