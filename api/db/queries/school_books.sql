@@ -147,3 +147,35 @@ ORDER BY end_date DESC LIMIT 1;
 
 -- name: JournalsBroughtForward :many
 SELECT measure, amount FROM school_brought_forward WHERE school_id = $1 AND page = 'journals' AND term_id = $2;
+
+-- ---- accounting overview ----------------------------------------------------------------------------------------
+
+-- name: BooksFlows :one
+-- What the school earned and spent between two days (Kampala time), from its income and expense accounts.
+SELECT COALESCE(sum(en.credit_minor - en.debit_minor) FILTER (WHERE a.kind = 'income'), 0)::bigint AS income_minor,
+       COALESCE(sum(en.debit_minor - en.credit_minor) FILTER (WHERE a.kind = 'expense'), 0)::bigint AS expenses_minor
+FROM fin_entries en
+JOIN fin_journals j ON j.id = en.journal_id
+JOIN fin_accounts a ON a.id = en.account_id
+WHERE j.school_id = sqlc.arg(school_id) AND a.kind IN ('income', 'expense')
+  AND j.created_at >= sqlc.arg(from_day)::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < (sqlc.arg(to_day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala';
+
+-- name: BooksMonthFlows :many
+-- Each month of the year's income and expenses, in Kampala time.
+SELECT m.month::int AS month,
+       COALESCE(sum(en.credit_minor - en.debit_minor) FILTER (WHERE a.kind = 'income'), 0)::bigint AS income_minor,
+       COALESCE(sum(en.debit_minor - en.credit_minor) FILTER (WHERE a.kind = 'expense'), 0)::bigint AS expenses_minor
+FROM generate_series(1, 12) AS m(month)
+LEFT JOIN (fin_entries en
+           JOIN fin_journals j ON j.id = en.journal_id
+           JOIN fin_accounts a ON a.id = en.account_id AND a.kind IN ('income', 'expense'))
+       ON j.school_id = sqlc.arg(school_id)
+      AND j.created_at >= make_date(sqlc.arg(year)::int, m.month, 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+      AND j.created_at < (make_date(sqlc.arg(year)::int, m.month, 1) + interval '1 month')::timestamp AT TIME ZONE 'Africa/Kampala'
+GROUP BY m.month
+ORDER BY m.month;
+
+-- name: BroughtForwardFor :many
+-- A page's figures brought forward from before Maple kept the school's books, by measure, over all its terms.
+SELECT measure, amount, term_id FROM school_brought_forward WHERE school_id = sqlc.arg(school_id) AND page = sqlc.arg(page);

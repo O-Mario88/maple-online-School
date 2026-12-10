@@ -6609,6 +6609,57 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: No such entry at the school }
         "409": { description: The entry is a draft or already reversed }
+  /api/v1/schools/{school}/books/overview/:
+    get:
+      summary: The Accounting overview's figures
+      description: >-
+        A term's income and expenses from the ledger plus what the school brought forward from before Maple kept its
+        books, with the term before's for the change; the year's months for the trend; and the balance sheet's top
+        level, each asset, liability and equity sub-category's balance (at the term's close when it has ended).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 }, description: The term; by default the one under way }
+        - { name: year, in: query, schema: { type: integer }, description: The trend's year; by default this year }
+      responses:
+        "200":
+          description: The overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [term, figures, previous, balances, total_assets_minor, trend]
+                properties:
+                  term: { type: integer, format: int64, nullable: true }
+                  figures: { $ref: "#/components/schemas/BooksFlows" }
+                  previous: { allOf: [{ $ref: "#/components/schemas/BooksFlows" }], nullable: true }
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, sub, balance_minor]
+                      properties:
+                        kind: { type: string, enum: [asset, liability, equity] }
+                        sub: { type: string }
+                        balance_minor: { type: integer, format: int64 }
+                  total_assets_minor: { type: integer, format: int64 }
+                  trend:
+                    type: object
+                    required: [year, months]
+                    properties:
+                      year: { type: integer }
+                      months:
+                        type: array
+                        items:
+                          type: object
+                          required: [month, income_minor, expenses_minor]
+                          properties:
+                            month: { type: integer }
+                            income_minor: { type: integer, format: int64 }
+                            expenses_minor: { type: integer, format: int64 }
+        "400": { description: The year is not one (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such term at the school }
   /api/v1/schools/{school}/growth/:
     get:
       summary: School Growth
@@ -14268,6 +14319,12 @@ components:
         notes: { type: string, maxLength: 1000 }
         recurring: { type: boolean }
         lines: { type: array, minItems: 2, maxItems: 50, items: { $ref: "#/components/schemas/BooksLine" } }
+    BooksFlows:
+      type: object
+      required: [income_minor, expenses_minor]
+      properties:
+        income_minor: { type: integer, format: int64 }
+        expenses_minor: { type: integer, format: int64 }
     BooksEntry:
       type: object
       required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines]

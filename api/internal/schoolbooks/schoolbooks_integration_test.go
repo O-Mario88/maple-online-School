@@ -414,3 +414,88 @@ func TestReversalReasonEntryPDFAndEntriesImport(t *testing.T) {
 		t.Errorf("the list names the number the next entry takes: %v", list["next"])
 	}
 }
+
+func TestAccountingOverviewFromTheLedger(t *testing.T) {
+	s := setup(t)
+	now := s.Term(s.id)
+	var last int64
+	if err := s.Pool.QueryRow(context.Background(), `INSERT INTO scheduling_academicterm (start_date, end_date, is_active, institution_id, name)
+		VALUES (current_date - 150, current_date - 60, false, $1, 'Term 2') RETURNING id`, s.id).Scan(&last); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range []struct {
+		code, kind, sub string
+		opening         int64
+	}{
+		{"1001", "asset", "Current Assets", 1_000_000}, {"1500", "asset", "Fixed Assets", 3_000_000},
+		{"2001", "liability", "Current Liabilities", 500_000}, {"3002", "equity", "Capital & Reserves", 3_500_000},
+		{"4101", "income", "School Fees", 0}, {"5205", "expense", "Operational Expenses", 0},
+	} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a.code, "name": a.code, "type": a.kind, "sub": a.sub, "opening_minor": a.opening}); code != http.StatusCreated {
+			t.Fatalf("add %s: %d %v", a.code, code, res)
+		}
+	}
+	post := func(day string, debit, credit string, amount int64) {
+		t.Helper()
+		lines := []any{map[string]any{"account": debit, "debit_minor": amount, "credit_minor": 0}, map[string]any{"account": credit, "debit_minor": 0, "credit_minor": amount}}
+		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Entry", "lines": lines})
+		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(testkit.ID(e), 10)+"/post/"), nil); code != http.StatusOK {
+			t.Fatalf("post: %d %v", code, res)
+		}
+	}
+	today := time.Now()
+	post(today.Format("2006-01-02"), "1001", "4101", 600_000)
+	post(today.Format("2006-01-02"), "5205", "1001", 200_000)
+	post(today.AddDate(0, 0, -100).Format("2006-01-02"), "1001", "4101", 400_000)
+
+	for measure, amount := range map[string]int64{"income": 50, "expenses": 20, "income:" + today.Format("2006-01"): 7} {
+		if _, err := s.Pool.Exec(context.Background(), `INSERT INTO school_brought_forward (school_id, page, measure, term_id, amount) VALUES ($1, 'accounting', $2, $3, $4)`, s.id, measure, now, amount); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, o := s.Call(s.registrar, http.MethodGet, s.path("overview/"), nil)
+	if code != http.StatusOK {
+		t.Fatalf("overview: %d %v", code, o)
+	}
+	if f := o["figures"].(map[string]any); f["income_minor"] != float64(600_050) || f["expenses_minor"] != float64(200_020) {
+		t.Errorf("the term's income and expenses from the ledger and brought forward: %v", f)
+	}
+	if f := o["previous"].(map[string]any); f["income_minor"] != float64(400_000) || f["expenses_minor"] != float64(0) {
+		t.Errorf("last term's, for the change: %v", f)
+	}
+	if o["term"] != float64(now) {
+		t.Errorf("the open term: %v", o["term"])
+	}
+	balances := map[string]float64{}
+	for _, b := range o["balances"].([]any) {
+		m := b.(map[string]any)
+		balances[m["sub"].(string)] = m["balance_minor"].(float64)
+	}
+	if balances["Current Assets"] != 1_800_000 || balances["Fixed Assets"] != 3_000_000 || balances["Current Liabilities"] != 500_000 || balances["Capital & Reserves"] != 3_500_000 {
+		t.Errorf("the top-level balances by sub-category: %v", balances)
+	}
+	if _, ok := balances["School Fees"]; ok {
+		t.Errorf("income and expenses are not balances: %v", balances)
+	}
+	if o["total_assets_minor"] != float64(4_800_000) {
+		t.Errorf("total assets: %v", o["total_assets_minor"])
+	}
+	trend := o["trend"].(map[string]any)
+	months := trend["months"].([]any)
+	if trend["year"] != float64(today.Year()) || len(months) != 12 {
+		t.Fatalf("the year's months: %v", trend)
+	}
+	if m := months[today.Month()-1].(map[string]any); m["income_minor"] != float64(600_007) || m["expenses_minor"] != float64(200_000) {
+		t.Errorf("this month's income and expenses, with what was brought forward: %v", m)
+	}
+	_, o = s.Call(s.head, http.MethodGet, s.path("overview/?term="+strconv.FormatInt(last, 10)+"&year="+strconv.Itoa(today.Year()-1)), nil)
+	if f := o["figures"].(map[string]any); f["income_minor"] != float64(400_000) || o["previous"] != nil || o["trend"].(map[string]any)["year"] != float64(today.Year()-1) {
+		t.Errorf("last term, with no term before it, and last year's trend: %v", o)
+	}
+	if code, _ := s.Call(s.head, http.MethodGet, s.path("overview/?year=12"), nil); code != http.StatusBadRequest {
+		t.Errorf("a year that isn't one: %d", code)
+	}
+	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("overview/"), nil); code != http.StatusForbidden {
+		t.Errorf("a teacher doesn't see the books: %d", code)
+	}
+}

@@ -198,6 +198,85 @@ func (q *Queries) AddManualLine(ctx context.Context, arg AddManualLineParams) er
 	return err
 }
 
+const booksFlows = `-- name: BooksFlows :one
+
+SELECT COALESCE(sum(en.credit_minor - en.debit_minor) FILTER (WHERE a.kind = 'income'), 0)::bigint AS income_minor,
+       COALESCE(sum(en.debit_minor - en.credit_minor) FILTER (WHERE a.kind = 'expense'), 0)::bigint AS expenses_minor
+FROM fin_entries en
+JOIN fin_journals j ON j.id = en.journal_id
+JOIN fin_accounts a ON a.id = en.account_id
+WHERE j.school_id = $1 AND a.kind IN ('income', 'expense')
+  AND j.created_at >= $2::date::timestamp AT TIME ZONE 'Africa/Kampala'
+  AND j.created_at < ($3::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+`
+
+type BooksFlowsParams struct {
+	SchoolID int64
+	FromDay  pgtype.Date
+	ToDay    pgtype.Date
+}
+
+type BooksFlowsRow struct {
+	IncomeMinor   int64
+	ExpensesMinor int64
+}
+
+// ---- accounting overview ----------------------------------------------------------------------------------------
+// What the school earned and spent between two days (Kampala time), from its income and expense accounts.
+func (q *Queries) BooksFlows(ctx context.Context, arg BooksFlowsParams) (BooksFlowsRow, error) {
+	row := q.db.QueryRow(ctx, booksFlows, arg.SchoolID, arg.FromDay, arg.ToDay)
+	var i BooksFlowsRow
+	err := row.Scan(&i.IncomeMinor, &i.ExpensesMinor)
+	return i, err
+}
+
+const booksMonthFlows = `-- name: BooksMonthFlows :many
+SELECT m.month::int AS month,
+       COALESCE(sum(en.credit_minor - en.debit_minor) FILTER (WHERE a.kind = 'income'), 0)::bigint AS income_minor,
+       COALESCE(sum(en.debit_minor - en.credit_minor) FILTER (WHERE a.kind = 'expense'), 0)::bigint AS expenses_minor
+FROM generate_series(1, 12) AS m(month)
+LEFT JOIN (fin_entries en
+           JOIN fin_journals j ON j.id = en.journal_id
+           JOIN fin_accounts a ON a.id = en.account_id AND a.kind IN ('income', 'expense'))
+       ON j.school_id = $1
+      AND j.created_at >= make_date($2::int, m.month, 1)::timestamp AT TIME ZONE 'Africa/Kampala'
+      AND j.created_at < (make_date($2::int, m.month, 1) + interval '1 month')::timestamp AT TIME ZONE 'Africa/Kampala'
+GROUP BY m.month
+ORDER BY m.month
+`
+
+type BooksMonthFlowsParams struct {
+	SchoolID int64
+	Year     int32
+}
+
+type BooksMonthFlowsRow struct {
+	Month         int32
+	IncomeMinor   int64
+	ExpensesMinor int64
+}
+
+// Each month of the year's income and expenses, in Kampala time.
+func (q *Queries) BooksMonthFlows(ctx context.Context, arg BooksMonthFlowsParams) ([]BooksMonthFlowsRow, error) {
+	rows, err := q.db.Query(ctx, booksMonthFlows, arg.SchoolID, arg.Year)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BooksMonthFlowsRow{}
+	for rows.Next() {
+		var i BooksMonthFlowsRow
+		if err := rows.Scan(&i.Month, &i.IncomeMinor, &i.ExpensesMinor); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const booksOpenTerm = `-- name: BooksOpenTerm :one
 SELECT id, start_date, end_date FROM scheduling_academicterm WHERE institution_id = $1
 ORDER BY (current_date BETWEEN start_date AND end_date) DESC, is_active DESC, start_date DESC LIMIT 1
@@ -263,6 +342,42 @@ func (q *Queries) BooksTermBefore(ctx context.Context, arg BooksTermBeforeParams
 	var i BooksTermBeforeRow
 	err := row.Scan(&i.ID, &i.StartDate, &i.EndDate)
 	return i, err
+}
+
+const broughtForwardFor = `-- name: BroughtForwardFor :many
+SELECT measure, amount, term_id FROM school_brought_forward WHERE school_id = $1 AND page = $2
+`
+
+type BroughtForwardForParams struct {
+	SchoolID int64
+	Page     string
+}
+
+type BroughtForwardForRow struct {
+	Measure string
+	Amount  int64
+	TermID  int64
+}
+
+// A page's figures brought forward from before Maple kept the school's books, by measure, over all its terms.
+func (q *Queries) BroughtForwardFor(ctx context.Context, arg BroughtForwardForParams) ([]BroughtForwardForRow, error) {
+	rows, err := q.db.Query(ctx, broughtForwardFor, arg.SchoolID, arg.Page)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BroughtForwardForRow{}
+	for rows.Next() {
+		var i BroughtForwardForRow
+		if err := rows.Scan(&i.Measure, &i.Amount, &i.TermID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const chartAccounts = `-- name: ChartAccounts :many

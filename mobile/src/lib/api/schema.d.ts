@@ -18464,6 +18464,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/overview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Accounting overview's figures
+         * @description A term's income and expenses from the ledger plus what the school brought forward from before Maple kept its books, with the term before's for the change; the year's months for the trend; and the balance sheet's top level, each asset, liability and equity sub-category's balance (at the term's close when it has ended).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The term; by default the one under way */
+                    term?: number;
+                    /** @description The trend's year; by default this year */
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The overview */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            term: number | null;
+                            figures: components["schemas"]["BooksFlows"];
+                            previous: components["schemas"]["BooksFlows"] | null;
+                            balances: {
+                                /** @enum {string} */
+                                kind: "asset" | "liability" | "equity";
+                                sub: string;
+                                /** Format: int64 */
+                                balance_minor: number;
+                            }[];
+                            /** Format: int64 */
+                            total_assets_minor: number;
+                            trend: {
+                                year: number;
+                                months: {
+                                    month: number;
+                                    /** Format: int64 */
+                                    income_minor: number;
+                                    /** Format: int64 */
+                                    expenses_minor: number;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description The year is not one (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No such term at the school */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/growth/": {
         parameters: {
             query?: never;
@@ -30112,6 +30198,12 @@ export interface components {
             notes?: string;
             recurring?: boolean;
             lines: components["schemas"]["BooksLine"][];
+        };
+        BooksFlows: {
+            /** Format: int64 */
+            income_minor: number;
+            /** Format: int64 */
+            expenses_minor: number;
         };
         BooksEntry: {
             /** Format: int64 */
