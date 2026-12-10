@@ -120,7 +120,7 @@ The phases below continue the numbering above and reuse `schoolbooks`, `finance`
 
 | # | Phase | Status |
 |---|---|---|
-| 13 | Audit of the platform side (teacher earnings, payouts, subscriptions, marketplace, BYOS) against spec sections 18–21, and an implementation tracker covering every module, API, accounting event and test | Planned |
+| 13 | Audit of the platform side (teacher earnings, payouts, subscriptions, marketplace, BYOS) against spec sections 18–21 | Done: `docs/platform-accounting-audit.md`, findings P1–P12 |
 | 14 | Golden accounting dataset (spec section 39) run through the institution books with independently computed expected statements | Planned |
 | 15 | Treasury: named cash, bank, Mobile Money and petty cash accounts, transfers that create no income, cash counts (was 8) | Planned |
 | 16 | Statement import profiles, deterministic reconciliation, exception queue and statement-balance control (spec section 12, was 8) | Planned |
