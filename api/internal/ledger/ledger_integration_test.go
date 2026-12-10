@@ -19,6 +19,7 @@ import (
 // test uses, so balances and period locks never meet another test's entries. Its entries are purged after.
 type book struct {
 	t      *testing.T
+	w      *testkit.World
 	pool   *pgxpool.Pool
 	prefix string
 	month  time.Time
@@ -29,7 +30,7 @@ func newBook(t *testing.T) book {
 	b := make([]byte, 4)
 	_, _ = rand.Read(b)
 	year, _ := rand.Int(rand.Reader, big.NewInt(800))
-	bk := book{t: t, pool: w.Pool, prefix: "test:" + hex.EncodeToString(b) + ":",
+	bk := book{t: t, w: w, pool: w.Pool, prefix: "test:" + hex.EncodeToString(b) + ":",
 		month: time.Date(2200+int(year.Int64()), time.March, 1, 0, 0, 0, 0, time.UTC)}
 	t.Cleanup(bk.purge)
 	return bk
@@ -42,6 +43,9 @@ func (b book) purge() {
 			return err
 		}
 		for _, q := range []string{
+			`DELETE FROM wallet_topups WHERE idempotency_key LIKE $1 || '%'`,
+			`DELETE FROM wallet_accounts WHERE holder_id IN (SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')
+			   AND NOT EXISTS (SELECT 1 FROM wallet_topups t WHERE t.holder_id = wallet_accounts.holder_id) AND $1 <> ''`,
 			`DELETE FROM ledger_deferrals WHERE idempotency_key LIKE $1 || '%'`,
 			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE $1 || '%')`,
 			`DELETE FROM journal_entries WHERE idempotency_key LIKE $1 || '%' AND reverses_id IS NOT NULL`,
@@ -127,10 +131,10 @@ func subscription(key string) Entry {
 func TestTheChartOfAccountsIsSeeded(t *testing.T) {
 	b := newBook(t)
 	want := map[string]string{
-		"1000": "asset", "1010": "asset", "1020": "asset", "1030": "asset", "1040": "asset", "1050": "asset", "1150": "asset",
-		"2010": "liability", "2020": "liability", "2100": "liability", "2110": "liability", "2120": "liability", "2130": "liability", "2200": "liability", "2300": "liability",
+		"1000": "asset", "1005": "asset", "1010": "asset", "1020": "asset", "1030": "asset", "1040": "asset", "1050": "asset", "1150": "asset", "1155": "asset",
+		"2005": "liability", "2010": "liability", "2020": "liability", "2100": "liability", "2110": "liability", "2120": "liability", "2130": "liability", "2200": "liability", "2300": "liability",
 		"4010": "revenue", "4020": "revenue", "4030": "revenue", "4900": "revenue",
-		"5010": "expense", "5020": "expense", "5100": "expense", "5110": "expense",
+		"5010": "expense", "5020": "expense", "5030": "expense", "5100": "expense", "5110": "expense",
 	}
 	rows, err := b.pool.Query(context.Background(), `SELECT code, account_type, currency FROM chart_of_accounts`)
 	if err != nil {

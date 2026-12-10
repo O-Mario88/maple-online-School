@@ -20,6 +20,8 @@ const (
 	B2CMarketplace   Stream = "B2C_MARKETPLACE"
 	B2BInstitutional Stream = "B2B_INSTITUTIONAL"
 	AddonTutoring    Stream = "ADDON_TUTORING"
+	// WalletTreasury is Study Credits money: top-ups, the segregated bank and its daily sweep (no revenue).
+	WalletTreasury Stream = "WALLET_TREASURY"
 	// Settlement moves money between balance-sheet accounts with no revenue in it, such as a payout batch.
 	Settlement Stream = "SETTLEMENT"
 )
@@ -27,12 +29,15 @@ const (
 // The chart of accounts (migration 00141).
 const (
 	OperatingBank       = "1000"
+	SegregatedWallet    = "1005"
 	MobileMoneyClearing = "1010"
 	CardClearing        = "1020"
 	AppleReceivable     = "1030"
 	USDBank             = "1040"
 	B2BReceivable       = "1050"
 	PrepaidGatewayFees  = "1150"
+	DeferredWalletFees  = "1155"
+	WalletLiability     = "2005"
 	DeferredB2C         = "2010"
 	DeferredB2B         = "2020"
 	AsyncPool           = "2100"
@@ -47,6 +52,7 @@ const (
 	RealizedFX          = "4900"
 	GatewayFees         = "5010"
 	AppStoreCommissions = "5020"
+	RefundLoss          = "5030"
 	AsyncCOGS           = "5100"
 	LiveCOGS            = "5110"
 )
@@ -60,6 +66,8 @@ type EntityKind string
 const (
 	EntityTeacher EntityKind = "teacher"
 	EntitySchool  EntityKind = "school"
+	// EntityParent is a Study Credits wallet holder: a parent, or a learner who pays for themself.
+	EntityParent EntityKind = "parent"
 )
 
 type Entity struct {
@@ -164,7 +172,7 @@ func (e Entry) check() error {
 		return fmt.Errorf("%w: at least two lines", ErrInvalid)
 	}
 	switch e.Stream {
-	case B2CMarketplace, B2BInstitutional, AddonTutoring, Settlement:
+	case B2CMarketplace, B2BInstitutional, AddonTutoring, WalletTreasury, Settlement:
 	default:
 		return fmt.Errorf("%w: unknown revenue stream %q", ErrInvalid, e.Stream)
 	}
@@ -173,7 +181,7 @@ func (e Entry) check() error {
 		if l.Debit < 0 || l.Credit < 0 || (l.Debit == 0) == (l.Credit == 0) {
 			return fmt.Errorf("%w: line %d needs one positive side", ErrInvalid, i+1)
 		}
-		if l.Entity != nil && (l.Entity.ID <= 0 || (l.Entity.Kind != EntityTeacher && l.Entity.Kind != EntitySchool)) {
+		if l.Entity != nil && (l.Entity.ID <= 0 || (l.Entity.Kind != EntityTeacher && l.Entity.Kind != EntitySchool && l.Entity.Kind != EntityParent)) {
 			return fmt.Errorf("%w: line %d names an unknown entity", ErrInvalid, i+1)
 		}
 		if f := l.Foreign; f != nil && (len(f.Currency) != 3 || f.AmountMinor < 0 || f.RateMicros <= 0) {

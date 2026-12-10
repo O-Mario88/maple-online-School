@@ -89,7 +89,7 @@ func Settle(ctx context.Context, tx pgx.Tx, month time.Time, w Weights, only str
 	if err != nil {
 		return PoolSettlement{}, err
 	}
-	if locked, err := periodClosed(ctx, tx, month); err != nil {
+	if locked, err := lockSettledPeriod(ctx, tx, month); err != nil {
 		return PoolSettlement{}, err
 	} else if settled || locked {
 		return PoolSettlement{EntryID: existing}, ErrAlreadySettled
@@ -130,7 +130,7 @@ func Settle(ctx context.Context, tx pgx.Tx, month time.Time, w Weights, only str
 		}
 		s.EntryID = posted.ID
 	}
-	return s, SetPeriod(ctx, tx, month, PeriodClosed)
+	return s, nil
 }
 
 func allocationEntry(key string, date, month time.Time, s PoolSettlement) Entry {
@@ -149,7 +149,9 @@ func allocationEntry(key string, date, month time.Time, s PoolSettlement) Entry 
 		Lines:       lines(all...)}
 }
 
-func periodClosed(ctx context.Context, tx pgx.Tx, month time.Time) (bool, error) {
+// lockSettledPeriod reports whether the month is closing or closed, locking its row. Only settlement moves a month
+// out of OPEN, so a locked month has been settled.
+func lockSettledPeriod(ctx context.Context, tx pgx.Tx, month time.Time) (bool, error) {
 	var status PeriodStatus
 	err := tx.QueryRow(ctx, `SELECT status FROM accounting_periods WHERE period_start = $1 FOR UPDATE`, month).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -158,7 +160,7 @@ func periodClosed(ctx context.Context, tx pgx.Tx, month time.Time) (bool, error)
 	if err != nil {
 		return false, fmt.Errorf("read the accounting period: %w", err)
 	}
-	return status == PeriodClosed, nil
+	return status != PeriodOpen, nil
 }
 
 // kampala is the school's time zone: months settle on the 1st at 02:00 EAT.

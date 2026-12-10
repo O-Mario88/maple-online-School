@@ -224,12 +224,12 @@ func (p Policy) TutoringDelivered(key string, date time.Time, r Receipt, teacher
 }
 
 // TutoringRefunded returns an undelivered session's gross to the number that paid. The provider keeps its fee, so
-// Maple bears it.
+// Maple bears it as an unrecovered refund gateway loss (5030).
 func (p Policy) TutoringRefunded(key string, date time.Time, r Receipt) Entry {
 	return Entry{Key: key + ":refunded", Stream: AddonTutoring, Date: date, Description: "Tutoring refunded",
 		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
 		Lines: lines(
-			Line{Account: TutoringEscrow, Debit: r.net()}, Line{Account: GatewayFees, Debit: r.Fee},
+			Line{Account: TutoringEscrow, Debit: r.net()}, Line{Account: RefundLoss, Debit: r.Fee},
 			Line{Account: r.Clearing, Credit: r.Gross},
 		)}
 }

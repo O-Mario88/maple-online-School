@@ -146,7 +146,7 @@ func TestFlowDTutoringIsHeldInEscrowAndSplitOnDelivery(t *testing.T) {
 
 	// A declined session goes back to the number that paid in full; the provider keeps its fee, which Maple bears.
 	refund := p.TutoringRefunded("tutoring:booking-7", day, paid)
-	expect(t, refund, map[string]int64{TutoringEscrow: 38_800, GatewayFees: 1_200, MobileMoneyClearing: -40_000})
+	expect(t, refund, map[string]int64{TutoringEscrow: 38_800, RefundLoss: 1_200, MobileMoneyClearing: -40_000})
 	if refund.Stream != AddonTutoring {
 		t.Errorf("a refund stays in the tutoring stream: %s", refund.Stream)
 	}

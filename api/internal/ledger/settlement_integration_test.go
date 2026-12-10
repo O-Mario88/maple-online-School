@@ -76,11 +76,11 @@ func TestMonthEndSettlementPaysOutThePoolsAndRollsTheRemainderForward(t *testing
 
 	ctx := context.Background()
 	var status PeriodStatus
-	if err := b.pool.QueryRow(ctx, `SELECT status FROM accounting_periods WHERE period_start = $1`, b.month).Scan(&status); err != nil || status != PeriodClosed {
-		t.Errorf("the settled month is closed: %s %v", status, err)
+	if err := b.pool.QueryRow(ctx, `SELECT status FROM accounting_periods WHERE period_start = $1`, b.month).Scan(&status); err != nil || status != PeriodClosing {
+		t.Errorf("the settled month is closing until the controls pass: %s %v", status, err)
 	}
 	if _, err := b.post(subscription("momo:late")); !errors.Is(err, ErrPeriodLocked) {
-		t.Errorf("a closed month takes nothing more: %v", err)
+		t.Errorf("a closing month takes nothing more: %v", err)
 	}
 	again, err := b.settle(b.month, Weights{Async: map[int64]int64{501: 1}})
 	if !errors.Is(err, ErrAlreadySettled) || again.EntryID != s.EntryID {

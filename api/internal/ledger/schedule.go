@@ -80,14 +80,23 @@ func RecordSubscription(ctx context.Context, tx pgx.Tx, s SubscriptionPayment) e
 	if err := postAll(ctx, tx, receipt); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO ledger_deferrals (idempotency_key, revenue_stream, clearing, gross, fee, months, first_month, source_type, source_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (idempotency_key) DO NOTHING`,
-		s.Key, string(s.Stream), clearing, r.Gross, r.Fee, s.Months, monthOf(s.Date), s.SourceType, s.SourceID)
-	if err != nil {
-		return fmt.Errorf("schedule the deferred payment: %w", err)
+	if err := scheduleDeferral(ctx, tx, s.Key, s.Stream, r, s.Months, s.Date, s.SourceType, s.SourceID); err != nil {
+		return err
 	}
 	_, err = Recognize(ctx, tx, s.Date, s.Key)
 	return err
+}
+
+// scheduleDeferral records a deferred receipt for the monthly recognition run, once per key. r.Clearing is where
+// the money came from, so a refund of the unearned part can go back there.
+func scheduleDeferral(ctx context.Context, tx pgx.Tx, key string, stream Stream, r Receipt, months int, date time.Time, sourceType, sourceID string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO ledger_deferrals (idempotency_key, revenue_stream, clearing, gross, fee, months, first_month, source_type, source_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (idempotency_key) DO NOTHING`,
+		key, string(stream), r.Clearing, r.Gross, r.Fee, months, monthOf(date), sourceType, sourceID)
+	if err != nil {
+		return fmt.Errorf("schedule the deferred payment: %w", err)
+	}
+	return nil
 }
 
 func withSource(entries []Entry, sourceType, sourceID string) []Entry {

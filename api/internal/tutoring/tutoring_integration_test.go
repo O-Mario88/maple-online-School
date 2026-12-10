@@ -286,7 +286,7 @@ func TestAParentBooksATutorForTheirChildAndTheTutorSchedulesIt(t *testing.T) {
 		t.Errorf("refunded through the provider: %s %q", refund, refundRef)
 	}
 	// Maple's ledger takes the refund out of escrow; the provider's fee stays an expense.
-	if got := ledgerBalances(t, w, second); got["2130"] != 0 || got["1010"] != -240 || got["5010"] != 240 || got["2120"] != 0 {
+	if got := ledgerBalances(t, w, second); got["2130"] != 0 || got["1010"] != -240 || got["5030"] != 240 || got["2120"] != 0 {
 		t.Errorf("the declined session's ledger: %v", got)
 	}
 	if _, wallet := w.Call(parent, http.MethodGet, "/api/v1/wallet/", nil); wallet["balance_minor"] != float64(0) {
