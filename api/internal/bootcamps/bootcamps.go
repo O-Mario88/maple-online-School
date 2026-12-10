@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -20,6 +21,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/schoolday"
 )
@@ -27,6 +29,7 @@ import (
 const (
 	prefix      = "/api/v1/bootcamps/"
 	learnerRole = "student"
+	parentRole  = "parent"
 	// A session's room opens this long before it starts.
 	joinEarly = 10 * time.Minute
 	// The longest range of days the schedule returns at once.
@@ -74,6 +77,7 @@ var (
 	errNotOpen  = errors.New("not open yet")
 	errEnded    = errors.New("ended")
 	errFull     = errors.New("fully booked")
+	errNotChild = errors.New("not the parent's child")
 )
 
 type shortfall struct{ balance, price int64 }
@@ -83,7 +87,8 @@ func (s shortfall) Error() string { return "wallet short" }
 // Store is what the handler needs from the database.
 type Store interface {
 	Bootcamps(ctx context.Context, learner int64, mine bool, now time.Time) ([]Bootcamp, error)
-	Enrol(ctx context.Context, learner, bootcamp int64) (bool, error)
+	// Enrol puts learner on the bootcamp, paid with payer's Study Credits: the learner's own, or a linked parent's.
+	Enrol(ctx context.Context, payer, learner, bootcamp int64) (bool, error)
 	Sessions(ctx context.Context, learner int64, from, to time.Time) ([]Session, error)
 	Join(ctx context.Context, learner, session int64, now time.Time) (string, error)
 	Page(ctx context.Context, slug string, now time.Time) (BootcampPage, error)
@@ -127,14 +132,25 @@ func (s *PostgresStore) Bootcamps(ctx context.Context, learner int64, mine bool,
 	return out, nil
 }
 
-// Enrol puts the learner on the bootcamp, paying from their wallet when it has a price. created is
-// false when they were already enrolled (and nothing is charged again).
-func (s *PostgresStore) Enrol(ctx context.Context, learner, bootcamp int64) (bool, error) {
+// Enrol puts the learner on the bootcamp. One with a price is paid with the payer's Study Credits (Edwin, 10 Dec
+// 2026: parents and learners pay for bootcamps with them), which Maple earns at once as B2C revenue
+// (docs/maple-wallet-ledger-spec.md, flow 2). A parent pays only for a child whose link they have approved.
+// created is false when the learner was already enrolled, and nothing is charged again.
+func (s *PostgresStore) Enrol(ctx context.Context, payer, learner, bootcamp int64) (bool, error) {
 	created := false
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if err := q.LockWalletOwner(ctx, learner); err != nil {
-			return fmt.Errorf("lock wallet: %w", err)
+		if payer != learner {
+			var linked bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM parent_portal_parentstudentlink l
+				JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+				JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+				WHERE pp.user_id = $1 AND sp.user_id = $2 AND l.consent_status = 'approved')`, payer, learner).Scan(&linked); err != nil {
+				return fmt.Errorf("check the parent's link: %w", err)
+			}
+			if !linked {
+				return errNotChild
+			}
 		}
 		b, err := q.GetBootcampForEnrol(ctx, bootcamp)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -158,7 +174,7 @@ func (s *PostgresStore) Enrol(ctx context.Context, learner, bootcamp int64) (boo
 			return errFull
 		}
 		if b.PriceMinor > 0 {
-			if err := charge(ctx, q, learner, b); err != nil {
+			if err := charge(ctx, tx, payer, learner, b); err != nil {
 				return err
 			}
 		}
@@ -172,18 +188,22 @@ func (s *PostgresStore) Enrol(ctx context.Context, learner, bootcamp int64) (boo
 	return created, err
 }
 
-func charge(ctx context.Context, q *dbgen.Queries, learner int64, b dbgen.GetBootcampForEnrolRow) error {
-	balance, err := q.WalletBalance(ctx, dbgen.WalletBalanceParams{UserID: learner, Currency: b.Currency})
-	if err != nil {
-		return fmt.Errorf("wallet balance: %w", err)
+// charge pays for a learner's place with the payer's Study Credits, once per learner and bootcamp.
+func charge(ctx context.Context, tx pgx.Tx, payer, learner int64, b dbgen.GetBootcampForEnrolRow) error {
+	if !strings.EqualFold(b.Currency, "UGX") {
+		return fmt.Errorf("bootcamp %d is priced in %s; Study Credits are shillings", b.ID, b.Currency)
 	}
-	if balance < b.PriceMinor {
+	_, err := ledger.SpendWallet(ctx, tx, ledger.Spend{Key: fmt.Sprintf("bootcamp:%d:learner:%d", b.ID, learner), Holder: payer, Date: time.Now(),
+		Product: ledger.ProductBootcamp, Amount: b.PriceMinor, SourceType: "bootcamp_enrolment", SourceID: fmt.Sprintf("%d:%d", b.ID, learner)})
+	if errors.Is(err, ledger.ErrWalletShort) {
+		var balance int64
+		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT balance_ugx FROM wallet_accounts WHERE holder_id = $1), 0)::bigint`, payer).Scan(&balance); err != nil {
+			return fmt.Errorf("read Study Credits: %w", err)
+		}
 		return shortfall{balance: balance, price: b.PriceMinor}
 	}
-	err = q.AddWalletEntry(ctx, dbgen.AddWalletEntryParams{UserID: learner, AmountMinor: -b.PriceMinor, Currency: b.Currency,
-		Kind: "booking", Reference: fmt.Sprintf("BOOTCAMP-%06d", b.ID)})
 	if err != nil {
-		return fmt.Errorf("charge wallet: %w", err)
+		return fmt.Errorf("pay with Study Credits: %w", err)
 	}
 	return nil
 }
@@ -277,20 +297,34 @@ func (h *Handler) enrol(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such bootcamp.")
 		return
 	}
-	if user.Role != learnerRole {
+	learner := user.ID
+	switch user.Role {
+	case learnerRole:
+	case parentRole:
+		var in struct {
+			Learner int64 `json:"learner_id"`
+		}
+		if err := httpx.DecodeJSON(r, &in); err != nil || in.Learner <= 0 {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose which of your children to enrol.")
+			return
+		}
+		learner = in.Learner
+	default:
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Bootcamps are for learners.")
 		return
 	}
-	created, err := h.store.Enrol(r.Context(), user.ID, id)
+	created, err := h.store.Enrol(r.Context(), user.ID, learner, id)
 	var short shortfall
 	switch {
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such bootcamp.")
+	case errors.Is(err, errNotChild):
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "You can enrol only your own children.")
 	case errors.Is(err, errFull):
 		httpx.WriteError(w, http.StatusConflict, "full", "This live class is fully booked.")
 	case errors.As(err, &short):
 		httpx.WriteError(w, http.StatusPaymentRequired, "wallet_short",
-			fmt.Sprintf("Your wallet has UGX %d and this bootcamp costs UGX %d. Top up your wallet to enrol.", short.balance, short.price))
+			fmt.Sprintf("Your Study Credits hold UGX %d and this bootcamp costs UGX %d. Top up your Study Credits to enrol.", short.balance, short.price))
 	case err != nil:
 		serverError(w, err)
 	case created:

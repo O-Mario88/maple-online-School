@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -26,6 +28,21 @@ func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
 		ctx := context.Background()
 		people := `(SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')`
 		camps := `(SELECT id FROM bootcamps WHERE host_id IN ` + people + `)`
+		// Study Credits and their ledger entries go first, under the ledger's purge switch.
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			for _, q := range []string{
+				`SELECT set_config('maple.ledger_purge', 'on', true)`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE 'bootcamp-test:%' OR source_type = 'bootcamp_enrolment' AND split_part(source_id, ':', 1)::bigint IN ` + camps + `)`,
+				`DELETE FROM journal_entries WHERE idempotency_key LIKE 'bootcamp-test:%' OR source_type = 'bootcamp_enrolment' AND split_part(source_id, ':', 1)::bigint IN ` + camps,
+				`DELETE FROM wallet_topups WHERE holder_id IN ` + people,
+				`DELETE FROM wallet_accounts WHERE holder_id IN ` + people,
+			} {
+				if _, err := tx.Exec(ctx, q); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 		for _, q := range []string{
 			`DELETE FROM bootcamp_attendance WHERE session_id IN (SELECT id FROM bootcamp_sessions WHERE bootcamp_id IN ` + camps + `)`,
 			`DELETE FROM bootcamp_enrolments WHERE bootcamp_id IN ` + camps,
@@ -63,6 +80,28 @@ func camp(t *testing.T, q *dbgen.Queries, host int64, slug string, price int64, 
 	return id, sessions
 }
 
+// credits buys someone Study Credits for the test.
+func credits(t *testing.T, w *testkit.World, holder, amount int64) {
+	t.Helper()
+	err := pgx.BeginFunc(context.Background(), w.Pool, func(tx pgx.Tx) error {
+		_, err := ledger.TopUpWallet(context.Background(), tx, ledger.TopUp{Key: fmt.Sprintf("bootcamp-test:%d:%d", holder, time.Now().UnixNano()),
+			Holder: holder, Date: time.Now(), Gross: amount, Method: "mtn_momo"})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func studyCredits(t *testing.T, w *testkit.World, holder int64) int64 {
+	t.Helper()
+	var n int64
+	if err := w.Pool.QueryRow(context.Background(), `SELECT COALESCE((SELECT balance_ugx FROM wallet_accounts WHERE holder_id = $1), 0)::bigint`, holder).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
 func row(list map[string]any, id int64) map[string]any {
 	for _, x := range list["results"].([]any) {
 		if r := x.(map[string]any); r["id"] == float64(id) {
@@ -93,13 +132,11 @@ func TestALearnerEnrolsAndFollowsABootcamp(t *testing.T) {
 		return w.Call(user, http.MethodPost, fmt.Sprintf("/api/v1/bootcamps/%d/enrol/", id), nil)
 	}
 	if code, res := enrol(learner, maths); code != http.StatusPaymentRequired {
-		t.Errorf("an empty wallet can't pay: %d %v", code, res)
+		t.Errorf("no Study Credits can't pay: %d %v", code, res)
 	}
-	if err := q.AddWalletEntry(context.Background(), dbgen.AddWalletEntryParams{UserID: learner, AmountMinor: 30000, Currency: "UGX", Kind: "topup", Reference: "TEST"}); err != nil {
-		t.Fatal(err)
-	}
+	credits(t, w, learner, 30000)
 	if code, res := enrol(learner, maths); code != http.StatusCreated || res["enrolled"] != true {
-		t.Fatalf("enrol from the wallet: %d %v", code, res)
+		t.Fatalf("enrol paying with the learner's Study Credits: %d %v", code, res)
 	}
 	if code, _ := enrol(learner, maths); code != http.StatusOK {
 		t.Errorf("enrolling again is a no-op: %d", code)
@@ -110,9 +147,13 @@ func TestALearnerEnrolsAndFollowsABootcamp(t *testing.T) {
 	if n := w.Notes(host, "bootcamp"); n != 2 {
 		t.Errorf("the host hears about each new learner: %d", n)
 	}
-	var balance int64
-	if err := w.Pool.QueryRow(context.Background(), `SELECT sum(amount_minor) FROM wallet_entries WHERE user_id = $1`, learner).Scan(&balance); err != nil || balance != 5000 {
-		t.Errorf("charged once: %d %v", balance, err)
+	if balance := studyCredits(t, w, learner); balance != 5000 {
+		t.Errorf("charged once: %d", balance)
+	}
+	var earned int64
+	if err := w.Pool.QueryRow(context.Background(), `SELECT COALESCE(sum(l.credit_minor), 0)::bigint FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE l.account_code = '4010' AND e.source_type = 'bootcamp_enrolment' AND e.source_id = $1`, fmt.Sprintf("%d:%d", maths, learner)).Scan(&earned); err != nil || earned != 25000 {
+		t.Errorf("Maple earns the bootcamp as B2C revenue: %d %v", earned, err)
 	}
 	if code, _ := enrol(host, free); code != http.StatusForbidden {
 		t.Errorf("bootcamps are for learners: %d", code)
@@ -154,5 +195,41 @@ func TestALearnerEnrolsAndFollowsABootcamp(t *testing.T) {
 	}
 	if code, _ := w.Call(learner, http.MethodGet, "/api/v1/bootcamps/sessions/?from="+day(0)+"&to="+day(24*100*time.Hour), nil); code != http.StatusBadRequest {
 		t.Errorf("a range over two months is refused: %d", code)
+	}
+}
+
+func TestAParentPaysForTheirChildsBootcampWithTheirStudyCredits(t *testing.T) {
+	w, q := newWorld(t)
+	host := w.Person("teacher", "", 0)
+	child := w.Person("student", "", 0)
+	stranger := w.Person("student", "", 0)
+	parent := w.Person("parent", "", 0)
+	w.LinkParent(parent, child, "approved")
+	maths, _ := camp(t, q, host, fmt.Sprintf("parent-%d", time.Now().UnixNano()), 25000, 72*time.Hour)
+	enrol := func(body map[string]any) (int, map[string]any) {
+		return w.Call(parent, http.MethodPost, fmt.Sprintf("/api/v1/bootcamps/%d/enrol/", maths), body)
+	}
+	if code, res := enrol(map[string]any{"learner_id": child}); code != http.StatusPaymentRequired {
+		t.Errorf("a parent without Study Credits: %d %v", code, res)
+	}
+	credits(t, w, parent, 40000)
+	if code, res := enrol(map[string]any{"learner_id": stranger}); code != http.StatusForbidden {
+		t.Errorf("someone else's child: %d %v", code, res)
+	}
+	if code, res := enrol(nil); code != http.StatusBadRequest {
+		t.Errorf("no child named: %d %v", code, res)
+	}
+	if code, res := enrol(map[string]any{"learner_id": child}); code != http.StatusCreated {
+		t.Fatalf("the parent enrols their child: %d %v", code, res)
+	}
+	if code, _ := enrol(map[string]any{"learner_id": child}); code != http.StatusOK {
+		t.Errorf("enrolling again charges nothing: %d", code)
+	}
+	if got := studyCredits(t, w, parent); got != 15000 {
+		t.Errorf("the parent's credits paid once: %d", got)
+	}
+	_, mine := w.Call(child, http.MethodGet, "/api/v1/bootcamps/?mine=1", nil)
+	if len(mine["results"].([]any)) != 1 {
+		t.Errorf("the child is on the bootcamp: %v", mine)
 	}
 }
