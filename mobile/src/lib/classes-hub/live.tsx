@@ -17,7 +17,8 @@ import { addDays, clock12, dayParts, sessionAction } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
 import { useJoinLiveSession } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
-import { useBookRescue, useRescueBookings, useTutors, useWallet } from '@/lib/tutoring/queries';
+import { useStudyCredits } from '@/lib/study-credits/queries';
+import { useBookRescue, useRescueBookings, useTutors } from '@/lib/tutoring/queries';
 
 import type { ClassesHub, HubCampRow, HubLiveClass, HubSession } from './hub';
 import { hubFromApi, type HubThumbs } from './hub-from-api';
@@ -138,13 +139,13 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
   const camps = useBootcamps();
   const tutors = useTutors();
   const bookings = useRescueBookings();
-  const wallet = useWallet();
+  const credits = useStudyCredits();
   const openClasses = useOpenClasses(addDays(today, -RANGE_DAYS), addDays(today, RANGE_DAYS));
   const reminders = useReminders();
-  const queries = [live, campSessions, camps, tutors, bookings, wallet, openClasses, reminders];
+  const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, reminders];
   const hub = useMemo(
     () =>
-      live.data && campSessions.data && camps.data && tutors.data && bookings.data && wallet.data && openClasses.data && reminders.data
+      live.data && campSessions.data && camps.data && tutors.data && bookings.data && credits.data && openClasses.data && reminders.data
         ? hubFromApi({
             now: new Date(),
             apiBase: API_URL,
@@ -155,12 +156,12 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
             camps: camps.data,
             tutors: tutors.data,
             bookings: bookings.data,
-            wallet: wallet.data,
+            credits: credits.data,
             openClasses: openClasses.data,
             reminders: reminders.data,
           })
         : null,
-    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, wallet.data, openClasses.data, reminders.data],
+    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, credits.data, openClasses.data, reminders.data],
   );
   const ops = useHubOps(hub);
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, hub, ops };

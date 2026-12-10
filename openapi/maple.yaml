@@ -8936,6 +8936,57 @@ paths:
       summary: Your Maple wallet balance and latest movements
       responses:
         "200": { description: The wallet, content: { application/json: { schema: { $ref: "#/components/schemas/Wallet" } } } }
+  /api/v1/study-credits/:
+    get:
+      summary: Your Study Credits (parents and learners), what is still waiting to arrive, the caps and your latest top-ups
+      responses:
+        "200": { description: The Study Credits, content: { application/json: { schema: { $ref: "#/components/schemas/StudyCredits" } } } }
+        "403": { description: Only parents and learners hold Study Credits, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/study-credits/topups/:
+    post:
+      summary: Buy Study Credits by MTN, Airtel or card; they arrive when the provider confirms, inside the UGX 500,000 and 30-day UGX 1,000,000 caps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_ugx, method]
+              properties:
+                amount_ugx: { type: integer, format: int64 }
+                method: { type: string, enum: [mtn_momo, airtel_money, card] }
+                phone: { type: string }
+      responses:
+        "202": { description: Waiting for the provider, content: { application/json: { schema: { $ref: "#/components/schemas/StudyCreditTopUp" } } } }
+        "400": { description: Invalid or over a cap, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/study-credits/refunds/:
+    post:
+      summary: Send unspent Study Credits back through the provider that took them, after a 7-day hold
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amount_ugx], properties: { amount_ugx: { type: integer, format: int64 } } }
+      responses:
+        "200":
+          description: Refunded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refunded_ugx, parts]
+                properties:
+                  refunded_ugx: { type: integer, format: int64 }
+                  parts:
+                    type: array
+                    items:
+                      type: object
+                      required: [topup_id, amount_ugx, method]
+                      properties:
+                        topup_id: { type: integer, format: int64 }
+                        amount_ugx: { type: integer, format: int64 }
+                        method: { type: string }
+        "400": { description: More than is held, or still in the hold (code held), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/bootcamps/:
     get:
       summary: Published bootcamps with their schedule and progress; ?mine=1 for the learner's own
@@ -8957,11 +9008,16 @@ paths:
   /api/v1/bootcamps/{id}/enrol/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
-      summary: Enrol in a bootcamp, paid from your wallet when it has a price (learners). Enrolling again charges nothing.
+      summary: Enrol in a bootcamp, paid with Study Credits when it has a price, a learner's own or a parent's for their child (learner_id). Enrolling again charges nothing.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { learner_id: { type: integer, format: int64, description: "The child a parent enrols" } } }
       responses:
         "201": { description: Enrolled, content: { application/json: { schema: { $ref: "#/components/schemas/BootcampEnrolment" } } } }
         "200": { description: Already enrolled, content: { application/json: { schema: { $ref: "#/components/schemas/BootcampEnrolment" } } } }
-        "402": { description: The wallet can't pay for this bootcamp, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "402": { description: The Study Credits can't pay for this bootcamp, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The live class is fully booked (code full)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -16855,6 +16911,35 @@ components:
         balance_minor: { type: integer, format: int64 }
         currency: { type: string }
         entries: { type: array, items: { $ref: "#/components/schemas/WalletEntry" } }
+    StudyCredits:
+      type: object
+      required: [balance_ugx, pending_ugx, topped_up_30_days_ugx, balance_cap_ugx, topup_cap_30_days_ugx, topups]
+      properties:
+        balance_ugx: { type: integer, format: int64 }
+        pending_ugx: { type: integer, format: int64 }
+        topped_up_30_days_ugx: { type: integer, format: int64 }
+        balance_cap_ugx: { type: integer, format: int64 }
+        topup_cap_30_days_ugx: { type: integer, format: int64 }
+        topups:
+          type: array
+          items:
+            type: object
+            required: [id, amount_ugx, method, status, failure_reason, created_at]
+            properties:
+              id: { type: integer, format: int64 }
+              amount_ugx: { type: integer, format: int64 }
+              method: { type: string }
+              status: { type: string, enum: [pending, succeeded, failed] }
+              failure_reason: { type: string }
+              created_at: { type: string, format: date-time }
+    StudyCreditTopUp:
+      type: object
+      required: [id, status, amount_ugx, method]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { type: string, enum: [pending] }
+        amount_ugx: { type: integer, format: int64 }
+        method: { type: string }
     MediaUpload:
       type: object
       required: [id, url, content_type, size]

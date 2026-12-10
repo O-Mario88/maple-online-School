@@ -41,7 +41,7 @@ const input = {
   camps: [],
   tutors: [],
   bookings: [],
-  wallet: { balance_minor: 42000, currency: 'UGX', entries: [] },
+  credits: { balance_ugx: 42000, pending_ugx: 0, topped_up_30_days_ugx: 42000, balance_cap_ugx: 500000, topup_cap_30_days_ugx: 1000000, topups: [] },
   openClasses: [],
   reminders: [],
 };

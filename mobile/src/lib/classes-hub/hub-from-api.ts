@@ -1,11 +1,12 @@
-/** Builds the classes hub from the API's live classes, bootcamps, tutors, rescues and wallet. */
+/** Builds the classes hub from the API's live classes, bootcamps, tutors, rescues and Study Credits. */
 import type { Picture } from '@/components/picture';
 import { type ApiBootcamp, type ApiBootcampSession, campSession, hubCamp } from '@/lib/bootcamps/from-api';
 import { schoolDay, timeOfDay } from '@/lib/format/dates';
 import type { components } from '@/lib/api/schema';
 import { addDays } from '@/lib/live-hub';
 import type { LiveSession } from '@/lib/lessons/live';
-import { type ApiBooking, type ApiTutor, type ApiWallet, hubTutor, onSchedule, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
+import type { ApiStudyCredits } from '@/lib/study-credits/queries';
+import { type ApiBooking, type ApiTutor, hubTutor, onSchedule, rescueSession, subjectIcon } from '@/lib/tutoring/from-api';
 
 import { type ClassesHub, HUB_COPY, type HubLiveClass, type HubSession, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
 
@@ -37,7 +38,8 @@ export interface HubInput {
   camps: readonly ApiBootcamp[];
   tutors: readonly ApiTutor[];
   bookings: readonly ApiBooking[];
-  wallet: ApiWallet;
+  /** The learner's Study Credits, which pay for bootcamps (the hub's wallet). */
+  credits: ApiStudyCredits;
   openClasses: readonly ApiOpenClass[];
   /** The items the learner has reminders for ("live:12"). */
   reminders: readonly string[];
@@ -187,7 +189,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
     reminded: [...new Set(remindable.filter((x) => x.remindItem && reminded.has(x.remindItem)).map((x) => x.id))],
     tutors,
     sessionMinutes: input.tutors[0]?.minutes ?? DEFAULT_RESCUE_MINUTES,
-    walletUGX: input.wallet.balance_minor,
+    walletUGX: input.credits.balance_ugx,
     bootcamps: campRows(input.camps).map((b) => {
       const row = hubCamp(b);
       return { ...row, icon: SUBJECT_ART[row.icon] };

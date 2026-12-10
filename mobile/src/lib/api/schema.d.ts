@@ -25085,6 +25085,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/study-credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your Study Credits (parents and learners), what is still waiting to arrive, the caps and your latest top-ups */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Study Credits */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyCredits"];
+                    };
+                };
+                /** @description Only parents and learners hold Study Credits */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-credits/topups/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buy Study Credits by MTN, Airtel or card; they arrive when the provider confirms, inside the UGX 500,000 and 30-day UGX 1,000,000 caps */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx: number;
+                        /** @enum {string} */
+                        method: "mtn_momo" | "airtel_money" | "card";
+                        phone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Waiting for the provider */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StudyCreditTopUp"];
+                    };
+                };
+                /** @description Invalid or over a cap */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-credits/refunds/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send unspent Study Credits back through the provider that took them, after a 7-day hold */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        amount_ugx: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Refunded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            refunded_ugx: number;
+                            parts: {
+                                /** Format: int64 */
+                                topup_id: number;
+                                /** Format: int64 */
+                                amount_ugx: number;
+                                method: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description More than is held */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/": {
         parameters: {
             query?: never;
@@ -25139,7 +25301,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Enrol in a bootcamp, paid from your wallet when it has a price (learners). Enrolling again charges nothing. */
+        /** Enrol in a bootcamp, paid with Study Credits when it has a price, a learner's own or a parent's for their child (learner_id). Enrolling again charges nothing. */
         post: {
             parameters: {
                 query?: never;
@@ -25149,7 +25311,17 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: int64
+                         * @description The child a parent enrols
+                         */
+                        learner_id?: number;
+                    };
+                };
+            };
             responses: {
                 /** @description Already enrolled */
                 200: {
@@ -25169,7 +25341,7 @@ export interface paths {
                         "application/json": components["schemas"]["BootcampEnrolment"];
                     };
                 };
-                /** @description The wallet can't pay for this bootcamp */
+                /** @description The Study Credits can't pay for this bootcamp */
                 402: {
                     headers: {
                         [name: string]: unknown;
@@ -34612,6 +34784,39 @@ export interface components {
             balance_minor: number;
             currency: string;
             entries: components["schemas"]["WalletEntry"][];
+        };
+        StudyCredits: {
+            /** Format: int64 */
+            balance_ugx: number;
+            /** Format: int64 */
+            pending_ugx: number;
+            /** Format: int64 */
+            topped_up_30_days_ugx: number;
+            /** Format: int64 */
+            balance_cap_ugx: number;
+            /** Format: int64 */
+            topup_cap_30_days_ugx: number;
+            topups: {
+                /** Format: int64 */
+                id: number;
+                /** Format: int64 */
+                amount_ugx: number;
+                method: string;
+                /** @enum {string} */
+                status: "pending" | "succeeded" | "failed";
+                failure_reason: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+        };
+        StudyCreditTopUp: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "pending";
+            /** Format: int64 */
+            amount_ugx: number;
+            method: string;
         };
         MediaUpload: {
             /** Format: uuid */
