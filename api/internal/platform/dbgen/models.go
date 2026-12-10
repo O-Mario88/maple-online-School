@@ -1244,6 +1244,18 @@ type FinEntry struct {
 	CreditMinor int64
 }
 
+type FinEntryFile struct {
+	ID          int64
+	SchoolID    int64
+	EntryID     int64
+	Name        string
+	ContentType string
+	SizeBytes   int32
+	BlobKey     string
+	CreatedBy   pgtype.Int8
+	CreatedAt   pgtype.Timestamptz
+}
+
 type FinFeeItem struct {
 	ID           int64
 	SchoolID     int64

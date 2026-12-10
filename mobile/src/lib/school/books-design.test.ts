@@ -119,14 +119,15 @@ describe('the Chart of Accounts on the API', () => {
       id: 7, number: 'JE-1024', date: '2026-12-05', description: 'Student Refund', notes: '', status: 'posted', recurring: false,
       reverses: 'JE-1018', reversed_by: null, created_by: 'Mary N.', created_at: '2026-12-05T06:45:00Z', posted_by: 'Mary N.', posted_at: '2026-12-05T07:00:00Z',
       lines: [{ account: '4101', debit_minor: 300_000, credit_minor: 0 }, { account: '1001', debit_minor: 0, credit_minor: 300_000 }],
+      attachments: [{ id: 3, name: 'Refund_Form.pdf', size: 2048 }],
     });
     expect(e).toEqual({
       id: 'JE-1024', date: '2026-12-05', description: 'Student Refund', status: 'Reversing', reverses: 'JE-1018', reversedBy: undefined, recurring: false,
       lines: [{ account: '4101', debit: 300_000, credit: 0 }, { account: '1001', debit: 0, credit: 300_000 }],
       createdBy: 'Mary N.', createdAt: 'Dec 5, 2026, 09:45 AM', postedBy: 'Mary N.', postedAt: 'Dec 5, 2026, 10:00 AM',
-      source: 'Manual Entry', notes: 'Student Refund', attachments: [],
+      source: 'Manual Entry', notes: 'Student Refund', attachments: ['Refund_Form.pdf'],
     });
-    expect(bookEntry({ ...{ id: 8, number: 'JE-1031', date: '2026-12-10', description: 'Laptops', notes: 'For the lab', status: 'draft', recurring: true, reverses: null, reversed_by: null, created_by: 'James O.', created_at: '2026-12-10T13:12:00Z', posted_by: '', posted_at: null, lines: [] } })).toMatchObject({
+    expect(bookEntry({ ...{ id: 8, number: 'JE-1031', date: '2026-12-10', description: 'Laptops', notes: 'For the lab', status: 'draft', recurring: true, reverses: null, reversed_by: null, created_by: 'James O.', created_at: '2026-12-10T13:12:00Z', posted_by: '', posted_at: null, lines: [], attachments: [] } })).toMatchObject({
       status: 'Draft', postedBy: undefined, postedAt: undefined, source: 'Recurring Entry', notes: 'For the lab', createdAt: 'Dec 10, 2026, 04:12 PM',
     });
   });
@@ -146,6 +147,7 @@ const entry = (over: Partial<ApiEntry> = {}): ApiEntry => ({
   created_at: '2026-12-05T06:45:00Z',
   posted_by: 'Sarah Namutebi',
   posted_at: '2026-12-05T07:00:00Z',
+  attachments: [],
   lines: [
     { account: '5205', debit_minor: 1_800_000, credit_minor: 0 },
     { account: '1001', debit_minor: 0, credit_minor: 1_800_000 },

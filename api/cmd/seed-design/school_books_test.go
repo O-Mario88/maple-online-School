@@ -2,6 +2,7 @@ package main
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -61,6 +62,17 @@ func TestTheChartsGrowthIsInItsAccountsDates(t *testing.T) {
 	for code, days := range added {
 		if days <= 0 || days >= 365 {
 			t.Errorf("%s is added within the year: %d days ago", code, days)
+		}
+	}
+}
+
+func TestTheSamplesReceiptIsAPDFOfTheEntry(t *testing.T) {
+	e := sampleEntry{ID: "JE-1032", Date: "2026-10-26", Description: "Payment received from Green Valley Academy - Term 1 fees.",
+		Lines: []sampleLine{{Account: "1001", Debit: 450_000}, {Account: "4101", Credit: 450_000}}}
+	pdf := string(entryReceipt("Kampala Hill School", e, "Receipt_RCT-20261026-118.pdf"))
+	for _, want := range []string{"%PDF-1.4", "Kampala Hill School", "Receipt RCT-20261026-118", "JE-1032", "450,000"} {
+		if !strings.Contains(pdf, want) {
+			t.Errorf("the receipt shows %q", want)
 		}
 	}
 }

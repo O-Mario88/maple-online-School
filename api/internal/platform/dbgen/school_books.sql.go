@@ -233,6 +233,36 @@ func (q *Queries) AddBankLine(ctx context.Context, arg AddBankLineParams) error 
 	return err
 }
 
+const addEntryFile = `-- name: AddEntryFile :one
+INSERT INTO fin_entry_files (school_id, entry_id, name, content_type, size_bytes, blob_key, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id
+`
+
+type AddEntryFileParams struct {
+	SchoolID    int64
+	EntryID     int64
+	Name        string
+	ContentType string
+	SizeBytes   int32
+	BlobKey     string
+	CreatedBy   pgtype.Int8
+}
+
+func (q *Queries) AddEntryFile(ctx context.Context, arg AddEntryFileParams) (int64, error) {
+	row := q.db.QueryRow(ctx, addEntryFile,
+		arg.SchoolID,
+		arg.EntryID,
+		arg.Name,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.BlobKey,
+		arg.CreatedBy,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addManualLine = `-- name: AddManualLine :exec
 INSERT INTO fin_manual_lines (entry_id, account_id, debit_minor, credit_minor) VALUES ($1, $2, $3, $4)
 `
@@ -761,6 +791,30 @@ func (q *Queries) DeleteBookAccount(ctx context.Context, arg DeleteBookAccountPa
 	return err
 }
 
+const entryFile = `-- name: EntryFile :one
+SELECT f.name, f.content_type, f.blob_key FROM fin_entry_files f
+WHERE f.id = $1 AND f.entry_id = $2 AND f.school_id = $3
+`
+
+type EntryFileParams struct {
+	ID       int64
+	EntryID  int64
+	SchoolID int64
+}
+
+type EntryFileRow struct {
+	Name        string
+	ContentType string
+	BlobKey     string
+}
+
+func (q *Queries) EntryFile(ctx context.Context, arg EntryFileParams) (EntryFileRow, error) {
+	row := q.db.QueryRow(ctx, entryFile, arg.ID, arg.EntryID, arg.SchoolID)
+	var i EntryFileRow
+	err := row.Scan(&i.Name, &i.ContentType, &i.BlobKey)
+	return i, err
+}
+
 const journalsBroughtForward = `-- name: JournalsBroughtForward :many
 SELECT measure, amount FROM school_brought_forward WHERE school_id = $1 AND page = 'journals' AND term_id = $2
 `
@@ -1251,6 +1305,58 @@ func (q *Queries) SchoolBills(ctx context.Context, schoolID int64) ([]SchoolBill
 			&i.ApprovedAt,
 			&i.PaidAt,
 			&i.ApprovedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schoolEntryExists = `-- name: SchoolEntryExists :one
+SELECT EXISTS (SELECT 1 FROM fin_manual_entries WHERE id = $1 AND school_id = $2)
+`
+
+type SchoolEntryExistsParams struct {
+	ID       int64
+	SchoolID int64
+}
+
+func (q *Queries) SchoolEntryExists(ctx context.Context, arg SchoolEntryExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, schoolEntryExists, arg.ID, arg.SchoolID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const schoolEntryFiles = `-- name: SchoolEntryFiles :many
+SELECT id, entry_id, name, size_bytes FROM fin_entry_files WHERE school_id = $1 ORDER BY id
+`
+
+type SchoolEntryFilesRow struct {
+	ID        int64
+	EntryID   int64
+	Name      string
+	SizeBytes int32
+}
+
+func (q *Queries) SchoolEntryFiles(ctx context.Context, schoolID int64) ([]SchoolEntryFilesRow, error) {
+	rows, err := q.db.Query(ctx, schoolEntryFiles, schoolID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SchoolEntryFilesRow{}
+	for rows.Next() {
+		var i SchoolEntryFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EntryID,
+			&i.Name,
+			&i.SizeBytes,
 		); err != nil {
 			return nil, err
 		}

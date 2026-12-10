@@ -418,8 +418,11 @@ The design's controls the live page does not show (first 12), desktop.
     the web. The design names CSV, XLSX or PDF for Export; CSV only for now.
   - View in General Ledger opens the entry's first account in the Chart of Accounts (Maple's ledger page is the
     student fee ledger).
-  - Not yet: attachments (the tab shows none until entries can carry files) and Awaiting Approval, which stays 0 as
-    the design shows, because Maple posts without a separate approval step.
+  - Attachments: an entry's files (PDF, JPEG or PNG, up to 10 MB) are kept in the media store and listed on its
+    Attachments tab; pressing one saves it. The seed keeps the design's receipt with JE-1032. The API accepts
+    uploads (`POST entries/{id}/files/`), but the design has no upload control, so adding one in the app awaits
+    approval of a design change.
+  - Awaiting Approval stays 0 as the design shows, because Maple posts without a separate approval step.
 
 - **`/admin/finance/chart-of-accounts` (Chart of Accounts), restored 2026-12-10.** The design's own ChartDesk and
   ChartPhone in the accounting frame, on the Go API (`api/internal/schoolbooks`). 0.4% of pixels differ on desktop and

@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/pdfdoc"
 )
 
 type sampleLine struct {
@@ -40,6 +42,7 @@ type sampleEntry struct {
 	Recurring   bool         `json:"recurring"`
 	Reverses    string       `json:"reverses"`
 	Notes       string       `json:"notes"`
+	Attachments []string     `json:"attachments"`
 }
 
 type sampleBooks struct {
@@ -261,6 +264,9 @@ func (s *seeder) seedSchoolJournals(books sampleBooks, school int64, sh shift) (
 			return nil, fmt.Errorf("%s: %w", e.ID, err)
 		}
 		ids[e.ID] = id
+		if err := s.attachSampleFiles(e, id, school, author); err != nil {
+			return nil, fmt.Errorf("%s's attachments: %w", e.ID, err)
+		}
 		counts["all"]++
 		switch {
 		case e.Reverses != "":
@@ -443,4 +449,65 @@ func (s *seeder) seedSchoolBooks(school, head int64, now time.Time) error {
 		return err
 	}
 	return s.storeJournalFigures(books, school, held)
+}
+
+// Where the receipt's columns sit on the page.
+const (
+	receiptLeft   = 50
+	receiptRight  = 545
+	receiptTitle  = 18
+	receiptBody   = 11
+	receiptLine   = 18
+	receiptHeader = 28
+)
+
+// entryReceipt lays out the receipt the sample keeps with an entry: the school, the receipt's number (from its file
+// name), the entry, its day and its amount.
+func entryReceipt(school string, e sampleEntry, name string) []byte {
+	var amount int64
+	for _, l := range e.Lines {
+		amount += l.Debit
+	}
+	number := strings.TrimSuffix(strings.TrimPrefix(name, "Receipt_"), ".pdf")
+	doc := pdfdoc.New()
+	doc.Text(receiptLeft, school, true, receiptTitle)
+	doc.Next(receiptHeader)
+	doc.Text(receiptLeft, "Receipt "+number, true, receiptBody+2)
+	doc.Next(receiptLine)
+	doc.Rule()
+	for _, row := range [][2]string{{"Date", e.Date}, {"Journal entry", e.ID}, {"For", e.Description}} {
+		doc.Next(receiptLine)
+		doc.Text(receiptLeft, row[0], true, receiptBody)
+		doc.Text(receiptLeft+110, row[1], false, receiptBody)
+	}
+	doc.Next(receiptLine)
+	doc.Rule()
+	doc.Next(receiptLine)
+	doc.Text(receiptLeft, "Amount received (UGX)", true, receiptBody)
+	doc.TextRight(receiptRight, pdfdoc.Grouped(amount), true, receiptBody)
+	return doc.Bytes()
+}
+
+// attachSampleFiles keeps the sample's files with an entry, laid out as receipts, in the local API's media store.
+func (s *seeder) attachSampleFiles(e sampleEntry, entry, school, author int64) error {
+	if len(e.Attachments) == 0 {
+		return nil
+	}
+	var name string
+	if err := s.pool.QueryRow(s.ctx, `SELECT name FROM institutions_institution WHERE id = $1`, school).Scan(&name); err != nil {
+		return err
+	}
+	blobs := mediaBlobs()
+	for i, file := range e.Attachments {
+		data := entryReceipt(name, e, file)
+		key := fmt.Sprintf("school-books/%d/sample-%d-%d", school, entry, i)
+		if err := blobs.Put(s.ctx, key, data); err != nil {
+			return err
+		}
+		if err := s.exec(`INSERT INTO fin_entry_files (school_id, entry_id, name, content_type, size_bytes, blob_key, created_by)
+			VALUES ($1, $2, $3, 'application/pdf', $4, $5, $6) ON CONFLICT (blob_key) DO NOTHING`, school, entry, file, len(data), key, author); err != nil {
+			return err
+		}
+	}
+	return nil
 }

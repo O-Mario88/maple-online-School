@@ -6573,6 +6573,42 @@ paths:
                         problem: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/entries/{id}/files/:
+    post:
+      summary: Attach a file to a journal entry
+      description: Keeps a PDF, JPEG or PNG of at most 10 MB with the entry, under the file's own name.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "201": { description: Attached, content: { application/json: { schema: { $ref: "#/components/schemas/BooksAttachment" } } } }
+        "400": { description: Not a PDF, JPEG or PNG, or no file }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry at the school }
+        "413": { description: Larger than 10 MB }
+  /api/v1/schools/{school}/books/entries/{id}/files/{file}/:
+    get:
+      summary: Open a file kept with a journal entry
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: file, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The file as it was attached
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such entry or file at the school }
   /api/v1/schools/{school}/books/entries/{id}/pdf/:
     get:
       summary: Download a journal entry as a PDF
@@ -14595,9 +14631,16 @@ components:
       properties:
         income_minor: { type: integer, format: int64 }
         expenses_minor: { type: integer, format: int64 }
+    BooksAttachment:
+      type: object
+      required: [id, name, size]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, example: Receipt_RCT-20261026-118.pdf }
+        size: { type: integer, description: Bytes }
     BooksEntry:
       type: object
-      required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines]
+      required: [id, number, date, description, notes, status, recurring, reverses, reversed_by, created_by, created_at, posted_by, posted_at, lines, attachments]
       properties:
         id: { type: integer, format: int64 }
         number: { type: string, description: JE-n }
@@ -14613,6 +14656,10 @@ components:
         posted_by: { type: string }
         posted_at: { type: string, format: date-time, nullable: true }
         lines: { type: array, items: { $ref: "#/components/schemas/BooksLine" } }
+        attachments:
+          type: array
+          description: The files kept with the entry (receipts, invoices, bank slips), in the order they were attached
+          items: { $ref: "#/components/schemas/BooksAttachment" }
     ScannerDay:
       type: object
       required: [school, lesson, today, recent]

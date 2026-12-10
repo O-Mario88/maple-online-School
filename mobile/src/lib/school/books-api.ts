@@ -111,6 +111,10 @@ export function useEntryActions(school: number) {
       await refresh();
       return { added: data.added };
     },
+    attachment: async (id: number, file: number): Promise<ArrayBuffer | { error: string }> => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/entries/{id}/files/{file}/', { params: { path: { school, id, file } }, parseAs: 'arrayBuffer' });
+      return data ? (data as ArrayBuffer) : { error: problem(error as Problem, 'The attachment could not be opened.') };
+    },
     pdf: async (id: number): Promise<ArrayBuffer | { error: string }> => {
       const { data, error } = await api.GET('/api/v1/schools/{school}/books/entries/{id}/pdf/', { ...one(id), parseAs: 'arrayBuffer' });
       return data ? data : { error: problem(error as Problem, 'The PDF could not be made.') };

@@ -67,6 +67,8 @@ export interface JournalLive {
   exportEntries: () => void;
   downloadPdf: (e: BookEntry) => void;
   viewLedger: (e: BookEntry) => void;
+  /** Save a file kept with the entry. */
+  openAttachment: (e: BookEntry, name: string) => void;
   period: BooksPeriod;
 }
 
@@ -287,7 +289,7 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
       {tab === 'Attachments' ? (
         e.attachments.length ? (
           e.attachments.map((f) => (
-            <Pressable key={f} style={styles.attach} onPress={() => toast(`Opening ${f}…`)} accessibilityRole="button" accessibilityLabel={`Open ${f}`}>
+            <Pressable key={f} style={styles.attach} onPress={() => (u.live ? u.live.openAttachment(e, f) : toast(`Opening ${f}…`))} accessibilityRole="button" accessibilityLabel={`Open ${f}`}>
               <Icon name="doc" size={18} color={RED} />
               <Text style={[styles.td, styles.flex]}>{f}</Text>
             </Pressable>

@@ -77,7 +77,7 @@ export function bookEntry(e: ApiEntry): BookEntry {
     postedAt: posted && e.posted_at ? clockLabel(e.posted_at) : undefined,
     source: e.recurring ? 'Recurring Entry' : 'Manual Entry',
     notes: e.notes || e.description,
-    attachments: [],
+    attachments: e.attachments.map((f) => f.name),
   };
 }
 

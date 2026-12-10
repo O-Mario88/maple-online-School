@@ -49,20 +49,21 @@ type lineOut struct {
 }
 
 type entryOut struct {
-	ID          int64      `json:"id"`
-	Number      string     `json:"number"`
-	Date        string     `json:"date"`
-	Description string     `json:"description"`
-	Notes       string     `json:"notes"`
-	Status      string     `json:"status"`
-	Recurring   bool       `json:"recurring"`
-	Reverses    *string    `json:"reverses"`
-	ReversedBy  *string    `json:"reversed_by"`
-	CreatedBy   string     `json:"created_by"`
-	CreatedAt   time.Time  `json:"created_at"`
-	PostedBy    string     `json:"posted_by"`
-	PostedAt    *time.Time `json:"posted_at"`
-	Lines       []lineOut  `json:"lines"`
+	ID          int64           `json:"id"`
+	Number      string          `json:"number"`
+	Date        string          `json:"date"`
+	Description string          `json:"description"`
+	Notes       string          `json:"notes"`
+	Status      string          `json:"status"`
+	Recurring   bool            `json:"recurring"`
+	Reverses    *string         `json:"reverses"`
+	ReversedBy  *string         `json:"reversed_by"`
+	CreatedBy   string          `json:"created_by"`
+	CreatedAt   time.Time       `json:"created_at"`
+	PostedBy    string          `json:"posted_by"`
+	PostedAt    *time.Time      `json:"posted_at"`
+	Lines       []lineOut       `json:"lines"`
+	Attachments []attachmentOut `json:"attachments"`
 }
 
 func number(n int32) string { return entryPrefix + strconv.Itoa(int(n)) }
@@ -210,6 +211,10 @@ func (h *Handler) loadEntries(ctx context.Context, school int64) ([]entryOut, er
 	if err != nil {
 		return nil, fmt.Errorf("entry lines: %w", err)
 	}
+	files, err := h.entryAttachments(ctx, school)
+	if err != nil {
+		return nil, err
+	}
 	byEntry := map[int64][]lineOut{}
 	for _, l := range lines {
 		byEntry[l.EntryID] = append(byEntry[l.EntryID], lineOut{Account: l.Code, DebitMinor: l.DebitMinor, CreditMinor: l.CreditMinor})
@@ -220,7 +225,10 @@ func (h *Handler) loadEntries(ctx context.Context, school int64) ([]entryOut, er
 			ID: e.ID, Number: number(e.Number), Date: e.EntryDate.Time.Format(dateLayout), Description: e.Description,
 			Notes: e.Notes, Status: e.Status, Recurring: e.Recurring, Reverses: optionalNumber(e.Reverses),
 			ReversedBy: optionalNumber(e.ReversedBy), CreatedBy: e.CreatedBy, CreatedAt: e.CreatedAt.Time,
-			PostedBy: e.PostedBy, Lines: byEntry[e.ID],
+			PostedBy: e.PostedBy, Lines: byEntry[e.ID], Attachments: files[e.ID],
+		}
+		if item.Attachments == nil {
+			item.Attachments = []attachmentOut{}
 		}
 		if item.Lines == nil {
 			item.Lines = []lineOut{}

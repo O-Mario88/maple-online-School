@@ -127,6 +127,20 @@ function SchoolJournal({ school, person }: { school: SchoolChoice; person: Journ
     }
   };
 
+  const openAttachment = async (e: BookEntry, name: string) => {
+    const entry = byNumber.get(e.id);
+    const file = entry?.attachments.find((f) => f.name === name);
+    const out = entry && file ? await actions.attachment(entry.id, file.id) : { error: GONE };
+    if ('error' in out) return toast(out.error);
+    const type = name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    try {
+      await saveFile(name, out, type);
+      toast(`${name} was saved.`);
+    } catch {
+      toast('Couldn’t save the attachment; please try again.');
+    }
+  };
+
   const previous = entries.data?.previous ?? undefined;
   const live: JournalLive | null = entries.data
     ? {
@@ -157,6 +171,7 @@ function SchoolJournal({ school, person }: { school: SchoolChoice; person: Journ
         importEntries: () => void importEntries(),
         exportEntries,
         downloadPdf: (e) => void downloadPdf(e),
+        openAttachment: (e, name) => void openAttachment(e, name),
         viewLedger: (e) => router.push({ pathname: '/admin/finance/chart-of-accounts', params: { account: e.lines[0]?.account ?? '' } }),
         period,
       }

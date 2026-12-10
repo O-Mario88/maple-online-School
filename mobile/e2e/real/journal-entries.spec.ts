@@ -1,7 +1,7 @@
 /**
  * Journal Entries end to end on the real build: the school's headteacher sees the term's journal as the design shows
  * it (the tabs' counts with the change since last term, the latest entry open with its lines), downloads an entry as
- * a PDF and opens its account in the chart; drafts an entry, edits it, posts it and reverses it with a reason; imports
+ * a PDF, saves the receipt kept with it and opens its account in the chart; drafts an entry, edits it, posts it and reverses it with a reason; imports
  * a spreadsheet of entries as drafts and exports the term's entries; on a phone the page opens on the same term.
  * Afterwards the test removes the entries it made and their ledger postings, so the design database still matches the
  * design.
@@ -55,6 +55,13 @@ test.describe('Journal Entries on the API', () => {
     const file = await download;
     expect(file.suggestedFilename()).toBe('JE-1032.pdf');
     expect(readFileSync(await file.path(), 'latin1')).toMatch(/^%PDF-1\.4[\s\S]*Journal Entry JE-1032[\s\S]*1001 - Cash at Bank/);
+
+    await page.getByRole('tab', { name: 'Attachments (1)' }).click();
+    const receipt = page.waitForEvent('download');
+    await page.getByLabel('Open Receipt_RCT-20261026-118.pdf', { exact: true }).click();
+    const kept = await receipt;
+    expect(kept.suggestedFilename()).toBe('Receipt_RCT-20261026-118.pdf');
+    expect(readFileSync(await kept.path(), 'latin1')).toMatch(/^%PDF-1\.4[\s\S]*Receipt RCT-20261026-118[\s\S]*JE-1032/);
 
     await page.getByText('View in General Ledger', { exact: true }).click();
     await page.waitForURL(/chart-of-accounts\?account=1001/);

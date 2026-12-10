@@ -16,6 +16,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
@@ -27,16 +28,20 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	q           *dbgen.Queries
 	requireUser func(http.Handler) http.Handler
+	// blobs keeps the files attached to journal entries.
+	blobs media.Blobs
 }
 
-func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{pool: pool, q: dbgen.New(pool), requireUser: requireUser}
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler, blobs media.Blobs) *Handler {
+	return &Handler{pool: pool, q: dbgen.New(pool), requireUser: requireUser, blobs: blobs}
 }
 
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"accounts/", h.chart)
+		r.Post(prefix+"entries/{id}/files/", h.attach)
+		r.Get(prefix+"entries/{id}/files/{file}/", h.attachment)
 		r.Post(prefix+"accounts/", h.addAccount)
 		r.Post(prefix+"accounts/import/", h.importAccounts)
 		r.Get(prefix+"accounts/{id}/trend/", h.trend)

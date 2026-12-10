@@ -1,7 +1,9 @@
 package schoolbooks_test
 
 import (
+	"bytes"
 	"context"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -12,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolbooks"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -29,7 +32,7 @@ func setup(t *testing.T) booksSchool {
 	t.Helper()
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	schoolbooks.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	schoolbooks.NewHandler(w.Pool, w.Auth.RequireUser, media.DiskBlobs{Dir: t.TempDir()}).Mount(r)
 	w.Router = r
 	s := booksSchool{World: w, id: w.School("Books School")}
 	s.head = w.Person("teacher", "headteacher", s.id)
@@ -45,6 +48,7 @@ func setup(t *testing.T) booksSchool {
 				`SET LOCAL maple.ledger_purge = 'on'`,
 				`DELETE FROM fin_manual_lines WHERE entry_id IN (SELECT id FROM fin_manual_entries WHERE school_id = ` + school + `)`,
 				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,
+				`DELETE FROM fin_entry_files WHERE school_id = ` + school,
 				`DELETE FROM fin_manual_entries WHERE school_id = ` + school,
 				`DELETE FROM fin_bills WHERE school_id = ` + school,
 				`DELETE FROM fin_bank_statements WHERE school_id = ` + school,
@@ -749,5 +753,60 @@ func TestFinancialReportsForATerm(t *testing.T) {
 	}
 	if code, _ := s.Call(s.teacher, http.MethodGet, s.path("reports/trial-balance/"), nil); code != http.StatusForbidden {
 		t.Errorf("a teacher doesn't see the reports: %d", code)
+	}
+}
+
+// upload sends one file as a form's "file", as the app does.
+func upload(t *testing.T, s booksSchool, user int64, path, name string, data []byte) (int, string) {
+	t.Helper()
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormFile("file", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = part.Write(data)
+	_ = form.Close()
+	req := httptest.NewRequest(http.MethodPost, path, &body)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	return s.Raw(user, req)
+}
+
+func TestAnEntryKeepsItsReceiptsAndOpensThem(t *testing.T) {
+	s := setup(t)
+	for _, a := range [][3]string{{"1001", "Cash at Bank", "asset"}, {"4101", "Tuition Fees", "income"}} {
+		s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": a[0], "name": a[1], "type": a[2], "sub": "Main"})
+	}
+	_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": "2026-10-26", "description": "School Fees Collection", "lines": []any{
+		map[string]any{"account": "1001", "debit_minor": 450_000, "credit_minor": 0}, map[string]any{"account": "4101", "debit_minor": 0, "credit_minor": 450_000},
+	}})
+	files := s.path("entries/" + strconv.FormatInt(testkit.ID(e), 10) + "/files/")
+	receipt := []byte("%PDF-1.4\n% a receipt\n%%EOF\n")
+
+	if code, _ := upload(t, s, s.teacher, files, "Receipt.pdf", receipt); code != http.StatusForbidden {
+		t.Errorf("a teacher can't attach to the school's books: %d", code)
+	}
+	if code, body := upload(t, s, s.head, files, "notes.txt", []byte("just text")); code != http.StatusBadRequest {
+		t.Errorf("an attachment is a PDF or a picture: %d %s", code, body)
+	}
+	code, body := upload(t, s, s.head, files, `C:\Scans\Receipt_RCT-20261026-118.pdf`, receipt)
+	if code != http.StatusCreated || !strings.Contains(body, `"name":"Receipt_RCT-20261026-118.pdf"`) {
+		t.Fatalf("a receipt is attached under its own name: %d %s", code, body)
+	}
+
+	_, list := s.Call(s.registrar, http.MethodGet, s.path("entries/"), nil)
+	attached := list["results"].([]any)[0].(map[string]any)["attachments"].([]any)
+	if len(attached) != 1 || attached[0].(map[string]any)["name"] != "Receipt_RCT-20261026-118.pdf" || attached[0].(map[string]any)["size"] != float64(len(receipt)) {
+		t.Fatalf("the entry lists its attachments: %v", attached)
+	}
+	file := files + strconv.FormatInt(int64(attached[0].(map[string]any)["id"].(float64)), 10) + "/"
+	if code, got := s.Raw(s.registrar, httptest.NewRequest(http.MethodGet, file, nil)); code != http.StatusOK || got != string(receipt) {
+		t.Errorf("the receipt opens as it was attached: %d %q", code, got)
+	}
+	if code, _ := s.Raw(s.outsider, httptest.NewRequest(http.MethodGet, file, nil)); code != http.StatusForbidden {
+		t.Errorf("another school's head can't open it: %d", code)
+	}
+	if code, _ := s.Raw(s.head, httptest.NewRequest(http.MethodGet, s.path("entries/999999/files/1/"), nil)); code != http.StatusNotFound {
+		t.Errorf("no such entry: %d", code)
 	}
 }

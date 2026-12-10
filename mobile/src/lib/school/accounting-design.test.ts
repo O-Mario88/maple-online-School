@@ -19,6 +19,7 @@ const entry = (over: Partial<ApiEntry>): ApiEntry => ({
   created_at: '2026-12-09T07:00:00Z',
   posted_by: 'Sarah Namutebi',
   posted_at: '2026-12-09T07:00:00Z',
+  attachments: [],
   lines: [
     { account: '1001', debit_minor: 450_000, credit_minor: 0 },
     { account: '4101', debit_minor: 0, credit_minor: 450_000 },

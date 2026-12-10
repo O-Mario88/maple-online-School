@@ -294,3 +294,17 @@ WHERE j.school_id = sqlc.arg(school_id)
   AND j.created_at >= sqlc.arg(from_day)::date::timestamp AT TIME ZONE 'Africa/Kampala'
   AND j.created_at < (sqlc.arg(to_day)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'
 ORDER BY j.created_at, j.id, en.id;
+
+-- name: SchoolEntryFiles :many
+SELECT id, entry_id, name, size_bytes FROM fin_entry_files WHERE school_id = $1 ORDER BY id;
+
+-- name: AddEntryFile :one
+INSERT INTO fin_entry_files (school_id, entry_id, name, content_type, size_bytes, blob_key, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id;
+
+-- name: EntryFile :one
+SELECT f.name, f.content_type, f.blob_key FROM fin_entry_files f
+WHERE f.id = @id AND f.entry_id = @entry_id AND f.school_id = @school_id;
+
+-- name: SchoolEntryExists :one
+SELECT EXISTS (SELECT 1 FROM fin_manual_entries WHERE id = @id AND school_id = @school_id);
