@@ -32740,6 +32740,8 @@ export interface components {
                 /** @enum {string} */
                 residence: "day" | "boarding";
                 active: boolean;
+                /** @description A signed link to the learner's profile photo */
+                photo_url: string | null;
             };
             term: {
                 /** Format: int64 */

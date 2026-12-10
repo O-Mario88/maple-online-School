@@ -25,8 +25,6 @@ export function useInvoices() {
   });
 }
 
-export type Statement = components['schemas']['Statement'];
-
 /** Every invoice of one school (finance staff), across all pages. */
 export function useSchoolInvoices(school: number | null) {
   return useQuery({
@@ -41,35 +39,6 @@ export function useSchoolInvoices(school: number | null) {
       return all.filter((i) => i.school === school);
     },
   });
-}
-
-/** One learner's running fees statement at a school. */
-export function useStatement(student: number | null, school: number | null) {
-  return useQuery({
-    queryKey: ['finance', 'statement', student, school],
-    enabled: student != null && school != null,
-    queryFn: async (): Promise<Statement> => {
-      const { data, error } = await api.GET('/api/v1/finance/students/{id}/statement/', { params: { path: { id: student ?? 0 }, query: { school: school ?? 0 } } });
-      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not load the statement.');
-      return data;
-    },
-  });
-}
-
-/** Cancel an unpaid invoice; the API posts a reversing journal and refuses one that has payments. */
-export function useVoidInvoice() {
-  return useFinanceSubmit(async (id: number, key): Promise<Invoice> => {
-    const { data, error } = await api.POST('/api/v1/finance/invoices/{id}/void/', { params: { path: { id }, header: { 'Idempotency-Key': key } } });
-    if (error || !data) fail(error as { detail?: string } | undefined, 'Could not cancel the invoice.');
-    return data;
-  });
-}
-
-/** The school's journal as CSV text, for QuickBooks, Xero or a spreadsheet. */
-export async function fetchJournalCsv(school: number): Promise<string> {
-  const { data, error } = await api.GET('/api/v1/finance/export.csv', { params: { query: { school } }, parseAs: 'text' });
-  if (error || data === undefined) fail(error as { detail?: string } | undefined, 'Could not export the journal.');
-  return data;
 }
 
 export function useSummary(school: number | null) {
@@ -262,6 +231,58 @@ export function useAwardBursary() {
   return useFinanceSubmit(async ({ bursary, invoice }: { bursary: number; invoice: number }, key) => {
     const { data, error } = await api.POST('/api/v1/finance/bursaries/{id}/awards/', { params: { path: { id: bursary }, header: { 'Idempotency-Key': key } }, body: { invoice } });
     if (error || !data) fail(error as { detail?: string } | undefined, 'Could not award the bursary.');
+    return data;
+  });
+}
+
+export type StudentLedger = components['schemas']['StudentLedger'];
+export type LedgerExport = 'csv' | 'quickbooks' | 'xero';
+
+/** A learner's fees ledger at a school for a term (the one under way when none is named). */
+export function useStudentLedger(school: number | null, student: number | null, term: number | null) {
+  return useQuery({
+    queryKey: ['finance', 'ledger', school, student, term],
+    enabled: school != null && student != null,
+    queryFn: async (): Promise<StudentLedger> => {
+      const query = { school: school ?? 0, ...(term ? { term } : {}) };
+      const { data, error } = await api.GET('/api/v1/finance/students/{id}/ledger/', { params: { path: { id: student ?? 0 }, query } });
+      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not load the ledger.');
+      return data;
+    },
+  });
+}
+
+/** The ledger as a CSV, or its double entries as a QuickBooks or Xero journal import. */
+export async function fetchLedgerExport(school: number, student: number, term: number | null, format: LedgerExport): Promise<string> {
+  const query = { school, format, ...(term ? { term } : {}) };
+  const { data, error } = await api.GET('/api/v1/finance/students/{id}/ledger/export/', { params: { path: { id: student }, query }, parseAs: 'text' });
+  if (error || data === undefined) fail(error as { detail?: string } | undefined, 'Could not export the ledger.');
+  return data;
+}
+
+/** Waive part of an invoice for a stated reason; above UGX 500,000 the head teacher or deputy posts it. */
+export function useAdjustInvoice() {
+  return useFinanceSubmit(async (input: { invoice: number; amount_minor: number; reason: string }) => {
+    const { data, error } = await api.POST('/api/v1/finance/invoices/{id}/adjust/', { params: { path: { id: input.invoice } }, body: { amount_minor: input.amount_minor, reason: input.reason } });
+    if (error || !data) fail(error as { detail?: string } | undefined, 'Could not post the adjustment.');
+    return data;
+  });
+}
+
+/** Reverse a settled payment with a balancing journal; the invoice owes it again. */
+export function useReversePayment() {
+  return useFinanceSubmit(async (input: { payment: number; reason: string }): Promise<Payment> => {
+    const { data, error } = await api.POST('/api/v1/finance/payments/{id}/reverse/', { params: { path: { id: input.payment } }, body: { reason: input.reason } });
+    if (error || !data) fail(error as { detail?: string } | undefined, 'Could not reverse the payment.');
+    return data;
+  });
+}
+
+/** A two-week payment link for an invoice that still owes money, to send to whoever pays the fees. */
+export function useIssuePayLink() {
+  return useFinanceSubmit(async (invoice: number) => {
+    const { data, error } = await api.POST('/api/v1/finance/invoices/{id}/pay-link/', { params: { path: { id: invoice } } });
+    if (error || !data) fail(error as { detail?: string } | undefined, 'Could not make the payment link.');
     return data;
   });
 }

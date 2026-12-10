@@ -16197,7 +16197,7 @@ components:
         currency: { type: string }
         student:
           type: object
-          required: [id, name, admission, class, residence, active]
+          required: [id, name, admission, class, residence, active, photo_url]
           properties:
             id: { type: integer, format: int64 }
             name: { type: string }
@@ -16205,6 +16205,7 @@ components:
             class: { type: string, description: The home class }
             residence: { type: string, enum: [day, boarding] }
             active: { type: boolean }
+            photo_url: { type: string, nullable: true, description: A signed link to the learner's profile photo }
         term:
           type: object
           required: [id, name, start, end]

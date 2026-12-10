@@ -4,26 +4,74 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
+import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
 import type { LedgerTx } from '@/mock/school-admin';
 
-import { AdminDesk, AdminPhone, BigButton, Cell, type Column, DataTable, Face, Legend, ListCard, ListRow, MiniBtn, money, PageHead, Pager, Search, SelectBox, Segments, StatusCell, useChoice, useSelection } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone, BigButton, Cell, type Column, DataTable, Face, Legend, ListCard, ListRow, MiniBtn, money, PageHead, Pager, Search, SelectBox, Segments, StatusCell, useChoice, useSelection } from '../kit/AdminKit';
 import { BarChart, Donut, DonutLabel } from '../kit/Charts';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
-type Admin = MockData['schoolAdmin'];
-type Ledger = Admin['ledger'];
-type Breakdown = Ledger['breakdown'][number];
+type Breakdown = { n: number; item: string; amount: number; paid: number; status: string };
+type Ledger = {
+  student: { name: string; adm: string; code: string; cls: string; type: string; avatar: number | { uri: string } | null };
+  totals: { fees: number; paid: number; outstanding: number; adjusted: number; refunded: number };
+  tabs: readonly string[];
+  breakdown: readonly Breakdown[];
+  trend: { labels: readonly string[]; payments: readonly number[]; outstanding: readonly number[] };
+  transactions: readonly LedgerTx[];
+  phoneRecent: readonly { title: string; body: string; when: string; amount: string; type: string; tone: Tone; icon: IconName }[];
+};
+/** What the page draws: the sample's school admin, or the same shape from the API. */
+export type LedgerData = { me: AdminMe; years: readonly string[]; terms: readonly string[]; ledger: Ledger };
+
+type PostKind = 'Reversal' | 'Adjustment';
+type Pct = { label: string; value: number };
+
+/**
+ * Real builds: the ledger is a learner's term on the Go API. The page's controls change the books and answer a problem
+ * to show, or nothing; the filters choose the learner, the term and the rows.
+ */
+export interface LedgerLive {
+  period: BooksPeriod;
+  /** The learner search: typing picks the first billed learner whose name matches. */
+  search: { value: string; set: (q: string) => void };
+  grade: { value: string; options: readonly string[]; set: (v: string) => void };
+  cls: { value: string; options: readonly string[]; set: (v: string) => void };
+  breakdownTitle: string;
+  classShort: string;
+  pct: { paid: Pct; outstanding: Pct; adjusted: Pct };
+  trendMax: number;
+  /** The months of the term alone, for the chart's "This Term". */
+  termTrend: Ledger['trend'];
+  ranges: readonly string[];
+  inRange: (t: LedgerTx, range: string) => boolean;
+  post: (kind: PostKind, ref: string, amount: number, reason: string) => Promise<string | undefined>;
+  addPayment: () => void;
+  exportAs: (format: 'csv' | 'quickbooks' | 'xero') => void;
+  describe: (t: LedgerTx) => void;
+  makePayment: () => void;
+  back: () => void;
+}
 
 const PAY_TONE: Readonly<Record<string, Tone>> = { Paid: 'green', 'N/A': 'grey', Partial: 'orange', Unpaid: 'red' };
 const TYPE_TONE: Readonly<Record<LedgerTx['type'], Tone>> = { Balance: 'grey', Invoice: 'red', Adjustment: 'purple', Payment: 'green', Reversal: 'orange' };
 
 /** The ledger's entries: append-only, so a reversal or adjustment adds a new line and never edits an old one. */
-function useLedger(l: Ledger) {
+function useLedger(l: Ledger, live?: LedgerLive) {
+  const sample = useSampleLedger(l);
+  if (!live) return sample;
+  const post = (kind: PostKind, ref: string, amount: number, reason: string) => {
+    void live.post(kind, ref, amount, reason).then((problem) => problem && toast(problem));
+  };
+  return { txs: l.transactions, post, paid: l.totals.paid, outstanding: l.totals.outstanding };
+}
+
+function useSampleLedger(l: Ledger) {
   const [txs, setTxs] = useState<readonly LedgerTx[]>(l.transactions);
-  const post = (kind: 'Reversal' | 'Adjustment', ref: string, amount: number, reason: string) => {
+  const post = (kind: PostKind, ref: string, amount: number, reason: string) => {
     const last = txs[txs.length - 1];
     const credit = kind === 'Adjustment' ? amount : 0;
     const debit = kind === 'Reversal' ? amount : 0;
@@ -104,18 +152,28 @@ function AdjustModal({ visible, onClose, txs, onPost }: { visible: boolean; onCl
 }
 
 /** Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation on the desktop reference. */
-export function LedgerDesk({ a }: { a: Admin }) {
+export function LedgerDesk({ a, live }: { a: LedgerData; live?: LedgerLive }) {
   const l = a.ledger;
-  const g = useLedger(l);
-  const [year, setYear, years] = useChoice(a.years);
-  const [term, setTerm, terms] = useChoice(a.terms);
-  const [grade, setGrade, grades] = useChoice(['All Grades', 'Primary', 'Secondary']);
-  const [cls, setCls, classes] = useChoice(['All Classes', 'Primary 4A', 'Primary 4B']);
-  const [allTerms, setAllTerms, termsAll] = useChoice(['All Terms', 'Term 1', 'Term 2']);
+  const g = useLedger(l, live);
+  const [sampleYear, setSampleYear, sampleYears] = useChoice(a.years);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(a.terms);
+  const [sampleGrade, setSampleGrade, sampleGrades] = useChoice(['All Grades', 'Primary', 'Secondary']);
+  const [sampleCls, setSampleCls, sampleClasses] = useChoice(['All Classes', 'Primary 4A', 'Primary 4B']);
+  const [sampleAllTerms, setSampleAllTerms, sampleTermsAll] = useChoice(['All Terms', 'Term 1', 'Term 2']);
   const [txType, setTxType, txTypes] = useChoice(['All Transactions', 'Payments', 'Invoices', 'Adjustments']);
   const [txMethod, setTxMethod, txMethods] = useChoice(['All Payment Methods', 'Mobile Money', 'Bank Transfer', 'Card']);
-  const [range, setRange, ranges] = useChoice(['Aug 1, 2026 – Dec 31, 2026', 'Jan 1, 2026 – Jul 31, 2026']);
+  const [sampleRange, setSampleRange, sampleRanges] = useChoice(['Aug 1, 2026 – Dec 31, 2026', 'Jan 1, 2026 – Jul 31, 2026']);
+  const [liveRange, setLiveRange] = useState<string | null>(null);
   const [months, setMonths, monthsOpts] = useChoice(['Last 5 Months', 'This Term']);
+  const [year, setYear, years] = live ? [live.period.year, live.period.setYear, live.period.years] : [sampleYear, setSampleYear, sampleYears];
+  const [term, setTerm, terms] = live ? [live.period.term, live.period.setTerm, live.period.terms] : [sampleTerm, setSampleTerm, sampleTerms];
+  const [grade, setGrade, grades] = live ? [live.grade.value, live.grade.set, live.grade.options] : [sampleGrade, setSampleGrade, sampleGrades];
+  const [cls, setCls, classes] = live ? [live.cls.value, live.cls.set, live.cls.options] : [sampleCls, setSampleCls, sampleClasses];
+  const [allTerms, setAllTerms, termsAll] = live ? [live.period.term, live.period.setTerm, live.period.terms] : [sampleAllTerms, setSampleAllTerms, sampleTermsAll];
+  const ranges = live ? live.ranges : sampleRanges;
+  const range = live ? (liveRange && ranges.includes(liveRange) ? liveRange : ranges[0]) : sampleRange;
+  const setRange = live ? setLiveRange : setSampleRange;
+  const trend = live && months === 'This Term' ? live.termTrend : l.trend;
   const [tab, setTab] = useState(l.tabs[0]);
   const [query, setQuery] = useState('');
   const [adjust, setAdjust] = useState(false);
@@ -124,8 +182,10 @@ export function LedgerDesk({ a }: { a: Admin }) {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const byType = txType === 'All Transactions' ? g.txs : g.txs.filter((t) => `${t.type}s` === txType);
-    return q ? byType.filter((t) => `${t.desc} ${t.ref}`.toLowerCase().includes(q)) : byType;
-  }, [g.txs, query, txType]);
+    if (!live) return q ? byType.filter((t) => `${t.desc} ${t.ref}`.toLowerCase().includes(q)) : byType;
+    const method = txMethod === 'All Payment Methods' ? '' : txMethod === 'Mobile Money' ? 'Money' : txMethod;
+    return byType.filter((t) => (!q || `${t.desc} ${t.ref}`.toLowerCase().includes(q)) && (!method || t.method.includes(method)) && live.inRange(t, range));
+  }, [g.txs, query, txType, txMethod, range, live]);
   const s = l.student;
   const bCols: readonly Column<Breakdown>[] = [
     { label: '#', width: 26, render: (x) => <Cell>{x.n}</Cell> },
@@ -149,9 +209,9 @@ export function LedgerDesk({ a }: { a: Admin }) {
   ];
   const totals = [
     { value: `UGX ${money(l.totals.fees)}`, label: 'Total Fees', icon: 'doc' as const, tone: 'blue' as Tone },
-    { value: `UGX ${money(g.paid)}`, label: 'Paid', icon: 'check' as const, tone: 'green' as Tone, pct: '77%', progress: 0.77 },
-    { value: `UGX ${money(g.outstanding)}`, label: 'Outstanding', icon: 'doc' as const, tone: 'red' as Tone, pct: '23%', progress: 0.23 },
-    { value: `UGX ${money(l.totals.adjusted)}`, label: 'Adjusted', icon: 'plus' as const, tone: 'purple' as Tone, pct: '8%', progress: 0.08 },
+    { value: `UGX ${money(g.paid)}`, label: 'Paid', icon: 'check' as const, tone: 'green' as Tone, pct: live?.pct.paid.label ?? '77%', progress: live?.pct.paid.value ?? 0.77 },
+    { value: `UGX ${money(g.outstanding)}`, label: 'Outstanding', icon: 'doc' as const, tone: 'red' as Tone, pct: live?.pct.outstanding.label ?? '23%', progress: live?.pct.outstanding.value ?? 0.23 },
+    { value: `UGX ${money(l.totals.adjusted)}`, label: 'Adjusted', icon: 'plus' as const, tone: 'purple' as Tone, pct: live?.pct.adjusted.label ?? '8%', progress: live?.pct.adjusted.value ?? 0.08 },
     { value: `UGX ${money(l.totals.refunded)}`, label: 'Refunded', icon: 'alert' as const, tone: 'orange' as Tone },
   ];
   return (
@@ -163,12 +223,12 @@ export function LedgerDesk({ a }: { a: Admin }) {
           <>
             <SelectBox label="Academic Year" value={year} options={years} onChange={setYear} />
             <SelectBox label="Term" value={term} options={terms} onChange={setTerm} />
-            <Btn label="Export" iconRight="chevronDown" onPress={() => toast('Export the ledger as PDF, CSV, QuickBooks or Xero.')} height={52} />
+            <Btn label="Export" iconRight="chevronDown" onPress={() => (live ? live.exportAs('csv') : toast('Export the ledger as PDF, CSV, QuickBooks or Xero.'))} height={52} />
           </>
         }
       />
       <Card style={styles.filters}>
-        <Search placeholder="Search student by name or admission no..." style={styles.flex} />
+        <Search placeholder="Search student by name or admission no..." value={live?.search.value} onChange={live?.search.set} style={styles.flex} />
         <SelectBox value={grade} options={grades} onChange={setGrade} width={140} />
         <SelectBox value={cls} options={classes} onChange={setCls} width={140} />
         <SelectBox value={allTerms} options={termsAll} onChange={setAllTerms} width={130} />
@@ -176,9 +236,9 @@ export function LedgerDesk({ a }: { a: Admin }) {
       <Card style={styles.studentBar}>
         <View style={styles.student}>
           <Face source={s.avatar} size={64} />
-          <View>
-            <Text style={styles.studentName}>{s.name}</Text>
-            <Text style={styles.meta}>{`Admission No: ${s.adm}`}</Text>
+          <View style={styles.shrink}>
+            <Text style={styles.studentName} numberOfLines={1}>{s.name}</Text>
+            <Text style={styles.meta} numberOfLines={1}>{`Admission No: ${s.adm}`}</Text>
             <Text style={styles.meta}>{`${s.cls}  •  ${s.type}`}</Text>
             <Pill label="Active" tone="green" icon="check" size={12} style={styles.active} />
           </View>
@@ -206,7 +266,7 @@ export function LedgerDesk({ a }: { a: Admin }) {
       </Card>
       <View style={styles.row}>
         <Card style={[styles.block, styles.colBreak]}>
-          <CardHead title="Fee Breakdown (Term 1, 2026)" />
+          <CardHead title={live?.breakdownTitle ?? 'Fee Breakdown (Term 1, 2026)'} />
           <DataTable columns={bCols} rows={l.breakdown} rowKey={(x) => String(x.n)} check dense selected={selB} onToggle={toggleB} />
         </Card>
         <Card style={[styles.block, styles.colTrend]}>
@@ -215,7 +275,7 @@ export function LedgerDesk({ a }: { a: Admin }) {
             <Legend color={Maple.successText} label="Payments" />
             <Legend color={Maple.error} label="Outstanding" />
           </View>
-          <BarChart labels={l.trend.labels} series={[{ name: 'Payments', color: Maple.successText, values: l.trend.payments }]} line={{ name: 'Outstanding', color: Maple.error, values: l.trend.outstanding }} mode="grouped" max={500} height={210} format={(n) => (n ? `${n}K` : 'UGX 0')} />
+          <BarChart labels={trend.labels} series={[{ name: 'Payments', color: Maple.successText, values: trend.payments }]} line={{ name: 'Outstanding', color: Maple.error, values: trend.outstanding }} mode="grouped" max={live?.trendMax ?? 500} height={210} format={(n) => (n ? `${n}K` : 'UGX 0')} />
         </Card>
       </View>
       <Card style={[styles.block, styles.txCard]}>
@@ -228,18 +288,18 @@ export function LedgerDesk({ a }: { a: Admin }) {
               <SelectBox value={txMethod} options={txMethods} onChange={setTxMethod} width={196} />
               <SelectBox value={range} options={ranges} onChange={setRange} width={232} />
               <Search placeholder="Search reference, note..." value={query} onChange={setQuery} style={styles.txSearch} />
-              <Btn label="Add Transaction" icon="plus" onPress={() => toast('Record a cash, bank or Mobile Money payment. It is matched to an invoice automatically.')} height={42} />
+              <Btn label="Add Transaction" icon="plus" onPress={() => (live ? live.addPayment() : toast('Record a cash, bank or Mobile Money payment. It is matched to an invoice automatically.'))} height={42} />
             </View>
           }
         />
-        <DataTable columns={tCols} rows={rows} rowKey={(x) => String(x.n)} check menu dense selected={selT} onToggle={toggleT} onMenu={(x) => toast(`${x.ref}: ${x.desc}. Matched automatically to ${x.type === 'Payment' ? 'INV-001' : 'the student account'}.`)} />
+        <DataTable columns={tCols} rows={rows} rowKey={(x) => String(x.n)} check menu dense selected={selT} onToggle={toggleT} onMenu={(x) => (live ? live.describe(x) : toast(`${x.ref}: ${x.desc}. Matched automatically to ${x.type === 'Payment' ? 'INV-001' : 'the student account'}.`))} />
         <View style={styles.txFoot}>
           <Pager pages={1} page={1} onPage={() => undefined} label={`Showing 1–${rows.length} of ${g.txs.length} transactions`} />
           <View style={styles.exports}>
             <MiniBtn label="Adjust / Reverse" icon="sync" onPress={() => setAdjust(true)} />
-            <MiniBtn label="Export CSV" icon="download" onPress={() => toast('Ledger exported as a CSV journal.')} />
-            <MiniBtn label="Export to QuickBooks" icon="doc" tone="green" onPress={() => toast('Journal pushed to QuickBooks: 7 lines, balanced.')} />
-            <MiniBtn label="Export to Xero" icon="cloud" onPress={() => toast('Journal pushed to Xero: 7 lines, balanced.')} />
+            <MiniBtn label="Export CSV" icon="download" onPress={() => (live ? live.exportAs('csv') : toast('Ledger exported as a CSV journal.'))} />
+            <MiniBtn label="Export to QuickBooks" icon="doc" tone="green" onPress={() => (live ? live.exportAs('quickbooks') : toast('Journal pushed to QuickBooks: 7 lines, balanced.'))} />
+            <MiniBtn label="Export to Xero" icon="cloud" onPress={() => (live ? live.exportAs('xero') : toast('Journal pushed to Xero: 7 lines, balanced.'))} />
           </View>
         </View>
       </Card>
@@ -249,11 +309,12 @@ export function LedgerDesk({ a }: { a: Admin }) {
 }
 
 /** The phone reference: the student, three totals, tabs, the fee balance ring, Make Payment and recent transactions. */
-export function LedgerPhone({ a }: { a: Admin }) {
+export function LedgerPhone({ a, live }: { a: LedgerData; live?: LedgerLive }) {
   const l = a.ledger;
-  const g = useLedger(l);
+  const g = useLedger(l, live);
   const [tab, setTab] = useState('Overview');
-  const [term, setTerm, terms] = useChoice(['Term 1, 2026', 'Term 2, 2026']);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(['Term 1, 2026', 'Term 2, 2026']);
+  const [term, setTerm, terms] = live ? [live.period.anyTerm.value, live.period.anyTerm.set, live.period.anyTerm.options] : [sampleTerm, setSampleTerm, sampleTerms];
   const [adjust, setAdjust] = useState(false);
   const s = l.student;
   const totals = [
@@ -263,12 +324,12 @@ export function LedgerPhone({ a }: { a: Admin }) {
   ];
   return (
     <AdminPhone me={a.me}>
-      <PageHead title="Student Ledger" subtitle="View payments, balance and transactions." phone onBack={() => toast('Back to the student list.')} />
+      <PageHead title="Student Ledger" subtitle="View payments, balance and transactions." phone onBack={() => (live ? live.back() : toast('Back to the student list.'))} />
       <Card style={styles.phoneStudent}>
         <Face source={s.avatar} size={64} />
         <View style={styles.flex}>
           <Text style={styles.studentName}>{s.name}</Text>
-          <Text style={styles.meta}>{`P4A  •  ${s.code}`}</Text>
+          <Text style={styles.meta} numberOfLines={1}>{`${live?.classShort ?? 'P4A'}  •  ${s.code}`}</Text>
         </View>
         <Pill label="Active" tone="green" icon="check" size={13} />
       </Card>
@@ -295,16 +356,16 @@ export function LedgerPhone({ a }: { a: Admin }) {
                 ]}
                 size={132}
                 stroke={20}>
-                <DonutLabel value={`${Math.round((g.paid / (g.paid + g.outstanding)) * 100)}%`} caption="Paid" size={22} />
+                <DonutLabel value={`${g.paid + g.outstanding ? Math.round((g.paid / (g.paid + g.outstanding)) * 100) : 0}%`} caption="Paid" size={22} />
               </Donut>
               <View style={styles.balanceLegend}>
                 <Legend color={Maple.successText} label="Paid" value={money(g.paid)} />
                 <Legend color={Maple.error} label="Outstanding" value={money(g.outstanding)} />
-                <Legend color={Maple.faint} label="Adjusted" value="0" />
+                <Legend color={Maple.faint} label="Adjusted" value={live ? money(l.totals.adjusted) : '0'} />
               </View>
             </View>
           </Card>
-          <BigButton label="Make Payment" icon="wallet" onPress={() => toast('Send a Mobile Money request for UGX 280,000 to the parent’s phone.')} />
+          <BigButton label="Make Payment" icon="wallet" onPress={() => (live ? live.makePayment() : toast('Send a Mobile Money request for UGX 280,000 to the parent’s phone.'))} />
           <ListCard title="Recent Transactions" onAll={() => setTab('Transactions')}>
             {l.phoneRecent.map((r, i) => (
               <ListRow
@@ -352,6 +413,7 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   studentBar: { flexDirection: 'row', alignItems: 'stretch', gap: 10, marginTop: 14, padding: 12 },
   student: { width: 250, flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 10, borderRightWidth: 1, borderColor: LINE },
+  shrink: { flexShrink: 1 },
   studentName: { fontSize: 17, fontWeight: '800', color: NAVY },
   active: { marginTop: 6 },
   total: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12 },

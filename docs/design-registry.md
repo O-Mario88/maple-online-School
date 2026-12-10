@@ -81,7 +81,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveChart | – | Pass: 0.4% px, controls by e2e | Pass: 0.3% px, controls by e2e | Design parity verified |
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveJournal | – | Pass: 0.8% px, controls by e2e | Pass: 0.2% px, controls by e2e | Design parity verified |
-| Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Separate hand-made live screen: LiveLedger | – | Fail: 14% controls, 18.5% px | Fail: 33% controls, 27.8% px | Design deviation identified |
+| Immutable Student Fee Sub-Ledger & Mobile-Money Reconciliation, Tier 1  */ | School admin | `/admin/finance/ledger` | LedgerDesk, LedgerPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveLedger | – | Pass: 1.5% px, controls by e2e | Pass: 1.3% px, controls by e2e | Design parity verified |
 | School Growth : privacy-safe School Network totals, recommendations and admissions conversions. */ | School admin | `/admin/growth` | GrowthDesk, GrowthPhone (f6a5e305 (2026-11-07)) | Live page replaced (design component on the API): LiveGrowth | – | Pass: 100% controls, 0.1% px | Pass: 93% controls, 0.3% px | Design parity verified |
 | Real builds keep one library for everyone: staff add items to the school's private library there. */ | School admin | `/admin/library` | LibraryDesk, LibraryPhone (fb757ff4 (2026-11-08)) | Separate hand-made live screen: LiveLibrary | – | Fail: 4% controls, 26.4% px | Fail: 25% controls, 20.3% px | Design deviation identified |
 | the 15-Minute Self-Service School Onboarding Wizard  */ | School admin | `/admin/onboarding` | OnboardingDesk, OnboardingPhone (1c4872a6 (2026-12-02)) | Separate hand-made live screen: LiveSetup | portal.school | Fail: 25% controls, 15.5% px | Fail: 47% controls, 16.1% px | Design deviation identified |
@@ -423,6 +423,27 @@ The design's controls the live page does not show (first 12), desktop.
     uploads (`POST entries/{id}/files/`), but the design has no upload control, so adding one in the app awaits
     approval of a design change.
   - Awaiting Approval stays 0 as the design shows, because Maple posts without a separate approval step.
+
+- **`/admin/finance/ledger` (Student Ledger), restored 2026-12-10.** The design's own LedgerDesk and LedgerPhone in
+  the school admin frame, on the Go API (`GET /finance/students/{id}/ledger/`). 1.5% of pixels differ on desktop and
+  1.3% on phone; every control is proven by `e2e/real/student-ledger.spec.ts`; the full controls audit was not re-run
+  for this page:
+  - The page is a learner's term from the school's books: totals, each fee item's share of what was settled (paid
+    money settles the items in order), the months' payments and balance, and every posting with who made it. The
+    seed posts Daniel Okello's term from the design's transactions, so the page shows what those postings add up to
+    (970,000 paid, 130,000 owing) where the design's sample figures disagree with its own transactions.
+  - The search and the grade and class pickers choose the learner (the first billed who matches); the year and term
+    pickers choose the term. The third picker, which the design labels All Terms, picks the term too, because the
+    API keeps one term per ledger. The date range is the term's.
+  - Adjust / Reverse waives part of the learner's invoice with a reason (the head teacher or deputy above UGX
+    500,000) or reverses a payment; both post new balancing journals and never edit an old one.
+  - Add Transaction opens the payment form, which now takes MTN Mobile Money and Airtel Money with their transaction
+    reference; a reference used twice is refused.
+  - Export CSV saves the ledger; Export to QuickBooks and Export to Xero save its double entries as each one's
+    journal import file (a file to import, not a live connection). The header's Export saves the CSV.
+  - Make Payment makes a two-week payment link for what is owed and opens the share sheet to send it to the family.
+  - The learner's photo is their profile picture (`photo_url`, signed); the row menu describes the posting.
+  - The old hand-made `LiveLedger` screen and its statement, void and journal-export helpers are retired.
 
 - **`/admin/finance/chart-of-accounts` (Chart of Accounts), restored 2026-12-10.** The design's own ChartDesk and
   ChartPhone in the accounting frame, on the Go API (`api/internal/schoolbooks`). 0.4% of pixels differ on desktop and

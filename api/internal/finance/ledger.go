@@ -136,6 +136,8 @@ type LedgerStudent struct {
 	Class     string `json:"class"`
 	Residence string `json:"residence"`
 	Active    bool   `json:"active"`
+	// PhotoURL is a signed link to the learner's profile photo; nil without one (the app draws an initial).
+	PhotoURL *string `json:"photo_url"`
 }
 
 type LedgerTerm struct {

@@ -2,30 +2,29 @@ import { localToday } from '@/lib/school/attendance';
 
 import type { Invoice } from './fees';
 
-export interface StudentBalance {
+export interface Learner {
   student: number;
   name: string;
-  billed: number;
-  paid: number;
-  balance: number;
-  invoices: Invoice[];
+  /** The class the learner was billed with, if any. */
+  cls: number | null;
+  /** Their first invoice, which orders the list. */
+  first: number;
 }
 
-/** Each learner's billed, paid and outstanding totals (voided invoices left out), most owed first. */
-export function studentBalances(invoices: readonly Invoice[]): StudentBalance[] {
-  const rows = new Map<number, StudentBalance>();
+/** The school's billed learners (voided invoices left out), in the order they were first billed. */
+export function billedLearners(invoices: readonly Invoice[]): Learner[] {
+  const out = new Map<number, Learner>();
   for (const inv of invoices) {
     if (inv.status === 'void') continue;
-    const r = rows.get(inv.student) ?? { student: inv.student, name: inv.student_name, billed: 0, paid: 0, balance: 0, invoices: [] };
-    rows.set(inv.student, {
-      ...r,
-      billed: r.billed + inv.total_minor,
-      paid: r.paid + inv.paid_minor,
-      balance: r.balance + inv.balance_minor,
-      invoices: [...r.invoices, inv],
+    const seen = out.get(inv.student);
+    out.set(inv.student, {
+      student: inv.student,
+      name: inv.student_name,
+      cls: seen && seen.first < inv.id ? seen.cls : (inv.class ?? seen?.cls ?? null),
+      first: Math.min(inv.id, seen?.first ?? inv.id),
     });
   }
-  return [...rows.values()].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
+  return [...out.values()].sort((a, b) => a.first - b.first);
 }
 
 /** "st-mary-s-kitende-journal-2026-11-03.csv": the school's name made safe for a file name, then what the file holds. */

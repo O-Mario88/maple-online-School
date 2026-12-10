@@ -70,10 +70,22 @@ type Handler struct {
 	store       Store
 	requireUser func(http.Handler) http.Handler
 	payments    Payments
+	photos      Photos
+}
+
+// Photos signs links to people's profile photos, for the pages that show a learner's face.
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
 }
 
 func NewHandler(store Store, requireUser func(http.Handler) http.Handler, payments Payments) *Handler {
 	return &Handler{store: store, requireUser: requireUser, payments: payments}
+}
+
+// WithPhotos shows learners' profile photos on the Student Ledger.
+func (h *Handler) WithPhotos(p Photos) *Handler {
+	h.photos = p
+	return h
 }
 
 // Mount registers the routes. Provider webhooks are public but must carry a

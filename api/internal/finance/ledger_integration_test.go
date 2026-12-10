@@ -73,7 +73,7 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("ledger: %d %v", code, l)
 	}
-	if st := l["student"].(map[string]any); st["residence"] != "day" || st["class"] == "" || st["active"] != true {
+	if st := l["student"].(map[string]any); st["residence"] != "day" || st["class"] == "" || st["active"] != true || !hasKey(st, "photo_url") {
 		t.Errorf("the ledger names the learner, their class and that they are a day scholar: %v", st)
 	}
 	totals := l["totals"].(map[string]any)
@@ -142,4 +142,9 @@ func TestAStudentsLedgerForTheTerm(t *testing.T) {
 	if xero := export("xero"); !strings.HasPrefix(xero, "*Narration,*Date,Description,*AccountCode,*TaxRate,*Amount\r\n") || !strings.Contains(xero, "-300000") {
 		t.Errorf("the Xero manual journal import signs credits negative: %q", xero)
 	}
+}
+
+func hasKey(m map[string]any, k string) bool {
+	_, ok := m[k]
+	return ok
 }

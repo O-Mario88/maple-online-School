@@ -169,12 +169,17 @@ export function InvoiceClassSheet({ school, visible, onClose, fee = null }: Shee
   );
 }
 
-/** Cash or a bank deposit brought to the bursar, against one learner's open invoice. */
-export function RecordPaymentSheet({ school, visible, onClose, invoices }: SheetProps & { invoices: readonly Invoice[] }) {
+type StaffMethod = 'cash' | 'bank' | 'mtn_momo' | 'airtel_money';
+const MOBILE: readonly StaffMethod[] = ['mtn_momo', 'airtel_money'];
+
+/** Money brought to the bursar against one learner's open invoice: cash, a bank deposit, or mobile money with its transaction reference. */
+export function RecordPaymentSheet({ school, visible, onClose, invoices, invoice }: SheetProps & { invoices: readonly Invoice[]; invoice?: number }) {
   const record = useRecordPayment();
   const [search, setSearch] = useState('');
-  const [invoiceId, setInvoiceId] = useState<number | null>(null);
-  const [method, setMethod] = useState<'cash' | 'bank'>('cash');
+  const [chosen, setInvoiceId] = useState<number | null>(null);
+  const invoiceId = chosen ?? invoice ?? null;
+  const [method, setMethod] = useState<StaffMethod>('cash');
+  const [reference, setReference] = useState('');
   const [amount, setAmount] = useState('');
   const [received, setReceived] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -189,6 +194,7 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
     setSearch('');
     setInvoiceId(null);
     setMethod('cash');
+    setReference('');
     setAmount('');
     setReceived('');
     setProblem(null);
@@ -212,8 +218,10 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
     if (!minor || minor > inv.balance_minor) return setProblem(`Enter an amount up to ${formatMoney(inv.balance_minor, inv.currency)}.`);
     const day = received.trim() ? parsePastDay(received) : null;
     if (day && 'error' in day) return setProblem(day.error);
+    const ref = reference.trim();
+    if (!ref && MOBILE.includes(method)) return setProblem('Enter the mobile money transaction’s reference.');
     setProblem(null);
-    await send({ invoice: inv.id, amount_minor: minor, method, ...(day ? { received_on: day.day } : {}) });
+    await send({ invoice: inv.id, amount_minor: minor, method, ...(ref ? { reference: ref } : {}), ...(day ? { received_on: day.day } : {}) });
   };
 
   return (
@@ -229,7 +237,17 @@ export function RecordPaymentSheet({ school, visible, onClose, invoices }: Sheet
       <ChipRow>
         <Chip label="Cash" selected={method === 'cash'} onPress={() => setMethod('cash')} />
         <Chip label="Bank deposit" selected={method === 'bank'} onPress={() => setMethod('bank')} />
+        <Chip label="MTN Mobile Money" selected={method === 'mtn_momo'} onPress={() => setMethod('mtn_momo')} />
+        <Chip label="Airtel Money" selected={method === 'airtel_money'} onPress={() => setMethod('airtel_money')} />
       </ChipRow>
+      <Field
+        label={MOBILE.includes(method) ? 'Transaction reference' : 'Reference (bank slip or receipt, optional)'}
+        value={reference}
+        onChangeText={setReference}
+        placeholder={MOBILE.includes(method) ? 'MTN123456' : 'UTB789012'}
+        autoCorrect={false}
+        autoCapitalize="characters"
+      />
       <Field label="Amount (UGX)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder={inv ? String(inv.balance_minor) : '200,000'} />
       {inv ? <Body muted>{`Up to ${formatMoney(inv.balance_minor, inv.currency)} on ${inv.number}.`}</Body> : null}
       <Field label="Day received (DD/MM/YYYY, leave empty for today)" value={received} onChangeText={setReceived} placeholder="05/11/2026" autoCorrect={false} />

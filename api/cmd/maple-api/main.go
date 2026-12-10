@@ -141,6 +141,7 @@ func run() error {
 	standing := access.NewHandler(access.NewPostgresStore(pool), signedIn)
 	saved := offline.NewHandler(offline.NewPostgresStore(pool), access.NewPostgresStore(pool), library.NewPostgresStore(pool), signedIn, offline.Settings{Enabled: cfg.Offline.Enabled, Key: cfg.Offline.Key})
 	signer := media.NewSigner(cfg.JWTSigningKey, time.Hour)
+	fees.WithPhotos(media.NewPhotoLinks(pool, signer))
 	images := media.NewHandler(media.NewPostgresStore(pool), media.DiskBlobs{Dir: cfg.MediaDir}, signer, auth.RequireUser)
 	camps := bootcamps.NewHandler(bootcamps.NewPostgresStore(pool), signedIn)
 	feed := netfeed.NewHandler(netfeed.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), signedIn)

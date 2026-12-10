@@ -96,6 +96,16 @@ func (h *Handler) studentLedger(w http.ResponseWriter, r *http.Request) (Student
 		serverError(w, "ledger", err)
 		return StudentLedger{}, false
 	}
+	if h.photos != nil {
+		links, err := h.photos.Links(r.Context(), []int64{student})
+		if err != nil {
+			serverError(w, "ledger photo", err)
+			return StudentLedger{}, false
+		}
+		if link, ok := links[student]; ok {
+			l.Student.PhotoURL = &link
+		}
+	}
 	return l, true
 }
 
