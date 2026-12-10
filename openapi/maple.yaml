@@ -8989,6 +8989,20 @@ paths:
                         amount_ugx: { type: integer, format: int64 }
                         method: { type: string }
         "400": { description: More than is held, or still in the hold (code held), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/purchases/:
+    get:
+      summary: What a parent or learner paid Maple for, newest first (the Billing page's Recent Purchases)
+      responses:
+        "200":
+          description: The purchases
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [purchases]
+                properties:
+                  purchases: { type: array, items: { $ref: "#/components/schemas/Purchase" } }
+        "403": { description: Not a parent or learner, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/bootcamps/:
     get:
       summary: Published bootcamps with their schedule and progress; ?mine=1 for the learner's own
@@ -16934,6 +16948,17 @@ components:
               status: { type: string, enum: [pending, succeeded, failed] }
               failure_reason: { type: string }
               created_at: { type: string, format: date-time }
+    Purchase:
+      type: object
+      required: [id, kind, title, amount_ugx, date, method, status]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [pass, credits, bootcamp] }
+        title: { type: string }
+        amount_ugx: { type: integer, format: int64 }
+        date: { type: string, format: date }
+        method: { type: string, description: "How it was paid: MTN Mobile Money, Airtel Money, Card, Study Credits or the provider's name" }
+        status: { type: string, enum: [Successful, Refunded] }
     StudyCreditTopUp:
       type: object
       required: [id, status, amount_ugx, method]

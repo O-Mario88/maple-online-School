@@ -65,6 +65,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(walletPath, h.wallet)
 		r.Post(walletPath+"topups/", h.topUp)
 		r.Post(walletPath+"refunds/", h.refund)
+		r.Get(purchasesPath, h.purchases)
 	})
 }
 

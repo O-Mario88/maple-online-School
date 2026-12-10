@@ -25248,6 +25248,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a parent or learner paid Maple for, newest first (the Billing page's Recent Purchases) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The purchases */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            purchases: components["schemas"]["Purchase"][];
+                        };
+                    };
+                };
+                /** @description Not a parent or learner */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/": {
         parameters: {
             query?: never;
@@ -34809,6 +34856,20 @@ export interface components {
                 /** Format: date-time */
                 created_at: string;
             }[];
+        };
+        Purchase: {
+            id: string;
+            /** @enum {string} */
+            kind: "pass" | "credits" | "bootcamp";
+            title: string;
+            /** Format: int64 */
+            amount_ugx: number;
+            /** Format: date */
+            date: string;
+            /** @description How it was paid: MTN Mobile Money, Airtel Money, Card, Study Credits or the provider's name */
+            method: string;
+            /** @enum {string} */
+            status: "Successful" | "Refunded";
         };
         StudyCreditTopUp: {
             /** Format: int64 */
