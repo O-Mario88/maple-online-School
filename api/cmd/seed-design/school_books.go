@@ -5,7 +5,7 @@ package main
 // dates moved by the days between the sample's today and the seed's. The chart is laid down before any fee is
 // posted, with Maple's roles on the design's own accounts, so the school's fees, payments and bursaries post to them:
 // bank 1001, card settlements 1002 (the fees account), cash 1003, mobile money 1004, receivable 1005, fee income 4101
-// and bursaries 5109 (Learner Welfare). The sample reverses JE-1018 without listing it, so JE-1018 goes in as the fee
+// and bursaries 5109 (Learner Welfare); approved vendor bills go to Accounts Payable 2001. The sample reverses JE-1018 without listing it, so JE-1018 goes in as the fee
 // collection JE-1024 refunds. The term's totals (486 entries, 38 drafts and so on) are brought forward under page
 // "journals" after counting the entries stored here, and last term's, for the change the tiles show, once the
 // school's earlier terms are stored.
@@ -64,6 +64,7 @@ type sampleBooks struct {
 // schoolAccountRoles are the design's accounts Maple posts a school's money to.
 var schoolAccountRoles = map[string]string{
 	"1001": "bank", "1002": "card", "1003": "cash", "1004": "mobile", "1005": "receivable", "4101": "fee_income", "5109": "bursary",
+	"2001": "payable",
 }
 
 // journalsLastTerm gives last term's counts, for the change the tiles show: 12% more entries, 15% more posted, 5%
