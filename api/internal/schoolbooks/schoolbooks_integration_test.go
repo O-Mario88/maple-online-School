@@ -323,3 +323,39 @@ func TestJournalsByTermWithBroughtForwardCounts(t *testing.T) {
 		t.Errorf("another school's term: %d", code)
 	}
 }
+
+func TestChartBalancesAsOfADayAndActivityByAccount(t *testing.T) {
+	s := setup(t)
+	for code, kind := range map[string]string{"1001": "asset", "5205": "expense"} {
+		if code, res := s.Call(s.head, http.MethodPost, s.path("accounts/"), map[string]any{"code": code, "name": code, "type": kind, "sub": "Main"}); code != http.StatusCreated {
+			t.Fatalf("add: %d %v", code, res)
+		}
+	}
+	lines := []any{map[string]any{"account": "5205", "debit_minor": 40, "credit_minor": 0}, map[string]any{"account": "1001", "debit_minor": 0, "credit_minor": 40}}
+	for _, day := range []string{time.Now().AddDate(0, 0, -20).Format("2006-01-02"), time.Now().Format("2006-01-02")} {
+		_, e := s.Call(s.head, http.MethodPost, s.path("entries/"), map[string]any{"date": day, "description": "Rent", "lines": lines})
+		if code, res := s.Call(s.head, http.MethodPost, s.path("entries/"+strconv.FormatInt(int64(e["id"].(float64)), 10)+"/post/"), nil); code != http.StatusOK {
+			t.Fatalf("post: %d %v", code, res)
+		}
+	}
+	_, now := s.Call(s.head, http.MethodGet, s.path("accounts/"), nil)
+	if a := account(t, now, "5205"); a["balance_minor"] != float64(80) {
+		t.Errorf("today's balance: %v", a)
+	}
+	_, then := s.Call(s.head, http.MethodGet, s.path("accounts/?as_of="+time.Now().AddDate(0, 0, -10).Format("2006-01-02")), nil)
+	if a := account(t, then, "5205"); a["balance_minor"] != float64(40) {
+		t.Errorf("the balance ten days ago counts only what was posted by then: %v", a)
+	}
+	if code, _ := s.Call(s.head, http.MethodGet, s.path("accounts/?as_of=soon"), nil); code != http.StatusBadRequest {
+		t.Errorf("a day that isn't one: %d", code)
+	}
+	found := false
+	for _, l := range now["activity"].([]any) {
+		if row := l.(map[string]any); row["account"] == "5205" && row["line"] == "added 5205 5205" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("each change names its account: %v", now["activity"])
+	}
+}

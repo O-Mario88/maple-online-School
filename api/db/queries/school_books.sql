@@ -1,5 +1,5 @@
 -- A school's books (migration 00127): its chart of accounts and the journal entries its bursar writes by hand.
--- Balances are each account's opening (brought forward) plus everything posted to the ledger.
+-- Balances are each account's opening (brought forward) plus everything posted to the ledger, by a day when asked.
 
 -- ---- chart of accounts ------------------------------------------------------------------------------------------
 
@@ -14,7 +14,10 @@ LEFT JOIN fin_accounts p ON p.id = a.parent_id
 LEFT JOIN accounts_user cu ON cu.id = a.created_by
 LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_minor) AS credit, count(*) AS n
            FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
-           WHERE j.school_id = sqlc.arg(school_id) GROUP BY en.account_id) e ON e.account_id = a.id
+           WHERE j.school_id = sqlc.arg(school_id)
+             AND (sqlc.narg(as_of)::date IS NULL
+                  OR j.created_at < (sqlc.narg(as_of)::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala')
+           GROUP BY en.account_id) e ON e.account_id = a.id
 WHERE a.school_id = sqlc.arg(school_id)
 ORDER BY a.code;
 
@@ -33,9 +36,9 @@ ORDER BY m.month;
 SELECT kind, name FROM fin_account_groups WHERE school_id = $1 ORDER BY kind, name;
 
 -- name: AccountLog :many
-SELECT l.line, COALESCE(u.full_name, '')::text AS actor, l.at
-FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id
-WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 20;
+SELECT l.line, COALESCE(u.full_name, '')::text AS actor, l.at, COALESCE(a.code, '')::text AS account
+FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id LEFT JOIN fin_accounts a ON a.id = l.account_id
+WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 200;
 
 -- name: SchoolAccount :one
 SELECT a.id, a.code, a.name, a.kind, a.sub, a.status, a.description, COALESCE(a.role, '')::text AS role, a.parent_id, a.opening_minor

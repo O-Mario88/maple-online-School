@@ -57,9 +57,10 @@ type groupOut struct {
 }
 
 type activityOut struct {
-	Line  string    `json:"line"`
-	Actor string    `json:"actor"`
-	At    time.Time `json:"at"`
+	Line    string    `json:"line"`
+	Actor   string    `json:"actor"`
+	At      time.Time `json:"at"`
+	Account string    `json:"account"` // the account's code; empty for the chart as a whole or a deleted account
 }
 
 func optional(s string) *string {
@@ -80,7 +81,16 @@ func (h *Handler) chart(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "default accounts", err)
 		return
 	}
-	rows, err := h.q.ChartAccounts(ctx, school)
+	params := dbgen.ChartAccountsParams{SchoolID: school}
+	if day := r.URL.Query().Get("as_of"); day != "" {
+		at, err := time.Parse(dateLayout, day)
+		if err != nil {
+			badRequest(w, "as_of is a day, like 2026-12-31.")
+			return
+		}
+		params.AsOf = pgtype.Date{Time: at, Valid: true}
+	}
+	rows, err := h.q.ChartAccounts(ctx, params)
 	if err != nil {
 		serverError(w, "chart", err)
 		return
@@ -112,7 +122,7 @@ func (h *Handler) chart(w http.ResponseWriter, r *http.Request) {
 		out.Groups = append(out.Groups, groupOut{Type: g.Kind, Name: g.Name})
 	}
 	for _, l := range log {
-		out.Activity = append(out.Activity, activityOut{Line: l.Line, Actor: l.Actor, At: l.At.Time})
+		out.Activity = append(out.Activity, activityOut{Line: l.Line, Actor: l.Actor, At: l.At.Time, Account: l.Account})
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }

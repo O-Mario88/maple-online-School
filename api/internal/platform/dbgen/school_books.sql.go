@@ -82,15 +82,16 @@ func (q *Queries) AccountInUse(ctx context.Context, id int64) (AccountInUseRow, 
 }
 
 const accountLog = `-- name: AccountLog :many
-SELECT l.line, COALESCE(u.full_name, '')::text AS actor, l.at
-FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id
-WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 20
+SELECT l.line, COALESCE(u.full_name, '')::text AS actor, l.at, COALESCE(a.code, '')::text AS account
+FROM fin_account_log l LEFT JOIN accounts_user u ON u.id = l.actor_id LEFT JOIN fin_accounts a ON a.id = l.account_id
+WHERE l.school_id = $1 ORDER BY l.at DESC, l.id DESC LIMIT 200
 `
 
 type AccountLogRow struct {
-	Line  string
-	Actor string
-	At    pgtype.Timestamptz
+	Line    string
+	Actor   string
+	At      pgtype.Timestamptz
+	Account string
 }
 
 func (q *Queries) AccountLog(ctx context.Context, schoolID int64) ([]AccountLogRow, error) {
@@ -102,7 +103,12 @@ func (q *Queries) AccountLog(ctx context.Context, schoolID int64) ([]AccountLogR
 	items := []AccountLogRow{}
 	for rows.Next() {
 		var i AccountLogRow
-		if err := rows.Scan(&i.Line, &i.Actor, &i.At); err != nil {
+		if err := rows.Scan(
+			&i.Line,
+			&i.Actor,
+			&i.At,
+			&i.Account,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -272,10 +278,18 @@ LEFT JOIN fin_accounts p ON p.id = a.parent_id
 LEFT JOIN accounts_user cu ON cu.id = a.created_by
 LEFT JOIN (SELECT en.account_id, sum(en.debit_minor) AS debit, sum(en.credit_minor) AS credit, count(*) AS n
            FROM fin_entries en JOIN fin_journals j ON j.id = en.journal_id
-           WHERE j.school_id = $1 GROUP BY en.account_id) e ON e.account_id = a.id
+           WHERE j.school_id = $1
+             AND ($2::date IS NULL
+                  OR j.created_at < ($2::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala')
+           GROUP BY en.account_id) e ON e.account_id = a.id
 WHERE a.school_id = $1
 ORDER BY a.code
 `
+
+type ChartAccountsParams struct {
+	SchoolID int64
+	AsOf     pgtype.Date
+}
 
 type ChartAccountsRow struct {
 	ID           int64
@@ -298,10 +312,10 @@ type ChartAccountsRow struct {
 }
 
 // A school's books (migration 00127): its chart of accounts and the journal entries its bursar writes by hand.
-// Balances are each account's opening (brought forward) plus everything posted to the ledger.
+// Balances are each account's opening (brought forward) plus everything posted to the ledger, by a day when asked.
 // ---- chart of accounts ------------------------------------------------------------------------------------------
-func (q *Queries) ChartAccounts(ctx context.Context, schoolID int64) ([]ChartAccountsRow, error) {
-	rows, err := q.db.Query(ctx, chartAccounts, schoolID)
+func (q *Queries) ChartAccounts(ctx context.Context, arg ChartAccountsParams) ([]ChartAccountsRow, error) {
+	rows, err := q.db.Query(ctx, chartAccounts, arg.SchoolID, arg.AsOf)
 	if err != nil {
 		return nil, err
 	}

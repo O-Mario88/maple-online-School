@@ -17631,11 +17631,13 @@ export interface paths {
         };
         /**
          * Chart of accounts
-         * @description The school's accounts with each balance on its normal side (the balance brought forward plus everything posted to the ledger), the sub-categories the school has named, and the latest twenty changes to the chart. The accounts Maple posts fees, payments and bursaries to are created on first read and carry their role. For the school's head, deputy and registrar.
+         * @description The school's accounts with each balance on its normal side (the balance brought forward plus everything posted to the ledger, or posted by the end of the day as_of names, in Kampala time), the sub-categories the school has named, and the latest 200 changes to the chart, each naming its account. The accounts Maple posts fees, payments and bursaries to are created on first read and carry their role. For the school's head, deputy and registrar.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    as_of?: string;
+                };
                 header?: never;
                 path: {
                     school: number;
@@ -29960,6 +29962,8 @@ export interface components {
                 actor: string;
                 /** Format: date-time */
                 at: string;
+                /** @description The account's code; empty for the chart as a whole or a deleted account */
+                account: string;
             }[];
         };
         BooksLine: {
