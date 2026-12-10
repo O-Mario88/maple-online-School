@@ -16,11 +16,35 @@ type Policy struct {
 	LivePoolBP         int64
 	// TutorShareBP is the teacher's share of a tutoring or marking add-on's net; Maple keeps the rest.
 	TutorShareBP int64
+	// WHTBP is withholding tax on a teacher's payout above WHTThresholdUGX (Uganda's 6% on payments over UGX 1
+	// million by a designated withholding agent; Edwin, 10 Dec 2026).
+	WHTBP           int64
+	WHTThresholdUGX int64
 }
 
 var DefaultPolicy = Policy{
 	MoMoFeeBP: 300, CardFeeBP: 480, AppStoreSBPBP: 1500, AppStoreStandardBP: 3000,
-	AsyncPoolBP: 2500, LivePoolBP: 1500, TutorShareBP: 7500,
+	AsyncPoolBP: 2500, LivePoolBP: 1500, TutorShareBP: 7500, WHTBP: 600, WHTThresholdUGX: 1_000_000,
+}
+
+// Withholding is the tax Maple keeps back from a teacher's payout of gross: nothing up to the threshold.
+func (p Policy) Withholding(gross int64) int64 {
+	if gross <= p.WHTThresholdUGX {
+		return 0
+	}
+	return ofBP(gross, p.WHTBP)
+}
+
+// TeacherPayout pays a teacher what 2120 holds for them, through paidFrom (the operating bank or a clearing
+// account), keeping the withholding tax in 2300 for URA.
+func (p Policy) TeacherPayout(key string, date time.Time, teacher, gross int64, paidFrom string) Entry {
+	wht := p.Withholding(gross)
+	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Teacher payout", SourceType: "teacher_payout",
+		Metadata: map[string]any{"gross": gross, "withholding": wht},
+		Lines: lines(
+			Line{Account: TeacherPayable, Debit: gross, Entity: &Entity{Kind: EntityTeacher, ID: teacher}},
+			Line{Account: WithholdingTax, Credit: wht}, Line{Account: paidFrom, Credit: gross - wht},
+		)}
 }
 
 const basisPoints = 10_000

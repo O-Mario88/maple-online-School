@@ -218,3 +218,17 @@ func TestPoolsSettleOnTheFirstAt2AMKampalaTime(t *testing.T) {
 		}
 	}
 }
+
+// A teacher's payout leaves 2120; above UGX 1,000,000 Maple withholds 6% into 2300 (Edwin, 10 Dec 2026).
+func TestATeachersPayoutWithholdsTaxAboveTheThreshold(t *testing.T) {
+	p := DefaultPolicy
+	expect(t, p.TeacherPayout("payout:big", day, 7, 1_500_000, MobileMoneyClearing), map[string]int64{
+		TeacherPayable: 1_500_000, WithholdingTax: -90_000, MobileMoneyClearing: -1_410_000,
+	})
+	expect(t, p.TeacherPayout("payout:at", day, 7, 1_000_000, OperatingBank), map[string]int64{
+		TeacherPayable: 1_000_000, OperatingBank: -1_000_000,
+	})
+	if got := p.Withholding(1_000_001); got != 60_000 {
+		t.Errorf("6%% of 1,000,001: %d", got)
+	}
+}

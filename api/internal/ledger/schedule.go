@@ -25,9 +25,11 @@ func ClearingFor(method string) (string, bool) {
 // defaults before the first row.
 func PolicyAt(ctx context.Context, tx pgx.Tx, date time.Time) (Policy, error) {
 	var p Policy
-	err := tx.QueryRow(ctx, `SELECT momo_fee_bp, card_fee_bp, app_store_sbp_bp, app_store_standard_bp, async_pool_bp, live_pool_bp, tutor_share_bp
+	err := tx.QueryRow(ctx, `SELECT momo_fee_bp, card_fee_bp, app_store_sbp_bp, app_store_standard_bp, async_pool_bp, live_pool_bp, tutor_share_bp,
+			wht_bp, wht_threshold_ugx
 		FROM ledger_policy WHERE effective_from <= $1 ORDER BY effective_from DESC LIMIT 1`, date).
-		Scan(&p.MoMoFeeBP, &p.CardFeeBP, &p.AppStoreSBPBP, &p.AppStoreStandardBP, &p.AsyncPoolBP, &p.LivePoolBP, &p.TutorShareBP)
+		Scan(&p.MoMoFeeBP, &p.CardFeeBP, &p.AppStoreSBPBP, &p.AppStoreStandardBP, &p.AsyncPoolBP, &p.LivePoolBP, &p.TutorShareBP,
+			&p.WHTBP, &p.WHTThresholdUGX)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return DefaultPolicy, nil
 	}
