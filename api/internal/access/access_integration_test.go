@@ -76,6 +76,20 @@ func TestANewLearnerIsInTheirFreeMonthWithThePlansOnSale(t *testing.T) {
 	if _, res := get(t, w, learner, "payer=learner"); res["phase"] != "paid" || res["tier"] != "pro" || res["plan"] != "test-pro" {
 		t.Errorf("a paid learner has their plan: %v", res)
 	}
+	// The Billing page shows how the plan is billed, when it renews and whether it will.
+	renews := time.Now().AddDate(0, 4, 0).Format(time.DateOnly)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE access_subscriptions SET billing = 'Termly', renews_on = $2 WHERE user_id = $1`, learner, renews); err != nil {
+		t.Fatal(err)
+	}
+	if _, res := get(t, w, learner, "payer=learner"); res["billing"] != "Termly" || res["renews_on"] != renews || res["auto_renew"] != true {
+		t.Errorf("a learner's billing: %v", res)
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE access_subscriptions SET cancelled_on = current_date, cancel_reason = 'Test' WHERE user_id = $1`, learner); err != nil {
+		t.Fatal(err)
+	}
+	if _, res := get(t, w, learner, "payer=learner"); res["auto_renew"] != false {
+		t.Errorf("a cancelled plan won't renew: %v", res)
+	}
 }
 
 func TestASchoolsPlanIsForItsStaff(t *testing.T) {

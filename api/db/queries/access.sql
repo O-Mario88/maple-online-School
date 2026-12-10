@@ -7,7 +7,7 @@ SELECT id, payer, name, short, tier, monthly_minor, currency, blurb, features, i
 FROM access_plans WHERE payer = $1 AND active AND NOT per_school ORDER BY position, id;
 
 -- name: PersonSubscription :one
-SELECT trial_start, plan_id, paid_until, tier FROM access_subscriptions WHERE payer = $1 AND user_id = $2;
+SELECT trial_start, plan_id, paid_until, tier, billing, renews_on, cancelled_on FROM access_subscriptions WHERE payer = $1 AND user_id = $2;
 
 -- name: SchoolSubscription :one
 SELECT trial_start, plan_id, paid_until, tier FROM access_subscriptions WHERE school_id = $1;

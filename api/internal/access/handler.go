@@ -47,6 +47,9 @@ type Access struct {
 	Payer      string `json:"payer"`
 	TrialStart string `json:"trial_start"`
 	Plan       string `json:"plan,omitempty"`
+	Billing    string `json:"billing,omitempty"`
+	RenewsOn   string `json:"renews_on,omitempty"`
+	AutoRenew  bool   `json:"auto_renew"`
 	Plans      []Plan `json:"plans"`
 }
 
@@ -102,7 +105,13 @@ func (s *PostgresStore) PersonSubscription(ctx context.Context, payer string, us
 	if err != nil {
 		return Subscription{}, fmt.Errorf("person subscription: %w", err)
 	}
-	return subscription(r.TrialStart, r.PlanID, r.Tier, r.PaidUntil), nil
+	sub := subscription(r.TrialStart, r.PlanID, r.Tier, r.PaidUntil)
+	sub.Billing, sub.Cancelled = r.Billing, r.CancelledOn.Valid
+	if r.RenewsOn.Valid {
+		renews := r.RenewsOn.Time
+		sub.RenewsOn = &renews
+	}
+	return sub, nil
 }
 
 // SchoolSubscription is a school's; without a row the free month started the day the school joined.
@@ -187,10 +196,15 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, Access{
+	out := Access{
 		Standing: standingOn(sub, time.Now().In(schoolZone)), Payer: payer,
 		TrialStart: sub.TrialStart.Format(time.DateOnly), Plan: sub.PlanID, Plans: plans,
-	})
+		Billing: sub.Billing, AutoRenew: sub.PlanID != "" && !sub.Cancelled,
+	}
+	if sub.RenewsOn != nil {
+		out.RenewsOn = sub.RenewsOn.Format(time.DateOnly)
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 func serverError(w http.ResponseWriter, err error) {

@@ -34864,6 +34864,18 @@ export interface components {
             /** Format: date */
             paid_until?: string;
             plan?: string;
+            /**
+             * @description How the plan is billed.
+             * @enum {string}
+             */
+            billing?: "Monthly" | "Termly" | "Annual";
+            /**
+             * Format: date
+             * @description The plan's next renewal.
+             */
+            renews_on?: string;
+            /** @description The plan renews unless it was cancelled. */
+            auto_renew?: boolean;
             plans: components["schemas"]["AccessPlan"][];
         };
         Installment: {

@@ -16978,6 +16978,9 @@ components:
         tier: { type: string, enum: [basic, pro, premium] }
         paid_until: { type: string, format: date }
         plan: { type: string }
+        billing: { type: string, enum: [Monthly, Termly, Annual], description: How the plan is billed. }
+        renews_on: { type: string, format: date, description: The plan's next renewal. }
+        auto_renew: { type: boolean, description: The plan renews unless it was cancelled. }
         plans: { type: array, items: { $ref: "#/components/schemas/AccessPlan" } }
     Installment:
       type: object

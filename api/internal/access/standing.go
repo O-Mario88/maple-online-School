@@ -12,6 +12,10 @@ type Subscription struct {
 	PaidUntil  *time.Time
 	Tier       string
 	PlanID     string
+	// Billing is Monthly, Termly or Annual; RenewsOn the next renewal; Cancelled a plan that won't renew.
+	Billing   string
+	RenewsOn  *time.Time
+	Cancelled bool
 }
 
 // Standing is where a payer stands on a day.
