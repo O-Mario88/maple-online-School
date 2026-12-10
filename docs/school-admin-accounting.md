@@ -109,6 +109,32 @@ page the approved designs do not have, the page waits for a design Edwin approve
 | 11 | Remaining approved design pages on the API (library, onboarding, report cards, school profile, settings, subscription, timetable) | Planned |
 | 12 | Full lifecycle test (part R, section 74) with independently computed expectations, two institutions for isolation | Planned |
 
+### Maple Auto Accountant (spec of 10 Dec 2026, `docs/auto-accountant-spec.md`)
+
+Edwin added the Auto Accountant specification to this task. It keeps the strict finance policy above (its section 28)
+and extends the work in three directions: the institution books gain the rest of an ERP, Maple gets its own separate
+corporate books on the same engine, and Python adds recommendations that Go validates before anything is posted. Go
+stays the only writer of accounting records; Python and any AI assistant never post, pay or change a posted record.
+The phases below continue the numbering above and reuse `schoolbooks`, `finance`, `finaccess`, `finaudit`,
+`teacherearnings` and `command` rather than starting a second engine.
+
+| # | Phase | Status |
+|---|---|---|
+| 13 | Audit of the platform side (teacher earnings, payouts, subscriptions, marketplace, BYOS) against spec sections 18–21, and an implementation tracker covering every module, API, accounting event and test | Planned |
+| 14 | Golden accounting dataset (spec section 39) run through the institution books with independently computed expected statements | Planned |
+| 15 | Treasury: named cash, bank, Mobile Money and petty cash accounts, transfers that create no income, cash counts (was 8) | Planned |
+| 16 | Statement import profiles, deterministic reconciliation, exception queue and statement-balance control (spec section 12, was 8) | Planned |
+| 17 | Fixed assets and depreciation, loans with principal and interest split, capital and equity (spec sections 15–16, was 9) | Planned |
+| 18 | Payroll with effective-dated statutory rules, payslips, journals and independent authorization (spec section 13, was 9) | Planned |
+| 19 | Credit notes, advance and unapplied payments, refunds payable, write-offs on authorization (was 10) | Planned |
+| 20 | Procurement: purchase requests, budget commitments, purchase orders, goods received, three-way matching (spec section 10) | Planned |
+| 21 | Inventory and stores accounting with an approved valuation method (spec section 14) | Planned |
+| 22 | Cash-flow statement, statement of changes in equity, as-of-date reporting, report snapshots at close (spec section 26) | Planned |
+| 23 | Maple's corporate accounting entity and chart; subscription revenue recognition; teacher earnings and payouts posted to it; agent versus principal marketplace postings; settlement payables (spec sections 18–21) | Planned |
+| 24 | Python financial intelligence: classification and match suggestions with reasons and confidence, anomalies, forecasts, the exception queue and daily briefing; Go validates every suggestion (spec sections 24–25) | Planned |
+| 25 | Tax rules (effective-dated, never hardcoded), multi-currency, automation measurement (spec sections 22, 23, 36) | Planned |
+| 26 | End-to-end journeys A and B, security tests, performance and recovery tests, and the final report (spec sections 38–44) | Planned |
+
 ## 4. Tests
 
 Results are recorded here as each phase runs. No item is marked passed before it has run.
