@@ -217,7 +217,7 @@ SELECT
                WHERE r.currency = 'UGX' AND r.status = 'completed' AND r.earned_at >= $1 AND r.earned_at < $2), 0)
      + COALESCE((SELECT SUM(x.earned_ugx) FROM teacher_payable_entries x WHERE x.at >= $1 AND x.at < $2), 0))::bigint AS earned_ugx,
     COALESCE((SELECT SUM(p.amount_minor) FROM teacher_payout_requests p
-              WHERE p.currency = 'UGX' AND p.created_at >= $1 AND p.created_at < $2), 0)::bigint AS paid_ugx
+              WHERE p.currency = 'UGX' AND p.status = 'completed' AND p.created_at >= $1 AND p.created_at < $2), 0)::bigint AS paid_ugx
 `
 
 type TeacherPayableFlowsParams struct {
@@ -274,7 +274,7 @@ WITH flows AS (
     UNION ALL
     SELECT x.at, x.earned_ugx, 0 FROM teacher_payable_entries x WHERE x.earned_ugx <> 0
     UNION ALL
-    SELECT p.created_at, 0, p.amount_minor FROM teacher_payout_requests p WHERE p.currency = 'UGX'
+    SELECT p.created_at, 0, p.amount_minor FROM teacher_payout_requests p WHERE p.currency = 'UGX' AND p.status = 'completed'
 )
 SELECT to_char(f.at AT TIME ZONE 'Africa/Kampala', 'YYYY-MM')::text AS month,
        SUM(f.earned)::bigint AS earned_ugx,
@@ -325,7 +325,9 @@ WITH t AS (
 ), adj AS (
     SELECT x.teacher_id, SUM(x.earned_ugx) AS adjusted FROM teacher_payable_entries x GROUP BY x.teacher_id
 ), paid AS (
-    SELECT p.teacher_id, SUM(p.amount_minor) AS paid FROM teacher_payout_requests p WHERE p.currency = 'UGX' GROUP BY p.teacher_id
+    SELECT p.teacher_id, SUM(p.amount_minor) FILTER (WHERE p.status = 'completed') AS paid,
+           SUM(p.amount_minor) FILTER (WHERE p.status IN ('requested', 'processing')) AS requested
+    FROM teacher_payout_requests p WHERE p.currency = 'UGX' GROUP BY p.teacher_id
 )
 SELECT u.id AS teacher_id,
        COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
@@ -335,6 +337,7 @@ SELECT u.id AS teacher_id,
        COALESCE(e.sessions, 0)::bigint AS sessions,
        (COALESCE(e.earned, 0) + COALESCE(adj.adjusted, 0))::bigint AS earned_ugx,
        COALESCE(paid.paid, 0)::bigint AS paid_ugx,
+       COALESCE(paid.requested, 0)::bigint AS requested_ugx,
        COALESCE(a.reserve_ugx, 0)::bigint AS reserve_ugx,
        COALESCE(a.dispute_ugx, 0)::bigint AS dispute_ugx,
        COALESCE(a.hold, '')::text AS hold,
@@ -354,20 +357,21 @@ ORDER BY a.seq NULLS LAST, u.id
 `
 
 type TeacherPayableRegisterRow struct {
-	TeacherID   int64
-	Name        string
-	Code        string
-	Subject     string
-	PhotoKey    string
-	Sessions    int64
-	EarnedUgx   int64
-	PaidUgx     int64
-	ReserveUgx  int64
-	DisputeUgx  int64
-	Hold        string
-	Method      string
-	Destination string
-	OnRegister  bool
+	TeacherID    int64
+	Name         string
+	Code         string
+	Subject      string
+	PhotoKey     string
+	Sessions     int64
+	EarnedUgx    int64
+	PaidUgx      int64
+	RequestedUgx int64
+	ReserveUgx   int64
+	DisputeUgx   int64
+	Hold         string
+	Method       string
+	Destination  string
+	OnRegister   bool
 }
 
 // Maple Command › Finance › Teacher Payables & Liability Register. Amounts are whole shillings (UGX).
@@ -392,6 +396,7 @@ func (q *Queries) TeacherPayableRegister(ctx context.Context, teacher pgtype.Int
 			&i.Sessions,
 			&i.EarnedUgx,
 			&i.PaidUgx,
+			&i.RequestedUgx,
 			&i.ReserveUgx,
 			&i.DisputeUgx,
 			&i.Hold,

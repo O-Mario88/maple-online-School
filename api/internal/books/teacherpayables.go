@@ -47,7 +47,7 @@ const (
 var payoutMethod = map[string]string{"mtn": "Mobile Money", "airtel": "Mobile Money", "mpesa": "M-Pesa", "bank": "Bank Transfer"}
 
 // PayableTeacher is one teacher on the register. Earned and paid are to date; owed is earned less paid, awaiting is
-// owed less the reserve and any dispute, and withdrawable is what can be paid out now.
+// owed less the reserve, any dispute and withdrawals waiting for approval, and withdrawable is what can be paid out now.
 type PayableTeacher struct {
 	ID              int64  `json:"id"`
 	Code            string `json:"code"`
@@ -127,7 +127,8 @@ func payableOf(x dbgen.TeacherPayableRegisterRow) PayableTeacher {
 		EarnedUGX: x.EarnedUgx, PaidUGX: x.PaidUgx, ReserveUGX: x.ReserveUgx, DisputeUGX: x.DisputeUgx, Hold: x.Hold, Method: payoutMethod[x.Method],
 		provider: x.Method, destination: x.Destination}
 	t.OwedUGX = max(0, t.EarnedUGX-t.PaidUGX)
-	t.AwaitingUGX = max(0, t.OwedUGX-t.ReserveUGX-t.DisputeUGX)
+	// A withdrawal the teacher asked for and Maple hasn't paid yet is set aside, so it can't be paid twice.
+	t.AwaitingUGX = max(0, t.OwedUGX-t.ReserveUGX-t.DisputeUGX-x.RequestedUgx)
 	switch {
 	case t.DisputeUGX > 0:
 		t.Status = statusDispute

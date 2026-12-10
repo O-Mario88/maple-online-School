@@ -11,6 +11,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addTeacherWithdrawalForApproval = `-- name: AddTeacherWithdrawalForApproval :one
+INSERT INTO command_payout_requests (reference, teacher_id, amount_ugx, method, destination, risk)
+VALUES ('PO-' || lpad(nextval('command_payout_request_ref_seq')::text, 4, '0'), $1, $2, $3,
+        $4, $5)
+RETURNING id, reference
+`
+
+type AddTeacherWithdrawalForApprovalParams struct {
+	TeacherID   int64
+	AmountUgx   int64
+	Method      string
+	Destination string
+	Risk        string
+}
+
+type AddTeacherWithdrawalForApprovalRow struct {
+	ID        int64
+	Reference string
+}
+
+// A teacher's withdrawal waits in Maple Command's payout approvals.
+func (q *Queries) AddTeacherWithdrawalForApproval(ctx context.Context, arg AddTeacherWithdrawalForApprovalParams) (AddTeacherWithdrawalForApprovalRow, error) {
+	row := q.db.QueryRow(ctx, addTeacherWithdrawalForApproval,
+		arg.TeacherID,
+		arg.AmountUgx,
+		arg.Method,
+		arg.Destination,
+		arg.Risk,
+	)
+	var i AddTeacherWithdrawalForApprovalRow
+	err := row.Scan(&i.ID, &i.Reference)
+	return i, err
+}
+
 const clearTeacherPrimaryPayoutMethods = `-- name: ClearTeacherPrimaryPayoutMethods :exec
 UPDATE teacher_payout_methods SET is_primary = false WHERE teacher_id = $1
 `
@@ -32,7 +66,7 @@ WITH earned AS (
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
     FROM teacher_payout_requests
-    WHERE currency = 'UGX'
+    WHERE currency = 'UGX' AND status = 'completed'
     GROUP BY teacher_id
 )
 SELECT e.teacher_id, u.full_name, e.earned_minor, e.escrow_minor, COALESCE(p.paid_out_minor, 0)::bigint AS paid_out_minor
@@ -140,7 +174,7 @@ WITH earned AS (
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
     FROM teacher_payout_requests
-    WHERE currency = 'UGX'
+    WHERE currency = 'UGX' AND status = 'completed'
     GROUP BY teacher_id
 ), balances AS (
     SELECT e.escrow_minor, e.earned_minor - COALESCE(p.paid_out_minor, 0) AS owed_minor
@@ -149,7 +183,7 @@ WITH earned AS (
 )
 SELECT COALESCE(SUM(owed_minor) FILTER (WHERE owed_minor > 0), 0)::bigint AS owed_minor,
        COALESCE(SUM(escrow_minor), 0)::bigint AS escrow_minor,
-       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX')::bigint AS paid_out_minor,
+       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX' AND status = 'completed')::bigint AS paid_out_minor,
        COUNT(*) FILTER (WHERE owed_minor > 0)::bigint AS teachers_owed
 FROM balances
 `
@@ -235,19 +269,20 @@ func (q *Queries) InsertTeacherPayoutMethod(ctx context.Context, arg InsertTeach
 }
 
 const insertTeacherPayoutRequest = `-- name: InsertTeacherPayoutRequest :one
-INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference)
-VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7)
+INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference,
+                                     command_request_id)
+VALUES ($1, $2, $3, $4, $5, 'UGX', 'requested', $6, $7)
 RETURNING id, method_id, provider, destination, amount_minor, currency, status, reference, created_at
 `
 
 type InsertTeacherPayoutRequestParams struct {
-	TeacherID   int64
-	MethodID    pgtype.Int8
-	Provider    string
-	Destination string
-	AmountMinor int64
-	Currency    string
-	Reference   string
+	TeacherID        int64
+	MethodID         pgtype.Int8
+	Provider         string
+	Destination      string
+	AmountMinor      int64
+	Reference        string
+	CommandRequestID pgtype.Int8
 }
 
 type InsertTeacherPayoutRequestRow struct {
@@ -269,8 +304,8 @@ func (q *Queries) InsertTeacherPayoutRequest(ctx context.Context, arg InsertTeac
 		arg.Provider,
 		arg.Destination,
 		arg.AmountMinor,
-		arg.Currency,
 		arg.Reference,
+		arg.CommandRequestID,
 	)
 	var i InsertTeacherPayoutRequestRow
 	err := row.Scan(
@@ -476,12 +511,41 @@ func (q *Queries) SumTeacherCompletedEarnings(ctx context.Context, teacherID int
 const sumTeacherPayoutRequests = `-- name: SumTeacherPayoutRequests :one
 SELECT COALESCE(SUM(amount_minor), 0)::bigint
 FROM teacher_payout_requests
-WHERE teacher_id = $1
+WHERE teacher_id = $1 AND status <> 'rejected'
 `
 
+// What a teacher's payouts take from what they may withdraw: those paid and those still waiting, not the rejected.
 func (q *Queries) SumTeacherPayoutRequests(ctx context.Context, teacherID int64) (int64, error) {
 	row := q.db.QueryRow(ctx, sumTeacherPayoutRequests, teacherID)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const teacherOwnPayoutMethod = `-- name: TeacherOwnPayoutMethod :one
+SELECT id, provider, account_detail, created_at FROM teacher_payout_methods WHERE id = $1 AND teacher_id = $2
+`
+
+type TeacherOwnPayoutMethodParams struct {
+	ID        int64
+	TeacherID int64
+}
+
+type TeacherOwnPayoutMethodRow struct {
+	ID            int64
+	Provider      string
+	AccountDetail string
+	CreatedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) TeacherOwnPayoutMethod(ctx context.Context, arg TeacherOwnPayoutMethodParams) (TeacherOwnPayoutMethodRow, error) {
+	row := q.db.QueryRow(ctx, teacherOwnPayoutMethod, arg.ID, arg.TeacherID)
+	var i TeacherOwnPayoutMethodRow
+	err := row.Scan(
+		&i.ID,
+		&i.Provider,
+		&i.AccountDetail,
+		&i.CreatedAt,
+	)
+	return i, err
 }

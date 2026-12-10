@@ -60,6 +60,7 @@ import {
   parseNumericAmount,
   type PayoutProvider,
   type PayoutRecord,
+  type PayoutStatus,
   PROVIDER_OPTIONS,
   providerLabel,
   RANGE_OPTIONS,
@@ -98,6 +99,13 @@ type NavSection =
 type LedgerTab = 'transactions' | 'payouts';
 
 const OVERVIEW_TX_LIMIT = 5;
+
+const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
+  requested: 'Requested',
+  processing: 'Processing',
+  completed: 'Completed',
+  rejected: 'Rejected',
+};
 
 const SIDE_NAV: readonly { id: NavSection; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Overview', icon: 'home' },
@@ -174,7 +182,7 @@ export function LiveTeacherEarningsScreen() {
       busy={withdraw.isPending || addMethod.isPending || deleteMethod.isPending}
       onWithdraw={async (body) => {
         const res = await withdraw.mutateAsync(body);
-        toast(`Payout sent (${res.reference}) · ${formatMoney(res.amount_minor, vm.summary.currency)}.`);
+        toast(`Withdrawal requested (${res.reference}) · ${formatMoney(res.amount_minor, vm.summary.currency)}. Maple pays it once approved.`);
       }}
       onAddMethod={async (body) => {
         await addMethod.mutateAsync(body);
@@ -500,14 +508,16 @@ function EarningsBoard({
       setWithdrawError(`Exceeds available balance (${formatMoney(vm.summary.unlockedMinor, curr)}).`);
       return;
     }
-    const targetProvider = activeMethod?.provider ?? 'mtn';
-    const targetDest = activeMethod?.accountDetail ?? '+256 772 123 456';
+    if (!activeMethod) {
+      setWithdrawError('Add a payout method first.');
+      return;
+    }
     try {
       await onWithdraw({
         amount_minor: amount,
-        provider: targetProvider,
-        destination: targetDest,
-        method_id: activeMethod?.id,
+        provider: activeMethod.provider,
+        destination: activeMethod.accountDetail,
+        method_id: activeMethod.id,
       });
       const remaining = Math.max(0, vm.summary.unlockedMinor - amount);
       setAmountText(remaining > 0 ? remaining.toLocaleString('en-US') : '0');
@@ -749,7 +759,7 @@ function EarningsBoard({
                     {formatMoney(p.amountMinor, p.currency)}
                   </Text>
                   <Badge
-                    label={p.status === 'completed' ? 'Completed' : 'Processing'}
+                    label={PAYOUT_STATUS_LABEL[p.status]}
                     tone={p.status === 'completed' ? 'good' : 'warning'}
                   />
                 </View>

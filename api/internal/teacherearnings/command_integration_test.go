@@ -36,7 +36,7 @@ func TestMapleSeesWhatItOwesTeachersAndWhatTheyWithdrew(t *testing.T) {
 	teacher := w.Person("teacher", "", 0)
 	idle := w.Person("teacher", "", 0)
 	t.Cleanup(func() {
-		for _, table := range []string{"wallet_entries WHERE user_id", "teacher_payout_requests WHERE teacher_id", "teacher_payout_methods WHERE teacher_id", "teacher_earning_records WHERE teacher_id"} {
+		for _, table := range []string{"wallet_entries WHERE user_id", "teacher_payout_requests WHERE teacher_id", "command_payout_requests WHERE teacher_id", "teacher_payout_methods WHERE teacher_id", "teacher_earning_records WHERE teacher_id"} {
 			_, _ = w.Pool.Exec(ctx, `DELETE FROM `+table+` = ANY($1)`, []int64{teacher, idle})
 		}
 	})
@@ -46,10 +46,19 @@ func TestMapleSeesWhatItOwesTeachersAndWhatTheyWithdrew(t *testing.T) {
 		       ($1, 'marketplace_class', 'Exam Prep Bootcamp', 10, 400000, 'UGX', 'in_escrow')`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	code, m := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
+		"provider": "mtn", "label": "MTN MoMo", "account_detail": "+256 772 123 456", "is_primary": true})
+	if code != http.StatusCreated {
+		t.Fatalf("add method: %d %v", code, m)
+	}
 	if code, body := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/withdraw/", map[string]any{
-		"amount_minor": 250000, "provider": "mtn", "destination": "+256 772 123 456",
+		"amount_minor": 250000, "method_id": m["id"],
 	}); code != http.StatusCreated {
 		t.Fatalf("withdraw: %d %v", code, body)
+	}
+	// Maple Command pays it.
+	if _, err := w.Pool.Exec(ctx, `UPDATE command_payout_requests SET status = 'Disbursed' WHERE teacher_id = $1`, teacher); err != nil {
+		t.Fatal(err)
 	}
 
 	code, body := w.Call(admin, http.MethodGet, commandPayoutsURL, nil)

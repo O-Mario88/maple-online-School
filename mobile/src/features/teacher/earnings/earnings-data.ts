@@ -51,13 +51,16 @@ export interface SavedPayoutMethod {
   readonly isPrimary: boolean;
 }
 
+/** A withdrawal waits for Maple to pay it (requested), goes into a run (processing), then is paid or refused. */
+export type PayoutStatus = 'requested' | 'processing' | 'completed' | 'rejected';
+
 export interface PayoutRecord {
   readonly id: number;
   readonly provider: PayoutProvider;
   readonly destination: string;
   readonly amountMinor: number;
   readonly currency: string;
-  readonly status: 'completed' | 'processing';
+  readonly status: PayoutStatus;
   readonly reference: string;
   readonly createdAt: string;
 }
@@ -118,7 +121,7 @@ export interface TeacherEarningsApiResponse {
     destination: string;
     amount_minor: number;
     currency: string;
-    status: 'completed' | 'processing';
+    status: PayoutStatus;
     reference: string;
     created_at: string;
   }[];

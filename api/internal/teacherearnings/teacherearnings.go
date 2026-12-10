@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -45,7 +46,9 @@ type Summary struct {
 	EscrowCount      int    `json:"escrow_count"`
 	UnlockedMinor    int64  `json:"unlocked_minor"`
 	LifetimeMinor    int64  `json:"lifetime_minor"`
-	WithdrawnMinor   int64  `json:"withdrawn_minor"`
+	// WithdrawnMinor is what Maple has paid out; RequestedMinor is withdrawals still waiting for Maple to pay.
+	WithdrawnMinor int64 `json:"withdrawn_minor"`
+	RequestedMinor int64 `json:"requested_minor"`
 }
 
 type MonthlyBar struct {
@@ -247,7 +250,12 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange 
 
 	payoutList := make([]PayoutRequest, 0, len(payouts))
 	for _, p := range payouts {
-		summary.WithdrawnMinor += p.AmountMinor
+		switch p.Status {
+		case statusCompleted:
+			summary.WithdrawnMinor += p.AmountMinor
+		case statusRequested, statusProcessing:
+			summary.RequestedMinor += p.AmountMinor
+		}
 		var mid *int64
 		if p.MethodID.Valid {
 			v := p.MethodID.Int64
@@ -270,7 +278,11 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange 
 	if err != nil {
 		return Dashboard{}, fmt.Errorf("held back: %w", err)
 	}
-	unlocked := withdrawable(completedAll, summary.WithdrawnMinor, held)
+	setAside, err := q.SumTeacherPayoutRequests(ctx, teacherID)
+	if err != nil {
+		return Dashboard{}, fmt.Errorf("payouts: %w", err)
+	}
+	unlocked := withdrawable(completedAll, setAside, held)
 	summary.UnlockedMinor = unlocked
 
 	methodList := make([]PayoutMethod, 0, len(methods))
@@ -309,119 +321,35 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 	var in WithdrawInput
 	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send amount_minor, provider, and destination.")
-		return
-	}
-	in.Provider = strings.ToLower(strings.TrimSpace(in.Provider))
-	in.Destination = strings.TrimSpace(in.Destination)
-	if !validProviders[in.Provider] {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose MTN MoMo, Airtel Money, M-Pesa, or Bank.")
-		return
-	}
-	if in.Destination == "" || len(in.Destination) > 120 {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Enter a valid mobile money number or bank account.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send amount_minor and method_id.")
 		return
 	}
 	if in.AmountMinor <= 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Enter a positive withdrawal amount.")
 		return
 	}
+	if in.MethodID == nil || *in.MethodID <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "no_method", "Choose one of your saved payout methods.")
+		return
+	}
 
 	user := identity.UserFrom(r.Context())
-	tx, err := h.pool.Begin(r.Context())
-	if err != nil {
-		slog.Error("teacherearnings: withdraw begin", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
-		return
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	q := dbgen.New(tx)
-
-	if err := q.LockTeacherEarnings(r.Context(), user.ID); err != nil {
-		slog.Error("teacherearnings: lock", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
-		return
-	}
-	completed, err := q.SumTeacherCompletedEarnings(r.Context(), user.ID)
-	if err != nil {
-		slog.Error("teacherearnings: sum completed", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
-		return
-	}
-	withdrawn, err := q.SumTeacherPayoutRequests(r.Context(), user.ID)
-	if err != nil {
-		slog.Error("teacherearnings: sum payouts", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
-		return
-	}
-	held, err := q.TeacherPayableHoldback(r.Context(), user.ID)
-	if err != nil {
-		slog.Error("teacherearnings: held back", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not process payout.")
-		return
-	}
-	if held.Hold != "" {
-		httpx.WriteError(w, http.StatusConflict, "on_hold", fmt.Sprintf("Your payouts are on hold: %s.", held.Hold))
-		return
-	}
-	available := withdrawable(completed, withdrawn, held)
-	if in.AmountMinor > available {
-		httpx.WriteError(w, http.StatusBadRequest, "insufficient_balance",
-			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", in.AmountMinor, available))
-		return
-	}
-
-	var mid pgtype.Int8
-	if in.MethodID != nil && *in.MethodID > 0 {
-		mid = pgtype.Int8{Int64: *in.MethodID, Valid: true}
-	}
-	ref := fmt.Sprintf("PAY-%d-%04d", time.Now().UTC().Unix()%100000, user.ID%10000)
-	row, err := q.InsertTeacherPayoutRequest(r.Context(), dbgen.InsertTeacherPayoutRequestParams{
-		TeacherID:   user.ID,
-		MethodID:    mid,
-		Provider:    in.Provider,
-		Destination: in.Destination,
-		AmountMinor: in.AmountMinor,
-		Currency:    "UGX",
-		Reference:   ref,
+	var out PayoutRequest
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		row, err := requestWithdrawal(r.Context(), dbgen.New(tx), user.ID, in.AmountMinor, *in.MethodID, time.Now())
+		out = row
+		return err
 	})
-	if err != nil {
-		slog.Error("teacherearnings: insert payout", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not record payout.")
-		return
+	var refusal withdrawRefused
+	switch {
+	case errors.As(err, &refusal):
+		httpx.WriteError(w, refusal.status, refusal.code, refusal.detail)
+	case err != nil:
+		slog.Error("teacherearnings: withdraw", "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not record your withdrawal request.")
+	default:
+		httpx.WriteJSON(w, http.StatusCreated, out)
 	}
-	if err := q.InsertTeacherPayoutWalletEntry(r.Context(), dbgen.InsertTeacherPayoutWalletEntryParams{
-		UserID:      user.ID,
-		AmountMinor: -in.AmountMinor,
-		Currency:    "UGX",
-		Reference:   ref,
-	}); err != nil {
-		slog.Error("teacherearnings: insert wallet payout", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not update wallet ledger.")
-		return
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		slog.Error("teacherearnings: commit", "err", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not finalize payout.")
-		return
-	}
-
-	var outMid *int64
-	if row.MethodID.Valid {
-		v := row.MethodID.Int64
-		outMid = &v
-	}
-	httpx.WriteJSON(w, http.StatusCreated, PayoutRequest{
-		ID:          row.ID,
-		MethodID:    outMid,
-		Provider:    row.Provider,
-		Destination: row.Destination,
-		AmountMinor: row.AmountMinor,
-		Currency:    strings.TrimSpace(row.Currency),
-		Status:      row.Status,
-		Reference:   row.Reference,
-		CreatedAt:   row.CreatedAt.Time,
-	})
 }
 
 func (h *Handler) addMethod(w http.ResponseWriter, r *http.Request) {
@@ -433,7 +361,7 @@ func (h *Handler) addMethod(w http.ResponseWriter, r *http.Request) {
 	in.Provider = strings.ToLower(strings.TrimSpace(in.Provider))
 	in.Label = strings.TrimSpace(in.Label)
 	in.AccountDetail = strings.TrimSpace(in.AccountDetail)
-	if !validProviders[in.Provider] || in.Label == "" || in.AccountDetail == "" {
+	if !validProviders[in.Provider] || in.Label == "" || in.AccountDetail == "" || len(in.AccountDetail) > maxAccountDetail {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Provide a valid provider, label, and account number.")
 		return
 	}
@@ -510,4 +438,78 @@ func (h *Handler) deleteMethod(w http.ResponseWriter, r *http.Request) {
 // withdrew and what Maple Command holds back (the rolling reserve and earnings under dispute).
 func withdrawable(completed, withdrawn int64, held dbgen.TeacherPayableHoldbackRow) int64 {
 	return max(0, completed+held.AdjustedUgx-withdrawn-held.ReserveUgx-held.DisputeUgx)
+}
+
+// A withdrawal's life, as the teacher sees it. It follows the Maple Command payout it waits on (migration 00139).
+const (
+	statusRequested  = "requested"
+	statusProcessing = "processing"
+	statusCompleted  = "completed"
+	// maxAccountDetail is the longest payout number or account Maple Command records.
+	maxAccountDetail = 80
+	// newMethodHours: a payout to a method saved this recently is high risk, so two of Maple's admins must approve it.
+	newMethodHours = 72
+)
+
+// commandMethod is how Maple Command names a payout method, by its provider.
+var commandMethod = map[string]string{"mtn": "Mobile Money", "airtel": "Mobile Money", "mpesa": "Mobile Money", "bank": "Bank Transfer"}
+
+type withdrawRefused struct {
+	status       int
+	code, detail string
+}
+
+func (e withdrawRefused) Error() string { return e.detail }
+
+// requestWithdrawal records a teacher's request to be paid amount to one of their saved payout methods. Nothing is
+// paid here: the request waits in Maple Command's payout approvals, and the money it asks for is set aside so it
+// can't be withdrawn twice. It is refused while payouts are on hold or when it asks for more than can be withdrawn.
+func requestWithdrawal(ctx context.Context, q *dbgen.Queries, teacher, amount, methodID int64, now time.Time) (PayoutRequest, error) {
+	if err := q.LockTeacherEarnings(ctx, teacher); err != nil {
+		return PayoutRequest{}, fmt.Errorf("lock: %w", err)
+	}
+	m, err := q.TeacherOwnPayoutMethod(ctx, dbgen.TeacherOwnPayoutMethodParams{ID: methodID, TeacherID: teacher})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PayoutRequest{}, withdrawRefused{http.StatusBadRequest, "no_method", "Choose one of your saved payout methods."}
+	}
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("payout method: %w", err)
+	}
+	held, err := q.TeacherPayableHoldback(ctx, teacher)
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("held back: %w", err)
+	}
+	if held.Hold != "" {
+		return PayoutRequest{}, withdrawRefused{http.StatusConflict, "on_hold", fmt.Sprintf("Your payouts are on hold: %s.", held.Hold)}
+	}
+	completed, err := q.SumTeacherCompletedEarnings(ctx, teacher)
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("sum completed: %w", err)
+	}
+	setAside, err := q.SumTeacherPayoutRequests(ctx, teacher)
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("sum payouts: %w", err)
+	}
+	if available := withdrawable(completed, setAside, held); amount > available {
+		return PayoutRequest{}, withdrawRefused{http.StatusBadRequest, "insufficient_balance",
+			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", amount, available)}
+	}
+	risk := "Low"
+	if now.Sub(m.CreatedAt.Time) < newMethodHours*time.Hour {
+		risk = "High"
+	}
+	cmd, err := q.AddTeacherWithdrawalForApproval(ctx, dbgen.AddTeacherWithdrawalForApprovalParams{
+		TeacherID: teacher, AmountUgx: amount, Method: commandMethod[m.Provider], Destination: m.AccountDetail, Risk: risk})
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("command request: %w", err)
+	}
+	row, err := q.InsertTeacherPayoutRequest(ctx, dbgen.InsertTeacherPayoutRequestParams{
+		TeacherID: teacher, MethodID: pgtype.Int8{Int64: m.ID, Valid: true}, Provider: m.Provider, Destination: m.AccountDetail,
+		AmountMinor: amount, Reference: cmd.Reference, CommandRequestID: pgtype.Int8{Int64: cmd.ID, Valid: true}})
+	if err != nil {
+		return PayoutRequest{}, fmt.Errorf("payout request: %w", err)
+	}
+	mid := row.MethodID.Int64
+	return PayoutRequest{ID: row.ID, MethodID: &mid, Provider: row.Provider, Destination: row.Destination, AmountMinor: row.AmountMinor,
+		Currency: strings.TrimSpace(row.Currency), Status: row.Status, Reference: row.Reference, CreatedAt: row.CreatedAt.Time}, nil
 }

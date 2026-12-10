@@ -37,16 +37,28 @@ FROM teacher_earning_records
 WHERE teacher_id = $1 AND status = 'completed';
 
 -- name: SumTeacherPayoutRequests :one
+-- What a teacher's payouts take from what they may withdraw: those paid and those still waiting, not the rejected.
 SELECT COALESCE(SUM(amount_minor), 0)::bigint
 FROM teacher_payout_requests
-WHERE teacher_id = $1;
+WHERE teacher_id = $1 AND status <> 'rejected';
+
+-- name: TeacherOwnPayoutMethod :one
+SELECT id, provider, account_detail, created_at FROM teacher_payout_methods WHERE id = @id AND teacher_id = @teacher_id;
+
+-- name: AddTeacherWithdrawalForApproval :one
+-- A teacher's withdrawal waits in Maple Command's payout approvals.
+INSERT INTO command_payout_requests (reference, teacher_id, amount_ugx, method, destination, risk)
+VALUES ('PO-' || lpad(nextval('command_payout_request_ref_seq')::text, 4, '0'), @teacher_id, @amount_ugx, @method,
+        @destination, @risk)
+RETURNING id, reference;
 
 -- name: LockTeacherEarnings :exec
 SELECT pg_advisory_xact_lock(hashtextextended('teacher_earnings:' || sqlc.arg(teacher_id)::bigint::text, 0));
 
 -- name: InsertTeacherPayoutRequest :one
-INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference)
-VALUES ($1, $2, $3, $4, $5, $6, 'completed', $7)
+INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference,
+                                     command_request_id)
+VALUES (@teacher_id, @method_id, @provider, @destination, @amount_minor, 'UGX', 'requested', @reference, @command_request_id)
 RETURNING id, method_id, provider, destination, amount_minor, currency, status, reference, created_at;
 
 -- name: InsertTeacherPayoutWalletEntry :exec
@@ -66,7 +78,7 @@ WITH earned AS (
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
     FROM teacher_payout_requests
-    WHERE currency = 'UGX'
+    WHERE currency = 'UGX' AND status = 'completed'
     GROUP BY teacher_id
 )
 SELECT e.teacher_id, u.full_name, e.earned_minor, e.escrow_minor, COALESCE(p.paid_out_minor, 0)::bigint AS paid_out_minor
@@ -87,7 +99,7 @@ WITH earned AS (
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
     FROM teacher_payout_requests
-    WHERE currency = 'UGX'
+    WHERE currency = 'UGX' AND status = 'completed'
     GROUP BY teacher_id
 ), balances AS (
     SELECT e.escrow_minor, e.earned_minor - COALESCE(p.paid_out_minor, 0) AS owed_minor
@@ -96,7 +108,7 @@ WITH earned AS (
 )
 SELECT COALESCE(SUM(owed_minor) FILTER (WHERE owed_minor > 0), 0)::bigint AS owed_minor,
        COALESCE(SUM(escrow_minor), 0)::bigint AS escrow_minor,
-       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX')::bigint AS paid_out_minor,
+       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX' AND status = 'completed')::bigint AS paid_out_minor,
        COUNT(*) FILTER (WHERE owed_minor > 0)::bigint AS teachers_owed
 FROM balances;
 

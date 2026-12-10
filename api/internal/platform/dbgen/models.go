@@ -3619,18 +3619,19 @@ type TeacherPayoutMethod struct {
 }
 
 type TeacherPayoutRequest struct {
-	ID          int64
-	TeacherID   int64
-	MethodID    pgtype.Int8
-	Provider    string
-	Destination string
-	AmountMinor int64
-	Currency    string
-	Status      string
-	Reference   string
-	CreatedAt   pgtype.Timestamptz
-	BatchID     pgtype.Int8
-	PaidBy      pgtype.Int8
+	ID               int64
+	TeacherID        int64
+	MethodID         pgtype.Int8
+	Provider         string
+	Destination      string
+	AmountMinor      int64
+	Currency         string
+	Status           string
+	Reference        string
+	CreatedAt        pgtype.Timestamptz
+	BatchID          pgtype.Int8
+	PaidBy           pgtype.Int8
+	CommandRequestID pgtype.Int8
 }
 
 type TeacherStorefront struct {

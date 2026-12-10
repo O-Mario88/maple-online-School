@@ -5,7 +5,7 @@ an audit of Maple's own money before Maple's corporate books are built. This is 
 against the code on `claude/project-thread-dip25y` at 53bad2d2. The school side is audited in
 `docs/school-admin-accounting.md`, section 2.
 
-Each finding names the code, says what the spec asks, and says what is planned. Nothing here has been changed yet.
+Each finding names the code, says what the spec asks, and says what is planned. P4 has been fixed; the rest are planned.
 
 ## 1. What exists
 
@@ -26,7 +26,7 @@ Each finding names the code, says what the spec asks, and says what is planned. 
 | P1 | Maple has no general ledger. Its books are separate records (invoices, payments, expenses, payroll, payables) with no chart of accounts, no journals and no trial balance, so Maple can't produce an income statement or balance sheet from posted entries | 3.1, 4, 5.2, 26 | High | Phase 23: a Maple accounting entity on the same engine as the schools' books, with the platform chart of accounts, and each existing record posting through it |
 | P2 | No deferred revenue. A subscription payment is not split into deferred revenue and revenue earned over the service period, so an annual payment would count in full on the day it is paid | 18 | High | Phase 23: a revenue recognition schedule per subscription payment, earned monthly |
 | P3 | The UGX 500 rule isn't built: there is no compensation per unique learner per recorded lesson per month, and no live-class pay from verified attendance. Earnings exist only for BYOS classes, marketplace classes and resource sales | 19.1–19.2 | High | Phase 23: earning events keyed on learner, lesson and month, so repeats, devices and retries can't pay twice |
-| P4 | A teacher's withdrawal is marked `completed` the moment it is requested. No payment provider is called, no idempotency key stops a double request, and the destination is free text rather than a verified payout method | 21, 34 | Critical | Phase 23: withdrawals become requests that go through the Command approval and transfer flow, which already has statuses and retries; "settled" only on provider confirmation; payout methods verified before use |
+| P4 | A teacher's withdrawal is marked `completed` the moment it is requested. No payment provider is called, no idempotency key stops a double request, and the destination is free text rather than a verified payout method | 21, 34 | Critical | **Fixed** (migration 00139): a withdrawal is now a request to one of the teacher's own saved payout methods; it waits in Maple Command's payout approvals (two admins when the method was saved in the last 72 hours or the amount is UGX 2,000,000 or more), is set aside so it can't be withdrawn twice, and reads as paid, with its wallet entry, only when the Command payout is disbursed. Rejected requests free the money. Still open for phase 23: provider confirmation before "settled" and payout-method verification by the provider |
 | P5 | Two payout tracks exist side by side: teacher self-service (`teacher_payout_requests`) and Command approvals (`command_payout_requests`). Both reduce what a teacher is owed | 21 | High | Phase 23: one payout path with the spec's statuses (requested, under review, authorized, submitted, processing, settled, failed, reversed, requires investigation) |
 | P6 | Platform money records can be changed or deleted: no immutability triggers on `maple_*`, `teacher_payable_entries`, `teacher_payout_requests` or `wallet_entries`, and several cascade-delete with their user or invoice | 4.3, 35 | High | Phase 23: the same `fin_immutable` protection the school ledger has; history kept when a user is removed |
 | P7 | Payroll rates are hardcoded in `payslip.go` (PAYE bands, NSSF 5% and 10%, withholding 6%, benefits 8%) and calculated in floating point | 13, 22, 23 | High | Phases 18 and 25: effective-dated tax rules in the database with their source and approval, and whole-shilling integer arithmetic |
@@ -49,4 +49,4 @@ Each finding names the code, says what the spec asks, and says what is planned. 
 
 Phase 14 (the golden dataset through the school books) runs first because it checks the engine Maple's books will
 also use. Then phases 15–22 finish the school books, and phase 23 builds Maple's entity on the same engine, fixing P1
-to P12. P4 is the most urgent: until it is fixed, a teacher's withdrawal reads as paid without any money moving.
+to P12. P4, the most urgent, was fixed first.

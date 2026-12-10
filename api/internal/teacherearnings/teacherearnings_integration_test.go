@@ -22,6 +22,7 @@ func TestTeacherEarningsPayoutsAndMethods(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM wallet_entries WHERE user_id = $1`, teacher)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_payout_requests WHERE teacher_id = $1`, teacher)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM command_payout_requests WHERE teacher_id = $1`, teacher)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_payout_methods WHERE teacher_id = $1`, teacher)
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_earning_records WHERE teacher_id = $1`, teacher)
 	})
@@ -65,7 +66,7 @@ func TestTeacherEarningsPayoutsAndMethods(t *testing.T) {
 		t.Errorf("over-withdraw: want 400, got %d", code)
 	}
 
-	// Valid withdrawal deducts unlocked balance and logs payout.
+	// A valid withdrawal sets the money aside while it waits for Maple to pay it.
 	code, pay := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/withdraw/", map[string]any{
 		"amount_minor": 250000, "provider": "mtn", "destination": "+256 772 123 456", "method_id": methodID,
 	})
@@ -75,7 +76,7 @@ func TestTeacherEarningsPayoutsAndMethods(t *testing.T) {
 
 	_, after := w.Call(teacher, http.MethodGet, "/api/v1/teacher/earnings/?range=30d", nil)
 	afterSum := after["summary"].(map[string]any)
-	if afterSum["unlocked_minor"] != float64(350000) || afterSum["withdrawn_minor"] != float64(250000) {
+	if afterSum["unlocked_minor"] != float64(350000) || afterSum["requested_minor"] != float64(250000) || afterSum["withdrawn_minor"] != float64(0) {
 		t.Errorf("balances after withdraw: %v", afterSum)
 	}
 
@@ -105,9 +106,11 @@ func TestAWithdrawalLeavesWhatMapleHoldsBack(t *testing.T) {
 		VALUES ($1, 'adjustment', 100000, -100000, 'Class refunded')`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	_, m := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
+		"provider": "mtn", "label": "MTN MoMo", "account_detail": "+256 772 123 456", "is_primary": true})
 	withdraw := func(amount int64) (int, map[string]any) {
 		return w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/withdraw/", map[string]any{
-			"amount_minor": amount, "provider": "mtn", "destination": "+256 772 123 456"})
+			"amount_minor": amount, "method_id": m["id"]})
 	}
 	_, dash := w.Call(teacher, http.MethodGet, "/api/v1/teacher/earnings/?range=30d", nil)
 	if got := dash["summary"].(map[string]any)["unlocked_minor"]; got != float64(650000) {

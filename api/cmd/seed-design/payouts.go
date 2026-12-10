@@ -351,6 +351,11 @@ func storePayoutRequests(ctx context.Context, tx pgx.Tx, s payoutsSeed) (map[str
 			return nil, fmt.Errorf("payout %s: %w", r.Reference, err)
 		}
 	}
+	// Teachers' own withdrawal requests take the references after the sample ones.
+	if _, err := tx.Exec(ctx, `SELECT setval('command_payout_request_ref_seq', GREATEST(nextval('command_payout_request_ref_seq'),
+		(SELECT max(substring(reference FROM 4)::bigint) FROM command_payout_requests)))`); err != nil {
+		return nil, fmt.Errorf("payout references: %w", err)
+	}
 	return photos, nil
 }
 
