@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -32,8 +33,8 @@ func payWithCredits(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, x dbgen.Lo
 	if learner == 0 {
 		return false, 0, nil
 	}
-	months := cycleMonths[s.Billing]
-	amount := s.MonthlyUGX * int64(months)
+	months := access.CycleMonths(s.Billing)
+	amount := access.CycleCharge(s.Payer, s.MonthlyUGX, s.Billing)
 	_, err := ledger.SpendWallet(ctx, tx, ledger.Spend{
 		Key: fmt.Sprintf("subscription-credits:%d:%s", x.ID, s.RenewsOn), Holder: learner, Date: at, Product: product,
 		Amount: amount, Months: months, SourceType: "access_subscription", SourceID: strconv.FormatInt(x.ID, 10),

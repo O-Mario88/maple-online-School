@@ -9,7 +9,7 @@ export type Cycle = 'monthly' | 'term' | 'annual';
 /** Months and discount (%) for each billing cycle. */
 export const CYCLES: Readonly<Record<Cycle, { months: number; saving: number; label: string; unit: string }>> = {
   monthly: { months: 1, saving: 0, label: 'Monthly', unit: 'per month' },
-  term: { months: 3, saving: 10, label: 'Term (3 Months)', unit: 'per term' },
+  term: { months: 4, saving: 10, label: 'Term (4 Months)', unit: 'per term' },
   annual: { months: 12, saving: 20, label: 'Annual', unit: 'per year' },
 };
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -28,9 +29,6 @@ const (
 	activityShown           = 50 // the page shows six until View All
 	hoursADay               = 24
 )
-
-// cycleMonths is how many months each billing cycle pays for.
-var cycleMonths = map[string]int{"Monthly": 1, "Termly": 4, "Annual": 12}
 
 type SubscriptionPlan struct {
 	ID          string `json:"id"`
@@ -175,7 +173,7 @@ func (st subscriptionState) recurring() int64 {
 
 func subscriptionOf(x dbgen.CommandSubscriptionListRow, today time.Time) Subscription {
 	st := stateOf(x.CancelledOn, x.PaidUntil, x.RenewsOn, x.TrialStart, x.FailedAttempts, x.MonthlyMinor, today)
-	amount := st.monthly * int64(cycleMonths[x.Billing])
+	amount := access.CycleCharge(x.Payer, st.monthly, x.Billing)
 	if st.status == "Trial" {
 		amount = 0
 	}

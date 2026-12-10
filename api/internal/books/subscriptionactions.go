@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -128,7 +129,7 @@ func (h *Handler) subscribe(ctx context.Context, q *dbgen.Queries, in newSubscri
 		// The free month ends fourteen days from today.
 		trialStart = renews.AddDate(0, -1, 0)
 	} else {
-		renews = today.AddDate(0, cycleMonths[in.Billing], 0)
+		renews = today.AddDate(0, access.CycleMonths(in.Billing), 0)
 		paid = pgDate(renews)
 	}
 	var id int64
@@ -173,7 +174,7 @@ func (h *Handler) subscribe(ctx context.Context, q *dbgen.Queries, in newSubscri
 
 func (h *Handler) createSubscription(w http.ResponseWriter, r *http.Request) {
 	var in newSubscription
-	if err := httpx.DecodeJSON(r, &in); err != nil || cycleMonths[in.Billing] == 0 {
+	if err := httpx.DecodeJSON(r, &in); err != nil || access.CycleMonths(in.Billing) == 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose who subscribes, the plan and how they are billed.")
 		return
 	}
@@ -249,7 +250,7 @@ func answered(status int) func() int { return func() int { return status } }
 
 // proration is what moving plans now costs for the rest of the cycle: charged on an upgrade, credited on a downgrade.
 func proration(s Subscription, fromUGX, toUGX int64, today time.Time) int64 {
-	months := cycleMonths[s.Billing]
+	months := access.CycleMonths(s.Billing)
 	renews, _ := time.Parse(time.DateOnly, s.RenewsOn)
 	started, _ := time.Parse(time.DateOnly, s.StartedOn)
 	start := renews.AddDate(0, -months, 0)
@@ -258,7 +259,8 @@ func proration(s Subscription, fromUGX, toUGX int64, today time.Time) int64 {
 	}
 	cycle := max(1, daysBetween(start, renews))
 	left := max(0, daysBetween(today, renews))
-	return int64(math.Round(float64((toUGX-fromUGX)*int64(months)) * float64(left) / float64(cycle)))
+	diff := access.CycleCharge(s.Payer, toUGX, s.Billing) - access.CycleCharge(s.Payer, fromUGX, s.Billing)
+	return int64(math.Round(float64(diff) * float64(left) / float64(cycle)))
 }
 
 func (h *Handler) changePlan(w http.ResponseWriter, r *http.Request) {
@@ -328,7 +330,7 @@ func (h *Handler) renewSubscription(w http.ResponseWriter, r *http.Request) {
 			return nil, refused{http.StatusConflict, "cancelled", "Reactivate the subscription before renewing it."}
 		}
 		renews, _ := time.Parse(time.DateOnly, s.RenewsOn)
-		next := renews.AddDate(0, cycleMonths[s.Billing], 0)
+		next := renews.AddDate(0, access.CycleMonths(s.Billing), 0)
 		if err := q.RenewSubscription(r.Context(), dbgen.RenewSubscriptionParams{ID: x.ID, PaidUntil: pgDate(next)}); err != nil {
 			return nil, err
 		}

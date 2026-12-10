@@ -425,7 +425,7 @@ func TestALearnersRenewalIsPaidWithTheirStudyCreditsFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, paid := onSubscription(w, admin, s, "retry", nil)
-	if code != http.StatusOK || paid["outcome"] != "paid_with_credits" || paid["amount_ugx"] != 240_000.0 {
+	if code != http.StatusOK || paid["outcome"] != "paid_with_credits" || paid["amount_ugx"] != 216_000.0 { // 4 months at 10% off
 		t.Fatalf("the renewal: %d %v", code, paid)
 	}
 	if got := paid["subscription"].(map[string]any); got["status"] != "Active" || got["failed_attempts"].(float64) != 0 {
@@ -439,7 +439,7 @@ func TestALearnersRenewalIsPaidWithTheirStudyCreditsFirst(t *testing.T) {
 		(SELECT count(*) FROM access_payment_retries WHERE subscription_id = $2)`, learner, id).Scan(&left, &deferred, &retries); err != nil {
 		t.Fatal(err)
 	}
-	if left != 60_000 || deferred != 240_000 || retries != 0 {
+	if left != 84_000 || deferred != 216_000 || retries != 0 {
 		t.Errorf("credits left %d, revenue deferred or earned %d, provider retries %d", left, deferred, retries)
 	}
 	// Short of credits, the provider is asked as before.

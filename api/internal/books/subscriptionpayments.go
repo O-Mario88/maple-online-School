@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
@@ -56,7 +57,7 @@ func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 	if provider == nil {
 		return retryOutcome{}, refused{http.StatusServiceUnavailable, "no_provider", "No payment provider is set up for this payment method."}
 	}
-	amount := s.MonthlyUGX * int64(cycleMonths[s.Billing])
+	amount := access.CycleCharge(s.Payer, s.MonthlyUGX, s.Billing)
 	minor := amount * accessMinorPerUGX
 	ref, err := provider.Charge(ctx, finance.Charge{PaymentID: x.ID, AmountMinor: minor, Currency: accessCurrency, Phone: x.PayPhone, Method: x.PayMethod})
 	if err != nil {
@@ -115,7 +116,7 @@ func (h *Handler) confirmRetry(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 		return err
 	}
 	renews, _ := time.Parse(time.DateOnly, s.RenewsOn)
-	if err := q.RenewSubscription(ctx, dbgen.RenewSubscriptionParams{ID: x.ID, PaidUntil: pgDate(renews.AddDate(0, cycleMonths[s.Billing], 0))}); err != nil {
+	if err := q.RenewSubscription(ctx, dbgen.RenewSubscriptionParams{ID: x.ID, PaidUntil: pgDate(renews.AddDate(0, access.CycleMonths(s.Billing), 0))}); err != nil {
 		return err
 	}
 	if err := q.SettlePaymentRetry(ctx, dbgen.SettlePaymentRetryParams{ID: p.ID, Status: "paid"}); err != nil {
@@ -143,7 +144,7 @@ func postSubscriptionPayment(ctx context.Context, tx pgx.Tx, x dbgen.LockCommand
 	}
 	return ledger.RecordSubscription(ctx, tx, ledger.SubscriptionPayment{
 		Key: "subscription:" + provider + ":" + ref, Stream: stream, Date: at, Gross: gross, Method: x.PayMethod,
-		Months: cycleMonths[s.Billing], SourceType: "access_subscription", SourceID: strconv.FormatInt(x.ID, 10),
+		Months: access.CycleMonths(s.Billing), SourceType: "access_subscription", SourceID: strconv.FormatInt(x.ID, 10),
 	})
 }
 
@@ -211,7 +212,7 @@ func renewalReminder(s Subscription, to string, today time.Time) signup.Message 
 		Body: fmt.Sprintf("Dear %s,\n\nYour %s subscription (%s, %s billing) renews on %s, in %s. The next charge is %s.\n\n"+
 			"To change or cancel your plan before then, reply to this email.\n\n%s\n",
 			s.Name, maple, s.Reference, strings.ToLower(s.Billing), longDate(s.RenewsOn), plural(max(0, daysBetween(today, renews)), "day"),
-			money(s.MonthlyUGX*int64(cycleMonths[s.Billing]), ugx), maple),
+			money(access.CycleCharge(s.Payer, s.MonthlyUGX, s.Billing), ugx), maple),
 	}
 }
 

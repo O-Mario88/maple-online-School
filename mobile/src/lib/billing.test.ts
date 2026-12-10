@@ -5,8 +5,8 @@ describe('planPrice', () => {
     expect(planPrice(50000, 'monthly')).toEqual({ total: 50000, months: 1, perMonth: 50000, saving: 0 });
   });
 
-  it('takes 10% off a three-month term and 20% off a year', () => {
-    expect(planPrice(50000, 'term')).toEqual({ total: 135000, months: 3, perMonth: 45000, saving: 10 });
+  it('takes 10% off a four-month term and 20% off a year', () => {
+    expect(planPrice(50000, 'term')).toEqual({ total: 180000, months: 4, perMonth: 45000, saving: 10 });
     expect(planPrice(20000, 'annual')).toEqual({ total: 192000, months: 12, perMonth: 16000, saving: 20 });
   });
 });
