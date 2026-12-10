@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -356,5 +359,94 @@ func TestOnlyMaplesAdminsSeeSubscriptions(t *testing.T) {
 	teacher := w.Person("teacher", "", 0)
 	if code, _ := w.Call(teacher, http.MethodGet, subscriptionsPath, nil); code != http.StatusForbidden {
 		t.Errorf("a teacher: %d", code)
+	}
+}
+
+// renewalCredits gives a learner Study Credits and removes them, and what they paid for, after the test.
+func renewalCredits(t *testing.T, w *testkit.World, learner, subscription, amount int64) {
+	t.Helper()
+	prefix := fmt.Sprintf("subscription-credits:%d:", subscription)
+	topUp := fmt.Sprintf("renewal-test:%d", learner)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			for _, q := range []string{
+				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1 <> '' AND $2 <> '' AND $3 > 0`,
+				`DELETE FROM ledger_deferrals WHERE idempotency_key LIKE $1 || '%' AND $2 <> '' AND $3 > 0`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE $1 || '%' OR idempotency_key = $2) AND $3 > 0`,
+				`DELETE FROM journal_entries WHERE (idempotency_key LIKE $1 || '%' OR idempotency_key = $2) AND $3 > 0`,
+				`DELETE FROM wallet_topups WHERE holder_id = $3 AND $1 <> '' AND $2 <> ''`,
+				`DELETE FROM wallet_accounts WHERE holder_id = $3 AND $1 <> '' AND $2 <> ''`,
+			} {
+				if _, err := tx.Exec(ctx, q, prefix, topUp, learner); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Errorf("remove the renewal's Study Credits: %v", err)
+		}
+	})
+	if amount == 0 {
+		return
+	}
+	err := pgx.BeginFunc(context.Background(), w.Pool, func(tx pgx.Tx) error {
+		_, err := ledger.TopUpWallet(context.Background(), tx, ledger.TopUp{Key: topUp, Holder: learner, Date: time.Now(), Gross: amount, Method: "mtn_momo"})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The wallet spec's Renewal Credits: a learner's Monthly or Termly cycle is paid with their Study Credits when they
+// hold enough, before any provider is asked.
+func TestALearnersRenewalIsPaidWithTheirStudyCreditsFirst(t *testing.T) {
+	w, _, _ := payWorld(t)
+	admin := w.Person("admin", "", 0)
+	plan := testPlan(t, w, "learner", 60_000)
+	learner := w.Person("student", "", 0)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM access_subscriptions WHERE user_id = $1`, learner)
+	})
+	var name string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT full_name FROM accounts_user WHERE id = $1`, learner).Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	code, out := w.Call(admin, http.MethodPost, subscriptionsPath, map[string]any{"name": name, "plan": plan, "billing": "Termly"})
+	if code != http.StatusCreated {
+		t.Fatalf("subscribe: %d %v", code, out)
+	}
+	s := out["subscription"].(map[string]any)
+	id := int64(s["id"].(float64))
+	renewalCredits(t, w, learner, id, 300_000)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE access_subscriptions SET failed_attempts = 1 WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	code, paid := onSubscription(w, admin, s, "retry", nil)
+	if code != http.StatusOK || paid["outcome"] != "paid_with_credits" || paid["amount_ugx"] != 240_000.0 {
+		t.Fatalf("the renewal: %d %v", code, paid)
+	}
+	if got := paid["subscription"].(map[string]any); got["status"] != "Active" || got["failed_attempts"].(float64) != 0 {
+		t.Errorf("the subscription is paid up: %v", got)
+	}
+	var left, deferred, retries int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT
+		(SELECT balance_ugx FROM wallet_accounts WHERE holder_id = $1),
+		(SELECT COALESCE(sum(l.credit_minor - l.debit_minor), 0)::bigint FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		 WHERE l.account_code IN ('2010', '4010') AND e.idempotency_key LIKE 'subscription-credits:' || $2::bigint || ':%'),
+		(SELECT count(*) FROM access_payment_retries WHERE subscription_id = $2)`, learner, id).Scan(&left, &deferred, &retries); err != nil {
+		t.Fatal(err)
+	}
+	if left != 60_000 || deferred != 240_000 || retries != 0 {
+		t.Errorf("credits left %d, revenue deferred or earned %d, provider retries %d", left, deferred, retries)
+	}
+	// Short of credits, the provider is asked as before.
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE access_subscriptions SET failed_attempts = 1 WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := onSubscription(w, admin, s, "retry", nil); code != http.StatusAccepted || out["outcome"] != "pending" {
+		t.Errorf("not enough credits: %d %v", code, out)
 	}
 }

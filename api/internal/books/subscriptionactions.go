@@ -203,6 +203,14 @@ func (h *Handler) createSubscription(w http.ResponseWriter, r *http.Request) {
 // changeSubscription locks the subscription in the path, applies the change and answers with it as it now stands.
 func (h *Handler) changeSubscription(w http.ResponseWriter, r *http.Request, what string,
 	apply func(q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (map[string]any, error), status func() int) {
+	h.changeSubscriptionTx(w, r, what, func(_ pgx.Tx, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (map[string]any, error) {
+		return apply(q, x, s, today)
+	}, status)
+}
+
+// changeSubscriptionTx is changeSubscription for a change that also posts to Maple's ledger in the same transaction.
+func (h *Handler) changeSubscriptionTx(w http.ResponseWriter, r *http.Request, what string,
+	apply func(tx pgx.Tx, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (map[string]any, error), status func() int) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such subscription.")
@@ -210,7 +218,8 @@ func (h *Handler) changeSubscription(w http.ResponseWriter, r *http.Request, wha
 	}
 	today := h.today()
 	var out map[string]any
-	err = h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		x, err := q.LockCommandSubscription(r.Context(), id)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !x.PlanID.Valid) {
 			return refused{http.StatusNotFound, "not_found", "No such subscription."}
@@ -222,7 +231,7 @@ func (h *Handler) changeSubscription(w http.ResponseWriter, r *http.Request, wha
 		if err != nil {
 			return err
 		}
-		if out, err = apply(q, x, s, today); err != nil {
+		if out, err = apply(tx, q, x, s, today); err != nil {
 			return err
 		}
 		out["subscription"], err = subscriptionLoad(r.Context(), q, id, today)

@@ -78,7 +78,8 @@ export function useSubscriptionActions(): SubscriptionActions {
       },
       retries: async (list) => {
         const out = await done(api.POST('/api/v1/command/subscriptions/retries/', ids(list)));
-        return out.error ? { error: out.error } : { pending: out.data?.pending ?? [], suspended: out.data?.suspended ?? [] };
+        if (out.error) return { error: out.error };
+        return { pending: out.data?.pending ?? [], suspended: out.data?.suspended ?? [], paidWithCredits: out.data?.paid_with_credits ?? [] };
       },
     };
   }, [client]);

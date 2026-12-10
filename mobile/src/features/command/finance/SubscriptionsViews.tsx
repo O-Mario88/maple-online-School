@@ -61,9 +61,11 @@ export interface SubscriptionsLive {
   changePlan: (id: string, plan: string) => Promise<{ error?: string; kind?: 'Upgrade' | 'Downgrade'; proration?: number }>;
   cancel: (id: string, reason: string) => Promise<SubOutcome>;
   renew: (id: string) => Promise<SubOutcome>;
-  retry: (id: string) => Promise<{ error?: string; outcome?: 'pending' | 'suspended'; amount?: number }>;
+  retry: (id: string) => Promise<{ error?: string; outcome?: 'pending' | 'suspended' | 'paid_with_credits'; amount?: number }>;
   reminders: (ids: readonly string[]) => Promise<{ error?: string; sent?: readonly string[]; noEmail?: readonly string[] }>;
-  retries: (ids: readonly string[]) => Promise<{ error?: string; pending?: readonly string[]; suspended?: readonly string[] }>;
+  retries: (
+    ids: readonly string[],
+  ) => Promise<{ error?: string; pending?: readonly string[]; suspended?: readonly string[]; paidWithCredits?: readonly string[] }>;
   exportRows: (rows: readonly SubLine[]) => void;
 }
 
@@ -182,7 +184,9 @@ function useSubs(d: D, live?: SubscriptionsLive) {
             toast(
               out.outcome === 'suspended'
                 ? `${s.subscriber} suspended after three failed retries.`
-                : `${ugx(out.amount ?? 0)} requested from ${s.subscriber} again. It counts once the provider confirms the payment.`,
+                : out.outcome === 'paid_with_credits'
+                  ? `${ugx(out.amount ?? 0)} paid from ${s.subscriber}'s Study Credits. The subscription is active again.`
+                  : `${ugx(out.amount ?? 0)} requested from ${s.subscriber} again. It counts once the provider confirms the payment.`,
             );
             return undefined;
           }
@@ -288,8 +292,13 @@ function useSubs(d: D, live?: SubscriptionsLive) {
             if (out.error) return out.error;
             const pending = out.pending ?? [];
             const stopped = out.suspended ?? [];
+            const credits = out.paidWithCredits ?? [];
             toast(
-              [pending.length ? `${s1(pending.length, 'failed payment')} requested again. Each counts once the provider confirms it.` : '', stopped.length ? `Suspended after three failed retries: ${stopped.join(', ')}.` : '']
+              [
+                pending.length ? `${s1(pending.length, 'failed payment')} requested again. Each counts once the provider confirms it.` : '',
+                credits.length ? `Paid from Study Credits: ${credits.join(', ')}.` : '',
+                stopped.length ? `Suspended after three failed retries: ${stopped.join(', ')}.` : '',
+              ]
                 .filter(Boolean)
                 .join(' '),
             );

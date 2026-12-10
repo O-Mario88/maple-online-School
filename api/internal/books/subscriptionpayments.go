@@ -31,7 +31,7 @@ type retryOutcome struct {
 }
 
 // retryPayment suspends the subscription after three failed retries, or asks its provider to collect the cycle again.
-func (h *Handler) retryPayment(ctx context.Context, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (retryOutcome, error) {
+func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (retryOutcome, error) {
 	if s.Status != statusPastDue {
 		return retryOutcome{}, refused{http.StatusConflict, "not_failed", fmt.Sprintf("%s has no failed payment.", s.Name)}
 	}
@@ -48,6 +48,9 @@ func (h *Handler) retryPayment(ctx context.Context, q *dbgen.Queries, x dbgen.Lo
 	}
 	if waiting {
 		return retryOutcome{}, refused{http.StatusConflict, "retry_pending", fmt.Sprintf("A retry for %s is already waiting for the provider.", s.Name)}
+	}
+	if paid, amount, err := payWithCredits(ctx, tx, q, x, s, h.now()); err != nil || paid {
+		return retryOutcome{outcome: "paid_with_credits", amount: amount}, err
 	}
 	provider := h.providers[x.PayMethod]
 	if provider == nil {
@@ -68,9 +71,9 @@ func (h *Handler) retryPayment(ctx context.Context, q *dbgen.Queries, x dbgen.Lo
 
 func (h *Handler) retrySubscription(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusAccepted
-	h.changeSubscription(w, r, "retry payment", func(q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (map[string]any, error) {
-		out, err := h.retryPayment(r.Context(), q, x, s, today)
-		if out.outcome == "suspended" {
+	h.changeSubscriptionTx(w, r, "retry payment", func(tx pgx.Tx, q *dbgen.Queries, x dbgen.LockCommandSubscriptionRow, s Subscription, today time.Time) (map[string]any, error) {
+		out, err := h.retryPayment(r.Context(), tx, q, x, s, today)
+		if out.outcome == "suspended" || out.outcome == "paid_with_credits" {
 			status = http.StatusOK
 		}
 		return map[string]any{"outcome": out.outcome, "amount_ugx": out.amount}, err
@@ -164,8 +167,9 @@ func (h *Handler) retrySubscriptions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	today := h.today()
-	out := map[string][]string{"pending": {}, "suspended": {}}
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	out := map[string][]string{"pending": {}, "suspended": {}, "paid_with_credits": {}}
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		for _, id := range ids {
 			x, err := q.LockCommandSubscription(r.Context(), id)
 			if errors.Is(err, pgx.ErrNoRows) || (err == nil && !x.PlanID.Valid) {
@@ -181,13 +185,13 @@ func (h *Handler) retrySubscriptions(w http.ResponseWriter, r *http.Request) {
 			if s.Status != statusPastDue {
 				continue
 			}
-			done, err := h.retryPayment(r.Context(), q, x, s, today)
+			done, err := h.retryPayment(r.Context(), tx, q, x, s, today)
 			if err != nil {
 				return err
 			}
 			out[done.outcome] = append(out[done.outcome], s.Name)
 		}
-		if len(out["pending"])+len(out["suspended"]) == 0 {
+		if len(out["pending"])+len(out["suspended"])+len(out["paid_with_credits"]) == 0 {
 			return refused{http.StatusConflict, "not_failed", "None of the selected subscriptions has a failed payment."}
 		}
 		return nil

@@ -3841,7 +3841,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Which retries wait for the provider and which subscriptions were suspended */
+                /** @description Which retries wait for the provider, which learners' cycles their Study Credits paid, and which subscriptions were suspended */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -3850,6 +3850,7 @@ export interface paths {
                         "application/json": {
                             pending: string[];
                             suspended: string[];
+                            paid_with_credits: string[];
                         };
                     };
                 };
@@ -4073,7 +4074,7 @@ export interface paths {
         put?: never;
         /**
          * Maple Command: collect a failed payment again
-         * @description Through the provider for the payer's payment method (sandbox in development); the cycle counts as paid only when the provider's signed confirmation arrives (202 pending). After three failed retries the subscription is suspended instead (200 suspended). 409 when it has no failed payment or a retry is already waiting.
+         * @description Through the provider for the payer's payment method (sandbox in development); the cycle counts as paid only when the provider's signed confirmation arrives (202 pending). After three failed retries the subscription is suspended instead (200 suspended). A learner's Monthly or Termly cycle is paid at once from their Study Credits when they hold enough, before any provider is asked (200 paid_with_credits). 409 when it has no failed payment or a retry is already waiting.
          */
         post: {
             parameters: {
@@ -35122,7 +35123,7 @@ export interface components {
         };
         CommandSubscriptionRetry: {
             /** @enum {string} */
-            outcome: "pending" | "suspended";
+            outcome: "pending" | "suspended" | "paid_with_credits";
             /** Format: int64 */
             amount_ugx: number;
             subscription: components["schemas"]["CommandSubscription"];
