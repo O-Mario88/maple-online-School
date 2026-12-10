@@ -158,3 +158,66 @@ export function useBooksPeriod(school: number): { period: BooksPeriod; term: Boo
   };
   return { period, term: pick?.t ?? null, asOf: pick ? periods.asOf(pick.t) : null, ready: !terms.isLoading };
 }
+
+/** The Accounting overview's figures for a term (the one under way when none is named) and its trend's year. */
+export function useBooksOverview(school: number, term: number | null, year: number | null) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'overview', term, year],
+    queryFn: async () => {
+      const query = { ...(term ? { term } : {}), ...(year ? { year } : {}) };
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/overview/', { params: { path: { school }, query } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the accounting overview.'));
+      return data;
+    },
+  });
+}
+
+/** The school's vendor bills, newest first. */
+export function useBooksBills(school: number) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'bills'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/bills/', { params: { path: { school } } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the vendor bills.'));
+      return data.results;
+    },
+  });
+}
+
+/** The school's bank statements with how much of each is reconciled. */
+export function useBooksBank(school: number) {
+  return useQuery({
+    queryKey: [...booksKey(school), 'bank'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/bank/', { params: { path: { school } } });
+      if (error || !data) throw new Error(problem(error as Problem, 'Could not load the bank statements.'));
+      return data.results;
+    },
+  });
+}
+
+type ReportKind = 'trial-balance' | 'income-expenditure' | 'balance-sheet' | 'general-ledger' | 'cash-flow' | 'budget-vs-actual';
+
+/** The overview's changes: approving and paying bills, reconciling a statement, and a report's PDF. */
+export function useOverviewActions(school: number) {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: booksKey(school) });
+  const one = (id: number) => ({ params: { path: { school, id } } });
+  const answer = async <T,>(out: { data?: T; error?: unknown }, fallback: string): Promise<T | { error: string }> => {
+    if (!out.data) return { error: problem(out.error as Problem, fallback) };
+    await refresh();
+    return out.data;
+  };
+  return {
+    approveBill: async (id: number) => answer(await api.POST('/api/v1/schools/{school}/books/bills/{id}/approve/', one(id)), 'The bill could not be approved.'),
+    payBill: async (id: number) => answer(await api.POST('/api/v1/schools/{school}/books/bills/{id}/pay/', one(id)), 'The bill could not be paid.'),
+    reconcile: async (id: number) => answer(await api.POST('/api/v1/schools/{school}/books/bank/statements/{id}/reconcile/', one(id)), 'The statement could not be reconciled.'),
+    report: async (kind: ReportKind, term: number | null): Promise<ArrayBuffer | { error: string }> => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/books/reports/{kind}/', {
+        params: { path: { school, kind }, query: term ? { term, format: 'pdf' } : { format: 'pdf' } },
+        parseAs: 'arrayBuffer',
+      });
+      return data ? (data as ArrayBuffer) : { error: problem(error as Problem, 'The report could not be made.') };
+    },
+  };
+}

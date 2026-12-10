@@ -77,7 +77,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 |---|---|---|---|---|---|---|---|---|
 | Admissions & Leads : consent-based inquiries, the pipeline, applications, enrolments and campaigns. */ | School admin | `/admin/admissions` | AdmissionsDesk, AdmissionsPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveAdmissions | – | Pass: 100% controls, 0.1% px | Pass: 100% controls, 0.1% px | Design parity verified |
 | /admin/attendance | School admin | `/admin/attendance` | AttendanceDesk, AttendancePhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveAttendance | – | Pass: 97% controls, 0.4% px | Pass: 92% controls, 0.6% px | Design parity verified |
-| Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Separate hand-made live screen: LiveAdminAccounting | – | Fail: 13% controls, 16.7% px | Fail: 22% controls, 40.7% px | Design deviation identified |
+| Full Institutional Accounting ERP Suite, Section 11A Tier 2  */ | School admin | `/admin/finance/accounting` | AccountingDesk, AccountingPhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveAccounting | – | Pass: 3.7% px, controls by e2e | Pass: 2.6% px, controls by e2e | Design parity verified |
 | School admin › Accounting › Chart of Accounts  */ | School admin | `/admin/finance/chart-of-accounts` | ChartDesk, ChartPhone (eab7a058 (2026-11-06)) | Live page replaced (design component on the API): LiveChart | – | Pass: 0.4% px, controls by e2e | Pass: 0.3% px, controls by e2e | Design parity verified |
 | School Finance Command & Fee Structures, Section 11A Tier 1  */ | School admin | `/admin/finance/fees` | FeesDesk, FeesPhone (15f51f46 (2026-12-08)) | Live page replaced (design component on the API): LiveFees | – | Pass: 100% controls, 0.3% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | School admin › Accounting › Journal Entries  */ | School admin | `/admin/finance/journal-entries` | JournalDesk, JournalPhone (fb757ff4 (2026-11-08)) | Live page replaced (design component on the API): LiveJournal | – | Pass: 0.8% px, controls by e2e | Pass: 0.2% px, controls by e2e | Design parity verified |
@@ -389,6 +389,22 @@ The design's controls the live page does not show (first 12), desktop.
     Maple has no transport, conduct or health records yet. The campus picker has the one campus Maple keeps.
   - Not built yet: "Last 4 Weeks / This Term" changes only its label.
   - The old hand-made `LiveAttendanceMonitor` screen and its `attendance-day` helper are retired.
+- **`/admin/finance/accounting` (Accounting overview), restored 2026-12-10.** The design's own AccountingDesk and
+  AccountingPhone on the Go API. 3.7% of pixels differ on desktop and 2.6% on phone (the figures are the term's, not
+  the sample's); every control is proven by `e2e/real/accounting.spec.ts`; the full controls audit was not re-run:
+  - Income, expenses and the surplus are the chosen term's from the ledger plus what the school brought forward, with
+    the change since the term before; Budget Utilization is the term's spending against its budget (`/books/budget/`).
+  - The trend is the year's months from the ledger plus months brought forward; its axis fits the figures, where the
+    sample's was fixed at UGX 300M. The balances are each asset and liability sub-category and equity together, as
+    shares of the balance sheet; "Other Assets" has a colour the design doesn't show.
+  - Tapping a bill's status approves a pending bill (its expense against Accounts Payable 2001) or pays an approved one
+    (from the bank); a draft bill can't be moved on yet: Maple has no step to submit one.
+  - Reconcile Transactions matches the chosen statement's lines to the books (same amount within three days) and says
+    what is still unmatched; the share reconciled is of the statement's lines. Each report tile downloads that report
+    for the term as a PDF (`/books/reports/{kind}/`; CSV with `format=csv`). Add Account and New Journal open their pages.
+  - On phones: View Financial Reports and the three report tiles download PDFs; Chart of Accounts and Journal Entries
+    open their pages; Accounts Payable and Bank Reconciliation say where things stand; All Reports points to the web.
+  - The old hand-made `LiveAdminAccounting` screen is retired.
 - **`/admin/finance/journal-entries` (Journal Entries), restored 2026-12-10.** The design's own JournalDesk and
   JournalPhone in the accounting frame, on the Go API. 0.8% of pixels differ on desktop and 0.2% on phone; every
   control is proven by `e2e/real/journal-entries.spec.ts`; the full controls audit was not re-run for this page:

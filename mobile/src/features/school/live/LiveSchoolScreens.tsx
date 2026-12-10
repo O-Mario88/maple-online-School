@@ -1,86 +1,13 @@
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Badge, Body, Button, Card, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Button, Card, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { Maple } from '@/constants/maple';
 import { useAccess } from '@/lib/access/access-context';
 import { api } from '@/lib/api/client';
-import { saveCsv } from '@/lib/files/save-csv';
-import { formatMoney } from '@/lib/finance/fees';
-import { fetchJournalCsv, useSchoolInvoices, useSchoolPayments, useSummary } from '@/lib/finance/queries';
 import { useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
-
-export function LiveAdminAccounting() {
-  const schools = useSchools();
-  const school = (schools.data ?? [])[0] ?? null;
-  const summary = useSummary(school?.id ?? null);
-  const invoices = useSchoolInvoices(school?.id ?? null);
-  const payments = useSchoolPayments(school?.id ?? null);
-  const [exporting, setExporting] = useState(false);
-
-  const currency = summary.data?.currency ?? 'UGX';
-
-  async function downloadCsv() {
-    if (!school) return;
-    setExporting(true);
-    try {
-      const csv = await fetchJournalCsv(school.id);
-      await saveCsv(`school-${school.id}-journal.csv`, csv);
-      toast('Journal CSV downloaded.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not export journal.');
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  const title = 'Institutional Accounting';
-
-  return (
-    <Screen
-      title={title}
-      subtitle={school ? `${school.name} · Double-entry school ledger` : 'Double-entry school ledger'}
-      actions={<Button label="Export Journal CSV" icon="download" compact busy={exporting} onPress={() => void downloadCsv()} />}>
-      {schools.isPending || summary.isPending ? <Loading label="Loading accounting ledger" /> : null}
-      <Grid min={180}>
-        <Stat label="Billed (1100)" value={summary.data ? formatMoney(summary.data.billed_minor, currency) : '—'} />
-        <Stat label="Collected (1000/1010)" value={summary.data ? formatMoney(summary.data.collected_minor, currency) : '—'} />
-        <Stat label="Pending payments" value={summary.data ? String(summary.data.pending_payments) : '—'} />
-        <Stat label="Outstanding Receivable" value={summary.data ? formatMoney(summary.data.outstanding_minor, currency) : '—'} />
-      </Grid>
-      <Card title="Double-entry accounts" icon="columns">
-        <Row icon="wallet" title="1000 · Cash on Hand & Bank" detail="Asset · Settled fee collections" badge={<Badge label={summary.data ? formatMoney(summary.data.collected_minor, currency) : '—'} tone="good" />} />
-        <Row icon="clipboard" title="1100 · Student Fees Receivable" detail="Asset · Outstanding student balances" badge={<Badge label={summary.data ? formatMoney(summary.data.outstanding_minor, currency) : '—'} tone="warning" />} />
-        <Row icon="chart" title="4000 · Tuition & School Fee Revenue" detail="Income · Total issued term fees" badge={<Badge label={summary.data ? formatMoney(summary.data.billed_minor, currency) : '—'} tone="info" />} />
-      </Card>
-      <Card title="Recent payments & ledger entries" icon="doc">
-        {(payments.data ?? []).length === 0 ? <Body muted>No payments recorded yet.</Body> : null}
-        {(payments.data ?? []).slice(0, 15).map((p) => (
-          <Row
-            key={p.id}
-            icon="wallet"
-            title={`${p.student_name} · ${p.receipt_number || `Payment #${p.id}`}`}
-            detail={`${p.method} · ${formatMoney(p.amount_minor, p.currency)}`}
-            badge={<Badge label={p.status} tone={p.status === 'successful' ? 'good' : p.status === 'failed' ? 'warning' : 'neutral'} />}
-          />
-        ))}
-      </Card>
-      <Card title="Issued invoices" icon="clipboard">
-        {(invoices.data ?? []).slice(0, 10).map((inv) => (
-          <Row
-            key={inv.id}
-            icon="clipboard"
-            title={`${inv.student_name} · ${inv.number}`}
-            detail={`Balance: ${formatMoney(inv.balance_minor, inv.currency)}`}
-            badge={<Badge label={inv.status} />}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
 
 export function LiveAdminSchoolProfile() {
   const schools = useSchools();
