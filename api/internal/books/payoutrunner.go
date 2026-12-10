@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -41,10 +42,20 @@ func (h *Handler) send(ctx context.Context, t dbgen.DuePayoutTransfersRow) (stri
 	return payer.Payout(ctx, t.Destination, t.AmountUgx*accessMinorPerUGX, ugx)
 }
 
-// RunDuePayouts sends every transfer due by now and answers how many went through.
+// RunDuePayouts sends every transfer due by now and answers how many went through. While the last daily treasury
+// controls found a variance, payouts are frozen and nothing is sent: the transfers wait for the next run after a
+// pass (docs/maple-wallet-ledger-spec.md, section 4).
 func (h *Handler) RunDuePayouts(ctx context.Context, now time.Time) (int, error) {
 	paid := 0
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		frozen, err := ledger.PayoutsFrozen(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if frozen {
+			slog.Warn("books: payouts are frozen until the treasury controls pass")
+			return nil
+		}
 		q := dbgen.New(tx)
 		due, err := q.DuePayoutTransfers(ctx, dbgen.DuePayoutTransfersParams{Now: stamp(now), Batch: payoutRunBatch})
 		if err != nil {

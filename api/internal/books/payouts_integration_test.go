@@ -178,6 +178,21 @@ func TestApprovedPayoutsGoInTheEveningRunWhichPaysThem(t *testing.T) {
 	if n, err := h.RunDuePayouts(t.Context(), runAt.Add(-time.Minute)); err != nil || n != 0 {
 		t.Errorf("nothing is paid before the run: %d %v", n, err)
 	}
+	// A failed treasury control freezes automated payouts (docs/maple-wallet-ledger-spec.md, section 4) until a
+	// later run passes.
+	frozenDay := "2999-12-31"
+	unfreeze := func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM ledger_control_runs WHERE day = $1`, frozenDay)
+	}
+	t.Cleanup(unfreeze)
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO ledger_control_runs (day, control, passed, variance, detail)
+		VALUES ($1, 'trust', false, 1, 'test: the wallet bank is short')`, frozenDay); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := h.RunDuePayouts(t.Context(), runAt.Add(time.Minute)); err != nil || n != 0 {
+		t.Errorf("nothing is paid while payouts are frozen: %d %v", n, err)
+	}
+	unfreeze()
 	if n, err := h.RunDuePayouts(t.Context(), runAt.Add(time.Minute)); err != nil || n < 1 {
 		t.Fatalf("the run pays: %d %v", n, err)
 	}
