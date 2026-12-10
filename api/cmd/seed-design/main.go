@@ -155,6 +155,12 @@ func run() error {
 		return fmt.Errorf("billing page: %w", err)
 	}
 	fmt.Printf("Stored the billing page's words for %d passes.\n", billingPasses)
+	billingRecs, err := seedBillingRecords(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the design learner's billing: %w", err)
+	}
+	fmt.Printf("Stored the design learner's %d payment methods, %d Study Credits top-ups and UGX %d brought forward.\n",
+		len(billingRecs.Methods), len(billingRecs.TopUps), billingRecs.BroughtForward)
 	schoolPlans, err := seedSchoolsPricing(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("schools pricing page: %w", err)
