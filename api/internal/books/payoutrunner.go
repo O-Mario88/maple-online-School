@@ -26,8 +26,8 @@ const payoutRunBatch = 100
 // by Maple's bank and has its own reference.
 var payoutMethodRail = map[string]string{"MoMo": "mtn_momo", "Mobile Money": "mtn_momo", "Stripe": "card"}
 
-// send pays one transfer and answers the payment's reference.
-func (h *Handler) send(ctx context.Context, t dbgen.DuePayoutTransfersRow) (string, error) {
+// send pays one transfer's amount (the teacher's payout net of withholding tax) and answers the payment's reference.
+func (h *Handler) send(ctx context.Context, t dbgen.DuePayoutTransfersRow, amount int64) (string, error) {
 	if t.Method == "Bank Transfer" {
 		b := make([]byte, bankPayoutHexBytes)
 		if _, err := rand.Read(b); err != nil {
@@ -39,7 +39,21 @@ func (h *Handler) send(ctx context.Context, t dbgen.DuePayoutTransfersRow) (stri
 	if !ok {
 		return "", fmt.Errorf("%s payouts aren't connected", t.Method)
 	}
-	return payer.Payout(ctx, t.Destination, t.AmountUgx*accessMinorPerUGX, ugx)
+	return payer.Payout(ctx, t.Destination, amount*accessMinorPerUGX, ugx)
+}
+
+// transferPayout is a transfer's payout to its teacher in Maple's ledger. A transfer without a teacher's request
+// sends its whole amount and posts nothing.
+func transferPayout(ctx context.Context, tx pgx.Tx, t dbgen.DuePayoutTransfersRow, at time.Time) (*teacherPayout, error) {
+	if !t.RequestID.Valid {
+		return nil, nil
+	}
+	var teacher int64
+	if err := tx.QueryRow(ctx, `SELECT teacher_id FROM command_payout_requests WHERE id = $1`, t.RequestID.Int64).Scan(&teacher); err != nil {
+		return nil, fmt.Errorf("the payout's teacher: %w", err)
+	}
+	p, err := newTeacherPayout(ctx, tx, "payout:"+t.Txn, teacher, t.AmountUgx, payoutMethodRail[t.Method], at)
+	return &p, err
 }
 
 // RunDuePayouts sends every transfer due by now and answers how many went through. While the last daily treasury
@@ -62,7 +76,15 @@ func (h *Handler) RunDuePayouts(ctx context.Context, now time.Time) (int, error)
 			return fmt.Errorf("due transfers: %w", err)
 		}
 		for _, t := range due {
-			ref, sendErr := h.send(ctx, t)
+			payout, err := transferPayout(ctx, tx, t, now)
+			if err != nil {
+				return err
+			}
+			amount := t.AmountUgx
+			if payout != nil {
+				amount = payout.net
+			}
+			ref, sendErr := h.send(ctx, t, amount)
 			if sendErr != nil {
 				slog.Warn("books: payout transfer failed", "txn", t.Txn, "err", sendErr)
 				attempts := t.Attempts + 1
@@ -77,6 +99,11 @@ func (h *Handler) RunDuePayouts(ctx context.Context, now time.Time) (int, error)
 			}
 			if err := q.CompletePayoutTransfer(ctx, dbgen.CompletePayoutTransferParams{ID: t.ID, ProviderRef: ref, Now: stamp(now)}); err != nil {
 				return err
+			}
+			if payout != nil {
+				if err := payout.post(ctx, tx); err != nil {
+					return err
+				}
 			}
 			if t.RequestID.Valid {
 				if err := q.MarkPayoutDisbursed(ctx, t.RequestID.Int64); err != nil {

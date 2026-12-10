@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
@@ -82,7 +83,7 @@ func holdback(ctx context.Context, q *dbgen.Queries, t PayableTeacher, reserve, 
 
 // onTeacher runs a change to one teacher under their earnings lock and answers where they now stand.
 func (h *Handler) onTeacher(w http.ResponseWriter, r *http.Request, what string,
-	change func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error)) {
+	change func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error)) {
 	id, err := teacherOf(r)
 	if err != nil {
 		fail(w, what, err)
@@ -90,7 +91,8 @@ func (h *Handler) onTeacher(w http.ResponseWriter, r *http.Request, what string,
 	}
 	me := identity.UserFrom(r.Context()).ID
 	var out payableAnswer
-	err = h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		ctx := r.Context()
 		if err := q.LockTeacherEarnings(ctx, id); err != nil {
 			return err
@@ -105,7 +107,7 @@ func (h *Handler) onTeacher(w http.ResponseWriter, r *http.Request, what string,
 		if err := q.EnsureTeacherPayableAccount(ctx, id); err != nil {
 			return err
 		}
-		if out.Journal, err = change(ctx, q, list[0], me); err != nil {
+		if out.Journal, err = change(ctx, tx, q, list[0], me); err != nil {
 			return err
 		}
 		after, err := register(ctx, q, id)
@@ -149,7 +151,7 @@ func (h *Handler) recordTeacherEarning(w http.ResponseWriter, r *http.Request) {
 	if !readAmount(w, r, &in) {
 		return
 	}
-	h.onTeacher(w, r, "record teacher earning", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "record teacher earning", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if in.AmountUGX <= 0 || in.AmountUGX > maxPayableAmount {
 			return nil, badRequest("Enter the earning amount.")
 		}
@@ -180,7 +182,7 @@ func (h *Handler) adjustTeacherEarnings(w http.ResponseWriter, r *http.Request) 
 	if !readAmount(w, r, &in) {
 		return
 	}
-	h.onTeacher(w, r, "adjust teacher earnings", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "adjust teacher earnings", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		size := in.AmountUGX
 		if size < 0 {
 			size = -size
@@ -215,7 +217,12 @@ func newPayoutReference() (string, error) {
 }
 
 // sendPayout pays amount to a teacher through their saved payout method and records it against batch (0 for none).
-func (h *Handler) sendPayout(ctx context.Context, q *dbgen.Queries, t PayableTeacher, amount, batch, me int64) error {
+// The teacher is sent it less any withholding tax, and Maple's ledger takes it out of 2120.
+func (h *Handler) sendPayout(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, amount, batch, me int64) error {
+	payout, err := newTeacherPayout(ctx, tx, "", t.ID, amount, payoutRail[t.provider], h.now())
+	if err != nil {
+		return err
+	}
 	var ref string
 	switch t.provider {
 	case "":
@@ -231,7 +238,7 @@ func (h *Handler) sendPayout(ctx context.Context, q *dbgen.Queries, t PayableTea
 		if !ok {
 			return refused{http.StatusServiceUnavailable, "no_provider", fmt.Sprintf("%s payouts aren't connected yet.", t.Method)}
 		}
-		r, err := payer.Payout(ctx, t.destination, amount*accessMinorPerUGX, ugx)
+		r, err := payer.Payout(ctx, t.destination, payout.net*accessMinorPerUGX, ugx)
 		if err != nil {
 			return refused{http.StatusBadGateway, "provider_failed", "The payment provider didn't take the payout. Try again shortly."}
 		}
@@ -242,6 +249,10 @@ func (h *Handler) sendPayout(ctx context.Context, q *dbgen.Queries, t PayableTea
 		return err
 	}
 	if err := q.InsertTeacherPayoutWalletEntry(ctx, dbgen.InsertTeacherPayoutWalletEntryParams{UserID: t.ID, AmountMinor: -amount, Currency: ugx, Reference: ref}); err != nil {
+		return err
+	}
+	payout.key = "payout:" + ref
+	if err := payout.post(ctx, tx); err != nil {
 		return err
 	}
 	return post(ctx, q, t.ID, me, entry{kind: "payout", amount: amount, debit: accountPayables, credit: accountBank, reason: ref})
@@ -263,7 +274,7 @@ func (h *Handler) payTeacher(w http.ResponseWriter, r *http.Request) {
 	if !readAmount(w, r, &in) {
 		return
 	}
-	h.onTeacher(w, r, "pay teacher", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "pay teacher", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if err := payable(t); err != nil {
 			return nil, err
 		}
@@ -274,7 +285,7 @@ func (h *Handler) payTeacher(w http.ResponseWriter, r *http.Request) {
 		if amount <= 0 || amount > t.WithdrawableUGX {
 			return nil, badRequest(fmt.Sprintf("%s can withdraw up to %s.", t.Name, grouped(t.WithdrawableUGX)))
 		}
-		if err := h.sendPayout(ctx, q, t, amount, 0, me); err != nil {
+		if err := h.sendPayout(ctx, tx, q, t, amount, 0, me); err != nil {
 			return nil, err
 		}
 		return posting(accountPayables, accountBank, amount), nil
@@ -286,7 +297,7 @@ func (h *Handler) openTeacherDispute(w http.ResponseWriter, r *http.Request) {
 	if !readAmount(w, r, &in) {
 		return
 	}
-	h.onTeacher(w, r, "open teacher dispute", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "open teacher dispute", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if in.AmountUGX <= 0 || in.AmountUGX > t.AwaitingUGX {
 			return nil, badRequest(fmt.Sprintf("A dispute can hold up to the %s awaiting release.", grouped(t.AwaitingUGX)))
 		}
@@ -308,7 +319,7 @@ func (h *Handler) resolveTeacherDispute(w http.ResponseWriter, r *http.Request) 
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Say whether the teacher is right.")
 		return
 	}
-	h.onTeacher(w, r, "resolve teacher dispute", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "resolve teacher dispute", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if t.DisputeUGX == 0 {
 			return nil, conflict("no_dispute", fmt.Sprintf("No dispute is open for %s.", t.Name))
 		}
@@ -327,7 +338,7 @@ func (h *Handler) resolveTeacherDispute(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) clearTeacherHold(w http.ResponseWriter, r *http.Request) {
-	h.onTeacher(w, r, "clear teacher hold", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "clear teacher hold", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if t.Hold == "" {
 			return nil, conflict("no_hold", fmt.Sprintf("%s isn't on hold.", t.Name))
 		}
@@ -343,7 +354,7 @@ func (h *Handler) releaseTeacherReserve(w http.ResponseWriter, r *http.Request) 
 	if !readAmount(w, r, &in) {
 		return
 	}
-	h.onTeacher(w, r, "release teacher reserve", func(ctx context.Context, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
+	h.onTeacher(w, r, "release teacher reserve", func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, me int64) ([]JournalLine, error) {
 		if t.ReserveUGX == 0 {
 			return nil, conflict("no_reserve", fmt.Sprintf("No reserve is held for %s.", t.Name))
 		}
@@ -417,7 +428,8 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	me := identity.UserFrom(r.Context()).ID
 	out := batchAnswer{Batch: strings.TrimSpace(in.Batch), Channel: channel}
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		ctx := r.Context()
 		var batch dbgen.OpenTeacherPayoutBatchRow
 		if out.Batch != "" {
@@ -448,7 +460,7 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for _, t := range payees {
-			if err := h.sendPayout(ctx, q, t, t.WithdrawableUGX, batch.ID, me); err != nil {
+			if err := h.sendPayout(ctx, tx, q, t, t.WithdrawableUGX, batch.ID, me); err != nil {
 				return err
 			}
 			out.PaidTeachers++

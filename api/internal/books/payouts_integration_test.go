@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/O-Mario88/maple-online-School/api/internal/books"
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -161,6 +163,13 @@ func TestApprovedPayoutsGoInTheEveningRunWhichPaysThem(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_payout_transfers WHERE request_id = (SELECT id FROM command_payout_requests WHERE reference = $1)`, ref)
 	})
+	t.Cleanup(func() {
+		var txn string
+		if err := w.Pool.QueryRow(context.Background(), `SELECT t.txn FROM command_payout_transfers t JOIN command_payout_requests p ON p.id = t.request_id
+			WHERE p.reference = $1`, ref).Scan(&txn); err == nil {
+			purgePayout(t, w, "payout:"+txn)
+		}
+	})
 	if code, out := w.Call(admin, http.MethodPost, payoutsPath+ref+"/approve/", nil); code != http.StatusOK {
 		t.Fatalf("approve: %d %v", code, out)
 	}
@@ -289,5 +298,87 @@ func TestARunWhoseTransferFailsTriesAgainLaterThenStops(t *testing.T) {
 			t.Fatalf("after failed try %d: %s, %d tries, next in %v", i+1, status, attempts, at.Sub(now))
 		}
 		now = at
+	}
+}
+
+// recordingPayer is a sandbox provider that remembers what each payout sent.
+type recordingPayer struct {
+	finance.Sandbox
+	sent map[string]int64
+}
+
+func (r *recordingPayer) Payout(ctx context.Context, destination string, amountMinor int64, currency string) (string, error) {
+	r.sent[destination] = amountMinor
+	return r.Sandbox.Payout(ctx, destination, amountMinor, currency)
+}
+
+// payoutLedger removes the ledger entry a test's payout posted, when the test ends.
+func payoutLedger(t *testing.T, w *testkit.World, key string) {
+	t.Cleanup(func() { purgePayout(t, w, key) })
+}
+
+// purgePayout removes a payout's ledger entry.
+func purgePayout(t *testing.T, w *testkit.World, key string) {
+	{
+		ctx := context.Background()
+		err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			for _, q := range []string{
+				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1 <> ''`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`,
+				`DELETE FROM journal_entries WHERE idempotency_key = $1`,
+			} {
+				if _, err := tx.Exec(ctx, q, key); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Errorf("remove the payout's ledger entry: %v", err)
+		}
+	}
+}
+
+// A teacher's payout leaves 2120 in Maple's ledger when its transfer goes through; above UGX 1,000,000 the teacher
+// is sent the payout less 6% withholding tax, which waits in 2300 for URA.
+func TestAPaidPayoutLeavesTheTeachersPayableLessWithholdingTax(t *testing.T) {
+	w := testkit.New(t)
+	payer := &recordingPayer{sent: map[string]int64{}}
+	h := books.NewHandler(w.Pool, w.Auth.RequireUser, books.WithPayments(map[string]finance.Provider{"mtn_momo": payer}))
+	teacher := w.Person("teacher", "", 0)
+	stamp := time.Now().UnixNano() % 1_000_000
+	ref, txn, phone := fmt.Sprintf("PO-7%07d", stamp), fmt.Sprintf("TXN-7%06d", stamp), fmt.Sprintf("+2567%08d", stamp)
+	sample(t, w, `INSERT INTO command_payout_requests (reference, teacher_id, amount_ugx, method, destination, risk, status)
+		VALUES ($1, $2, 1500000, 'MoMo', $3, 'Low', 'Scheduled')`, `DELETE FROM command_payout_requests WHERE reference = $1 AND $2 > 0 AND $3 <> ''`, ref, teacher, phone)
+	sample(t, w, `INSERT INTO command_payout_transfers (txn, reference, request_id, amount_ugx, method, destination, status, attempts, run_at)
+		VALUES ($1, 'PAY-20991229-' || substring($1 FROM 5), (SELECT id FROM command_payout_requests WHERE reference = $2), 1500000, 'MoMo', $3,
+		'Processing', 0, now() - interval '1 minute')`, `DELETE FROM command_payout_transfers WHERE txn = $1 AND $2 <> '' AND $3 <> ''`, txn, ref, phone)
+	payoutLedger(t, w, "payout:"+txn)
+	if n, err := h.RunDuePayouts(t.Context(), time.Now()); err != nil || n < 1 {
+		t.Fatalf("the run pays: %d %v", n, err)
+	}
+	if payer.sent[phone] != 1_410_000 {
+		t.Errorf("the teacher is sent %d, want 1,410,000 (1,500,000 less 90,000 withholding)", payer.sent[phone])
+	}
+	lines := map[string]int64{}
+	rows, err := w.Pool.Query(t.Context(), `SELECT l.account_code, l.debit_minor - l.credit_minor, COALESCE(l.entity_id, 0)
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id WHERE e.idempotency_key = $1`, "payout:"+txn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var account string
+		var net, entity int64
+		if err := rows.Scan(&account, &net, &entity); err != nil {
+			t.Fatal(err)
+		}
+		if account == "2120" && entity != teacher {
+			t.Errorf("2120 is the teacher's: entity %d", entity)
+		}
+		lines[account] += net
+	}
+	if lines["2120"] != 1_500_000 || lines["2300"] != -90_000 || lines["1010"] != -1_410_000 {
+		t.Errorf("the payout's entry: %v", lines)
 	}
 }

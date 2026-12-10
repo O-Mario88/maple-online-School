@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -28,6 +30,7 @@ func payablesPage(t *testing.T, w *testkit.World, admin int64) map[string]any {
 func payableTeacher(t *testing.T, w *testkit.World, earned []int64, paid int64, method string) int64 {
 	t.Helper()
 	teacher := w.Person("teacher", "", 0)
+	t.Cleanup(func() { purgeTeacherPayouts(t, w, teacher) })
 	ctx := t.Context()
 	for _, n := range earned {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, status, earned_at)
@@ -223,6 +226,15 @@ func TestAPayoutGoesOnlyToATeacherWhoCanWithdraw(t *testing.T) {
 	if err := w.Pool.QueryRow(t.Context(), `SELECT reference FROM teacher_payout_requests WHERE teacher_id = $1 AND paid_by = $2`, held, admin).Scan(&ref); err != nil || ref == "" {
 		t.Errorf("the payout is recorded with who sent it: %q %v", ref, err)
 	}
+	// Maple's ledger takes the whole payout out of the teacher's 2120; at UGX 900,000 no tax is withheld.
+	var payable, tax int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT
+		COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE l.account_code = '2120' AND l.entity_id = $2), 0)::bigint,
+		COALESCE(sum(l.credit_minor) FILTER (WHERE l.account_code = '2300'), 0)::bigint
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id WHERE e.idempotency_key = $1`, "payout:"+ref, held).Scan(&payable, &tax); err != nil ||
+		payable != 900_000 || tax != 0 {
+		t.Errorf("the payout in the ledger: 2120 %d, withholding %d %v", payable, tax, err)
+	}
 	none := payableTeacher(t, w, []int64{500_000}, 0, "")
 	if code, out := onTeacher(w, admin, none, "payouts/", map[string]any{"amount_ugx": 100_000}); code != http.StatusConflict || !strings.Contains(fmt.Sprint(out["detail"]), "payout method") {
 		t.Errorf("paying a teacher with no payout method: %d %v", code, out)
@@ -313,5 +325,27 @@ func TestOnlyAdminsSeeTheTeacherPayables(t *testing.T) {
 	teacher := w.Person("teacher", "", 0)
 	if code, _ := w.Call(teacher, http.MethodGet, teacherPayablesPath, nil); code != http.StatusForbidden {
 		t.Errorf("a teacher opening the register: %d", code)
+	}
+}
+
+// purgeTeacherPayouts removes the ledger entries of a test teacher's payouts.
+func purgeTeacherPayouts(t *testing.T, w *testkit.World, teacher int64) {
+	ctx := context.Background()
+	err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+		for _, q := range []string{
+			`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1::bigint > 0`,
+			`CREATE TEMP TABLE purged ON COMMIT DROP AS SELECT DISTINCT e.id FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+				WHERE e.idempotency_key LIKE 'payout:%' AND l.account_code = '2120' AND l.entity_id = $1::bigint`,
+			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM purged) AND $1::bigint > 0`,
+			`DELETE FROM journal_entries WHERE id IN (SELECT id FROM purged) AND $1::bigint > 0`,
+		} {
+			if _, err := tx.Exec(ctx, q, teacher); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Errorf("remove the teacher's payouts from the ledger: %v", err)
 	}
 }
