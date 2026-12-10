@@ -9563,6 +9563,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SitePricing" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/site/billing/:
+    get:
+      summary: The Billing page's words and pictures, with today's learner passes
+      description: "Each learner pass on sale in its order, with its name and price from the plans on sale and Maple's words for it; a pass Maple doesn't describe lists its own features, all included."
+      security: []
+      responses:
+        "200":
+          description: The billing page's words
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteBilling" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/site/schools/:
     get:
       summary: The public For Schools page (no sign-in), as Maple wrote it, with today's school plans and sample schemes of work
@@ -17001,6 +17013,32 @@ components:
         sub: { type: string, description: The number as +256 772 123 456, or the card's expiry }
         phone: { type: string, description: The number in +256 form; empty for a card }
         primary: { type: boolean }
+    SiteBilling:
+      type: object
+      required: [plans, packs, icons, logos]
+      properties:
+        plans:
+          type: array
+          items:
+            type: object
+            required: [id, tier, name, title, monthly_ugx, popular, blurb, long, icon_url, features, included]
+            properties:
+              id: { type: string }
+              tier: { type: string }
+              name: { type: string }
+              title: { type: string }
+              monthly_ugx: { type: integer, format: int64 }
+              popular: { type: boolean }
+              blurb: { type: string }
+              long: { type: string }
+              icon_url: { type: string, nullable: true }
+              features:
+                type: array
+                items: { type: object, required: [label, on], properties: { label: { type: string }, on: { type: boolean } } }
+              included: { type: array, items: { type: string } }
+        packs: { type: array, items: { type: integer, format: int64 }, description: The Study Credits top-ups offered, in shillings }
+        icons: { type: object, additionalProperties: { type: string, nullable: true }, description: "The page's pictures by name (trophy, wallet, gift, credits, pass, bootcamp ...)" }
+        logos: { type: object, additionalProperties: { type: string, nullable: true }, description: "Each kind of method's logo: card, mtn, airtel" }
     Purchase:
       type: object
       required: [id, kind, title, amount_ugx, date, method, status]

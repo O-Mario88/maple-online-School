@@ -27013,6 +27013,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/billing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Billing page's words and pictures, with today's learner passes
+         * @description Each learner pass on sale in its order, with its name and price from the plans on sale and Maple's words for it; a pass Maple doesn't describe lists its own features, all included.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The billing page's words */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteBilling"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site/schools/": {
         parameters: {
             query?: never;
@@ -35057,6 +35097,35 @@ export interface components {
             /** @description The number in +256 form; empty for a card */
             phone: string;
             primary: boolean;
+        };
+        SiteBilling: {
+            plans: {
+                id: string;
+                tier: string;
+                name: string;
+                title: string;
+                /** Format: int64 */
+                monthly_ugx: number;
+                popular: boolean;
+                blurb: string;
+                long: string;
+                icon_url: string | null;
+                features: {
+                    label: string;
+                    on: boolean;
+                }[];
+                included: string[];
+            }[];
+            /** @description The Study Credits top-ups offered */
+            packs: number[];
+            /** @description The page's pictures by name (trophy, wallet, gift, credits, pass, bootcamp ...) */
+            icons: {
+                [key: string]: string | null;
+            };
+            /** @description Each kind of method's logo: card, mtn, airtel */
+            logos: {
+                [key: string]: string | null;
+            };
         };
         Purchase: {
             id: string;

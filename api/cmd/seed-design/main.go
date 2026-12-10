@@ -150,6 +150,11 @@ func run() error {
 		return fmt.Errorf("pricing page: %w", err)
 	}
 	fmt.Printf("Stored the pricing page: the free card and %d passes.\n", passes)
+	billingPasses, err := seedBilling(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("billing page: %w", err)
+	}
+	fmt.Printf("Stored the billing page's words for %d passes.\n", billingPasses)
 	schoolPlans, err := seedSchoolsPricing(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("schools pricing page: %w", err)
