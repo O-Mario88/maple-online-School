@@ -116,10 +116,6 @@ WHERE teacher_id = @teacher_id;
 INSERT INTO teacher_payable_entries (teacher_id, kind, amount_ugx, earned_ugx, debit_account, credit_account, reason, by_user)
 VALUES (@teacher_id, @kind, @amount_ugx, @earned_ugx, @debit_account, @credit_account, @reason, @by_user);
 
--- name: AddCommandTeacherEarning :exec
-INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, currency, status)
-VALUES (@teacher_id, 'marketplace_class', @description, @amount_minor, 'UGX', 'completed');
-
 -- name: AddCommandTeacherPayout :one
 INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference, batch_id, paid_by)
 VALUES (@teacher_id,

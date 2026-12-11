@@ -36,6 +36,7 @@ func TestTeacherEarningsPayoutsAndMethods(t *testing.T) {
 	`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	bringForward(t, w, teacher)
 
 	// Add a saved payout method.
 	code, m := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
@@ -106,6 +107,7 @@ func TestAWithdrawalLeavesWhatMapleHoldsBack(t *testing.T) {
 		VALUES ($1, 'adjustment', 100000, -100000, 'Class refunded')`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	bringForward(t, w, teacher)
 	_, m := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
 		"provider": "mtn", "label": "MTN MoMo", "account_detail": "+256 772 123 456", "is_primary": true})
 	withdraw := func(amount int64) (int, map[string]any) {

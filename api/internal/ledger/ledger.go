@@ -46,6 +46,7 @@ const (
 	TutoringEscrow      = "2130"
 	SchoolRebate        = "2200"
 	WithholdingTax      = "2300"
+	OpeningBalances     = "3000"
 	B2CRevenue          = "4010"
 	B2BRevenue          = "4020"
 	TutoringCommission  = "4030"
@@ -55,6 +56,8 @@ const (
 	RefundLoss          = "5030"
 	AsyncCOGS           = "5100"
 	LiveCOGS            = "5110"
+	// TeacherHandEarnings is what Maple Command records by hand for a teacher: earnings and adjustments.
+	TeacherHandEarnings = "5120"
 )
 
 // poolAccounts are fed only by B2C marketplace revenue.

@@ -46,6 +46,7 @@ func TestMapleSeesWhatItOwesTeachersAndWhatTheyWithdrew(t *testing.T) {
 		       ($1, 'marketplace_class', 'Exam Prep Bootcamp', 10, 400000, 'UGX', 'in_escrow')`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	bringForward(t, w, teacher, idle)
 	code, m := w.Call(teacher, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
 		"provider": "mtn", "label": "MTN MoMo", "account_detail": "+256 772 123 456", "is_primary": true})
 	if code != http.StatusCreated {

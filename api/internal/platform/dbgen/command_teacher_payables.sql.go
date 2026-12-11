@@ -11,22 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addCommandTeacherEarning = `-- name: AddCommandTeacherEarning :exec
-INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, currency, status)
-VALUES ($1, 'marketplace_class', $2, $3, 'UGX', 'completed')
-`
-
-type AddCommandTeacherEarningParams struct {
-	TeacherID   int64
-	Description string
-	AmountMinor int64
-}
-
-func (q *Queries) AddCommandTeacherEarning(ctx context.Context, arg AddCommandTeacherEarningParams) error {
-	_, err := q.db.Exec(ctx, addCommandTeacherEarning, arg.TeacherID, arg.Description, arg.AmountMinor)
-	return err
-}
-
 const addCommandTeacherPayout = `-- name: AddCommandTeacherPayout :one
 INSERT INTO teacher_payout_requests (teacher_id, method_id, provider, destination, amount_minor, currency, status, reference, batch_id, paid_by)
 VALUES ($1,

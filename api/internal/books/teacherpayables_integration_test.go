@@ -187,6 +187,10 @@ func TestAnEarningHoldsBackItsReserveAndAnAdjustmentNeedsAReason(t *testing.T) {
 	if j := fmt.Sprint(out["journal"]); !strings.Contains(j, "5100 Teacher Earnings") || !strings.Contains(j, "2300 Teacher Payables") {
 		t.Errorf("an earning's journal: %v", j)
 	}
+	// Maple's ledger owes the teacher the earning in 2120, against 5120 (earnings recorded by hand).
+	if got := ledgerOwes(t, w, teacher); got != [2]int64{600_000, 600_000} {
+		t.Errorf("2120 and 5120 after the earning: %v", got)
+	}
 	if code, out := onTeacher(w, admin, teacher, "adjustments/", map[string]any{"amount_ugx": -100_000, "reason": ""}); code != http.StatusBadRequest {
 		t.Errorf("an adjustment without a reason: %d %v", code, out)
 	}
@@ -196,6 +200,9 @@ func TestAnEarningHoldsBackItsReserveAndAnAdjustmentNeedsAReason(t *testing.T) {
 	code, out = onTeacher(w, admin, teacher, "adjustments/", map[string]any{"amount_ugx": -600_000, "reason": "Class refunded to the parent"})
 	if code != http.StatusOK || out["teacher"].(map[string]any)["earned_ugx"].(float64) != 1_000_000 {
 		t.Fatalf("an adjustment: %d %v", code, out)
+	}
+	if got := ledgerOwes(t, w, teacher); got != [2]int64{0, 0} {
+		t.Errorf("2120 and 5120 after the adjustment takes it back: %v", got)
 	}
 	var entries int
 	if err := w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM teacher_payable_entries WHERE teacher_id = $1 AND by_user = $2`, teacher, admin).Scan(&entries); err != nil || entries != 3 {
@@ -348,4 +355,18 @@ func purgeTeacherPayouts(t *testing.T, w *testkit.World, teacher int64) {
 	if err != nil {
 		t.Errorf("remove the teacher's payouts from the ledger: %v", err)
 	}
+}
+
+// ledgerOwes is what Maple's ledger owes a teacher in 2120 and what 5120 holds for their hand-recorded earnings.
+func ledgerOwes(t *testing.T, w *testkit.World, teacher int64) [2]int64 {
+	t.Helper()
+	var out [2]int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT
+		COALESCE(sum(l.credit_minor - l.debit_minor) FILTER (WHERE l.account_code = '2120' AND l.entity_id = $1), 0)::bigint,
+		COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE l.account_code = '5120'), 0)::bigint
+		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id WHERE e.source_id = $1::bigint::text
+		  AND e.source_type IN ('teacher_earning', 'teacher_adjustment')`, teacher).Scan(&out[0], &out[1]); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }

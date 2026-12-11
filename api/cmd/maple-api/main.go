@@ -115,6 +115,7 @@ func run() error {
 	if err := postgres.Migrate(ctx, pool); err != nil {
 		return err
 	}
+	bringTeachersForward(ctx, pool, time.Now())
 
 	store := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: cfg.JWTSigningKey, AccessTTL: cfg.AccessTTL, RefreshTTL: cfg.RefreshTTL}
@@ -229,6 +230,22 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// bringTeachersForward carries what each teacher was owed before Maple's ledger into their 2120, once (phase 23f).
+// A teacher can withdraw only what 2120 holds, so a failure is logged loudly but doesn't stop the API: until it
+// succeeds, those teachers can withdraw only their ledger earnings.
+func bringTeachersForward(ctx context.Context, pool *pgxpool.Pool, now time.Time) {
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		n, err := ledger.BringTeachersForward(ctx, tx, now)
+		if n > 0 {
+			slog.Info("ledger: teacher earnings brought forward", "teachers", n)
+		}
+		return err
+	})
+	if err != nil {
+		slog.Error("ledger: bring teacher earnings forward", "err", err)
+	}
 }
 
 // runLedger keeps Maple's ledger current every so often until ctx ends: each prepaid month that has begun is

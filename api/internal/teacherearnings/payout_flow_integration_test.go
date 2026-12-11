@@ -32,6 +32,7 @@ func TestAWithdrawalWaitsForMapleToPayIt(t *testing.T) {
 		VALUES ($1, 'byos_class', 'Physics', 1000000, 'completed')`, teacher); err != nil {
 		t.Fatal(err)
 	}
+	bringForward(t, w, teacher)
 	method := func(who int64) float64 {
 		code, m := w.Call(who, http.MethodPost, "/api/v1/teacher/earnings/methods/", map[string]any{
 			"provider": "airtel", "label": "Airtel Money", "account_detail": "+256 701 000 111", "is_primary": true})

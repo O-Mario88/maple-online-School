@@ -19,6 +19,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -282,7 +283,11 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange 
 	if err != nil {
 		return Dashboard{}, fmt.Errorf("payouts: %w", err)
 	}
-	unlocked := withdrawable(completedAll, setAside, held)
+	inLedger, err := ledger.TeacherWithdrawable(ctx, h.pool, teacherID)
+	if err != nil {
+		return Dashboard{}, err
+	}
+	unlocked := min(withdrawable(completedAll, setAside, held), inLedger)
 	summary.UnlockedMinor = unlocked
 
 	methodList := make([]PayoutMethod, 0, len(methods))
@@ -336,7 +341,7 @@ func (h *Handler) withdraw(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	var out PayoutRequest
 	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
-		row, err := requestWithdrawal(r.Context(), dbgen.New(tx), user.ID, in.AmountMinor, *in.MethodID, time.Now())
+		row, err := requestWithdrawal(r.Context(), tx, user.ID, in.AmountMinor, *in.MethodID, time.Now())
 		out = row
 		return err
 	})
@@ -464,7 +469,8 @@ func (e withdrawRefused) Error() string { return e.detail }
 // requestWithdrawal records a teacher's request to be paid amount to one of their saved payout methods. Nothing is
 // paid here: the request waits in Maple Command's payout approvals, and the money it asks for is set aside so it
 // can't be withdrawn twice. It is refused while payouts are on hold or when it asks for more than can be withdrawn.
-func requestWithdrawal(ctx context.Context, q *dbgen.Queries, teacher, amount, methodID int64, now time.Time) (PayoutRequest, error) {
+func requestWithdrawal(ctx context.Context, tx pgx.Tx, teacher, amount, methodID int64, now time.Time) (PayoutRequest, error) {
+	q := dbgen.New(tx)
 	if err := q.LockTeacherEarnings(ctx, teacher); err != nil {
 		return PayoutRequest{}, fmt.Errorf("lock: %w", err)
 	}
@@ -490,7 +496,12 @@ func requestWithdrawal(ctx context.Context, q *dbgen.Queries, teacher, amount, m
 	if err != nil {
 		return PayoutRequest{}, fmt.Errorf("sum payouts: %w", err)
 	}
-	if available := withdrawable(completed, setAside, held); amount > available {
+	// Only what Maple's ledger holds for the teacher in 2120 can leave it (phase 23f).
+	inLedger, err := ledger.TeacherWithdrawable(ctx, tx, teacher)
+	if err != nil {
+		return PayoutRequest{}, err
+	}
+	if available := min(withdrawable(completed, setAside, held), inLedger); amount > available {
 		return PayoutRequest{}, withdrawRefused{http.StatusBadRequest, "insufficient_balance",
 			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", amount, available)}
 	}

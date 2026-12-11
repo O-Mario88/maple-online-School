@@ -17,6 +17,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/finance"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -159,7 +160,8 @@ func (h *Handler) recordTeacherEarning(w http.ResponseWriter, r *http.Request) {
 		if description == "" || len(description) > maxPayableReason {
 			description = commandEarning
 		}
-		if err := q.AddCommandTeacherEarning(ctx, dbgen.AddCommandTeacherEarningParams{TeacherID: t.ID, Description: description, AmountMinor: in.AmountUGX}); err != nil {
+		// The ledger's 2120 credit adds the earning to the teacher's earnings page (migration 00149).
+		if err := h.ledgerHandEarning(ctx, tx, t.ID, me, "teacher_earning", description, in.AmountUGX); err != nil {
 			return nil, err
 		}
 		if err := post(ctx, q, t.ID, me, entry{kind: "earning", amount: in.AmountUGX, debit: accountEarnings, credit: accountPayables, reason: description}); err != nil {
@@ -203,8 +205,32 @@ func (h *Handler) adjustTeacherEarnings(w http.ResponseWriter, r *http.Request) 
 		if err := post(ctx, q, t.ID, me, e); err != nil {
 			return nil, err
 		}
+		if err := h.ledgerHandEarning(ctx, tx, t.ID, me, "teacher_adjustment", in.Reason, in.AmountUGX); err != nil {
+			return nil, err
+		}
 		return posting(debit, credit, size), nil
 	})
+}
+
+// ledgerHandEarning posts an earning or adjustment Maple Command records by hand into Maple's ledger: what the
+// teacher is owed in 2120 against 5120 (phase 23f), or the other way round when it takes earnings away.
+func (h *Handler) ledgerHandEarning(ctx context.Context, tx pgx.Tx, teacher, me int64, source, description string, amount int64) error {
+	ref, err := newTxnReference()
+	if err != nil {
+		return err
+	}
+	who := &ledger.Entity{Kind: ledger.EntityTeacher, ID: teacher}
+	payable, cost := ledger.Line{Account: ledger.TeacherPayable, Credit: amount, Entity: who}, ledger.Line{Account: ledger.TeacherHandEarnings, Debit: amount}
+	if amount < 0 {
+		payable, cost = ledger.Line{Account: ledger.TeacherPayable, Debit: -amount, Entity: who}, ledger.Line{Account: ledger.TeacherHandEarnings, Credit: -amount}
+	}
+	// Who recorded it is kept in the register's journal (teacher_payable_entries.by_user) and here as metadata.
+	_, err = ledger.Post(ctx, tx, ledger.Entry{Key: source + ":" + ref, Stream: ledger.B2CMarketplace, Date: h.today(), Description: description,
+		SourceType: source, SourceID: strconv.FormatInt(teacher, 10), Metadata: map[string]any{"recorded_by": me}, Lines: []ledger.Line{cost, payable}})
+	if err != nil {
+		return fmt.Errorf("ledger %s: %w", source, err)
+	}
+	return nil
 }
 
 // newPayoutReference is the reference of a payout Maple sends by bank transfer, outside the payment providers.
