@@ -1,20 +1,25 @@
 /**
  * The Billing & Subscriptions page on the API: the records the design draws (billing-from-api.ts) and what its
  * buttons do. Top-ups ask the provider to collect through the chosen method; numbers are saved, made primary and
- * removed on the API. Buying or changing a pass waits for learners to be able to do it on the API.
+ * removed on the API. A pass is bought through a saved method and counts once the provider confirms it; a cheaper
+ * pass waits for the renewal date, and auto-renew turns off or on.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { api, API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
+import type { Cycle } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
+import { dayMonthYear } from '@/lib/format/dates';
 import { useStudyCredits } from '@/lib/study-credits/queries';
 
 import { type ApiAccess, type ApiPaymentMethod, type ApiPurchase, type ApiSiteBilling, billingFromApi } from './billing-from-api';
 import type { BillingOps, Hub, Method } from './useBilling';
 
 type ApiError = { detail?: string } | undefined;
+/** The API's name for each billing cycle. */
+const BILLING_OF: Readonly<Record<Cycle, 'Monthly' | 'Termly' | 'Annual'>> = { monthly: 'Monthly', term: 'Termly', annual: 'Annual' };
 const detail = (error: unknown, fallback: string) => (error as ApiError)?.detail ?? fallback;
 
 function useBillingRecords() {
@@ -83,6 +88,23 @@ function useBillingOps(): BillingOps {
         if (error) throw new Error(detail(error, 'Could not change your primary method.'));
         await refresh();
         return 'Your primary method is changed.';
+      },
+      payPlan: async (plan: string, cycle: Cycle, method: Method | undefined) => {
+        if (!method) throw new Error('Add a mobile money number to pay with first.');
+        const { data, error } = await api.POST('/api/v1/access/pass/', { body: { plan, billing: BILLING_OF[cycle], method_id: Number(method.id) } });
+        if (error || !data) throw new Error(detail(error, 'Could not start paying for the pass. Please try again.'));
+        await refresh();
+        if (data.status === 'scheduled' && 'starts_on' in data) return `Your new pass starts on ${dayMonthYear(`${data.starts_on}T12:00:00+03:00`)}. No charge today.`;
+        const amount = formatMoney(data.amount_ugx, 'UGX');
+        return method.kind === 'card'
+          ? `Your ${amount} pass is waiting for the card payment.`
+          : `Approve the ${amount} prompt on ${method.sub}. Your pass changes once it is confirmed.`;
+      },
+      setAutoRenew: async (on: boolean) => {
+        const { error } = await api.POST('/api/v1/access/auto-renew/', { body: { on } });
+        if (error) throw new Error(detail(error, 'Could not change auto-renew.'));
+        await refresh();
+        return on ? 'Auto-renew is back on.' : 'Your pass stays active until its paid days end, then stops.';
       },
       removeMethod: async (id: string) => {
         const { error } = await api.DELETE('/api/v1/payment-methods/{id}/', { params: { path: { id } } });

@@ -79,6 +79,7 @@ export function billingFromApi(input: BillingInput): Hub {
       cycle: CYCLE_OF[access.billing ?? 'Monthly'] ?? 'monthly',
       renews: kampalaDay(renews),
       autoRenew: access.auto_renew ?? false,
+      next: access.next_plan && access.next_billing ? { plan: access.next_plan, cycle: CYCLE_OF[access.next_billing] ?? 'monthly' } : null,
     },
     plans,
     included: held?.included ?? [],

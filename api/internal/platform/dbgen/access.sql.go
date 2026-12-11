@@ -142,7 +142,8 @@ func (q *Queries) LockLiveWeek(ctx context.Context, userID int64) error {
 }
 
 const personSubscription = `-- name: PersonSubscription :one
-SELECT trial_start, plan_id, paid_until, tier, billing, renews_on, cancelled_on FROM access_subscriptions WHERE payer = $1 AND user_id = $2
+SELECT trial_start, plan_id, paid_until, tier, billing, renews_on, cancelled_on, next_plan_id, next_billing
+FROM access_subscriptions WHERE payer = $1 AND user_id = $2
 `
 
 type PersonSubscriptionParams struct {
@@ -158,6 +159,8 @@ type PersonSubscriptionRow struct {
 	Billing     string
 	RenewsOn    pgtype.Date
 	CancelledOn pgtype.Date
+	NextPlanID  pgtype.Text
+	NextBilling pgtype.Text
 }
 
 func (q *Queries) PersonSubscription(ctx context.Context, arg PersonSubscriptionParams) (PersonSubscriptionRow, error) {
@@ -171,6 +174,8 @@ func (q *Queries) PersonSubscription(ctx context.Context, arg PersonSubscription
 		&i.Billing,
 		&i.RenewsOn,
 		&i.CancelledOn,
+		&i.NextPlanID,
+		&i.NextBilling,
 	)
 	return i, err
 }

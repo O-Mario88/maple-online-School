@@ -37,7 +37,7 @@ describe('billingFromApi', () => {
     const hub = billingFromApi(input);
     expect(hub.learner).toBe('Daniel');
     expect(hub.today).toBe('31 Oct 2026');
-    expect(hub.current).toEqual({ plan: 'pro', cycle: 'monthly', renews: '15 Nov 2026', autoRenew: true });
+    expect(hub.current).toEqual({ plan: 'pro', cycle: 'monthly', renews: '15 Nov 2026', autoRenew: true, next: null });
     expect(hub.plans.map((p) => [p.id, p.name, p.title, p.monthly, p.popular])).toEqual([
       ['basic', 'Basic', 'Maple Basic', 60000, false],
       ['pro', 'Pro Study Pass', 'Maple Pro Study Pass', 90000, true],
@@ -70,5 +70,11 @@ describe('billingFromApi', () => {
     expect(termly.current.cycle).toBe('term');
     expect(termly.current.autoRenew).toBe(false);
     expect(billingFromApi({ ...input, access: { ...input.access, billing: 'Annual' } }).current.cycle).toBe('annual');
+  });
+
+  test('shows a cheaper pass waiting for the renewal date', () => {
+    expect(billingFromApi(input).current.next).toBeNull();
+    const next = billingFromApi({ ...input, access: { ...input.access, next_plan: 'basic', next_billing: 'Termly' } });
+    expect(next.current.next).toEqual({ plan: 'basic', cycle: 'term' });
   });
 });

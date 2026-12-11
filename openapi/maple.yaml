@@ -8582,6 +8582,63 @@ paths:
               schema: { $ref: "#/components/schemas/Access" }
         "400": { description: No payer, or no school for a school's plan }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/access/pass/:
+    post:
+      summary: A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan, billing, method_id]
+              properties:
+                plan: { type: string }
+                billing: { type: string, enum: [Monthly, Termly, Annual] }
+                method_id: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: A cheaper pass, scheduled for the renewal date; nothing charged
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, starts_on, amount_ugx]
+                properties:
+                  status: { type: string, enum: [scheduled] }
+                  starts_on: { type: string, format: date }
+                  amount_ugx: { type: integer, format: int64 }
+        "202":
+          description: Waiting for the provider to collect the pass
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, amount_ugx, method]
+                properties:
+                  id: { type: integer, format: int64 }
+                  status: { type: string, enum: [pending] }
+                  amount_ugx: { type: integer, format: int64 }
+                  method: { type: string, enum: [mtn_momo, airtel_money, card] }
+        "400": { description: Not a pass on sale to learners, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not one of the learner's saved methods, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/access/auto-renew/:
+    post:
+      summary: A learner turns their pass's auto-renew off (it stays until its paid days end) or on again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [on], properties: { on: { type: boolean } } }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { type: object, required: [auto_renew], properties: { auto_renew: { type: boolean } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No paid pass to renew, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/finance/installments/:
     get:
       summary: A school's installment plans, one term's with ?term= (finance staff)
@@ -17097,6 +17154,8 @@ components:
         billing: { type: string, enum: [Monthly, Termly, Annual], description: How the plan is billed. }
         renews_on: { type: string, format: date, description: The plan's next renewal. }
         auto_renew: { type: boolean, description: The plan renews unless it was cancelled. }
+        next_plan: { type: string, description: A cheaper pass the learner chose, waiting for the renewal date. }
+        next_billing: { type: string, enum: [Monthly, Termly, Annual] }
         plans: { type: array, items: { $ref: "#/components/schemas/AccessPlan" } }
     Installment:
       type: object

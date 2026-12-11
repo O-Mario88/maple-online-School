@@ -90,6 +90,13 @@ func TestANewLearnerIsInTheirFreeMonthWithThePlansOnSale(t *testing.T) {
 	if _, res := get(t, w, learner, "payer=learner"); res["auto_renew"] != false {
 		t.Errorf("a cancelled plan won't renew: %v", res)
 	}
+	// A cheaper pass the learner chose waits for the renewal date.
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE access_subscriptions SET next_plan_id = 'test-basic', next_billing = 'Monthly' WHERE user_id = $1`, learner); err != nil {
+		t.Fatal(err)
+	}
+	if _, res := get(t, w, learner, "payer=learner"); res["next_plan"] != "test-basic" || res["next_billing"] != "Monthly" {
+		t.Errorf("the pass waiting for renewal: %v", res)
+	}
 }
 
 func TestASchoolsPlanIsForItsStaff(t *testing.T) {

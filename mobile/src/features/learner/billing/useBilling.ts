@@ -41,7 +41,8 @@ export interface PurchaseRow {
 export interface Hub {
   learner: string;
   today: string;
-  current: { plan: string; cycle: Cycle; renews: string; autoRenew: boolean };
+  /** next is a cheaper pass waiting for the renewal date. */
+  current: { plan: string; cycle: Cycle; renews: string; autoRenew: boolean; next?: { plan: Plan['id']; cycle: Cycle } | null };
   plans: readonly Plan[];
   included: readonly string[];
   credits: { balance: number; cap: number; packs: readonly { amount: number }[] };
@@ -62,13 +63,10 @@ export interface BillingOps {
   addMethod: (kind: 'mtn' | 'airtel', phone: string) => Promise<string>;
   makePrimary: (id: string) => Promise<string>;
   removeMethod: (id: string) => Promise<string>;
-  /** Buying or switching a pass and turning auto-renew off; absent until learners can do it on the API. */
-  payPlan?: (plan: Plan['id'], cycle: Cycle, method: Method | undefined) => Promise<string>;
-  setAutoRenew?: (on: boolean) => Promise<string>;
+  /** Buying or switching a pass (a cheaper one waits for the renewal date) and turning auto-renew off or on. */
+  payPlan: (plan: Plan['id'], cycle: Cycle, method: Method | undefined) => Promise<string>;
+  setAutoRenew: (on: boolean) => Promise<string>;
 }
-
-/** Said when a pass can't yet be bought or changed from this page. */
-export const PLAN_CHANGES_SOON = 'Changing your pass from here opens soon. Your current pass is unchanged.';
 export type PhoneTab = 'overview' | 'wallet' | 'history';
 
 /** What is being paid for in the payment dialog. */
@@ -85,7 +83,7 @@ const PAY_MS = 1200;
  */
 export function useBilling(hub: Hub, ops?: BillingOps) {
   const [cycleTab, setCycleTab] = useState<Cycle>('monthly');
-  const [pending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
+  const [samplePending, setPending] = useState<{ plan: Plan['id']; cycle: Cycle } | null>(null);
   const [sampleBalance, setBalance] = useState(hub.credits.balance);
   const [pack, setPack] = useState(1);
   const [sampleMethods, setMethods] = useState<readonly Method[]>(hub.methods);
@@ -95,6 +93,7 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
   const methods = ops ? hub.methods : sampleMethods;
   const purchases = ops ? hub.purchases : samplePurchases;
   const current = ops ? hub.current : sampleCurrent;
+  const pending = ops ? (hub.current.next ?? null) : samplePending;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [chosen, setPayWith] = useState<string | null>(null);
   const payWith = chosen && methods.some((m) => m.id === chosen) ? chosen : (methods.find((m) => m.primary)?.id ?? methods[0]?.id ?? '');
@@ -173,7 +172,7 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
     confirmSwitch: (id: Plan['id'], cycle: Cycle) => {
       if (ops) {
         setDialog(null);
-        void call(() => (ops.payPlan ? ops.payPlan(id, cycle, method(payWith)) : Promise.resolve(PLAN_CHANGES_SOON)));
+        void call(() => ops.payPlan(id, cycle, method(payWith)));
         return;
       }
       setPending({ plan: id, cycle });
@@ -189,7 +188,7 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
         setPaying(true);
         const run = what.type === 'credits'
           ? () => ops.topUp(hub.credits.packs[what.pack].amount, method(payWith))
-          : () => (ops.payPlan ? ops.payPlan(what.plan, what.cycle, method(payWith)) : Promise.resolve(PLAN_CHANGES_SOON));
+          : () => ops.payPlan(what.plan, what.cycle, method(payWith));
         void call(run).then((ok) => {
           setPaying(false);
           if (ok) setDialog(null);
@@ -212,7 +211,7 @@ export function useBilling(hub: Hub, ops?: BillingOps) {
     },
     toggleRenew: () => {
       if (ops) {
-        void call(() => (ops.setAutoRenew ? ops.setAutoRenew(!current.autoRenew) : Promise.resolve(PLAN_CHANGES_SOON)));
+        void call(() => ops.setAutoRenew(!current.autoRenew));
         return;
       }
       setCurrent((c) => ({ ...c, autoRenew: !c.autoRenew }));

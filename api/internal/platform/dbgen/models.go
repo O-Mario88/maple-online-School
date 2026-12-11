@@ -16,6 +16,22 @@ type AccessLiveJoin struct {
 	JoinedAt  pgtype.Timestamptz
 }
 
+type AccessPassOrder struct {
+	ID                int64
+	LearnerID         int64
+	PlanID            string
+	Billing           string
+	AmountUgx         int64
+	Method            string
+	Phone             string
+	Provider          pgtype.Text
+	ProviderReference pgtype.Text
+	Status            string
+	Reason            string
+	CreatedAt         pgtype.Timestamptz
+	SettledAt         pgtype.Timestamptz
+}
+
 type AccessPaymentRetry struct {
 	ID             int64
 	SubscriptionID int64
@@ -68,6 +84,8 @@ type AccessSubscription struct {
 	PhotoKey       string
 	PayMethod      string
 	PayPhone       string
+	NextPlanID     pgtype.Text
+	NextBilling    pgtype.Text
 }
 
 type AccessSubscriptionEvent struct {

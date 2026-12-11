@@ -50,6 +50,9 @@ func (h *Handler) retryPayment(ctx context.Context, tx pgx.Tx, q *dbgen.Queries,
 	if waiting {
 		return retryOutcome{}, refused{http.StatusConflict, "retry_pending", fmt.Sprintf("A retry for %s is already waiting for the provider.", s.Name)}
 	}
+	if s, err = takeScheduledChange(ctx, tx, q, x, s, today); err != nil {
+		return retryOutcome{}, err
+	}
 	if paid, amount, err := payWithCredits(ctx, tx, q, x, s, h.now()); err != nil || paid {
 		return retryOutcome{outcome: "paid_with_credits", amount: amount}, err
 	}
@@ -86,7 +89,11 @@ func (h *Handler) retrySubscription(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) confirmRetry(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, provider, ref string, ok bool, amount int64, currency, reason string) error {
 	p, err := q.PaymentRetryByReference(ctx, dbgen.PaymentRetryByReferenceParams{Provider: provider, ProviderRef: ref})
 	if errors.Is(err, pgx.ErrNoRows) {
-		// Not a subscription's retry: perhaps one of Maple's payments asked again from the transactions page.
+		// Not a subscription's retry: perhaps a learner's own pass, or one of Maple's payments asked again from the
+		// transactions page.
+		if found, err := h.confirmPass(ctx, tx, q, provider, ref, ok, amount, currency, reason); found {
+			return err
+		}
 		return h.confirmPayment(ctx, q, provider, ref, ok, amount, currency, reason)
 	}
 	if err != nil {

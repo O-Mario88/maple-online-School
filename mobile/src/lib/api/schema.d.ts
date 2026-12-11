@@ -24001,6 +24001,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/pass/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A learner buys or changes their own study pass through a saved payment method (Termly is 4 months at 10% off, Annual 20% off); a cheaper pass waits for the renewal date */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan: string;
+                        /** @enum {string} */
+                        billing: "Monthly" | "Termly" | "Annual";
+                        /** Format: int64 */
+                        method_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description A cheaper pass, scheduled for the renewal date; nothing charged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "scheduled";
+                            /** Format: date */
+                            starts_on: string;
+                            /** Format: int64 */
+                            amount_ugx: number;
+                        };
+                    };
+                };
+                /** @description Waiting for the provider to collect the pass */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** @enum {string} */
+                            status: "pending";
+                            /** Format: int64 */
+                            amount_ugx: number;
+                            /** @enum {string} */
+                            method: "mtn_momo" | "airtel_money" | "card";
+                        };
+                    };
+                };
+                /** @description Not a pass on sale to learners */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description Not one of the learner's saved methods */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/auto-renew/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A learner turns their pass's auto-renew off (it stays until its paid days end) or on again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        on: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            auto_renew: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description No paid pass to renew */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/installments/": {
         parameters: {
             query?: never;
@@ -35207,6 +35351,10 @@ export interface components {
             renews_on?: string;
             /** @description The plan renews unless it was cancelled. */
             auto_renew?: boolean;
+            /** @description A cheaper pass the learner chose */
+            next_plan?: string;
+            /** @enum {string} */
+            next_billing?: "Monthly" | "Termly" | "Annual";
             plans: components["schemas"]["AccessPlan"][];
         };
         Installment: {

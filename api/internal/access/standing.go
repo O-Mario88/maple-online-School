@@ -16,6 +16,8 @@ type Subscription struct {
 	Billing   string
 	RenewsOn  *time.Time
 	Cancelled bool
+	// NextPlan and NextBilling are a cheaper pass the learner chose, waiting for the renewal date.
+	NextPlan, NextBilling string
 }
 
 // Standing is where a payer stands on a day.

@@ -50,7 +50,10 @@ type Access struct {
 	Billing    string `json:"billing,omitempty"`
 	RenewsOn   string `json:"renews_on,omitempty"`
 	AutoRenew  bool   `json:"auto_renew"`
-	Plans      []Plan `json:"plans"`
+	// NextPlan and NextBilling are a cheaper pass waiting for the renewal date.
+	NextPlan    string `json:"next_plan,omitempty"`
+	NextBilling string `json:"next_billing,omitempty"`
+	Plans       []Plan `json:"plans"`
 }
 
 // Store is what the handler needs from the database.
@@ -107,6 +110,7 @@ func (s *PostgresStore) PersonSubscription(ctx context.Context, payer string, us
 	}
 	sub := subscription(r.TrialStart, r.PlanID, r.Tier, r.PaidUntil)
 	sub.Billing, sub.Cancelled = r.Billing, r.CancelledOn.Valid
+	sub.NextPlan, sub.NextBilling = r.NextPlanID.String, r.NextBilling.String
 	if r.RenewsOn.Valid {
 		renews := r.RenewsOn.Time
 		sub.RenewsOn = &renews
@@ -199,7 +203,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	out := Access{
 		Standing: standingOn(sub, time.Now().In(schoolZone)), Payer: payer,
 		TrialStart: sub.TrialStart.Format(time.DateOnly), Plan: sub.PlanID, Plans: plans,
-		Billing: sub.Billing, AutoRenew: sub.PlanID != "" && !sub.Cancelled,
+		Billing: sub.Billing, AutoRenew: sub.PlanID != "" && !sub.Cancelled, NextPlan: sub.NextPlan, NextBilling: sub.NextBilling,
 	}
 	if sub.RenewsOn != nil {
 		out.RenewsOn = sub.RenewsOn.Format(time.DateOnly)
