@@ -6544,6 +6544,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/settlements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: settlement batches
+         * @description Each day's money waiting in Mobile Money (1010) or card (1020) clearing for one bank is a batch, newest first, with what the provider should deposit and whether the bank deposit is matched.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The batches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleSettlements"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/settlements/sync/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: make settlement batches for the days before today */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description How many batches were made */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            created: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/settlements/{ref}/match/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: match a bank deposit to a settlement batch
+         * @description What the batch expected moves from clearing to the bank; a deposit above it waits in 2190 Unidentified Receipts. 409 duplicate once matched, period_locked when the month is closed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        deposit_ugx: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Matched */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleSettlementDone"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already matched */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/settlements/{ref}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: explain a matched batch's difference
+         * @description A shortfall is booked as the provider's deduction (5010); an excess stays in 2190 with the note.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Resolved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleSettlementDone"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/settlements/{ref}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: note that a batch went to the provider's settlement support */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Escalated */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleSettlementDone"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/expenses/{ref}/approve/": {
         parameters: {
             query?: never;
@@ -36388,6 +36627,45 @@ export interface components {
             due_on: string;
             /** @description The receipt or invoice is attached; required from UGX 500,000 */
             receipt: boolean;
+        };
+        MapleSettlementBatch: {
+            /** @example MM-20261210-001 */
+            reference: string;
+            /** @enum {string} */
+            provider: "Mobile Money" | "Card";
+            /** @enum {string} */
+            account: "operating" | "wallet";
+            /** Format: date */
+            day: string;
+            transactions: number;
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            fees: number;
+            /** Format: int64 */
+            refunds: number;
+            /** Format: int64 */
+            expected: number;
+            /** Format: int64 */
+            deposit: number | null;
+            /** Format: date-time */
+            matched_at: string | null;
+            resolved: boolean;
+            note: string;
+            escalated: boolean;
+        };
+        MapleSettlements: {
+            batches: components["schemas"]["MapleSettlementBatch"][];
+            bank_accounts: string[];
+            /** Format: date */
+            as_of: string;
+        };
+        MapleSettlementDone: {
+            reference: string;
+            /** Format: int64 */
+            deposit?: number;
+            resolved?: boolean;
+            escalated?: boolean;
         };
         MapleExpense: {
             /** @example EXP-2026-1843 */

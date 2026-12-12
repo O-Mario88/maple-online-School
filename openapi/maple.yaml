@@ -2425,6 +2425,72 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/settlements/:
+    get:
+      summary: "Maple Command: settlement batches"
+      description: >-
+        Each day's money waiting in Mobile Money (1010) or card (1020) clearing for one bank is a batch, newest first,
+        with what the provider should deposit and whether the bank deposit is matched.
+      responses:
+        "200":
+          description: The batches
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleSettlements" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/settlements/sync/:
+    post:
+      summary: "Maple Command: make settlement batches for the days before today"
+      responses:
+        "200":
+          description: How many batches were made
+          content: { application/json: { schema: { type: object, required: [created], properties: { created: { type: integer } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/settlements/{ref}/match/:
+    post:
+      summary: "Maple Command: match a bank deposit to a settlement batch"
+      description: >-
+        What the batch expected moves from clearing to the bank; a deposit above it waits in 2190 Unidentified
+        Receipts. 409 duplicate once matched, period_locked when the month is closed.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string, example: MM-20261210-001 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [deposit_ugx], properties: { deposit_ugx: { type: integer, format: int64 } } }
+      responses:
+        "200": { description: Matched, content: { application/json: { schema: { $ref: "#/components/schemas/MapleSettlementDone" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already matched, or the month is closed }
+  /api/v1/command/settlements/{ref}/resolve/:
+    post:
+      summary: "Maple Command: explain a matched batch's difference"
+      description: A shortfall is booked as the provider's deduction (5010); an excess stays in 2190 with the note.
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 300 } } }
+      responses:
+        "200": { description: Resolved, content: { application/json: { schema: { $ref: "#/components/schemas/MapleSettlementDone" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already resolved, or the month is closed }
+  /api/v1/command/settlements/{ref}/escalate/:
+    post:
+      summary: "Maple Command: note that a batch went to the provider's settlement support"
+      parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: Escalated, content: { application/json: { schema: { $ref: "#/components/schemas/MapleSettlementDone" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/expenses/{ref}/approve/:
     post:
       summary: "Maple Command: approve a bill"
@@ -18086,6 +18152,39 @@ components:
         amount_ugx: { type: integer, format: int64, minimum: 1 }
         due_on: { type: string, format: date }
         receipt: { type: boolean, description: "The receipt or invoice is attached; required from UGX 500,000" }
+    MapleSettlementBatch:
+      type: object
+      required: [reference, provider, account, day, transactions, gross, fees, refunds, expected, deposit, matched_at, resolved, note, escalated]
+      properties:
+        reference: { type: string, example: MM-20261210-001 }
+        provider: { type: string, enum: [Mobile Money, Card] }
+        account: { type: string, enum: [operating, wallet] }
+        day: { type: string, format: date }
+        transactions: { type: integer }
+        gross: { type: integer, format: int64 }
+        fees: { type: integer, format: int64 }
+        refunds: { type: integer, format: int64 }
+        expected: { type: integer, format: int64 }
+        deposit: { type: integer, format: int64, nullable: true }
+        matched_at: { type: string, format: date-time, nullable: true }
+        resolved: { type: boolean }
+        note: { type: string }
+        escalated: { type: boolean }
+    MapleSettlements:
+      type: object
+      required: [batches, bank_accounts, as_of]
+      properties:
+        batches: { type: array, items: { $ref: "#/components/schemas/MapleSettlementBatch" } }
+        bank_accounts: { type: array, items: { type: string } }
+        as_of: { type: string, format: date }
+    MapleSettlementDone:
+      type: object
+      required: [reference]
+      properties:
+        reference: { type: string }
+        deposit: { type: integer, format: int64 }
+        resolved: { type: boolean }
+        escalated: { type: boolean }
     MapleExpense:
       type: object
       required: [ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, receipt, status, approvals_needed, approvals, steps]
