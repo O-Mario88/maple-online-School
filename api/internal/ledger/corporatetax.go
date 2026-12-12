@@ -9,6 +9,7 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -150,4 +151,123 @@ func ProvideDueCorporateTax(ctx context.Context, tx pgx.Tx, now time.Time) (TaxP
 		return TaxProvision{}, err
 	}
 	return ProvideCorporateTax(ctx, tx, month, "")
+}
+
+const (
+	// accuracyFloorBP is how much of the final tax the provisional estimate must reach.
+	accuracyFloorBP = 9000
+	// penalTaxBP is the penal tax on the shortfall below the floor.
+	penalTaxBP = 2000
+)
+
+// Shield is the month 11 check of the provisional estimate against the projected year's tax.
+type Shield struct {
+	Estimate         int64 `json:"estimate"`
+	Projection       int64 `json:"projection"`
+	FirstInstalment  int64 `json:"first_instalment"`
+	Floor            int64 `json:"floor"`
+	Shortfall        int64 `json:"shortfall"`
+	PenalTax         int64 `json:"penal_tax"`
+	RevisedSecond    int64 `json:"revised_second"`
+	RevisionRequired bool  `json:"revision_required"`
+}
+
+// AccuracyShield checks an estimate of the year's tax against the projection: below 90% of it, the shortfall would
+// attract a 20% penal tax, so the estimate must be revised and the second instalment pays the projection less the
+// first instalment.
+func AccuracyShield(estimate, projection, firstInstalment int64) Shield {
+	s := Shield{Estimate: estimate, Projection: projection, FirstInstalment: firstInstalment,
+		Floor: (projection*accuracyFloorBP + basisPoints/2) / basisPoints, RevisedSecond: max(projection-firstInstalment, 0)}
+	if estimate < s.Floor {
+		s.RevisionRequired = true
+		s.Shortfall = s.Floor - estimate
+		s.PenalTax = (s.Shortfall*penalTaxBP + basisPoints/2) / basisPoints
+	}
+	return s
+}
+
+const (
+	// RuleTaxRevision is a month 11 projection the month 6 estimate falls below 90% of.
+	RuleTaxRevision = "TAX_REVISION_REQUIRED"
+	// RuleTaxReserve is a tax reserve bank (1008) that can't pay the revised second instalment.
+	RuleTaxReserve = "TAX_RESERVE_SHORT"
+
+	stageFirst, stageSecond = "M6", "M11"
+	firstMonth, firstDay    = 6, 15
+	secondMonth, secondDay  = 11, 10
+)
+
+// provisionalStage is the provisional audit due on day, if any: month 6 from day 15, month 11 from day 10.
+func provisionalStage(day time.Time) (string, int) {
+	m := monthsBetween(fiscalStart(day), day) + 1
+	switch {
+	case m == firstMonth && day.Day() >= firstDay:
+		return stageFirst, m
+	case m == secondMonth && day.Day() >= secondDay:
+		return stageSecond, m
+	}
+	return "", m
+}
+
+// provisionalFindings runs the provisional audit due on day, once a fiscal year each, and answers its blockers. It
+// projects the year's tax from the months before day's month; month 6 makes that the estimate, with half as the first
+// instalment, and month 11 shields it.
+func provisionalFindings(ctx context.Context, tx pgx.Tx, day time.Time, only string) ([]AuditException, error) {
+	stage, m := provisionalStage(day)
+	if stage == "" {
+		return nil, nil
+	}
+	fy := FiscalYear(day)
+	var done bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = $2)`, fy, stage).Scan(&done); err != nil || done {
+		return nil, err
+	}
+	actual := m - 1
+	p, err := CorporateTaxYTD(ctx, tx, fiscalStart(day).AddDate(0, actual-1, 0), only)
+	if err != nil {
+		return nil, err
+	}
+	projection := (p.TaxYTD*monthsInYear + int64(actual)/2) / int64(actual)
+	if stage == stageFirst {
+		_, err := tx.Exec(ctx, `INSERT INTO cit_provisional_audits (fiscal_year, stage, day, months_actual, tax_ytd_ugx, projection_ugx, estimate_ugx,
+			first_instalment_ugx) VALUES ($1, $2, $3, $4, $5, $6, $6, $7)`, fy, stage, day, actual, p.TaxYTD, projection, (projection+1)/2)
+		if err != nil {
+			return nil, fmt.Errorf("record the month 6 provisional audit: %w", err)
+		}
+		return nil, nil
+	}
+	return shieldFindings(ctx, tx, day, fy, actual, p.TaxYTD, projection, only)
+}
+
+// shieldFindings records month 11's check of the month 6 estimate and the tax reserve, raising what blocks.
+func shieldFindings(ctx context.Context, tx pgx.Tx, day time.Time, fy string, actual int, taxYTD, projection int64, only string) ([]AuditException, error) {
+	var estimate, first int64
+	err := tx.QueryRow(ctx, `SELECT estimate_ugx, first_instalment_ugx FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = $2`,
+		fy, stageFirst).Scan(&estimate, &first)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("the month 6 estimate: %w", err)
+	}
+	s := AccuracyShield(estimate, projection, first)
+	var reserve int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0)::bigint FROM journal_lines l
+		JOIN journal_entries e ON e.id = l.entry_id WHERE l.account_code = $1 AND e.entry_date <= $2 AND starts_with(e.idempotency_key, $3)`,
+		TaxReserveBank, day, only).Scan(&reserve); err != nil {
+		return nil, fmt.Errorf("the tax reserve: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO cit_provisional_audits (fiscal_year, stage, day, months_actual, tax_ytd_ugx, projection_ugx, estimate_ugx,
+		first_instalment_ugx, floor_ugx, shortfall_ugx, penal_tax_ugx, revised_second_ugx, reserve_ugx, revision_required)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`, fy, stageSecond, day, actual, taxYTD, projection, estimate, first,
+		s.Floor, s.Shortfall, s.PenalTax, s.RevisedSecond, reserve, s.RevisionRequired); err != nil {
+		return nil, fmt.Errorf("record the month 11 provisional audit: %w", err)
+	}
+	var found []AuditException
+	if s.RevisionRequired {
+		found = append(found, AuditException{Rule: RuleTaxRevision, Severity: SeverityP1, Variance: s.Shortfall, Details: map[string]any{
+			"fiscal_year": fy, "estimate": estimate, "projection": projection, "floor": s.Floor, "penal_tax": s.PenalTax, "revised_second": s.RevisedSecond}})
+	}
+	if reserve < s.RevisedSecond {
+		found = append(found, AuditException{Rule: RuleTaxReserve, Severity: SeverityP1, Variance: s.RevisedSecond - reserve,
+			Details: map[string]any{"fiscal_year": fy, "reserve": reserve, "revised_second": s.RevisedSecond}})
+	}
+	return found, nil
 }

@@ -100,6 +100,11 @@ func RunDailyAudit(ctx context.Context, tx pgx.Tx, day time.Time, c Controls, on
 		return AuditRun{}, err
 	}
 	found = append(found, since...)
+	provisional, err := provisionalFindings(ctx, tx, day, only)
+	if err != nil {
+		return AuditRun{}, err
+	}
+	found = append(found, provisional...)
 	for _, r := range c.Results {
 		if r.Passed {
 			continue

@@ -72,3 +72,63 @@ func TestCorporateTaxIsProvidedOnTheYearToDate(t *testing.T) {
 		t.Errorf("April's provision: %+v, 6100 %d", p, b.balance(CurrentTaxExpense, nil))
 	}
 }
+
+// The provisional audits (Edwin's audit spec, 12 Dec 2026, section 3 Tier 2; phase 27j) run with the day's audit:
+// on day 15 of month 6 the year's tax is projected from the months so far and the first instalment is half of it;
+// on day 10 of month 11 the projection is checked against that estimate with the 90% shield, and a shortfall, or a
+// tax reserve bank (1008) that can't pay the revised second instalment, is a P1 blocker.
+func TestTheProvisionalAuditsShieldTheEstimate(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	start := fiscalStart(b.month)
+	december, may := start.AddDate(0, 5, 14), start.AddDate(0, 10, 9)
+	fy := FiscalYear(b.month)
+	t.Cleanup(func() {
+		_, _ = b.pool.Exec(ctx, `DELETE FROM audit_runs WHERE day IN ($1, $2)`, december, may)
+		_, _ = b.pool.Exec(ctx, `DELETE FROM cit_provisional_audits WHERE fiscal_year = $1`, fy)
+	})
+	sale := func(key string, date time.Time, amount int64) {
+		t.Helper()
+		if _, err := b.post(Entry{Key: key, Stream: B2CMarketplace, Date: date,
+			Lines: []Line{{Account: OperatingBank, Debit: amount}, {Account: B2CRevenue, Credit: amount}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	audit := func(day time.Time) AuditRun {
+		t.Helper()
+		var run AuditRun
+		if err := pgx.BeginFunc(ctx, b.pool, func(tx pgx.Tx) error {
+			var err error
+			run, err = RunDailyAudit(ctx, tx, day, Controls{}, b.prefix)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return run
+	}
+	sale("august", start.AddDate(0, 1, 3), 10_000_000)
+
+	// July to November: UGX 3,000,000 of tax in 5 months, a year's 7,200,000; the first instalment is half.
+	audit(december)
+	var estimate, first int64
+	if err := b.pool.QueryRow(ctx, `SELECT estimate_ugx, first_instalment_ugx FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = 'M6'`,
+		fy).Scan(&estimate, &first); err != nil || estimate != 7_200_000 || first != 3_600_000 {
+		t.Fatalf("month 6: estimate %d, first instalment %d, %v", estimate, first, err)
+	}
+
+	// July to April: 12,000,000 in 10 months, a year's 14,400,000; the estimate is under its 90% floor of 12,960,000.
+	sale("january", start.AddDate(0, 6, 3), 30_000_000)
+	run := audit(may)
+	revise, reserve := ruleOf(run, RuleTaxRevision), ruleOf(run, RuleTaxReserve)
+	if revise == nil || revise.Severity != SeverityP1 || revise.Variance != 5_760_000 {
+		t.Errorf("the estimate falls UGX 5,760,000 short of the floor: %+v", revise)
+	}
+	if reserve == nil || reserve.Severity != SeverityP1 || reserve.Variance != 10_800_000 {
+		t.Errorf("1008 can't pay the revised second instalment of 10,800,000: %+v", reserve)
+	}
+	var penal, second int64
+	if err := b.pool.QueryRow(ctx, `SELECT penal_tax_ugx, revised_second_ugx FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = 'M11'`,
+		fy).Scan(&penal, &second); err != nil || penal != 1_152_000 || second != 10_800_000 {
+		t.Errorf("month 11: penal tax %d, revised second instalment %d, %v", penal, second, err)
+	}
+}

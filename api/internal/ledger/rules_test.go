@@ -295,3 +295,16 @@ func TestABuyoutIsAmortisedOverThirtySixMonths(t *testing.T) {
 	}
 	expect(t, VideoAmortisationEntry("amort:video:1:2026-12", day, 41_667), map[string]int64{VideoAmortisationExpense: 41_667, VideoAmortisation: -41_667})
 }
+
+// The month 11 accuracy shield (Edwin's audit spec, 12 Dec 2026, section 3 Tier 2, worked example; phase 27j): the
+// month 6 estimate must reach 90% of the final tax, or the shortfall attracts a 20% penal tax, so the engine works out
+// the floor, the penalty an unrevised estimate would carry and the revised second instalment.
+func TestTheMonthElevenShieldMatchesTheSpecsWorkedExample(t *testing.T) {
+	s := AccuracyShield(700_000_000, 953_334_713, 350_000_000)
+	if s.Floor != 858_001_242 || s.Shortfall != 158_001_242 || s.PenalTax != 31_600_248 || s.RevisedSecond != 603_334_713 || !s.RevisionRequired {
+		t.Errorf("the worked example: %+v", s)
+	}
+	if ok := AccuracyShield(900_000_000, 953_334_713, 450_000_000); ok.RevisionRequired || ok.Shortfall != 0 || ok.PenalTax != 0 || ok.RevisedSecond != 503_334_713 {
+		t.Errorf("an estimate above the floor: %+v", ok)
+	}
+}
