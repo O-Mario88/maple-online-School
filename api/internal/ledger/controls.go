@@ -277,6 +277,10 @@ func RecordControls(ctx context.Context, tx pgx.Tx, day time.Time, c Controls) (
 	if c.FreezePayouts {
 		return 0, nil
 	}
+	// An open audit blocker keeps every month open until someone resolves it (audit spec, Tier 1).
+	if open, err := OpenBlockers(ctx, tx); err != nil || open > 0 {
+		return 0, err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE accounting_periods SET status = 'CLOSED', changed_at = now() WHERE status = 'CLOSING' AND period_start < $1`, monthOf(day))
 	if err != nil {
 		return 0, fmt.Errorf("close the settled months: %w", err)
@@ -284,11 +288,13 @@ func RecordControls(ctx context.Context, tx pgx.Tx, day time.Time, c Controls) (
 	return int(tag.RowsAffected()), nil
 }
 
-// PayoutsFrozen reports whether the latest day's controls failed anything that freezes automated payouts.
+// PayoutsFrozen reports whether the latest day's controls failed anything that freezes automated payouts, or an
+// audit blocker is still open.
 func PayoutsFrozen(ctx context.Context, tx pgx.Tx) (bool, error) {
 	var frozen bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ledger_control_runs
-		WHERE day = (SELECT max(day) FROM ledger_control_runs) AND NOT passed AND control <> $1)`, ControlRefunds).Scan(&frozen)
+		WHERE day = (SELECT max(day) FROM ledger_control_runs) AND NOT passed AND control <> $1)
+		OR EXISTS (SELECT 1 FROM audit_exceptions WHERE severity = $2 AND resolved_at IS NULL)`, ControlRefunds, SeverityP1).Scan(&frozen)
 	if err != nil {
 		return false, fmt.Errorf("read the payout freeze: %w", err)
 	}

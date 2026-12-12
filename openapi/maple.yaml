@@ -2491,6 +2491,30 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/audit/:
+    get:
+      summary: "Maple Command: the continuous audit's latest run and open exceptions"
+      description: An open P1 blocker freezes teacher payouts and keeps months from closing until it is resolved with a note.
+      responses:
+        "200": { description: The audit, content: { application/json: { schema: { $ref: "#/components/schemas/MapleAudit" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/audit/exceptions/{id}/resolve/:
+    post:
+      summary: "Maple Command: record how an audit exception was resolved"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [note], properties: { note: { type: string, minLength: 3, maxLength: 500 } } }
+      responses:
+        "200": { description: Resolved, content: { application/json: { schema: { type: object, required: [id, resolved], properties: { id: { type: integer, format: int64 }, resolved: { type: boolean } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already resolved }
   /api/v1/command/expenses/{ref}/approve/:
     post:
       summary: "Maple Command: approve a bill"
@@ -18177,6 +18201,35 @@ components:
         batches: { type: array, items: { $ref: "#/components/schemas/MapleSettlementBatch" } }
         bank_accounts: { type: array, items: { type: string } }
         as_of: { type: string, format: date }
+    MapleAuditException:
+      type: object
+      required: [id, rule, severity, variance, details, raised_at]
+      properties:
+        id: { type: integer, format: int64 }
+        rule: { type: string, example: BYOS_FENCE }
+        severity: { type: string, enum: [P1_BLOCKER, P2_WARNING] }
+        variance: { type: integer, format: int64 }
+        details: { type: object, additionalProperties: true }
+        raised_at: { type: string, format: date-time }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        note: { type: string }
+    MapleAuditRun:
+      type: object
+      required: [id, day, status, head_seq, head_hash, exceptions]
+      properties:
+        id: { type: integer, format: int64 }
+        day: { type: string, format: date-time }
+        status: { type: string, enum: [PASSED, FAILED_P1_BLOCKER, PASSED_WITH_WARNINGS] }
+        head_seq: { type: integer, format: int64 }
+        head_hash: { type: string }
+        exceptions: { type: array, items: { $ref: "#/components/schemas/MapleAuditException" } }
+    MapleAudit:
+      type: object
+      required: [latest_run, exceptions, payouts_frozen]
+      properties:
+        latest_run: { allOf: [{ $ref: "#/components/schemas/MapleAuditRun" }], nullable: true }
+        exceptions: { type: array, items: { $ref: "#/components/schemas/MapleAuditException" } }
+        payouts_frozen: { type: boolean }
     MapleSettlementDone:
       type: object
       required: [reference]

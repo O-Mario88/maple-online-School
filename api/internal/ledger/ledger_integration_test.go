@@ -55,6 +55,9 @@ func (b book) purge() {
 				return err
 			}
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM audit_runs WHERE day BETWEEN $1 AND $2`, b.month, b.month.AddDate(0, 3, 0)); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM ledger_control_runs WHERE day BETWEEN $1 AND $2`, b.month, b.month.AddDate(0, 3, 0)); err != nil {
 			return err
 		}

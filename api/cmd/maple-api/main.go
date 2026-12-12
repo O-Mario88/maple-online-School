@@ -292,8 +292,8 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 	}
 }
 
-// runControls runs the day's treasury controls once, from 06:00 EAT, records them and closes the settled months
-// when they pass. A failure that freezes automated payouts is logged as a P1 for finance.
+// runControls runs the day's treasury controls and continuous audit once, from 06:00 EAT, records them and closes
+// the settled months when they pass and no audit blocker is open. A failure that freezes automated payouts is logged as a P1 for finance.
 func runControls(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 	day, due := ledger.ControlsDay(now)
 	if !due {
@@ -308,6 +308,13 @@ func runControls(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 		if err != nil {
 			return err
 		}
+		audit, err := ledger.RunDailyAudit(ctx, tx, day, c, "")
+		if err != nil {
+			return err
+		}
+		for _, x := range audit.Exceptions {
+			slog.Error("ledger: audit exception raised", "rule", x.Rule, "severity", x.Severity, "variance", x.Variance, "details", x.Details)
+		}
 		closed, err := ledger.RecordControls(ctx, tx, day, c)
 		if err != nil {
 			return err
@@ -318,7 +325,7 @@ func runControls(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 					"payouts_frozen", c.FreezePayouts)
 			}
 		}
-		slog.Info("ledger: daily treasury controls", "day", day.Format("2006-01-02"), "sweep", c.Sweep, "margin", c.Margin,
+		slog.Info("ledger: daily treasury controls", "day", day.Format("2006-01-02"), "audit", audit.Status, "sweep", c.Sweep, "margin", c.Margin,
 			"payouts_frozen", c.FreezePayouts, "months_closed", closed)
 		return nil
 	})

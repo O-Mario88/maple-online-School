@@ -6783,6 +6783,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the continuous audit's latest run and open exceptions
+         * @description An open P1 blocker freezes teacher payouts and keeps months from closing until it is resolved with a note.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The audit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleAudit"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/audit/exceptions/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: record how an audit exception was resolved */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Resolved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            resolved: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/expenses/{ref}/approve/": {
         parameters: {
             query?: never;
@@ -36659,6 +36759,41 @@ export interface components {
             bank_accounts: string[];
             /** Format: date */
             as_of: string;
+        };
+        MapleAuditException: {
+            /** Format: int64 */
+            id: number;
+            /** @example BYOS_FENCE */
+            rule: string;
+            /** @enum {string} */
+            severity: "P1_BLOCKER" | "P2_WARNING";
+            /** Format: int64 */
+            variance: number;
+            details: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            raised_at: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            note?: string;
+        };
+        MapleAuditRun: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            day: string;
+            /** @enum {string} */
+            status: "PASSED" | "FAILED_P1_BLOCKER" | "PASSED_WITH_WARNINGS";
+            /** Format: int64 */
+            head_seq: number;
+            head_hash: string;
+            exceptions: components["schemas"]["MapleAuditException"][];
+        };
+        MapleAudit: {
+            latest_run: components["schemas"]["MapleAuditRun"] | null;
+            exceptions: components["schemas"]["MapleAuditException"][];
+            payouts_frozen: boolean;
         };
         MapleSettlementDone: {
             reference: string;
