@@ -4,7 +4,7 @@ import type { TransactionsApi } from './transactions-data';
 const txn = (over: Partial<TransactionsApi['transactions'][number]>): TransactionsApi['transactions'][number] => ({
   key: 'maple-1', id: 1, source: 'maple', reference: 'TRX-9F72D3A1', at: '2026-12-09T06:14:00Z', customer: 'Green Valley School',
   customer_kind: 'Institution', customer_ref: 'SCH-00184', photo_url: '', type: 'Subscription', provider: 'Stripe', amount_ugx: 1_200_000,
-  refunded_ugx: 0, status: 'Successful', settled: true, has_email: false, through_gateway: true, ...over,
+  refunded_ugx: 0, status: 'Successful', settled: true, has_email: false, through_gateway: true, pending_refund: null, ...over,
 });
 
 export const TRANSACTIONS_API: TransactionsApi = {

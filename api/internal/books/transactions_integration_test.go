@@ -152,9 +152,21 @@ func TestAManualPaymentIsRecordedOnceByItsReference(t *testing.T) {
 	}
 }
 
+// approveRefund has a second admin approve the refund waiting on a payment.
+func approveRefund(t *testing.T, w *testkit.World, checker int64, out map[string]any, step string) (int, map[string]any) {
+	t.Helper()
+	pending, ok := out["transaction"].(map[string]any)["pending_refund"].(map[string]any)
+	if !ok {
+		t.Fatalf("no refund waiting for a second admin: %v", out)
+	}
+	return w.Call(checker, http.MethodPost, fmt.Sprintf("%srefunds/%d/%s/", transactionsPath, int64(pending["id"].(float64)), step), nil)
+}
+
+// A refund takes two of Maple's admins (Edwin, 12 Dec 2026; phase 27f): one requests it and it waits as
+// "Awaiting 2nd"; another approves it, and only then does the provider that took the payment send it back.
 func TestARefundGoesBackThroughTheProviderThatTookThePayment(t *testing.T) {
 	w, _, _ := payWorld(t)
-	admin := w.Person("admin", "", 0)
+	admin, checker := w.Person("admin", "", 0), w.Person("admin", "", 0)
 	id := payment(t, w, "Successful", "card", "", 50_000)
 	if code, out := onPayment(w, admin, id, "refund", map[string]any{"amount_ugx": 20_000, "reason": ""}); code != http.StatusBadRequest {
 		t.Errorf("a refund without a reason: %d %v", code, out)
@@ -163,12 +175,39 @@ func TestARefundGoesBackThroughTheProviderThatTookThePayment(t *testing.T) {
 		t.Errorf("a refund above the payment: %d %v", code, out)
 	}
 	code, out := onPayment(w, admin, id, "refund", map[string]any{"amount_ugx": 20_000, "reason": "Duplicate charge"})
-	if code != http.StatusOK || out["transaction"].(map[string]any)["refunded_ugx"].(float64) != 20_000 || out["transaction"].(map[string]any)["status"] != "Successful" {
-		t.Fatalf("a part refund: %d %v", code, out)
+	txn := out["transaction"].(map[string]any)
+	if code != http.StatusAccepted || txn["refunded_ugx"].(float64) != 0 || txn["pending_refund"].(map[string]any)["amount_ugx"].(float64) != 20_000 {
+		t.Fatalf("a part refund waits for a second admin: %d %v", code, out)
 	}
-	code, out = onPayment(w, admin, id, "refund", map[string]any{"amount_ugx": 30_000, "reason": "Duplicate charge"})
-	if code != http.StatusOK || out["transaction"].(map[string]any)["status"] != "Refunded" {
-		t.Fatalf("the rest refunded: %d %v", code, out)
+	if code, again := onPayment(w, checker, id, "refund", map[string]any{"amount_ugx": 5_000, "reason": "Another"}); code != http.StatusConflict {
+		t.Errorf("a second refund while one waits: %d %v", code, again)
+	}
+	if code, mine := approveRefund(t, w, admin, out, "approve"); code != http.StatusForbidden || mine["code"] != "own_request" {
+		t.Errorf("approving your own refund: %d %v", code, mine)
+	}
+	code, done := approveRefund(t, w, checker, out, "approve")
+	if code != http.StatusOK || done["transaction"].(map[string]any)["refunded_ugx"].(float64) != 20_000 || done["transaction"].(map[string]any)["pending_refund"] != nil ||
+		done["transaction"].(map[string]any)["status"] != "Successful" {
+		t.Fatalf("a second admin approves the part refund: %d %v", code, done)
+	}
+	if code, twice := approveRefund(t, w, checker, out, "approve"); code != http.StatusConflict {
+		t.Errorf("approving a refund twice: %d %v", code, twice)
+	}
+
+	code, out = onPayment(w, checker, id, "refund", map[string]any{"amount_ugx": 30_000, "reason": "Duplicate charge"})
+	if code != http.StatusAccepted {
+		t.Fatalf("the rest requested: %d %v", code, out)
+	}
+	if code, no := approveRefund(t, w, admin, out, "reject"); code != http.StatusOK || no["transaction"].(map[string]any)["pending_refund"] != nil ||
+		no["transaction"].(map[string]any)["refunded_ugx"].(float64) != 20_000 {
+		t.Fatalf("a second admin turns the refund down: %d %v", code, no)
+	}
+	code, out = onPayment(w, checker, id, "refund", map[string]any{"amount_ugx": 30_000, "reason": "Duplicate charge"})
+	if code != http.StatusAccepted {
+		t.Fatalf("the rest requested again: %d %v", code, out)
+	}
+	if code, done := approveRefund(t, w, admin, out, "approve"); code != http.StatusOK || done["transaction"].(map[string]any)["status"] != "Refunded" {
+		t.Fatalf("the rest refunded: %d %v", code, done)
 	}
 	if code, out := onPayment(w, admin, id, "refund", map[string]any{"amount_ugx": 1, "reason": "Again"}); code != http.StatusConflict {
 		t.Errorf("refunding a refunded payment: %d %v", code, out)
@@ -176,6 +215,9 @@ func TestARefundGoesBackThroughTheProviderThatTookThePayment(t *testing.T) {
 	var refunds int
 	if err := w.Pool.QueryRow(t.Context(), `SELECT count(*) FROM maple_payment_refunds WHERE payment_id = $1 AND gateway_ref <> ''`, id).Scan(&refunds); err != nil || refunds != 2 {
 		t.Errorf("refunds sent through the provider: %d %v", refunds, err)
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE maple_refund_requests SET decided_by = requested_by WHERE payment_id = $1`, id); err == nil {
+		t.Error("the database lets the requester decide their own refund")
 	}
 	manual := manualPayment(t, w, admin, fmt.Sprintf("BNK-R%08d", time.Now().UnixNano()%100_000_000), 10_000)
 	mid := int64(manual["id"].(float64))

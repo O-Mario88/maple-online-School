@@ -2346,10 +2346,12 @@ paths:
         "409": { description: The reference is already recorded }
   /api/v1/command/transactions/{id}/refund/:
     post:
-      summary: "Maple Command: refund a payment through the provider that took it"
+      summary: "Maple Command: ask for a refund, which waits for a second admin"
       description: >-
-        Part or all of a successful payment, with a reason; the whole amount marks it Refunded. 409 for a payment that
-        isn't successful or came in outside the gateways.
+        Part or all of a successful payment, with a reason. A refund takes two of Maple's admins (phase 27f): this
+        request moves no money and the payment shows it as Awaiting 2nd (pending_refund) until another admin approves
+        or rejects it. 409 for a payment that isn't successful, came in outside the gateways, or already has a refund
+        waiting.
       parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
       requestBody:
         required: true
@@ -2362,14 +2364,38 @@ paths:
                 amount_ugx: { type: integer, format: int64 }
                 reason: { type: string }
       responses:
-        "200": { description: Refunded, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "202": { description: Awaiting a second admin, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
         "400": { description: No reason, or an amount that isn't left to refund }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: Not refundable }
+        "409": { description: Not refundable, or a refund is already waiting }
+        "503": { description: No provider that can refund for the payment method }
+  /api/v1/command/transactions/refunds/{rid}/approve/:
+    post:
+      summary: "Maple Command: a second admin approves a refund, which the provider then sends back"
+      description: >-
+        Only an admin other than the one who asked for it; the provider that took the payment sends the money back and
+        the whole amount marks the payment Refunded.
+      parameters: [{ name: rid, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Refunded, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You asked for this refund (code own_request), or you aren't one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already decided, or the payment can no longer be refunded }
         "502": { description: The provider didn't take the refund }
         "503": { description: No provider that can refund for the payment method }
+  /api/v1/command/transactions/refunds/{rid}/reject/:
+    post:
+      summary: "Maple Command: a second admin turns a refund down"
+      parameters: [{ name: rid, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Rejected, content: { application/json: { schema: { $ref: "#/components/schemas/CommandTransactionAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You asked for this refund (code own_request), or you aren't one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already decided }
   /api/v1/command/transactions/{id}/retry/:
     post:
       summary: "Maple Command: ask a failed payment again"
@@ -17709,7 +17735,7 @@ components:
         previous: { $ref: "#/components/schemas/CommandTransactionsBefore" }
     CommandTransaction:
       type: object
-      required: [key, id, source, reference, at, customer, customer_kind, customer_ref, photo_url, type, provider, amount_ugx, refunded_ugx, status, settled, has_email, through_gateway]
+      required: [key, id, source, reference, at, customer, customer_kind, customer_ref, photo_url, type, provider, amount_ugx, refunded_ugx, status, settled, has_email, through_gateway, pending_refund]
       properties:
         key: { type: string, description: "Unique across both sources" }
         id: { type: integer, format: int64, description: "The source's own id; actions take Maple's payments only" }
@@ -17728,6 +17754,19 @@ components:
         settled: { type: boolean }
         has_email: { type: boolean }
         through_gateway: { type: boolean }
+        pending_refund:
+          description: A refund one admin asked for, waiting for a second; null when none waits.
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/CommandPendingRefund" }]
+    CommandPendingRefund:
+      type: object
+      required: [id, amount_ugx, reason, requested_by, requested_at]
+      properties:
+        id: { type: integer, format: int64 }
+        amount_ugx: { type: integer, format: int64 }
+        reason: { type: string }
+        requested_by: { type: string }
+        requested_at: { type: string, format: date-time }
     PayableTeacher:
       type: object
       required: [id, code, name, subject, photo_url, sessions, earned_ugx, paid_ugx, owed_ugx, awaiting_ugx, reserve_ugx, dispute_ugx, hold, status, withdrawable_ugx, method]

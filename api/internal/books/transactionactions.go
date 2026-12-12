@@ -62,15 +62,17 @@ func paymentID(r *http.Request) (int64, error) {
 	return id, nil
 }
 
-// onPayment runs a change to one of Maple's payments in a transaction and answers the payment as it now stands.
-func (h *Handler) onPayment(w http.ResponseWriter, r *http.Request, what string, status int, apply func(q *dbgen.Queries, m dbgen.MaplePayment) error) {
+// onPayment runs a change to one of Maple's payments in a transaction and answers the payment as it now stands, with
+// any refund waiting for a second admin.
+func (h *Handler) onPayment(w http.ResponseWriter, r *http.Request, what string, status int, apply func(tx pgx.Tx, q *dbgen.Queries, m dbgen.MaplePayment) error) {
 	id, err := paymentID(r)
 	if err != nil {
 		fail(w, what, err)
 		return
 	}
-	var out dbgen.MaplePayment
-	err = h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	var out Transaction
+	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		m, err := q.LockMaplePayment(r.Context(), id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return refused{http.StatusNotFound, "not_found", "There is no such payment."}
@@ -78,17 +80,17 @@ func (h *Handler) onPayment(w http.ResponseWriter, r *http.Request, what string,
 		if err != nil {
 			return err
 		}
-		if err := apply(q, m); err != nil {
+		if err := apply(tx, q, m); err != nil {
 			return err
 		}
-		out, err = q.LockMaplePayment(r.Context(), id)
+		out, err = paymentNow(r.Context(), tx, id)
 		return err
 	})
 	if err != nil {
 		fail(w, what, err)
 		return
 	}
-	httpx.WriteJSON(w, status, map[string]any{"transaction": mapleTransaction(out)})
+	httpx.WriteJSON(w, status, map[string]any{"transaction": out})
 }
 
 // recordPayment records money received outside the gateways, such as a bank deposit or cash at the office.
@@ -143,52 +145,10 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"transaction": mapleTransaction(m)})
 }
 
-// refundPayment sends part or all of a successful payment back through the provider that took it.
-func (h *Handler) refundPayment(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		AmountUGX int64  `json:"amount_ugx"`
-		Reason    string `json:"reason"`
-	}
-	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Enter the refund's amount and reason.")
-		return
-	}
-	reason := strings.TrimSpace(in.Reason)
-	h.onPayment(w, r, "refund payment", http.StatusOK, func(q *dbgen.Queries, m dbgen.MaplePayment) error {
-		left := m.AmountUgx - m.RefundedUgx
-		switch {
-		case m.Status != txnSuccessful:
-			return refused{http.StatusConflict, "not_refundable", "Only successful payments can be refunded."}
-		case m.Gateway == "" || !m.GatewayRef.Valid:
-			return refused{http.StatusConflict, "outside_gateways", fmt.Sprintf("%s came in outside the payment providers, so no provider can refund it. "+
-				"Pay it back the way it came.", m.Reference)}
-		case reason == "" || len(reason) > maxRefundReason:
-			return refused{http.StatusBadRequest, "invalid", "Give a reason for the refund."}
-		case in.AmountUGX <= 0:
-			return refused{http.StatusBadRequest, "invalid", "Enter a refund amount above zero."}
-		case in.AmountUGX > left:
-			return refused{http.StatusBadRequest, "invalid", fmt.Sprintf("That is more than the %s left to refund.", grouped(left))}
-		}
-		refunder, ok := h.providers[m.Method].(finance.Refunder)
-		if !ok {
-			return refused{http.StatusServiceUnavailable, "no_provider", "No payment provider that can refund is set up for this payment method."}
-		}
-		ref, err := refunder.Refund(r.Context(), m.GatewayRef.String, in.AmountUGX*accessMinorPerUGX, ugx)
-		if err != nil {
-			return refused{http.StatusBadGateway, "provider_failed", "The payment provider didn't take the refund. Try again shortly."}
-		}
-		if err := q.RefundMaplePayment(r.Context(), dbgen.RefundMaplePaymentParams{ID: m.ID, AmountUgx: in.AmountUGX, Reason: reason}); err != nil {
-			return err
-		}
-		return q.AddMaplePaymentRefund(r.Context(), dbgen.AddMaplePaymentRefundParams{PaymentID: m.ID, AmountUgx: in.AmountUGX, Reason: reason,
-			GatewayRef: ref, ByUser: pgtype.Int8{Int64: identity.UserFrom(r.Context()).ID, Valid: true}})
-	})
-}
-
 // retryTransaction asks a failed payment again through the provider for the way the payer pays; it counts once the
 // provider's signed confirmation arrives.
 func (h *Handler) retryTransaction(w http.ResponseWriter, r *http.Request) {
-	h.onPayment(w, r, "retry payment", http.StatusAccepted, func(q *dbgen.Queries, m dbgen.MaplePayment) error {
+	h.onPayment(w, r, "retry payment", http.StatusAccepted, func(_ pgx.Tx, q *dbgen.Queries, m dbgen.MaplePayment) error {
 		if m.Status != txnFailed {
 			return refused{http.StatusConflict, "not_failed", "Only failed payments can be retried."}
 		}
@@ -216,7 +176,7 @@ func paymentReceipt(m dbgen.MaplePayment) signup.Message {
 
 // emailReceipt emails a successful payment's receipt to the payer.
 func (h *Handler) emailReceipt(w http.ResponseWriter, r *http.Request) {
-	h.onPayment(w, r, "email receipt", http.StatusOK, func(_ *dbgen.Queries, m dbgen.MaplePayment) error {
+	h.onPayment(w, r, "email receipt", http.StatusOK, func(_ pgx.Tx, _ *dbgen.Queries, m dbgen.MaplePayment) error {
 		switch {
 		case m.Status != txnSuccessful:
 			return refused{http.StatusConflict, "no_receipt", "Only a successful payment has a receipt."}

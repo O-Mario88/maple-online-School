@@ -94,6 +94,8 @@ type Transaction struct {
 	Settled        bool      `json:"settled"`
 	HasEmail       bool      `json:"has_email"`
 	ThroughGateway bool      `json:"through_gateway"`
+	// PendingRefund is a refund one admin asked for, waiting for a second (phase 27f).
+	PendingRefund *PendingRefund `json:"pending_refund"`
 }
 
 // TransactionsMRR is the subscriptions' recurring revenue, for the page's insight.
@@ -367,6 +369,10 @@ func (h *Handler) transactions(w http.ResponseWriter, r *http.Request) {
 	page, err := transactionsOn(r.Context(), q, forwardFrom(rows), forwardFrom(subs), h.today())
 	if err != nil {
 		fail(w, "transactions", err)
+		return
+	}
+	if err := withPendingRefunds(r.Context(), h.pool, page.Transactions); err != nil {
+		fail(w, "transactions' pending refunds", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, page)

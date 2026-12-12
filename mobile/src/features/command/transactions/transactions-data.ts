@@ -69,6 +69,9 @@ export function transactionRow(t: ApiTransaction, base: string): TxnLine {
     currency: 'UGX',
     ...(manual ? { manual: true } : {}),
     ...(t.photo_url ? { avatar: `${base}${t.photo_url}` } : {}),
+    ...(t.pending_refund
+      ? { awaiting: { id: t.pending_refund.id, amount: t.pending_refund.amount_ugx, reason: t.pending_refund.reason, by: t.pending_refund.requested_by } }
+      : {}),
   };
 }
 

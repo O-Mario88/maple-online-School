@@ -6280,8 +6280,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Maple Command: refund a payment through the provider that took it
-         * @description Part or all of a successful payment, with a reason; the whole amount marks it Refunded. 409 for a payment that isn't successful or came in outside the gateways.
+         * Maple Command: ask for a refund, which waits for a second admin
+         * @description Part or all of a successful payment, with a reason. A refund takes two of Maple's admins (phase 27f): this request moves no money and the payment shows it as Awaiting 2nd (pending_refund) until another admin approves or rejects it. 409 for a payment that isn't successful, came in outside the gateways, or already has a refund waiting.
          */
         post: {
             parameters: {
@@ -6302,8 +6302,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Refunded */
-                200: {
+                /** @description Awaiting a second admin */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6328,6 +6328,72 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description No provider that can refund for the payment method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/transactions/refunds/{rid}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: a second admin approves a refund, which the provider then sends back
+         * @description Only an admin other than the one who asked for it; the provider that took the payment sends the money back and the whole amount marks the payment Refunded.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rid: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Refunded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You asked for this refund (code own_request), or you aren't one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description The provider didn't take the refund */
                 502: {
                     headers: {
@@ -6337,6 +6403,62 @@ export interface paths {
                 };
                 /** @description No provider that can refund for the payment method */
                 503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/transactions/refunds/{rid}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: a second admin turns a refund down */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    rid: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rejected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommandTransactionAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You asked for this refund (code own_request), or you aren't one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -36539,6 +36661,18 @@ export interface components {
             settled: boolean;
             has_email: boolean;
             through_gateway: boolean;
+            /** @description A refund one admin asked for, waiting for a second; null when none waits. */
+            pending_refund: components["schemas"]["CommandPendingRefund"] | null;
+        };
+        CommandPendingRefund: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            amount_ugx: number;
+            reason: string;
+            requested_by: string;
+            /** Format: date-time */
+            requested_at: string;
         };
         PayableTeacher: {
             /** Format: int64 */

@@ -16,7 +16,7 @@ import type { TransactionsApi } from './transactions-data';
 import { TRANSACTIONS_API } from './transactions-sample';
 
 const mockRefetch = jest.fn();
-const mockActions = { record: jest.fn(), refund: jest.fn(), retry: jest.fn(), receipt: jest.fn() };
+const mockActions = { record: jest.fn(), refund: jest.fn(), decideRefund: jest.fn(), retry: jest.fn(), receipt: jest.fn() };
 let mockQuery: { data?: TransactionsApi; isError: boolean } = { isError: false };
 jest.mock('./transactions-api', () => ({
   ...jest.requireActual('./transactions-api'),
@@ -95,6 +95,20 @@ describe('Maple Command’s Payment Transactions Centre on the design’s own pa
     expect(screen.getByText('The payment provider didn’t take the refund. Try again shortly.')).toBeTruthy();
     await press('Apply');
     expect(mockActions.refund).toHaveBeenLastCalledWith(expect.objectContaining({ apiId: 2 }), 20_000, 'Duplicate charge');
+    expect(mockToast).toHaveBeenCalledWith('Refund of UGX 20,000 to Amina N. is awaiting a second admin\'s approval.');
+  });
+
+  it('shows a refund awaiting a second admin and approves it through the API', async () => {
+    const [first, amina, ...rest] = TRANSACTIONS_API.transactions;
+    const waiting = { ...amina, pending_refund: { id: 7, amount_ugx: 20_000, reason: 'Duplicate charge', requested_by: 'Sarah K.', requested_at: '2026-12-09T09:00:00Z' } };
+    mockQuery = { data: { ...TRANSACTIONS_API, transactions: [first, waiting, ...rest] }, isError: false };
+    await draw();
+    expect(screen.getAllByText('Awaiting 2nd').length).toBeGreaterThan(0);
+    await open('Amina N.');
+    expect(screen.getAllByText(/refund of UGX 20,000 asked by Sarah K\. \(Duplicate charge\)/).length).toBeGreaterThan(0);
+    await pick('Approve refund');
+    await press('Apply');
+    expect(mockActions.decideRefund).toHaveBeenLastCalledWith(expect.objectContaining({ apiId: 2, awaiting: { id: 7, amount: 20_000, reason: 'Duplicate charge', by: 'Sarah K.' } }), true);
     expect(mockToast).toHaveBeenCalledWith('UGX 20,000 refunded to Amina N. through Paystack.');
   });
 

@@ -1,6 +1,7 @@
 /**
  * Maple's payments, for its admins: the page (GET /api/v1/command/transactions/), and what an admin does: record
- * money received outside the gateways, refund through the provider that took a payment, ask a failed payment again,
+ * money received outside the gateways, ask for a refund (a second admin approves it before the provider that
+ * took the payment sends it back), ask a failed payment again,
  * and email a receipt. Each action answers with the API's refusal, if any, in its own words, and reloads the page
  * when it went through.
  */
@@ -50,6 +51,10 @@ export function useTransactionActions(): TransactionActions {
     return {
       record: (p) => one(api.POST('/api/v1/command/transactions/', { body: { reference: p.reference, customer: p.customer, amount_ugx: p.amount, provider: p.provider as 'Bank Transfer' } })),
       refund: (t, amount, reason) => one(api.POST('/api/v1/command/transactions/{id}/refund/', { ...path(t), body: { amount_ugx: amount, reason } })),
+      decideRefund: (t, approve) => {
+        const rid = { params: { path: { rid: t.awaiting?.id ?? 0 } } };
+        return one(approve ? api.POST('/api/v1/command/transactions/refunds/{rid}/approve/', rid) : api.POST('/api/v1/command/transactions/refunds/{rid}/reject/', rid));
+      },
       retry: (t) => one(api.POST('/api/v1/command/transactions/{id}/retry/', path(t))),
       receipt: (t) => one(api.POST('/api/v1/command/transactions/{id}/receipt/', path(t))),
     };

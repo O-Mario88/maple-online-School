@@ -19,7 +19,15 @@ import { Palette } from '@/constants/palette';
 
 /** A payment as the page draws it: the sample's picture is a bundled image, a real one a link. A real payment also
  * carries its key, its day in Kampala and where it is kept (a school's own fees are handled on the school's page). */
-export type TxnLine = Omit<TxnRow, 'avatar'> & { avatar?: number | string; key?: string; apiId?: number; day?: string; source?: 'maple' | 'school' };
+export type TxnLine = Omit<TxnRow, 'avatar'> & { avatar?: number | string; key?: string; apiId?: number; day?: string; source?: 'maple' | 'school'; awaiting?: AwaitingRefund };
+
+/** A refund one of Maple's admins asked for, waiting for a second admin to approve it before any money moves. */
+export interface AwaitingRefund {
+  id: number;
+  amount: number;
+  reason: string;
+  by: string;
+}
 
 /** What the page draws: the sample's Payment Transactions Centre, or Maple's own from the API. A real page also knows
  * its window (the 31 days to today) and what its insights compare. */
@@ -48,6 +56,8 @@ export interface TxnOutcome {
 export interface TransactionsLive {
   record: (p: { reference: string; customer: string; amount: number; provider: string }) => Promise<TxnOutcome>;
   refund: (t: TxnLine, amount: number, reason: string) => Promise<TxnOutcome>;
+  /** A second admin approves (the provider then sends it back) or rejects the refund waiting on a payment. */
+  decideRefund: (t: TxnLine, approve: boolean) => Promise<TxnOutcome>;
   retry: (t: TxnLine) => Promise<TxnOutcome>;
   receipt: (t: TxnLine) => Promise<TxnOutcome>;
   exportRows: (rows: readonly TxnLine[]) => void;
@@ -57,6 +67,10 @@ type D = TxnsBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'All Transactions', 'Collections', 'Refunds', 'Chargebacks', 'Settlements', 'Reconciliation', 'Provider Reports'] as const;
 const STATUS_TONE: Readonly<Record<TxnStatus, Tone>> = { Successful: 'green', Pending: 'orange', Failed: 'red', Refunded: 'purple', Chargeback: 'red' };
+const AWAITING_2ND = 'Awaiting 2nd';
+/** The status the page shows: a refund waiting for a second admin reads Awaiting 2nd. */
+const statusPill = (t: TxnLine, size: number) =>
+  t.awaiting ? <Pill label={AWAITING_2ND} tone="orange" size={size} /> : <Pill label={t.status} tone={STATUS_TONE[t.status]} size={size} />;
 const TYPE_TONE: Readonly<Record<string, Tone>> = { Subscription: 'purple', 'Learner Plan': 'blue', 'Subject Purchase': 'purple', 'School Fee': 'blue', 'Manual Payment': 'green' };
 export const TRANSACTIONS_PROMO: Promo = { icon: 'wallet', color: Maple.blue, title: 'Payment Operations', body: 'Track, reconcile and manage all payments across providers.' };
 const PROVIDER_COLORS = [Maple.blue, Maple.warning, Palette.sky600c, Maple.warning, Maple.blue, Maple.successText, Maple.faint];
@@ -111,12 +125,19 @@ function useTxns(d: D, live?: TransactionsLive) {
 
   const manageLive = async (t: TxnLine, v: Readonly<Record<string, string>>, act: TransactionsLive): Promise<string | undefined> => {
     if (t.source === 'school') return SCHOOL_FEES;
+    if (v.action === 'Approve refund' || v.action === 'Reject refund') {
+      const approve = v.action === 'Approve refund';
+      const out = await act.decideRefund(t, approve);
+      if (out.error) return out.error;
+      toast(approve ? `${ugx(t.awaiting?.amount ?? 0)} refunded to ${t.customer} through ${t.provider}.` : `Refund of ${ugx(t.awaiting?.amount ?? 0)} to ${t.customer} rejected.`);
+      return undefined;
+    }
     if (v.action === 'Refund') {
       const r = refund(t, amount(v.amount), v.reason);
       if (r.error) return r.error;
       const out = await act.refund(t, amount(v.amount), v.reason.trim());
       if (out.error) return out.error;
-      toast(`${ugx(amount(v.amount))} refunded to ${t.customer} through ${t.provider}.`);
+      toast(`Refund of ${ugx(amount(v.amount))} to ${t.customer} is awaiting a second admin's approval.`);
       return undefined;
     }
     if (v.action === 'Retry payment') {
@@ -134,9 +155,11 @@ function useTxns(d: D, live?: TransactionsLive) {
   const manage = (t: TxnLine) =>
     setAsk({
       title: t.id,
-      body: `${t.customer} • ${t.type} via ${t.provider} • ${ugx(t.amount)} • ${t.status}${t.refunded ? ` • refunded ${ugx(t.refunded)}` : ''}`,
+      body:
+        `${t.customer} • ${t.type} via ${t.provider} • ${ugx(t.amount)} • ${t.status}${t.refunded ? ` • refunded ${ugx(t.refunded)}` : ''}` +
+        (t.awaiting ? ` • ${AWAITING_2ND}: refund of ${ugx(t.awaiting.amount)} asked by ${t.awaiting.by} (${t.awaiting.reason})` : ''),
       fields: [
-        { key: 'action', label: 'Action', kind: 'choice', options: ['Refund', 'Retry payment', 'Send receipt'] },
+        { key: 'action', label: 'Action', kind: 'choice', options: t.awaiting ? ['Approve refund', 'Reject refund', 'Send receipt'] : ['Refund', 'Retry payment', 'Send receipt'] },
         { key: 'amount', label: 'Refund amount (UGX)', kind: 'number', initial: String(t.amount - t.refunded) },
         { key: 'reason', label: 'Reason', kind: 'text', placeholder: 'Duplicate charge' },
       ],
@@ -282,7 +305,7 @@ function cols(d: D): readonly Column<TxnLine>[] {
       ),
     },
     { label: 'Amount', width: 102, align: 'right', render: (t) => <Text style={[styles.cellStrong, styles.right]} numberOfLines={1}>{ugx(t.amount)}</Text> },
-    { label: 'Status', width: 90, align: 'center', render: (t) => <Pill label={t.status} tone={STATUS_TONE[t.status]} size={10.5} /> },
+    { label: 'Status', width: 90, align: 'center', render: (t) => statusPill(t, 10.5) },
     { label: 'Settlement', width: 78, align: 'center', render: (t) => <Text style={[styles.cell, styles.center]}>{t.settlement}</Text> },
   ];
 }
@@ -416,7 +439,7 @@ export function TransactionsPhone({ c, live }: { c: TxnsData; live?: Transaction
           title={t.customer}
           sub={`${t.id} • ${t.type} • ${t.at}`}
           right={ugx(t.amount)}
-          pill={<Pill label={t.status} tone={STATUS_TONE[t.status]} size={11} />}
+          pill={statusPill(t, 11)}
           onPress={() => u.manage(t)}
         />
       ))}

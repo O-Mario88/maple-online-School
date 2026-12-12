@@ -109,6 +109,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(transactionsPath, h.transactions)
 		r.Post(transactionsPath, h.recordPayment)
 		r.Post(transactionsPath+"{id}/refund/", h.refundPayment)
+		r.Post(transactionsPath+"refunds/{rid}/approve/", h.approveRefund)
+		r.Post(transactionsPath+"refunds/{rid}/reject/", h.rejectRefund)
 		r.Post(transactionsPath+"{id}/retry/", h.retryTransaction)
 		r.Post(transactionsPath+"{id}/receipt/", h.emailReceipt)
 		r.Get(teacherPayablesPath, h.teacherPayables)

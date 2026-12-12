@@ -38,6 +38,20 @@ describe('Maple’s payments as the design draws them', () => {
     expect(books.txns[0].avatar).toBeUndefined();
   });
 
+  it('shows a refund waiting for a second admin on its payment', () => {
+    const waiting = transactionsBooks(
+      {
+        ...TRANSACTIONS_API,
+        transactions: [
+          { ...TRANSACTIONS_API.transactions[0], pending_refund: { id: 7, amount_ugx: 20_000, reason: 'Duplicate charge', requested_by: 'Sarah K.', requested_at: '2026-12-09T09:00:00Z' } },
+        ],
+      },
+      'http://api.test',
+    );
+    expect(waiting.txns[0].awaiting).toEqual({ id: 7, amount: 20_000, reason: 'Duplicate charge', by: 'Sarah K.' });
+    expect(books.txns[0].awaiting).toBeUndefined();
+  });
+
   it('exports the payments as CSV', () => {
     expect(transactionsCsv(books.txns.slice(0, 2)).split('\n')).toEqual([
       'Date & Time,Transaction ID,Customer,Reference,Type,Provider,Amount (UGX),Refunded (UGX),Status,Settlement',
