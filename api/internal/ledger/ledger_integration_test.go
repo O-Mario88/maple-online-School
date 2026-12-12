@@ -420,3 +420,25 @@ func TestATeachersLedgerEarningsShowOnTheirEarningsPage(t *testing.T) {
 		t.Errorf("the earning: %d rows, %d, %s %s %q", count, amount, source, status, description)
 	}
 }
+
+// The audit and withholding tax spec's accounts (Edwin, 12 Dec 2026, section 2; phase 27c).
+func TestTheTaxAndVideoLibraryAccountsAreSeeded(t *testing.T) {
+	b := newBook(t)
+	want := map[string][2]string{
+		"1008": {"asset", "Tax Reserve Bank"}, "1610": {"asset", "Video Library"}, "1615": {"asset", "Accumulated Amortisation — Video Library"},
+		"2300": {"liability", "WHT Payable — Resident"}, "2305": {"liability", "WHT Payable — Non-Resident"},
+		"2310": {"liability", "Current Corporate Income Tax Payable"}, "2320": {"liability", "Deferred Tax"},
+		"6100": {"expense", "Current Income Tax Expense"}, "6110": {"expense", "Deferred Income Tax Expense"},
+	}
+	for code, w := range want {
+		var kind, name string
+		err := b.pool.QueryRow(context.Background(), `SELECT account_type, name FROM chart_of_accounts WHERE code = $1`, code).Scan(&kind, &name)
+		if err != nil {
+			t.Errorf("%s: %v", code, err)
+			continue
+		}
+		if kind != w[0] || name != w[1] {
+			t.Errorf("%s is %s %q, want %s %q", code, kind, name, w[0], w[1])
+		}
+	}
+}
