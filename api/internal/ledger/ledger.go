@@ -71,6 +71,13 @@ const (
 	TeacherHandEarnings = "5120"
 	// VideoAmortisationExpense is the month's straight-line share of the video library (migration 00163, phase 27h).
 	VideoAmortisationExpense = "5130"
+	// Maple's running costs, one account per category of Maple Command's bills (migration 00164, phase 27j).
+	CloudInfraExpense     = "5400"
+	SoftwareAIExpense     = "5410"
+	SalariesExpense       = "5420"
+	MarketingExpense      = "5430"
+	ContractorsExpense    = "5440"
+	AdminOperationExpense = "5450"
 )
 
 // poolAccounts are fed only by B2C marketplace revenue.

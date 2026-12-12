@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"errors"
 	"fmt"
 	"time"
 )
@@ -353,4 +354,24 @@ func (p Policy) SchoolRebatePayout(key string, date time.Time, amount, school in
 			Line{Account: SchoolRebate, Debit: amount, Entity: &Entity{Kind: EntitySchool, ID: school}},
 			Line{Account: OperatingBank, Credit: amount},
 		)}
+}
+
+// expenseAccounts are where each category of Maple Command's bills is expensed.
+var expenseAccounts = map[string]string{
+	"Cloud & Infra": CloudInfraExpense, "Software & AI": SoftwareAIExpense, "Salaries & Benefits": SalariesExpense,
+	"Marketing & Growth": MarketingExpense, "Contractors & Services": ContractorsExpense, "Admin & Operations": AdminOperationExpense,
+}
+
+// ErrExpenseCategory is a bill whose category has no expense account.
+var ErrExpenseCategory = errors.New("the bill's category has no expense account")
+
+// MapleExpense posts a bill Maple paid from its operating bank (phase 27j): Dr its category's expense, Cr 1000.
+func MapleExpense(key string, date time.Time, ref, category string, amount int64, method string) (Entry, error) {
+	account, ok := expenseAccounts[category]
+	if !ok {
+		return Entry{}, fmt.Errorf("%w: %q", ErrExpenseCategory, category)
+	}
+	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Bill paid: " + ref, SourceType: "maple_expense", SourceID: ref,
+		Metadata: map[string]any{"category": category, "method": method},
+		Lines:    lines(Line{Account: account, Debit: amount}, Line{Account: OperatingBank, Credit: amount})}, nil
 }

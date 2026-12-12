@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/books"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -27,8 +29,22 @@ func world(t *testing.T) *testkit.World {
 // cleanUp removes the bills these admins recorded when the test ends.
 func cleanUp(t *testing.T, w *testkit.World, admins ...int64) {
 	t.Cleanup(func() {
-		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_expenses WHERE id IN (
-			SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`, admins)
+		ctx := context.Background()
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			mine := `SELECT 'expense:' || x.ref FROM maple_expenses x JOIN maple_expense_steps s ON s.expense_id = x.id
+				WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
+			for _, q := range []string{
+				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1::bigint[] IS NOT NULL`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key IN (` + mine + `))`,
+				`DELETE FROM journal_entries WHERE idempotency_key IN (` + mine + `)`,
+				`DELETE FROM maple_expenses WHERE id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,
+			} {
+				if _, err := tx.Exec(ctx, q, admins); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 	})
 }
 
@@ -213,5 +229,10 @@ func TestAPaymentKeepsHowTheBillWasPaid(t *testing.T) {
 	steps := got["steps"].([]any)
 	if last := steps[len(steps)-1].(map[string]any); last["action"] != "paid" || last["note"] != "Mobile Money" {
 		t.Errorf("the payment's step keeps how it was paid: %v", last)
+	}
+	// The payment reaches Maple's books (phase 27j: profit before tax counts Maple's running costs).
+	got2 := entryAmounts(t, w, "expense:"+fmt.Sprint(small["ref"]))
+	if got2[ledger.CloudInfraExpense] != 400_000 || got2[ledger.OperatingBank] != -400_000 || len(got2) != 2 {
+		t.Errorf("a paid bill is Dr its category's expense, Cr 1000: %v", got2)
 	}
 }

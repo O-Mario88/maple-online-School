@@ -15,6 +15,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -348,16 +349,17 @@ func (h *Handler) load(ctx context.Context, q *dbgen.Queries, ref string) (Expen
 }
 
 // change applies one approval, payment or rejection to a bill in one transaction and answers with it.
-func (h *Handler) change(w http.ResponseWriter, r *http.Request, what string, apply func(q *dbgen.Queries, x row, steps []dbgen.MapleExpenseStepsRow, me int64) error) {
+func (h *Handler) change(w http.ResponseWriter, r *http.Request, what string, apply func(tx pgx.Tx, q *dbgen.Queries, x row, steps []dbgen.MapleExpenseStepsRow, me int64) error) {
 	ref := chi.URLParam(r, "ref")
 	me := identity.UserFrom(r.Context()).ID
 	var out Expense
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		x, steps, err := locked(r.Context(), q, ref)
 		if err != nil {
 			return err
 		}
-		if err := apply(q, x, steps, me); err != nil {
+		if err := apply(tx, q, x, steps, me); err != nil {
 			return err
 		}
 		out, err = h.load(r.Context(), q, ref)
@@ -375,7 +377,7 @@ func conflict(code, detail string) error {
 }
 
 func (h *Handler) approve(w http.ResponseWriter, r *http.Request) {
-	h.change(w, r, "approve expense", func(q *dbgen.Queries, x row, steps []dbgen.MapleExpenseStepsRow, me int64) error {
+	h.change(w, r, "approve expense", func(_ pgx.Tx, q *dbgen.Queries, x row, steps []dbgen.MapleExpenseStepsRow, me int64) error {
 		if x.status != "pending" {
 			return conflict("not_pending", fmt.Sprintf("%s is %s, not waiting for approval.", x.ref, x.status))
 		}
@@ -414,12 +416,20 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	h.change(w, r, "pay expense", func(q *dbgen.Queries, x row, _ []dbgen.MapleExpenseStepsRow, me int64) error {
+	h.change(w, r, "pay expense", func(tx pgx.Tx, q *dbgen.Queries, x row, _ []dbgen.MapleExpenseStepsRow, me int64) error {
 		if x.status != "approved" {
 			return conflict("not_approved", fmt.Sprintf("%s must be approved before it is paid.", x.ref))
 		}
 		if err := h.step(r.Context(), q, x.id, me, "paid", in.Method); err != nil {
 			return err
+		}
+		// The bill reaches Maple's books, so profit before tax counts it (phase 27j).
+		e, err := ledger.MapleExpense("expense:"+x.ref, h.today(), x.ref, x.category, x.amount, in.Method)
+		if err != nil {
+			return err
+		}
+		if _, err := ledger.Post(r.Context(), tx, e); err != nil {
+			return fmt.Errorf("ledger %s: %w", e.Key, err)
 		}
 		return q.SetMapleExpenseStatus(r.Context(), dbgen.SetMapleExpenseStatusParams{ID: x.id, Status: "paid"})
 	})
@@ -434,7 +444,7 @@ func (h *Handler) reject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reason := strings.TrimSpace(in.Reason)
-	h.change(w, r, "reject expense", func(q *dbgen.Queries, x row, _ []dbgen.MapleExpenseStepsRow, me int64) error {
+	h.change(w, r, "reject expense", func(_ pgx.Tx, q *dbgen.Queries, x row, _ []dbgen.MapleExpenseStepsRow, me int64) error {
 		switch x.status {
 		case "paid":
 			return conflict("already_paid", "A paid bill cannot be rejected; record a refund instead.")
