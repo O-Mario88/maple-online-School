@@ -182,3 +182,61 @@ func TestTheTaxBridgeAddsBackWhatTaxDoesntDeduct(t *testing.T) {
 		t.Errorf("the bridge: %+v", p)
 	}
 }
+
+// Equipment capitalised from a paid bill is depreciated monthly on the books and given wear and tear for tax (the
+// audit and tax spec 6.3): the bridge adds back the depreciation and deducts the year's allowance so far.
+func TestEquipmentIsDepreciatedAndGivenWearAndTear(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	maker, checker := b.w.Person("admin", "", 0), b.w.Person("admin", "", 0)
+	ref := fmt.Sprintf("EXP-%d-%06d", b.month.Year(), 960001)
+	tx, err := b.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO maple_expenses (ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, status)
+		VALUES ($1, $2, 'Laptops', 'Cloud & Infra', 'Test vendor', 'Ops', 12000000, $2, 'paid')`, ref, b.month); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []Entry{
+		{Key: b.prefix + "sale", Stream: B2CMarketplace, Date: b.month, Lines: []Line{{Account: OperatingBank, Debit: 20_000_000}, {Account: B2CRevenue, Credit: 20_000_000}}},
+		{Key: b.prefix + "bill", Stream: Settlement, Date: b.month, SourceType: "maple_expense", SourceID: ref,
+			Lines: []Line{{Account: CloudInfraExpense, Debit: 12_000_000}, {Account: OperatingBank, Credit: 12_000_000}}},
+	} {
+		if _, err := Post(ctx, tx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var id int64
+	if err := tx.QueryRow(ctx, `INSERT INTO fixed_assets (expense_id, description, tax_class, cost_ugx, book_life_months, in_use_on, proposed_by)
+		SELECT id, 'Laptops', 1, amount_ugx, 24, $2, $3 FROM maple_expenses WHERE ref = $1 RETURNING id`, ref, b.month, maker).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SAVEPOINT s`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE fixed_assets SET approved_by = $2, approved_at = now(), status = 'Active' WHERE id = $1`, id, maker); err == nil {
+		t.Error("the proposer approved their own asset")
+	}
+	if _, err := tx.Exec(ctx, `ROLLBACK TO SAVEPOINT s`); err != nil {
+		t.Fatal(err)
+	}
+	if err := CapitaliseFixedAsset(ctx, tx, id, checker, b.month); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := DepreciateFixedAssets(ctx, tx, b.month.AddDate(0, 0, 14)); err != nil || n < 1 {
+		t.Fatalf("depreciation: %d %v", n, err)
+	}
+	if n, _ := DepreciateFixedAssets(ctx, tx, b.month.AddDate(0, 0, 20)); n != 0 {
+		t.Errorf("a second run in the month posted %d", n)
+	}
+	p, err := CorporateTaxYTD(ctx, tx, b.month, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 20,000,000 − 500,000 depreciation; + 500,000; − 40% × 12,000,000 × 9/12 = 3,600,000.
+	if p.ProfitBeforeTax != 19_500_000 || p.AddBackDepreciation != 500_000 || p.WearAndTear != 3_600_000 || p.NonDeductible != 0 || p.TaxYTD != 4_920_000 {
+		t.Errorf("the bridge: %+v", p)
+	}
+}

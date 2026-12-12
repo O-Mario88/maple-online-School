@@ -2914,6 +2914,95 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The bill's recorder can't review its tax treatment (own_expense) }
+  /api/v1/command/fixed-assets/:
+    get:
+      summary: "Maple Command: Maple's fixed asset register"
+      description: >-
+        Every asset newest first (up to 500) with its depreciation and book value, the active assets' totals, and
+        this fiscal year's wear-and-tear pools by class (s. 27: 1 computers 40%, 2 farming, manufacturing and mining
+        machinery 30%, 3 everything else 20%), counting the assets in use by this month's end.
+      responses:
+        "200":
+          description: The register
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assets, totals, pools, fiscal_year]
+                properties:
+                  assets: { type: array, items: { $ref: "#/components/schemas/FixedAsset" } }
+                  totals:
+                    type: object
+                    required: [cost_ugx, depreciation_ugx, book_value_ugx]
+                    properties:
+                      cost_ugx: { type: integer, format: int64 }
+                      depreciation_ugx: { type: integer, format: int64 }
+                      book_value_ugx: { type: integer, format: int64 }
+                  pools: { type: array, items: { $ref: "#/components/schemas/TaxPoolYear" } }
+                  fiscal_year: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: propose a paid bill's equipment for the register"
+      description: >-
+        Waits for a second admin. 404 for no such bill; 409 bill_unpaid for a bill not yet paid, registered for a bill
+        already on the register.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expense_ref, description, tax_class, book_life_months, in_use_on]
+              properties:
+                expense_ref: { type: string }
+                description: { type: string, maxLength: 160 }
+                tax_class: { type: integer, enum: [1, 2, 3] }
+                book_life_months: { type: integer, minimum: 12, maximum: 600 }
+                in_use_on: { type: string, format: date }
+      responses:
+        "201":
+          description: The proposed asset
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The bill isn't paid or is registered already, see the code }
+  /api/v1/command/fixed-assets/{id}/approve/:
+    post:
+      summary: "Maple Command: approve a proposed asset, capitalising its bill (Dr 1600, Cr the bill's expense account)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The asset
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: decided already, or bill_unpaid }
+  /api/v1/command/fixed-assets/{id}/reject/:
+    post:
+      summary: "Maple Command: reject a proposed asset, with the reason"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The asset
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: decided already }
   /api/v1/command/payroll/:
     get:
       summary: "Maple Command: Maple's own payroll (platform admins)"
@@ -18625,6 +18714,38 @@ components:
         submitted_at: { type: string, format: date-time }
         verified_by: { type: integer, format: int64, nullable: true }
         verified_at: { type: string, format: date-time, nullable: true }
+    FixedAsset:
+      type: object
+      required: [id, expense_ref, vendor, description, tax_class, cost_ugx, book_life_months, in_use_on, status, proposed_by, proposed_at,
+        approved_by, approved_at, note, entry_key, depreciated_months, depreciation_ugx, book_value_ugx]
+      properties:
+        id: { type: integer, format: int64 }
+        expense_ref: { type: string }
+        vendor: { type: string }
+        description: { type: string }
+        tax_class: { type: integer }
+        cost_ugx: { type: integer, format: int64 }
+        book_life_months: { type: integer }
+        in_use_on: { type: string, format: date }
+        status: { type: string, enum: [Proposed, Active, Rejected] }
+        proposed_by: { type: string }
+        proposed_at: { type: string, format: date-time }
+        approved_by: { type: string, nullable: true, description: Who approved or rejected it }
+        approved_at: { type: string, format: date-time, nullable: true }
+        note: { type: string }
+        entry_key: { type: string, nullable: true }
+        depreciated_months: { type: integer }
+        depreciation_ugx: { type: integer, format: int64 }
+        book_value_ugx: { type: integer, format: int64 }
+    TaxPoolYear:
+      type: object
+      required: [class, opening_ugx, additions_ugx, allowance_ugx, closing_ugx]
+      properties:
+        class: { type: integer }
+        opening_ugx: { type: integer, format: int64 }
+        additions_ugx: { type: integer, format: int64 }
+        allowance_ugx: { type: integer, format: int64 }
+        closing_ugx: { type: integer, format: int64 }
     BillTax:
       type: object
       required: [treatment, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]
@@ -18640,13 +18761,15 @@ components:
         reviewed_at: { type: string, format: date-time, nullable: true }
     TaxProvision:
       type: object
-      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
+      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, add_back_depreciation, wear_and_tear, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
       properties:
         fiscal_year: { type: string }
         through: { type: string, format: date-time }
         profit_before_tax: { type: integer, format: int64 }
         add_back_amortisation: { type: integer, format: int64 }
         sec31_allowance: { type: integer, format: int64 }
+        add_back_depreciation: { type: integer, format: int64 }
+        wear_and_tear: { type: integer, format: int64 }
         non_deductible: { type: integer, format: int64 }
         donations_over_cap: { type: integer, format: int64 }
         chargeable_income: { type: integer, format: int64 }

@@ -300,6 +300,9 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			if err := amortiseVideoLibrary(ctx, pool, now); err != nil {
 				slog.Error("ledger: video library amortisation", "err", err)
 			}
+			if err := depreciateFixedAssets(ctx, pool, now); err != nil {
+				slog.Error("ledger: equipment depreciation", "err", err)
+			}
 			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
 				slog.Error("ledger: tutoring delivery run", "err", err)
 			} else if n > 0 {
@@ -322,6 +325,19 @@ func lockPastWHTMonth(ctx context.Context, pool *pgxpool.Pool, now time.Time) er
 		m, err = ledger.LockWHTMonth(ctx, tx, past, now)
 		if err == nil {
 			slog.Info("ledger: WHT month locked", "month", past.Format("2006-01"), "resident", m.Resident, "non_resident", m.NonResident)
+		}
+		return err
+	})
+}
+
+// depreciateFixedAssets posts the month's depreciation of Maple's equipment (phase 27j) at the first run in each month.
+func depreciateFixedAssets(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	eat := now.In(time.FixedZone("EAT", 3*60*60))
+	day := time.Date(eat.Year(), eat.Month(), eat.Day(), 0, 0, 0, 0, time.UTC)
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		n, err := ledger.DepreciateFixedAssets(ctx, tx, day)
+		if err == nil && n > 0 {
+			slog.Info("ledger: equipment depreciated", "months", n)
 		}
 		return err
 	})

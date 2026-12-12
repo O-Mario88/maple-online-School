@@ -34,6 +34,8 @@ type TaxProvision struct {
 	ProfitBeforeTax     int64     `json:"profit_before_tax"`
 	AddBackAmortisation int64     `json:"add_back_amortisation"`
 	Sec31Allowance      int64     `json:"sec31_allowance"`
+	AddBackDepreciation int64     `json:"add_back_depreciation"`
+	WearAndTear         int64     `json:"wear_and_tear"`
 	NonDeductible       int64     `json:"non_deductible"`
 	DonationsOverCap    int64     `json:"donations_over_cap"`
 	ChargeableIncome    int64     `json:"chargeable_income"`
@@ -61,22 +63,26 @@ func CorporateTaxYTD(ctx context.Context, tx pgx.Tx, month time.Time, only strin
 	err := tx.QueryRow(ctx, `SELECT
 			COALESCE(sum(l.credit_minor - l.debit_minor) FILTER (WHERE a.account_type IN ('revenue', 'expense') AND l.account_code NOT IN ($4, $5)), 0)::bigint,
 			COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE l.account_code = $6), 0)::bigint,
+			COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE l.account_code = $10), 0)::bigint,
 			COALESCE(sum(l.credit_minor - l.debit_minor) FILTER (WHERE l.account_code = $7 AND e.source_type = $8 AND e.source_id = $9), 0)::bigint
 		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id JOIN chart_of_accounts a ON a.code = l.account_code
 		WHERE e.entry_date BETWEEN $2 AND $3 AND starts_with(e.idempotency_key, $1)`,
 		only, start, through, CurrentTaxExpense, DeferredTaxExpense, VideoAmortisationExpense, CorporateTaxPayable, corporateTaxSource,
-		p.FiscalYear).Scan(&p.ProfitBeforeTax, &p.AddBackAmortisation, &p.ProvidedBefore)
+		p.FiscalYear, DepreciationExpense).Scan(&p.ProfitBeforeTax, &p.AddBackAmortisation, &p.AddBackDepreciation, &p.ProvidedBefore)
 	if err != nil {
 		return p, fmt.Errorf("the year's profit before tax: %w", err)
 	}
 	if p.Sec31Allowance, err = sec31Allowance(ctx, tx, start, through, only); err != nil {
 		return p, err
 	}
+	if p.WearAndTear, err = wearAndTearYTD(ctx, tx, start, through, only); err != nil {
+		return p, err
+	}
 	donations, err := billAddBacks(ctx, tx, start, through, only, &p)
 	if err != nil {
 		return p, err
 	}
-	p.ChargeableIncome = p.ProfitBeforeTax + p.AddBackAmortisation - p.Sec31Allowance + p.NonDeductible
+	p.ChargeableIncome = p.ProfitBeforeTax + p.AddBackAmortisation - p.Sec31Allowance + p.AddBackDepreciation - p.WearAndTear + p.NonDeductible
 	// Donations are deducted up to 5% of chargeable income before them (s. 34).
 	if over := donations - max(p.ChargeableIncome+donations, 0)*donationCapBP/basisPoints; over > 0 {
 		p.DonationsOverCap = min(over, donations)
@@ -146,7 +152,8 @@ func ProvideCorporateTax(ctx context.Context, tx pgx.Tx, month time.Time, only s
 	_, err = Post(ctx, tx, Entry{Key: key, Stream: Settlement, Date: p.Through, Description: "Corporate tax provision, " + p.FiscalYear,
 		SourceType: corporateTaxSource, SourceID: p.FiscalYear,
 		Metadata: map[string]any{"profit_before_tax": p.ProfitBeforeTax, "add_back_amortisation": p.AddBackAmortisation,
-			"sec31_allowance": p.Sec31Allowance, "chargeable_income": p.ChargeableIncome, "tax_ytd": p.TaxYTD, "rate_bp": CorporateTaxRateBP},
+			"sec31_allowance": p.Sec31Allowance, "add_back_depreciation": p.AddBackDepreciation, "wear_and_tear": p.WearAndTear,
+			"non_deductible": p.NonDeductible, "donations_over_cap": p.DonationsOverCap, "chargeable_income": p.ChargeableIncome, "tax_ytd": p.TaxYTD, "rate_bp": CorporateTaxRateBP},
 		Lines: lines(expense, payable)})
 	if err != nil {
 		return p, fmt.Errorf("post the corporate tax provision: %w", err)

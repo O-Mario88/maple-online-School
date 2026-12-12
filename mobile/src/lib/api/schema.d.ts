@@ -8148,6 +8148,220 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/fixed-assets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Maple's fixed asset register
+         * @description Every asset newest first (up to 500) with its depreciation and book value, the active assets' totals, and this fiscal year's wear-and-tear pools by class (s. 27: 1 computers 40%, 2 farming, manufacturing and mining machinery 30%, 3 everything else 20%), counting the assets in use by this month's end.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            assets: components["schemas"]["FixedAsset"][];
+                            totals: {
+                                /** Format: int64 */
+                                cost_ugx: number;
+                                /** Format: int64 */
+                                depreciation_ugx: number;
+                                /** Format: int64 */
+                                book_value_ugx: number;
+                            };
+                            pools: components["schemas"]["TaxPoolYear"][];
+                            fiscal_year: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: propose a paid bill's equipment for the register
+         * @description Waits for a second admin. 404 for no such bill; 409 bill_unpaid for a bill not yet paid, registered for a bill already on the register.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        expense_ref: string;
+                        description: string;
+                        /** @enum {integer} */
+                        tax_class: 1 | 2 | 3;
+                        book_life_months: number;
+                        /** Format: date */
+                        in_use_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The proposed asset */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The bill isn't paid or is registered already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/fixed-assets/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: approve a proposed asset, capitalising its bill (Dr 1600, Cr the bill's expense account) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/fixed-assets/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: reject a proposed asset, with the reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -37952,6 +38166,46 @@ export interface components {
             /** Format: date-time */
             verified_at?: string | null;
         };
+        FixedAsset: {
+            /** Format: int64 */
+            id: number;
+            expense_ref: string;
+            vendor: string;
+            description: string;
+            tax_class: number;
+            /** Format: int64 */
+            cost_ugx: number;
+            book_life_months: number;
+            /** Format: date */
+            in_use_on: string;
+            /** @enum {string} */
+            status: "Proposed" | "Active" | "Rejected";
+            proposed_by: string;
+            /** Format: date-time */
+            proposed_at: string;
+            /** @description Who approved or rejected it */
+            approved_by: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            note: string;
+            entry_key: string | null;
+            depreciated_months: number;
+            /** Format: int64 */
+            depreciation_ugx: number;
+            /** Format: int64 */
+            book_value_ugx: number;
+        };
+        TaxPoolYear: {
+            class: number;
+            /** Format: int64 */
+            opening_ugx: number;
+            /** Format: int64 */
+            additions_ugx: number;
+            /** Format: int64 */
+            allowance_ugx: number;
+            /** Format: int64 */
+            closing_ugx: number;
+        };
         BillTax: {
             treatment: string;
             supplier_tin: string;
@@ -37975,6 +38229,10 @@ export interface components {
             add_back_amortisation: number;
             /** Format: int64 */
             sec31_allowance: number;
+            /** Format: int64 */
+            add_back_depreciation: number;
+            /** Format: int64 */
+            wear_and_tear: number;
             /** Format: int64 */
             non_deductible: number;
             /** Format: int64 */

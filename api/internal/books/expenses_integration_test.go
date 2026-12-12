@@ -31,10 +31,15 @@ func cleanUp(t *testing.T, w *testkit.World, admins ...int64) {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			refs := `SELECT x.ref FROM maple_expenses x JOIN maple_expense_steps s ON s.expense_id = x.id
+				WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
 			mine := `SELECT 'expense:' || x.ref FROM maple_expenses x JOIN maple_expense_steps s ON s.expense_id = x.id
 				WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
 			for _, q := range []string{
 				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1::bigint[] IS NOT NULL`,
+				`DELETE FROM fixed_assets WHERE expense_id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `))`,
+				`DELETE FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `)`,
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key IN (` + mine + `))`,
 				`DELETE FROM journal_entries WHERE idempotency_key IN (` + mine + `)`,
 				`DELETE FROM maple_expenses WHERE id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,

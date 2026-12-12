@@ -308,3 +308,31 @@ func TestTheMonthElevenShieldMatchesTheSpecsWorkedExample(t *testing.T) {
 		t.Errorf("an estimate above the floor: %+v", ok)
 	}
 }
+
+// Wear and tear (s. 27, the audit and tax spec 6.3) is a pooled reducing balance: each year the class's rate of the
+// pool's written-down value after that year's additions.
+func TestWearAndTearIsAPooledReducingBalance(t *testing.T) {
+	got := PoolYears(1, []int64{10_000_000, 0, 5_000_000})
+	want := []PoolYear{
+		{Class: 1, Opening: 0, Additions: 10_000_000, Allowance: 4_000_000, Closing: 6_000_000},
+		{Class: 1, Opening: 6_000_000, Additions: 0, Allowance: 2_400_000, Closing: 3_600_000},
+		{Class: 1, Opening: 3_600_000, Additions: 5_000_000, Allowance: 3_440_000, Closing: 5_160_000},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("pool years: %+v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("year %d: want %+v, got %+v", i+1, want[i], got[i])
+		}
+	}
+	if rate := WearAndTearRateBP(3); rate != 2000 {
+		t.Errorf("class 3 rate: %d", rate)
+	}
+	if c := FixedAssetCapitalisation("k", day, "EXP-1", AdminOperationExpense, 4_000_000); amounts(t, c)[FixedAssets] != 4_000_000 || amounts(t, c)[AdminOperationExpense] != -4_000_000 {
+		t.Errorf("capitalisation: %+v", c)
+	}
+	if d := DepreciationEntry("k", day, 1_000); amounts(t, d)[DepreciationExpense] != 1_000 || amounts(t, d)[AccumulatedDepreciation] != -1_000 {
+		t.Errorf("depreciation: %+v", d)
+	}
+}
