@@ -47,11 +47,24 @@ func (b book) purge() {
 			`DELETE FROM wallet_accounts WHERE holder_id IN (SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')
 			   AND NOT EXISTS (SELECT 1 FROM wallet_topups t WHERE t.holder_id = wallet_accounts.holder_id) AND $1 <> ''`,
 			`DELETE FROM ledger_deferrals WHERE idempotency_key LIKE $1 || '%'`,
+			`DELETE FROM wht_ledgers WHERE entry_key LIKE $1 || '%'`,
 			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE $1 || '%')`,
 			`DELETE FROM journal_entries WHERE idempotency_key LIKE $1 || '%' AND reverses_id IS NOT NULL`,
 			`DELETE FROM journal_entries WHERE idempotency_key LIKE $1 || '%'`,
 		} {
 			if _, err := tx.Exec(ctx, q, b.prefix); err != nil {
+				return err
+			}
+		}
+		remits := []string{}
+		for m := 0; m < 3; m++ {
+			remits = append(remits, "wht:remit:"+b.month.AddDate(0, m, 0).Format("2006-01"))
+		}
+		for _, q := range []string{
+			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = ANY($1))`,
+			`DELETE FROM journal_entries WHERE idempotency_key = ANY($1)`,
+		} {
+			if _, err := tx.Exec(ctx, q, remits); err != nil {
 				return err
 			}
 		}

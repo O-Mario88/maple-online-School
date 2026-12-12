@@ -61,15 +61,5 @@ func (t teacherPayout) post(ctx context.Context, tx pgx.Tx) error {
 	if _, err := ledger.Post(ctx, tx, t.policy.TeacherPayout(t.key, t.at, t.teacher, t.gross, t.from, t.wht)); err != nil {
 		return fmt.Errorf("ledger %s: %w", t.key, err)
 	}
-	day := t.at.In(eat)
-	_, err := tx.Exec(ctx, `INSERT INTO wht_ledgers (entry_key, teacher_id, paid_on, tax_month, classification, tin, gross_ugx, vat_ugx,
-			base_ugx, rate_bp, wht_ugx, net_ugx, account_code)
-		VALUES ($1, $2, $3, date_trunc('month', $3::date)::date, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-		ON CONFLICT (entry_key) DO NOTHING`,
-		t.key, t.teacher, time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC), t.profile.Class, t.profile.TIN,
-		t.gross, t.wht.VAT, t.wht.Base, t.wht.RateBP, t.wht.Amount, t.net, t.wht.Account)
-	if err != nil {
-		return fmt.Errorf("WHT ledger %s: %w", t.key, err)
-	}
-	return nil
+	return ledger.RecordWHT(ctx, tx, ledger.WHTRecord{Key: t.key, Teacher: t.teacher, PaidOn: t.at.In(eat), Profile: t.profile, Gross: t.gross, WHT: t.wht})
 }

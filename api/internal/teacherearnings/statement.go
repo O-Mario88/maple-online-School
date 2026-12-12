@@ -1,8 +1,9 @@
 package teacherearnings
 
 // The Tax Statements card's Download PDF on the teacher's earnings page: one calendar year of what the teacher
-// earned (by kind) and every payout from Maple's ledger with its withholding tax (phase 23f: 6% of a payout above
-// UGX 1,000,000 is kept for URA) and what the teacher was sent.
+// earned (by kind) and every payout from Maple's ledger with its withholding tax (by the teacher's verified tax
+// profile since phase 27e: 6% of every resident payout, 15% or the treaty rate for a non-resident), the URA PRN it
+// was remitted under once it has been (phase 27g), and what the teacher was sent.
 
 import (
 	"context"
@@ -24,6 +25,7 @@ const (
 	firstStatementYear = 2020
 	colAmount          = 545
 	colGross, colWHT   = 330, 430
+	colPRN             = 130
 )
 
 // sourceNames are how the statement names each kind of earning.
@@ -39,6 +41,7 @@ type statementEarning struct {
 type statementPayout struct {
 	date            time.Time
 	gross, withheld int64
+	prn             string
 }
 
 // statement is a teacher's year.
@@ -74,17 +77,19 @@ func (h *Handler) loadStatement(ctx context.Context, teacher int64, year int) (s
 	}
 	rows, err = h.pool.Query(ctx, `SELECT e.entry_date,
 		COALESCE(sum(l.debit_minor) FILTER (WHERE l.account_code = $3 AND l.entity_type = 'teacher' AND l.entity_id = $1), 0)::bigint,
-		COALESCE(sum(l.credit_minor) FILTER (WHERE l.account_code = $4), 0)::bigint
+		COALESCE(sum(l.credit_minor) FILTER (WHERE l.account_code IN ($4, $5)), 0)::bigint,
+		COALESCE((SELECT x.ura_prn FROM wht_ledgers x WHERE x.entry_key = e.idempotency_key AND x.remitted_at IS NOT NULL), '')
 		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
 		WHERE e.source_type = 'teacher_payout' AND extract(year FROM e.entry_date) = $2
 		  AND EXISTS (SELECT 1 FROM journal_lines t WHERE t.entry_id = e.id AND t.account_code = $3 AND t.entity_type = 'teacher' AND t.entity_id = $1)
-		GROUP BY e.id, e.entry_date ORDER BY e.entry_date, e.id`, teacher, year, ledger.TeacherPayable, ledger.WithholdingTax)
+		GROUP BY e.id, e.entry_date, e.idempotency_key ORDER BY e.entry_date, e.id`,
+		teacher, year, ledger.TeacherPayable, ledger.WithholdingTax, ledger.WithholdingNonResident)
 	if err != nil {
 		return s, fmt.Errorf("payouts: %w", err)
 	}
 	for rows.Next() {
 		var p statementPayout
-		if err := rows.Scan(&p.date, &p.gross, &p.withheld); err != nil {
+		if err := rows.Scan(&p.date, &p.gross, &p.withheld, &p.prn); err != nil {
 			rows.Close()
 			return s, err
 		}
@@ -130,6 +135,7 @@ func statementDocument(s statement) []byte {
 	p.Text(x, "Payouts (UGX)", true, 12)
 	p.Next(pdfdoc.LineGap)
 	p.Text(x, "Date", true, 9)
+	p.Text(colPRN, "URA PRN", true, 9)
 	p.TextRight(colGross, "Gross", true, 9)
 	p.TextRight(colWHT, "Withholding tax", true, 9)
 	p.TextRight(colAmount, "Sent to you", true, 9)
@@ -138,6 +144,9 @@ func statementDocument(s statement) []byte {
 	var gross, withheld int64
 	for _, o := range s.payouts {
 		p.Text(x, o.date.Format("2 Jan 2006"), false, 10)
+		if o.prn != "" {
+			p.Text(colPRN, o.prn, false, 9)
+		}
 		p.TextRight(colGross, pdfdoc.Grouped(o.gross), false, 10)
 		p.TextRight(colWHT, pdfdoc.Grouped(o.withheld), false, 10)
 		p.TextRight(colAmount, pdfdoc.Grouped(o.gross-o.withheld), false, 10)
@@ -154,9 +163,9 @@ func statementDocument(s statement) []byte {
 	p.TextRight(colWHT, pdfdoc.Grouped(withheld), true, 10)
 	p.TextRight(colAmount, pdfdoc.Grouped(gross-withheld), true, 10)
 	p.Next(30)
-	p.Text(x, "Withholding tax is kept from a payout above UGX 1,000,000 and paid by Maple to the Uganda Revenue", false, 9)
+	p.Text(x, "Withholding tax is kept from your payouts and paid by Maple to the Uganda Revenue Authority on your behalf;", false, 9)
 	p.Next(13)
-	p.Text(x, "Authority on your behalf. Keep this statement with your tax records.", false, 9)
+	p.Text(x, "the URA PRN shows the payment that carried it. Keep this statement with your tax records.", false, 9)
 	return p.Bytes()
 }
 

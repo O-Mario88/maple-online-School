@@ -283,6 +283,9 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			if err := runControls(ctx, pool, now); err != nil {
 				slog.Error("ledger: daily treasury controls", "err", err)
 			}
+			if err := lockPastWHTMonth(ctx, pool, now); err != nil {
+				slog.Error("ledger: P1 WHT month lock", "err", err)
+			}
 			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
 				slog.Error("ledger: tutoring delivery run", "err", err)
 			} else if n > 0 {
@@ -290,6 +293,24 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			}
 		}
 	}
+}
+
+// lockPastWHTMonth locks last month's WHT ledger rows from the 1st (phase 27g), once they match the month's credits
+// to 2300 and 2305; until they do, it logs the variance for finance on each run.
+func lockPastWHTMonth(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	eat := now.In(time.FixedZone("EAT", 3*60*60))
+	past := time.Date(eat.Year(), eat.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, -1, 0)
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		m, err := ledger.WHTMonthOf(ctx, tx, past)
+		if err != nil || m.Unlocked == 0 {
+			return err
+		}
+		m, err = ledger.LockWHTMonth(ctx, tx, past, now)
+		if err == nil {
+			slog.Info("ledger: WHT month locked", "month", past.Format("2006-01"), "resident", m.Resident, "non_resident", m.NonResident)
+		}
+		return err
+	})
 }
 
 // runControls runs the day's treasury controls and continuous audit once, from 06:00 EAT, records them and closes

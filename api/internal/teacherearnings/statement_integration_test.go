@@ -30,6 +30,7 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 	t.Cleanup(func() {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			_, _ = tx.Exec(ctx, `SELECT set_config('maple.ledger_purge', 'on', true)`)
+			_, _ = tx.Exec(ctx, `DELETE FROM wht_ledgers WHERE entry_key = $1`, key)
 			_, _ = tx.Exec(ctx, `DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`, key)
 			_, _ = tx.Exec(ctx, `DELETE FROM journal_entries WHERE idempotency_key = $1`, key)
 			return nil
@@ -47,8 +48,19 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		_, err = ledger.Post(ctx, tx, p.TeacherPayout(key, now, teacher, 1_500_000, ledger.MobileMoneyClearing,
-			p.WHTFor(ledger.TaxProfile{Class: ledger.TaxResident}, 1_500_000)))
+		profile := ledger.TaxProfile{Class: ledger.TaxResident, TIN: "1000000001", RateBP: 600}
+		wht := p.WHTFor(profile, 1_500_000)
+		if _, err := ledger.Post(ctx, tx, p.TeacherPayout(key, now, teacher, 1_500_000, ledger.MobileMoneyClearing, wht)); err != nil {
+			return err
+		}
+		if err := ledger.RecordWHT(ctx, tx, ledger.WHTRecord{Key: key, Teacher: teacher, PaidOn: now, Profile: profile, Gross: 1_500_000, WHT: wht}); err != nil {
+			return err
+		}
+		// Remitted to URA under its PRN (phase 27g), so the teacher can claim the credit.
+		if _, err := tx.Exec(ctx, `UPDATE wht_ledgers SET locked_at = now() WHERE entry_key = $1`, key); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `UPDATE wht_ledgers SET ura_prn = 'PRN-TEST-0042', remitted_at = now() WHERE entry_key = $1`, key)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -61,7 +73,7 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 	if code != http.StatusOK || !strings.HasPrefix(pdf, "%PDF-") {
 		t.Fatalf("the statement: %d %.80s", code, pdf)
 	}
-	for _, want := range []string{"Tax Statement", fmt.Sprint(now.Year()), "Withholding tax", "1,500,000", "90,000", "1,410,000", "2,000,000"} {
+	for _, want := range []string{"Tax Statement", fmt.Sprint(now.Year()), "Withholding tax", "1,500,000", "90,000", "1,410,000", "2,000,000", "URA PRN", "PRN-TEST-0042"} {
 		if !strings.Contains(pdf, want) {
 			t.Errorf("the statement shows %q", want)
 		}
