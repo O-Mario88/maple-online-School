@@ -110,10 +110,12 @@ type PayoutBatch struct {
 
 // TeacherPayablesPage is the register as the page shows it.
 type TeacherPayablesPage struct {
-	AsOf                 string           `json:"as_of"`
-	Figures              PayableFigures   `json:"figures"`
-	Trend                []PayableMonth   `json:"trend"`
-	Batches              []PayoutBatch    `json:"batches"`
+	AsOf    string         `json:"as_of"`
+	Figures PayableFigures `json:"figures"`
+	Trend   []PayableMonth `json:"trend"`
+	Batches []PayoutBatch  `json:"batches"`
+	// AwaitingBatches are batches above the limit waiting for their second approver (phase 27f).
+	AwaitingBatches      []AwaitingBatch  `json:"awaiting_batches"`
 	Approvers            []string         `json:"approvers"`
 	Teachers             []PayableTeacher `json:"teachers"`
 	MinPayoutUGX         int64            `json:"min_payout_ugx"`
@@ -217,7 +219,8 @@ func register(ctx context.Context, q *dbgen.Queries, teacher int64) ([]PayableTe
 }
 
 // teacherPayablesOn is the register as it stands today, for the admin me (0 for none).
-func teacherPayablesOn(ctx context.Context, q *dbgen.Queries, f forwardOf, today time.Time, me int64) (TeacherPayablesPage, error) {
+func teacherPayablesOn(ctx context.Context, db dbgen.DBTX, f forwardOf, today time.Time, me int64) (TeacherPayablesPage, error) {
+	q := dbgen.New(db)
 	list, err := register(ctx, q, 0)
 	if err != nil {
 		return TeacherPayablesPage{}, err
@@ -244,19 +247,23 @@ func teacherPayablesOn(ctx context.Context, q *dbgen.Queries, f forwardOf, today
 	if err != nil {
 		return TeacherPayablesPage{}, fmt.Errorf("the approvers: %w", err)
 	}
+	waiting, err := awaitingBatches(ctx, db, me, 0)
+	if err != nil {
+		return TeacherPayablesPage{}, err
+	}
 	fig := registerFigures(list, f)
 	fig.EarnedUGX += year.EarnedUgx
 	fig.PaidUGX += year.PaidUgx
 	fig.PreviousEarnedUGX += last.EarnedUgx
 	fig.PreviousPaidUGX += last.PaidUgx
-	return TeacherPayablesPage{AsOf: today.Format(time.DateOnly), Figures: fig, Trend: trend(months, f, today), Batches: payoutBatches(batches),
+	return TeacherPayablesPage{AsOf: today.Format(time.DateOnly), Figures: fig, Trend: trend(months, f, today), Batches: payoutBatches(batches), AwaitingBatches: waiting,
 		Approvers: approvers, Teachers: list, MinPayoutUGX: MinTeacherPayout, ReserveRate: TeacherReserveRate, DualApprovalAboveUGX: DualApprovalPayout}, nil
 }
 
 // RecordedTeacherPayables is the register from its records alone, without anything brought forward: what the seeder
 // subtracts from the sample's figures.
 func RecordedTeacherPayables(ctx context.Context, db dbgen.DBTX, today time.Time) (TeacherPayablesPage, error) {
-	return teacherPayablesOn(ctx, dbgen.New(db), forwardOf{}, today, 0)
+	return teacherPayablesOn(ctx, db, forwardOf{}, today, 0)
 }
 
 func (h *Handler) teacherPayables(w http.ResponseWriter, r *http.Request) {
@@ -266,7 +273,7 @@ func (h *Handler) teacherPayables(w http.ResponseWriter, r *http.Request) {
 		fail(w, "teacher payables forward", err)
 		return
 	}
-	page, err := teacherPayablesOn(r.Context(), q, forwardFrom(rows), h.today(), identity.UserFrom(r.Context()).ID)
+	page, err := teacherPayablesOn(r.Context(), h.pool, forwardFrom(rows), h.today(), identity.UserFrom(r.Context()).ID)
 	if err != nil {
 		fail(w, "teacher payables", err)
 		return

@@ -20,7 +20,19 @@ import { Maple } from '@/constants/maple';
 /** A teacher as the register draws them: the sample's picture is a bundled image, a real one a link. A real teacher
  * also carries their account and how they are paid. */
 export type PayableLine = Omit<PayableRow, 'photo'> & { photo?: number | string; apiId?: number; method?: string };
-type Batch = { id: string; teachers: number; amount: number; date: string; status: 'Scheduled' | 'Draft' | 'Paid' };
+/** Shown on a batch above the limit until its second approver confirms it (phase 27f). */
+export const AWAITING_2ND = 'Awaiting 2nd';
+/** A batch above the limit waiting for the second approver it names; only they can confirm (pay) or reject it. */
+export interface AwaitingPayout {
+  id: number;
+  total: number;
+  by: string;
+  second: string;
+  forMe: boolean;
+  channel: string;
+}
+export type PayoutBatchLine = { id: string; teachers: number; amount: number; date: string; status: 'Scheduled' | 'Draft' | 'Paid' | typeof AWAITING_2ND; awaiting?: AwaitingPayout };
+type Batch = PayoutBatchLine;
 type TrendLine = { labels: readonly string[]; earnings: readonly number[]; payouts: readonly number[]; outstanding: readonly number[] };
 
 /** What the page draws: the sample's register, or Maple's own from the API, which also gives the trend for each range. */
@@ -47,6 +59,8 @@ export interface BatchOutcome {
   error?: string;
   paid?: number;
   teachers?: number;
+  /** A batch above the limit now waiting for its second approver; nothing was paid. */
+  awaiting?: AwaitingPayout;
 }
 
 /** A real build's controls: each goes to the API, which then answers with the register again. */
@@ -59,6 +73,8 @@ export interface PayablesLive {
   clearHold: (t: PayableLine) => Promise<PayableOutcome>;
   releaseReserve: (t: PayableLine, amount: number) => Promise<PayableOutcome>;
   payBatch: (p: { teachers: readonly PayableLine[] | null; channel: string; second: string; batch?: string }) => Promise<BatchOutcome>;
+  /** The named second approver confirms (pays) or rejects a batch waiting for them. */
+  decideBatch: (a: AwaitingPayout, confirm: boolean) => Promise<BatchOutcome>;
   exportRows: (rows: readonly PayableLine[]) => void;
 }
 
@@ -160,6 +176,10 @@ function usePayables(d: D, approvers: readonly string[], live?: PayablesLive) {
           const second = v.second === CHOOSE ? '' : (v.second ?? '');
           return live.payBatch({ teachers: everyone ? null : targets, channel: v.channel ?? '', second, batch }).then((out) => {
             if (out.error) return out.error;
+            if (out.awaiting) {
+              toast(`${ugx(out.awaiting.total)} batch is awaiting confirmation by ${out.awaiting.second}. Nothing is paid until they confirm it.`);
+              return undefined;
+            }
             toast(`${ugx(out.paid ?? 0)} sent to ${out.teachers ?? 0} teachers by ${v.channel}. Journal: Dr 2300 Teacher Payables, Cr 1100 Bank – Payouts.`);
             return undefined;
           });
@@ -177,7 +197,23 @@ function usePayables(d: D, approvers: readonly string[], live?: PayablesLive) {
   };
   const bulk = () => payBatch(selected.size ? list.filter((t) => selected.has(t.id)) : shown, selected.size ? `Pay ${selected.size} selected teachers` : 'Bulk payout (this view)');
   const open = d.tpBatches.find((b) => b.status !== 'Paid');
-  const processAll = () => (live ? payBatch(list, open ? `Process payouts • Batch #${open.id}` : 'Process payouts', true, open?.id) : payBatch(list, 'Process payouts • Batch #PB-2026-041'));
+  const mine = live ? d.tpBatches.find((b) => b.awaiting?.forMe)?.awaiting : undefined;
+  const decide = (a: AwaitingPayout, act: PayablesLive) =>
+    setAsk({
+      title: `Confirm payout • ${AWAITING_2ND}`,
+      body: `${a.by} asked to pay ${ugx(a.total)} by ${a.channel} and named you as second approver. Confirming pays every teacher in it who can still withdraw.`,
+      fields: [{ key: 'decision', label: 'Decision', kind: 'choice', options: ['Confirm & Pay', 'Reject'] }],
+      confirm: 'Apply',
+      onSubmit: (v) => {
+        const confirm = v.decision !== 'Reject';
+        return act.decideBatch(a, confirm).then((out) => {
+          if (out.error) return out.error;
+          toast(confirm ? `${ugx(out.paid ?? 0)} sent to ${out.teachers ?? 0} teachers by ${a.channel}. Journal: Dr 2300 Teacher Payables, Cr 1100 Bank – Payouts.` : `Batch of ${ugx(a.total)} rejected; nobody was paid.`);
+          return undefined;
+        });
+      },
+    });
+  const processAll = () => (live && mine ? decide(mine, live) : live ? payBatch(list, open ? `Process payouts • Batch #${open.id}` : 'Process payouts', true, open?.id) : payBatch(list, 'Process payouts • Batch #PB-2026-041'));
   const manage = (t: PayableLine) => {
     const s = eligibility(t);
     const options = [

@@ -1,7 +1,8 @@
 /**
  * Maple's teacher payables register, for its admins: the page (GET /api/v1/command/teacher-payables/) and what an
  * admin does on it: record an earning, adjust earnings, pay a teacher out, open and resolve disputes, clear a hold,
- * release a reserve, and pay a batch. Each answers with the API's refusal, if any, in its own words, and reloads the
+ * release a reserve, and pay a batch (above the limit it waits until the second approver it names confirms or
+ * rejects it). Each answers with the API's refusal, if any, in its own words, and reloads the
  * register when it went through.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +10,8 @@ import { useMemo } from 'react';
 
 import type { BatchOutcome, PayableLine, PayableOutcome, PayablesLive } from '@/features/command/finance/PayablesViews';
 import { api } from '@/lib/api/client';
+
+import { awaitingPayout } from './payables-data';
 
 const KEY = ['command', 'teacher-payables'] as const;
 const LOAD_FAILED = 'Could not load the teacher payables register.';
@@ -59,6 +62,19 @@ export function usePayableActions(): PayableActions {
           const { data, error, response } = await api.POST('/api/v1/command/teacher-payables/payouts/', {
             body: { teachers, channel: p.channel, second_approver: p.second, ...(p.batch ? { batch: p.batch } : {}) },
           });
+          if (error || !response.ok || !data) return { error: problem(error) };
+          await client.invalidateQueries({ queryKey: KEY });
+          return { paid: data.paid_ugx, teachers: data.paid_teachers, ...(data.awaiting ? { awaiting: awaitingPayout(data.awaiting) } : {}) };
+        } catch {
+          return { error: SEND_FAILED };
+        }
+      },
+      decideBatch: async (a, confirm): Promise<BatchOutcome> => {
+        try {
+          const path = { params: { path: { cid: a.id } } };
+          const { data, error, response } = await (confirm
+            ? api.POST('/api/v1/command/teacher-payables/payouts/awaiting/{cid}/confirm/', path)
+            : api.POST('/api/v1/command/teacher-payables/payouts/awaiting/{cid}/reject/', path));
           if (error || !response.ok || !data) return { error: problem(error) };
           await client.invalidateQueries({ queryKey: KEY });
           return { paid: data.paid_ugx, teachers: data.paid_teachers };

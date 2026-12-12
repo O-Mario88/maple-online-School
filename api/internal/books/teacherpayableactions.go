@@ -413,6 +413,8 @@ type batchAnswer struct {
 	PaidTeachers int    `json:"paid_teachers"`
 	PaidUGX      int64  `json:"paid_ugx"`
 	Skipped      int    `json:"skipped"`
+	// Awaiting is a batch above the limit waiting for its second approver; nothing is paid until they confirm it.
+	Awaiting *AwaitingBatch `json:"awaiting,omitempty"`
 }
 
 // channelOf reads the channel the page names ("Mobile Money (MTN / Airtel)" or "Bank Transfer").
@@ -468,73 +470,104 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	me := identity.UserFrom(r.Context()).ID
 	out := batchAnswer{Batch: strings.TrimSpace(in.Batch), Channel: channel}
+	status := http.StatusOK
 	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		ctx := r.Context()
-		var batch dbgen.OpenTeacherPayoutBatchRow
-		if out.Batch != "" {
-			b, err := q.OpenTeacherPayoutBatch(ctx, out.Batch)
-			if err != nil {
-				return refused{http.StatusConflict, "not_open", fmt.Sprintf("Batch %s isn't waiting to be paid.", out.Batch)}
-			}
-			batch = b
-		}
-		targets, err := batchTargets(ctx, q, in.Teachers)
+		batch, err := openBatch(ctx, q, out.Batch)
 		if err != nil {
 			return err
 		}
-		var payees []PayableTeacher
-		var total int64
-		for _, t := range targets {
-			if t.WithdrawableUGX > 0 && t.Method == channel {
-				payees = append(payees, t)
-				total += t.WithdrawableUGX
-			}
+		payees, total, skipped, err := batchPayees(ctx, q, in.Teachers, channel)
+		if err != nil {
+			return err
 		}
-		out.Skipped = len(targets) - len(payees)
-		if len(payees) == 0 {
-			return conflict("nobody_payable", fmt.Sprintf("Nobody in this selection can be paid by %s: they are on hold, in dispute, below the minimum payout "+
-				"or paid another way.", channel))
-		}
+		out.Skipped = skipped
 		approver, err := secondApprover(ctx, tx, q, total, in.SecondApprover, me)
 		if err != nil {
 			return err
 		}
-		for _, t := range payees {
-			err := h.sendPayout(ctx, tx, q, t, t.WithdrawableUGX, batch.ID, me)
-			var no refused
-			if errors.As(err, &no) && no.code == codeTaxProfile {
-				// A teacher whose tax profile isn't verified waits for the next batch.
-				out.Skipped++
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			out.PaidTeachers++
-			out.PaidUGX += t.WithdrawableUGX
-		}
-		if out.PaidTeachers == 0 {
-			return conflict("nobody_payable", "Nobody in this selection has a verified tax profile yet, so nobody was paid.")
-		}
-		if batch.ID == 0 {
-			return nil
-		}
-		if err := q.PayTeacherPayoutBatch(ctx, dbgen.PayTeacherPayoutBatchParams{ID: batch.ID, PaidTeachers: int32(out.PaidTeachers), PaidUgx: out.PaidUGX,
-			Channel: channel, ApprovedBy: pgtype.Int8{Int64: me, Valid: true}, SecondApprover: strings.TrimSpace(in.SecondApprover)}); err != nil {
-			return err
-		}
 		if approver == 0 {
-			return nil
+			return h.payBatchNow(ctx, tx, q, payees, batch.ID, me, 0, "", &out)
 		}
-		_, err = tx.Exec(ctx, `UPDATE teacher_payout_batches SET second_approver_id = $2 WHERE id = $1`, batch.ID, approver)
+		// Above the limit nothing is paid until the named second approver confirms the batch (phase 27f).
+		status = http.StatusAccepted
+		out.Awaiting, err = awaitSecondApprover(ctx, tx, batch.ID, in.Teachers, channel, total, me, strings.TrimSpace(in.SecondApprover), approver)
 		return err
 	})
 	if err != nil {
 		fail(w, "pay teacher batch", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, out)
+	httpx.WriteJSON(w, status, out)
+}
+
+// openBatch is the scheduled batch named (none when ref is empty), refused when it isn't waiting to be paid.
+func openBatch(ctx context.Context, q *dbgen.Queries, ref string) (dbgen.OpenTeacherPayoutBatchRow, error) {
+	if ref == "" {
+		return dbgen.OpenTeacherPayoutBatchRow{}, nil
+	}
+	b, err := q.OpenTeacherPayoutBatch(ctx, ref)
+	if err != nil {
+		return b, refused{http.StatusConflict, "not_open", fmt.Sprintf("Batch %s isn't waiting to be paid.", ref)}
+	}
+	return b, nil
+}
+
+// batchPayees locks the teachers a batch covers and keeps those who can withdraw and are paid by the channel, with
+// what they are owed in all and how many others the batch skips.
+func batchPayees(ctx context.Context, q *dbgen.Queries, ids []int64, channel string) ([]PayableTeacher, int64, int, error) {
+	targets, err := batchTargets(ctx, q, ids)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	var payees []PayableTeacher
+	var total int64
+	for _, t := range targets {
+		if t.WithdrawableUGX > 0 && t.Method == channel {
+			payees = append(payees, t)
+			total += t.WithdrawableUGX
+		}
+	}
+	if len(payees) == 0 {
+		return nil, 0, 0, conflict("nobody_payable", fmt.Sprintf("Nobody in this selection can be paid by %s: they are on hold, in dispute, below the minimum "+
+			"payout or paid another way.", channel))
+	}
+	return payees, total, len(targets) - len(payees), nil
+}
+
+// payBatchNow pays each payee what they can withdraw, as payer, and marks the scheduled batch (if any) paid with
+// its second approver (0 for a batch within the limit).
+func (h *Handler) payBatchNow(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, payees []PayableTeacher, batch, payer, approver int64, approverName string, out *batchAnswer) error {
+	for _, t := range payees {
+		err := h.sendPayout(ctx, tx, q, t, t.WithdrawableUGX, batch, payer)
+		var no refused
+		if errors.As(err, &no) && no.code == codeTaxProfile {
+			// A teacher whose tax profile isn't verified waits for the next batch.
+			out.Skipped++
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		out.PaidTeachers++
+		out.PaidUGX += t.WithdrawableUGX
+	}
+	if out.PaidTeachers == 0 {
+		return conflict("nobody_payable", "Nobody in this selection has a verified tax profile yet, so nobody was paid.")
+	}
+	if batch == 0 {
+		return nil
+	}
+	if err := q.PayTeacherPayoutBatch(ctx, dbgen.PayTeacherPayoutBatchParams{ID: batch, PaidTeachers: int32(out.PaidTeachers), PaidUgx: out.PaidUGX,
+		Channel: out.Channel, ApprovedBy: pgtype.Int8{Int64: payer, Valid: true}, SecondApprover: approverName}); err != nil {
+		return err
+	}
+	if approver == 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE teacher_payout_batches SET second_approver_id = $2 WHERE id = $1`, batch, approver)
+	return err
 }
 
 // batchTargets locks and reads the teachers a batch covers: those listed, or everyone on the register. The locks

@@ -1425,7 +1425,8 @@ paths:
       description: >-
         Pays everyone listed (everyone on the register when none are) who can withdraw and is paid by the channel
         chosen, each through their saved payout method (sandbox in development); the rest are skipped. A batch above
-        UGX 2,000,000 names a second approver, another of Maple's admins. Naming a waiting batch marks it paid.
+        UGX 2,000,000 names a second approver, another of Maple's admins, and pays nobody yet: it waits (202,
+        awaiting) until that admin confirms it (phase 27f). Naming a waiting batch marks it paid.
       requestBody:
         required: true
         content:
@@ -1439,25 +1440,39 @@ paths:
                 second_approver: { type: string }
                 batch: { type: string }
       responses:
-        "200":
-          description: Paid
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [batch, channel, paid_teachers, paid_ugx, skipped]
-                properties:
-                  batch: { type: string }
-                  channel: { type: string }
-                  paid_teachers: { type: integer }
-                  paid_ugx: { type: integer, format: int64 }
-                  skipped: { type: integer }
+        "200": { description: Paid, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherBatchAnswer" } } } }
+        "202": { description: Awaiting the second approver, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherBatchAnswer" } } } }
         "400": { description: No channel, or no second approver above the limit }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: Nobody can be paid, or the batch isn't waiting }
+        "409": { description: Nobody can be paid, the batch isn't waiting to be paid, or it already awaits its second approver }
         "502": { description: The provider didn't take a payout }
         "503": { description: No provider for a payout method }
+  /api/v1/command/teacher-payables/payouts/awaiting/{cid}/confirm/:
+    post:
+      summary: "Maple Command: the named second approver confirms a batch, which pays it"
+      description: >-
+        Only the second approver the batch names. Pays the teachers it covers who can still withdraw and are paid by its
+        channel; the admin who asked for it is the payer.
+      parameters: [{ name: cid, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Paid, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherBatchAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the second approver the batch names (code not_second_approver), or not one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already decided, or nobody can be paid now }
+        "502": { description: The provider didn't take a payout }
+        "503": { description: No provider for a payout method }
+  /api/v1/command/teacher-payables/payouts/awaiting/{cid}/reject/:
+    post:
+      summary: "Maple Command: the named second approver turns a batch down"
+      parameters: [{ name: cid, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Turned down; nobody paid, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherBatchAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "Not the second approver the batch names (code not_second_approver), or not one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already decided }
   /api/v1/command/teacher-payables/{id}/earnings/:
     post:
       summary: "Maple Command: record a teacher's earning"
@@ -18238,7 +18253,7 @@ components:
             approvals: { type: array, items: { type: string } }
     TeacherPayablesPage:
       type: object
-      required: [as_of, figures, trend, batches, approvers, teachers, min_payout_ugx, reserve_rate, dual_approval_above_ugx]
+      required: [as_of, figures, trend, batches, awaiting_batches, approvers, teachers, min_payout_ugx, reserve_rate, dual_approval_above_ugx]
       properties:
         as_of: { type: string, format: date }
         figures:
@@ -18287,6 +18302,33 @@ components:
         min_payout_ugx: { type: integer, format: int64 }
         reserve_rate: { type: number }
         dual_approval_above_ugx: { type: integer, format: int64 }
+        awaiting_batches:
+          description: Batches above the limit waiting for their second approver (phase 27f).
+          type: array
+          items: { $ref: "#/components/schemas/TeacherAwaitingBatch" }
+    TeacherAwaitingBatch:
+      type: object
+      required: [id, batch, teachers, channel, total_ugx, requested_by, requested_at, second_approver, for_me]
+      properties:
+        id: { type: integer, format: int64 }
+        batch: { type: string, description: The scheduled batch's reference, empty for a selection }
+        teachers: { type: integer, description: Teachers listed; 0 means everyone on the register }
+        channel: { type: string }
+        total_ugx: { type: integer, format: int64 }
+        requested_by: { type: string }
+        requested_at: { type: string, format: date-time }
+        second_approver: { type: string }
+        for_me: { type: boolean, description: Whether it waits for the admin asking }
+    TeacherBatchAnswer:
+      type: object
+      required: [batch, channel, paid_teachers, paid_ugx, skipped]
+      properties:
+        batch: { type: string }
+        channel: { type: string }
+        paid_teachers: { type: integer }
+        paid_ugx: { type: integer, format: int64 }
+        skipped: { type: integer }
+        awaiting: { $ref: "#/components/schemas/TeacherAwaitingBatch" }
     CommandTransactionAnswer:
       type: object
       required: [transaction]

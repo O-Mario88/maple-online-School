@@ -20,6 +20,7 @@ export const PAYABLES_API: PayablesApi = {
     { reference: 'PB-2026-042', scheduled_on: '2026-12-21', status: 'Draft', teachers: 37, amount_ugx: 48_200_000, paid_teachers: 0, paid_ugx: 0, channel: '' },
   ],
   approvers: ['Samuel Mugisha (CFO)', 'Esther Achieng (CEO)'],
+  awaiting_batches: [],
   teachers: [
     {
       id: 41, code: 'TCH-000184', name: 'Agnes Nanyonjo', subject: 'Mathematics', photo_url: '/api/v1/site/assets/teachers/tch-000184.jpg', sessions: 12,

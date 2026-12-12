@@ -17,7 +17,7 @@ import { PAYABLES_API } from './payables-sample';
 
 const mockRefetch = jest.fn();
 const mockActions = {
-  earning: jest.fn(), adjust: jest.fn(), payout: jest.fn(), dispute: jest.fn(), resolve: jest.fn(), clearHold: jest.fn(), releaseReserve: jest.fn(), payBatch: jest.fn(),
+  earning: jest.fn(), adjust: jest.fn(), payout: jest.fn(), dispute: jest.fn(), resolve: jest.fn(), clearHold: jest.fn(), releaseReserve: jest.fn(), payBatch: jest.fn(), decideBatch: jest.fn(),
 };
 let mockQuery: { data?: PayablesApi; isError: boolean } = { isError: false };
 jest.mock('./payables-api', () => ({
@@ -121,6 +121,29 @@ describe('Maple Command’s Teacher Payables on the design’s own page', () => 
     await press('Approve & Pay');
     expect(mockActions.payBatch).toHaveBeenCalledWith({ teachers: null, channel: 'Mobile Money (MTN / Airtel)', second: 'Esther Achieng (CEO)', batch: 'PB-2026-041' });
     expect(mockToast).toHaveBeenCalledWith('UGX 8,100,000 sent to 2 teachers by Mobile Money (MTN / Airtel). Journal: Dr 2300 Teacher Payables, Cr 1100 Bank – Payouts.');
+  });
+
+  it('leaves a batch above the limit awaiting its second approver, who confirms it through the API', async () => {
+    const awaiting = { id: 3, total: 8_100_000, by: 'Grace Admin', second: 'Esther Achieng (CEO)', forMe: false, channel: 'Mobile Money' };
+    mockActions.payBatch.mockResolvedValue({ paid: 0, teachers: 0, awaiting });
+    await draw();
+    await press('Process Payouts');
+    await pick('Esther Achieng (CEO)');
+    await press('Approve & Pay');
+    expect(mockToast).toHaveBeenCalledWith('UGX 8,100,000 batch is awaiting confirmation by Esther Achieng (CEO). Nothing is paid until they confirm it.');
+
+    mockQuery = {
+      data: { ...PAYABLES_API, awaiting_batches: [{ id: 3, batch: 'PB-2026-041', teachers: 0, channel: 'Mobile Money', total_ugx: 8_100_000, requested_by: 'Samuel Mugisha', requested_at: '2026-12-12T08:00:00Z', second_approver: 'Grace Admin', for_me: true }] },
+      isError: false,
+    };
+    mockActions.decideBatch.mockResolvedValue({ paid: 8_100_000, teachers: 2 });
+    await draw();
+    expect(screen.getAllByText('Awaiting 2nd').length).toBeGreaterThan(0);
+    await press('Process Payouts');
+    expect(screen.getAllByText(/Samuel Mugisha asked to pay UGX 8,100,000 by Mobile Money and named you as second approver/).length).toBeGreaterThan(0);
+    await press('Apply');
+    expect(mockActions.decideBatch).toHaveBeenCalledWith(expect.objectContaining({ id: 3, forMe: true }), true);
+    expect(mockToast).toHaveBeenCalledWith('UGX 8,100,000 sent to 2 teachers by Mobile Money. Journal: Dr 2300 Teacher Payables, Cr 1100 Bank – Payouts.');
   });
 
   it('exports the register as CSV', async () => {

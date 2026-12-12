@@ -4230,7 +4230,7 @@ export interface paths {
         put?: never;
         /**
          * Maple Command: pay a batch of teachers
-         * @description Pays everyone listed (everyone on the register when none are) who can withdraw and is paid by the channel chosen, each through their saved payout method (sandbox in development); the rest are skipped. A batch above UGX 2,000,000 names a second approver, another of Maple's admins. Naming a waiting batch marks it paid.
+         * @description Pays everyone listed (everyone on the register when none are) who can withdraw and is paid by the channel chosen, each through their saved payout method (sandbox in development); the rest are skipped. A batch above UGX 2,000,000 names a second approver, another of Maple's admins, and pays nobody yet: it waits (202, awaiting) until that admin confirms it (phase 27f). Naming a waiting batch marks it paid.
          */
         post: {
             parameters: {
@@ -4257,14 +4257,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            batch: string;
-                            channel: string;
-                            paid_teachers: number;
-                            /** Format: int64 */
-                            paid_ugx: number;
-                            skipped: number;
-                        };
+                        "application/json": components["schemas"]["TeacherBatchAnswer"];
+                    };
+                };
+                /** @description Awaiting the second approver */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherBatchAnswer"];
                     };
                 };
                 /** @description No channel */
@@ -4292,6 +4294,135 @@ export interface paths {
                 };
                 /** @description No provider for a payout method */
                 503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/payouts/awaiting/{cid}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: the named second approver confirms a batch, which pays it
+         * @description Only the second approver the batch names. Pays the teachers it covers who can still withdraw and are paid by its channel; the admin who asked for it is the payer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cid: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Paid */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherBatchAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the second approver the batch names (code not_second_approver), or not one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The provider didn't take a payout */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No provider for a payout method */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/teacher-payables/payouts/awaiting/{cid}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: the named second approver turns a batch down */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cid: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Turned down; nobody paid */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherBatchAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description Not the second approver the batch names (code not_second_approver), or not one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -37212,6 +37343,34 @@ export interface components {
             reserve_rate: number;
             /** Format: int64 */
             dual_approval_above_ugx: number;
+            /** @description Batches above the limit waiting for their second approver (phase 27f). */
+            awaiting_batches: components["schemas"]["TeacherAwaitingBatch"][];
+        };
+        TeacherAwaitingBatch: {
+            /** Format: int64 */
+            id: number;
+            /** @description The scheduled batch's reference */
+            batch: string;
+            /** @description Teachers listed; 0 means everyone on the register */
+            teachers: number;
+            channel: string;
+            /** Format: int64 */
+            total_ugx: number;
+            requested_by: string;
+            /** Format: date-time */
+            requested_at: string;
+            second_approver: string;
+            /** @description Whether it waits for the admin asking */
+            for_me: boolean;
+        };
+        TeacherBatchAnswer: {
+            batch: string;
+            channel: string;
+            paid_teachers: number;
+            /** Format: int64 */
+            paid_ugx: number;
+            skipped: number;
+            awaiting?: components["schemas"]["TeacherAwaitingBatch"];
         };
         CommandTransactionAnswer: {
             transaction: components["schemas"]["CommandTransaction"];

@@ -115,6 +115,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(transactionsPath+"{id}/receipt/", h.emailReceipt)
 		r.Get(teacherPayablesPath, h.teacherPayables)
 		r.Post(teacherPayablesPath+"payouts/", h.payTeacherBatch)
+		r.Post(teacherPayablesPath+"payouts/awaiting/{cid}/confirm/", h.confirmTeacherBatch)
+		r.Post(teacherPayablesPath+"payouts/awaiting/{cid}/reject/", h.rejectTeacherBatch)
 		r.Post(teacherPayablesPath+"{id}/earnings/", h.recordTeacherEarning)
 		r.Post(teacherPayablesPath+"{id}/adjustments/", h.adjustTeacherEarnings)
 		r.Post(teacherPayablesPath+"{id}/payouts/", h.payTeacher)

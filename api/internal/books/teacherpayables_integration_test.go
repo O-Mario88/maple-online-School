@@ -25,6 +25,18 @@ func payablesPage(t *testing.T, w *testkit.World, admin int64) map[string]any {
 	return page
 }
 
+// payablesTeacher is one teacher's row on the register.
+func payablesTeacher(t *testing.T, w *testkit.World, admin, teacher int64) map[string]any {
+	t.Helper()
+	for _, r := range payablesPage(t, w, admin)["teachers"].([]any) {
+		if r := r.(map[string]any); int64(r["id"].(float64)) == teacher {
+			return r
+		}
+	}
+	t.Fatalf("teacher %d isn't on the register", teacher)
+	return nil
+}
+
 // payableTeacher is a teacher who earned the amounts given (yesterday), was paid paid, and is paid by method
 // (mtn or bank, or none).
 func payableTeacher(t *testing.T, w *testkit.World, earned []int64, paid int64, method string) int64 {
@@ -281,6 +293,9 @@ func TestADisputeHoldsEarningsUntilItIsResolved(t *testing.T) {
 func TestABatchPaysEveryoneWhoCanWithdrawWithASecondApproverAboveTheLimit(t *testing.T) {
 	w, _, _ := payWorld(t)
 	admin, second := w.Person("admin", "", 0), w.Person("admin", "", 0)
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM teacher_payout_confirmations WHERE requested_by = $1`, admin)
+	})
 	big := payableTeacher(t, w, []int64{2_500_000}, 0, "mtn")
 	bank := payableTeacher(t, w, []int64{700_000}, 0, "bank")
 	held := payableTeacher(t, w, []int64{900_000}, 0, "mtn")
@@ -316,9 +331,41 @@ func TestABatchPaysEveryoneWhoCanWithdrawWithASecondApproverAboveTheLimit(t *tes
 	if err := w.Pool.QueryRow(t.Context(), `SELECT full_name || ' (CFO)' FROM accounts_user WHERE id = $1`, second).Scan(&other); err != nil || !slices.Contains(names, other) || strings.Contains(strings.Join(names, "|"), me) {
 		t.Fatalf("the approvers are the other admins, with their titles: %v (want %q, not %q) %v", names, other, me, err)
 	}
+	// Above the limit the batch waits for the second approver it names (Edwin, 12 Dec 2026; phase 27f): nothing is
+	// paid until they confirm it, and nobody else can.
 	code, out := w.Call(admin, http.MethodPost, teacherPayablesPath+"payouts/", map[string]any{"teachers": ids, "channel": "Mobile Money", "batch": ref, "second_approver": other})
+	waiting, _ := out["awaiting"].(map[string]any)
+	if code != http.StatusAccepted || waiting == nil || out["paid_teachers"].(float64) != 0 || waiting["total_ugx"].(float64) != 2_500_000 || waiting["second_approver"] != other {
+		t.Fatalf("a batch above the limit waits for its second approver: %d %v", code, out)
+	}
+	if r := payablesTeacher(t, w, admin, big); r["paid_ugx"].(float64) != 0 {
+		t.Fatalf("nothing is paid before the second approver confirms: %v", r)
+	}
+	if code, again := w.Call(admin, http.MethodPost, teacherPayablesPath+"payouts/", map[string]any{"teachers": ids, "channel": "Mobile Money", "batch": ref, "second_approver": other}); code != http.StatusConflict {
+		t.Errorf("a second request for a batch already waiting: %d %v", code, again)
+	}
+	confirm := fmt.Sprintf("%spayouts/awaiting/%d/", teacherPayablesPath, int64(waiting["id"].(float64)))
+	seen := false
+	for _, a := range payablesPage(t, w, second)["awaiting_batches"].([]any) {
+		if a := a.(map[string]any); a["id"] == waiting["id"] && a["for_me"] == true && a["total_ugx"].(float64) == 2_500_000 {
+			seen = true
+		}
+	}
+	if !seen {
+		t.Errorf("the second approver sees the batch waiting for them")
+	}
+	outsider := w.Person("admin", "", 0)
+	for _, who := range []int64{admin, outsider} {
+		if code, no := w.Call(who, http.MethodPost, confirm+"confirm/", nil); code != http.StatusForbidden || no["code"] != "not_second_approver" {
+			t.Errorf("confirming a batch named for someone else: %d %v", code, no)
+		}
+	}
+	code, out = w.Call(second, http.MethodPost, confirm+"confirm/", nil)
 	if code != http.StatusOK || out["paid_teachers"].(float64) != 1 || out["paid_ugx"].(float64) != 2_500_000 || out["skipped"].(float64) != 2 {
 		t.Fatalf("a mobile money batch pays only the teachers paid by mobile money who can withdraw: %d %v", code, out)
+	}
+	if code, twice := w.Call(second, http.MethodPost, confirm+"confirm/", nil); code != http.StatusConflict {
+		t.Errorf("confirming a batch twice: %d %v", code, twice)
 	}
 	var status, approver string
 	var approverID int64
@@ -332,6 +379,22 @@ func TestABatchPaysEveryoneWhoCanWithdrawWithASecondApproverAboveTheLimit(t *tes
 	}
 	if code, out := w.Call(admin, http.MethodPost, teacherPayablesPath+"payouts/", map[string]any{"teachers": []int64{bank}, "channel": "Bank Transfer"}); code != http.StatusOK || out["paid_ugx"].(float64) != 700_000 {
 		t.Errorf("a bank transfer below the limit: %d %v", code, out)
+	}
+	// The second approver may turn a batch down instead; it then pays nobody.
+	more := payableTeacher(t, w, []int64{2_200_000}, 0, "mtn")
+	code, out = w.Call(admin, http.MethodPost, teacherPayablesPath+"payouts/", map[string]any{"teachers": []int64{more}, "channel": "Mobile Money", "second_approver": other})
+	if code != http.StatusAccepted {
+		t.Fatalf("another batch above the limit: %d %v", code, out)
+	}
+	reject := fmt.Sprintf("%spayouts/awaiting/%d/reject/", teacherPayablesPath, int64(out["awaiting"].(map[string]any)["id"].(float64)))
+	if code, no := w.Call(second, http.MethodPost, reject, nil); code != http.StatusOK || no["paid_teachers"].(float64) != 0 {
+		t.Fatalf("the second approver turns the batch down: %d %v", code, no)
+	}
+	if r := payablesTeacher(t, w, admin, more); r["paid_ugx"].(float64) != 0 {
+		t.Errorf("a batch turned down pays nobody: %v", r)
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE teacher_payout_confirmations SET second_approver_id = requested_by WHERE requested_by = $1`, admin); err == nil {
+		t.Error("the database lets a batch's requester be its second approver")
 	}
 }
 

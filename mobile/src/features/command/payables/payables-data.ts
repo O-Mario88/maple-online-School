@@ -5,7 +5,7 @@
  * payout batches. The API's figures already include what the platform brought forward from before the records held
  * here. Amounts are whole shillings.
  */
-import type { PayableLine, PayablesBooks } from '@/features/command/finance/PayablesViews';
+import { AWAITING_2ND, type AwaitingPayout, type PayableLine, type PayablesBooks, type PayoutBatchLine } from '@/features/command/finance/PayablesViews';
 import { ugx } from '@/features/command/finance/FinParts';
 import type { Kpi } from '@/features/command/kit/CmdParts';
 import { awaiting, eligibility, owed } from '@/features/command/logic/payables';
@@ -77,8 +77,30 @@ export function payablesBooks(api: PayablesApi, base: string): PayablesBooks {
     tpTotals: { teachers: f.teachers, awaiting: f.awaiting_ugx, reserve: f.reserve_ugx, dispute: f.dispute_ugx, eligible: f.eligible, pending: f.pending, onHold: f.on_hold },
     tpTrend: ranges[LAST_10],
     tpRanges: ranges,
-    tpBatches: api.batches.map((b) => ({ id: b.reference, teachers: b.teachers, amount: b.amount_ugx, date: batchDate(b.scheduled_on), status: b.status })),
+    tpBatches: batches(api),
   };
+}
+
+/** A batch waiting for its second approver, as the page offers it. */
+export const awaitingPayout = (a: PayablesApi['awaiting_batches'][number]): AwaitingPayout => ({
+  id: a.id, total: a.total_ugx, by: a.requested_by, second: a.second_approver, forMe: a.for_me, channel: a.channel,
+});
+
+/** The payout batches, each waiting for its second approver showing Awaiting 2nd; a selection waiting (no scheduled
+ * batch) is its own row. */
+function batches(api: PayablesApi): readonly PayoutBatchLine[] {
+  const waiting = api.awaiting_batches;
+  const scheduled = api.batches.map((b): PayoutBatchLine => {
+    const a = waiting.find((x) => x.batch === b.reference);
+    const row: PayoutBatchLine = { id: b.reference, teachers: b.teachers, amount: b.amount_ugx, date: batchDate(b.scheduled_on), status: b.status };
+    return a ? { ...row, status: AWAITING_2ND, awaiting: awaitingPayout(a) } : row;
+  });
+  const selections = waiting
+    .filter((a) => !a.batch)
+    .map((a): PayoutBatchLine => ({
+      id: `AW-${a.id}`, teachers: a.teachers, amount: a.total_ugx, date: batchDate(a.requested_at.slice(0, 10)), status: AWAITING_2ND, awaiting: awaitingPayout(a),
+    }));
+  return [...selections, ...scheduled];
 }
 
 const cell = (v: string | number) => {

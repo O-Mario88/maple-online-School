@@ -40,6 +40,20 @@ describe('the teacher payables register as the design draws it', () => {
     ]);
   });
 
+  it('shows each batch waiting for its second approver as Awaiting 2nd', () => {
+    const wait = (id: number, batch: string) => ({
+      id, batch, teachers: batch ? 0 : 2, channel: 'Mobile Money', total_ugx: 4_800_000, requested_by: 'Grace Admin',
+      requested_at: '2026-12-12T08:00:00Z', second_approver: 'Esther Achieng (CEO)', for_me: id === 3,
+    });
+    const waiting = payablesBooks({ ...PAYABLES_API, awaiting_batches: [wait(3, 'PB-2026-041'), wait(4, '')] }, 'http://api.test');
+    const awaiting = (id: number, forMe: boolean) => ({ id, total: 4_800_000, by: 'Grace Admin', second: 'Esther Achieng (CEO)', forMe, channel: 'Mobile Money' });
+    expect(waiting.tpBatches).toEqual([
+      { id: 'AW-4', teachers: 2, amount: 4_800_000, date: 'Dec 12, 2026', status: 'Awaiting 2nd', awaiting: awaiting(4, false) },
+      { id: 'PB-2026-041', teachers: 428, amount: 356_400_000, date: 'Dec 14, 2026', status: 'Awaiting 2nd', awaiting: awaiting(3, true) },
+      { id: 'PB-2026-042', teachers: 37, amount: 48_200_000, date: 'Dec 21, 2026', status: 'Draft' },
+    ]);
+  });
+
   it('exports the register as CSV', () => {
     const csv = payablesCsv(books.teachers).split('\n');
     expect(csv[0]).toBe('Teacher,Teacher ID,Subject,Classes,Earned (UGX),Paid (UGX),Awaiting Release (UGX),Reserve (UGX),Dispute (UGX),Balance (UGX),Status');
