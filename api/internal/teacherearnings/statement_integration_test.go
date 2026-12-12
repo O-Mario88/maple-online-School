@@ -1,0 +1,71 @@
+package teacherearnings
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+// The Tax Statements card's Download PDF: a teacher's year of earnings and payouts, each payout with what was kept
+// back as withholding tax for URA and what the teacher was sent.
+func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	teacher := w.Person("teacher", "", 0)
+	ctx := context.Background()
+	now := time.Now()
+	key := fmt.Sprintf("test-statement-payout:%d", teacher)
+	t.Cleanup(func() {
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			_, _ = tx.Exec(ctx, `SELECT set_config('maple.ledger_purge', 'on', true)`)
+			_, _ = tx.Exec(ctx, `DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`, key)
+			_, _ = tx.Exec(ctx, `DELETE FROM journal_entries WHERE idempotency_key = $1`, key)
+			return nil
+		})
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_earning_records WHERE teacher_id = $1`, teacher)
+	})
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, status)
+		VALUES ($1, 'byos_class', 'Physics', 2000000, 'completed')`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	bringForward(t, w, teacher)
+	// A UGX 1,500,000 payout: 6% of it is withheld (it is above UGX 1,000,000), and the teacher is sent the rest.
+	if err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+		p, err := ledger.PolicyAt(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		_, err = ledger.Post(ctx, tx, p.TeacherPayout(key, now, teacher, 1_500_000, ledger.MobileMoneyClearing))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	get := func(path string) (int, string) {
+		return w.Raw(teacher, httptest.NewRequest(http.MethodGet, path, nil))
+	}
+	code, pdf := get(fmt.Sprintf("/api/v1/teacher/earnings/statement/?year=%d", now.Year()))
+	if code != http.StatusOK || !strings.HasPrefix(pdf, "%PDF-") {
+		t.Fatalf("the statement: %d %.80s", code, pdf)
+	}
+	for _, want := range []string{"Tax Statement", fmt.Sprint(now.Year()), "Withholding tax", "1,500,000", "90,000", "1,410,000", "2,000,000"} {
+		if !strings.Contains(pdf, want) {
+			t.Errorf("the statement shows %q", want)
+		}
+	}
+	if code, _ := get("/api/v1/teacher/earnings/statement/?year=nineteen"); code != http.StatusBadRequest {
+		t.Errorf("a year that isn't one: %d", code)
+	}
+}

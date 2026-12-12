@@ -127,6 +127,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get("/api/v1/teacher/earnings/", h.get)
+		r.Get(statementPath, h.taxStatement)
 		r.Post("/api/v1/teacher/earnings/withdraw/", h.withdraw)
 		r.Post("/api/v1/teacher/earnings/methods/", h.addMethod)
 		r.Delete("/api/v1/teacher/earnings/methods/{id}/", h.deleteMethod)
