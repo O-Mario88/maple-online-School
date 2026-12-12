@@ -29,7 +29,8 @@ const (
 )
 
 // sourceNames are how the statement names each kind of earning.
-var sourceNames = map[string]string{"byos_class": "BYOS classes", "marketplace_class": "Marketplace classes", "resource_sale": "Resource sales"}
+var sourceNames = map[string]string{"byos_class": "BYOS classes", "marketplace_class": "Marketplace classes", "resource_sale": "Resource sales",
+	"video_buyout": "Work-for-hire lesson buyouts"}
 
 // statementEarning is one kind of earning over the year.
 type statementEarning struct {
@@ -57,9 +58,16 @@ func (h *Handler) loadStatement(ctx context.Context, teacher int64, year int) (s
 	if err := h.pool.QueryRow(ctx, `SELECT COALESCE(NULLIF(full_name, ''), email) FROM accounts_user WHERE id = $1`, teacher).Scan(&s.teacher); err != nil {
 		return s, fmt.Errorf("teacher: %w", err)
 	}
-	rows, err := h.pool.Query(ctx, `SELECT source_type, sum(amount_minor)::bigint FROM teacher_earning_records
+	// Earnings, and the lessons Maple bought from the teacher outright (work-for-hire buyouts, phase 27h).
+	rows, err := h.pool.Query(ctx, `SELECT kind, amount FROM (
+		SELECT source_type AS kind, sum(amount_minor)::bigint AS amount FROM teacher_earning_records
 		WHERE teacher_id = $1 AND status = 'completed' AND extract(year FROM earned_at AT TIME ZONE 'Africa/Kampala') = $2
-		GROUP BY source_type ORDER BY source_type`, teacher, year)
+		GROUP BY source_type
+		UNION ALL
+		SELECT 'video_buyout', sum(l.debit_minor)::bigint FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+		WHERE e.source_type = 'video_buyout' AND e.metadata->>'teacher' = $1::bigint::text AND l.account_code = $3
+		  AND extract(year FROM e.entry_date) = $2
+		HAVING count(*) > 0) x ORDER BY kind`, teacher, year, ledger.VideoLibrary)
 	if err != nil {
 		return s, fmt.Errorf("earnings: %w", err)
 	}
@@ -75,15 +83,19 @@ func (h *Handler) loadStatement(ctx context.Context, teacher int64, year int) (s
 	if err := rows.Err(); err != nil {
 		return s, err
 	}
+	// Payouts from 2120, and buyouts paid to the teacher (their cost in 1610), each with what was withheld.
 	rows, err = h.pool.Query(ctx, `SELECT e.entry_date,
-		COALESCE(sum(l.debit_minor) FILTER (WHERE l.account_code = $3 AND l.entity_type = 'teacher' AND l.entity_id = $1), 0)::bigint,
+		COALESCE(sum(l.debit_minor) FILTER (WHERE l.account_code = $3 AND l.entity_type = 'teacher' AND l.entity_id = $1
+			OR e.source_type = 'video_buyout' AND l.account_code = $6), 0)::bigint,
 		COALESCE(sum(l.credit_minor) FILTER (WHERE l.account_code IN ($4, $5)), 0)::bigint,
 		COALESCE((SELECT x.ura_prn FROM wht_ledgers x WHERE x.entry_key = e.idempotency_key AND x.remitted_at IS NOT NULL), '')
 		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
-		WHERE e.source_type = 'teacher_payout' AND extract(year FROM e.entry_date) = $2
-		  AND EXISTS (SELECT 1 FROM journal_lines t WHERE t.entry_id = e.id AND t.account_code = $3 AND t.entity_type = 'teacher' AND t.entity_id = $1)
+		WHERE extract(year FROM e.entry_date) = $2
+		  AND (e.source_type = 'teacher_payout'
+		       AND EXISTS (SELECT 1 FROM journal_lines t WHERE t.entry_id = e.id AND t.account_code = $3 AND t.entity_type = 'teacher' AND t.entity_id = $1)
+		    OR e.source_type = 'video_buyout' AND e.metadata->>'teacher' = $1::bigint::text)
 		GROUP BY e.id, e.entry_date, e.idempotency_key ORDER BY e.entry_date, e.id`,
-		teacher, year, ledger.TeacherPayable, ledger.WithholdingTax, ledger.WithholdingNonResident)
+		teacher, year, ledger.TeacherPayable, ledger.WithholdingTax, ledger.WithholdingNonResident, ledger.VideoLibrary)
 	if err != nil {
 		return s, fmt.Errorf("payouts: %w", err)
 	}

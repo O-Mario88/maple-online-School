@@ -7535,6 +7535,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/video-buyouts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the work-for-hire video library
+         * @description The latest 200 lesson buyouts with their withholding, amortisation and book value, and the whole library's cost (1610), amortisation (1615, 36 months straight-line from the month paid) and book value (phase 27h).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The library */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            buyouts: components["schemas"]["VideoBuyout"][];
+                            totals: {
+                                /** Format: int64 */
+                                cost_ugx: number;
+                                /** Format: int64 */
+                                amortised_ugx: number;
+                                /** Format: int64 */
+                                book_value_ugx: number;
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: record a work-for-hire lesson buyout
+         * @description Under its contract; it pays nothing and waits (Awaiting 2nd) until another of Maple's admins approves the bank transfer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        teacher_id: number;
+                        title: string;
+                        lessons: number;
+                        /** Format: int64 */
+                        price_per_lesson_ugx: number;
+                        contract_ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VideoBuyoutAnswer"];
+                    };
+                };
+                /** @description A missing title or contract */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/video-buyouts/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: a second admin approves a buyout's bank transfer
+         * @description Only an admin other than the one who recorded it, for a teacher with a verified tax profile. Posts Dr 1610 the cost, Cr 2300 (or 2305) the withholding and Cr 1000 the rest (spec D), with the month's WHT ledger row.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The bank transfer's reference */
+                        bank_ref: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Paid */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VideoBuyoutAnswer"];
+                    };
+                };
+                /** @description No bank reference */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You recorded this buyout (code own_request), or you aren't one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided, the teacher's tax profile isn't verified (code tax_profile), or payouts are frozen */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/video-buyouts/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: a second admin turns a buyout down */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Rejected */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VideoBuyoutAnswer"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description You recorded this buyout (code own_request), or you aren't one of Maple's admins */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description Already decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/expenses/{ref}/approve/": {
         parameters: {
             query?: never;
@@ -37506,6 +37730,45 @@ export interface components {
             verified_by?: number | null;
             /** Format: date-time */
             verified_at?: string | null;
+        };
+        VideoBuyoutAnswer: {
+            buyout: components["schemas"]["VideoBuyout"];
+        };
+        VideoBuyout: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            teacher_id: number;
+            teacher: string;
+            title: string;
+            lessons: number;
+            /** Format: int64 */
+            price_per_lesson_ugx: number;
+            /** Format: int64 */
+            gross_ugx: number;
+            contract_ref: string;
+            /** @enum {string} */
+            status: "Awaiting 2nd" | "Paid" | "Rejected";
+            recorded_by: string;
+            /** Format: date-time */
+            recorded_at: string;
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            bank_ref: string;
+            /** Format: date */
+            paid_on: string | null;
+            entry_key: string | null;
+            /** Format: int64 */
+            wht_ugx: number;
+            /** Format: int64 */
+            net_ugx: number;
+            /** @description Months of the 36 amortised so far */
+            months_amortised: number;
+            /** Format: int64 */
+            amortised_ugx: number;
+            /** Format: int64 */
+            book_value_ugx: number;
         };
         MapleWHTMonth: {
             /** Format: date-time */

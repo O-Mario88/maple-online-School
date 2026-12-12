@@ -137,6 +137,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountAudit(r)
 		h.mountTaxProfiles(r)
 		h.mountWHT(r)
+		h.mountVideoBuyouts(r)
 	})
 }
 

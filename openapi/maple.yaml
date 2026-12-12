@@ -2681,6 +2681,87 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Refused at this step of the cycle, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/video-buyouts/:
+    get:
+      summary: "Maple Command: the work-for-hire video library"
+      description: >-
+        The latest 200 lesson buyouts with their withholding, amortisation and book value, and the whole library's cost
+        (1610), amortisation (1615, 36 months straight-line from the month paid) and book value (phase 27h).
+      responses:
+        "200":
+          description: The library
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [buyouts, totals]
+                properties:
+                  buyouts: { type: array, items: { $ref: "#/components/schemas/VideoBuyout" } }
+                  totals:
+                    type: object
+                    required: [cost_ugx, amortised_ugx, book_value_ugx]
+                    properties:
+                      cost_ugx: { type: integer, format: int64 }
+                      amortised_ugx: { type: integer, format: int64 }
+                      book_value_ugx: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: record a work-for-hire lesson buyout"
+      description: >-
+        Under its contract; it pays nothing and waits (Awaiting 2nd) until another of Maple's admins approves the bank
+        transfer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_id, title, lessons, price_per_lesson_ugx, contract_ref]
+              properties:
+                teacher_id: { type: integer, format: int64 }
+                title: { type: string }
+                lessons: { type: integer }
+                price_per_lesson_ugx: { type: integer, format: int64 }
+                contract_ref: { type: string }
+      responses:
+        "201": { description: Recorded, awaiting a second admin, content: { application/json: { schema: { $ref: "#/components/schemas/VideoBuyoutAnswer" } } } }
+        "400": { description: A missing title or contract, lessons or a price out of range, or not one of Maple's teachers }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/video-buyouts/{id}/approve/:
+    post:
+      summary: "Maple Command: a second admin approves a buyout's bank transfer"
+      description: >-
+        Only an admin other than the one who recorded it, for a teacher with a verified tax profile. Posts Dr 1610 the
+        cost, Cr 2300 (or 2305) the withholding and Cr 1000 the rest (spec D), with the month's WHT ledger row.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bank_ref]
+              properties:
+                bank_ref: { type: string, description: The bank transfer's reference }
+      responses:
+        "200": { description: Paid, content: { application/json: { schema: { $ref: "#/components/schemas/VideoBuyoutAnswer" } } } }
+        "400": { description: No bank reference }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You recorded this buyout (code own_request), or you aren't one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Already decided, the teacher's tax profile isn't verified (code tax_profile), or payouts are frozen" }
+  /api/v1/command/video-buyouts/{id}/reject/:
+    post:
+      summary: "Maple Command: a second admin turns a buyout down"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Rejected, content: { application/json: { schema: { $ref: "#/components/schemas/VideoBuyoutAnswer" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "You recorded this buyout (code own_request), or you aren't one of Maple's admins", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already decided }
   /api/v1/command/expenses/{ref}/approve/:
     post:
       summary: "Maple Command: approve a bill"
@@ -18452,6 +18533,37 @@ components:
         submitted_at: { type: string, format: date-time }
         verified_by: { type: integer, format: int64, nullable: true }
         verified_at: { type: string, format: date-time, nullable: true }
+    VideoBuyoutAnswer:
+      type: object
+      required: [buyout]
+      properties:
+        buyout: { $ref: "#/components/schemas/VideoBuyout" }
+    VideoBuyout:
+      type: object
+      required: [id, teacher_id, teacher, title, lessons, price_per_lesson_ugx, gross_ugx, contract_ref, status, recorded_by, recorded_at,
+        decided_by, decided_at, bank_ref, paid_on, entry_key, wht_ugx, net_ugx, months_amortised, amortised_ugx, book_value_ugx]
+      properties:
+        id: { type: integer, format: int64 }
+        teacher_id: { type: integer, format: int64 }
+        teacher: { type: string }
+        title: { type: string }
+        lessons: { type: integer }
+        price_per_lesson_ugx: { type: integer, format: int64 }
+        gross_ugx: { type: integer, format: int64 }
+        contract_ref: { type: string }
+        status: { type: string, enum: [Awaiting 2nd, Paid, Rejected] }
+        recorded_by: { type: string }
+        recorded_at: { type: string, format: date-time }
+        decided_by: { type: string, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        bank_ref: { type: string }
+        paid_on: { type: string, format: date, nullable: true }
+        entry_key: { type: string, nullable: true }
+        wht_ugx: { type: integer, format: int64 }
+        net_ugx: { type: integer, format: int64 }
+        months_amortised: { type: integer, description: Months of the 36 amortised so far }
+        amortised_ugx: { type: integer, format: int64 }
+        book_value_ugx: { type: integer, format: int64 }
     MapleWHTMonth:
       type: object
       required: [month, rows, resident_ugx, non_resident_ugx, unlocked, locked_at, ura_prn, remitted_at]

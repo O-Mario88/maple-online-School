@@ -286,6 +286,9 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			if err := lockPastWHTMonth(ctx, pool, now); err != nil {
 				slog.Error("ledger: P1 WHT month lock", "err", err)
 			}
+			if err := amortiseVideoLibrary(ctx, pool, now); err != nil {
+				slog.Error("ledger: video library amortisation", "err", err)
+			}
 			if n, err := tutoringStore.PostDelivered(ctx, now); err != nil {
 				slog.Error("ledger: tutoring delivery run", "err", err)
 			} else if n > 0 {
@@ -308,6 +311,19 @@ func lockPastWHTMonth(ctx context.Context, pool *pgxpool.Pool, now time.Time) er
 		m, err = ledger.LockWHTMonth(ctx, tx, past, now)
 		if err == nil {
 			slog.Info("ledger: WHT month locked", "month", past.Format("2006-01"), "resident", m.Resident, "non_resident", m.NonResident)
+		}
+		return err
+	})
+}
+
+// amortiseVideoLibrary posts the video library's monthly amortisation (phase 27h) at the first run in each month.
+func amortiseVideoLibrary(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
+	eat := now.In(time.FixedZone("EAT", 3*60*60))
+	day := time.Date(eat.Year(), eat.Month(), eat.Day(), 0, 0, 0, 0, time.UTC)
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		n, err := ledger.AmortiseVideoLibrary(ctx, tx, day)
+		if err == nil && n > 0 {
+			slog.Info("ledger: video library amortised", "shares", n)
 		}
 		return err
 	})

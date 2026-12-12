@@ -75,6 +75,35 @@ func (p Policy) TeacherPayout(key string, date time.Time, teacher, gross int64, 
 		)}
 }
 
+// VideoAmortisationMonths is the video library's useful life for Sec. 31 straight-line amortisation.
+const VideoAmortisationMonths = 36
+
+// VideoBuyout capitalises a work-for-hire lesson buyout of gross from a teacher in 1610 (the audit and WHT spec,
+// section 4.2 D), keeping the withholding for URA and paying the rest from paidFrom.
+func (p Policy) VideoBuyout(key string, date time.Time, teacher, gross int64, paidFrom string, wht WHT) Entry {
+	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Work-for-hire lesson buyout", SourceType: "video_buyout",
+		Metadata: map[string]any{"teacher": teacher, "gross": gross, "withholding": wht.Amount, "wht_base": wht.Base, "wht_rate_bp": wht.RateBP},
+		Lines: lines(
+			Line{Account: VideoLibrary, Debit: gross},
+			Line{Account: wht.Account, Credit: wht.Amount}, Line{Account: paidFrom, Credit: gross - wht.Amount},
+		)}
+}
+
+// VideoAmortisationShare is the month-th (from 1, the month of the buyout) of the 36 straight-line shares of cost,
+// the odd shillings in the earliest months; 0 outside the 36 months.
+func VideoAmortisationShare(cost int64, month int) int64 {
+	if month < 1 || month > VideoAmortisationMonths {
+		return 0
+	}
+	return share(cost, month, VideoAmortisationMonths)
+}
+
+// VideoAmortisationEntry is a month's amortisation of the video library: Dr 5130, Cr 1615.
+func VideoAmortisationEntry(key string, date time.Time, amount int64) Entry {
+	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Video library amortisation", SourceType: "video_amortisation",
+		Lines: lines(Line{Account: VideoAmortisationExpense, Debit: amount}, Line{Account: VideoAmortisation, Credit: amount})}
+}
+
 const basisPoints = 10_000
 
 // ofBP is amount × bp / 10,000, rounded half up (the spec's accruals: 25% of 121,250 is 30,313).

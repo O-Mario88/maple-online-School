@@ -27,12 +27,15 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
 	key := fmt.Sprintf("test-statement-payout:%d", teacher)
+	buyout := fmt.Sprintf("test-statement-buyout:%d", teacher)
 	t.Cleanup(func() {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			_, _ = tx.Exec(ctx, `SELECT set_config('maple.ledger_purge', 'on', true)`)
-			_, _ = tx.Exec(ctx, `DELETE FROM wht_ledgers WHERE entry_key = $1`, key)
-			_, _ = tx.Exec(ctx, `DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`, key)
-			_, _ = tx.Exec(ctx, `DELETE FROM journal_entries WHERE idempotency_key = $1`, key)
+			for _, k := range []string{key, buyout} {
+				_, _ = tx.Exec(ctx, `DELETE FROM wht_ledgers WHERE entry_key = $1`, k)
+				_, _ = tx.Exec(ctx, `DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`, k)
+				_, _ = tx.Exec(ctx, `DELETE FROM journal_entries WHERE idempotency_key = $1`, k)
+			}
 			return nil
 		})
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_earning_records WHERE teacher_id = $1`, teacher)
@@ -56,6 +59,10 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 		if err := ledger.RecordWHT(ctx, tx, ledger.WHTRecord{Key: key, Teacher: teacher, PaidOn: now, Profile: profile, Gross: 1_500_000, WHT: wht}); err != nil {
 			return err
 		}
+		// A work-for-hire buyout of their lessons (phase 27h): UGX 700,000, 42,000 withheld.
+		if _, err := ledger.Post(ctx, tx, p.VideoBuyout(buyout, now, teacher, 700_000, ledger.OperatingBank, p.WHTFor(profile, 700_000))); err != nil {
+			return err
+		}
 		// Remitted to URA under its PRN (phase 27g), so the teacher can claim the credit.
 		if _, err := tx.Exec(ctx, `UPDATE wht_ledgers SET locked_at = now() WHERE entry_key = $1`, key); err != nil {
 			return err
@@ -73,7 +80,7 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 	if code != http.StatusOK || !strings.HasPrefix(pdf, "%PDF-") {
 		t.Fatalf("the statement: %d %.80s", code, pdf)
 	}
-	for _, want := range []string{"Tax Statement", fmt.Sprint(now.Year()), "Withholding tax", "1,500,000", "90,000", "1,410,000", "2,000,000", "URA PRN", "PRN-TEST-0042"} {
+	for _, want := range []string{"Tax Statement", fmt.Sprint(now.Year()), "Withholding tax", "1,500,000", "90,000", "1,410,000", "2,000,000", "URA PRN", "PRN-TEST-0042", "Work-for-hire lesson buyouts", "700,000", "42,000", "658,000"} {
 		if !strings.Contains(pdf, want) {
 			t.Errorf("the statement shows %q", want)
 		}

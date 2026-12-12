@@ -69,6 +69,8 @@ const (
 	LiveCOGS               = "5110"
 	// TeacherHandEarnings is what Maple Command records by hand for a teacher: earnings and adjustments.
 	TeacherHandEarnings = "5120"
+	// VideoAmortisationExpense is the month's straight-line share of the video library (migration 00163, phase 27h).
+	VideoAmortisationExpense = "5130"
 )
 
 // poolAccounts are fed only by B2C marketplace revenue.

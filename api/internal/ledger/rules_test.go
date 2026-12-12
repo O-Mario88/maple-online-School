@@ -265,3 +265,33 @@ func TestWithholdingFollowsTheTeachersTaxProfile(t *testing.T) {
 		TeacherPayable: 2_360_000, WithholdingTax: -120_000, OperatingBank: -2_240_000,
 	})
 }
+
+// A work-for-hire lesson buyout is Maple's own asset (Edwin's audit and WHT spec, section 4.2 D; phase 27h): 10
+// lessons at UGX 150,000 capitalise 1,500,000 in 1610, withhold 6% for URA and pay the rest from the bank.
+func TestAWorkForHireBuyoutIsCapitalisedWithWithholding(t *testing.T) {
+	p := DefaultPolicy
+	resident := p.WHTFor(TaxProfile{Class: TaxResident, RateBP: 600}, 1_500_000)
+	expect(t, p.VideoBuyout("buyout:d", day, 7, 1_500_000, OperatingBank, resident), map[string]int64{
+		VideoLibrary: 1_500_000, WithholdingTax: -90_000, OperatingBank: -1_410_000,
+	})
+	nonResident := p.WHTFor(TaxProfile{Class: TaxNonResident, RateBP: 1500}, 1_000_000)
+	expect(t, p.VideoBuyout("buyout:nr", day, 7, 1_000_000, OperatingBank, nonResident), map[string]int64{
+		VideoLibrary: 1_000_000, WithholdingNonResident: -150_000, OperatingBank: -850_000,
+	})
+}
+
+// The library is amortised straight-line over 36 months from the month a buyout is made (Sec. 31): each month's
+// share goes Dr 5130, Cr 1615, the odd shillings in the earliest months, and the 36 shares add up to the cost.
+func TestABuyoutIsAmortisedOverThirtySixMonths(t *testing.T) {
+	var sum int64
+	for i := 1; i <= VideoAmortisationMonths; i++ {
+		sum += VideoAmortisationShare(1_500_010, i)
+	}
+	if sum != 1_500_010 || VideoAmortisationShare(1_500_010, 1) != 41_667 || VideoAmortisationShare(1_500_010, 36) != 41_666 {
+		t.Errorf("the shares: %d, first %d, last %d", sum, VideoAmortisationShare(1_500_010, 1), VideoAmortisationShare(1_500_010, 36))
+	}
+	if VideoAmortisationShare(1_500_010, 0) != 0 || VideoAmortisationShare(1_500_010, 37) != 0 {
+		t.Error("no share outside the 36 months")
+	}
+	expect(t, VideoAmortisationEntry("amort:video:1:2026-12", day, 41_667), map[string]int64{VideoAmortisationExpense: 41_667, VideoAmortisation: -41_667})
+}
