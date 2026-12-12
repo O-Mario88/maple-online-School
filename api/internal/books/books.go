@@ -131,6 +131,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountTreasury(r)
 		h.mountSettlements(r)
 		h.mountAudit(r)
+		h.mountTaxProfiles(r)
 	})
 }
 

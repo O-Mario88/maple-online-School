@@ -403,10 +403,18 @@ func seedPayouts(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, app
 			return err
 		}
 		// The design's admins approve payouts; they can't sign in (an unusable password).
+		var verifier int64
 		for _, a := range s.Admins {
-			if _, err := personAs(ctx, tx, a, "admin"); err != nil {
+			id, err := personAs(ctx, tx, a, "admin")
+			if err != nil {
 				return err
 			}
+			if verifier == 0 {
+				verifier = id
+			}
+		}
+		if err := verifySampleTaxProfiles(ctx, tx, verifier); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM maple_brought_forward WHERE page = 'payouts'`); err != nil {
 			return fmt.Errorf("clear the payouts figures: %w", err)
@@ -427,4 +435,20 @@ func seedPayouts(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, app
 		return nil
 	})
 	return len(s.Requests), err
+}
+
+// verifySampleTaxProfiles gives each sample payout's teacher a verified resident tax profile with a made-up TIN, so
+// the development payout run can pay them (phase 27d: no payout without one). A profile already there is kept.
+func verifySampleTaxProfiles(ctx context.Context, tx pgx.Tx, verifier int64) error {
+	if verifier == 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO teacher_tax_profiles (teacher_id, classification, tin, wht_rate_bp, verified_by, verified_at)
+		SELECT DISTINCT teacher_id, 'RESIDENT_INDIVIDUAL', '1' || lpad(teacher_id::text, 9, '0'), 600, $1::bigint, now()
+		FROM command_payout_requests WHERE teacher_id <> $1
+		ON CONFLICT (teacher_id) DO NOTHING`, verifier)
+	if err != nil {
+		return fmt.Errorf("verify the sample teachers' tax profiles: %w", err)
+	}
+	return nil
 }

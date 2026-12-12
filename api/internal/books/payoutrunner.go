@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -80,6 +81,16 @@ func (h *Handler) RunDuePayouts(ctx context.Context, now time.Time) (int, error)
 			if err != nil {
 				return err
 			}
+			if payout != nil {
+				if err := ledger.AuthorizeDisbursement(ctx, tx, payout.teacher, now); err != nil {
+					if !taxGateRefusal(err) {
+						return err
+					}
+					// The transfer stays due and goes on the first run after the teacher's profile is verified.
+					slog.Warn("books: payout waits for the teacher's tax profile", "txn", t.Txn, "teacher", payout.teacher, "reason", err)
+					continue
+				}
+			}
 			amount := t.AmountUgx
 			if payout != nil {
 				amount = payout.net
@@ -133,4 +144,9 @@ func (h *Handler) RunPayouts(ctx context.Context, every time.Duration) {
 			}
 		}
 	}
+}
+
+// taxGateRefusal is whether the disbursement gate refused a payout for the teacher's tax profile.
+func taxGateRefusal(err error) bool {
+	return errors.Is(err, ledger.ErrNoTaxProfile) || errors.Is(err, ledger.ErrTaxProfileUnverified) || errors.Is(err, ledger.ErrExemptionExpired)
 }

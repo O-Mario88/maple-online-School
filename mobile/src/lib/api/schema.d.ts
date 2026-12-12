@@ -6883,6 +6883,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/earnings/tax-profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teacher: my tax profile
+         * @description The teacher's withholding tax classification and whether a Maple admin has verified it; null before the first.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            profile: components["schemas"]["TeacherTaxProfile"] | null;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        /**
+         * Teacher: state my tax classification and evidence
+         * @description Residents and agencies give a 10-digit TIN (6%); non-residents pay 15% or a treaty rate with its country; URA-exempt teachers give the TIN, the certificate and its expiry (0%). Changing it needs verifying again, and payouts wait until it is verified.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        classification: "RESIDENT_INDIVIDUAL" | "RESIDENT_COMPANY" | "NON_RESIDENT" | "URA_WHT_EXEMPT";
+                        tin?: string;
+                        vat_registered?: boolean;
+                        treaty_country?: string;
+                        treaty_rate_bp?: number;
+                        exemption_uri?: string;
+                        /** Format: date */
+                        exemption_expires_on?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            profile: components["schemas"]["TeacherTaxProfile"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax-profiles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: teachers' tax profiles waiting for verification */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The waiting profiles */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            waiting: {
+                                /** Format: int64 */
+                                teacher: number;
+                                name: string;
+                                classification: string;
+                                tin: string;
+                                vat_registered: boolean;
+                                wht_rate_bp: number;
+                                treaty_country: string;
+                                exemption_uri: string;
+                                /** Format: date-time */
+                                exemption_expires_on?: string | null;
+                                /** Format: date-time */
+                                submitted_at: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax-profiles/{teacher}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: verify a teacher's tax profile
+         * @description 403 own_profile when the admin is the teacher; nobody verifies their own.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teacher: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Verified */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            teacher: number;
+                            verified: boolean;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/expenses/{ref}/approve/": {
         parameters: {
             query?: never;
@@ -36794,6 +36981,26 @@ export interface components {
             latest_run: components["schemas"]["MapleAuditRun"] | null;
             exceptions: components["schemas"]["MapleAuditException"][];
             payouts_frozen: boolean;
+        };
+        TeacherTaxProfile: {
+            /** Format: int64 */
+            teacher: number;
+            /** @enum {string} */
+            classification: "RESIDENT_INDIVIDUAL" | "RESIDENT_COMPANY" | "NON_RESIDENT" | "URA_WHT_EXEMPT";
+            tin: string;
+            vat_registered: boolean;
+            treaty_country: string;
+            treaty_rate_bp: number;
+            exemption_uri: string;
+            /** Format: date-time */
+            exemption_expires_on?: string | null;
+            wht_rate_bp: number;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: int64 */
+            verified_by?: number | null;
+            /** Format: date-time */
+            verified_at?: string | null;
         };
         MapleSettlementDone: {
             reference: string;

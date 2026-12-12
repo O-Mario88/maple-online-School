@@ -2515,6 +2515,80 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Already resolved }
+  /api/v1/teacher/earnings/tax-profile/:
+    get:
+      summary: "Teacher: my tax profile"
+      description: The teacher's withholding tax classification and whether a Maple admin has verified it; null before the first.
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { type: object, required: [profile], properties: { profile: { allOf: [{ $ref: "#/components/schemas/TeacherTaxProfile" }], nullable: true } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: "Teacher: state my tax classification and evidence"
+      description: >-
+        Residents and agencies give a 10-digit TIN (6%); non-residents pay 15% or a treaty rate with its country;
+        URA-exempt teachers give the TIN, the certificate and its expiry (0%). Changing it needs verifying again, and
+        payouts wait until it is verified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [classification]
+              properties:
+                classification: { type: string, enum: [RESIDENT_INDIVIDUAL, RESIDENT_COMPANY, NON_RESIDENT, URA_WHT_EXEMPT] }
+                tin: { type: string, pattern: "^[0-9]{10}$" }
+                vat_registered: { type: boolean }
+                treaty_country: { type: string, pattern: "^[A-Z]{2}$" }
+                treaty_rate_bp: { type: integer, minimum: 0, maximum: 1499 }
+                exemption_uri: { type: string, maxLength: 500 }
+                exemption_expires_on: { type: string, format: date }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, required: [profile], properties: { profile: { $ref: "#/components/schemas/TeacherTaxProfile" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/tax-profiles/:
+    get:
+      summary: "Maple Command: teachers' tax profiles waiting for verification"
+      responses:
+        "200":
+          description: The waiting profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [waiting]
+                properties:
+                  waiting:
+                    type: array
+                    items:
+                      type: object
+                      required: [teacher, name, classification, tin, vat_registered, wht_rate_bp, treaty_country, exemption_uri, submitted_at]
+                      properties:
+                        teacher: { type: integer, format: int64 }
+                        name: { type: string }
+                        classification: { type: string }
+                        tin: { type: string }
+                        vat_registered: { type: boolean }
+                        wht_rate_bp: { type: integer }
+                        treaty_country: { type: string }
+                        exemption_uri: { type: string }
+                        exemption_expires_on: { type: string, format: date-time, nullable: true }
+                        submitted_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/tax-profiles/{teacher}/verify/:
+    post:
+      summary: "Maple Command: verify a teacher's tax profile"
+      description: 403 own_profile when the admin is the teacher; nobody verifies their own.
+      parameters: [{ name: teacher, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200": { description: Verified, content: { application/json: { schema: { type: object, required: [teacher, verified], properties: { teacher: { type: integer, format: int64 }, verified: { type: boolean } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/expenses/{ref}/approve/:
     post:
       summary: "Maple Command: approve a bill"
@@ -18230,6 +18304,22 @@ components:
         latest_run: { allOf: [{ $ref: "#/components/schemas/MapleAuditRun" }], nullable: true }
         exceptions: { type: array, items: { $ref: "#/components/schemas/MapleAuditException" } }
         payouts_frozen: { type: boolean }
+    TeacherTaxProfile:
+      type: object
+      required: [teacher, classification, tin, vat_registered, treaty_country, treaty_rate_bp, exemption_uri, wht_rate_bp, submitted_at]
+      properties:
+        teacher: { type: integer, format: int64 }
+        classification: { type: string, enum: [RESIDENT_INDIVIDUAL, RESIDENT_COMPANY, NON_RESIDENT, URA_WHT_EXEMPT] }
+        tin: { type: string }
+        vat_registered: { type: boolean }
+        treaty_country: { type: string }
+        treaty_rate_bp: { type: integer }
+        exemption_uri: { type: string }
+        exemption_expires_on: { type: string, format: date-time, nullable: true }
+        wht_rate_bp: { type: integer }
+        submitted_at: { type: string, format: date-time }
+        verified_by: { type: integer, format: int64, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
     MapleSettlementDone:
       type: object
       required: [reference]

@@ -202,6 +202,7 @@ func TestApprovedPayoutsGoInTheEveningRunWhichPaysThem(t *testing.T) {
 		t.Errorf("nothing is paid while payouts are frozen: %d %v", n, err)
 	}
 	unfreeze()
+	verifiedTaxProfile(t, w, requestTeacher(t, w, ref))
 	if n, err := h.RunDuePayouts(t.Context(), runAt.Add(time.Minute)); err != nil || n < 1 {
 		t.Fatalf("the run pays: %d %v", n, err)
 	}
@@ -354,6 +355,10 @@ func TestAPaidPayoutLeavesTheTeachersPayableLessWithholdingTax(t *testing.T) {
 		VALUES ($1, 'PAY-20991229-' || substring($1 FROM 5), (SELECT id FROM command_payout_requests WHERE reference = $2), 1500000, 'MoMo', $3,
 		'Processing', 0, now() - interval '1 minute')`, `DELETE FROM command_payout_transfers WHERE txn = $1 AND $2 <> '' AND $3 <> ''`, txn, ref, phone)
 	payoutLedger(t, w, "payout:"+txn)
+	if n, err := h.RunDuePayouts(t.Context(), time.Now()); err != nil || payer.sent[phone] != 0 {
+		t.Fatalf("a teacher without a verified tax profile waits: %d %v", n, err)
+	}
+	verifiedTaxProfile(t, w, teacher)
 	if n, err := h.RunDuePayouts(t.Context(), time.Now()); err != nil || n < 1 {
 		t.Fatalf("the run pays: %d %v", n, err)
 	}
@@ -381,4 +386,26 @@ func TestAPaidPayoutLeavesTheTeachersPayableLessWithholdingTax(t *testing.T) {
 	if lines["2120"] != 1_500_000 || lines["2300"] != -90_000 || lines["1010"] != -1_410_000 {
 		t.Errorf("the payout's entry: %v", lines)
 	}
+}
+
+// verifiedTaxProfile gives a teacher a resident tax profile verified by someone else, so their payouts can go
+// (phase 27d). The profile goes when the teacher does.
+func verifiedTaxProfile(t *testing.T, w *testkit.World, teacher int64) {
+	t.Helper()
+	verifier := w.Person("admin", "", 0)
+	t.Cleanup(func() { forgetTaxProfiles(w, teacher) })
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO teacher_tax_profiles (teacher_id, classification, tin, wht_rate_bp, verified_by, verified_at)
+		VALUES ($1, 'RESIDENT_INDIVIDUAL', '1000000001', 600, $2, now())
+		ON CONFLICT (teacher_id) DO UPDATE SET verified_by = $2, verified_at = now()`, teacher, verifier); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func requestTeacher(t *testing.T, w *testkit.World, ref string) int64 {
+	t.Helper()
+	var teacher int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT teacher_id FROM command_payout_requests WHERE reference = $1`, ref).Scan(&teacher); err != nil {
+		t.Fatal(err)
+	}
+	return teacher
 }
