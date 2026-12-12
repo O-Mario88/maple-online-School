@@ -5,6 +5,14 @@ with an automated three-tier audit and a withholding tax (WHT) module for teache
 Revenue Authority (URA). This file keeps his figures and rules; the build plan is phase 27 in
 `docs/school-admin-accounting.md`. Rates and filing dates are effective-dated policy rows, never constants.
 
+## Edwin's answers (12 Dec 2026)
+
+- Resident WHT is 6% of every payout, with no UGX 1,000,000 threshold (that threshold is URA's rule for goods and
+  services, not professional fees); kept as a dated policy so the tax adviser can change it.
+- Maple's year runs July to June: the first provisional return and 50% of the corporate tax on 31 December, the second
+  50% on 30 June, and the final return on 31 December after the year.
+- The 5-year archive is built against a local write-once store; the production provider is chosen at deployment.
+
 ## 1. Governance boundaries (before any automated tax or audit workflow)
 
 1. **Statutory audit boundary.** The system produces internal continuous audit reports, provisional tax audit packs

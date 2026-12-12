@@ -125,7 +125,7 @@ The phases below continue the numbering above and reuse `schoolbooks`, `finance`
 | 15 | Treasury: named cash, bank, Mobile Money and petty cash accounts, transfers that create no income, cash counts (was 8) | Planned |
 | 16 | Statement import profiles, deterministic reconciliation, exception queue and statement-balance control (spec section 12, was 8) | Planned |
 | 17 | Fixed assets and depreciation, loans with principal and interest split, capital and equity (spec sections 15–16, was 9) | Planned |
-| 18 | Payroll with effective-dated statutory rules, payslips, journals and independent authorization (spec section 13, was 9) | Planned |
+| 18 | Payroll with effective-dated statutory rules, payslips, journals and independent authorization (spec section 13, was 9) | Detailed by Edwin's school payroll spec of 12 Dec 2026: now phase 29 |
 | 19 | Credit notes, advance and unapplied payments, refunds payable, write-offs on authorization (was 10) | Planned |
 | 20 | Procurement: purchase requests, budget commitments, purchase orders, goods received, three-way matching (spec section 10) | Planned |
 | 21 | Inventory and stores accounting with an approved valuation method (spec section 14) | Planned |
@@ -153,6 +153,8 @@ The phases below continue the numbering above and reuse `schoolbooks`, `finance`
 | 27i | Rest of Tier 1: three-way revenue sync, Apple FX check, duplicate payouts, out-of-hours manual journals, expense spikes, unreceipted vouchers | Planned |
 | 27j | Corporate tax: monthly provision (6100, 2310), the book-to-tax bridge with wear and tear pools, the month 6 and month 11 provisional audits with the 90% shield, and the signed-off dossier | Planned |
 | 27k | Year-end: maker-checker closing adjustments, IAS 12 deferred tax, the ISA 230 pack, the read-only external auditor role, AUDITED_LOCKED, and the 5-year write-once archive | Planned |
+| 28 | Tax compliance alerts that can't be dismissed, from 30 days before each deadline until paid and filed (Edwin's spec, 12 Dec 2026, `docs/maple-tax-alerts-spec.md`): role routing with backups, `tax_obligations` with the paid-and-filed and maker-checker checks in the database, the 07:30 (and 16:00 when due) escalation ladder, a P1 on the due day, the red banner and obligation checklist. Maple's year runs July to June (Edwin, 12 Dec 2026) | Planned, after 27g |
+| 29 | Schools' payroll paid net only with PAYE, NSSF, LST and the statutory ring-fence, school tax profiles, the school audit tiers and school tax alerts (Edwin's spec, 12 Dec 2026, `docs/school-payroll-tax-spec.md`); replaces phase 18's plan | Planned, after 28 |
 | 24 | Python financial intelligence: classification and match suggestions with reasons and confidence, anomalies, forecasts, the exception queue and daily briefing; Go validates every suggestion (spec sections 24–25) | Planned |
 | 25 | Tax rules (effective-dated, never hardcoded), multi-currency, automation measurement (spec sections 22, 23, 36) | Planned |
 | 26 | End-to-end journeys A and B, security tests, performance and recovery tests, and the final report (spec sections 38–44) | Planned |
