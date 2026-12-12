@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { TEACHER_HOME_KEY } from '@/features/teacher/home/home-api';
 import { API_URL, session } from '@/lib/api/client';
+import { saveFile } from '@/lib/files/save-file';
 
 import type {
   EarningsRange,
@@ -18,6 +19,25 @@ async function parseJson<T>(res: Response, fallback: string): Promise<T> {
   const data = (await res.json().catch(() => null)) as (T & { detail?: string }) | null;
   if (!res.ok || !data) throw new Error(data?.detail ?? fallback);
   return data;
+}
+
+const STATEMENT_FAILED = 'Could not download the tax statement. Please try again.';
+
+/**
+ * Saves the teacher's tax statement for a calendar year as a PDF: their earnings by kind and every payout with the
+ * withholding tax kept for URA, from Maple's ledger. Answers with what went wrong, if anything.
+ */
+export async function downloadTaxStatement(year: number): Promise<string | undefined> {
+  try {
+    const res = await session.fetch(new Request(`${API_URL}/api/v1/teacher/earnings/statement/?year=${year}`));
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { detail?: string } | null;
+      return data?.detail ?? STATEMENT_FAILED;
+    }
+    return await saveFile(`${year}_Maple_Educator_Tax_Statement.pdf`, await res.arrayBuffer(), 'application/pdf');
+  } catch {
+    return STATEMENT_FAILED;
+  }
 }
 
 export function useTeacherEarningsApi(range: EarningsRange) {

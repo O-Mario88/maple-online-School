@@ -41,6 +41,7 @@ import type { EarningsLedger } from '@/mock/teacher-earnings';
 import {
   useAddTeacherPayoutMethod,
   useDeleteTeacherPayoutMethod,
+  downloadTaxStatement,
   useTeacherEarningsApi,
   useWithdrawTeacherEarnings,
 } from './earnings-api';
@@ -472,6 +473,13 @@ function EarningsBoard({
     setSection(next);
     if (next === 'history') setLedgerTab('payouts');
     if (next === 'transactions') setLedgerTab('transactions');
+  };
+
+  /** The year's tax statement from Maple's ledger, as a PDF. */
+  const handleStatement = async () => {
+    const year = new Date().getFullYear();
+    const error = await downloadTaxStatement(year);
+    toast(error ?? `Downloaded your ${year} tax statement (PDF).`);
   };
 
   const handleExportCsv = async () => {
@@ -935,11 +943,11 @@ function EarningsBoard({
 
               <View style={styles.feeFooter}>
                 <Button
-                  label="Tax CSV"
+                  label="Tax PDF"
                   icon="download"
                   variant="secondary"
                   compact
-                  onPress={() => void handleExportCsv()}
+                  onPress={() => void handleStatement()}
                 />
               </View>
             </Panel>
@@ -1263,7 +1271,7 @@ function EarningsBoard({
                     Total recorded: {formatMoney(vm.summary.lifetimeMinor, curr)} · Paid out: {formatMoney(vm.summary.withdrawnMinor, curr)}
                   </Type>
                 </View>
-                <Button label="Export CSV" icon="download" compact onPress={() => void handleExportCsv()} />
+                <Button label="Download PDF" icon="download" compact onPress={() => void handleStatement()} />
               </View>
             </Panel>
           ) : null}
