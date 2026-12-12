@@ -32,6 +32,14 @@ const (
 	RuleBYOSFence    = "BYOS_FENCE"
 	RuleClosedLoop   = "CLOSED_LOOP_FENCE"
 
+	// What happened since the last run (phase 27i).
+	RuleRevenueSync     = "REVENUE_SYNC"
+	RuleAppleFX         = "GATEWAY_APPLE_FX"
+	RuleDuplicatePayout = "FRAUD_DUPLICATE_PAYOUT"
+	RuleOffHours        = "FRAUD_OFF_HOURS_JOURNAL"
+	RuleExpenseSpike    = "FRAUD_EXPENSE_SPIKE"
+	RuleUnreceipted     = "FRAUD_UNRECEIPTED_VOUCHER"
+
 	minResolutionNote, maxResolutionNote = 3, 500
 )
 
@@ -87,6 +95,11 @@ func RunDailyAudit(ctx context.Context, tx pgx.Tx, day time.Time, c Controls, on
 	if err != nil {
 		return AuditRun{}, err
 	}
+	since, err := sinceFindings(ctx, tx, day, only)
+	if err != nil {
+		return AuditRun{}, err
+	}
+	found = append(found, since...)
 	for _, r := range c.Results {
 		if r.Passed {
 			continue
@@ -253,4 +266,92 @@ func LatestRun(ctx context.Context, tx pgx.Tx) (*AuditRun, error) {
 	}
 	run.Exceptions = []AuditException{}
 	return &run, nil
+}
+
+// officeHours are Maple's business hours in EAT: from open o'clock up to close, Monday to Friday unless weekends.
+type officeHours struct {
+	open, close int
+	weekends    bool
+}
+
+// businessHours are when an admin is expected to post a journal by hand.
+var businessHours = officeHours{open: 8, close: 18}
+
+// The fraud and anomaly thresholds of the audit spec's Tier 1.
+const (
+	duplicatePayoutDays = 7
+	expenseSpikeFactor  = 2
+	expenseSpikeMonths  = 3
+	receiptFromUGX      = 500_000
+)
+
+// sinceFindings runs the tests that look only at what happened since the last run before day (the day before, if
+// there was none), so a finding someone resolved isn't raised again the next morning. only limits the ledger tests
+// to entries whose keys start with it.
+func sinceFindings(ctx context.Context, tx pgx.Tx, day time.Time, only string) ([]AuditException, error) {
+	var from time.Time
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(max(day), $1::date - 1) FROM audit_runs WHERE day < $1`, day).Scan(&from); err != nil {
+		return nil, fmt.Errorf("the audit's window: %w", err)
+	}
+	h := businessHours
+	ledgerArgs := []any{only, from, day}
+	recordArgs := []any{from, day}
+	checks := []struct {
+		rule, severity, query string
+		args                  []any
+	}{
+		// Every paid subscription is in the ledger: its entry is keyed by the gateway's reference. The design's sample
+		// payments (cmd/seed-design, development only) are figures for the page, not revenue, and are left out.
+		{RuleRevenueSync, SeverityP1, `SELECT COALESCE(sum(p.amount_ugx), 0)::bigint, count(*) FROM maple_payments p
+			WHERE p.type = 'Subscription' AND p.status IN ('Successful', 'Refunded') AND p.gateway <> '' AND p.gateway_ref IS NOT NULL
+			  AND p.gateway_ref NOT LIKE 'sbx\_sample\_%'
+			  AND (p.at AT TIME ZONE 'Africa/Kampala')::date >= $1 AND (p.at AT TIME ZONE 'Africa/Kampala')::date < $2
+			  AND NOT EXISTS (SELECT 1 FROM journal_entries e WHERE e.idempotency_key = 'subscription:' || p.gateway || ':' || p.gateway_ref)`, recordArgs},
+		// An App Store payout's dollars at the day's rate are what reached 1040, unless 4900 took the difference.
+		{RuleAppleFX, SeverityP2, `SELECT COALESCE(sum(abs(round(u.foreign_amount_minor::numeric * u.fx_rate_micros / 100000000) - u.debit_minor)), 0)::bigint,
+			count(DISTINCT e.id)
+			FROM journal_entries e JOIN journal_lines u ON u.entry_id = e.id AND u.account_code = '` + USDBank + `' AND u.debit_minor > 0
+			WHERE e.entry_date >= $2 AND e.entry_date < $3 AND starts_with(e.idempotency_key, $1)
+			  AND round(u.foreign_amount_minor::numeric * u.fx_rate_micros / 100000000) <> u.debit_minor
+			  AND EXISTS (SELECT 1 FROM journal_lines a WHERE a.entry_id = e.id AND a.account_code = '` + AppleReceivable + `' AND a.credit_minor > 0)
+			  AND NOT EXISTS (SELECT 1 FROM journal_lines f WHERE f.entry_id = e.id AND f.account_code = '` + RealizedFX + `')`, ledgerArgs},
+		// A second payout of the same amount to one teacher within 7 days.
+		{RuleDuplicatePayout, SeverityP2, fmt.Sprintf(`SELECT COALESCE(sum(l.debit_minor), 0)::bigint, count(DISTINCT e.id)
+			FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id AND l.account_code = '`+TeacherPayable+`'
+			  AND l.entity_type = 'teacher' AND l.debit_minor > 0
+			WHERE e.source_type = 'teacher_payout' AND e.entry_date >= $2 AND e.entry_date < $3 AND starts_with(e.idempotency_key, $1)
+			  AND EXISTS (SELECT 1 FROM journal_entries d JOIN journal_lines m ON m.entry_id = d.id AND m.account_code = l.account_code
+			    AND m.entity_type = 'teacher' AND m.entity_id = l.entity_id AND m.debit_minor = l.debit_minor
+			    WHERE d.source_type = 'teacher_payout' AND starts_with(d.idempotency_key, $1)
+			      AND d.entry_date BETWEEN e.entry_date - %d AND e.entry_date AND (d.entry_date < e.entry_date OR d.id < e.id))`, duplicatePayoutDays), ledgerArgs},
+		// A journal an admin posted by hand outside business hours.
+		{RuleOffHours, SeverityP2, `SELECT COALESCE(sum(l.debit_minor), 0)::bigint, count(DISTINCT e.id)
+			FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+			WHERE e.posted_by IS NOT NULL AND e.entry_date >= $2 AND e.entry_date < $3 AND starts_with(e.idempotency_key, $1)
+			  AND (extract(hour FROM e.posted_at AT TIME ZONE 'Africa/Kampala') NOT BETWEEN $4 AND $5 - 1
+			       OR NOT $6 AND extract(isodow FROM e.posted_at AT TIME ZONE 'Africa/Kampala') > 5)`,
+			append(ledgerArgs[:3:3], h.open, h.close, h.weekends)},
+		// An expense over twice its category's average line in the 3 months before.
+		{RuleExpenseSpike, SeverityP2, fmt.Sprintf(`SELECT COALESCE(sum(x.amount_ugx), 0)::bigint, count(*) FROM maple_expenses x
+			WHERE x.recorded_on >= $1 AND x.recorded_on < $2 AND x.status <> 'rejected'
+			  AND x.amount_ugx > %d * (SELECT avg(h.amount_ugx) FROM maple_expenses h WHERE h.category = x.category AND h.status <> 'rejected'
+			    AND h.recorded_on >= $1::date - interval '%d months' AND h.recorded_on < $1)`, expenseSpikeFactor, expenseSpikeMonths), recordArgs},
+		// A voucher paid without the receipt Maple asks for from UGX 500,000.
+		{RuleUnreceipted, SeverityP2, fmt.Sprintf(`SELECT COALESCE(sum(x.amount_ugx), 0)::bigint, count(*) FROM maple_expenses x
+			WHERE x.status = 'paid' AND NOT x.receipt AND x.amount_ugx >= %d
+			  AND EXISTS (SELECT 1 FROM maple_expense_steps s WHERE s.expense_id = x.id AND s.action = 'paid'
+			    AND (s.at AT TIME ZONE 'Africa/Kampala')::date >= $1 AND (s.at AT TIME ZONE 'Africa/Kampala')::date < $2)`, receiptFromUGX), recordArgs},
+	}
+	var found []AuditException
+	for _, c := range checks {
+		var variance, records int64
+		if err := tx.QueryRow(ctx, c.query, c.args...).Scan(&variance, &records); err != nil {
+			return nil, fmt.Errorf("audit %s: %w", c.rule, err)
+		}
+		if records > 0 {
+			found = append(found, AuditException{Rule: c.rule, Severity: c.severity, Variance: variance,
+				Details: map[string]any{"records": records, "from": from.Format(time.DateOnly), "to": day.Format(time.DateOnly)}})
+		}
+	}
+	return found, nil
 }
