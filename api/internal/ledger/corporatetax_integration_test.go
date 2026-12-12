@@ -84,8 +84,19 @@ func TestTheProvisionalAuditsShieldTheEstimate(t *testing.T) {
 	december, may := start.AddDate(0, 5, 14), start.AddDate(0, 10, 9)
 	fy := FiscalYear(b.month)
 	t.Cleanup(func() {
-		_, _ = b.pool.Exec(ctx, `DELETE FROM audit_runs WHERE day IN ($1, $2)`, december, may)
-		_, _ = b.pool.Exec(ctx, `DELETE FROM cit_provisional_audits WHERE fiscal_year = $1`, fy)
+		err := pgx.BeginFunc(ctx, b.pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `SELECT set_config('maple.ledger_purge', 'on', true)`); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM audit_runs WHERE day IN ($1, $2)`, december, may); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `DELETE FROM cit_provisional_audits WHERE fiscal_year = $1`, fy)
+			return err
+		})
+		if err != nil {
+			t.Errorf("remove the provisional audits: %v", err)
+		}
 	})
 	sale := func(key string, date time.Time, amount int64) {
 		t.Helper()
