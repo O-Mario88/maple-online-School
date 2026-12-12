@@ -427,22 +427,32 @@ func channelOf(s string) string {
 }
 
 // secondApprover checks the second approver a batch above the limit needs is another of Maple's admins.
-func secondApprover(ctx context.Context, q *dbgen.Queries, total int64, name string, me int64) error {
+func secondApprover(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, total int64, name string, me int64) (int64, error) {
 	if total <= DualApprovalPayout {
-		return nil
+		return 0, nil
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return badRequest("Choose the second approver for this batch.")
+		return 0, badRequest("Choose the second approver for this batch.")
 	}
 	others, err := q.MapleOtherAdmins(ctx, me)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if !slices.Contains(others, name) {
-		return badRequest("The second approver must be another of Maple's admins.")
+		return 0, badRequest("The second approver must be another of Maple's admins.")
 	}
-	return nil
+	// The approver's account, found by the name the page lists (MapleOtherAdmins), so the database can hold the
+	// batch's two people apart (phase 27f).
+	var id int64
+	err = tx.QueryRow(ctx, `SELECT u.id FROM accounts_user u LEFT JOIN maple_officer_titles t ON t.user_id = u.id
+		WHERE u.role = 'admin' AND u.is_active AND u.id <> $1
+		  AND COALESCE(NULLIF(u.full_name, ''), u.email) || COALESCE(' (' || t.title || ')', '') = $2
+		ORDER BY t.title IS NULL, u.id LIMIT 1`, me, name).Scan(&id)
+	if err != nil {
+		return 0, fmt.Errorf("the second approver's account: %w", err)
+	}
+	return id, nil
 }
 
 func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
@@ -486,7 +496,8 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 			return conflict("nobody_payable", fmt.Sprintf("Nobody in this selection can be paid by %s: they are on hold, in dispute, below the minimum payout "+
 				"or paid another way.", channel))
 		}
-		if err := secondApprover(ctx, q, total, in.SecondApprover, me); err != nil {
+		approver, err := secondApprover(ctx, tx, q, total, in.SecondApprover, me)
+		if err != nil {
 			return err
 		}
 		for _, t := range payees {
@@ -509,8 +520,15 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 		if batch.ID == 0 {
 			return nil
 		}
-		return q.PayTeacherPayoutBatch(ctx, dbgen.PayTeacherPayoutBatchParams{ID: batch.ID, PaidTeachers: int32(out.PaidTeachers), PaidUgx: out.PaidUGX,
-			Channel: channel, ApprovedBy: pgtype.Int8{Int64: me, Valid: true}, SecondApprover: strings.TrimSpace(in.SecondApprover)})
+		if err := q.PayTeacherPayoutBatch(ctx, dbgen.PayTeacherPayoutBatchParams{ID: batch.ID, PaidTeachers: int32(out.PaidTeachers), PaidUgx: out.PaidUGX,
+			Channel: channel, ApprovedBy: pgtype.Int8{Int64: me, Valid: true}, SecondApprover: strings.TrimSpace(in.SecondApprover)}); err != nil {
+			return err
+		}
+		if approver == 0 {
+			return nil
+		}
+		_, err = tx.Exec(ctx, `UPDATE teacher_payout_batches SET second_approver_id = $2 WHERE id = $1`, batch.ID, approver)
+		return err
 	})
 	if err != nil {
 		fail(w, "pay teacher batch", err)

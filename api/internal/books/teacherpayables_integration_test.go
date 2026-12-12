@@ -321,8 +321,14 @@ func TestABatchPaysEveryoneWhoCanWithdrawWithASecondApproverAboveTheLimit(t *tes
 		t.Fatalf("a mobile money batch pays only the teachers paid by mobile money who can withdraw: %d %v", code, out)
 	}
 	var status, approver string
-	if err := w.Pool.QueryRow(t.Context(), `SELECT status, second_approver FROM teacher_payout_batches WHERE reference = $1`, ref).Scan(&status, &approver); err != nil || status != "Paid" || approver != other {
-		t.Errorf("the batch is paid with its second approver: %s %s %v", status, approver, err)
+	var approverID int64
+	if err := w.Pool.QueryRow(t.Context(), `SELECT status, second_approver, COALESCE(second_approver_id, 0) FROM teacher_payout_batches WHERE reference = $1`, ref).
+		Scan(&status, &approver, &approverID); err != nil || status != "Paid" || approver != other || approverID != second {
+		t.Errorf("the batch is paid with its second approver: %s %s %d %v", status, approver, approverID, err)
+	}
+	// Maker-checker in the database (phase 27f): the batch's payer can't also be its second approver.
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE teacher_payout_batches SET second_approver_id = approved_by WHERE reference = $1`, ref); err == nil {
+		t.Error("the database lets the batch's payer be its second approver")
 	}
 	if code, out := w.Call(admin, http.MethodPost, teacherPayablesPath+"payouts/", map[string]any{"teachers": []int64{bank}, "channel": "Bank Transfer"}); code != http.StatusOK || out["paid_ugx"].(float64) != 700_000 {
 		t.Errorf("a bank transfer below the limit: %d %v", code, out)
