@@ -7535,6 +7535,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/corporate-tax/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: a fiscal year's corporate tax
+         * @description The year's provision so far with its book-to-tax bridge (profit before tax, plus 5130 book amortisation, less the Sec. 31 allowance, at 30%), the month 6 and month 11 provisional audits, and the instalments paid to URA (phase 27j).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    fy?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The year */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            fiscal_year: string;
+                            provision: components["schemas"]["TaxProvision"];
+                            audits: components["schemas"]["ProvisionalTaxAudit"][] | null;
+                            payments: components["schemas"]["CorporateTaxPayment"][] | null;
+                            /** Format: int64 */
+                            paid_ugx: number;
+                        };
+                    };
+                };
+                /** @description Not a fiscal year */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/corporate-tax/instalments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record a corporate tax instalment paid to URA
+         * @description Instalment 1 or 2 (provisional) or 3 (the final balance), once a year each; Dr 2310, Cr 1008 on the day paid.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fiscal_year: string;
+                        /** @enum {integer} */
+                        instalment: 1 | 2 | 3;
+                        prn: string;
+                        /** Format: date */
+                        paid_on: string;
+                        /** Format: int64 */
+                        amount_ugx: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            payment: components["schemas"]["CorporateTaxPayment"];
+                        };
+                    };
+                };
+                /** @description Not a fiscal year */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description That instalment is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/video-buyouts/": {
         parameters: {
             query?: never;
@@ -37730,6 +37857,60 @@ export interface components {
             verified_by?: number | null;
             /** Format: date-time */
             verified_at?: string | null;
+        };
+        TaxProvision: {
+            fiscal_year: string;
+            /** Format: date-time */
+            through: string;
+            /** Format: int64 */
+            profit_before_tax: number;
+            /** Format: int64 */
+            add_back_amortisation: number;
+            /** Format: int64 */
+            sec31_allowance: number;
+            /** Format: int64 */
+            chargeable_income: number;
+            /** Format: int64 */
+            tax_ytd: number;
+            /** Format: int64 */
+            provided_before: number;
+            /** Format: int64 */
+            posted: number;
+            key: string;
+        };
+        ProvisionalTaxAudit: {
+            /** @enum {string} */
+            stage: "M6" | "M11";
+            /** Format: date-time */
+            day: string;
+            months_actual: number;
+            /** Format: int64 */
+            tax_ytd_ugx: number;
+            /** Format: int64 */
+            projection_ugx: number;
+            /** Format: int64 */
+            estimate_ugx: number;
+            /** Format: int64 */
+            first_instalment_ugx: number;
+            /** Format: int64 */
+            floor_ugx: number;
+            /** Format: int64 */
+            shortfall_ugx: number;
+            /** Format: int64 */
+            penal_tax_ugx: number;
+            /** Format: int64 */
+            revised_second_ugx: number;
+            /** Format: int64 */
+            reserve_ugx: number;
+            revision_required: boolean;
+        };
+        CorporateTaxPayment: {
+            instalment: number;
+            prn: string;
+            /** Format: date-time */
+            paid_on: string;
+            /** Format: int64 */
+            amount_ugx: number;
         };
         VideoBuyoutAnswer: {
             buyout: components["schemas"]["VideoBuyout"];

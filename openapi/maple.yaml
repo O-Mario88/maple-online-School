@@ -2681,6 +2681,58 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Refused at this step of the cycle, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/command/corporate-tax/:
+    get:
+      summary: "Maple Command: a fiscal year's corporate tax"
+      description: >-
+        The year's provision so far with its book-to-tax bridge (profit before tax, plus 5130 book amortisation, less
+        the Sec. 31 allowance, at 30%), the month 6 and month 11 provisional audits, and the instalments paid to URA
+        (phase 27j).
+      parameters: [{ name: fy, in: query, required: false, schema: { type: string, example: FY2026-27 } }]
+      responses:
+        "200":
+          description: The year
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fiscal_year, provision, audits, payments, paid_ugx]
+                properties:
+                  fiscal_year: { type: string }
+                  provision: { $ref: "#/components/schemas/TaxProvision" }
+                  audits: { type: array, nullable: true, items: { $ref: "#/components/schemas/ProvisionalTaxAudit" } }
+                  payments: { type: array, nullable: true, items: { $ref: "#/components/schemas/CorporateTaxPayment" } }
+                  paid_ugx: { type: integer, format: int64 }
+        "400": { description: Not a fiscal year }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/corporate-tax/instalments/:
+    post:
+      summary: "Maple Command: record a corporate tax instalment paid to URA"
+      description: Instalment 1 or 2 (provisional) or 3 (the final balance), once a year each; Dr 2310, Cr 1008 on the day paid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiscal_year, instalment, prn, paid_on, amount_ugx]
+              properties:
+                fiscal_year: { type: string }
+                instalment: { type: integer, enum: [1, 2, 3] }
+                prn: { type: string }
+                paid_on: { type: string, format: date }
+                amount_ugx: { type: integer, format: int64 }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { type: object, required: [payment], properties: { payment: { $ref: "#/components/schemas/CorporateTaxPayment" } } }
+        "400": { description: Not a fiscal year, instalment, PRN, day or amount }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: That instalment is already recorded }
   /api/v1/command/video-buyouts/:
     get:
       summary: "Maple Command: the work-for-hire video library"
@@ -18533,6 +18585,46 @@ components:
         submitted_at: { type: string, format: date-time }
         verified_by: { type: integer, format: int64, nullable: true }
         verified_at: { type: string, format: date-time, nullable: true }
+    TaxProvision:
+      type: object
+      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, chargeable_income, tax_ytd, provided_before, posted, key]
+      properties:
+        fiscal_year: { type: string }
+        through: { type: string, format: date-time }
+        profit_before_tax: { type: integer, format: int64 }
+        add_back_amortisation: { type: integer, format: int64 }
+        sec31_allowance: { type: integer, format: int64 }
+        chargeable_income: { type: integer, format: int64 }
+        tax_ytd: { type: integer, format: int64 }
+        provided_before: { type: integer, format: int64 }
+        posted: { type: integer, format: int64 }
+        key: { type: string }
+    ProvisionalTaxAudit:
+      type: object
+      required: [stage, day, months_actual, tax_ytd_ugx, projection_ugx, estimate_ugx, first_instalment_ugx, floor_ugx, shortfall_ugx,
+        penal_tax_ugx, revised_second_ugx, reserve_ugx, revision_required]
+      properties:
+        stage: { type: string, enum: [M6, M11] }
+        day: { type: string, format: date-time }
+        months_actual: { type: integer }
+        tax_ytd_ugx: { type: integer, format: int64 }
+        projection_ugx: { type: integer, format: int64 }
+        estimate_ugx: { type: integer, format: int64 }
+        first_instalment_ugx: { type: integer, format: int64 }
+        floor_ugx: { type: integer, format: int64 }
+        shortfall_ugx: { type: integer, format: int64 }
+        penal_tax_ugx: { type: integer, format: int64 }
+        revised_second_ugx: { type: integer, format: int64 }
+        reserve_ugx: { type: integer, format: int64 }
+        revision_required: { type: boolean }
+    CorporateTaxPayment:
+      type: object
+      required: [instalment, prn, paid_on, amount_ugx]
+      properties:
+        instalment: { type: integer }
+        prn: { type: string }
+        paid_on: { type: string, format: date-time }
+        amount_ugx: { type: integer, format: int64 }
     VideoBuyoutAnswer:
       type: object
       required: [buyout]

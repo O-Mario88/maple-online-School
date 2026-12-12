@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -247,6 +248,15 @@ func shieldFindings(ctx context.Context, tx pgx.Tx, day time.Time, fy string, ac
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("the month 6 estimate: %w", err)
 	}
+	// The first instalment actually paid, once it is recorded.
+	var paid int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.debit_minor), 0)::bigint FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+		WHERE e.idempotency_key = $1 AND l.account_code = $2`, instalmentKey(fy, 1), CorporateTaxPayable).Scan(&paid); err != nil {
+		return nil, fmt.Errorf("the first instalment paid: %w", err)
+	}
+	if paid > 0 {
+		first = paid
+	}
 	s := AccuracyShield(estimate, projection, first)
 	var reserve int64
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.debit_minor - l.credit_minor), 0)::bigint FROM journal_lines l
@@ -270,4 +280,107 @@ func shieldFindings(ctx context.Context, tx pgx.Tx, day time.Time, fy string, ac
 			Details: map[string]any{"fiscal_year": fy, "reserve": reserve, "revised_second": s.RevisedSecond}})
 	}
 	return found, nil
+}
+
+// Corporate tax instalments paid to URA (phase 27j): the first and second provisional instalments and the final
+// balance, each once a fiscal year, paid from the tax reserve bank.
+const (
+	FinalInstalment       = 3
+	corporateTaxPaySource = "corporate_tax_payment"
+	maxPRN                = 40
+)
+
+var (
+	ErrCITInstalment = errors.New("record instalment 1, 2 or 3 (the final balance) of a fiscal year, with its PRN, the day it was paid in the year or after, and an amount above zero")
+	ErrCITPaid       = errors.New("that instalment is already recorded")
+)
+
+// CorporateTaxPayment is one instalment paid to URA.
+type CorporateTaxPayment struct {
+	Instalment int       `json:"instalment"`
+	PRN        string    `json:"prn"`
+	PaidOn     time.Time `json:"paid_on"`
+	Amount     int64     `json:"amount_ugx"`
+}
+
+// FiscalYearStart is the 1 July that starts a fiscal year named like FY2026-27; false when fy isn't one.
+func FiscalYearStart(fy string) (time.Time, bool) {
+	var y, next int
+	if n, err := fmt.Sscanf(fy, "FY%4d-%2d", &y, &next); err != nil || n != 2 || len(fy) != len("FY2026-27") || (y+1)%100 != next {
+		return time.Time{}, false
+	}
+	return time.Date(y, time.July, 1, 0, 0, 0, 0, time.UTC), true
+}
+
+func instalmentKey(fy string, n int) string { return fmt.Sprintf("cit:instalment:%s:%d", fy, n) }
+
+// PayCorporateTax records an instalment paid under its PRN: Dr 2310, Cr 1008 on the day paid. by is the admin who
+// records it.
+func PayCorporateTax(ctx context.Context, tx pgx.Tx, fy string, n int, prn string, paid time.Time, amount, by int64) (CorporateTaxPayment, error) {
+	prn = strings.TrimSpace(prn)
+	start, ok := FiscalYearStart(fy)
+	if !ok || n < 1 || n > FinalInstalment || prn == "" || len(prn) > maxPRN || amount <= 0 || paid.Before(start) {
+		return CorporateTaxPayment{}, ErrCITInstalment
+	}
+	key := instalmentKey(fy, n)
+	if _, done, err := byKey(ctx, tx, key); err != nil || done {
+		if err == nil {
+			err = ErrCITPaid
+		}
+		return CorporateTaxPayment{}, err
+	}
+	_, err := Post(ctx, tx, Entry{Key: key, Stream: Settlement, Date: paid, Description: fmt.Sprintf("Corporate tax instalment %d, %s", n, fy),
+		SourceType: corporateTaxPaySource, SourceID: fy, PostedBy: &by, Metadata: map[string]any{"instalment": n, "ura_prn": prn},
+		Lines: lines(Line{Account: CorporateTaxPayable, Debit: amount}, Line{Account: TaxReserveBank, Credit: amount})})
+	if err != nil {
+		return CorporateTaxPayment{}, fmt.Errorf("post the corporate tax instalment: %w", err)
+	}
+	return CorporateTaxPayment{Instalment: n, PRN: prn, PaidOn: paid, Amount: amount}, nil
+}
+
+// CorporateTaxPayments are a fiscal year's instalments paid, in order.
+func CorporateTaxPayments(ctx context.Context, tx pgx.Tx, fy string) ([]CorporateTaxPayment, error) {
+	rows, err := tx.Query(ctx, `SELECT (e.metadata->>'instalment')::int, e.metadata->>'ura_prn', e.entry_date, sum(l.debit_minor)::bigint
+		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id AND l.account_code = $2
+		WHERE e.source_type = $3 AND e.source_id = $1 GROUP BY e.id ORDER BY 1`, fy, CorporateTaxPayable, corporateTaxPaySource)
+	if err != nil {
+		return nil, fmt.Errorf("the corporate tax instalments: %w", err)
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (CorporateTaxPayment, error) {
+		var p CorporateTaxPayment
+		err := r.Scan(&p.Instalment, &p.PRN, &p.PaidOn, &p.Amount)
+		return p, err
+	})
+}
+
+// ProvisionalAudit is one recorded month 6 or month 11 audit.
+type ProvisionalAudit struct {
+	Stage            string    `json:"stage"`
+	Day              time.Time `json:"day"`
+	MonthsActual     int       `json:"months_actual"`
+	TaxYTD           int64     `json:"tax_ytd_ugx"`
+	Projection       int64     `json:"projection_ugx"`
+	Estimate         int64     `json:"estimate_ugx"`
+	FirstInstalment  int64     `json:"first_instalment_ugx"`
+	Floor            int64     `json:"floor_ugx"`
+	Shortfall        int64     `json:"shortfall_ugx"`
+	PenalTax         int64     `json:"penal_tax_ugx"`
+	RevisedSecond    int64     `json:"revised_second_ugx"`
+	Reserve          int64     `json:"reserve_ugx"`
+	RevisionRequired bool      `json:"revision_required"`
+}
+
+// ProvisionalAudits are a fiscal year's provisional audits so far.
+func ProvisionalAudits(ctx context.Context, tx pgx.Tx, fy string) ([]ProvisionalAudit, error) {
+	rows, err := tx.Query(ctx, `SELECT stage, day, months_actual, tax_ytd_ugx, projection_ugx, estimate_ugx, first_instalment_ugx, floor_ugx,
+		shortfall_ugx, penal_tax_ugx, revised_second_ugx, reserve_ugx, revision_required FROM cit_provisional_audits WHERE fiscal_year = $1 ORDER BY day`, fy)
+	if err != nil {
+		return nil, fmt.Errorf("the provisional audits: %w", err)
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ProvisionalAudit, error) {
+		var a ProvisionalAudit
+		err := r.Scan(&a.Stage, &a.Day, &a.MonthsActual, &a.TaxYTD, &a.Projection, &a.Estimate, &a.FirstInstalment, &a.Floor, &a.Shortfall,
+			&a.PenalTax, &a.RevisedSecond, &a.Reserve, &a.RevisionRequired)
+		return a, err
+	})
 }

@@ -101,3 +101,67 @@ func TestMaplesAdminsRunTheMonthlyWHTCycle(t *testing.T) {
 		t.Errorf("a month that doesn't exist: %d", code)
 	}
 }
+
+const corporateTaxPath = "/api/v1/command/corporate-tax/"
+
+// Maple's admins record each corporate tax instalment paid to URA under its PRN (Edwin's audit spec, 12 Dec 2026,
+// section 3 Tier 2; phase 27j): the first and second provisional instalments and the final balance, each once, paid
+// from the tax reserve bank (Dr 2310, Cr 1008). The page shows the year's provision, provisional audits and payments.
+func TestMaplesAdminsPayCorporateTaxInstalments(t *testing.T) {
+	w, _, _ := payWorld(t)
+	admin, teacher := w.Person("admin", "", 0), w.Person("teacher", "", 0)
+	start := 1100 + rand.IntN(800)
+	fy := fmt.Sprintf("FY%d-%02d", start, (start+1)%100)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			for _, q := range []string{
+				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1 <> ''`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key LIKE 'cit:instalment:' || $1 || ':%')`,
+				`DELETE FROM journal_entries WHERE idempotency_key LIKE 'cit:instalment:' || $1 || ':%'`,
+			} {
+				if _, err := tx.Exec(ctx, q, fy); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	})
+	pay := corporateTaxPath + "instalments/"
+	december := fmt.Sprintf("%d-12-20", start)
+	good := map[string]any{"fiscal_year": fy, "instalment": 1, "prn": "PRN-CIT-0001", "paid_on": december, "amount_ugx": 3_600_000}
+	with := func(k string, v any) map[string]any {
+		out := map[string]any{}
+		for key, val := range good {
+			out[key] = val
+		}
+		out[k] = v
+		return out
+	}
+	for _, bad := range []map[string]any{with("instalment", 4), with("prn", " "), with("amount_ugx", 0),
+		with("paid_on", fmt.Sprintf("%d-06-30", start)), with("fiscal_year", "FY99")} {
+		if code, out := w.Call(admin, http.MethodPost, pay, bad); code != http.StatusBadRequest {
+			t.Errorf("%v: %d %v", bad, code, out)
+		}
+	}
+	if code, _ := w.Call(teacher, http.MethodPost, pay, good); code != http.StatusForbidden {
+		t.Errorf("a teacher records Maple's tax: %d", code)
+	}
+	code, out := w.Call(admin, http.MethodPost, pay, good)
+	if code != http.StatusCreated {
+		t.Fatalf("the first instalment: %d %v", code, out)
+	}
+	got := entryAmounts(t, w, "cit:instalment:"+fy+":1")
+	if got[ledger.CorporateTaxPayable] != 3_600_000 || got[ledger.TaxReserveBank] != -3_600_000 || len(got) != 2 {
+		t.Errorf("paid from the tax reserve: Dr 2310, Cr 1008: %v", got)
+	}
+	if code, _ := w.Call(admin, http.MethodPost, pay, good); code != http.StatusConflict {
+		t.Errorf("paying the first instalment twice: %d", code)
+	}
+	code, page := w.Call(admin, http.MethodGet, corporateTaxPath+"?fy="+fy, nil)
+	payments, _ := page["payments"].([]any)
+	if code != http.StatusOK || page["fiscal_year"] != fy || page["paid_ugx"] != float64(3_600_000) || len(payments) != 1 ||
+		payments[0].(map[string]any)["prn"] != "PRN-CIT-0001" || page["provision"] == nil || page["audits"] == nil {
+		t.Errorf("the year's corporate tax: %d %v", code, page)
+	}
+}
