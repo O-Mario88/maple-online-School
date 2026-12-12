@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -245,6 +246,9 @@ func newPayoutReference() (string, error) {
 // sendPayout pays amount to a teacher through their saved payout method and records it against batch (0 for none).
 // The teacher is sent it less any withholding tax, and Maple's ledger takes it out of 2120.
 func (h *Handler) sendPayout(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t PayableTeacher, amount, batch, me int64) error {
+	if err := ledger.AuthorizeDisbursement(ctx, tx, t.ID, h.now()); err != nil {
+		return disbursementRefused(t.Name, err)
+	}
 	payout, err := newTeacherPayout(ctx, tx, "", t.ID, amount, payoutRail[t.provider], h.now())
 	if err != nil {
 		return err
@@ -486,11 +490,21 @@ func (h *Handler) payTeacherBatch(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		for _, t := range payees {
-			if err := h.sendPayout(ctx, tx, q, t, t.WithdrawableUGX, batch.ID, me); err != nil {
+			err := h.sendPayout(ctx, tx, q, t, t.WithdrawableUGX, batch.ID, me)
+			var no refused
+			if errors.As(err, &no) && no.code == codeTaxProfile {
+				// A teacher whose tax profile isn't verified waits for the next batch.
+				out.Skipped++
+				continue
+			}
+			if err != nil {
 				return err
 			}
 			out.PaidTeachers++
 			out.PaidUGX += t.WithdrawableUGX
+		}
+		if out.PaidTeachers == 0 {
+			return conflict("nobody_payable", "Nobody in this selection has a verified tax profile yet, so nobody was paid.")
 		}
 		if batch.ID == 0 {
 			return nil
@@ -536,4 +550,21 @@ func batchTargets(ctx context.Context, q *dbgen.Queries, ids []int64) ([]Payable
 		}
 	}
 	return out, nil
+}
+
+const codeTaxProfile = "tax_profile"
+
+// disbursementRefused explains why the disbursement gate refused a payout to the teacher named.
+func disbursementRefused(name string, err error) error {
+	switch {
+	case errors.Is(err, ledger.ErrPayoutsFrozen):
+		return refused{http.StatusConflict, "payouts_frozen", "Payouts are frozen until the daily controls pass and the audit's blockers are resolved."}
+	case errors.Is(err, ledger.ErrNoTaxProfile):
+		return refused{http.StatusConflict, codeTaxProfile, fmt.Sprintf("%s hasn't given their tax details yet.", name)}
+	case errors.Is(err, ledger.ErrTaxProfileUnverified):
+		return refused{http.StatusConflict, codeTaxProfile, fmt.Sprintf("%s's tax profile is waiting to be verified.", name)}
+	case errors.Is(err, ledger.ErrExemptionExpired):
+		return refused{http.StatusConflict, codeTaxProfile, fmt.Sprintf("%s's URA exemption has expired.", name)}
+	}
+	return err
 }

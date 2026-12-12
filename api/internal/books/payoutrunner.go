@@ -53,6 +53,9 @@ func transferPayout(ctx context.Context, tx pgx.Tx, t dbgen.DuePayoutTransfersRo
 	if err := tx.QueryRow(ctx, `SELECT teacher_id FROM command_payout_requests WHERE id = $1`, t.RequestID.Int64).Scan(&teacher); err != nil {
 		return nil, fmt.Errorf("the payout's teacher: %w", err)
 	}
+	if err := ledger.AuthorizeDisbursement(ctx, tx, teacher, at); err != nil {
+		return nil, err
+	}
 	p, err := newTeacherPayout(ctx, tx, "payout:"+t.Txn, teacher, t.AmountUgx, payoutMethodRail[t.Method], at)
 	return &p, err
 }
@@ -78,18 +81,13 @@ func (h *Handler) RunDuePayouts(ctx context.Context, now time.Time) (int, error)
 		}
 		for _, t := range due {
 			payout, err := transferPayout(ctx, tx, t, now)
+			if taxGateRefusal(err) {
+				// The transfer stays due and goes on the first run after the teacher's profile is verified.
+				slog.Warn("books: payout waits for the teacher's tax profile", "txn", t.Txn, "reason", err)
+				continue
+			}
 			if err != nil {
 				return err
-			}
-			if payout != nil {
-				if err := ledger.AuthorizeDisbursement(ctx, tx, payout.teacher, now); err != nil {
-					if !taxGateRefusal(err) {
-						return err
-					}
-					// The transfer stays due and goes on the first run after the teacher's profile is verified.
-					slog.Warn("books: payout waits for the teacher's tax profile", "txn", t.Txn, "teacher", payout.teacher, "reason", err)
-					continue
-				}
 			}
 			amount := t.AmountUgx
 			if payout != nil {

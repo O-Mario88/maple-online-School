@@ -220,15 +220,48 @@ func TestPoolsSettleOnTheFirstAt2AMKampalaTime(t *testing.T) {
 }
 
 // A teacher's payout leaves 2120; above UGX 1,000,000 Maple withholds 6% into 2300 (Edwin, 10 Dec 2026).
-func TestATeachersPayoutWithholdsTaxAboveTheThreshold(t *testing.T) {
+func TestAnOlderPolicyWithheldOnlyAboveItsThreshold(t *testing.T) {
 	p := DefaultPolicy
-	expect(t, p.TeacherPayout("payout:big", day, 7, 1_500_000, MobileMoneyClearing), map[string]int64{
+	p.WHTThresholdUGX = 1_000_000 // Edwin's 10 Dec rule, before his 12 Dec decision
+	resident := TaxProfile{Class: TaxResident, RateBP: ResidentWHTBP}
+	expect(t, p.TeacherPayout("payout:big", day, 7, 1_500_000, MobileMoneyClearing, p.WHTFor(resident, 1_500_000)), map[string]int64{
 		TeacherPayable: 1_500_000, WithholdingTax: -90_000, MobileMoneyClearing: -1_410_000,
 	})
-	expect(t, p.TeacherPayout("payout:at", day, 7, 1_000_000, OperatingBank), map[string]int64{
+	expect(t, p.TeacherPayout("payout:at", day, 7, 1_000_000, OperatingBank, p.WHTFor(resident, 1_000_000)), map[string]int64{
 		TeacherPayable: 1_000_000, OperatingBank: -1_000_000,
 	})
-	if got := p.Withholding(1_000_001); got != 60_000 {
-		t.Errorf("6%% of 1,000,001: %d", got)
+}
+
+// Withholding by the teacher's verified profile (Edwin's audit and WHT spec, 12 Dec 2026, sections 4.1 and 4.2;
+// phase 27e): 6% of every resident payout, with no threshold (Edwin, 12 Dec 2026); an agency's 6% on the
+// VAT-exclusive base; nothing for an exempt teacher; 15% or the treaty rate for a non-resident, held in 2305.
+func TestWithholdingFollowsTheTeachersTaxProfile(t *testing.T) {
+	p := DefaultPolicy
+	cases := []struct {
+		name    string
+		profile TaxProfile
+		gross   int64
+		want    WHT
+	}{
+		{"A resident", TaxProfile{Class: TaxResident, RateBP: 600}, 1_500_000, WHT{Base: 1_500_000, RateBP: 600, Amount: 90_000, Account: WithholdingTax}},
+		{"a resident below UGX 1M", TaxProfile{Class: TaxResident, RateBP: 600}, 400_000, WHT{Base: 400_000, RateBP: 600, Amount: 24_000, Account: WithholdingTax}},
+		{"B VAT-registered agency", TaxProfile{Class: TaxResidentCompany, VATRegistered: true, RateBP: 600}, 2_360_000,
+			WHT{VAT: 360_000, Base: 2_000_000, RateBP: 600, Amount: 120_000, Account: WithholdingTax}},
+		{"exempt", TaxProfile{Class: TaxExempt, RateBP: 0}, 1_500_000, WHT{Base: 1_500_000, RateBP: 0, Amount: 0, Account: WithholdingTax}},
+		{"C non-resident", TaxProfile{Class: TaxNonResident, RateBP: 1500}, 1_500_000, WHT{Base: 1_500_000, RateBP: 1500, Amount: 225_000, Account: WithholdingNonResident}},
+		{"treaty", TaxProfile{Class: TaxNonResident, TreatyCountry: "KE", RateBP: 1000}, 1_500_000, WHT{Base: 1_500_000, RateBP: 1000, Amount: 150_000, Account: WithholdingNonResident}},
 	}
+	for _, c := range cases {
+		if got := p.WHTFor(c.profile, c.gross); got != c.want {
+			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
+		}
+	}
+	nonResident := p.WHTFor(TaxProfile{Class: TaxNonResident, RateBP: 1500}, 1_500_000)
+	expect(t, p.TeacherPayout("payout:c", day, 7, 1_500_000, OperatingBank, nonResident), map[string]int64{
+		TeacherPayable: 1_500_000, WithholdingNonResident: -225_000, OperatingBank: -1_275_000,
+	})
+	agency := p.WHTFor(TaxProfile{Class: TaxResidentCompany, VATRegistered: true, RateBP: 600}, 2_360_000)
+	expect(t, p.TeacherPayout("payout:b", day, 7, 2_360_000, OperatingBank, agency), map[string]int64{
+		TeacherPayable: 2_360_000, WithholdingTax: -120_000, OperatingBank: -2_240_000,
+	})
 }

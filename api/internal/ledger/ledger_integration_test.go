@@ -401,7 +401,7 @@ func TestATeachersLedgerEarningsShowOnTheirEarningsPage(t *testing.T) {
 	day := b.month.AddDate(0, 0, 4)
 	paid := Receipt{Gross: 40_000, Fee: 1_200, Clearing: MobileMoneyClearing}
 	for _, e := range []Entry{p.TutoringPaid("tutoring:earn", day, paid), p.TutoringDelivered("tutoring:earn", day, paid, teacher),
-		p.TutoringDelivered("tutoring:ghost", day, paid, 0x7fff_ffff_0000), p.TeacherPayout("payout:earn", day, teacher, 10_000, OperatingBank)} {
+		p.TutoringDelivered("tutoring:ghost", day, paid, 0x7fff_ffff_0000), p.TeacherPayout("payout:earn", day, teacher, 10_000, OperatingBank, WHT{Base: 10_000, Account: WithholdingTax})} {
 		if _, err := b.post(e); err != nil {
 			t.Fatalf("%s: %v", e.Key, err)
 		}

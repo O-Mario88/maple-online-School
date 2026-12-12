@@ -325,6 +325,7 @@ func purgePayout(t *testing.T, w *testkit.World, key string) {
 		err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1 <> ''`,
+				`DELETE FROM wht_ledgers WHERE entry_key = $1`,
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key = $1)`,
 				`DELETE FROM journal_entries WHERE idempotency_key = $1`,
 			} {
@@ -364,6 +365,17 @@ func TestAPaidPayoutLeavesTheTeachersPayableLessWithholdingTax(t *testing.T) {
 	}
 	if payer.sent[phone] != 1_410_000 {
 		t.Errorf("the teacher is sent %d, want 1,410,000 (1,500,000 less 90,000 withholding)", payer.sent[phone])
+	}
+	// Each payout's withholding is one row of the WHT ledger, for the month's URA return (phase 27e).
+	var tin string
+	var gross, base, rate, wht, net int64
+	var account string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT tin, gross_ugx, base_ugx, rate_bp, wht_ugx, net_ugx, account_code FROM wht_ledgers
+		WHERE entry_key = $1`, "payout:"+txn).Scan(&tin, &gross, &base, &rate, &wht, &net, &account); err != nil {
+		t.Fatalf("the payout's WHT ledger row: %v", err)
+	}
+	if tin != "1000000001" || gross != 1_500_000 || base != 1_500_000 || rate != 600 || wht != 90_000 || net != 1_410_000 || account != "2300" {
+		t.Errorf("the WHT ledger row: %s %d %d %d %d %d %s", tin, gross, base, rate, wht, net, account)
 	}
 	lines := map[string]int64{}
 	rows, err := w.Pool.Query(t.Context(), `SELECT l.account_code, l.debit_minor - l.credit_minor, COALESCE(l.entity_id, 0)

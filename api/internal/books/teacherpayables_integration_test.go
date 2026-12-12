@@ -31,6 +31,7 @@ func payableTeacher(t *testing.T, w *testkit.World, earned []int64, paid int64, 
 	t.Helper()
 	teacher := w.Person("teacher", "", 0)
 	t.Cleanup(func() { purgeTeacherPayouts(t, w, teacher) })
+	verifiedTaxProfile(t, w, teacher)
 	ctx := t.Context()
 	for _, n := range earned {
 		if _, err := w.Pool.Exec(ctx, `INSERT INTO teacher_earning_records (teacher_id, source_type, description, amount_minor, status, earned_at)
@@ -233,13 +234,14 @@ func TestAPayoutGoesOnlyToATeacherWhoCanWithdraw(t *testing.T) {
 	if err := w.Pool.QueryRow(t.Context(), `SELECT reference FROM teacher_payout_requests WHERE teacher_id = $1 AND paid_by = $2`, held, admin).Scan(&ref); err != nil || ref == "" {
 		t.Errorf("the payout is recorded with who sent it: %q %v", ref, err)
 	}
-	// Maple's ledger takes the whole payout out of the teacher's 2120; at UGX 900,000 no tax is withheld.
+	// Maple's ledger takes the whole payout out of the teacher's 2120; 6% of it waits in 2300 for URA, below UGX 1M too
+	// (Edwin, 12 Dec 2026: no threshold).
 	var payable, tax int64
 	if err := w.Pool.QueryRow(t.Context(), `SELECT
 		COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE l.account_code = '2120' AND l.entity_id = $2), 0)::bigint,
 		COALESCE(sum(l.credit_minor) FILTER (WHERE l.account_code = '2300'), 0)::bigint
 		FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id WHERE e.idempotency_key = $1`, "payout:"+ref, held).Scan(&payable, &tax); err != nil ||
-		payable != 900_000 || tax != 0 {
+		payable != 900_000 || tax != 54_000 {
 		t.Errorf("the payout in the ledger: 2120 %d, withholding %d %v", payable, tax, err)
 	}
 	none := payableTeacher(t, w, []int64{500_000}, 0, "")
@@ -341,6 +343,7 @@ func purgeTeacherPayouts(t *testing.T, w *testkit.World, teacher int64) {
 	err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		for _, q := range []string{
 			`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1::bigint > 0`,
+			`DELETE FROM wht_ledgers WHERE teacher_id = $1::bigint`,
 			`CREATE TEMP TABLE purged ON COMMIT DROP AS SELECT DISTINCT e.id FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
 				WHERE e.idempotency_key LIKE 'payout:%' AND l.account_code = '2120' AND l.entity_id = $1::bigint`,
 			`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM purged) AND $1::bigint > 0`,
@@ -369,4 +372,23 @@ func ledgerOwes(t *testing.T, w *testkit.World, teacher int64) [2]int64 {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// No money goes to a teacher whose tax profile isn't verified (phase 27d's gate): paying them by hand is refused,
+// and paying them resumes once the profile is verified.
+func TestATeacherWithoutAVerifiedTaxProfileIsNotPaid(t *testing.T) {
+	w, _, _ := payWorld(t)
+	admin := w.Person("admin", "", 0)
+	teacher := payableTeacher(t, w, []int64{600_000}, 0, "mtn")
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE teacher_tax_profiles SET verified_by = NULL, verified_at = NULL WHERE teacher_id = $1`, teacher); err != nil {
+		t.Fatal(err)
+	}
+	code, out := onTeacher(w, admin, teacher, "payouts/", map[string]any{"amount_ugx": 0})
+	if code != http.StatusConflict || out["code"] != "tax_profile" {
+		t.Fatalf("paying a teacher whose profile waits for verification: %d %v", code, out)
+	}
+	verifiedTaxProfile(t, w, teacher)
+	if code, out := onTeacher(w, admin, teacher, "payouts/", map[string]any{"amount_ugx": 0}); code != http.StatusOK {
+		t.Errorf("once verified, the teacher is paid: %d %v", code, out)
+	}
 }

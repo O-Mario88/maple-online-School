@@ -41,13 +41,14 @@ func TestATeachersTaxStatementShowsTheWithholdingOnTheirPayouts(t *testing.T) {
 		t.Fatal(err)
 	}
 	bringForward(t, w, teacher)
-	// A UGX 1,500,000 payout: 6% of it is withheld (it is above UGX 1,000,000), and the teacher is sent the rest.
+	// A UGX 1,500,000 payout to a resident: 6% of it is withheld, and the teacher is sent the rest.
 	if err := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		p, err := ledger.PolicyAt(ctx, tx, now)
 		if err != nil {
 			return err
 		}
-		_, err = ledger.Post(ctx, tx, p.TeacherPayout(key, now, teacher, 1_500_000, ledger.MobileMoneyClearing))
+		_, err = ledger.Post(ctx, tx, p.TeacherPayout(key, now, teacher, 1_500_000, ledger.MobileMoneyClearing,
+			p.WHTFor(ledger.TaxProfile{Class: ledger.TaxResident}, 1_500_000)))
 		return err
 	}); err != nil {
 		t.Fatal(err)

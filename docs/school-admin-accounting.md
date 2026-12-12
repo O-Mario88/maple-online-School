@@ -146,7 +146,7 @@ The phases below continue the numbering above and reuse `schoolbooks`, `finance`
 | 27b | Tier 1 continuous audit: `audit_runs` and `audit_exceptions`; the 06:00 EAT run extends today's controls (23i) with ledger maths, the chain, closed periods, the trust match, the closed-loop and BYOS fence and WHT hygiene; an open P1 freezes payouts and blocks close until resolved with a note | Built |
 | 27c | Accounts 1008, 1610, 1615, 2305, 2310, 2320, 6100 and 6110; 2300 renamed WHT Payable — Resident | Built |
 | 27d | Teacher tax profiles: the teacher's classification, TIN, VAT registration, exemption or treaty evidence, verified by a Maple admin who is not the teacher; no payout from 2120 without a verified, unexpired profile | Built |
-| 27e | WHT engine: the rate by classification (6% resident, 6% of the VAT-exclusive base for agencies, 0% exempt, 15% or treaty for non-residents) posting to 2300 or 2305, a `wht_ledgers` row per disbursement, and the agent-class withholding flag (on by default) | Planned |
+| 27e | WHT engine: the rate by classification (6% resident, 6% of the VAT-exclusive base for agencies, 0% exempt, 15% or treaty for non-residents) posting to 2300 or 2305, a `wht_ledgers` row per disbursement, and the agent-class withholding flag (on by default) | Built |
 | 27f | Maker-checker in the database: `approved_by <> created_by` for manual journals, WHT rate overrides, refunds and payout batches | Planned |
 | 27g | Monthly WHT cycle: lock the prior month and match it to 2300 and 2305, the URA schedule CSV, the PRN and remittance from 1008, and the URA receipt on each teacher's statement | Planned |
 | 27h | Work-for-hire video buyouts to 1610 with WHT, and monthly amortisation to 1615 over 36 months | Planned |

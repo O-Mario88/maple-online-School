@@ -16,34 +16,62 @@ type Policy struct {
 	LivePoolBP         int64
 	// TutorShareBP is the teacher's share of a tutoring or marking add-on's net; Maple keeps the rest.
 	TutorShareBP int64
-	// WHTBP is withholding tax on a teacher's payout above WHTThresholdUGX (Uganda's 6% on payments over UGX 1
-	// million by a designated withholding agent; Edwin, 10 Dec 2026).
+	// WHTBP is the resident withholding rate on a teacher's payout above WHTThresholdUGX. Edwin set 6% over UGX 1
+	// million on 10 Dec 2026, then 6% of every resident payout, no threshold, on 12 Dec 2026 (the dated policy row).
 	WHTBP           int64
 	WHTThresholdUGX int64
 }
 
 var DefaultPolicy = Policy{
 	MoMoFeeBP: 300, CardFeeBP: 480, AppStoreSBPBP: 1500, AppStoreStandardBP: 3000,
-	AsyncPoolBP: 2500, LivePoolBP: 1500, TutorShareBP: 7500, WHTBP: 600, WHTThresholdUGX: 1_000_000,
+	AsyncPoolBP: 2500, LivePoolBP: 1500, TutorShareBP: 7500, WHTBP: 600, WHTThresholdUGX: 0,
 }
 
-// Withholding is the tax Maple keeps back from a teacher's payout of gross: nothing up to the threshold.
-func (p Policy) Withholding(gross int64) int64 {
-	if gross <= p.WHTThresholdUGX {
-		return 0
+// vatBP is Uganda's VAT rate: an agency's VAT-inclusive invoice holds gross × 18/118 of VAT.
+const vatBP = 1800
+
+// WHT is the withholding tax on one payout: the VAT-exclusive base it is worked on, the rate, the amount kept back
+// and the account it waits in for URA (2300 resident, 2305 non-resident).
+type WHT struct {
+	VAT     int64
+	Base    int64
+	RateBP  int64
+	Amount  int64
+	Account string
+}
+
+// WHTFor works out the withholding on a payout of gross to a teacher with profile (the audit and WHT spec, sections
+// 4.1 and 4.2): residents at the policy's rate above its threshold, an agency on the VAT-exclusive base, nothing for
+// an exempt teacher, and a non-resident at 15% or the treaty rate, final, in 2305.
+func (p Policy) WHTFor(profile TaxProfile, gross int64) WHT {
+	w := WHT{Base: gross, Account: WithholdingTax}
+	if profile.VATRegistered {
+		w.VAT = (gross*vatBP + (basisPoints+vatBP)/2) / (basisPoints + vatBP)
+		w.Base = gross - w.VAT
 	}
-	return ofBP(gross, p.WHTBP)
+	switch profile.Class {
+	case TaxNonResident:
+		w.RateBP, w.Account = profile.RateBP, WithholdingNonResident
+	case TaxExempt:
+		w.RateBP = 0
+	default:
+		w.RateBP = p.WHTBP
+		if gross <= p.WHTThresholdUGX {
+			w.RateBP = 0
+		}
+	}
+	w.Amount = ofBP(w.Base, w.RateBP)
+	return w
 }
 
 // TeacherPayout pays a teacher what 2120 holds for them, through paidFrom (the operating bank or a clearing
-// account), keeping the withholding tax in 2300 for URA.
-func (p Policy) TeacherPayout(key string, date time.Time, teacher, gross int64, paidFrom string) Entry {
-	wht := p.Withholding(gross)
+// account), keeping the withholding tax for URA.
+func (p Policy) TeacherPayout(key string, date time.Time, teacher, gross int64, paidFrom string, wht WHT) Entry {
 	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Teacher payout", SourceType: "teacher_payout",
-		Metadata: map[string]any{"gross": gross, "withholding": wht},
+		Metadata: map[string]any{"gross": gross, "withholding": wht.Amount, "wht_base": wht.Base, "wht_rate_bp": wht.RateBP},
 		Lines: lines(
 			Line{Account: TeacherPayable, Debit: gross, Entity: &Entity{Kind: EntityTeacher, ID: teacher}},
-			Line{Account: WithholdingTax, Credit: wht}, Line{Account: paidFrom, Credit: gross - wht},
+			Line{Account: wht.Account, Credit: wht.Amount}, Line{Account: paidFrom, Credit: gross - wht.Amount},
 		)}
 }
 
