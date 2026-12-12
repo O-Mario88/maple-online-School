@@ -236,3 +236,46 @@ func TestAPaymentKeepsHowTheBillWasPaid(t *testing.T) {
 		t.Errorf("a paid bill is Dr its category's expense, Cr 1000: %v", got2)
 	}
 }
+
+// Each bill keeps its tax evidence and a treatment a second admin confirms (Edwin, 12 Dec 2026 18:34Z; the audit
+// and tax spec, section 6): a payment above UGX 5,000,000 to a supplier without a TIN, an EFRIS-bound supplier's
+// bill without its FDN, or a non-deductible treatment is left out of the tax deduction.
+func TestABillKeepsItsTaxEvidenceAndTreatment(t *testing.T) {
+	w := world(t)
+	recorder, reviewer := w.Person("admin", "", 0), w.Person("admin", "", 0)
+	cleanUp(t, w, recorder)
+	ref := fmt.Sprint(record(t, w, recorder, bill(6_000_000, true))["ref"])
+	taxOf := func(e map[string]any) map[string]any { x, _ := e["tax"].(map[string]any); return x }
+	_, got := w.Call(recorder, http.MethodGet, expensesPath+ref+"/tax/", nil)
+	if tax := taxOf(got); tax["treatment"] != "deductible" || tax["deductible"] != false || tax["reason"] != "no_tin" {
+		t.Errorf("UGX 6,000,000 to a supplier without a TIN: %v", tax)
+	}
+	review := func(who int64, body map[string]any) (int, map[string]any) {
+		return w.Call(who, http.MethodPost, expensesPath+ref+"/tax/", body)
+	}
+	if code, out := review(recorder, map[string]any{"treatment": "deductible", "supplier_tin": "1000123456"}); code != http.StatusConflict || out["code"] != "own_expense" {
+		t.Errorf("reviewing your own bill: %d %v", code, out)
+	}
+	for _, bad := range []map[string]any{{"treatment": "magic"}, {"treatment": "deductible", "supplier_tin": "123"}, {"treatment": "deductible", "efris_fdn": "!"}} {
+		if code, out := review(reviewer, bad); code != http.StatusBadRequest {
+			t.Errorf("%v: %d %v", bad, code, out)
+		}
+	}
+	steps := []struct {
+		body   map[string]any
+		ok     bool
+		reason string
+	}{
+		{map[string]any{"treatment": "deductible", "supplier_tin": "1000123456"}, true, ""},
+		{map[string]any{"treatment": "deductible", "supplier_tin": "1000123456", "efris_bound": true}, false, "no_efris"},
+		{map[string]any{"treatment": "deductible", "supplier_tin": "1000123456", "efris_bound": true, "efris_fdn": "325000012345"}, true, ""},
+		{map[string]any{"treatment": "fines_penalties", "supplier_tin": "1000123456", "efris_bound": true, "efris_fdn": "325000012345", "note": "URA late filing penalty"}, false, "fines_penalties"},
+	}
+	for _, s := range steps {
+		code, out := review(reviewer, s.body)
+		tax := taxOf(out)
+		if code != http.StatusOK || tax["deductible"] != s.ok || (tax["reason"] != s.reason && !(s.reason == "" && tax["reason"] == nil)) || tax["reviewed_by"] == nil {
+			t.Errorf("%v: %d %v", s.body, code, tax)
+		}
+	}
+}

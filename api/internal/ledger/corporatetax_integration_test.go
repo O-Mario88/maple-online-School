@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -141,5 +142,43 @@ func TestTheProvisionalAuditsShieldTheEstimate(t *testing.T) {
 	if err := b.pool.QueryRow(ctx, `SELECT penal_tax_ugx, revised_second_ugx FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = 'M11'`,
 		fy).Scan(&penal, &second); err != nil || penal != 1_152_000 || second != 10_800_000 {
 		t.Errorf("month 11: penal tax %d, revised second instalment %d, %v", penal, second, err)
+	}
+}
+
+// The bridge adds back what tax doesn't deduct (Edwin, 12 Dec 2026 18:34Z; the audit and tax spec, section 6.2):
+// bills marked non-deductible, like fines and penalties, in full, and donations above 5% of chargeable income.
+func TestTheTaxBridgeAddsBackWhatTaxDoesntDeduct(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	refs := []string{}
+	bill := func(n int, account, treatment string, amount int64) {
+		t.Helper()
+		ref := fmt.Sprintf("EXP-%d-%06d", b.month.Year(), 950000+n)
+		refs = append(refs, ref)
+		if _, err := b.pool.Exec(ctx, `INSERT INTO maple_expenses (ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on,
+			status, tax_treatment) VALUES ($1, $2, 'Test bill', 'Admin & Operations', 'Test vendor', 'Ops', $3, $2, 'paid', $4)`,
+			ref, b.month, amount, treatment); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := b.post(Entry{Key: "bill-" + ref, Stream: Settlement, SourceType: "maple_expense", SourceID: ref,
+			Lines: []Line{{Account: account, Debit: amount}, {Account: OperatingBank, Credit: amount}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { _, _ = b.pool.Exec(ctx, `DELETE FROM maple_expenses WHERE ref = ANY($1)`, refs) })
+	if _, err := b.post(Entry{Key: "sale", Stream: B2CMarketplace, Lines: []Line{{Account: OperatingBank, Debit: 10_000_000}, {Account: B2CRevenue, Credit: 10_000_000}}}); err != nil {
+		t.Fatal(err)
+	}
+	bill(1, AdminOperationExpense, "fines_penalties", 2_000_000)
+	bill(2, AdminOperationExpense, "donation", 600_000)
+	bill(3, CloudInfraExpense, "deductible", 100_000)
+
+	var p TaxProvision
+	if err := pgx.BeginFunc(ctx, b.pool, func(tx pgx.Tx) (err error) { p, err = CorporateTaxYTD(ctx, tx, b.month, b.prefix); return }); err != nil {
+		t.Fatal(err)
+	}
+	// 10,000,000 − 2,700,000 = 7,300,000; + 2,000,000 fines; donations 600,000 against 5% of 9,900,000 (495,000): + 105,000.
+	if p.ProfitBeforeTax != 7_300_000 || p.NonDeductible != 2_000_000 || p.DonationsOverCap != 105_000 || p.ChargeableIncome != 9_405_000 || p.TaxYTD != 2_821_500 {
+		t.Errorf("the bridge: %+v", p)
 	}
 }

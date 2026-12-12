@@ -2874,6 +2874,46 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The bill can't be rejected now, see the code }
+  /api/v1/command/expenses/{ref}/tax/:
+    parameters: [{ name: ref, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: "Maple Command: a bill's tax evidence and treatment, and whether tax deducts it"
+      responses:
+        "200":
+          description: The bill's tax
+          content: { application/json: { schema: { type: object, required: [tax], properties: { tax: { $ref: "#/components/schemas/BillTax" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      summary: "Maple Command: review a bill's tax evidence and treatment"
+      description: >-
+        An admin other than the bill's recorder records the supplier's TIN, the EFRIS fiscal document number and
+        whether the supplier must issue one, and the treatment. A payment above UGX 5,000,000 to a supplier without a
+        TIN, an EFRIS-bound supplier's bill without its number, or a non-deductible treatment is added back in the
+        corporate tax bridge; donations are deducted up to 5% of chargeable income. 409 own_expense for the recorder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [treatment]
+              properties:
+                treatment: { type: string, enum: [deductible, capital, private, entertainment, fines_penalties, income_tax, donation, reserve_recoverable] }
+                supplier_tin: { type: string, pattern: "^[0-9]{10}$" }
+                efris_fdn: { type: string }
+                efris_bound: { type: boolean }
+                note: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The bill's tax
+          content: { application/json: { schema: { type: object, required: [tax], properties: { tax: { $ref: "#/components/schemas/BillTax" } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The bill's recorder can't review its tax treatment (own_expense) }
   /api/v1/command/payroll/:
     get:
       summary: "Maple Command: Maple's own payroll (platform admins)"
@@ -18585,15 +18625,30 @@ components:
         submitted_at: { type: string, format: date-time }
         verified_by: { type: integer, format: int64, nullable: true }
         verified_at: { type: string, format: date-time, nullable: true }
+    BillTax:
+      type: object
+      required: [treatment, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]
+      properties:
+        treatment: { type: string }
+        supplier_tin: { type: string }
+        efris_fdn: { type: string }
+        efris_bound: { type: boolean }
+        note: { type: string }
+        deductible: { type: boolean }
+        reason: { type: string, description: "Why tax doesn't deduct it: no_tin, no_efris or the treatment" }
+        reviewed_by: { type: string, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
     TaxProvision:
       type: object
-      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, chargeable_income, tax_ytd, provided_before, posted, key]
+      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
       properties:
         fiscal_year: { type: string }
         through: { type: string, format: date-time }
         profit_before_tax: { type: integer, format: int64 }
         add_back_amortisation: { type: integer, format: int64 }
         sec31_allowance: { type: integer, format: int64 }
+        non_deductible: { type: integer, format: int64 }
+        donations_over_cap: { type: integer, format: int64 }
         chargeable_income: { type: integer, format: int64 }
         tax_ytd: { type: integer, format: int64 }
         provided_before: { type: integer, format: int64 }

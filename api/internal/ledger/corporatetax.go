@@ -34,6 +34,8 @@ type TaxProvision struct {
 	ProfitBeforeTax     int64     `json:"profit_before_tax"`
 	AddBackAmortisation int64     `json:"add_back_amortisation"`
 	Sec31Allowance      int64     `json:"sec31_allowance"`
+	NonDeductible       int64     `json:"non_deductible"`
+	DonationsOverCap    int64     `json:"donations_over_cap"`
 	ChargeableIncome    int64     `json:"chargeable_income"`
 	TaxYTD              int64     `json:"tax_ytd"`
 	ProvidedBefore      int64     `json:"provided_before"`
@@ -70,7 +72,16 @@ func CorporateTaxYTD(ctx context.Context, tx pgx.Tx, month time.Time, only strin
 	if p.Sec31Allowance, err = sec31Allowance(ctx, tx, start, through, only); err != nil {
 		return p, err
 	}
-	p.ChargeableIncome = p.ProfitBeforeTax + p.AddBackAmortisation - p.Sec31Allowance
+	donations, err := billAddBacks(ctx, tx, start, through, only, &p)
+	if err != nil {
+		return p, err
+	}
+	p.ChargeableIncome = p.ProfitBeforeTax + p.AddBackAmortisation - p.Sec31Allowance + p.NonDeductible
+	// Donations are deducted up to 5% of chargeable income before them (s. 34).
+	if over := donations - max(p.ChargeableIncome+donations, 0)*donationCapBP/basisPoints; over > 0 {
+		p.DonationsOverCap = min(over, donations)
+		p.ChargeableIncome += p.DonationsOverCap
+	}
 	if p.ChargeableIncome > 0 {
 		p.TaxYTD = (p.ChargeableIncome*CorporateTaxRateBP + basisPoints/2) / basisPoints
 	}
@@ -383,4 +394,54 @@ func ProvisionalAudits(ctx context.Context, tx pgx.Tx, fy string) ([]Provisional
 			&a.PenalTax, &a.RevisedSecond, &a.Reserve, &a.RevisionRequired)
 		return a, err
 	})
+}
+
+// Deductibility of Maple's bills (the audit and tax spec, section 6.2).
+const (
+	// NoTINLimitUGX is the largest single payment deductible from a supplier without a TIN.
+	NoTINLimitUGX = 5_000_000
+	donationCapBP = 500
+
+	TreatmentDeductible = "deductible"
+	TreatmentDonation   = "donation"
+)
+
+// BillTreatments are the tax treatments a bill can be given.
+var BillTreatments = map[string]bool{TreatmentDeductible: true, "capital": true, "private": true, "entertainment": true,
+	"fines_penalties": true, "income_tax": true, TreatmentDonation: true, "reserve_recoverable": true}
+
+// BillDeductibility says whether a bill is deducted in full and, if not, why: its treatment, a payment above
+// UGX 5,000,000 to a supplier without a TIN (no_tin), or an EFRIS-bound supplier's bill without its FDN (no_efris).
+// A donation is deducted up to its cap.
+func BillDeductibility(treatment, tin, fdn string, efrisBound bool, amount int64) (bool, string) {
+	switch {
+	case tin == "" && amount > NoTINLimitUGX:
+		return false, "no_tin"
+	case efrisBound && fdn == "":
+		return false, "no_efris"
+	case treatment != TreatmentDeductible:
+		return false, treatment
+	}
+	return true, ""
+}
+
+// billDisallowedSQL is BillDeductibility's refusal in SQL, for a maple_expenses row x.
+const billDisallowedSQL = `(x.supplier_tin = '' AND x.amount_ugx > 5000000 OR x.efris_bound AND x.efris_fdn = '')`
+
+// billAddBacks sets the year to date's non-deductible bills on p and answers the donations, both as their net
+// expense in the ledger (a capitalised bill nets to nothing).
+func billAddBacks(ctx context.Context, tx pgx.Tx, start, through time.Time, only string, p *TaxProvision) (int64, error) {
+	var donations int64
+	err := tx.QueryRow(ctx, `SELECT
+			COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE `+billDisallowedSQL+` OR x.tax_treatment NOT IN ($4, $5)), 0)::bigint,
+			COALESCE(sum(l.debit_minor - l.credit_minor) FILTER (WHERE NOT `+billDisallowedSQL+` AND x.tax_treatment = $5), 0)::bigint
+		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+		JOIN chart_of_accounts a ON a.code = l.account_code AND a.account_type = 'expense'
+		JOIN maple_expenses x ON x.ref = e.source_id
+		WHERE e.source_type IN ('maple_expense', 'asset_capitalisation') AND e.entry_date BETWEEN $2 AND $3 AND starts_with(e.idempotency_key, $1)`,
+		only, start, through, TreatmentDeductible, TreatmentDonation).Scan(&p.NonDeductible, &donations)
+	if err != nil {
+		return 0, fmt.Errorf("the bills tax doesn't deduct: %w", err)
+	}
+	return donations, nil
 }

@@ -8054,6 +8054,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/expenses/{ref}/tax/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** Maple Command: a bill's tax evidence and treatment, and whether tax deducts it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bill's tax */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tax: components["schemas"]["BillTax"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: review a bill's tax evidence and treatment
+         * @description An admin other than the bill's recorder records the supplier's TIN, the EFRIS fiscal document number and whether the supplier must issue one, and the treatment. A payment above UGX 5,000,000 to a supplier without a TIN, an EFRIS-bound supplier's bill without its number, or a non-deductible treatment is added back in the corporate tax bridge; donations are deducted up to 5% of chargeable income. 409 own_expense for the recorder.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        treatment: "deductible" | "capital" | "private" | "entertainment" | "fines_penalties" | "income_tax" | "donation" | "reserve_recoverable";
+                        supplier_tin?: string;
+                        efris_fdn?: string;
+                        efris_bound?: boolean;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The bill's tax */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            tax: components["schemas"]["BillTax"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The bill's recorder can't review its tax treatment (own_expense) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -37858,6 +37952,19 @@ export interface components {
             /** Format: date-time */
             verified_at?: string | null;
         };
+        BillTax: {
+            treatment: string;
+            supplier_tin: string;
+            efris_fdn: string;
+            efris_bound: boolean;
+            note: string;
+            deductible: boolean;
+            /** @description Why tax doesn't deduct it: no_tin, no_efris or the treatment */
+            reason?: string;
+            reviewed_by: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+        };
         TaxProvision: {
             fiscal_year: string;
             /** Format: date-time */
@@ -37868,6 +37975,10 @@ export interface components {
             add_back_amortisation: number;
             /** Format: int64 */
             sec31_allowance: number;
+            /** Format: int64 */
+            non_deductible: number;
+            /** Format: int64 */
+            donations_over_cap: number;
             /** Format: int64 */
             chargeable_income: number;
             /** Format: int64 */
