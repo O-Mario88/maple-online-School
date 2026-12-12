@@ -145,3 +145,65 @@ hash) and `audit_exceptions` (rule, severity, variance, details, who resolved it
 
 Before any disbursement the payout service refuses when an unresolved P1 blocker exists, when the teacher has no
 verified tax profile, when an exemption has expired, or when the approver is the batch's creator.
+
+## 6. Deductibility and the fixed asset register (Edwin, 12 Dec 2026 18:34Z; phase 27j)
+
+Edwin asked for the accountant's and auditor's answer to two open points: where equipment is registered for wear and
+tear, and how Maple's payments to personnel and suppliers that tax can't deduct are marked. The tax-holiday letter
+waits. Section numbers follow the Income Tax Act Cap. 340 as consolidated; confirm against the current Act with tax
+counsel before the first return.
+
+### 6.1 Every bill carries its tax evidence
+
+Auditors test deductibility from the voucher, so each bill keeps what the return needs:
+
+- the supplier's 10-digit TIN, or none;
+- the EFRIS fiscal document number (FDN) of the e-invoice or e-receipt, when the supplier must issue one;
+- whether a receipt is on file (already kept);
+- for a payment to a person (a contractor or an individual supplier of services), the withholding taken (6%) and
+  for staff pay, that PAYE and NSSF were run through payroll.
+
+### 6.2 Tax treatment of each bill
+
+Each bill has a tax treatment, set by the rules below and confirmable by a second admin, never by the bill's own
+recorder (maker-checker). The provision's bridge adds back every non-deductible amount.
+
+| Treatment | Rule (Cap. 340) | How Maple decides it |
+| --- | --- | --- |
+| Deductible | s. 22(1): incurred wholly and exclusively in producing income | Default |
+| Capital | s. 22(2)(b): capital expenditure is not deducted; recovered by wear and tear (s. 27) or amortisation (s. 31) | Moved to the asset register (6.3); the bill's expense is reclassified to the asset |
+| Private or domestic | s. 22(2)(a) | Marked by the reviewer |
+| Meals, refreshment and entertainment | s. 23: deductible only when taxed as an employee's benefit or provided to all staff on equal terms | Marked by the reviewer, with the staff-benefit exception |
+| Fines and penalties | Not incurred in producing income (public policy); includes URA interest and penal tax | Marked by the reviewer |
+| Income tax | s. 22(2)(d): Uganda or foreign income tax is not deducted | Automatic for 6100, 6110 and WHT borne by Maple |
+| Donation | s. 34: only to an exempt organisation, capped at 5% of chargeable income | Marked by the reviewer; the cap is applied in the bridge |
+| Reserve or recoverable | s. 22(2)(c), (e): amounts carried to a reserve, or recoverable under insurance | Marked by the reviewer |
+| No supplier TIN above UGX 5,000,000 | s. 22(2)(g) as reported by PwC and RSM: one transaction above UGX 5m with a supplier without a TIN | Automatic from the bill |
+| No EFRIS e-invoice | s. 22(3)(m): an expense from a supplier bound to EFRIS without an e-invoice or e-receipt | Automatic when the bill has no FDN and the reviewer marks the supplier as EFRIS-bound |
+
+Payments to personnel: salaries are deductible only through payroll with PAYE and NSSF (school payroll, phase 29, and
+Maple's own when built); a contractor paid without the 6% withholding Maple owed is raised by the audit
+(`WHT_NOT_WITHHELD`, P1) because s. 124 makes Maple liable for the tax it failed to withhold.
+
+### 6.3 Fixed asset register and wear and tear
+
+- An asset enters from a paid bill (the voucher is the evidence): a reviewer capitalises it with its description,
+  tax class and book life, and a second admin approves; the approval reclassifies the bill's expense to Equipment
+  (1600: Dr 1600, Cr the bill's 54xx account).
+- Book depreciation (IFRS, IAS 16): straight-line over the book life from the month in use, Dr 5140, Cr 1605.
+- Tax (s. 27, Sixth Schedule since 1 July 2021): pooled reducing balance by class: class 1 computers and data
+  handling equipment 40%, class 2 plant and machinery for farming, manufacturing and mining 30%, class 3 everything
+  else (furniture, vehicles, office equipment) 20%. Each year of income: allowance = rate × the pool's written-down
+  value at the year's end (opening value + additions − disposal proceeds); a negative pool is a balancing charge.
+  `tax_asset_pools` keeps each class's year. The monthly provision spreads the year's expected allowance over its
+  months; the year-end (27k) fixes it.
+- The bridge adds back 5140 and deducts the wear and tear, as it does 5130 and Sec. 31.
+- Disposals: proceeds reduce the pool; the book gain or loss is added back or deducted.
+
+Sources: [PwC Uganda corporate deductions](https://taxsummaries.pwc.com/uganda/corporate/deductions),
+[Grant Thornton Uganda tax data card 2023](https://www.gtuganda.co.ug/globalassets/1.-member-firms/uganda/media/pdf-documents/data-card_2023.pdf),
+[RSM Uganda tax guide 2025/26](https://www.rsm.global/uganda/sites/default/files/media/Uganda%20Resources%20Page/RSMEA_Uganda%20Tax%20Guide%202025-26%20-%202026.pdf),
+[URA domestic tax laws, July 2021](https://ura.go.ug/wp-content/uploads/2023/08/10580_DT_LAWS_JULY_2021.pdf).
+
+No approved design shows these fields or the register; they are built in the API, and the bill form and a register
+page wait for designs.
