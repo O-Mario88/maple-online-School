@@ -270,6 +270,17 @@ func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.
 			if err != nil {
 				slog.Error("ledger: recognition run", "err", err)
 			}
+			// The month's corporate tax provision (phase 27j), after its revenue is earned and before it settles.
+			err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				p, err := ledger.ProvideDueCorporateTax(ctx, tx, now)
+				if err == nil && p.Posted != 0 {
+					slog.Info("ledger: corporate tax provided", "fiscal_year", p.FiscalYear, "tax_ytd", p.TaxYTD, "posted", p.Posted)
+				}
+				return err
+			})
+			if err != nil {
+				slog.Error("ledger: corporate tax provision", "err", err)
+			}
 			err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 				s, err := ledger.SettleDue(ctx, tx, now)
 				if err == nil {
