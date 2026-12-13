@@ -24,25 +24,28 @@ var (
 	ErrWHTNothing   = errors.New("the WHT month has nothing to remit")
 )
 
-// WHTRecord is one payout's withholding as it is paid.
+// WHTRecord is one payout's withholding as it is paid: to a teacher, or on one of Maple's bills (ExpenseRef, with
+// the supplier's name as Payee).
 type WHTRecord struct {
-	Key     string
-	Teacher int64
-	PaidOn  time.Time
-	Profile TaxProfile
-	Gross   int64
-	WHT     WHT
+	Key        string
+	Teacher    int64
+	ExpenseRef string
+	Payee      string
+	PaidOn     time.Time
+	Profile    TaxProfile
+	Gross      int64
+	WHT        WHT
 }
 
 // RecordWHT writes a payout's WHT ledger row, once.
 func RecordWHT(ctx context.Context, tx pgx.Tx, r WHTRecord) error {
 	day := time.Date(r.PaidOn.Year(), r.PaidOn.Month(), r.PaidOn.Day(), 0, 0, 0, 0, time.UTC)
-	_, err := tx.Exec(ctx, `INSERT INTO wht_ledgers (entry_key, teacher_id, paid_on, tax_month, classification, tin, gross_ugx, vat_ugx,
-			base_ugx, rate_bp, wht_ugx, net_ugx, account_code)
-		VALUES ($1, $2, $3, date_trunc('month', $3::date)::date, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	_, err := tx.Exec(ctx, `INSERT INTO wht_ledgers (entry_key, teacher_id, expense_ref, payee_name, paid_on, tax_month, classification,
+			tin, gross_ugx, vat_ugx, base_ugx, rate_bp, wht_ugx, net_ugx, account_code)
+		VALUES ($1, NULLIF($2::bigint, 0), NULLIF($13, ''), $14, $3, date_trunc('month', $3::date)::date, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (entry_key) DO NOTHING`,
 		r.Key, r.Teacher, day, r.Profile.Class, r.Profile.TIN, r.Gross, r.WHT.VAT, r.WHT.Base, r.WHT.RateBP, r.WHT.Amount,
-		r.Gross-r.WHT.Amount, r.WHT.Account)
+		r.Gross-r.WHT.Amount, r.WHT.Account, r.ExpenseRef, r.Payee)
 	if err != nil {
 		return fmt.Errorf("WHT ledger %s: %w", r.Key, err)
 	}
@@ -161,11 +164,11 @@ func WHTSchedule(ctx context.Context, tx pgx.Tx, month time.Time) ([]WHTSchedule
 	if m.Rows > 0 && m.LockedAt == nil {
 		return nil, ErrWHTMonthOpen
 	}
-	rows, err := tx.Query(ctx, `SELECT w.tin, COALESCE(NULLIF(u.full_name, ''), u.email),
+	rows, err := tx.Query(ctx, `SELECT w.tin, COALESCE(NULLIF(u.full_name, ''), u.email, w.payee_name),
 			CASE WHEN w.classification = 'NON_RESIDENT' THEN 'NON_RESIDENT' ELSE 'RESIDENT' END,
 			CASE WHEN w.classification = 'NON_RESIDENT' THEN 'NON_RESIDENT_SERVICES' ELSE 'PROFESSIONAL_FEES' END,
 			w.paid_on, w.base_ugx, w.rate_bp::bigint, w.wht_ugx
-		FROM wht_ledgers w JOIN accounts_user u ON u.id = w.teacher_id
+		FROM wht_ledgers w LEFT JOIN accounts_user u ON u.id = w.teacher_id
 		WHERE w.tax_month = $1 ORDER BY w.account_code, w.paid_on, w.id`, m.Month)
 	if err != nil {
 		return nil, fmt.Errorf("the WHT schedule: %w", err)

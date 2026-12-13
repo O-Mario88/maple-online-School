@@ -15,7 +15,6 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
-	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
 
@@ -423,13 +422,9 @@ func (h *Handler) pay(w http.ResponseWriter, r *http.Request) {
 		if err := h.step(r.Context(), q, x.id, me, "paid", in.Method); err != nil {
 			return err
 		}
-		// The bill reaches Maple's books, so profit before tax counts it (phase 27j).
-		e, err := ledger.MapleExpense("expense:"+x.ref, h.today(), x.ref, x.category, x.amount, in.Method)
-		if err != nil {
+		// The bill reaches Maple's books, so profit before tax counts it (phase 27j), less any withholding.
+		if err := h.postBill(r.Context(), tx, x, in.Method); err != nil {
 			return err
-		}
-		if _, err := ledger.Post(r.Context(), tx, e); err != nil {
-			return fmt.Errorf("ledger %s: %w", e.Key, err)
 		}
 		return q.SetMapleExpenseStatus(r.Context(), dbgen.SetMapleExpenseStatusParams{ID: x.id, Status: "paid"})
 	})

@@ -61,7 +61,7 @@ var packTables = []packFile{
 		FROM tax_alert_logs l JOIN tax_obligations o ON o.id = l.obligation_id WHERE l.alert_date BETWEEN $1 AND $2 ORDER BY l.alert_date, l.id`},
 	{"C_fixed_assets.csv", `SELECT id, expense_id, description, tax_class, cost_ugx, book_life_months, in_use_on, status, depreciated_months,
 			entry_key FROM fixed_assets WHERE status <> 'Proposed' AND in_use_on <= $2 AND $1::date <= $2::date ORDER BY id`},
-	{"C_wht_ledger.csv", `SELECT id, entry_key, teacher_id, paid_on, tax_month, classification, tin, gross_ugx, vat_ugx, base_ugx, rate_bp,
+	{"C_wht_ledger.csv", `SELECT id, entry_key, teacher_id, expense_ref, payee_name, paid_on, tax_month, classification, tin, gross_ugx, vat_ugx, base_ugx, rate_bp,
 			wht_ugx, net_ugx, ura_prn, remitted_at FROM wht_ledgers WHERE paid_on BETWEEN $1 AND $2 ORDER BY paid_on, id`},
 	{"C_year_end_adjustments.csv", `SELECT id, kind, description, lines, status, proposed_at, decided_at, note, entry_key
 		FROM year_end_adjustments WHERE year_start = $1 AND $1::date <= $2::date ORDER BY id`},

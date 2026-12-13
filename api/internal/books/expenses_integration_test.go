@@ -46,6 +46,7 @@ func cleanUp(t *testing.T, w *testkit.World, admins ...int64) {
 				`DELETE FROM fixed_assets WHERE expense_id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `))`,
 				`DELETE FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `)`,
+				`DELETE FROM wht_ledgers WHERE entry_key IN (` + mine + `)`,
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE idempotency_key IN (` + mine + `))`,
 				`DELETE FROM journal_entries WHERE idempotency_key IN (` + mine + `)`,
 				`DELETE FROM maple_expenses WHERE id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,

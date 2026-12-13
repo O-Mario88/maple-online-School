@@ -2696,9 +2696,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [fiscal_year, provision, audits, payments, paid_ugx, deferred]
+                required: [fiscal_year, provision, audits, payments, paid_ugx, deferred, holiday]
                 properties:
                   fiscal_year: { type: string }
+                  holiday: { nullable: true, description: "URA's tax holiday letter for the year, when recorded; the year is taxed at 0% once it is verified", allOf: [{ $ref: "#/components/schemas/TaxHoliday" }] }
                   provision: { $ref: "#/components/schemas/TaxProvision" }
                   audits: { type: array, nullable: true, items: { $ref: "#/components/schemas/ProvisionalTaxAudit" } }
                   payments: { type: array, nullable: true, items: { $ref: "#/components/schemas/CorporateTaxPayment" } }
@@ -2734,6 +2735,48 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: That instalment is already recorded }
+  /api/v1/command/corporate-tax/holiday/:
+    post:
+      summary: "Maple Command: record URA's tax holiday letter for a fiscal year"
+      description: >-
+        Records URA's written confirmation once per fiscal year: its reference, where the letter is kept and its
+        SHA-256. It changes nothing until an admin other than its recorder verifies it; a year that is audited and
+        locked can't be given one (409 year_locked).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiscal_year, reference, letter_uri, letter_sha256]
+              properties:
+                fiscal_year: { type: string, example: FY2026-27 }
+                reference: { type: string, minLength: 3, maxLength: 80 }
+                letter_uri: { type: string, maxLength: 500 }
+                letter_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+      responses:
+        "201":
+          description: Recorded
+          content: { application/json: { schema: { type: object, required: [holiday], properties: { holiday: { $ref: "#/components/schemas/TaxHoliday" } } } } }
+        "400": { description: The year, reference, letter or its SHA-256 is missing or malformed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Already recorded (duplicate) or the year is audited and locked (year_locked)" }
+  /api/v1/command/corporate-tax/holiday/verify/:
+    post:
+      summary: "Maple Command: verify a year's tax holiday letter"
+      description: A second admin's check; from the next monthly provision the year is taxed at 0% and what was provided comes back out of 2310.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [fiscal_year], properties: { fiscal_year: { type: string } } } } }
+      responses:
+        "200":
+          description: Verified
+          content: { application/json: { schema: { type: object, required: [holiday], properties: { holiday: { $ref: "#/components/schemas/TaxHoliday" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No letter is recorded for that year }
+        "409": { description: "The recorder can't verify it (own_request), or it is already verified (duplicate)" }
   /api/v1/command/video-buyouts/:
     get:
       summary: "Maple Command: the work-for-hire video library"
@@ -2902,6 +2945,15 @@ paths:
               required: [treatment]
               properties:
                 treatment: { type: string, enum: [deductible, capital, private, entertainment, fines_penalties, income_tax, donation, reserve_recoverable] }
+                withholding:
+                  type: string
+                  enum: ["", RESIDENT_INDIVIDUAL, RESIDENT_COMPANY, NON_RESIDENT, URA_WHT_EXEMPT]
+                  description: >-
+                    Whom the bill pays, for withholding when it is paid: a resident person or company (6% of the
+                    VAT-exclusive amount, into 2300; needs the TIN), a non-resident (15% final, into 2305), a
+                    URA-exempt supplier (none; needs the TIN and the certificate in the note), or "" for goods. Fixed
+                    once the bill is paid (409 withheld).
+                supplier_vat_registered: { type: boolean, description: Only a company withheld on registers for VAT }
                 supplier_tin: { type: string, pattern: "^[0-9]{10}$" }
                 efris_fdn: { type: string }
                 efris_bound: { type: boolean }
@@ -19804,9 +19856,11 @@ components:
         entry_key: { type: string, nullable: true }
     BillTax:
       type: object
-      required: [treatment, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]
+      required: [treatment, withholding, supplier_vat_registered, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]
       properties:
         treatment: { type: string }
+        withholding: { type: string }
+        supplier_vat_registered: { type: boolean }
         supplier_tin: { type: string }
         efris_fdn: { type: string }
         efris_bound: { type: boolean }
@@ -19817,7 +19871,7 @@ components:
         reviewed_at: { type: string, format: date-time, nullable: true }
     TaxProvision:
       type: object
-      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, add_back_depreciation, wear_and_tear, balancing_charge, add_back_disposals, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
+      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, add_back_depreciation, wear_and_tear, balancing_charge, add_back_disposals, non_deductible, donations_over_cap, chargeable_income, rate_bp, tax_holiday, tax_ytd, provided_before, posted, key]
       properties:
         fiscal_year: { type: string }
         through: { type: string, format: date-time }
@@ -19831,10 +19885,24 @@ components:
         non_deductible: { type: integer, format: int64 }
         donations_over_cap: { type: integer, format: int64 }
         chargeable_income: { type: integer, format: int64 }
+        rate_bp: { type: integer, format: int64, description: "3000, or 0 under a verified tax holiday" }
+        tax_holiday: { type: string, description: "URA's reference for the verified holiday behind a 0% year, or empty" }
         tax_ytd: { type: integer, format: int64 }
         provided_before: { type: integer, format: int64 }
         posted: { type: integer, format: int64 }
         key: { type: string }
+    TaxHoliday:
+      type: object
+      required: [fiscal_year, reference, letter_uri, letter_sha256, recorded_by, recorded_at, verified_by, verified_at]
+      properties:
+        fiscal_year: { type: string }
+        reference: { type: string }
+        letter_uri: { type: string }
+        letter_sha256: { type: string }
+        recorded_by: { type: integer, format: int64 }
+        recorded_at: { type: string, format: date-time }
+        verified_by: { type: integer, format: int64, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
     ProvisionalTaxAudit:
       type: object
       required: [stage, day, months_actual, tax_ytd_ugx, projection_ugx, estimate_ugx, first_instalment_ugx, floor_ugx, shortfall_ugx,

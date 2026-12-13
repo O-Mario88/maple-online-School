@@ -41,10 +41,13 @@ type TaxProvision struct {
 	NonDeductible       int64     `json:"non_deductible"`
 	DonationsOverCap    int64     `json:"donations_over_cap"`
 	ChargeableIncome    int64     `json:"chargeable_income"`
-	TaxYTD              int64     `json:"tax_ytd"`
-	ProvidedBefore      int64     `json:"provided_before"`
-	Posted              int64     `json:"posted"`
-	Key                 string    `json:"key"`
+	// RateBP is the year's rate: 30%, or 0% under a verified tax holiday, whose URA reference TaxHoliday holds.
+	RateBP         int64  `json:"rate_bp"`
+	TaxHoliday     string `json:"tax_holiday"`
+	TaxYTD         int64  `json:"tax_ytd"`
+	ProvidedBefore int64  `json:"provided_before"`
+	Posted         int64  `json:"posted"`
+	Key            string `json:"key"`
 }
 
 // fiscalStart is the 1 July that starts the fiscal year holding day.
@@ -93,8 +96,11 @@ func CorporateTaxYTD(ctx context.Context, tx pgx.Tx, month time.Time, only strin
 		p.DonationsOverCap = min(over, donations)
 		p.ChargeableIncome += p.DonationsOverCap
 	}
+	if p.RateBP, p.TaxHoliday, err = taxRateFor(ctx, tx, p.FiscalYear); err != nil {
+		return p, err
+	}
 	if p.ChargeableIncome > 0 {
-		p.TaxYTD = (p.ChargeableIncome*CorporateTaxRateBP + basisPoints/2) / basisPoints
+		p.TaxYTD = (p.ChargeableIncome*p.RateBP + basisPoints/2) / basisPoints
 	}
 	p.Posted = p.TaxYTD - p.ProvidedBefore
 	return p, nil
@@ -159,7 +165,7 @@ func ProvideCorporateTax(ctx context.Context, tx pgx.Tx, month time.Time, only s
 		Metadata: map[string]any{"profit_before_tax": p.ProfitBeforeTax, "add_back_amortisation": p.AddBackAmortisation,
 			"sec31_allowance": p.Sec31Allowance, "add_back_depreciation": p.AddBackDepreciation, "wear_and_tear": p.WearAndTear, "balancing_charge": p.BalancingCharge,
 			"add_back_disposals": p.AddBackDisposals,
-			"non_deductible":     p.NonDeductible, "donations_over_cap": p.DonationsOverCap, "chargeable_income": p.ChargeableIncome, "tax_ytd": p.TaxYTD, "rate_bp": CorporateTaxRateBP},
+			"non_deductible":     p.NonDeductible, "donations_over_cap": p.DonationsOverCap, "chargeable_income": p.ChargeableIncome, "tax_ytd": p.TaxYTD, "rate_bp": p.RateBP, "tax_holiday": p.TaxHoliday},
 		Lines: lines(expense, payable)})
 	if err != nil {
 		return p, fmt.Errorf("post the corporate tax provision: %w", err)

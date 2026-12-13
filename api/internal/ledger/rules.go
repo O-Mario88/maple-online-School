@@ -365,13 +365,19 @@ var expenseAccounts = map[string]string{
 // ErrExpenseCategory is a bill whose category has no expense account.
 var ErrExpenseCategory = errors.New("the bill's category has no expense account")
 
-// MapleExpense posts a bill Maple paid from its operating bank (phase 27j): Dr its category's expense, Cr 1000.
-func MapleExpense(key string, date time.Time, ref, category string, amount int64, method string) (Entry, error) {
+// MapleExpense posts a bill Maple paid from its operating bank (phase 27j): Dr its category's expense, Cr 1000 what
+// was sent, and Cr 2300 or 2305 the withholding kept back for URA when the bill pays for a person's services.
+func MapleExpense(key string, date time.Time, ref, category string, amount int64, method string, wht WHT) (Entry, error) {
 	account, ok := expenseAccounts[category]
 	if !ok {
 		return Entry{}, fmt.Errorf("%w: %q", ErrExpenseCategory, category)
 	}
+	meta := map[string]any{"category": category, "method": method}
+	if wht.Amount > 0 {
+		meta["withholding"], meta["wht_base"], meta["wht_rate_bp"] = wht.Amount, wht.Base, wht.RateBP
+	}
 	return Entry{Key: key, Stream: Settlement, Date: date, Description: "Bill paid: " + ref, SourceType: "maple_expense", SourceID: ref,
-		Metadata: map[string]any{"category": category, "method": method},
-		Lines:    lines(Line{Account: account, Debit: amount}, Line{Account: OperatingBank, Credit: amount})}, nil
+		Metadata: meta,
+		Lines: lines(Line{Account: account, Debit: amount}, Line{Account: OperatingBank, Credit: amount - wht.Amount},
+			Line{Account: wht.Account, Credit: wht.Amount})}, nil
 }

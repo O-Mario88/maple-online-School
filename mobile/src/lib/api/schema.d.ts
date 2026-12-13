@@ -7565,6 +7565,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             fiscal_year: string;
+                            /** @description URA's tax holiday letter for the year, when recorded; the year is taxed at 0% once it is verified */
+                            holiday: components["schemas"]["TaxHoliday"] | null;
                             provision: components["schemas"]["TaxProvision"];
                             audits: components["schemas"]["ProvisionalTaxAudit"][] | null;
                             payments: components["schemas"]["CorporateTaxPayment"][] | null;
@@ -7650,6 +7652,136 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 /** @description That instalment is already recorded */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/corporate-tax/holiday/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record URA's tax holiday letter for a fiscal year
+         * @description Records URA's written confirmation once per fiscal year: its reference, where the letter is kept and its SHA-256. It changes nothing until an admin other than its recorder verifies it; a year that is audited and locked can't be given one (409 year_locked).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example FY2026-27 */
+                        fiscal_year: string;
+                        reference: string;
+                        letter_uri: string;
+                        letter_sha256: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            holiday: components["schemas"]["TaxHoliday"];
+                        };
+                    };
+                };
+                /** @description The year */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Already recorded (duplicate) or the year is audited and locked (year_locked) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/corporate-tax/holiday/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: verify a year's tax holiday letter
+         * @description A second admin's check; from the next monthly provision the year is taxed at 0% and what was provided comes back out of 2310.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fiscal_year: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Verified */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            holiday: components["schemas"]["TaxHoliday"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No letter is recorded for that year */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The recorder can't verify it (own_request), or it is already verified (duplicate) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -8112,6 +8244,13 @@ export interface paths {
                     "application/json": {
                         /** @enum {string} */
                         treatment: "deductible" | "capital" | "private" | "entertainment" | "fines_penalties" | "income_tax" | "donation" | "reserve_recoverable";
+                        /**
+                         * @description Whom the bill pays, for withholding when it is paid: a resident person or company (6% of the VAT-exclusive amount, into 2300; needs the TIN), a non-resident (15% final, into 2305), a URA-exempt supplier (none; needs the TIN and the certificate in the note), or "" for goods. Fixed once the bill is paid (409 withheld).
+                         * @enum {string}
+                         */
+                        withholding?: "" | "RESIDENT_INDIVIDUAL" | "RESIDENT_COMPANY" | "NON_RESIDENT" | "URA_WHT_EXEMPT";
+                        /** @description Only a company withheld on registers for VAT */
+                        supplier_vat_registered?: boolean;
                         supplier_tin?: string;
                         efris_fdn?: string;
                         efris_bound?: boolean;
@@ -41036,6 +41175,8 @@ export interface components {
         };
         BillTax: {
             treatment: string;
+            withholding: string;
+            supplier_vat_registered: boolean;
             supplier_tin: string;
             efris_fdn: string;
             efris_bound: boolean;
@@ -41071,6 +41212,13 @@ export interface components {
             donations_over_cap: number;
             /** Format: int64 */
             chargeable_income: number;
+            /**
+             * Format: int64
+             * @description 3000, or 0 under a verified tax holiday
+             */
+            rate_bp: number;
+            /** @description URA's reference for the verified holiday behind a 0% year, or empty */
+            tax_holiday: string;
             /** Format: int64 */
             tax_ytd: number;
             /** Format: int64 */
@@ -41078,6 +41226,20 @@ export interface components {
             /** Format: int64 */
             posted: number;
             key: string;
+        };
+        TaxHoliday: {
+            fiscal_year: string;
+            reference: string;
+            letter_uri: string;
+            letter_sha256: string;
+            /** Format: int64 */
+            recorded_by: number;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: int64 */
+            verified_by: number | null;
+            /** Format: date-time */
+            verified_at: string | null;
         };
         ProvisionalTaxAudit: {
             /** @enum {string} */
