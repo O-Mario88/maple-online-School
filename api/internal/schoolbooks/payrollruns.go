@@ -243,7 +243,7 @@ func loadRun(ctx context.Context, tx pgx.Tx, school, id int64) (Run, error) {
 	}
 	rows, err := tx.Query(ctx, `SELECT l.employee_id, e.full_name, l.gross_ugx, l.lst_ugx, l.chargeable_ugx, l.paye_ugx, l.employee_nssf_ugx,
 			l.other_ugx, l.net_ugx, l.employer_nssf_ugx
-		FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE l.run_id = $1 ORDER BY e.full_name, l.id`, id)
+		FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE e.school_id = $1 AND l.run_id = $2 ORDER BY e.full_name, l.id`, school, id)
 	if err != nil {
 		return run, fmt.Errorf("payroll lines: %w", err)
 	}
@@ -474,7 +474,7 @@ func approveRun(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school, id, me
 	if err != nil {
 		return err
 	}
-	if ref, err := staffGaps(ctx, tx, id); err != nil || ref != nil {
+	if ref, err := staffGaps(ctx, tx, school, id); err != nil || ref != nil {
 		if err != nil {
 			return err
 		}
@@ -526,10 +526,10 @@ func approveRun(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school, id, me
 }
 
 // staffGaps refuses a run while an employee lacks an NSSF number, or a TIN when PAYE is due (spec section 4, P1).
-func staffGaps(ctx context.Context, tx pgx.Tx, run int64) (*refusal, error) {
+func staffGaps(ctx context.Context, tx pgx.Tx, school, run int64) (*refusal, error) {
 	var noNSSF, noTIN []string
 	rows, err := tx.Query(ctx, `SELECT e.full_name, e.nssf_number = '', e.tin = '' AND l.paye_ugx > 0
-		FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE l.run_id = $1 ORDER BY e.full_name`, run)
+		FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE e.school_id = $1 AND l.run_id = $2 ORDER BY e.full_name`, school, run)
 	if err != nil {
 		return nil, fmt.Errorf("staff register: %w", err)
 	}
@@ -602,7 +602,7 @@ func (h *Handler) disbursement(w http.ResponseWriter, r *http.Request) {
 		}
 		rows, err := tx.Query(r.Context(), `SELECT e.full_name, e.payout_channel, e.payout_account, to_char(r.month, 'YYYY-MM'), l.net_ugx
 			FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id JOIN payroll_runs r ON r.id = l.run_id
-			WHERE l.run_id = $1 AND l.net_ugx > 0 ORDER BY e.payout_channel, e.full_name`, id)
+			WHERE r.school_id = $1 AND l.run_id = $2 AND l.net_ugx > 0 ORDER BY e.payout_channel, e.full_name`, school, id)
 		if err != nil {
 			return err
 		}

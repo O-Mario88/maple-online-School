@@ -153,7 +153,7 @@ func (h *Handler) approvedSlips(w http.ResponseWriter, r *http.Request, right fi
 		}
 		rows, err := tx.Query(r.Context(), `SELECT e.full_name, e.national_id, e.tin, e.nssf_number, l.gross_ugx, l.lst_ugx, l.chargeable_ugx, l.paye_ugx,
 				l.employee_nssf_ugx, l.other_ugx, l.net_ugx, l.employer_nssf_ugx
-			FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE l.run_id = $1 ORDER BY e.full_name, l.id`, id)
+			FROM payroll_lines l JOIN institution_employees e ON e.id = l.employee_id WHERE e.school_id = $1 AND l.run_id = $2 ORDER BY e.full_name, l.id`, school, id)
 		if err != nil {
 			return err
 		}
