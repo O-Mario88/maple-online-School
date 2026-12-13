@@ -56,6 +56,10 @@ func (h *Handler) mountYearEnd(r chi.Router) {
 	r.Post(yearEndPath+"adjustments/", h.proposeAdjustment)
 	r.Post(yearEndPath+"adjustments/{id}/approve/", h.approveAdjustment)
 	r.Post(yearEndPath+"adjustments/{id}/reject/", h.rejectAdjustment)
+	r.Get(yearEndPath+"pack.zip", h.adminPack)
+	r.Post(yearEndPath+"lock/", h.proposeLock)
+	r.Post(yearEndPath+"lock/confirm/", h.confirmLock)
+	r.Post(yearEndPath+"lock/cancel/", h.cancelLock)
 }
 
 const adjustmentSQL = `SELECT j.id, f.fy, j.kind, j.description, j.lines, j.status, COALESCE(NULLIF(p.full_name, ''), p.email), j.proposed_at,
@@ -109,13 +113,14 @@ func (h *Handler) yearEnd(w http.ResponseWriter, r *http.Request) {
 		YearEnd     string              `json:"year_end"`
 		Ended       bool                `json:"ended"`
 		Status      string              `json:"status"`
+		Lock        YearLock            `json:"lock"`
 		Adjustments []YearEndAdjustment `json:"adjustments"`
-	}{FiscalYear: fy, YearEnd: start.AddDate(1, 0, -1).Format(time.DateOnly), Ended: !today.Before(start.AddDate(1, 0, 0)), Status: "OPEN"}
-	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
-		err := tx.QueryRow(r.Context(), `SELECT status FROM fiscal_years WHERE year_start = $1`, start).Scan(&out.Status)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	}{FiscalYear: fy, YearEnd: start.AddDate(1, 0, -1).Format(time.DateOnly), Ended: !today.Before(start.AddDate(1, 0, 0))}
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) (err error) {
+		if out.Lock, err = yearLock(r.Context(), tx, start); err != nil {
 			return err
 		}
+		out.Status = out.Lock.Status
 		out.Adjustments, err = adjustmentsWhere(r.Context(), tx, "WHERE j.year_start = $1 ORDER BY j.id DESC LIMIT $2", start, adjustmentsShown)
 		return err
 	})
@@ -191,9 +196,8 @@ func (h *Handler) proposeAdjustment(w http.ResponseWriter, r *http.Request) {
 		for _, a := range accounts {
 			distinct[a] = true
 		}
-		var locked bool
-		if err := tx.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM fiscal_years WHERE year_start = $1 AND status = 'AUDITED_LOCKED')`,
-			start).Scan(&locked); err != nil {
+		lock, err := yearLock(r.Context(), tx, start)
+		if err != nil {
 			return err
 		}
 		switch {
@@ -201,8 +205,10 @@ func (h *Handler) proposeAdjustment(w http.ResponseWriter, r *http.Request) {
 			return refused{http.StatusBadRequest, "invalid", "Use accounts from Maple's chart of accounts."}
 		case h.today().Before(start.AddDate(1, 0, 0)):
 			return conflict("year_open", "That year hasn't ended; post to it as usual.")
-		case locked:
+		case lock.Status == "AUDITED_LOCKED":
 			return conflict("year_locked", "That year is audited and locked.")
+		case lock.Status == "LOCK_PROPOSED":
+			return conflict("lock_proposed", "That year's lock is waiting; cancel it to adjust the year.")
 		}
 		lines, err := json.Marshal(in.Lines)
 		if err != nil {

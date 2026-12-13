@@ -3076,12 +3076,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [fiscal_year, year_end, ended, status, adjustments]
+                required: [fiscal_year, year_end, ended, status, lock, adjustments]
                 properties:
                   fiscal_year: { type: string }
                   year_end: { type: string, format: date }
                   ended: { type: boolean }
-                  status: { type: string, enum: [OPEN, AUDITED_LOCKED] }
+                  status: { type: string, enum: [OPEN, LOCK_PROPOSED, AUDITED_LOCKED] }
+                  lock: { $ref: "#/components/schemas/YearLock" }
                   adjustments: { type: array, items: { $ref: "#/components/schemas/YearEndAdjustment" } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -3111,7 +3112,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: year_open or year_locked }
+        "409": { description: year_open, lock_proposed or year_locked }
   /api/v1/command/year-end/adjustments/{id}/approve/:
     post:
       summary: "Maple Command: approve a year-end adjustment: post it dated 30 June and true the year's taxes up"
@@ -3253,6 +3254,94 @@ paths:
         "200":
           description: The journal lines in date and entry order
           content: { text/csv: { schema: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: No active audit access to that year }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/year-end/pack.zip:
+    get:
+      summary: "Maple Command: the fiscal year's ISA 230 working-paper pack (ZIP of CSVs with a SHA-256 manifest)"
+      parameters: [{ name: fy, in: query, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The pack
+          content: { application/zip: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/year-end/lock/:
+    post:
+      summary: "Maple Command: upload the auditor's signed report and propose locking the year"
+      description: >-
+        The report (a PDF under 20 MB) is kept in the write-once archive. 409 year_open, adjustments_open,
+        lock_proposed or year_locked; 503 archive_unavailable.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fiscal_year, file]
+              properties:
+                fiscal_year: { type: string }
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: The year's lock
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearLock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: year_open, adjustments_open, lock_proposed or year_locked }
+        "503": { description: archive_unavailable }
+  /api/v1/command/year-end/lock/confirm/:
+    post:
+      summary: "Maple Command: a second admin seals the year: the pack is archived for five years and the year locked"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiscal_year]
+              properties:
+                fiscal_year: { type: string }
+      responses:
+        "200":
+          description: The year's lock
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearLock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't confirm" }
+        "409": { description: not_proposed, year_open, adjustments_open or year_locked }
+        "503": { description: archive_unavailable }
+  /api/v1/command/year-end/lock/cancel/:
+    post:
+      summary: "Maple Command: withdraw a proposed lock"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiscal_year]
+              properties:
+                fiscal_year: { type: string }
+      responses:
+        "200":
+          description: The year's lock
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearLock" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: not_proposed or year_locked }
+  /api/v1/audit/{fy}/pack.zip:
+    get:
+      summary: "External auditor: the fiscal year's ISA 230 working-paper pack"
+      parameters: [{ name: fy, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The pack
+          content: { application/zip: { schema: { type: string, format: binary } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: No active audit access to that year }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -19050,6 +19139,22 @@ components:
         ended_by: { type: string, nullable: true }
         ended_at: { type: string, format: date-time, nullable: true }
         reads: { type: integer }
+    YearLock:
+      type: object
+      required: [fiscal_year, status, proposed_by, proposed_at, report_name, report_sha256, report_uri, locked_by, locked_at, pack_uri, pack_sha256, retain_until]
+      properties:
+        fiscal_year: { type: string }
+        status: { type: string, enum: [OPEN, LOCK_PROPOSED, AUDITED_LOCKED] }
+        proposed_by: { type: string, nullable: true }
+        proposed_at: { type: string, format: date-time, nullable: true }
+        report_name: { type: string }
+        report_sha256: { type: string }
+        report_uri: { type: string }
+        locked_by: { type: string, nullable: true }
+        locked_at: { type: string, format: date-time, nullable: true }
+        pack_uri: { type: string }
+        pack_sha256: { type: string }
+        retain_until: { type: string, format: date, nullable: true }
     AdjustmentLine:
       type: object
       required: [account]

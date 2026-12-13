@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/archive"
 	"log/slog"
 	"net/http"
 	"os"
@@ -137,7 +138,8 @@ func run() error {
 	pay := payments(cfg.Finance)
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
-	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL))
+	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL),
+		books.WithArchive(archive.Local{Dir: cfg.ArchiveDir}))
 	// Tutoring is paid directly by mobile money or card (audit P10); its confirmations come through finance's webhook.
 	tutoringStore := tutoring.NewPostgresStore(pool).WithProviders(pay.Providers)
 	// Parents buy Study Credits by mobile money or card; the providers' confirmations also come through finance.

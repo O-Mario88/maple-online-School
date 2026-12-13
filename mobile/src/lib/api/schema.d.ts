@@ -8572,7 +8572,8 @@ export interface paths {
                             year_end: string;
                             ended: boolean;
                             /** @enum {string} */
-                            status: "OPEN" | "AUDITED_LOCKED";
+                            status: "OPEN" | "LOCK_PROPOSED" | "AUDITED_LOCKED";
+                            lock: components["schemas"]["YearLock"];
                             adjustments: components["schemas"]["YearEndAdjustment"][];
                         };
                     };
@@ -8634,7 +8635,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                /** @description year_open or year_locked */
+                /** @description year_open */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -9042,6 +9043,275 @@ export interface paths {
                     };
                     content: {
                         "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No active audit access to that year */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/pack.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: the fiscal year's ISA 230 working-paper pack (ZIP of CSVs with a SHA-256 manifest) */
+        get: {
+            parameters: {
+                query: {
+                    fy: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The pack */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/lock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: upload the auditor's signed report and propose locking the year
+         * @description The report (a PDF under 20 MB) is kept in the write-once archive. 409 year_open, adjustments_open, lock_proposed or year_locked; 503 archive_unavailable.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        fiscal_year: string;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The year's lock */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearLock"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description year_open */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description archive_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/lock/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: a second admin seals the year: the pack is archived for five years and the year locked */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fiscal_year: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The year's lock */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearLock"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't confirm */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description not_proposed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description archive_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/lock/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: withdraw a proposed lock */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fiscal_year: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The year's lock */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearLock"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description not_proposed or year_locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/{fy}/pack.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External auditor: the fiscal year's ISA 230 working-paper pack */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fy: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The pack */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -38972,6 +39242,24 @@ export interface components {
             /** Format: date-time */
             ended_at: string | null;
             reads: number;
+        };
+        YearLock: {
+            fiscal_year: string;
+            /** @enum {string} */
+            status: "OPEN" | "LOCK_PROPOSED" | "AUDITED_LOCKED";
+            proposed_by: string | null;
+            /** Format: date-time */
+            proposed_at: string | null;
+            report_name: string;
+            report_sha256: string;
+            report_uri: string;
+            locked_by: string | null;
+            /** Format: date-time */
+            locked_at: string | null;
+            pack_uri: string;
+            pack_sha256: string;
+            /** Format: date */
+            retain_until: string | null;
         };
         AdjustmentLine: {
             account: string;

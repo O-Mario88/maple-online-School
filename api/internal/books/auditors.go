@@ -58,6 +58,7 @@ func (h *Handler) mountAuditor(r chi.Router) {
 		r.Use(h.requireUser, noStore, h.auditorOfYear)
 		r.Get(auditorPath+"{fy}/trial-balance/", h.auditorTrialBalance)
 		r.Get(auditorPath+"{fy}/ledger.csv", h.auditorLedger)
+		r.Get(auditorPath+"{fy}/pack.zip", h.auditorPack)
 	})
 }
 

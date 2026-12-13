@@ -405,7 +405,10 @@ func TestYearEndAdjustmentsPostIntoTheClosedYearUntilItIsAuditedLocked(t *testin
 	if err := try("after", func() error { _, err := Post(ctx, tx, accrual("after", yearEnd)); return err }); !errors.Is(err, ErrPeriodLocked) {
 		t.Errorf("an ordinary entry after an adjustment: %v", err)
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO fiscal_years (year_start, fiscal_year, status) VALUES ($1, $2, 'AUDITED_LOCKED')`,
+	if _, err := tx.Exec(ctx, `INSERT INTO fiscal_years (year_start, fiscal_year, status, lock_proposed_by, lock_proposed_at, report_name,
+		report_sha256, report_uri, locked_by, locked_at, pack_uri, pack_sha256, retain_until)
+		SELECT $1, $2, 'AUDITED_LOCKED', min(id), now(), 'report.pdf', repeat('a', 64), 'file://report', max(id), now(), 'file://pack', repeat('b', 64), $1::date + 2190
+		FROM (SELECT id FROM accounts_user ORDER BY id LIMIT 2) two`,
 		fiscalStart(june), FiscalYear(june)); err != nil {
 		t.Fatal(err)
 	}

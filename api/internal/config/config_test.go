@@ -47,6 +47,7 @@ func TestImagesHaveAPlaceToLive(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
 	t.Setenv("APP_ENV", "")
 	t.Setenv("MEDIA_DIR", "")
+	t.Setenv("ARCHIVE_DIR", "/var/lib/maple/archive")
 	cfg, err := Load()
 	if err != nil || cfg.MediaDir != ".local/media" {
 		t.Errorf("development keeps images in .local/media: %q %v", cfg.MediaDir, err)
@@ -60,6 +61,27 @@ func TestImagesHaveAPlaceToLive(t *testing.T) {
 	t.Setenv("MEDIA_DIR", "/var/lib/maple/media")
 	if cfg, err := Load(); err != nil || cfg.MediaDir != "/var/lib/maple/media" {
 		t.Errorf("production with a media folder starts: %q %v", cfg.MediaDir, err)
+	}
+}
+
+// Sealed audit packs and signed reports are kept for five years: production names the folder (a retention-locked
+// disk or mount) rather than keeping them somewhere temporary.
+func TestTheArchiveHasAPlaceToLive(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	t.Setenv("APP_ENV", "")
+	t.Setenv("MEDIA_DIR", "/var/lib/maple/media")
+	t.Setenv("ARCHIVE_DIR", "")
+	if cfg, err := Load(); err != nil || cfg.ArchiveDir != ".local/archive" {
+		t.Errorf("development keeps the archive in .local/archive: %q %v", cfg.ArchiveDir, err)
+	}
+	t.Setenv("APP_ENV", "production")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "ARCHIVE_DIR") {
+		t.Errorf("production names the archive's folder: %v", err)
+	}
+	t.Setenv("ARCHIVE_DIR", "/var/lib/maple/archive")
+	if cfg, err := Load(); err != nil || cfg.ArchiveDir != "/var/lib/maple/archive" {
+		t.Errorf("production with an archive folder starts: %q %v", cfg.ArchiveDir, err)
 	}
 }
 

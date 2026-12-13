@@ -105,7 +105,7 @@ func WriteGeneralLedger(ctx context.Context, tx pgx.Tx, start time.Time, out io.
 		if err := rows.Scan(&date, &id, &key, &description, &sourceType, &sourceID, &account, &debit, &credit, &hash); err != nil {
 			return fmt.Errorf("the general ledger: %w", err)
 		}
-		if err := w.Write([]string{date.Format(time.DateOnly), strconv.FormatInt(id, 10), key, csvSafe(description), sourceType, sourceID,
+		if err := w.Write([]string{date.Format(time.DateOnly), strconv.FormatInt(id, 10), key, CSVSafe(description), sourceType, sourceID,
 			account, strconv.FormatInt(debit, 10), strconv.FormatInt(credit, 10), hash}); err != nil {
 			return err
 		}
@@ -117,8 +117,8 @@ func WriteGeneralLedger(ctx context.Context, tx pgx.Tx, start time.Time, out io.
 	return w.Error()
 }
 
-// csvSafe keeps a spreadsheet from reading text as a formula.
-func csvSafe(s string) string {
+// CSVSafe keeps a spreadsheet from reading text as a formula.
+func CSVSafe(s string) string {
 	if s != "" && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
 		return "'" + s
 	}

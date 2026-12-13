@@ -34,6 +34,10 @@ type Config struct {
 	// MediaDir is the folder uploaded images live in (profile photos, class pictures). Development
 	// defaults to .local/media; production must name a folder on a disk that persists.
 	MediaDir string
+	// ArchiveDir is the write-once archive's folder: sealed audit packs and signed auditor's reports, kept five years
+	// (the audit and tax spec, section 2.5). Development defaults to .local/archive; production must name a disk that
+	// persists, ideally retention-locked.
+	ArchiveDir string
 	// Offline is Maple Secure Offline Learning (docs/offline-learning.md), off until OFFLINE_LEARNING is on.
 	Offline Offline
 }
@@ -76,6 +80,7 @@ func Load() (Config, error) {
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
 		DesignPages:       envBool("DESIGN_PAGES"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
+		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),
 		SMTP: SMTP{
 			Host: os.Getenv("SMTP_HOST"), Port: env("SMTP_PORT", "587"), Username: os.Getenv("SMTP_USERNAME"),
 			Password: os.Getenv("SMTP_PASSWORD"), From: env("MAIL_FROM", "no-reply@maple.school"),
@@ -110,6 +115,12 @@ func Load() (Config, error) {
 			problems = append(problems, errors.New("MEDIA_DIR is required in production: a folder on a disk that persists, or uploaded photos are lost"))
 		}
 		cfg.MediaDir = ".local/media"
+	}
+	if cfg.ArchiveDir == "" {
+		if os.Getenv("APP_ENV") == "production" {
+			problems = append(problems, errors.New("ARCHIVE_DIR is required in production: a disk that persists, where sealed audit packs are kept five years"))
+		}
+		cfg.ArchiveDir = ".local/archive"
 	}
 	if cfg.Offline.Enabled = envBool("OFFLINE_LEARNING"); cfg.Offline.Enabled {
 		var problem error

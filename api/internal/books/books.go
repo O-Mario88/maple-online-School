@@ -5,6 +5,7 @@ package books
 import (
 	"context"
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/archive"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -35,6 +36,7 @@ type Handler struct {
 	now         func() time.Time
 	// providers collect payments made from Maple's payment links, by method (mtn_momo, airtel_money, card).
 	providers map[string]finance.Provider
+	archive   archive.Store
 	// mail sends invoice reminders; appURL is where the app is served, for the links in them.
 	mail   signup.Mailer
 	appURL string
