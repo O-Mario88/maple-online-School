@@ -22251,6 +22251,409 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/payroll/employees/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's staff register */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            employees: components["schemas"]["SchoolEmployee"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Add an employee
+         * @description Needs the payroll right. A national ID appears once per school.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolEmployee"];
+                };
+            };
+            responses: {
+                /** @description The employee */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolEmployee"];
+                    };
+                };
+                /** @description The employee isn't valid (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The national ID is already on the register (duplicate) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/employees/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an employee
+         * @description Needs the payroll right; changes only the fields sent.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolEmployee"];
+                };
+            };
+            responses: {
+                /** @description The employee */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolEmployee"];
+                    };
+                };
+                /** @description The change isn't valid (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/runs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's payroll runs, latest month first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The runs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runs: components["schemas"]["PayrollRunSummary"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Prepare a month's payroll run
+         * @description Needs the payroll right and a verified tax profile. Works out every active employee's pay at their base salary by the rules in force that month.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @example 2026-11 */
+                        month: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The draft run */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollRun"];
+                    };
+                };
+                /** @description The month isn't YYYY-MM (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The profile isn't verified (profile_unverified), the month has a run (exists), the register is empty (no_staff) or no PAYE schedule is in force (no_schedule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/runs/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payroll run with its lines */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollRun"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/runs/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a payroll run
+         * @description Needs the approve right; whoever prepared the run doesn't approve it (own_request). Refused while an employee lacks an NSSF number (missing_nssf) or, paying PAYE, a TIN (missing_tin), while a payroll account isn't marked (missing_account), or when the operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts the accrual and the payday split together; the run is then fixed.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The approved run */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollRun"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Refused (see the description) or already approved (decided) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/runs/{id}/disbursement.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The approved run's net pay file for the bank and Mobile Money
+         * @description Each employee's channel, account and net pay only. Needs the payroll right.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The run isn't approved (not_approved) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/entries/{id}/approve/": {
         parameters: {
             query?: never;
@@ -31468,6 +31871,93 @@ export interface components {
             employer_nssf_ugx: number;
             /** Format: int64 */
             cost_ugx: number;
+        };
+        SchoolEmployee: {
+            /** Format: int64 */
+            readonly id?: number;
+            full_name: string;
+            national_id: string;
+            tin?: string;
+            nssf_number?: string;
+            /** @enum {string} */
+            residency: "RESIDENT" | "NON_RESIDENT";
+            /** Format: int64 */
+            base_salary_ugx: number;
+            /** @enum {string} */
+            payout_channel: "BANK" | "MOBILE_MONEY";
+            payout_account: string;
+            active?: boolean;
+        };
+        PayrollRunSummary: {
+            /** Format: int64 */
+            id: number;
+            month: string;
+            /** @enum {string} */
+            status: "DRAFT" | "APPROVED";
+            /** Format: int64 */
+            staff: number;
+            /** Format: int64 */
+            gross_ugx: number;
+            /** Format: int64 */
+            net_ugx: number;
+        };
+        PayrollRunLine: {
+            /** Format: int64 */
+            employee_id: number;
+            full_name: string;
+            /** Format: int64 */
+            gross_ugx: number;
+            /** Format: int64 */
+            lst_ugx: number;
+            /** Format: int64 */
+            chargeable_ugx: number;
+            /** Format: int64 */
+            paye_ugx: number;
+            /** Format: int64 */
+            employee_nssf_ugx: number;
+            /** Format: int64 */
+            other_deductions_ugx: number;
+            /** Format: int64 */
+            net_ugx: number;
+            /** Format: int64 */
+            employer_nssf_ugx: number;
+            /** Format: int64 */
+            cost_ugx: number;
+        };
+        PayrollRun: {
+            /** Format: int64 */
+            id: number;
+            month: string;
+            /** @enum {string} */
+            status: "DRAFT" | "APPROVED";
+            prepared_by: string;
+            approved_by: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            /** Format: int64 */
+            gross_ugx: number;
+            /** Format: int64 */
+            lst_ugx: number;
+            /** Format: int64 */
+            chargeable_ugx: number;
+            /** Format: int64 */
+            paye_ugx: number;
+            /** Format: int64 */
+            employee_nssf_ugx: number;
+            /** Format: int64 */
+            other_deductions_ugx: number;
+            /** Format: int64 */
+            net_ugx: number;
+            /** Format: int64 */
+            employer_nssf_ugx: number;
+            /** Format: int64 */
+            cost_ugx: number;
+            /**
+             * Format: int64
+             * @description PAYE, both shares of NSSF and Local Service Tax, ring-fenced on payday
+             */
+            statutory_ugx: number;
+            lines: components["schemas"]["PayrollRunLine"][];
         };
         FinanceSettings: {
             /**

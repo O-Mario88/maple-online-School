@@ -7879,6 +7879,111 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: The profile isn't verified (profile_unverified) or no PAYE schedule is in force (no_schedule) }
+  /api/v1/schools/{school}/books/payroll/employees/:
+    get:
+      summary: The school's staff register
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The register, content: { application/json: { schema: { type: object, required: [employees], properties: { employees: { type: array, items: { $ref: "#/components/schemas/SchoolEmployee" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Add an employee
+      description: Needs the payroll right. A national ID appears once per school.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolEmployee" } } }
+      responses:
+        "201": { description: The employee, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolEmployee" } } } }
+        "400": { description: The employee isn't valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The national ID is already on the register (duplicate) }
+  /api/v1/schools/{school}/books/payroll/employees/{id}/:
+    patch:
+      summary: Change an employee
+      description: Needs the payroll right; changes only the fields sent.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolEmployee" } } }
+      responses:
+        "200": { description: The employee, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolEmployee" } } } }
+        "400": { description: The change isn't valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+  /api/v1/schools/{school}/books/payroll/runs/:
+    get:
+      summary: The school's payroll runs, latest month first
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The runs, content: { application/json: { schema: { type: object, required: [runs], properties: { runs: { type: array, items: { $ref: "#/components/schemas/PayrollRunSummary" } } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Prepare a month's payroll run
+      description: >-
+        Needs the payroll right and a verified tax profile. Works out every active employee's pay at their base salary by
+        the rules in force that month.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [month], properties: { month: { type: string, example: "2026-11" } } } } }
+      responses:
+        "201": { description: The draft run, content: { application/json: { schema: { $ref: "#/components/schemas/PayrollRun" } } } }
+        "400": { description: The month isn't YYYY-MM (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "The profile isn't verified (profile_unverified), the month has a run (exists), the register is empty (no_staff) or no PAYE schedule is in force (no_schedule)" }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/:
+    get:
+      summary: A payroll run with its lines
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The run, content: { application/json: { schema: { $ref: "#/components/schemas/PayrollRun" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/approve/:
+    post:
+      summary: Approve a payroll run
+      description: >-
+        Needs the approve right; whoever prepared the run doesn't approve it (own_request). Refused while an employee
+        lacks an NSSF number (missing_nssf) or, paying PAYE, a TIN (missing_tin), while a payroll account isn't marked
+        (missing_account), or when the operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts
+        the accrual and the payday split together; the run is then fixed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The approved run, content: { application/json: { schema: { $ref: "#/components/schemas/PayrollRun" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: Refused (see the description) or already approved (decided) }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/disbursement.csv:
+    get:
+      summary: The approved run's net pay file for the bank and Mobile Money
+      description: Each employee's channel, account and net pay only. Needs the payroll right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The CSV, content: { text/csv: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: The run isn't approved (not_approved) }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry
@@ -11080,6 +11185,66 @@ components:
         net_ugx: { type: integer, format: int64 }
         employer_nssf_ugx: { type: integer, format: int64 }
         cost_ugx: { type: integer, format: int64 }
+    SchoolEmployee:
+      type: object
+      required: [full_name, national_id, residency, base_salary_ugx, payout_channel, payout_account]
+      properties:
+        id: { type: integer, format: int64, readOnly: true }
+        full_name: { type: string }
+        national_id: { type: string }
+        tin: { type: string }
+        nssf_number: { type: string }
+        residency: { type: string, enum: [RESIDENT, NON_RESIDENT] }
+        base_salary_ugx: { type: integer, format: int64 }
+        payout_channel: { type: string, enum: [BANK, MOBILE_MONEY] }
+        payout_account: { type: string }
+        active: { type: boolean }
+    PayrollRunSummary:
+      type: object
+      required: [id, month, status, staff, gross_ugx, net_ugx]
+      properties:
+        id: { type: integer, format: int64 }
+        month: { type: string }
+        status: { type: string, enum: [DRAFT, APPROVED] }
+        staff: { type: integer, format: int64 }
+        gross_ugx: { type: integer, format: int64 }
+        net_ugx: { type: integer, format: int64 }
+    PayrollRunLine:
+      type: object
+      required: [employee_id, full_name, gross_ugx, lst_ugx, chargeable_ugx, paye_ugx, employee_nssf_ugx, other_deductions_ugx, net_ugx, employer_nssf_ugx, cost_ugx]
+      properties:
+        employee_id: { type: integer, format: int64 }
+        full_name: { type: string }
+        gross_ugx: { type: integer, format: int64 }
+        lst_ugx: { type: integer, format: int64 }
+        chargeable_ugx: { type: integer, format: int64 }
+        paye_ugx: { type: integer, format: int64 }
+        employee_nssf_ugx: { type: integer, format: int64 }
+        other_deductions_ugx: { type: integer, format: int64 }
+        net_ugx: { type: integer, format: int64 }
+        employer_nssf_ugx: { type: integer, format: int64 }
+        cost_ugx: { type: integer, format: int64 }
+    PayrollRun:
+      type: object
+      required: [id, month, status, prepared_by, approved_by, approved_at, gross_ugx, lst_ugx, chargeable_ugx, paye_ugx, employee_nssf_ugx, other_deductions_ugx, net_ugx, employer_nssf_ugx, cost_ugx, statutory_ugx, lines]
+      properties:
+        id: { type: integer, format: int64 }
+        month: { type: string }
+        status: { type: string, enum: [DRAFT, APPROVED] }
+        prepared_by: { type: string }
+        approved_by: { type: string, nullable: true }
+        approved_at: { type: string, format: date-time, nullable: true }
+        gross_ugx: { type: integer, format: int64 }
+        lst_ugx: { type: integer, format: int64 }
+        chargeable_ugx: { type: integer, format: int64 }
+        paye_ugx: { type: integer, format: int64 }
+        employee_nssf_ugx: { type: integer, format: int64 }
+        other_deductions_ugx: { type: integer, format: int64 }
+        net_ugx: { type: integer, format: int64 }
+        employer_nssf_ugx: { type: integer, format: int64 }
+        cost_ugx: { type: integer, format: int64 }
+        statutory_ugx: { type: integer, format: int64, description: "PAYE, both shares of NSSF and Local Service Tax, ring-fenced on payday" }
+        lines: { type: array, items: { $ref: "#/components/schemas/PayrollRunLine" } }
     FinanceSettings:
       type: object
       required: [approval_threshold_minor]
