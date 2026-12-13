@@ -8130,6 +8130,21 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: The tax profile isn't verified (profile_unverified) }
+  /api/v1/schools/{school}/books/tax/year-pack.zip:
+    get:
+      summary: The school's year-end pack for its audit firm
+      description: >-
+        Needs the export right. The trial balance at 30 June, the year's PAYE and NSSF reconciled to every PRN and
+        receipt, the wear and tear pools and the book-to-tax bridge, with a manifest of each file's SHA-256.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: fy, in: query, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: The zip, content: { application/zip: { schema: { type: string, format: binary } } } }
+        "400": { description: fy is missing (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The tax profile isn't verified (profile_unverified) }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry

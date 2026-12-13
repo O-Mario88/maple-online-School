@@ -64,6 +64,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(prefix+"tax/treatments/", h.setTaxTreatment)
 		r.Put(prefix+"tax/allowances/", h.setAllowances)
 		r.Get(prefix+"tax/bridge/", h.taxBridge)
+		r.Get(prefix+"tax/year-pack.zip", h.yearPackZip)
 		r.Post(prefix+"entries/{id}/files/", h.attach)
 		r.Get(prefix+"entries/{id}/files/{file}/", h.attachment)
 		r.Post(prefix+"accounts/", h.addAccount)
