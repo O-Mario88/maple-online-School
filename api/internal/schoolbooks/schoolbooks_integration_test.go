@@ -54,6 +54,7 @@ func setup(t *testing.T) booksSchool {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
 				`DELETE FROM school_tax_alert_logs WHERE school_id = ` + school,
+				`DELETE FROM school_wear_and_tear_pools WHERE school_id = ` + school,
 				`DELETE FROM payroll_remittances WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_lines WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_runs WHERE school_id = ` + school,

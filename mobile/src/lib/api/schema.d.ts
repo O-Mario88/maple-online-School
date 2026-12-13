@@ -22964,6 +22964,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/tax/treatments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark an expense account as allowed or added back for tax
+         * @description Needs the edit right. Add-backs are expenses tax doesn't allow, such as depreciation, drawings and penalties.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        account_id: number;
+                        /** @enum {string} */
+                        treatment: "ALLOWED" | "ADD_BACK";
+                    };
+                };
+            };
+            responses: {
+                /** @description The account's treatment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            account_id: number;
+                            code: string;
+                            treatment: string;
+                        };
+                    };
+                };
+                /** @description Not an expense account or an unknown treatment (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/tax/allowances/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a year's wear and tear pools
+         * @description Needs the edit right. Replaces the year's pools; each class once, at the dated class rate.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The year the July–June year ends */
+                        fy: number;
+                        pools: components["schemas"]["WearAndTearPool"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The pools */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            fy: number;
+                            pools: components["schemas"]["WearAndTearPool"][];
+                        };
+                    };
+                };
+                /** @description An unknown class */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/tax/bridge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The school's book-to-tax bridge for a year
+         * @description Surplus, add-backs, wear and tear, chargeable income and income tax: 30% for a company, half by 31 December and the balance by 30 June; none for a school whose URA exemption ruling covers the year; individual rates for a sole proprietor.
+         */
+        get: {
+            parameters: {
+                query: {
+                    fy: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bridge */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTaxBridge"];
+                    };
+                };
+                /** @description fy is missing (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The tax profile isn't verified (profile_unverified) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/entries/{id}/approve/": {
         parameters: {
             query?: never;
@@ -32275,6 +32466,44 @@ export interface components {
                 /** Format: date-time */
                 remitted_at: string;
             } | null;
+        };
+        WearAndTearPool: {
+            class: number;
+            /** Format: int64 */
+            opening_wdv_ugx: number;
+            /** Format: int64 */
+            additions_ugx?: number;
+            /** Format: int64 */
+            readonly rate_bp?: number;
+            /** Format: int64 */
+            readonly allowance_ugx?: number;
+        };
+        SchoolTaxBridge: {
+            fy: number;
+            legal_form: string;
+            exempt: boolean;
+            /** Format: int64 */
+            income_ugx: number;
+            /** Format: int64 */
+            expenses_ugx: number;
+            /** Format: int64 */
+            surplus_ugx: number;
+            /** Format: int64 */
+            add_backs_ugx: number;
+            /** Format: int64 */
+            wear_and_tear_ugx: number;
+            pools: components["schemas"]["WearAndTearPool"][];
+            /** Format: int64 */
+            chargeable_income_ugx: number;
+            /** Format: int64 */
+            tax_ugx: number;
+            basis: string;
+            instalments: {
+                /** Format: date */
+                due: string;
+                /** Format: int64 */
+                amount_ugx: number;
+            }[];
         };
         FinanceSettings: {
             /**

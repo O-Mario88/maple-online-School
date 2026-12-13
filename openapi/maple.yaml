@@ -8078,6 +8078,58 @@ paths:
         "400": { description: as_of isn't a date (invalid) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/tax/treatments/:
+    put:
+      summary: Mark an expense account as allowed or added back for tax
+      description: Needs the edit right. Add-backs are expenses tax doesn't allow, such as depreciation, drawings and penalties.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [account_id, treatment], properties: { account_id: { type: integer, format: int64 }, treatment: { type: string, enum: [ALLOWED, ADD_BACK] } } } } }
+      responses:
+        "200": { description: The account's treatment, content: { application/json: { schema: { type: object, required: [account_id, code, treatment], properties: { account_id: { type: integer, format: int64 }, code: { type: string }, treatment: { type: string } } } } } }
+        "400": { description: Not an expense account or an unknown treatment (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+  /api/v1/schools/{school}/books/tax/allowances/:
+    put:
+      summary: Set a year's wear and tear pools
+      description: Needs the edit right. Replaces the year's pools; each class once, at the dated class rate.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fy, pools]
+              properties:
+                fy: { type: integer, description: The year the July–June year ends }
+                pools: { type: array, items: { $ref: "#/components/schemas/WearAndTearPool" } }
+      responses:
+        "200": { description: The pools, content: { application/json: { schema: { type: object, required: [fy, pools], properties: { fy: { type: integer }, pools: { type: array, items: { $ref: "#/components/schemas/WearAndTearPool" } } } } } } }
+        "400": { description: An unknown class, a negative value or a class twice (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/tax/bridge/:
+    get:
+      summary: The school's book-to-tax bridge for a year
+      description: >-
+        Surplus, add-backs, wear and tear, chargeable income and income tax: 30% for a company, half by 31 December and
+        the balance by 30 June; none for a school whose URA exemption ruling covers the year; individual rates for a
+        sole proprietor.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: fy, in: query, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: The bridge, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTaxBridge" } } } }
+        "400": { description: fy is missing (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The tax profile isn't verified (profile_unverified) }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry
@@ -11348,6 +11400,34 @@ components:
             nssf_receipt: { type: string }
             remitted_by: { type: string }
             remitted_at: { type: string, format: date-time }
+    WearAndTearPool:
+      type: object
+      required: [class, opening_wdv_ugx]
+      properties:
+        class: { type: integer }
+        opening_wdv_ugx: { type: integer, format: int64 }
+        additions_ugx: { type: integer, format: int64 }
+        rate_bp: { type: integer, format: int64, readOnly: true }
+        allowance_ugx: { type: integer, format: int64, readOnly: true }
+    SchoolTaxBridge:
+      type: object
+      required: [fy, legal_form, exempt, income_ugx, expenses_ugx, surplus_ugx, add_backs_ugx, wear_and_tear_ugx, pools, chargeable_income_ugx, tax_ugx, basis, instalments]
+      properties:
+        fy: { type: integer }
+        legal_form: { type: string }
+        exempt: { type: boolean }
+        income_ugx: { type: integer, format: int64 }
+        expenses_ugx: { type: integer, format: int64 }
+        surplus_ugx: { type: integer, format: int64 }
+        add_backs_ugx: { type: integer, format: int64 }
+        wear_and_tear_ugx: { type: integer, format: int64 }
+        pools: { type: array, items: { $ref: "#/components/schemas/WearAndTearPool" } }
+        chargeable_income_ugx: { type: integer, format: int64 }
+        tax_ugx: { type: integer, format: int64 }
+        basis: { type: string }
+        instalments:
+          type: array
+          items: { type: object, required: [due, amount_ugx], properties: { due: { type: string, format: date }, amount_ugx: { type: integer, format: int64 } } }
     FinanceSettings:
       type: object
       required: [approval_threshold_minor]
