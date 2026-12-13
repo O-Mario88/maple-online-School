@@ -3003,6 +3003,67 @@ paths:
         "403": { description: "own_request: the proposer can't decide" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: decided already }
+  /api/v1/command/fixed-assets/{id}/disposals/:
+    post:
+      summary: "Maple Command: propose selling or scrapping equipment in use"
+      description: >-
+        Waits for a second admin. 400 for a date after today or before it came into use; 409 disposal_open,
+        not_active, or too_late when it has been depreciated past that date.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disposed_on, proceeds_ugx, reason]
+              properties:
+                disposed_on: { type: string, format: date }
+                proceeds_ugx: { type: integer, format: int64, minimum: 0 }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "201":
+          description: The asset with its disposal
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: See the code }
+  /api/v1/command/fixed-assets/disposals/{id}/approve/:
+    post:
+      summary: "Maple Command: approve a disposal: depreciate to its month, Dr 1605, Dr 1000 proceeds, Cr 1600 cost, the rest to 4910"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The asset
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "decided, not_active or too_late" }
+  /api/v1/command/fixed-assets/disposals/{id}/reject/:
+    post:
+      summary: "Maple Command: reject a proposed disposal, with the reason"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The asset
+          content: { application/json: { schema: { $ref: "#/components/schemas/FixedAsset" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: decided already }
   /api/v1/command/payroll/:
     get:
       summary: "Maple Command: Maple's own payroll (platform admins)"
@@ -18727,7 +18788,7 @@ components:
         cost_ugx: { type: integer, format: int64 }
         book_life_months: { type: integer }
         in_use_on: { type: string, format: date }
-        status: { type: string, enum: [Proposed, Active, Rejected] }
+        status: { type: string, enum: [Proposed, Active, Disposed, Rejected] }
         proposed_by: { type: string }
         proposed_at: { type: string, format: date-time }
         approved_by: { type: string, nullable: true, description: Who approved or rejected it }
@@ -18737,14 +18798,35 @@ components:
         depreciated_months: { type: integer }
         depreciation_ugx: { type: integer, format: int64 }
         book_value_ugx: { type: integer, format: int64 }
+        disposal:
+          description: The asset's latest disposal proposed, approved or rejected
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/AssetDisposal" }]
+    AssetDisposal:
+      type: object
+      required: [id, disposed_on, proceeds_ugx, reason, status, proposed_by, proposed_at, decided_by, decided_at, note, entry_key]
+      properties:
+        id: { type: integer, format: int64 }
+        disposed_on: { type: string, format: date }
+        proceeds_ugx: { type: integer, format: int64 }
+        reason: { type: string }
+        status: { type: string, enum: [Proposed, Approved, Rejected] }
+        proposed_by: { type: string }
+        proposed_at: { type: string, format: date-time }
+        decided_by: { type: string, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        note: { type: string }
+        entry_key: { type: string, nullable: true }
     TaxPoolYear:
       type: object
-      required: [class, opening_ugx, additions_ugx, allowance_ugx, closing_ugx]
+      required: [class, opening_ugx, additions_ugx, disposals_ugx, allowance_ugx, balancing_charge_ugx, closing_ugx]
       properties:
         class: { type: integer }
         opening_ugx: { type: integer, format: int64 }
         additions_ugx: { type: integer, format: int64 }
+        disposals_ugx: { type: integer, format: int64 }
         allowance_ugx: { type: integer, format: int64 }
+        balancing_charge_ugx: { type: integer, format: int64 }
         closing_ugx: { type: integer, format: int64 }
     BillTax:
       type: object
@@ -18761,7 +18843,7 @@ components:
         reviewed_at: { type: string, format: date-time, nullable: true }
     TaxProvision:
       type: object
-      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, add_back_depreciation, wear_and_tear, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
+      required: [fiscal_year, through, profit_before_tax, add_back_amortisation, sec31_allowance, add_back_depreciation, wear_and_tear, balancing_charge, add_back_disposals, non_deductible, donations_over_cap, chargeable_income, tax_ytd, provided_before, posted, key]
       properties:
         fiscal_year: { type: string }
         through: { type: string, format: date-time }
@@ -18770,6 +18852,8 @@ components:
         sec31_allowance: { type: integer, format: int64 }
         add_back_depreciation: { type: integer, format: int64 }
         wear_and_tear: { type: integer, format: int64 }
+        balancing_charge: { type: integer, format: int64 }
+        add_back_disposals: { type: integer, format: int64 }
         non_deductible: { type: integer, format: int64 }
         donations_over_cap: { type: integer, format: int64 }
         chargeable_income: { type: integer, format: int64 }

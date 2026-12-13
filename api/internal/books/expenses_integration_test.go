@@ -31,12 +31,18 @@ func cleanUp(t *testing.T, w *testkit.World, admins ...int64) {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			assets := `SELECT a.id FROM fixed_assets a JOIN maple_expense_steps s ON s.expense_id = a.expense_id WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
 			refs := `SELECT x.ref FROM maple_expenses x JOIN maple_expense_steps s ON s.expense_id = x.id
 				WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
 			mine := `SELECT 'expense:' || x.ref FROM maple_expenses x JOIN maple_expense_steps s ON s.expense_id = x.id
 				WHERE s.action = 'recorded' AND s.by_user_id = ANY($1)`
 			for _, q := range []string{
 				`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1::bigint[] IS NOT NULL`,
+				`DELETE FROM asset_disposals WHERE asset_id IN (` + assets + `)`,
+				`DELETE FROM journal_lines WHERE entry_id IN (SELECT e.id FROM journal_entries e, (` + assets + `) a
+					WHERE e.source_type = 'asset_disposal' AND e.source_id = a.id::text OR starts_with(e.idempotency_key, 'depr:asset:' || a.id || ':'))`,
+				`DELETE FROM journal_entries e USING (` + assets + `) a
+					WHERE e.source_type = 'asset_disposal' AND e.source_id = a.id::text OR starts_with(e.idempotency_key, 'depr:asset:' || a.id || ':')`,
 				`DELETE FROM fixed_assets WHERE expense_id IN (SELECT expense_id FROM maple_expense_steps WHERE action = 'recorded' AND by_user_id = ANY($1))`,
 				`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `))`,
 				`DELETE FROM journal_entries WHERE source_type = 'asset_capitalisation' AND source_id IN (` + refs + `)`,

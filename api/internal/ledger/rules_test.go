@@ -312,7 +312,7 @@ func TestTheMonthElevenShieldMatchesTheSpecsWorkedExample(t *testing.T) {
 // Wear and tear (s. 27, the audit and tax spec 6.3) is a pooled reducing balance: each year the class's rate of the
 // pool's written-down value after that year's additions.
 func TestWearAndTearIsAPooledReducingBalance(t *testing.T) {
-	got := PoolYears(1, []int64{10_000_000, 0, 5_000_000})
+	got := PoolYears(1, []int64{10_000_000, 0, 5_000_000}, []int64{0, 0, 0})
 	want := []PoolYear{
 		{Class: 1, Opening: 0, Additions: 10_000_000, Allowance: 4_000_000, Closing: 6_000_000},
 		{Class: 1, Opening: 6_000_000, Additions: 0, Allowance: 2_400_000, Closing: 3_600_000},
@@ -334,5 +334,28 @@ func TestWearAndTearIsAPooledReducingBalance(t *testing.T) {
 	}
 	if d := DepreciationEntry("k", day, 1_000); amounts(t, d)[DepreciationExpense] != 1_000 || amounts(t, d)[AccumulatedDepreciation] != -1_000 {
 		t.Errorf("depreciation: %+v", d)
+	}
+}
+
+// Proceeds from equipment sold leave its pool; a pool driven below zero is a balancing charge, taxed, and the pool
+// starts again from nothing (s. 27).
+func TestSaleProceedsLeaveThePoolAndAnOversaleIsCharged(t *testing.T) {
+	got := PoolYears(3, []int64{10_000_000, 0}, []int64{2_000_000, 9_000_000})
+	want := []PoolYear{
+		{Class: 3, Opening: 0, Additions: 10_000_000, Disposals: 2_000_000, Allowance: 1_600_000, Closing: 6_400_000},
+		{Class: 3, Opening: 6_400_000, Additions: 0, Disposals: 9_000_000, BalancingCharge: 2_600_000, Closing: 0},
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("year %d: want %+v, got %+v", i+1, want[i], got[i])
+		}
+	}
+	// Cost 1,000,000, depreciated 300,000, sold for 600,000: a loss of 100,000.
+	e := DisposalEntry("k", day, "1", 1_000_000, 300_000, 600_000)
+	if a := amounts(t, e); a[AccumulatedDepreciation] != 300_000 || a[OperatingBank] != 600_000 || a[FixedAssets] != -1_000_000 || a[DisposalGainLoss] != 100_000 {
+		t.Errorf("the disposal: %v", a)
+	}
+	if a := amounts(t, DisposalEntry("k", day, "1", 1_000_000, 300_000, 0)); a[DisposalGainLoss] != 700_000 || a[OperatingBank] != 0 {
+		t.Errorf("scrapped for nothing: %v", a)
 	}
 }

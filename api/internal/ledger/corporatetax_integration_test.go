@@ -240,3 +240,58 @@ func TestEquipmentIsDepreciatedAndGivenWearAndTear(t *testing.T) {
 		t.Errorf("the bridge: %+v", p)
 	}
 }
+
+// Equipment sold is depreciated to its month of sale, leaves the books with its gain or loss, and its proceeds leave
+// its tax pool; the bridge takes the book gain or loss out (the audit and tax spec 6.3).
+func TestEquipmentSoldLeavesTheBooksAndItsPool(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	maker, checker := b.w.Person("admin", "", 0), b.w.Person("admin", "", 0)
+	ref := fmt.Sprintf("EXP-%d-%06d", b.month.Year(), 960002)
+	tx, err := b.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO maple_expenses (ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, status)
+		VALUES ($1, $2, 'Laptops', 'Cloud & Infra', 'Test vendor', 'Ops', 12000000, $2, 'paid')`, ref, b.month); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []Entry{
+		{Key: b.prefix + "sale", Stream: B2CMarketplace, Date: b.month, Lines: []Line{{Account: OperatingBank, Debit: 20_000_000}, {Account: B2CRevenue, Credit: 20_000_000}}},
+		{Key: b.prefix + "bill", Stream: Settlement, Date: b.month, SourceType: "maple_expense", SourceID: ref,
+			Lines: []Line{{Account: CloudInfraExpense, Debit: 12_000_000}, {Account: OperatingBank, Credit: 12_000_000}}},
+	} {
+		if _, err := Post(ctx, tx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var asset, disposal int64
+	if err := tx.QueryRow(ctx, `INSERT INTO fixed_assets (expense_id, description, tax_class, cost_ugx, book_life_months, in_use_on, proposed_by)
+		SELECT id, 'Laptops', 1, amount_ugx, 24, $2, $3 FROM maple_expenses WHERE ref = $1 RETURNING id`, ref, b.month, maker).Scan(&asset); err != nil {
+		t.Fatal(err)
+	}
+	if err := CapitaliseFixedAsset(ctx, tx, asset, checker, b.month); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.QueryRow(ctx, `INSERT INTO asset_disposals (asset_id, disposed_on, proceeds_ugx, reason, proposed_by)
+		VALUES ($1, $2, 5000000, 'Sold to staff', $3) RETURNING id`, asset, b.month.AddDate(0, 0, 20), maker).Scan(&disposal); err != nil {
+		t.Fatal(err)
+	}
+	if err := DisposeFixedAsset(ctx, tx, disposal, checker, b.month.AddDate(0, 0, 21)); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := DepreciateFixedAssets(ctx, tx, b.month.AddDate(0, 2, 0)); n != 0 {
+		t.Errorf("equipment sold was depreciated after its sale: %d", n)
+	}
+	p, err := CorporateTaxYTD(ctx, tx, b.month, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Book: 500,000 depreciation for March, then NBV 11,500,000 sold for 5,000,000: a 6,500,000 loss.
+	// Tax: (12,000,000 − 5,000,000) × 40% × 9/12 = 2,100,000.
+	if p.ProfitBeforeTax != 13_000_000 || p.AddBackDepreciation != 500_000 || p.AddBackDisposals != 6_500_000 || p.WearAndTear != 2_100_000 ||
+		p.BalancingCharge != 0 || p.TaxYTD != 5_370_000 {
+		t.Errorf("the bridge: %+v", p)
+	}
+}

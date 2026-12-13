@@ -8362,6 +8362,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/fixed-assets/{id}/disposals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: propose selling or scrapping equipment in use
+         * @description Waits for a second admin. 400 for a date after today or before it came into use; 409 disposal_open, not_active, or too_late when it has been depreciated past that date.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        disposed_on: string;
+                        /** Format: int64 */
+                        proceeds_ugx: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The asset with its disposal */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description See the code */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/fixed-assets/disposals/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: approve a disposal: depreciate to its month, Dr 1605, Dr 1000 proceeds, Cr 1600 cost, the rest to 4910 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided, not_active or too_late */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/fixed-assets/disposals/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: reject a proposed disposal, with the reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FixedAsset"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -38179,7 +38356,7 @@ export interface components {
             /** Format: date */
             in_use_on: string;
             /** @enum {string} */
-            status: "Proposed" | "Active" | "Rejected";
+            status: "Proposed" | "Active" | "Disposed" | "Rejected";
             proposed_by: string;
             /** Format: date-time */
             proposed_at: string;
@@ -38194,6 +38371,27 @@ export interface components {
             depreciation_ugx: number;
             /** Format: int64 */
             book_value_ugx: number;
+            /** @description The asset's latest disposal proposed, approved or rejected */
+            disposal?: components["schemas"]["AssetDisposal"] | null;
+        };
+        AssetDisposal: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            disposed_on: string;
+            /** Format: int64 */
+            proceeds_ugx: number;
+            reason: string;
+            /** @enum {string} */
+            status: "Proposed" | "Approved" | "Rejected";
+            proposed_by: string;
+            /** Format: date-time */
+            proposed_at: string;
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            note: string;
+            entry_key: string | null;
         };
         TaxPoolYear: {
             class: number;
@@ -38202,7 +38400,11 @@ export interface components {
             /** Format: int64 */
             additions_ugx: number;
             /** Format: int64 */
+            disposals_ugx: number;
+            /** Format: int64 */
             allowance_ugx: number;
+            /** Format: int64 */
+            balancing_charge_ugx: number;
             /** Format: int64 */
             closing_ugx: number;
         };
@@ -38233,6 +38435,10 @@ export interface components {
             add_back_depreciation: number;
             /** Format: int64 */
             wear_and_tear: number;
+            /** Format: int64 */
+            balancing_charge: number;
+            /** Format: int64 */
+            add_back_disposals: number;
             /** Format: int64 */
             non_deductible: number;
             /** Format: int64 */

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 )
@@ -72,5 +73,61 @@ func TestEquipmentIsRegisteredFromAPaidBillByTwoAdmins(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("the register leaves out %s", ref)
+	}
+}
+
+// Equipment sold or scrapped leaves the register once a second admin approves its disposal: depreciated to its
+// month of disposal, its cost and depreciation off the books, the proceeds banked and the difference a gain or loss.
+func TestEquipmentIsDisposedOfByTwoAdmins(t *testing.T) {
+	w := world(t)
+	recorder, approver := w.Person("admin", "", 0), w.Person("admin", "", 0)
+	cleanUp(t, w, recorder)
+	ref := fmt.Sprint(record(t, w, recorder, bill(400_000, false))["ref"])
+	for _, step := range []string{"approve/", "pay/"} {
+		if code, got := w.Call(approver, http.MethodPost, expensesPath+ref+"/"+step, map[string]any{"method": "Bank Transfer"}); code != http.StatusOK {
+			t.Fatalf("%s: %d %v", step, code, got)
+		}
+	}
+	today := time.Now().In(time.FixedZone("EAT", 3*60*60)).Format(time.DateOnly)
+	_, asset := w.Call(recorder, http.MethodPost, fixedAssetsPath, map[string]any{"expense_ref": ref, "description": "Studio camera",
+		"tax_class": 3, "book_life_months": 36, "in_use_on": today})
+	path := fmt.Sprintf("%s%v/", fixedAssetsPath, asset["id"])
+	if code, got := w.Call(approver, http.MethodPost, path+"approve/", nil); code != http.StatusOK {
+		t.Fatalf("approving: %d %v", code, got)
+	}
+	sale := map[string]any{"disposed_on": today, "proceeds_ugx": 300_000, "reason": "Sold to a staff member"}
+	for _, bad := range []map[string]any{
+		{"disposed_on": "2001-01-01", "proceeds_ugx": 300_000, "reason": "Before it was bought"},
+		{"disposed_on": today, "proceeds_ugx": -1, "reason": "Negative"},
+		{"disposed_on": today, "proceeds_ugx": 0, "reason": ""},
+	} {
+		if code, got := w.Call(recorder, http.MethodPost, path+"disposals/", bad); code != http.StatusBadRequest {
+			t.Errorf("%v: %d %v", bad, code, got)
+		}
+	}
+	code, got := w.Call(recorder, http.MethodPost, path+"disposals/", sale)
+	disposal, _ := got["disposal"].(map[string]any)
+	if code != http.StatusCreated || disposal["status"] != "Proposed" || got["status"] != "Active" {
+		t.Fatalf("proposing the sale: %d %v", code, got)
+	}
+	if code, again := w.Call(approver, http.MethodPost, path+"disposals/", sale); code != http.StatusConflict || again["code"] != "disposal_open" {
+		t.Errorf("a second disposal: %d %v", code, again)
+	}
+	decide := fmt.Sprintf("%sdisposals/%v/", fixedAssetsPath, disposal["id"])
+	if code, own := w.Call(recorder, http.MethodPost, decide+"approve/", nil); code != http.StatusForbidden || own["code"] != "own_request" {
+		t.Errorf("approving your own disposal: %d %v", code, own)
+	}
+	code, got = w.Call(approver, http.MethodPost, decide+"approve/", nil)
+	if code != http.StatusOK || got["status"] != "Disposed" || got["book_value_ugx"] != float64(0) {
+		t.Fatalf("approving the sale: %d %v", code, got)
+	}
+	depreciated := ledger.DepreciatedUGX(400_000, 36, 1)
+	lines := entryAmounts(t, w, fmt.Sprintf("asset:dispose:%v", asset["id"]))
+	if lines[ledger.AccumulatedDepreciation] != depreciated || lines[ledger.OperatingBank] != 300_000 || lines[ledger.FixedAssets] != -400_000 ||
+		lines[ledger.DisposalGainLoss] != 100_000-depreciated {
+		t.Errorf("the disposal entry: %v", lines)
+	}
+	if code, again := w.Call(approver, http.MethodPost, decide+"reject/", map[string]any{"reason": "late"}); code != http.StatusConflict || again["code"] != "decided" {
+		t.Errorf("rejecting an approved disposal: %d %v", code, again)
 	}
 }

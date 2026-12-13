@@ -50,6 +50,22 @@ type FixedAsset struct {
 	DepreciatedMonths int        `json:"depreciated_months"`
 	DepreciationUGX   int64      `json:"depreciation_ugx"`
 	BookValueUGX      int64      `json:"book_value_ugx"`
+	// Disposal is the asset's latest disposal proposed, approved or rejected, if any.
+	Disposal *AssetDisposal `json:"disposal"`
+}
+
+type AssetDisposal struct {
+	ID          int64      `json:"id"`
+	DisposedOn  string     `json:"disposed_on"`
+	ProceedsUGX int64      `json:"proceeds_ugx"`
+	Reason      string     `json:"reason"`
+	Status      string     `json:"status"`
+	ProposedBy  string     `json:"proposed_by"`
+	ProposedAt  time.Time  `json:"proposed_at"`
+	DecidedBy   *string    `json:"decided_by"`
+	DecidedAt   *time.Time `json:"decided_at"`
+	Note        string     `json:"note"`
+	EntryKey    *string    `json:"entry_key"`
 }
 
 type FixedAssetTotals struct {
@@ -63,13 +79,20 @@ func (h *Handler) mountFixedAssets(r chi.Router) {
 	r.Post(fixedAssetsPath, h.proposeFixedAsset)
 	r.Post(fixedAssetsPath+"{id}/approve/", h.approveFixedAsset)
 	r.Post(fixedAssetsPath+"{id}/reject/", h.rejectFixedAsset)
+	r.Post(fixedAssetsPath+"{id}/disposals/", h.proposeDisposal)
+	r.Post(fixedAssetsPath+"disposals/{id}/approve/", h.approveDisposal)
+	r.Post(fixedAssetsPath+"disposals/{id}/reject/", h.rejectDisposal)
 }
 
 const fixedAssetSQL = `SELECT a.id, x.ref, x.vendor, a.description, a.tax_class, a.cost_ugx, a.book_life_months, to_char(a.in_use_on, 'YYYY-MM-DD'),
 		a.status, COALESCE(NULLIF(p.full_name, ''), p.email), a.proposed_at, COALESCE(NULLIF(d.full_name, ''), d.email), a.approved_at,
-		a.decision_note, a.entry_key, a.depreciated_months
+		a.decision_note, a.entry_key, a.depreciated_months,
+		z.id, to_char(z.disposed_on, 'YYYY-MM-DD'), z.proceeds_ugx, z.reason, z.status, COALESCE(NULLIF(zp.full_name, ''), zp.email), z.proposed_at,
+		COALESCE(NULLIF(zd.full_name, ''), zd.email), z.decided_at, z.note, z.entry_key
 	FROM fixed_assets a JOIN maple_expenses x ON x.id = a.expense_id
-	JOIN accounts_user p ON p.id = a.proposed_by LEFT JOIN accounts_user d ON d.id = a.approved_by`
+	JOIN accounts_user p ON p.id = a.proposed_by LEFT JOIN accounts_user d ON d.id = a.approved_by
+	LEFT JOIN LATERAL (SELECT * FROM asset_disposals WHERE asset_id = a.id ORDER BY id DESC LIMIT 1) z ON true
+	LEFT JOIN accounts_user zp ON zp.id = z.proposed_by LEFT JOIN accounts_user zd ON zd.id = z.decided_by`
 
 func fixedAssetsWhere(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]FixedAsset, error) {
 	rows, err := tx.Query(ctx, fixedAssetSQL+" "+where, args...)
@@ -77,8 +100,26 @@ func fixedAssetsWhere(ctx context.Context, tx pgx.Tx, where string, args ...any)
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (a FixedAsset, err error) {
+		var z struct {
+			id                             *int64
+			disposedOn, reason, status, by *string
+			proceeds                       *int64
+			proposedAt                     *time.Time
+			note                           *string
+			d                              AssetDisposal
+		}
 		err = r.Scan(&a.ID, &a.ExpenseRef, &a.Vendor, &a.Description, &a.TaxClass, &a.CostUGX, &a.BookLifeMonths, &a.InUseOn, &a.Status,
-			&a.ProposedBy, &a.ProposedAt, &a.ApprovedBy, &a.ApprovedAt, &a.Note, &a.EntryKey, &a.DepreciatedMonths)
+			&a.ProposedBy, &a.ProposedAt, &a.ApprovedBy, &a.ApprovedAt, &a.Note, &a.EntryKey, &a.DepreciatedMonths,
+			&z.id, &z.disposedOn, &z.proceeds, &z.reason, &z.status, &z.by, &z.proposedAt, &z.d.DecidedBy, &z.d.DecidedAt, &z.note, &z.d.EntryKey)
+		if err != nil {
+			return
+		}
+		if z.id != nil {
+			d := z.d
+			d.ID, d.DisposedOn, d.ProceedsUGX, d.Reason, d.Status, d.ProposedBy, d.ProposedAt, d.Note =
+				*z.id, *z.disposedOn, *z.proceeds, *z.reason, *z.status, *z.by, *z.proposedAt, *z.note
+			a.Disposal = &d
+		}
 		a.DepreciationUGX = ledger.DepreciatedUGX(a.CostUGX, a.BookLifeMonths, a.DepreciatedMonths)
 		if a.Status == "Active" {
 			a.BookValueUGX = a.CostUGX - a.DepreciationUGX
@@ -261,6 +302,144 @@ func (h *Handler) rejectFixedAsset(w http.ResponseWriter, r *http.Request) {
 			WHERE id = $1`, id, me, strings.TrimSpace(in.Reason))
 		if err != nil {
 			return fmt.Errorf("rejecting asset %d: %w", id, err)
+		}
+		return nil
+	})
+}
+
+type disposalProposal struct {
+	DisposedOn  string `json:"disposed_on"`
+	ProceedsUGX int64  `json:"proceeds_ugx"`
+	Reason      string `json:"reason"`
+}
+
+// proposeDisposal has an admin propose selling or scrapping equipment in use, waiting for a second admin.
+func (h *Handler) proposeDisposal(w http.ResponseWriter, r *http.Request) {
+	var in disposalProposal
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send the disposal's details.")
+		return
+	}
+	in.Reason = strings.TrimSpace(in.Reason)
+	on, err := time.Parse(time.DateOnly, in.DisposedOn)
+	switch {
+	case err != nil || on.After(h.today()):
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the date it was sold or scrapped as YYYY-MM-DD, not after today.")
+		return
+	case in.ProceedsUGX < 0:
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the proceeds in shillings, 0 when it was scrapped.")
+		return
+	case in.Reason == "" || len(in.Reason) > maxReason:
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the reason in under 300 characters.")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "There is no such asset.")
+		return
+	}
+	me := identity.UserFrom(r.Context()).ID
+	var out FixedAsset
+	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		var status string
+		var inUse time.Time
+		var life, depreciated int
+		var open bool
+		err := tx.QueryRow(r.Context(), `SELECT status, in_use_on, book_life_months, depreciated_months,
+				EXISTS (SELECT 1 FROM asset_disposals WHERE asset_id = $1 AND status IN ('Proposed', 'Approved'))
+			FROM fixed_assets WHERE id = $1 FOR UPDATE`, id).Scan(&status, &inUse, &life, &depreciated, &open)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return refused{http.StatusNotFound, "not_found", "There is no such asset."}
+		case err != nil:
+			return err
+		case on.Before(inUse):
+			return refused{http.StatusBadRequest, "invalid", "It can't be disposed of before it came into use."}
+		case open:
+			return conflict("disposal_open", "That equipment's disposal is waiting or done already.")
+		case status != "Active":
+			return conflict("not_active", "Only equipment in use can be disposed of.")
+		case min(ledger.MonthsInUse(inUse, on), life) < depreciated:
+			return conflict("too_late", "It has been depreciated past that date; give a later date.")
+		}
+		if _, err := tx.Exec(r.Context(), `INSERT INTO asset_disposals (asset_id, disposed_on, proceeds_ugx, reason, proposed_by)
+			VALUES ($1, $2, $3, $4, $5)`, id, on, in.ProceedsUGX, in.Reason, me); err != nil {
+			return err
+		}
+		out, err = fixedAsset(r.Context(), tx, id)
+		return err
+	})
+	if err != nil {
+		fail(w, "propose a disposal", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, out)
+}
+
+// decideDisposal locks a proposed disposal for a decision by an admin other than its proposer, applies it and
+// answers the asset.
+func (h *Handler) decideDisposal(w http.ResponseWriter, r *http.Request, what string, apply func(tx pgx.Tx, id, me int64) error) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "There is no such disposal.")
+		return
+	}
+	me := identity.UserFrom(r.Context()).ID
+	var out FixedAsset
+	err = pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		var asset, proposer int64
+		var status string
+		err := tx.QueryRow(r.Context(), `SELECT asset_id, proposed_by, status FROM asset_disposals WHERE id = $1 FOR UPDATE`, id).
+			Scan(&asset, &proposer, &status)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return refused{http.StatusNotFound, "not_found", "There is no such disposal."}
+		case err != nil:
+			return err
+		case status != "Proposed":
+			return conflict("decided", "That disposal is already "+strings.ToLower(status)+".")
+		case proposer == me:
+			return refused{http.StatusForbidden, "own_request", "A second admin decides on a disposal; you proposed this one."}
+		}
+		if err := apply(tx, id, me); err != nil {
+			return err
+		}
+		out, err = fixedAsset(r.Context(), tx, asset)
+		return err
+	})
+	if err != nil {
+		fail(w, what, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) approveDisposal(w http.ResponseWriter, r *http.Request) {
+	h.decideDisposal(w, r, "approve a disposal", func(tx pgx.Tx, id, me int64) error {
+		err := ledger.DisposeFixedAsset(r.Context(), tx, id, me, h.today())
+		switch {
+		case errors.Is(err, ledger.ErrAssetNotActive):
+			return conflict("not_active", "Only equipment in use can be disposed of.")
+		case errors.Is(err, ledger.ErrDisposalBeforeDepreciation):
+			return conflict("too_late", "It has been depreciated past the disposal's date; reject it and propose a later date.")
+		}
+		return err
+	})
+}
+
+func (h *Handler) rejectDisposal(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil || strings.TrimSpace(in.Reason) == "" || len(in.Reason) > maxReason {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Give the reason in under 300 characters.")
+		return
+	}
+	h.decideDisposal(w, r, "reject a disposal", func(tx pgx.Tx, id, me int64) error {
+		_, err := tx.Exec(r.Context(), `UPDATE asset_disposals SET status = 'Rejected', decided_by = $2, decided_at = now(), note = $3
+			WHERE id = $1`, id, me, strings.TrimSpace(in.Reason))
+		if err != nil {
+			return fmt.Errorf("rejecting disposal %d: %w", id, err)
 		}
 		return nil
 	})
