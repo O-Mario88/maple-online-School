@@ -53,6 +53,12 @@ var packTables = []packFile{
 			UNION ALL SELECT 'auditor access', g.id::text, 'proposed', COALESCE(NULLIF(u.full_name, ''), u.email), g.proposed_at FROM external_auditor_grants g JOIN accounts_user u ON u.id = g.proposed_by
 			UNION ALL SELECT 'auditor access', g.id::text, 'approved', COALESCE(NULLIF(u.full_name, ''), u.email), g.approved_at FROM external_auditor_grants g JOIN accounts_user u ON u.id = g.approved_by
 		) log WHERE at >= $1 AND at < $2::date + 1 ORDER BY at, record, ref`},
+	{"A_tax_obligations.csv", `SELECT id, obligation_type, period, statutory_due, effective_due, liability_ugx, filed_amount_ugx, nil_return,
+			filing_reference, receipt_sha256, filed_at, ura_prn, payment_entry_key, amount_paid_ugx, paid_at, completed_by, verified_by, verified_at, status
+		FROM tax_obligations WHERE statutory_due BETWEEN $1 AND $2::date + 184 ORDER BY statutory_due, id`},
+	{"A_tax_alert_logs.csv", `SELECT l.id, o.obligation_type, o.period, l.alert_date, l.slot, l.level, l.days_remaining, l.reserve_gap_ugx,
+			l.recipients, l.channels, l.sent_at
+		FROM tax_alert_logs l JOIN tax_obligations o ON o.id = l.obligation_id WHERE l.alert_date BETWEEN $1 AND $2 ORDER BY l.alert_date, l.id`},
 	{"C_fixed_assets.csv", `SELECT id, expense_id, description, tax_class, cost_ugx, book_life_months, in_use_on, status, depreciated_months,
 			entry_key FROM fixed_assets WHERE status <> 'Proposed' AND in_use_on <= $2 AND $1::date <= $2::date ORDER BY id`},
 	{"C_wht_ledger.csv", `SELECT id, entry_key, teacher_id, paid_on, tax_month, classification, tin, gross_ugx, vat_ugx, base_ugx, rate_bp,

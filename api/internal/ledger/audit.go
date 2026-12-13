@@ -105,6 +105,13 @@ func RunDailyAudit(ctx context.Context, tx pgx.Tx, day time.Time, c Controls, on
 		return AuditRun{}, err
 	}
 	found = append(found, provisional...)
+	if only == "" {
+		missed, err := taxDeadlineFindings(ctx, tx, day)
+		if err != nil {
+			return AuditRun{}, err
+		}
+		found = append(found, missed...)
+	}
 	for _, r := range c.Results {
 		if r.Passed {
 			continue

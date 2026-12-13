@@ -165,6 +165,7 @@ func run() error {
 	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
 	go mapleBooks.RunPayouts(ctx, payoutPass)
 	go runLedger(ctx, pool, tutoringStore, ledgerPass)
+	go runTaxAlerts(ctx, mapleBooks, ledgerPass)
 	// Applications to teach: the documents live beside the other media, behind their own signed links.
 	applications := teachapply.NewHandler(pool, teachapply.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: teachapply.DocumentSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn)
 	rescue := tutoring.NewHandler(tutoringStore, media.NewPhotoLinks(pool, signer), signedIn)
@@ -253,6 +254,26 @@ func bringTeachersForward(ctx context.Context, pool *pgxpool.Pool, now time.Time
 // runLedger keeps Maple's ledger current every so often until ctx ends: each prepaid month that has begun is
 // earned (with its teacher pool accrual), the month before settles its teacher pools from 02:00 EAT on the 1st,
 // the day's treasury controls run from 06:00 EAT, and each tutoring session that has ended moves out of escrow.
+// runTaxAlerts sends Maple's tax alerts (phase 28b) from 07:30 EAT, and again from 16:00 for what is due or overdue;
+// each slot's alert goes once, however often this runs.
+func runTaxAlerts(ctx context.Context, mapleBooks *books.Handler, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			sent, err := mapleBooks.RunTaxAlerts(ctx, time.Now())
+			if err != nil {
+				slog.Error("books: tax alerts", "err", err)
+			} else if sent > 0 {
+				slog.Info("books: tax alerts sent", "alerts", sent)
+			}
+		}
+	}
+}
+
 func runLedger(ctx context.Context, pool *pgxpool.Pool, tutoringStore *tutoring.PostgresStore, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()

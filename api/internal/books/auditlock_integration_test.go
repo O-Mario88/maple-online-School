@@ -80,7 +80,7 @@ func TestTheAuditedYearIsPackedArchivedAndLockedByTwoAdmins(t *testing.T) {
 		t.Fatalf("the pack: %d %.200s", code, body)
 	}
 	files := unzip(t, []byte(body))
-	for _, name := range []string{"manifest.json", "A_audit_runs.csv", "A_audit_exceptions.csv", "A_maker_checker.csv",
+	for _, name := range []string{"manifest.json", "A_audit_runs.csv", "A_audit_exceptions.csv", "A_maker_checker.csv", "A_tax_obligations.csv", "A_tax_alert_logs.csv",
 		"B_trial_balance.csv", "C_general_ledger.csv", "C_fixed_assets.csv", "C_wht_ledger.csv", "C_year_end_adjustments.csv"} {
 		if _, ok := files[name]; !ok {
 			t.Errorf("the pack has no %s", name)
