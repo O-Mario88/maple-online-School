@@ -8764,6 +8764,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/year-end/auditors/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: the external auditor grants, newest first (?fy= for one year's) */
+        get: {
+            parameters: {
+                query?: {
+                    fy?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The grants */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            grants: components["schemas"]["AuditorGrant"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: propose read-only access for an external auditor to one fiscal year
+         * @description The auditor signs up first; Maple's own admins can't be the auditor (409 not_independent). Waits for a second admin. 409 granted when that person already has open access to the year.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        email: string;
+                        firm: string;
+                        fiscal_year: string;
+                        /** Format: date */
+                        expires_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The proposed grant */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditorGrant"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description not_independent or granted */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/auditors/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: approve an external auditor's access (a second admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The grant */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditorGrant"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't approve */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/auditors/{id}/revoke/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: end an external auditor's access, waiting or active */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The grant */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditorGrant"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description ended already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/{fy}/trial-balance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External auditor: the fiscal year's trial balance (read-only; every read logged) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fy: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Balance-sheet accounts at the year end, income and expense for the year, earlier years' profit as retained earnings (RE) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            fiscal_year: string;
+                            /** Format: date */
+                            year_end: string;
+                            /** Format: int64 */
+                            debits: number;
+                            /** Format: int64 */
+                            credits: number;
+                            lines: {
+                                account: string;
+                                name: string;
+                                type: string;
+                                /** Format: int64 */
+                                debit_ugx: number;
+                                /** Format: int64 */
+                                credit_ugx: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No active audit access to that year */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit/{fy}/ledger.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External auditor: the fiscal year's general ledger as CSV, with each entry's hash-chain link */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fy: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The journal lines in date and entry order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description No active audit access to that year */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -38651,6 +38950,28 @@ export interface components {
             /** Format: int64 */
             posted: number;
             key: string;
+        };
+        AuditorGrant: {
+            /** Format: int64 */
+            id: number;
+            auditor: string;
+            email: string;
+            firm: string;
+            fiscal_year: string;
+            /** Format: date */
+            expires_on: string;
+            /** @enum {string} */
+            status: "Proposed" | "Active" | "Rejected" | "Revoked";
+            proposed_by: string;
+            /** Format: date-time */
+            proposed_at: string;
+            approved_by: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            ended_by: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+            reads: number;
         };
         AdjustmentLine: {
             account: string;

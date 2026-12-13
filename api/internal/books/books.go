@@ -64,6 +64,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler,
 func (h *Handler) Mount(r chi.Router) {
 	h.mountInvoiceLinks(r)
 	h.mountLearnerPasses(r)
+	h.mountAuditor(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
 		r.Get(expensesPath, h.expenses)
@@ -142,6 +143,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountExpenseTax(r)
 		h.mountFixedAssets(r)
 		h.mountYearEnd(r)
+		h.mountAuditorGrants(r)
 	})
 }
 
