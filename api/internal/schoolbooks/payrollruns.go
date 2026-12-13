@@ -227,8 +227,9 @@ type Run struct {
 	ApprovedAt *time.Time `json:"approved_at"`
 	payroll.Line
 	// Statutory is what is ring-fenced on payday: PAYE, both shares of NSSF and Local Service Tax.
-	Statutory int64     `json:"statutory_ugx"`
-	Lines     []RunLine `json:"lines"`
+	Statutory  int64       `json:"statutory_ugx"`
+	Lines      []RunLine   `json:"lines"`
+	Remittance *Remittance `json:"remittance"`
 }
 
 func loadRun(ctx context.Context, tx pgx.Tx, school, id int64) (Run, error) {
@@ -267,7 +268,8 @@ func loadRun(ctx context.Context, tx pgx.Tx, school, id int64) (Run, error) {
 		run.Cost += l.Cost
 	}
 	run.Statutory = run.PAYE + run.EmployeeNSSF + run.EmployerNSSF + run.LST
-	return run, nil
+	run.Remittance, err = loadRemittance(ctx, tx, id)
+	return run, err
 }
 
 func (h *Handler) writeRun(w http.ResponseWriter, r *http.Request, school, id int64, status int) {

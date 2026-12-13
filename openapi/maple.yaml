@@ -7984,6 +7984,64 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: Not found }
         "409": { description: The run isn't approved (not_approved) }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/remittance/:
+    post:
+      summary: Record the run's remittance
+      description: >-
+        Needs the payroll right. With URA's PRN and NSSF's receipt, posts journal 3 (Dr PAYE, NSSF and LST payable, Cr
+        the statutory reserve). Once per run, kept for good.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [ura_prn, nssf_receipt], properties: { ura_prn: { type: string }, nssf_receipt: { type: string } } } } }
+      responses:
+        "200": { description: The run, content: { application/json: { schema: { $ref: "#/components/schemas/PayrollRun" } } } }
+        "400": { description: The PRN or receipt is missing (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: "Not approved (not_approved), already remitted (remitted) or an account role isn't marked (missing_account)" }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/paye-return.csv:
+    get:
+      summary: The month's PAYE return for URA
+      description: Each employee's national ID, TIN, gross, LST, chargeable pay and PAYE. Needs the export right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The file, content: { text/csv: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: The run isn't approved (not_approved) }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/nssf-schedule.csv:
+    get:
+      summary: The month's NSSF contribution schedule
+      description: Each employee's NSSF number, gross, 5% and the school's 10%. Needs the export right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The file, content: { text/csv: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: The run isn't approved (not_approved) }
+  /api/v1/schools/{school}/books/payroll/runs/{id}/payslips.pdf:
+    get:
+      summary: Payslips, one page per employee
+      description: Gross, LST, PAYE, 5% NSSF, net pay and the school's 10% NSSF on top. Needs the payroll right.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The file, content: { application/pdf: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: The run isn't approved (not_approved) }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry
@@ -11226,7 +11284,7 @@ components:
         cost_ugx: { type: integer, format: int64 }
     PayrollRun:
       type: object
-      required: [id, month, status, prepared_by, approved_by, approved_at, gross_ugx, lst_ugx, chargeable_ugx, paye_ugx, employee_nssf_ugx, other_deductions_ugx, net_ugx, employer_nssf_ugx, cost_ugx, statutory_ugx, lines]
+      required: [id, month, status, prepared_by, approved_by, approved_at, remittance, gross_ugx, lst_ugx, chargeable_ugx, paye_ugx, employee_nssf_ugx, other_deductions_ugx, net_ugx, employer_nssf_ugx, cost_ugx, statutory_ugx, lines]
       properties:
         id: { type: integer, format: int64 }
         month: { type: string }
@@ -11245,6 +11303,15 @@ components:
         cost_ugx: { type: integer, format: int64 }
         statutory_ugx: { type: integer, format: int64, description: "PAYE, both shares of NSSF and Local Service Tax, ring-fenced on payday" }
         lines: { type: array, items: { $ref: "#/components/schemas/PayrollRunLine" } }
+        remittance:
+          type: object
+          nullable: true
+          required: [ura_prn, nssf_receipt, remitted_by, remitted_at]
+          properties:
+            ura_prn: { type: string }
+            nssf_receipt: { type: string }
+            remitted_by: { type: string }
+            remitted_at: { type: string, format: date-time }
     FinanceSettings:
       type: object
       required: [approval_threshold_minor]

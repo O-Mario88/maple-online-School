@@ -51,6 +51,7 @@ func setup(t *testing.T) booksSchool {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM payroll_remittances WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_lines WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_runs WHERE school_id = ` + school,
 				`DELETE FROM institution_employees WHERE school_id = ` + school,

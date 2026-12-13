@@ -100,6 +100,9 @@ func (p *Pages) Next(gap int) {
 	}
 }
 
+// Break starts a new page, for documents with one item to a page such as payslips.
+func (p *Pages) Break() { p.newPage() }
+
 // Rule draws a thin line across the page just above the current line.
 func (p *Pages) Rule() {
 	fmt.Fprintf(p.pages[len(p.pages)-1], "0.8 w %d %d m %d %d l S\n", MarginX, p.y+10, PageW-MarginX, p.y+10)
