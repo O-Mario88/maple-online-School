@@ -168,15 +168,24 @@ func ProvideCorporateTax(ctx context.Context, tx pgx.Tx, month time.Time, only s
 }
 
 // ProvideDueCorporateTax provides for the month due to settle at now while it is still open; once its pools have
-// settled, the next month's provision catches the year up.
+// settled, the next month's provision catches the year up. At the fiscal year's last month it also provides deferred
+// tax (when June has settled before it runs, the deferred tax waits for the year-end close).
 func ProvideDueCorporateTax(ctx context.Context, tx pgx.Tx, now time.Time) (TaxProvision, error) {
 	month := DueMonth(now)
 	locked, err := lockSettledPeriod(ctx, tx, month)
 	if err != nil || locked {
 		return TaxProvision{}, err
 	}
-	return ProvideCorporateTax(ctx, tx, month, "")
+	p, err := ProvideCorporateTax(ctx, tx, month, "")
+	if err != nil || month.Month() != fiscalYearLastMonth {
+		return p, err
+	}
+	// The year's last month also fixes its pools and provides its deferred tax.
+	_, err = ProvideDeferredTax(ctx, tx, month, "")
+	return p, err
 }
+
+const fiscalYearLastMonth = time.June
 
 const (
 	// accuracyFloorBP is how much of the final tax the provisional estimate must reach.

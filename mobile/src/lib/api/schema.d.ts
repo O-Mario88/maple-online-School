@@ -7570,6 +7570,8 @@ export interface paths {
                             payments: components["schemas"]["CorporateTaxPayment"][] | null;
                             /** Format: int64 */
                             paid_ugx: number;
+                            /** @description The deferred tax provided at the year's end (IAS 12), once it has been */
+                            deferred: components["schemas"]["DeferredTaxPosition"] | null;
                         };
                     };
                 };
@@ -38407,6 +38409,25 @@ export interface components {
             balancing_charge_ugx: number;
             /** Format: int64 */
             closing_ugx: number;
+        };
+        DeferredTaxPosition: {
+            fiscal_year: string;
+            /** Format: int64 */
+            equipment_carrying: number;
+            /** Format: int64 */
+            equipment_tax_base: number;
+            /** Format: int64 */
+            video_carrying: number;
+            /** Format: int64 */
+            video_tax_base: number;
+            /**
+             * Format: int64
+             * @description 30% of carrying amounts less tax bases; an asset when negative
+             */
+            liability: number;
+            /** Format: int64 */
+            posted: number;
+            key: string;
         };
         BillTax: {
             treatment: string;

@@ -47,6 +47,8 @@ func (h *Handler) corporateTax(w http.ResponseWriter, r *http.Request) {
 		Audits     []ledger.ProvisionalAudit    `json:"audits"`
 		Payments   []ledger.CorporateTaxPayment `json:"payments"`
 		PaidUGX    int64                        `json:"paid_ugx"`
+		// Deferred is the deferred tax provided at the year's end, once it has been.
+		Deferred *ledger.DeferredTaxPosition `json:"deferred"`
 	}
 	out.FiscalYear = fy
 	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
@@ -55,6 +57,9 @@ func (h *Handler) corporateTax(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if out.Audits, err = ledger.ProvisionalAudits(r.Context(), tx, fy); err != nil {
+			return err
+		}
+		if out.Deferred, err = ledger.DeferredTaxOf(r.Context(), tx, fy); err != nil {
 			return err
 		}
 		out.Payments, err = ledger.CorporateTaxPayments(r.Context(), tx, fy)

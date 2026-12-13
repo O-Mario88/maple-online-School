@@ -295,3 +295,69 @@ func TestEquipmentSoldLeavesTheBooksAndItsPool(t *testing.T) {
 		t.Errorf("the bridge: %+v", p)
 	}
 }
+
+// At the fiscal year's end the wear-and-tear pools are fixed and deferred tax (IAS 12) is provided on the gap between
+// the books' carrying amounts and the tax written-down values: 30% of it, moving 2320 through 6110 (the audit and tax
+// spec, Tier 3). Later years start from the fixed pools.
+func TestTheYearEndFixesThePoolsAndProvidesDeferredTax(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	maker, checker := b.w.Person("admin", "", 0), b.w.Person("admin", "", 0)
+	ref := fmt.Sprintf("EXP-%d-%06d", b.month.Year(), 960003)
+	june := b.month.AddDate(0, 3, 0)
+	tx, err := b.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO maple_expenses (ref, recorded_on, description, category, vendor, cost_centre, amount_ugx, due_on, status)
+		VALUES ($1, $2, 'Laptops', 'Cloud & Infra', 'Test vendor', 'Ops', 12000000, $2, 'paid')`, ref, b.month); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Post(ctx, tx, Entry{Key: b.prefix + "bill", Stream: Settlement, Date: b.month, SourceType: "maple_expense", SourceID: ref,
+		Lines: []Line{{Account: CloudInfraExpense, Debit: 12_000_000}, {Account: OperatingBank, Credit: 12_000_000}}}); err != nil {
+		t.Fatal(err)
+	}
+	var asset int64
+	if err := tx.QueryRow(ctx, `INSERT INTO fixed_assets (expense_id, description, tax_class, cost_ugx, book_life_months, in_use_on, proposed_by)
+		SELECT id, 'Laptops', 1, amount_ugx, 24, $2, $3 FROM maple_expenses WHERE ref = $1 RETURNING id`, ref, b.month, maker).Scan(&asset); err != nil {
+		t.Fatal(err)
+	}
+	if err := CapitaliseFixedAsset(ctx, tx, asset, checker, b.month); err != nil {
+		t.Fatal(err)
+	}
+	// March to June: four months at 500,000, and July's dated in the next year.
+	for _, day := range []time.Time{b.month, june, june.AddDate(0, 1, 0)} {
+		if _, err := DepreciateFixedAssets(ctx, tx, day); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d, err := ProvideDeferredTax(ctx, tx, june, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Carrying 12,000,000 − 2,000,000 = 10,000,000; tax 12,000,000 − 40% = 7,200,000; 30% of 2,800,000.
+	if d.EquipmentCarrying != 10_000_000 || d.EquipmentTaxBase != 7_200_000 || d.Liability != 840_000 || d.Posted != 840_000 {
+		t.Errorf("deferred tax: %+v", d)
+	}
+	if again, err := ProvideDeferredTax(ctx, tx, june, ""); err != nil || again.Posted != 840_000 {
+		t.Errorf("providing twice: %+v %v", again, err)
+	}
+	var credited int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.credit_minor - l.debit_minor), 0)::bigint FROM journal_lines l
+		JOIN journal_entries e ON e.id = l.entry_id WHERE e.idempotency_key = $1 AND l.account_code = $2`, d.Key, DeferredTax).Scan(&credited); err != nil || credited != 840_000 {
+		t.Errorf("2320 credited %d (%v)", credited, err)
+	}
+	// The next year starts from the fixed pool even if the register changes after.
+	if _, err := tx.Exec(ctx, `UPDATE fixed_assets SET cost_ugx = 1 WHERE id = $1`, asset); err != nil {
+		t.Fatal(err)
+	}
+	next := june.AddDate(0, 1, 0)
+	pools, err := TaxPools(ctx, tx, next, next.AddDate(0, 1, -1), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pools[0].Opening != 7_200_000 || pools[0].Allowance != 2_880_000 {
+		t.Errorf("next year's class 1 pool: %+v", pools[0])
+	}
+}

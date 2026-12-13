@@ -59,6 +59,22 @@ func TestMaplesAdminsReconcileADaysProviderSettlement(t *testing.T) {
 	w, _, _ := payWorld(t)
 	admin := w.Person("admin", "", 0)
 	ref := treasuryRef(t, w)
+	// The day's receipts go when the test ends (after its batches, which hold them), so a later run on the same day
+	// starts empty.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
+			mine := `SELECT id FROM journal_entries WHERE starts_with(idempotency_key, 'momo:' || $1) OR starts_with(idempotency_key, 'card:' || $1)`
+			for _, q := range []string{`SELECT set_config('maple.ledger_purge', 'on', true) WHERE $1 <> ''`,
+				`DELETE FROM journal_lines WHERE entry_id IN (` + mine + `)`, `DELETE FROM journal_entries WHERE id IN (` + mine + `)`} {
+				if _, err := tx.Exec(ctx, q, ref); err != nil {
+					t.Errorf("removing the day's receipts: %v", err)
+					return err
+				}
+			}
+			return nil
+		})
+	})
 	forgetBatches(t, w, admin)
 	ctx := context.Background()
 	// A day in 2024 no other test posts on, so the day's batches hold only this test's receipts.

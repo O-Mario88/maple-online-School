@@ -2696,13 +2696,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [fiscal_year, provision, audits, payments, paid_ugx]
+                required: [fiscal_year, provision, audits, payments, paid_ugx, deferred]
                 properties:
                   fiscal_year: { type: string }
                   provision: { $ref: "#/components/schemas/TaxProvision" }
                   audits: { type: array, nullable: true, items: { $ref: "#/components/schemas/ProvisionalTaxAudit" } }
                   payments: { type: array, nullable: true, items: { $ref: "#/components/schemas/CorporateTaxPayment" } }
                   paid_ugx: { type: integer, format: int64 }
+                  deferred: { nullable: true, description: "The deferred tax provided at the year's end (IAS 12), once it has been", allOf: [{ $ref: "#/components/schemas/DeferredTaxPosition" }] }
         "400": { description: Not a fiscal year }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -18828,6 +18829,18 @@ components:
         allowance_ugx: { type: integer, format: int64 }
         balancing_charge_ugx: { type: integer, format: int64 }
         closing_ugx: { type: integer, format: int64 }
+    DeferredTaxPosition:
+      type: object
+      required: [fiscal_year, equipment_carrying, equipment_tax_base, video_carrying, video_tax_base, liability, posted, key]
+      properties:
+        fiscal_year: { type: string }
+        equipment_carrying: { type: integer, format: int64 }
+        equipment_tax_base: { type: integer, format: int64 }
+        video_carrying: { type: integer, format: int64 }
+        video_tax_base: { type: integer, format: int64 }
+        liability: { type: integer, format: int64, description: "30% of carrying amounts less tax bases; an asset when negative" }
+        posted: { type: integer, format: int64 }
+        key: { type: string }
     BillTax:
       type: object
       required: [treatment, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]

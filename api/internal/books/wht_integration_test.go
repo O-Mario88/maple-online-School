@@ -164,4 +164,7 @@ func TestMaplesAdminsPayCorporateTaxInstalments(t *testing.T) {
 		payments[0].(map[string]any)["prn"] != "PRN-CIT-0001" || page["provision"] == nil || page["audits"] == nil {
 		t.Errorf("the year's corporate tax: %d %v", code, page)
 	}
+	if deferred, listed := page["deferred"]; !listed || deferred != nil {
+		t.Errorf("a year not ended has no deferred tax yet: %v", page["deferred"])
+	}
 }

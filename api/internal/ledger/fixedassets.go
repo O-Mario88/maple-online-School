@@ -63,8 +63,12 @@ type PoolYear struct {
 // (the two slices are the same length): the allowance is the rate of the written-down value after the year's
 // additions less its proceeds; a value below zero is a balancing charge, and the pool starts again from nothing.
 func PoolYears(class int, additions, disposals []int64) []PoolYear {
+	return poolYearsFrom(class, 0, additions, disposals)
+}
+
+// poolYearsFrom is PoolYears from a pool already holding opening.
+func poolYearsFrom(class int, opening int64, additions, disposals []int64) []PoolYear {
 	out := make([]PoolYear, 0, len(additions))
-	var opening int64
 	for i, add := range additions {
 		y := PoolYear{Class: class, Opening: opening, Additions: add, Disposals: disposals[i]}
 		value := opening + add - y.Disposals
@@ -225,12 +229,20 @@ func DisposeFixedAsset(ctx context.Context, tx pgx.Tx, disposalID, approver int6
 }
 
 // TaxPools are each class's pool for the fiscal year starting start, counting the assets in use by through.
+// A year whose pools were fixed at its end answers them; later years run on from the latest fixed year's closing
+// values, counting only what came into use or was disposed of after it. (Fixed pools are Maple's own: they don't
+// take the test key prefix only.)
 func TaxPools(ctx context.Context, tx pgx.Tx, start, through time.Time, only string) ([]PoolYear, error) {
+	fixedYear, closing, fixedNow, err := fixedPools(ctx, tx, start)
+	if err != nil || fixedNow != nil {
+		return fixedNow, err
+	}
 	rows, err := tx.Query(ctx, `SELECT tax_class, cost_ugx, in_use_on FROM fixed_assets
-			WHERE status IN ('Active', 'Disposed') AND in_use_on <= $1 AND starts_with(entry_key, $2)
+			WHERE status IN ('Active', 'Disposed') AND in_use_on <= $1 AND in_use_on >= $3 AND starts_with(entry_key, $2)
 		UNION ALL
 		SELECT a.tax_class, -d.proceeds_ugx, d.disposed_on FROM asset_disposals d JOIN fixed_assets a ON a.id = d.asset_id
-			WHERE d.status = 'Approved' AND d.disposed_on <= $1 AND starts_with(a.entry_key, $2)`, through, only)
+			WHERE d.status = 'Approved' AND d.disposed_on <= $1 AND d.disposed_on >= $3 AND starts_with(a.entry_key, $2)`,
+		through, only, fixedYear.AddDate(1, 0, 0))
 	if err != nil {
 		return nil, fmt.Errorf("the wear-and-tear pools: %w", err)
 	}
@@ -249,6 +261,9 @@ func TaxPools(ctx context.Context, tx pgx.Tx, start, through time.Time, only str
 		return nil, fmt.Errorf("the wear-and-tear pools: %w", err)
 	}
 	first := start.Year()
+	if !fixedYear.IsZero() {
+		first = fixedYear.Year() + 1
+	}
 	for _, a := range list {
 		first = min(first, a.year)
 	}
@@ -265,10 +280,41 @@ func TaxPools(ctx context.Context, tx pgx.Tx, start, through time.Time, only str
 				additions[a.year-first] += a.cost
 			}
 		}
-		pool := PoolYears(class, additions, disposals)
+		pool := poolYearsFrom(class, closing[class], additions, disposals)
 		out = append(out, pool[len(pool)-1])
 	}
 	return out, nil
+}
+
+// fixedPools answers the pools fixed for the year starting start, if any; otherwise the latest year fixed before it
+// and its closing values by class (a zero year when none is).
+func fixedPools(ctx context.Context, tx pgx.Tx, start time.Time) (time.Time, [assetClassCount + 1]int64, []PoolYear, error) {
+	var closing [assetClassCount + 1]int64
+	var year time.Time
+	rows, err := tx.Query(ctx, `SELECT year_start, tax_class, opening_ugx, additions_ugx, disposals_ugx, allowance_ugx,
+			balancing_charge_ugx, closing_ugx FROM tax_asset_pools
+		WHERE year_start = (SELECT max(year_start) FROM tax_asset_pools WHERE year_start <= $1) ORDER BY tax_class`, start)
+	if err != nil {
+		return year, closing, nil, fmt.Errorf("the fixed pools: %w", err)
+	}
+	var pools []PoolYear
+	for rows.Next() {
+		var p PoolYear
+		if err := rows.Scan(&year, &p.Class, &p.Opening, &p.Additions, &p.Disposals, &p.Allowance, &p.BalancingCharge, &p.Closing); err != nil {
+			rows.Close()
+			return year, closing, nil, fmt.Errorf("the fixed pools: %w", err)
+		}
+		pools = append(pools, p)
+		closing[p.Class] = p.Closing
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return year, closing, nil, fmt.Errorf("the fixed pools: %w", err)
+	}
+	if len(pools) > 0 && year.Equal(start) {
+		return year, closing, pools, nil
+	}
+	return year, closing, nil, nil
 }
 
 // wearAndTearYTD is the year's wear and tear and balancing charges, each spread evenly over its months, to through.
