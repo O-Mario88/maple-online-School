@@ -8541,6 +8541,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/year-end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: a fiscal year's close (?fy=FY2025-26; last year by default) */
+        get: {
+            parameters: {
+                query?: {
+                    fy?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Whether the year has ended, its status and its adjustments, newest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            fiscal_year: string;
+                            /** Format: date */
+                            year_end: string;
+                            ended: boolean;
+                            /** @enum {string} */
+                            status: "OPEN" | "AUDITED_LOCKED";
+                            adjustments: components["schemas"]["YearEndAdjustment"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/adjustments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: propose a year-end adjustment to a year that has ended
+         * @description Balanced debit and credit lines on Maple's accounts, never cash (10xx); waits for a second admin. 409 year_open for a year not ended (post to it as usual), year_locked for one audited and locked.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        fiscal_year: string;
+                        /** @enum {string} */
+                        kind: "CLOSING" | "AUDIT_ADJUSTMENT";
+                        description: string;
+                        lines: components["schemas"]["AdjustmentLine"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The proposed adjustment */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearEndAdjustment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description year_open or year_locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/adjustments/{id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: approve a year-end adjustment: post it dated 30 June and true the year's taxes up */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The adjustment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearEndAdjustment"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided or year_locked */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/year-end/adjustments/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: reject a year-end adjustment, with the reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The adjustment */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearEndAdjustment"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description own_request: the proposer can't decide */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+                /** @description decided already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -38428,6 +38651,32 @@ export interface components {
             /** Format: int64 */
             posted: number;
             key: string;
+        };
+        AdjustmentLine: {
+            account: string;
+            /** Format: int64 */
+            debit_ugx?: number;
+            /** Format: int64 */
+            credit_ugx?: number;
+        };
+        YearEndAdjustment: {
+            /** Format: int64 */
+            id: number;
+            fiscal_year: string;
+            /** @enum {string} */
+            kind: "CLOSING" | "AUDIT_ADJUSTMENT";
+            description: string;
+            lines: components["schemas"]["AdjustmentLine"][];
+            /** @enum {string} */
+            status: "Proposed" | "Approved" | "Rejected";
+            proposed_by: string;
+            /** Format: date-time */
+            proposed_at: string;
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            note: string;
+            entry_key: string | null;
         };
         BillTax: {
             treatment: string;

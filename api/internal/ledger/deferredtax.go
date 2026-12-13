@@ -43,6 +43,17 @@ func ProvideDeferredTax(ctx context.Context, tx pgx.Tx, month time.Time, only st
 			WHERE entry_id = $1 AND account_code = $2`, id, DeferredTax).Scan(&d.Posted)
 		return d, err
 	}
+	pos, err := deferredPosition(ctx, tx, start, end, only)
+	if err != nil {
+		return d, err
+	}
+	pos.Key = d.Key
+	return pos, postDeferred(ctx, tx, pos, Post)
+}
+
+// deferredPosition fixes the year's pools and answers the year-end deferred tax and its movement still to post.
+func deferredPosition(ctx context.Context, tx pgx.Tx, start, end time.Time, only string) (DeferredTaxPosition, error) {
+	d := DeferredTaxPosition{FiscalYear: FiscalYear(start)}
 	pools, err := fixPools(ctx, tx, start, end, only)
 	if err != nil {
 		return d, err
@@ -68,22 +79,32 @@ func ProvideDeferredTax(ctx context.Context, tx pgx.Tx, month time.Time, only st
 	gap := d.EquipmentCarrying - d.EquipmentTaxBase + d.VideoCarrying - d.VideoTaxBase
 	d.Liability = ofBP(gap, CorporateTaxRateBP)
 	d.Posted = d.Liability - provided
+	return d, nil
+}
+
+// taxMovement is Dr expense, Cr liability by amount (the reverse when it is negative).
+func taxMovement(expense, liability string, amount int64) []Line {
+	if amount < 0 {
+		return lines(Line{Account: expense, Credit: -amount}, Line{Account: liability, Debit: -amount})
+	}
+	return lines(Line{Account: expense, Debit: amount}, Line{Account: liability, Credit: amount})
+}
+
+// postDeferred posts d's movement under d.Key with post, dated its year's last day; nothing when there is none.
+func postDeferred(ctx context.Context, tx pgx.Tx, d DeferredTaxPosition, post func(context.Context, pgx.Tx, Entry) (Posted, error)) error {
 	if d.Posted == 0 {
-		return d, nil
+		return nil
 	}
-	expense, deferred := Line{Account: DeferredTaxExpense, Debit: d.Posted}, Line{Account: DeferredTax, Credit: d.Posted}
-	if d.Posted < 0 {
-		expense, deferred = Line{Account: DeferredTaxExpense, Credit: -d.Posted}, Line{Account: DeferredTax, Debit: -d.Posted}
-	}
-	_, err = Post(ctx, tx, Entry{Key: d.Key, Stream: Settlement, Date: end, Description: "Deferred tax, " + d.FiscalYear,
+	start, _ := FiscalYearStart(d.FiscalYear)
+	_, err := post(ctx, tx, Entry{Key: d.Key, Stream: Settlement, Date: start.AddDate(1, 0, -1), Description: "Deferred tax, " + d.FiscalYear,
 		SourceType: deferredTaxSource, SourceID: d.FiscalYear,
 		Metadata: map[string]any{"equipment_carrying": d.EquipmentCarrying, "equipment_tax_base": d.EquipmentTaxBase,
 			"video_carrying": d.VideoCarrying, "video_tax_base": d.VideoTaxBase, "liability": d.Liability, "rate_bp": CorporateTaxRateBP},
-		Lines: lines(expense, deferred)})
+		Lines: taxMovement(DeferredTaxExpense, DeferredTax, d.Posted)})
 	if err != nil {
-		return d, fmt.Errorf("post the deferred tax: %w", err)
+		return fmt.Errorf("post the deferred tax: %w", err)
 	}
-	return d, nil
+	return nil
 }
 
 // videoTaxBase is the paid video buyouts' cost less the Sec. 31 allowances given through the year starting start.
@@ -129,13 +150,15 @@ func fixPools(ctx context.Context, tx pgx.Tx, start, end time.Time, only string)
 
 // DeferredTaxOf answers the deferred tax provided at the end of fiscal year fy, if it has been.
 func DeferredTaxOf(ctx context.Context, tx pgx.Tx, fy string) (*DeferredTaxPosition, error) {
-	d := DeferredTaxPosition{FiscalYear: fy, Key: "cit:deferred:" + fy}
-	err := tx.QueryRow(ctx, `SELECT COALESCE((e.metadata->>'equipment_carrying')::bigint, 0), COALESCE((e.metadata->>'equipment_tax_base')::bigint, 0),
-			COALESCE((e.metadata->>'video_carrying')::bigint, 0), COALESCE((e.metadata->>'video_tax_base')::bigint, 0),
-			COALESCE((e.metadata->>'liability')::bigint, 0),
-			(SELECT COALESCE(sum(credit_minor - debit_minor), 0)::bigint FROM journal_lines WHERE entry_id = e.id AND account_code = $2)
-		FROM journal_entries e WHERE e.idempotency_key = $1`, d.Key, DeferredTax).
-		Scan(&d.EquipmentCarrying, &d.EquipmentTaxBase, &d.VideoCarrying, &d.VideoTaxBase, &d.Liability, &d.Posted)
+	// The latest entry for the year (the year-end's, or a true-up after an adjustment) and all the year's movements.
+	d := DeferredTaxPosition{FiscalYear: fy}
+	err := tx.QueryRow(ctx, `SELECT e.idempotency_key, COALESCE((e.metadata->>'equipment_carrying')::bigint, 0),
+			COALESCE((e.metadata->>'equipment_tax_base')::bigint, 0), COALESCE((e.metadata->>'video_carrying')::bigint, 0),
+			COALESCE((e.metadata->>'video_tax_base')::bigint, 0), COALESCE((e.metadata->>'liability')::bigint, 0),
+			(SELECT COALESCE(sum(l.credit_minor - l.debit_minor), 0)::bigint FROM journal_lines l JOIN journal_entries y ON y.id = l.entry_id
+				WHERE y.source_type = $2 AND y.source_id = $1 AND l.account_code = $3)
+		FROM journal_entries e WHERE e.source_type = $2 AND e.source_id = $1 ORDER BY e.id DESC LIMIT 1`, fy, deferredTaxSource, DeferredTax).
+		Scan(&d.Key, &d.EquipmentCarrying, &d.EquipmentTaxBase, &d.VideoCarrying, &d.VideoTaxBase, &d.Liability, &d.Posted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -143,4 +166,29 @@ func DeferredTaxOf(ctx context.Context, tx pgx.Tx, fy string) (*DeferredTaxPosit
 		return nil, fmt.Errorf("the year's deferred tax: %w", err)
 	}
 	return &d, nil
+}
+
+// TrueUpYearEndTax posts, after a year-end adjustment tagged tag, what moves the year's corporate tax (2310) and
+// deferred tax (2320) to the adjusted year, dated its last day into the closed June. It answers both positions.
+func TrueUpYearEndTax(ctx context.Context, tx pgx.Tx, yearEnd time.Time, tag string) (TaxProvision, DeferredTaxPosition, error) {
+	june := time.Date(yearEnd.Year(), yearEnd.Month(), 1, 0, 0, 0, 0, time.UTC)
+	p, err := CorporateTaxYTD(ctx, tx, june, "")
+	if err != nil {
+		return p, DeferredTaxPosition{}, err
+	}
+	if p.Posted != 0 {
+		p.Key = "cit:trueup:" + p.FiscalYear + ":" + tag
+		if _, err := PostYearEndAdjustment(ctx, tx, Entry{Key: p.Key, Stream: Settlement, Date: p.Through,
+			Description: "Corporate tax trued up after a year-end adjustment, " + p.FiscalYear, SourceType: corporateTaxSource, SourceID: p.FiscalYear,
+			Metadata: map[string]any{"chargeable_income": p.ChargeableIncome, "tax_ytd": p.TaxYTD, "rate_bp": CorporateTaxRateBP},
+			Lines:    taxMovement(CurrentTaxExpense, CorporateTaxPayable, p.Posted)}); err != nil {
+			return p, DeferredTaxPosition{}, fmt.Errorf("true up the corporate tax: %w", err)
+		}
+	}
+	d, err := deferredPosition(ctx, tx, fiscalStart(yearEnd), yearEnd, "")
+	if err != nil {
+		return p, d, err
+	}
+	d.Key = "cit:deferred:" + d.FiscalYear + ":" + tag
+	return p, d, postDeferred(ctx, tx, d, PostYearEndAdjustment)
 }

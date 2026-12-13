@@ -141,6 +141,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountCorporateTax(r)
 		h.mountExpenseTax(r)
 		h.mountFixedAssets(r)
+		h.mountYearEnd(r)
 	})
 }
 

@@ -3065,6 +3065,87 @@ paths:
         "403": { description: "own_request: the proposer can't decide" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: decided already }
+  /api/v1/command/year-end/:
+    get:
+      summary: "Maple Command: a fiscal year's close (?fy=FY2025-26; last year by default)"
+      parameters: [{ name: fy, in: query, schema: { type: string } }]
+      responses:
+        "200":
+          description: Whether the year has ended, its status and its adjustments, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fiscal_year, year_end, ended, status, adjustments]
+                properties:
+                  fiscal_year: { type: string }
+                  year_end: { type: string, format: date }
+                  ended: { type: boolean }
+                  status: { type: string, enum: [OPEN, AUDITED_LOCKED] }
+                  adjustments: { type: array, items: { $ref: "#/components/schemas/YearEndAdjustment" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/year-end/adjustments/:
+    post:
+      summary: "Maple Command: propose a year-end adjustment to a year that has ended"
+      description: >-
+        Balanced debit and credit lines on Maple's accounts, never cash (10xx); waits for a second admin. 409
+        year_open for a year not ended (post to it as usual), year_locked for one audited and locked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fiscal_year, kind, description, lines]
+              properties:
+                fiscal_year: { type: string }
+                kind: { type: string, enum: [CLOSING, AUDIT_ADJUSTMENT] }
+                description: { type: string, maxLength: 300 }
+                lines: { type: array, minItems: 2, maxItems: 20, items: { $ref: "#/components/schemas/AdjustmentLine" } }
+      responses:
+        "201":
+          description: The proposed adjustment
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearEndAdjustment" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: year_open or year_locked }
+  /api/v1/command/year-end/adjustments/{id}/approve/:
+    post:
+      summary: "Maple Command: approve a year-end adjustment: post it dated 30 June and true the year's taxes up"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The adjustment
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearEndAdjustment" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: decided or year_locked }
+  /api/v1/command/year-end/adjustments/{id}/reject/:
+    post:
+      summary: "Maple Command: reject a year-end adjustment, with the reason"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: The adjustment
+          content: { application/json: { schema: { $ref: "#/components/schemas/YearEndAdjustment" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: "own_request: the proposer can't decide" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: decided already }
   /api/v1/command/payroll/:
     get:
       summary: "Maple Command: Maple's own payroll (platform admins)"
@@ -18841,6 +18922,29 @@ components:
         liability: { type: integer, format: int64, description: "30% of carrying amounts less tax bases; an asset when negative" }
         posted: { type: integer, format: int64 }
         key: { type: string }
+    AdjustmentLine:
+      type: object
+      required: [account]
+      properties:
+        account: { type: string }
+        debit_ugx: { type: integer, format: int64 }
+        credit_ugx: { type: integer, format: int64 }
+    YearEndAdjustment:
+      type: object
+      required: [id, fiscal_year, kind, description, lines, status, proposed_by, proposed_at, decided_by, decided_at, note, entry_key]
+      properties:
+        id: { type: integer, format: int64 }
+        fiscal_year: { type: string }
+        kind: { type: string, enum: [CLOSING, AUDIT_ADJUSTMENT] }
+        description: { type: string }
+        lines: { type: array, items: { $ref: "#/components/schemas/AdjustmentLine" } }
+        status: { type: string, enum: [Proposed, Approved, Rejected] }
+        proposed_by: { type: string }
+        proposed_at: { type: string, format: date-time }
+        decided_by: { type: string, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        note: { type: string }
+        entry_key: { type: string, nullable: true }
     BillTax:
       type: object
       required: [treatment, supplier_tin, efris_fdn, efris_bound, note, deductible, reviewed_by, reviewed_at]

@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -359,5 +360,56 @@ func TestTheYearEndFixesThePoolsAndProvidesDeferredTax(t *testing.T) {
 	}
 	if pools[0].Opening != 7_200_000 || pools[0].Allowance != 2_880_000 {
 		t.Errorf("next year's class 1 pool: %+v", pools[0])
+	}
+}
+
+// Year-end adjustments post into the fiscal year's closed last day only through PostYearEndAdjustment, and not once
+// the year is audited and locked; any other entry into a closed month is still refused.
+func TestYearEndAdjustmentsPostIntoTheClosedYearUntilItIsAuditedLocked(t *testing.T) {
+	b := newBook(t)
+	ctx := context.Background()
+	june := b.month.AddDate(0, 3, 0)
+	yearEnd := june.AddDate(0, 1, -1)
+	tx, err := b.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO accounting_periods (period_start, status) VALUES ($1, 'CLOSED')`, june); err != nil {
+		t.Fatal(err)
+	}
+	accrual := func(key string, date time.Time) Entry {
+		return Entry{Key: b.prefix + key, Stream: Settlement, Date: date, SourceType: "year_end_adjustment",
+			Lines: []Line{{Account: AdminOperationExpense, Debit: 250_000}, {Account: AccruedExpenses, Credit: 250_000}}}
+	}
+	try := func(name string, fn func() error) error {
+		t.Helper()
+		if _, err := tx.Exec(ctx, `SAVEPOINT try`); err != nil {
+			t.Fatal(err)
+		}
+		err := fn()
+		if _, rerr := tx.Exec(ctx, `ROLLBACK TO SAVEPOINT try`); err != nil && rerr != nil {
+			t.Fatalf("%s: %v", name, rerr)
+		}
+		return err
+	}
+	if err := try("plain", func() error { _, err := Post(ctx, tx, accrual("plain", yearEnd)); return err }); !errors.Is(err, ErrPeriodLocked) {
+		t.Errorf("an ordinary entry into the closed June: %v", err)
+	}
+	if err := try("mid-june", func() error { _, err := PostYearEndAdjustment(ctx, tx, accrual("mid", june)); return err }); !errors.Is(err, ErrNotYearEnd) {
+		t.Errorf("an adjustment not dated the year's last day: %v", err)
+	}
+	if _, err := PostYearEndAdjustment(ctx, tx, accrual("adjust", yearEnd)); err != nil {
+		t.Fatalf("the year-end adjustment: %v", err)
+	}
+	if err := try("after", func() error { _, err := Post(ctx, tx, accrual("after", yearEnd)); return err }); !errors.Is(err, ErrPeriodLocked) {
+		t.Errorf("an ordinary entry after an adjustment: %v", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO fiscal_years (year_start, fiscal_year, status) VALUES ($1, $2, 'AUDITED_LOCKED')`,
+		fiscalStart(june), FiscalYear(june)); err != nil {
+		t.Fatal(err)
+	}
+	if err := try("locked", func() error { _, err := PostYearEndAdjustment(ctx, tx, accrual("locked", yearEnd)); return err }); err == nil {
+		t.Error("an adjustment into an audited, locked year")
 	}
 }

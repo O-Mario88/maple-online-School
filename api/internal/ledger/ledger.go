@@ -286,10 +286,21 @@ func openPeriod(ctx context.Context, tx pgx.Tx, date time.Time) error {
 	if err := tx.QueryRow(ctx, `SELECT status FROM accounting_periods WHERE period_start = $1 FOR SHARE`, month).Scan(&status); err != nil {
 		return fmt.Errorf("read the accounting period: %w", err)
 	}
-	if status != PeriodOpen {
+	if status != PeriodOpen && !yearEndAdjustment(ctx, tx, date) {
 		return fmt.Errorf("%w: %s is %s", ErrPeriodLocked, month.Format("January 2006"), strings.ToLower(string(status)))
 	}
 	return nil
+}
+
+// yearEndAdjustment is whether this transaction is posting a year-end adjustment (PostYearEndAdjustment) dated a
+// fiscal year's last day, which may go into the closed June.
+func yearEndAdjustment(ctx context.Context, tx pgx.Tx, date time.Time) bool {
+	if date.Month() != time.June || date.Day() != 30 {
+		return false
+	}
+	var on bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE(current_setting('maple.year_end_adjustment', true), '') = 'on'`).Scan(&on)
+	return err == nil && on
 }
 
 func insert(ctx context.Context, tx pgx.Tx, e Entry) (Posted, error) {
