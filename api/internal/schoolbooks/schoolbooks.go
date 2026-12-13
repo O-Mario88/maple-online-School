@@ -19,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/ledgerlock"
+	"github.com/O-Mario88/maple-online-School/api/internal/signup"
 )
 
 const prefix = "/api/v1/schools/{school}/books/"
@@ -30,6 +31,9 @@ type Handler struct {
 	requireUser func(http.Handler) http.Handler
 	// blobs keeps the files attached to journal entries.
 	blobs media.Blobs
+	// mail sends the school's tax alerts; appURL is where the app is served, for their links.
+	mail   signup.Mailer
+	appURL string
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler, blobs media.Blobs) *Handler {

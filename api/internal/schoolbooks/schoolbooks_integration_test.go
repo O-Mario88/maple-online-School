@@ -22,6 +22,7 @@ import (
 type booksSchool struct {
 	*testkit.World
 	id, head, teacher, registrar, bursar, outsider int64
+	books                                          *schoolbooks.Handler
 }
 
 func (s booksSchool) path(rest string) string {
@@ -32,9 +33,10 @@ func setup(t *testing.T) booksSchool {
 	t.Helper()
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	schoolbooks.NewHandler(w.Pool, w.Auth.RequireUser, media.DiskBlobs{Dir: t.TempDir()}).Mount(r)
+	h := schoolbooks.NewHandler(w.Pool, w.Auth.RequireUser, media.DiskBlobs{Dir: t.TempDir()})
+	h.Mount(r)
 	w.Router = r
-	s := booksSchool{World: w, id: w.School("Books School")}
+	s := booksSchool{World: w, id: w.School("Books School"), books: h}
 	s.head = w.Person("teacher", "headteacher", s.id)
 	s.teacher = w.Person("teacher", "subject_teacher", s.id)
 	s.registrar = w.Person("teacher", "registrar", s.id)
@@ -51,6 +53,7 @@ func setup(t *testing.T) booksSchool {
 		_ = pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 			for _, q := range []string{
 				`SET LOCAL maple.ledger_purge = 'on'`,
+				`DELETE FROM school_tax_alert_logs WHERE school_id = ` + school,
 				`DELETE FROM payroll_remittances WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_lines WHERE run_id IN (SELECT id FROM payroll_runs WHERE school_id = ` + school + `)`,
 				`DELETE FROM payroll_runs WHERE school_id = ` + school,

@@ -192,7 +192,9 @@ func run() error {
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
-	modules = append(modules, schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).Mount)
+	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)
+	modules = append(modules, schoolBooks.Mount)
+	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)
@@ -269,6 +271,25 @@ func runTaxAlerts(ctx context.Context, mapleBooks *books.Handler, every time.Dur
 				slog.Error("books: tax alerts", "err", err)
 			} else if sent > 0 {
 				slog.Info("books: tax alerts sent", "alerts", sent)
+			}
+		}
+	}
+}
+
+// runSchoolTaxAlerts sends every school's PAYE and NSSF deadline alerts (phase 29e), once per run, day and slot.
+func runSchoolTaxAlerts(ctx context.Context, schoolBooks *schoolbooks.Handler, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			sent, err := schoolBooks.RunSchoolTaxAlerts(ctx, time.Now())
+			if err != nil {
+				slog.Error("school books: tax alerts", "err", err)
+			} else if sent > 0 {
+				slog.Info("school books: tax alerts sent", "alerts", sent)
 			}
 		}
 	}
