@@ -2,7 +2,9 @@ package curriculum
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -106,6 +108,12 @@ func TestUgandaCurriculumIsRegisteredByDefault(t *testing.T) {
 		t.Errorf("A-Level combinations missing: %v", combos)
 	}
 
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/curriculum/programmes/UG/", nil)
+	rec := httptest.NewRecorder()
+	w.Router.ServeHTTP(rec, req)
+	if tags := rec.Header().Get("Cache-Tag"); !strings.HasPrefix(tags, "curr-UG, curr-UG-v") {
+		t.Errorf("Uganda's programme is tagged for the edge: %q", tags)
+	}
 	if code, _ := w.Call(0, http.MethodGet, "/api/v1/curriculum/programmes/ZZ/", nil); code != http.StatusNotFound {
 		t.Errorf("unknown country: want 404, got %d", code)
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -121,5 +122,28 @@ func TestWritesAreRefusedButResourceReviewsFallThrough(t *testing.T) {
 	// Not owned by Go yet, so it still goes to Django.
 	if code, _ := get(t, h, "/api/v1/curriculum/resource-reviews/", true); code != http.StatusBadGateway {
 		t.Errorf("resource reviews should not be handled by Go yet, got %d", code)
+	}
+}
+
+// The public catalogue is cached at the edge (the multi-region spec, phase 30c): an hour there and a day stale while
+// it refreshes, tagged so publishing a change purges only its own tags, with an ETag that answers an unchanged
+// catalogue with 304.
+func TestTheCatalogueIsTaggedForTheEdge(t *testing.T) {
+	_, h := setup()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/curriculum/full-tree/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	etag := rec.Header().Get("ETag")
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" ||
+		!strings.HasPrefix(etag, `"`) || !strings.Contains(rec.Header().Get("Cache-Tag"), "curr-all") ||
+		!strings.Contains(rec.Header().Get("Cache-Tag"), "curr-all-v"+strings.Trim(etag, `"`)) {
+		t.Errorf("the tree's headers: %d %v", rec.Code, rec.Header())
+	}
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/curriculum/full-tree/", nil)
+	req.Header.Set("If-None-Match", etag)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
+		t.Errorf("an unchanged tree: %d %q", rec.Code, rec.Body.String())
 	}
 }

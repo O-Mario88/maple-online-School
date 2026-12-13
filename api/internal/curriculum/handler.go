@@ -2,6 +2,9 @@ package curriculum
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -179,8 +182,34 @@ func (h *Handler) fullTree(w http.ResponseWriter, r *http.Request) {
 		tree := BuildTree(rows)
 		h.tree, h.treeTime = &tree, time.Now()
 	}
-	w.Header().Set("Cache-Control", "public, max-age=600")
-	httpx.WriteJSON(w, http.StatusOK, h.tree)
+	writeCatalogue(w, r, "curr-all", h.tree)
+}
+
+// catalogueCache keeps the public catalogue ten minutes in browsers and an hour at the edge, served stale for a day
+// while it refreshes (the multi-region spec, phase 30c).
+const catalogueCache = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400"
+
+// writeCatalogue sends a public catalogue answer with an ETag of its content and the edge's cache tags: tag for the
+// whole country (purged when its syllabus is published) and tag-v{etag} for this version. A request already holding
+// this version gets 304.
+func writeCatalogue(w http.ResponseWriter, r *http.Request, tag string, v any) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		serverError(w, "encode catalogue", err)
+		return
+	}
+	sum := sha256.Sum256(body)
+	version := hex.EncodeToString(sum[:8])
+	w.Header().Set("Cache-Control", catalogueCache)
+	w.Header().Set("ETag", `"`+version+`"`)
+	w.Header().Set("Cache-Tag", tag+", "+tag+"-v"+version)
+	if r.Header.Get("If-None-Match") == `"`+version+`"` {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(append(body, '\n'))
 }
 
 // programme serves a country's national curriculum. It is public: the
@@ -192,10 +221,11 @@ func (h *Handler) programme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := h.store.Programme(r.Context(), country)
-	if err == nil {
-		w.Header().Set("Cache-Control", "public, max-age=600")
+	if err != nil {
+		writeOne(w, p, err)
+		return
 	}
-	writeOne(w, p, err)
+	writeCatalogue(w, r, "curr-"+country, p)
 }
 
 func queryID(r *http.Request, key string) *int64 {
