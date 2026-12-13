@@ -56,6 +56,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"payroll/runs/{id}/paye-return.csv", h.payeReturn)
 		r.Get(prefix+"payroll/runs/{id}/nssf-schedule.csv", h.nssfSchedule)
 		r.Get(prefix+"payroll/runs/{id}/payslips.pdf", h.payslips)
+		r.Get(prefix+"payroll/audit/", h.payrollAudit)
 		r.Post(prefix+"entries/{id}/files/", h.attach)
 		r.Get(prefix+"entries/{id}/files/{file}/", h.attachment)
 		r.Post(prefix+"accounts/", h.addAccount)

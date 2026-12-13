@@ -22549,7 +22549,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a payroll run
-         * @description Needs the approve right; whoever prepared the run doesn't approve it (own_request). Refused while an employee lacks an NSSF number (missing_nssf) or, paying PAYE, a TIN (missing_tin), while a payroll account isn't marked (missing_account), or when the operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts the accrual and the payday split together; the run is then fixed.
+         * @description Needs the approve right; whoever prepared the run doesn't approve it (own_request). Refused while an employee lacks an NSSF number (missing_nssf) or, paying PAYE, a TIN (missing_tin), while a payroll account isn't marked (missing_account), while the statutory reserve is short of earlier months (reserve_shortfall), or when the operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts the accrual and the payday split together; the run is then fixed.
          */
         post: {
             parameters: {
@@ -22890,6 +22890,70 @@ export interface paths {
                     };
                     content?: never;
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The school's Tier 1 payroll audit
+         * @description P1 (blocks payday): staff without an NSSF number (MISSING_NSSF) or, paying PAYE, a TIN (MISSING_TIN); a statutory reserve short of what is withheld and not remitted (RESERVE_SHORTFALL); a remittance past the 15th of the next month, brought forward to the business day before (REMITTANCE_OVERDUE). P2: one payout account for several staff (DUPLICATE_PAYOUT) and a rise above 20% from one approved run to the next (PAY_RISE).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    as_of?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The findings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            as_of: string;
+                            blocks_payday: boolean;
+                            findings: {
+                                code: string;
+                                /** @enum {string} */
+                                severity: "P1" | "P2";
+                                detail: string;
+                                /** Format: int64 */
+                                variance_ugx: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description as_of isn't a date (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;

@@ -7960,7 +7960,8 @@ paths:
       description: >-
         Needs the approve right; whoever prepared the run doesn't approve it (own_request). Refused while an employee
         lacks an NSSF number (missing_nssf) or, paying PAYE, a TIN (missing_tin), while a payroll account isn't marked
-        (missing_account), or when the operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts
+        (missing_account), while the statutory reserve is short of earlier months (reserve_shortfall), or when the
+        operating bank can't cover net pay and the ring-fence (insufficient_funds). Posts
         the accrual and the payday split together; the run is then fixed.
       parameters:
         - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -8042,6 +8043,41 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: Not found }
         "409": { description: The run isn't approved (not_approved) }
+  /api/v1/schools/{school}/books/payroll/audit/:
+    get:
+      summary: The school's Tier 1 payroll audit
+      description: >-
+        P1 (blocks payday): staff without an NSSF number (MISSING_NSSF) or, paying PAYE, a TIN (MISSING_TIN); a
+        statutory reserve short of what is withheld and not remitted (RESERVE_SHORTFALL); a remittance past the 15th of
+        the next month, brought forward to the business day before (REMITTANCE_OVERDUE). P2: one payout account for
+        several staff (DUPLICATE_PAYOUT) and a rise above 20% from one approved run to the next (PAY_RISE).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: as_of, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The findings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [as_of, findings, blocks_payday]
+                properties:
+                  as_of: { type: string, format: date }
+                  blocks_payday: { type: boolean }
+                  findings:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, severity, detail, variance_ugx]
+                      properties:
+                        code: { type: string }
+                        severity: { type: string, enum: [P1, P2] }
+                        detail: { type: string }
+                        variance_ugx: { type: integer, format: int64 }
+        "400": { description: as_of isn't a date (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry

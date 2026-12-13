@@ -480,6 +480,11 @@ func approveRun(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school, id, me
 		}
 		return *ref
 	}
+	if short, err := reserveShortfall(ctx, tx, q, school, time.Now()); err != nil {
+		return err
+	} else if short > 0 {
+		return refusal{http.StatusConflict, "reserve_shortfall", fmt.Sprintf("The statutory reserve is UGX %d short of earlier months' PAYE and NSSF; restore it before approving payroll.", short)}
+	}
 	accounts := map[string]int64{}
 	for _, role := range payrollRoles {
 		acct, missing, err := roleAccount(ctx, q, school, role, "Mark the school's "+strings.ReplaceAll(role, "_", " ")+" account before approving payroll.")
