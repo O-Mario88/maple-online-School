@@ -3345,6 +3345,140 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: No active audit access to that year }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/tax-obligations/:
+    get:
+      summary: "Maple Command: the tax obligations, open ones soonest first, and those verified in the last 90 days"
+      description: Makes the obligations due in the next 90 days and reads each open one's liability and payment from the ledger.
+      responses:
+        "200":
+          description: The obligations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [today, obligations]
+                properties:
+                  today: { type: string, format: date }
+                  obligations: { type: array, items: { $ref: "#/components/schemas/TaxObligation" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/tax-obligations/{id}/filing/:
+    post:
+      summary: "Maple Command: record a filed return with URA's acknowledgement (PDF, kept in the write-once archive)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [filing_reference, filed_amount_ugx, file]
+              properties:
+                filing_reference: { type: string, maxLength: 60 }
+                filed_amount_ugx: { type: integer, format: int64 }
+                nil_return: { type: string, enum: ["true", "false"] }
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: The obligation
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxObligation" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "amount_mismatch (the filed amount isn't the ledger's liability), not_nil or decided" }
+        "503": { description: archive_unavailable }
+  /api/v1/command/tax-obligations/{id}/verify/:
+    post:
+      summary: "Maple Command: a second admin verifies a filed and paid obligation, closing it for good"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The obligation
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxObligation" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: not_ready or decided }
+  /api/v1/command/compliance-roles/:
+    get:
+      summary: "Maple Command: who holds each compliance role"
+      responses:
+        "200":
+          description: The active role holders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [members]
+                properties:
+                  members: { type: array, items: { $ref: "#/components/schemas/ComplianceRoleMember" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: give a person a compliance role, or make them its backup"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string }
+                role: { type: string, enum: [ACCOUNTANT, TAX_OFFICER, FINANCE_MANAGER, CFO, CEO] }
+                backup: { type: boolean }
+      responses:
+        "201":
+          description: The role holder
+          content: { application/json: { schema: { $ref: "#/components/schemas/ComplianceRoleMember" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: held already }
+  /api/v1/command/compliance-roles/{id}/end/:
+    post:
+      summary: "Maple Command: end a person's compliance role"
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        "200":
+          description: The role holder
+          content: { application/json: { schema: { $ref: "#/components/schemas/ComplianceRoleMember" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/public-holidays/:
+    get:
+      summary: "Maple Command: the gazetted public holidays of a year (fixed-date holidays and Easter are computed)"
+      parameters: [{ name: year, in: query, schema: { type: integer } }]
+      responses:
+        "200":
+          description: The gazetted holidays
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [year, gazetted]
+                properties:
+                  year: { type: integer }
+                  gazetted: { type: array, items: { $ref: "#/components/schemas/PublicHoliday" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: record a gazetted holiday (Idd, an election day); open deadlines on it move to the business day before"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PublicHoliday" } } }
+      responses:
+        "201":
+          description: The holiday
+          content: { application/json: { schema: { $ref: "#/components/schemas/PublicHoliday" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: exists already }
   /api/v1/command/payroll/:
     get:
       summary: "Maple Command: Maple's own payroll (platform admins)"
@@ -19139,6 +19273,50 @@ components:
         ended_by: { type: string, nullable: true }
         ended_at: { type: string, format: date-time, nullable: true }
         reads: { type: integer }
+    TaxObligation:
+      type: object
+      required: [id, obligation_type, period, statutory_due, effective_due, alert_start, days_remaining, roles, liability_ugx, filed_amount_ugx,
+        nil_return, filing_reference, receipt_sha256, filed_at, ura_prn, amount_paid_ugx, paid_at, completed_by, verified_by, verified_at, status]
+      properties:
+        id: { type: integer, format: int64 }
+        obligation_type: { type: string, enum: [WHT_MONTHLY, PAYE_MONTHLY, NSSF_MONTHLY, VAT_MONTHLY, CIT_PROVISIONAL_M6, CIT_PROVISIONAL_M12, CIT_FINAL_ANNUAL] }
+        period: { type: string }
+        statutory_due: { type: string, format: date }
+        effective_due: { type: string, format: date }
+        alert_start: { type: string, format: date }
+        days_remaining: { type: integer }
+        roles: { type: array, items: { type: string } }
+        liability_ugx: { type: integer, format: int64 }
+        filed_amount_ugx: { type: integer, format: int64, nullable: true }
+        nil_return: { type: boolean }
+        filing_reference: { type: string }
+        receipt_sha256: { type: string }
+        filed_at: { type: string, format: date-time, nullable: true }
+        ura_prn: { type: string }
+        amount_paid_ugx: { type: integer, format: int64 }
+        paid_at: { type: string, format: date, nullable: true }
+        completed_by: { type: string, nullable: true }
+        verified_by: { type: string, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
+        status: { type: string, enum: [PENDING, RETURN_FILED_UNPAID, PAID_UNFILED, AWAITING_VERIFICATION, COMPLETED_VERIFIED] }
+    ComplianceRoleMember:
+      type: object
+      required: [id, role, name, email, backup, active, added_at, ended_at]
+      properties:
+        id: { type: integer, format: int64 }
+        role: { type: string, enum: [ACCOUNTANT, TAX_OFFICER, FINANCE_MANAGER, CFO, CEO] }
+        name: { type: string }
+        email: { type: string }
+        backup: { type: boolean }
+        active: { type: boolean }
+        added_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, nullable: true }
+    PublicHoliday:
+      type: object
+      required: [day, name]
+      properties:
+        day: { type: string, format: date }
+        name: { type: string, maxLength: 120 }
     YearLock:
       type: object
       required: [fiscal_year, status, proposed_by, proposed_at, report_name, report_sha256, report_uri, locked_by, locked_at, pack_uri, pack_sha256, retain_until]

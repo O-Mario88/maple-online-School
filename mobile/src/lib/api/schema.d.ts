@@ -9333,6 +9333,366 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/tax-obligations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: the tax obligations, open ones soonest first, and those verified in the last 90 days
+         * @description Makes the obligations due in the next 90 days and reads each open one's liability and payment from the ledger.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The obligations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: date */
+                            today: string;
+                            obligations: components["schemas"]["TaxObligation"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax-obligations/{id}/filing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: record a filed return with URA's acknowledgement (PDF, kept in the write-once archive) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        filing_reference: string;
+                        /** Format: int64 */
+                        filed_amount_ugx: number;
+                        /** @enum {string} */
+                        nil_return?: "true" | "false";
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The obligation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxObligation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description amount_mismatch (the filed amount isn't the ledger's liability), not_nil or decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description archive_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax-obligations/{id}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: a second admin verifies a filed and paid obligation, closing it for good */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The obligation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxObligation"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description not_ready or decided */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/compliance-roles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: who holds each compliance role */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The active role holders */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            members: components["schemas"]["ComplianceRoleMember"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Maple Command: give a person a compliance role, or make them its backup */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        email: string;
+                        /** @enum {string} */
+                        role: "ACCOUNTANT" | "TAX_OFFICER" | "FINANCE_MANAGER" | "CFO" | "CEO";
+                        backup?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The role holder */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComplianceRoleMember"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description held already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/compliance-roles/{id}/end/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: end a person's compliance role */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The role holder */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComplianceRoleMember"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/public-holidays/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: the gazetted public holidays of a year (fixed-date holidays and Easter are computed) */
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The gazetted holidays */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            year: number;
+                            gazetted: components["schemas"]["PublicHoliday"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /** Maple Command: record a gazetted holiday (Idd, an election day); open deadlines on it move to the business day before */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PublicHoliday"];
+                };
+            };
+            responses: {
+                /** @description The holiday */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicHoliday"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description exists already */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payroll/": {
         parameters: {
             query?: never;
@@ -39242,6 +39602,60 @@ export interface components {
             /** Format: date-time */
             ended_at: string | null;
             reads: number;
+        };
+        TaxObligation: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            obligation_type: "WHT_MONTHLY" | "PAYE_MONTHLY" | "NSSF_MONTHLY" | "VAT_MONTHLY" | "CIT_PROVISIONAL_M6" | "CIT_PROVISIONAL_M12" | "CIT_FINAL_ANNUAL";
+            period: string;
+            /** Format: date */
+            statutory_due: string;
+            /** Format: date */
+            effective_due: string;
+            /** Format: date */
+            alert_start: string;
+            days_remaining: number;
+            roles: string[];
+            /** Format: int64 */
+            liability_ugx: number;
+            /** Format: int64 */
+            filed_amount_ugx: number | null;
+            nil_return: boolean;
+            filing_reference: string;
+            receipt_sha256: string;
+            /** Format: date-time */
+            filed_at: string | null;
+            ura_prn: string;
+            /** Format: int64 */
+            amount_paid_ugx: number;
+            /** Format: date */
+            paid_at: string | null;
+            completed_by: string | null;
+            verified_by: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "RETURN_FILED_UNPAID" | "PAID_UNFILED" | "AWAITING_VERIFICATION" | "COMPLETED_VERIFIED";
+        };
+        ComplianceRoleMember: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            role: "ACCOUNTANT" | "TAX_OFFICER" | "FINANCE_MANAGER" | "CFO" | "CEO";
+            name: string;
+            email: string;
+            backup: boolean;
+            active: boolean;
+            /** Format: date-time */
+            added_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        PublicHoliday: {
+            /** Format: date */
+            day: string;
+            name: string;
         };
         YearLock: {
             fiscal_year: string;
