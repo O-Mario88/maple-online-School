@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -147,5 +148,43 @@ func TestADatabaseMigratesToAVersionAndRollsBackToIt(t *testing.T) {
 	var cbc bool
 	if err := pool.QueryRow(ctx, "SELECT to_regclass('public.resource_alignments') IS NOT NULL").Scan(&cbc); err != nil || cbc {
 		t.Errorf("a table made after the version should be gone after rolling back (present %v, %v)", cbc, err)
+	}
+}
+
+// Behind PgBouncer in transaction mode the pool runs each query as an unnamed statement, keeping no named prepared
+// statements on a server connection another client may get next (phase 30b).
+func TestTransactionPoolingKeepsNoNamedStatements(t *testing.T) {
+	url := os.Getenv("MAPLE_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("MAPLE_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := Open(ctx, url, TransactionPooling())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if mode := pool.Config().ConnConfig.DefaultQueryExecMode; mode != pgx.QueryExecModeDescribeExec {
+		t.Errorf("the query mode: %v", mode)
+	}
+	var n int64
+	if err := pool.QueryRow(ctx, `SELECT $1::bigint + 1`, int64(41)).Scan(&n); err != nil || n != 42 {
+		t.Errorf("a query with a parameter: %d %v", n, err)
+	}
+	var kind string
+	if err := pool.QueryRow(ctx, `SELECT jsonb_typeof($1::jsonb)`, map[string]any{"a": 1}).Scan(&kind); err != nil || kind != "object" {
+		t.Errorf("a map sent as jsonb: %q %v", kind, err)
+	}
+	var named int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_prepared_statements`).Scan(&named); err != nil || named != 0 {
+		t.Errorf("named statements left on the connection: %d %v", named, err)
+	}
+	plain, err := Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if mode := plain.Config().ConnConfig.DefaultQueryExecMode; mode == pgx.QueryExecModeDescribeExec {
+		t.Error("a direct pool uses the extended protocol")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
@@ -24,9 +25,28 @@ const migrationsDir = "migrations"
 // time (API instances starting together, or test packages run in parallel).
 const migrateLock = 7_461_013_201
 
+// Option changes how Open sets up the pool.
+type Option func(*pgxpool.Config)
+
+// TransactionPooling is for a pool behind PgBouncer or PgCat in transaction mode (the multi-region spec, phase 30b):
+// each query is described and run as an unnamed statement in one round of the extended protocol, so no named
+// prepared statement is left on a server connection that another client gets next, while parameters keep the types
+// the server describes (the simple protocol can't send a map as jsonb). Session state (advisory locks, SET without
+// LOCAL) doesn't survive there either, so migrations take a direct connection of their own.
+func TransactionPooling() Option {
+	return func(c *pgxpool.Config) { c.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeDescribeExec }
+}
+
 // Open connects to Postgres and checks the connection.
-func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(ctx, url)
+func Open(ctx context.Context, url string, opts ...Option) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, fmt.Errorf("parse postgres url: %w", err)
+	}
+	for _, opt := range opts {
+		opt(cfg)
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("open postgres pool: %w", err)
 	}

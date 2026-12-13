@@ -42,12 +42,20 @@ func New(t *testing.T) *World {
 		t.Skip("MAPLE_TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := postgres.Open(ctx, url)
+	direct, err := postgres.Open(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := postgres.Migrate(ctx, pool); err != nil {
+	if err := postgres.Migrate(ctx, direct); err != nil {
 		t.Fatal(err)
+	}
+	pool := direct
+	// MAPLE_TEST_TRANSACTION_POOLING runs the suite as the API runs behind PgBouncer in transaction mode (phase 30b).
+	if os.Getenv("MAPLE_TEST_TRANSACTION_POOLING") != "" {
+		direct.Close()
+		if pool, err = postgres.Open(ctx, url, postgres.TransactionPooling()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ids := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: []byte("test-key-test-key-test-key-test-key"), AccessTTL: time.Hour, RefreshTTL: time.Hour}

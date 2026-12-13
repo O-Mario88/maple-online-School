@@ -120,3 +120,26 @@ func TestOfflineLearningIsOffUntilSwitchedOnAndSignsWithItsOwnKey(t *testing.T) 
 		t.Errorf("production needs its own licence key: %v", err)
 	}
 }
+
+// Behind PgBouncer in transaction mode (the multi-region spec, phase 30b) the API's pool can't keep prepared
+// statements or session locks, so migrations take a direct connection of their own.
+func TestTransactionPoolingNeedsADirectURLForMigrations(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://u:p@pgbouncer:6432/maple")
+	t.Setenv("APP_ENV", "")
+	t.Setenv("MIGRATIONS_DATABASE_URL", "")
+	t.Setenv("DB_TRANSACTION_POOLING", "true")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MIGRATIONS_DATABASE_URL") {
+		t.Errorf("transaction pooling with no direct URL: %v", err)
+	}
+	t.Setenv("MIGRATIONS_DATABASE_URL", "postgres://u:p@db:5432/maple")
+	cfg, err := Load()
+	if err != nil || !cfg.TransactionPooling || cfg.MigrationsDatabaseURL != "postgres://u:p@db:5432/maple" {
+		t.Errorf("with a direct URL: %+v %v", cfg, err)
+	}
+	t.Setenv("DB_TRANSACTION_POOLING", "")
+	t.Setenv("MIGRATIONS_DATABASE_URL", "")
+	if cfg, err := Load(); err != nil || cfg.TransactionPooling || cfg.MigrationsDatabaseURL != cfg.DatabaseURL {
+		t.Errorf("without pooling, migrations use DATABASE_URL: %+v %v", cfg, err)
+	}
+}

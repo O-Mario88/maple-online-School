@@ -16,17 +16,21 @@ import (
 
 // Config is everything the service needs to start.
 type Config struct {
-	Addr              string
-	DatabaseURL       string
-	JWTSigningKey     []byte
-	AccessTTL         time.Duration
-	RefreshTTL        time.Duration
-	RequireVerified   bool
-	CORSOrigins       []string
-	TrustProxyHeaders bool
-	AppURL            string // where emailed links open (the app)
-	SMTP              SMTP
-	Finance           Finance
+	Addr        string
+	DatabaseURL string
+	// TransactionPooling is on when DATABASE_URL goes through PgBouncer or PgCat in transaction mode (phase 30b);
+	// MigrationsDatabaseURL is then a direct connection for migrations, and DATABASE_URL otherwise.
+	TransactionPooling    bool
+	MigrationsDatabaseURL string
+	JWTSigningKey         []byte
+	AccessTTL             time.Duration
+	RefreshTTL            time.Duration
+	RequireVerified       bool
+	CORSOrigins           []string
+	TrustProxyHeaders     bool
+	AppURL                string // where emailed links open (the app)
+	SMTP                  SMTP
+	Finance               Finance
 	// DesignPages serves the sample pages stored in the local design database (npm run db:design), so
 	// the app on it draws every sample page from the database. Only on a database named *_design, and
 	// never in production.
@@ -97,6 +101,13 @@ func Load() (Config, error) {
 	var problems []error
 	if cfg.DatabaseURL == "" {
 		problems = append(problems, errors.New("DATABASE_URL is required"))
+	}
+	cfg.TransactionPooling, cfg.MigrationsDatabaseURL = envBool("DB_TRANSACTION_POOLING"), os.Getenv("MIGRATIONS_DATABASE_URL")
+	switch {
+	case cfg.TransactionPooling && cfg.MigrationsDatabaseURL == "":
+		problems = append(problems, errors.New("MIGRATIONS_DATABASE_URL is required with DB_TRANSACTION_POOLING: migrations need a direct connection, not the pooler"))
+	case cfg.MigrationsDatabaseURL == "":
+		cfg.MigrationsDatabaseURL = cfg.DatabaseURL
 	}
 	if len(cfg.JWTSigningKey) < minKeyLength {
 		problems = append(problems, fmt.Errorf("JWT_SIGNING_KEY must be at least %d characters (keep the old Django SECRET_KEY to keep existing sessions)", minKeyLength))

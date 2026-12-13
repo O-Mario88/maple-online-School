@@ -108,14 +108,18 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := postgres.Open(ctx, cfg.DatabaseURL)
+	if err := migrate(ctx, cfg.MigrationsDatabaseURL); err != nil {
+		return err
+	}
+	var poolOpts []postgres.Option
+	if cfg.TransactionPooling {
+		poolOpts = append(poolOpts, postgres.TransactionPooling())
+	}
+	pool, err := postgres.Open(ctx, cfg.DatabaseURL, poolOpts...)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := postgres.Migrate(ctx, pool); err != nil {
-		return err
-	}
 	bringTeachersForward(ctx, pool, time.Now())
 
 	store := identity.NewPostgresStore(pool)
@@ -274,6 +278,17 @@ func runTaxAlerts(ctx context.Context, mapleBooks *books.Handler, every time.Dur
 			}
 		}
 	}
+}
+
+// migrate applies pending migrations over a connection of its own: direct to Postgres, since the session lock that
+// keeps two instances from migrating at once doesn't survive a pooler in transaction mode.
+func migrate(ctx context.Context, url string) error {
+	pool, err := postgres.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return postgres.Migrate(ctx, pool)
 }
 
 // runSchoolTaxAlerts sends every school's PAYE and NSSF deadline alerts (phase 29e), once per run, day and slot.
