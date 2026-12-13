@@ -22052,6 +22052,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/books/tax-profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The school's tax profile
+         * @description The school as its own employer and taxpayer (phase 29a); payroll opens once it is verified.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTaxProfile"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not recorded yet (no_profile) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Record the school's tax profile
+         * @description Needs the payroll right. A 10-digit URA TIN, the NSSF employer code and, for a 0% income tax, URA's Sec. 2(bb)/21 ruling and its expiry. Any change waits for verification again.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolTaxProfile"];
+                };
+            };
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTaxProfile"];
+                    };
+                };
+                /** @description The profile isn't valid (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/tax-profile/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify the school's tax profile
+         * @description Needs the approve right; whoever recorded the profile doesn't verify it (own_request).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTaxProfile"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Not recorded yet (no_profile) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/books/payroll/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work out a month's pay for a gross
+         * @description Local Service Tax first (four instalments July to October, or the school's chosen month), then PAYE on the rest by the bands in force, NSSF 5% and 10% of gross, and net pay. Needs the payroll right and a verified tax profile.
+         */
+        get: {
+            parameters: {
+                query: {
+                    gross_ugx: number;
+                    month: string;
+                    residency: "RESIDENT" | "NON_RESIDENT";
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The month's pay */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayLine"];
+                    };
+                };
+                /** @description A missing or invalid parameter (invalid) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The profile isn't verified (profile_unverified) or no PAYE schedule is in force (no_schedule) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/books/entries/{id}/approve/": {
         parameters: {
             query?: never;
@@ -31231,6 +31430,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SchoolTaxProfile: {
+            /** @enum {string} */
+            legal_form: "COMPANY" | "SOLE_PROPRIETOR" | "EXEMPT_ORGANISATION";
+            tin: string;
+            nssf_employer_code: string;
+            vat_registered?: boolean;
+            exemption_ruling_ref?: string;
+            /** Format: date */
+            exemption_expires_on?: string | null;
+            /** @description 0: four instalments July to October */
+            lst_month?: number;
+            readonly recorded_by?: string;
+            /** Format: date-time */
+            readonly recorded_at?: string;
+            readonly verified_by?: string | null;
+            /** Format: date-time */
+            readonly verified_at?: string | null;
+            readonly verified?: boolean;
+        };
+        PayLine: {
+            /** Format: int64 */
+            gross_ugx: number;
+            /** Format: int64 */
+            lst_ugx: number;
+            /** Format: int64 */
+            chargeable_ugx: number;
+            /** Format: int64 */
+            paye_ugx: number;
+            /** Format: int64 */
+            employee_nssf_ugx: number;
+            /** Format: int64 */
+            other_deductions_ugx: number;
+            /** Format: int64 */
+            net_ugx: number;
+            /** Format: int64 */
+            employer_nssf_ugx: number;
+            /** Format: int64 */
+            cost_ugx: number;
+        };
         FinanceSettings: {
             /**
              * Format: int64

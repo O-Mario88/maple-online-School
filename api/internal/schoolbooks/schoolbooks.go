@@ -40,6 +40,10 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"accounts/", h.chart)
+		r.Get(prefix+"tax-profile/", h.getTaxProfile)
+		r.Put(prefix+"tax-profile/", h.putTaxProfile)
+		r.Post(prefix+"tax-profile/verify/", h.verifyTaxProfile)
+		r.Get(prefix+"payroll/preview/", h.payrollPreview)
 		r.Post(prefix+"entries/{id}/files/", h.attach)
 		r.Get(prefix+"entries/{id}/files/{file}/", h.attachment)
 		r.Post(prefix+"accounts/", h.addAccount)

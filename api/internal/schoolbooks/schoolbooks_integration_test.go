@@ -54,6 +54,7 @@ func setup(t *testing.T) booksSchool {
 				`DELETE FROM fin_authorization_uses WHERE authorization_id IN (SELECT id FROM fin_authorizations WHERE school_id = ` + school + `)`,
 				`DELETE FROM fin_authorizations WHERE school_id = ` + school,
 				`DELETE FROM fin_staff WHERE school_id = ` + school,
+				`DELETE FROM institution_tax_profiles WHERE school_id = ` + school,
 				`DELETE FROM fin_settings WHERE school_id = ` + school,
 				`DELETE FROM fin_manual_lines WHERE entry_id IN (SELECT id FROM fin_manual_entries WHERE school_id = ` + school + `)`,
 				`UPDATE fin_manual_entries SET reverses_id = NULL WHERE school_id = ` + school,

@@ -7825,6 +7825,60 @@ paths:
         "400": { description: The threshold isn't above zero (invalid) }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/tax-profile/:
+    get:
+      summary: The school's tax profile
+      description: The school as its own employer and taxpayer (phase 29a); payroll opens once it is verified.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTaxProfile" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not recorded yet (no_profile) }
+    put:
+      summary: Record the school's tax profile
+      description: >-
+        Needs the payroll right. A 10-digit URA TIN, the NSSF employer code and, for a 0% income tax, URA's Sec. 2(bb)/21
+        ruling and its expiry. Any change waits for verification again.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTaxProfile" } } }
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTaxProfile" } } } }
+        "400": { description: The profile isn't valid (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/books/tax-profile/verify/:
+    post:
+      summary: Verify the school's tax profile
+      description: Needs the approve right; whoever recorded the profile doesn't verify it (own_request).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The profile, content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTaxProfile" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not recorded yet (no_profile) }
+  /api/v1/schools/{school}/books/payroll/preview/:
+    get:
+      summary: Work out a month's pay for a gross
+      description: >-
+        Local Service Tax first (four instalments July to October, or the school's chosen month), then PAYE on the rest by
+        the bands in force, NSSF 5% and 10% of gross, and net pay. Needs the payroll right and a verified tax profile.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: gross_ugx, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: month, in: query, required: true, schema: { type: string, example: "2026-08" } }
+        - { name: residency, in: query, required: true, schema: { type: string, enum: [RESIDENT, NON_RESIDENT] } }
+      responses:
+        "200": { description: The month's pay, content: { application/json: { schema: { $ref: "#/components/schemas/PayLine" } } } }
+        "400": { description: A missing or invalid parameter (invalid) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The profile isn't verified (profile_unverified) or no PAYE schedule is in force (no_schedule) }
   /api/v1/schools/{school}/books/entries/{id}/approve/:
     post:
       summary: Approve a draft entry
@@ -10997,6 +11051,35 @@ components:
       description: The project's groups and the learners who may join them
       content: { application/json: { schema: { $ref: "#/components/schemas/ProjectGroups" } } }
   schemas:
+    SchoolTaxProfile:
+      type: object
+      required: [legal_form, tin, nssf_employer_code]
+      properties:
+        legal_form: { type: string, enum: [COMPANY, SOLE_PROPRIETOR, EXEMPT_ORGANISATION] }
+        tin: { type: string, pattern: "^[0-9]{10}$" }
+        nssf_employer_code: { type: string }
+        vat_registered: { type: boolean }
+        exemption_ruling_ref: { type: string }
+        exemption_expires_on: { type: string, format: date, nullable: true }
+        lst_month: { type: integer, minimum: 0, maximum: 12, description: "0: four instalments July to October" }
+        recorded_by: { type: string, readOnly: true }
+        recorded_at: { type: string, format: date-time, readOnly: true }
+        verified_by: { type: string, nullable: true, readOnly: true }
+        verified_at: { type: string, format: date-time, nullable: true, readOnly: true }
+        verified: { type: boolean, readOnly: true }
+    PayLine:
+      type: object
+      required: [gross_ugx, lst_ugx, chargeable_ugx, paye_ugx, employee_nssf_ugx, other_deductions_ugx, net_ugx, employer_nssf_ugx, cost_ugx]
+      properties:
+        gross_ugx: { type: integer, format: int64 }
+        lst_ugx: { type: integer, format: int64 }
+        chargeable_ugx: { type: integer, format: int64 }
+        paye_ugx: { type: integer, format: int64 }
+        employee_nssf_ugx: { type: integer, format: int64 }
+        other_deductions_ugx: { type: integer, format: int64 }
+        net_ugx: { type: integer, format: int64 }
+        employer_nssf_ugx: { type: integer, format: int64 }
+        cost_ugx: { type: integer, format: int64 }
     FinanceSettings:
       type: object
       required: [approval_threshold_minor]
