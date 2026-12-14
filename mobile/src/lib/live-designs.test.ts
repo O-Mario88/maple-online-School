@@ -71,6 +71,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/school-profile')).toBe(true);
   });
 
+  it("includes the school admin's Subscription & Billing", () => {
+    expect(isLiveDesign('/admin/subscription')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

@@ -359,6 +359,9 @@ func seedSubscriptionPlans(ctx context.Context, pool *pgxpool.Pool, pages pagesE
 		if err := storeSampleActivity(ctx, tx, s, ids, today); err != nil {
 			return err
 		}
+		if err := storeSchoolPlan(ctx, tx, pages); err != nil {
+			return err
+		}
 		rec, err := books.RecordedSubscriptions(ctx, tx, today)
 		if err != nil {
 			return fmt.Errorf("count the stored subscriptions: %w", err)

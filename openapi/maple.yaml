@@ -7831,6 +7831,114 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/subscription/:
+    get:
+      summary: Subscription & Billing
+      description: >-
+        The school's Maple plan for its leaders and registrar: the contract (the plan version the school signed, so a
+        later price never changes it), the plans in that version, the term it bills and the renewal, the learners using
+        a licence, this term's live classes, storage and streaming against the plan's allowances, the invoices Maple
+        raised for the school, what it pays next, its billing details, a cheaper plan waiting for the renewal, and
+        whether the viewer may change the plan (headteacher or deputy) or the billing details (headteacher, deputy or
+        bursar). Each figure is what Maple's records count plus what was brought forward for the term.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The subscription page
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolSubscriptionPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/subscription/billing/:
+    put:
+      summary: Save the billing details
+      description: Who Maple's invoices go to, the email they go to, the school's TIN, termly or annual billing and how the school pays. Kept in the subscription's history.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolBilling" } } }
+      responses:
+        "200":
+          description: The subscription page with the new details
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolSubscriptionPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/subscription/change/:
+    post:
+      summary: Change plan
+      description: >-
+        A dearer plan applies now and the price difference for the days left in the term goes on the next invoice
+        (kind upgrade); a cheaper plan waits for the renewal (downgrade); choosing the current plan again cancels a
+        waiting change (kept); a school without a plan starts one (start).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plan_id], properties: { plan_id: { type: string } } } } }
+      responses:
+        "200":
+          description: What the change did and the page after it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kind, charge_now_ugx, page]
+                properties:
+                  kind: { type: string, enum: [upgrade, downgrade, kept, start] }
+                  charge_now_ugx: { type: integer, format: int64 }
+                  page: { $ref: "#/components/schemas/SchoolSubscriptionPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The school has no current term to work the upgrade out against }
+  /api/v1/schools/{school}/subscription/seats/:
+    post:
+      summary: Ask for extra learner seats
+      description: Sends Maple's account manager a quote request for more seats, kept in the subscription's history once a day.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Asked, content: { application/json: { schema: { type: object, properties: { detail: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The school has no plan yet }
+  /api/v1/schools/{school}/subscription/invoices/{number}/pdf/:
+    get:
+      summary: Download one of the school's invoices from Maple
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: number, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The invoice, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/subscription/invoices/{number}/link/:
+    post:
+      summary: Open a payment link for one of the school's unpaid invoices
+      description: A link (/pay/m<token>) to pay by mobile money or card, open for two weeks.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: number, in: path, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: The link
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [path, url, expires_at]
+                properties:
+                  path: { type: string }
+                  url: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The invoice is already paid }
   /api/v1/schools/{school}/attendance/:
     get:
       summary: Attendance & QR Access
@@ -17511,6 +17619,95 @@ components:
           type: object
           required: [phone, email, website]
           properties: { phone: { type: string }, email: { type: string }, website: { type: string } }
+    SchoolBilling:
+      type: object
+      required: [contact, email, cycle, method, tin]
+      properties:
+        contact: { type: string }
+        email: { type: string }
+        cycle: { type: string, enum: [Termly, Annual, Monthly] }
+        method: { type: string, description: "Bank transfer, Mobile Money or Card" }
+        tin: { type: string }
+    SchoolPlanVersion:
+      type: object
+      required: [plan_id, version, name, price_ugx, learners, allowances, effective]
+      properties:
+        plan_id: { type: string }
+        version: { type: string }
+        name: { type: string }
+        price_ugx: { type: integer, format: int64, description: Price per academic term }
+        learners: { type: integer }
+        allowances:
+          type: object
+          required: [live_sessions, storage_gb, streaming_gb]
+          properties:
+            live_sessions: { type: integer }
+            storage_gb: { type: integer }
+            streaming_gb: { type: integer }
+        effective: { type: string, format: date }
+    SchoolSubscriptionPage:
+      type: object
+      required: [school, status, contract, plans, term, renewal, learners, usage, invoices, upcoming, billing, pending, can_change, can_bill]
+      properties:
+        school: { type: string }
+        status: { type: string, enum: [Active, Trial, Payment due] }
+        contract:
+          type: object
+          nullable: true
+          required: [plan_id, version]
+          properties: { plan_id: { type: string }, version: { type: string } }
+        plans: { type: array, items: { $ref: "#/components/schemas/SchoolPlanVersion" } }
+        term:
+          type: object
+          required: [label, start, end]
+          properties: { label: { type: string }, start: { type: string }, end: { type: string } }
+        renewal: { type: string }
+        learners:
+          type: object
+          required: [licensed, archived, duplicates, teachers, parents]
+          properties:
+            licensed: { type: integer }
+            archived: { type: integer }
+            duplicates: { type: integer }
+            teachers: { type: integer }
+            parents: { type: integer }
+        usage:
+          type: object
+          required: [live_sessions, storage_gb, streaming_gb]
+          properties:
+            live_sessions: { type: integer }
+            storage_gb: { type: integer }
+            streaming_gb: { type: integer }
+        invoices:
+          type: array
+          items:
+            type: object
+            required: [number, period, amount_ugx, balance_ugx, status, issued_on, due_on]
+            properties:
+              number: { type: string }
+              period: { type: string }
+              amount_ugx: { type: integer, format: int64 }
+              balance_ugx: { type: integer, format: int64 }
+              status: { type: string }
+              issued_on: { type: string, format: date }
+              due_on: { type: string, format: date }
+        upcoming:
+          type: object
+          required: [number, period, amount_ugx, due, payable]
+          properties:
+            number: { type: string, description: The open invoice's number, or empty for the renewal }
+            period: { type: string }
+            amount_ugx: { type: integer, format: int64 }
+            due: { type: string }
+            payable: { type: boolean, description: True when it is an issued invoice the school can pay now }
+        billing: { $ref: "#/components/schemas/SchoolBilling" }
+        pending:
+          type: object
+          nullable: true
+          required: [plan_id, at]
+          properties: { plan_id: { type: string }, at: { type: string } }
+        can_change: { type: boolean }
+        can_bill: { type: boolean }
     SchoolProfilePage:
       type: object
       required: [form, done, listed, slug, stay, published_at, draft_saved_at, policy_accepted, performance, exam_centre, gallery, crest_url, pending_results, pending_photos, options]

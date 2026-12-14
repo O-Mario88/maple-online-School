@@ -63,6 +63,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/rosterimport"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolbooks"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolplan"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolprofile"
 	"github.com/O-Mario88/maple-online-School/api/internal/server"
 	"github.com/O-Mario88/maple-online-School/api/internal/signup"
@@ -207,6 +208,7 @@ func run() error {
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
 	// School admin › School Profile: a school edits, saves and publishes its School Network profile.
 	modules = append(modules, schoolprofile.NewHandler(pool, signedIn).Mount)
+	modules = append(modules, schoolplan.NewHandler(pool, signedIn).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)

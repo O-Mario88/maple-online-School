@@ -71,6 +71,7 @@ func (h *Handler) Mount(r chi.Router) {
 	h.mountInvoiceLinks(r)
 	h.mountLearnerPasses(r)
 	h.mountAuditor(r)
+	h.mountSchoolInvoices(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
 		r.Get(expensesPath, h.expenses)

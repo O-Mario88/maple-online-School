@@ -243,6 +243,11 @@ func run() error {
 		return fmt.Errorf("maple's invoices: %w", err)
 	}
 	fmt.Printf("Stored %d of Maple's own invoices, with their payments.\n", invoices)
+	schoolInvoices, err := seedSchoolInvoices(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("the school's invoices from maple: %w", err)
+	}
+	fmt.Printf("Stored %d of Kampala Hill School's termly invoices from Maple.\n", schoolInvoices)
 	if err := seedInvoiceExtras(ctx, pool, exported, time.Now()); err != nil {
 		return fmt.Errorf("maple's customers, price list and invoice figures: %w", err)
 	}
@@ -431,6 +436,11 @@ func run() error {
 		return fmt.Errorf("attendance: %w", err)
 	}
 	fmt.Printf("Stored the day's gate scans, staff leave and attendance alerts, and %d Attendance figures brought forward.\n", attendanceFigures)
+	planFigures, err := seedSchoolPlanFigures(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("subscription and billing: %w", err)
+	}
+	fmt.Printf("Stored %d Subscription & Billing figures brought forward, so it adds up to the design's.\n", planFigures)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

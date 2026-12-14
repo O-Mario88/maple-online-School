@@ -22255,6 +22255,312 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/subscription/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subscription & Billing
+         * @description The school's Maple plan for its leaders and registrar: the contract (the plan version the school signed, so a later price never changes it), the plans in that version, the term it bills and the renewal, the learners using a licence, this term's live classes, storage and streaming against the plan's allowances, the invoices Maple raised for the school, what it pays next, its billing details, a cheaper plan waiting for the renewal, and whether the viewer may change the plan (headteacher or deputy) or the billing details (headteacher, deputy or bursar). Each figure is what Maple's records count plus what was brought forward for the term.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The subscription page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolSubscriptionPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/subscription/billing/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the billing details
+         * @description Who Maple's invoices go to, the email they go to, the school's TIN, termly or annual billing and how the school pays. Kept in the subscription's history.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolBilling"];
+                };
+            };
+            responses: {
+                /** @description The subscription page with the new details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolSubscriptionPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/subscription/change/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change plan
+         * @description A dearer plan applies now and the price difference for the days left in the term goes on the next invoice (kind upgrade); a cheaper plan waits for the renewal (downgrade); choosing the current plan again cancels a waiting change (kept); a school without a plan starts one (start).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan_id: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What the change did and the page after it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            kind: "upgrade" | "downgrade" | "kept" | "start";
+                            /** Format: int64 */
+                            charge_now_ugx: number;
+                            page: components["schemas"]["SchoolSubscriptionPage"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school has no current term to work the upgrade out against */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/subscription/seats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for extra learner seats
+         * @description Sends Maple's account manager a quote request for more seats, kept in the subscription's history once a day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            detail?: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school has no plan yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/subscription/invoices/{number}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download one of the school's invoices from Maple */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The invoice */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/subscription/invoices/{number}/link/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a payment link for one of the school's unpaid invoices
+         * @description A link (/pay/m<token>) to pay by mobile money or card, open for two weeks.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    number: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            path: string;
+                            url: string;
+                            /** Format: date-time */
+                            expires_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The invoice is already paid */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/attendance/": {
         parameters: {
             query?: never;
@@ -39574,6 +39880,91 @@ export interface components {
                 email: string;
                 website: string;
             };
+        };
+        SchoolBilling: {
+            contact: string;
+            email: string;
+            /** @enum {string} */
+            cycle: "Termly" | "Annual" | "Monthly";
+            /** @description Bank transfer, Mobile Money or Card */
+            method: string;
+            tin: string;
+        };
+        SchoolPlanVersion: {
+            plan_id: string;
+            version: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Price per academic term
+             */
+            price_ugx: number;
+            learners: number;
+            allowances: {
+                live_sessions: number;
+                storage_gb: number;
+                streaming_gb: number;
+            };
+            /** Format: date */
+            effective: string;
+        };
+        SchoolSubscriptionPage: {
+            school: string;
+            /** @enum {string} */
+            status: "Active" | "Trial" | "Payment due";
+            contract: {
+                plan_id: string;
+                version: string;
+            } | null;
+            plans: components["schemas"]["SchoolPlanVersion"][];
+            term: {
+                label: string;
+                start: string;
+                end: string;
+            };
+            renewal: string;
+            learners: {
+                licensed: number;
+                archived: number;
+                duplicates: number;
+                teachers: number;
+                parents: number;
+            };
+            usage: {
+                live_sessions: number;
+                storage_gb: number;
+                streaming_gb: number;
+            };
+            invoices: {
+                number: string;
+                period: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                /** Format: int64 */
+                balance_ugx: number;
+                status: string;
+                /** Format: date */
+                issued_on: string;
+                /** Format: date */
+                due_on: string;
+            }[];
+            upcoming: {
+                /** @description The open invoice's number */
+                number: string;
+                period: string;
+                /** Format: int64 */
+                amount_ugx: number;
+                due: string;
+                /** @description True when it is an issued invoice the school can pay now */
+                payable: boolean;
+            };
+            billing: components["schemas"]["SchoolBilling"];
+            pending: {
+                plan_id: string;
+                at: string;
+            } | null;
+            can_change: boolean;
+            can_bill: boolean;
         };
         SchoolProfilePage: {
             form: components["schemas"]["SchoolProfileForm"];
