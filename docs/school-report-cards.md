@@ -54,6 +54,14 @@ the parent term report and the learner's portfolio). This page builds on those r
 - **R3, the page.** The design component on the API, with parity at desk, tablet and phone widths, end-to-end checks,
   and the old report cards page retired.
 
+R1–R3 were built on 14 Dec 2026. The page is `LiveSchoolReportCards`, which draws `ReportCardsDesk` and
+`ReportCardsPhone` through the adapter in `mobile/src/features/school/report-cards/`; `LiveReportCards` and
+`lib/reports/class-reports.ts` are retired. Every control was checked in the browser against the API: the subject
+picker, the mark sheet (save and moderate), CSV import and export, the three sign-offs in order with their refusals,
+publishing with the co-curricular warning, the PDF, the signed card's QR and the public check on `/verify`, which now
+takes a report card's `MLP-` ID. A learner whose card is already published is left out of the marks moderation waits
+for, and their mark sheet says the marks are locked; the Passport tab counts only the cards signed into the passport.
+
 ## Flags
 
 - The sample says 42 learners; Primary 4A holds 10 in the design database, including the sample's eight. The page
@@ -63,3 +71,11 @@ the parent term report and the learner's portfolio). This page builds on those r
   The seed gives the other learners P4A numbers and keeps Daniel's.
 - The card's date (Oct 18, 2026) and Term 1 become the real term and the day it was signed.
 - "Notify Parents: send via app, email or SMS" sends to the Maple inbox; email and SMS wait for the providers.
+- Daniel Okello's card is seeded as published from the parent sample, before Maple signed report cards, so it has no
+  Learning Passport ID or QR; it reads "None: published before Maple signed report cards".
+- John Otim's mark is pending (the sample showed 58 beside "Pending"); A+ starts at 91; the head teacher who signs is
+  the school's real head (Dr. James Mukasa), not the sample's Mr. K. Tumusiime.
+- The phone's term picker names the year ("Term 3, 2026"), as the design's does.
+- Follow-up: the older `/report/[id]` page still lets staff publish a card to the family directly, skipping the
+  sign-offs and the passport signature, and the marks page still generates reports the old way. Both should move onto
+  this flow.

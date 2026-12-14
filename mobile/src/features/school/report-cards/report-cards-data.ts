@@ -86,7 +86,7 @@ export function cardView(card: Card, { absolute, origin }: { absolute: (u: strin
     head: signer(card.head, absolute),
     seal: picture(card.seal, absolute),
     qr: issued ? { uri: svgUri(qrSvg(verifyLink(card.verify_path, card.verification, origin))) } : undefined,
-    verification: issued ? card.verification : 'Issued when the card is published',
+    verification: issued ? card.verification : card.published ? 'None: published before Maple signed report cards' : 'Issued when the card is published',
   };
 }
 

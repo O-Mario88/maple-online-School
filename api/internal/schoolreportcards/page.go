@@ -46,6 +46,8 @@ type learnerJSON struct {
 	Status    string   `json:"status"`
 	Comment   string   `json:"comment"`
 	Moderated bool     `json:"moderated"`
+	// Published is whether the learner's card for the term is published, which locks their marks.
+	Published bool `json:"published"`
 }
 
 type countsJSON struct {
@@ -55,6 +57,8 @@ type countsJSON struct {
 	Pending     int `json:"pending"`
 	NeedsReview int `json:"needs_review"`
 	Published   int `json:"published"`
+	// Signed counts the published cards signed into the Maple Learning Passport.
+	Signed int `json:"signed"`
 }
 
 type pageJSON struct {
@@ -152,9 +156,38 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 			out.Counts.NeedsReview++
 		}
 	}
-	return tx.QueryRow(ctx, `SELECT count(*) FROM grading_reportcard rc
+	return published(ctx, tx, out)
+}
+
+// published marks each learner whose card for the term is published and counts the cards, and those signed.
+func published(ctx context.Context, tx pgx.Tx, out *pageJSON) error {
+	rows, err := tx.Query(ctx, `SELECT rc.student_id, COALESCE(rc.passport, '') <> '' FROM grading_reportcard rc
 		JOIN classes_classenrollment e ON e.student_id = rc.student_id AND e.enrolled_class_id = $1 AND e.status = 'active'
-		WHERE rc.term_id = $2 AND rc.is_published`, out.Class.ID, out.Term.ID).Scan(&out.Counts.Published)
+		WHERE rc.term_id = $2 AND rc.is_published`, out.Class.ID, out.Term.ID)
+	if err != nil {
+		return fmt.Errorf("the published cards: %w", err)
+	}
+	cards := map[int64]bool{}
+	for rows.Next() {
+		var student int64
+		var signed bool
+		if err := rows.Scan(&student, &signed); err != nil {
+			rows.Close()
+			return fmt.Errorf("a published card: %w", err)
+		}
+		cards[student] = true
+		out.Counts.Published++
+		if signed {
+			out.Counts.Signed++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("the published cards: %w", err)
+	}
+	for i := range out.Learners {
+		out.Learners[i].Published = cards[out.Learners[i].ID]
+	}
+	return nil
 }
 
 func terms(ctx context.Context, tx pgx.Tx, school int64) ([]termJSON, error) {

@@ -99,6 +99,7 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
         pending: p.counts.pending,
         review: p.counts.needs_review,
         published: p.counts.published,
+        signed: p.counts.signed,
       },
       term: termLabel(p.term),
       done: doneFromSignoffs(p.signoffs),
@@ -112,7 +113,9 @@ function ReportCards({ school, runsProgramme }: { school: SchoolRef; runsProgram
       },
       publish: () => {
         const ids = new Set(p.learners.map((l) => l.id));
-        const missing = runsProgramme ? (unrecorded.data?.learners ?? []).filter((l) => ids.has(l.id)).length : 0;
+        // Only once all three steps are signed, so the API's own refusal comes first otherwise.
+        const signed = p.signoffs.length === MODERATION.length;
+        const missing = runsProgramme && signed ? (unrecorded.data?.learners ?? []).filter((l) => ids.has(l.id)).length : 0;
         if (missing > 0 && !warned) {
           setWarned(true);
           return toast(`${countOf(missing, 'learner')} in ${cls.name} ${missing === 1 ? 'has' : 'have'} no co-curricular record this term. Ask their patrons, or press Publish again to publish without it.`);

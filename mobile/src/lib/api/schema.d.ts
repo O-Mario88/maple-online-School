@@ -42781,6 +42781,8 @@ export interface components {
                 status: "submitted" | "pending" | "needs_review";
                 comment: string;
                 moderated: boolean;
+                /** @description The learner's card for the term is published, which locks their marks */
+                published: boolean;
             }[];
             counts: {
                 learners: number;
@@ -42789,6 +42791,8 @@ export interface components {
                 pending: number;
                 needs_review: number;
                 published: number;
+                /** @description The published cards signed into the Maple Learning Passport */
+                signed: number;
             };
             /** @description Whether the viewer may enter the subject's marks */
             can_mark: boolean;

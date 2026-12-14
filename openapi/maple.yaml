@@ -18900,7 +18900,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, admission, mark, grade, status, comment, moderated]
+            required: [id, name, admission, mark, grade, status, comment, moderated, published]
             properties:
               id: { type: integer, format: int64 }
               name: { type: string }
@@ -18910,10 +18910,11 @@ components:
               status: { type: string, enum: [submitted, pending, needs_review] }
               comment: { type: string }
               moderated: { type: boolean }
+              published: { type: boolean, description: "The learner's card for the term is published, which locks their marks" }
         counts:
           type: object
-          required: [learners, subjects, submitted, pending, needs_review, published]
-          properties: { learners: { type: integer }, subjects: { type: integer }, submitted: { type: integer }, pending: { type: integer }, needs_review: { type: integer }, published: { type: integer } }
+          required: [learners, subjects, submitted, pending, needs_review, published, signed]
+          properties: { learners: { type: integer }, subjects: { type: integer }, submitted: { type: integer }, pending: { type: integer }, needs_review: { type: integer }, published: { type: integer }, signed: { type: integer, description: The published cards signed into the Maple Learning Passport } }
         can_mark: { type: boolean, description: Whether the viewer may enter the subject's marks }
         signoffs:
           type: array

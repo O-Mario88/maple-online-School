@@ -9,6 +9,7 @@ const learner = (over: Partial<Parameters<typeof marksFromApi>[0][number]> = {})
   status: 'submitted' as const,
   comment: '',
   moderated: false,
+  published: false,
   ...over,
 });
 
@@ -114,6 +115,12 @@ describe('the report card preview', () => {
     expect(v.qr).toBeUndefined();
     expect(v.seal).toBeUndefined();
     expect(v.position).toBe('—');
+  });
+
+  it('says a card published before Maple signed report cards has no Learning Passport ID', () => {
+    const v = cardView({ ...card, verification: '', verify_path: '' }, { absolute, origin: '' });
+    expect(v.verification).toBe('None: published before Maple signed report cards');
+    expect(v.qr).toBeUndefined();
   });
 });
 

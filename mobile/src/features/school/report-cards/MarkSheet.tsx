@@ -43,7 +43,9 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState<'save' | 'moderate' | null>(null);
-  const hasMark = learner.mark !== null;
+  const locked = learner.published;
+  const hasMark = learner.mark !== null && !locked;
+  const marks = canMark && !locked;
 
   const send = async (kind: 'save' | 'moderate') => {
     const typed = markOf(text);
@@ -64,20 +66,22 @@ export function MarkSheet({ learner, subject, where, canMark, act, onClose }: Ma
     <Sheet visible title={`${learner.name} · ${subject}`} onClose={onClose}>
       <View style={styles.sheet}>
         <Text style={styles.note}>
-          {learner.status === 'needs_review'
+          {locked
+            ? `${learner.name}’s report card for the term is published, so the marks are locked.`
+            : learner.status === 'needs_review'
             ? 'Below the pass mark of 50. Moderate it with a reason, or ask the subject teacher to re-check.'
             : hasMark
               ? 'Change the mark, or moderate it with a reason kept on record.'
-              : canMark
+              : marks
                 ? 'Out of 100.'
                 : 'No mark yet. The class teacher or the subject’s teacher enters it; once it is in, you can moderate it here.'}
         </Text>
-        {canMark || hasMark ? <Input label="Mark (100)" value={text} onChangeText={setText} keyboardType="numeric" placeholder="0–100" /> : null}
-        {canMark ? <Input label="Comment" value={comment} onChangeText={setComment} placeholder="Consistent and strong" /> : null}
+        {marks || hasMark ? <Input label="Mark (100)" value={text} onChangeText={setText} keyboardType="numeric" placeholder="0–100" /> : null}
+        {marks ? <Input label="Comment" value={comment} onChangeText={setComment} placeholder="Consistent and strong" /> : null}
         {hasMark ? <Input label="Reason for moderating" value={reason} onChangeText={setReason} placeholder="Re-marked paper 2" /> : null}
         {problem ? <ErrorText message={problem} /> : null}
-        {canMark ? <Button label="Save mark" icon="check" busy={busy === 'save'} onPress={() => void send('save')} /> : null}
-        {hasMark ? <Button label="Moderate" icon="edit" variant={canMark ? 'secondary' : 'primary'} busy={busy === 'moderate'} onPress={() => void send('moderate')} /> : null}
+        {marks ? <Button label="Save mark" icon="check" busy={busy === 'save'} onPress={() => void send('save')} /> : null}
+        {hasMark ? <Button label="Moderate" icon="edit" variant={marks ? 'secondary' : 'primary'} busy={busy === 'moderate'} onPress={() => void send('moderate')} /> : null}
       </View>
     </Sheet>
   );

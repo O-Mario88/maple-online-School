@@ -137,4 +137,24 @@ func TestACardPublishedBeforeStaysAsItWasAndTheRestArePublished(t *testing.T) {
 		t.Fatalf("Amy's card shows as published, without a passport: %v", c)
 	}
 	s.call(t, s.head, http.MethodPost, "publish/", map[string]any{"term": s.term, "class": s.class}, http.StatusConflict)
+
+	page := s.call(t, s.head, http.MethodGet, fmt.Sprintf("?term=%d&class=%d&subject=%d", s.term, s.class, s.maths), nil, http.StatusOK)
+	counts, _ := page["counts"].(map[string]any)
+	if counts["published"] != 2.0 || counts["signed"] != 1.0 {
+		t.Fatalf("both cards are published, only Ben's is signed: %v", counts)
+	}
+	if amy := learnerRow(t, page, s.amy); amy["published"] != true {
+		t.Fatalf("Amy's row says her card is published: %v", amy)
+	}
+}
+
+func TestALearnerWithACardPublishedBeforeDoesNotHoldUpModeration(t *testing.T) {
+	s := setup(t)
+	if _, err := s.Pool.Exec(t.Context(), `INSERT INTO grading_reportcard (institution_id, student_id, term_id, overall_score,
+		is_published, published_at, generated_at) VALUES ($1, $2, $3, 75, true, now(), now())`, s.school, s.amy, s.term); err != nil {
+		t.Fatal(err)
+	}
+	s.mark(t, s.maths, s.ben, 60)
+	s.mark(t, s.eng, s.ben, 70)
+	s.signOff(t, s.head, "moderation", http.StatusOK) // Amy's marks are locked with her card; only Ben's are needed
 }

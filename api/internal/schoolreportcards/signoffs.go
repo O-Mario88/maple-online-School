@@ -231,7 +231,7 @@ func signedSteps(ctx context.Context, tx pgx.Tx, class, term int64) (map[string]
 }
 
 // marksReady refuses while a learner lacks a mark in a subject the class is taught, or a mark below the pass mark
-// hasn't been moderated.
+// hasn't been moderated. A learner whose card is already published this term is left out: their marks are locked.
 func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
 	taught, err := subjects(ctx, tx, class, term)
 	if err != nil {
@@ -244,7 +244,9 @@ func marksReady(ctx context.Context, tx pgx.Tx, class, term int64) error {
 	var missing, toReview int
 	if err := tx.QueryRow(ctx, `SELECT
 		  (SELECT count(*) FROM classes_classenrollment e CROSS JOIN unnest($3::bigint[]) AS s(id)
-		    WHERE e.enrolled_class_id = $1 AND e.status = 'active' AND NOT EXISTS (SELECT 1 FROM grading_subjectgrade g
+		    WHERE e.enrolled_class_id = $1 AND e.status = 'active'
+		      AND NOT EXISTS (SELECT 1 FROM grading_reportcard rc WHERE rc.student_id = e.student_id AND rc.term_id = $2 AND rc.is_published)
+		      AND NOT EXISTS (SELECT 1 FROM grading_subjectgrade g
 		      WHERE g.student_id = e.student_id AND g.assigned_class_id = $1 AND g.term_id = $2 AND g.subject_id = s.id)),
 		  (SELECT count(*) FROM grading_subjectgrade g JOIN classes_classenrollment e ON e.student_id = g.student_id
 		      AND e.enrolled_class_id = $1 AND e.status = 'active'

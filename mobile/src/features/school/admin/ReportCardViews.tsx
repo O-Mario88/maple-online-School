@@ -61,7 +61,7 @@ type Choice = readonly [string, (value: string) => void, readonly string[]];
 /** Real builds: the page's figures, choices and controls from the Go API (LiveSchoolReportCards). */
 export interface ReportCardsLive {
   choices: { year: Choice; term: Choice; grade: Choice; cls: Choice; subject: Choice };
-  stats: { students: number; subjects: number; submitted: number; pending: number; review: number; published: number };
+  stats: { students: number; subjects: number; submitted: number; pending: number; review: number; published: number; signed: number };
   /** "Term 3, 2026" */
   term: string;
   /** The signed steps, by the design's titles. */
@@ -92,6 +92,11 @@ const APPROVALS = ['Class Teacher Approval', 'Head Teacher Approval'];
 const rowId = (m: MarkRow) => String(m.n);
 const below = (m: MarkRow) => m.marks !== null && m.marks < PASS;
 const markText = (m: MarkRow) => (m.marks === null ? '—' : String(m.marks));
+/** The phone names a term with its year ("Term 1, 2026"), as the design's phone picker does. */
+const withYear = ([term, setTerm, terms]: Choice, year: string): Choice => {
+  const tail = year ? `, ${year}` : '';
+  return [`${term}${tail}`, (v) => setTerm(tail && v.endsWith(tail) ? v.slice(0, -tail.length) : v), terms.map((t) => `${t}${tail}`)];
+};
 const pct = (n: number, of: number) => `${of ? Math.round((n / of) * 100) : 0}%`;
 
 /** The term's workflow: which approvals are done and whether reports went out. */
@@ -408,7 +413,7 @@ export function ReportCardsDesk({ a, live }: { a: Admin; live?: ReportCardsLive 
                   <Text style={styles.flowTitle}>Cryptographically signed term transcripts</Text>
                   <Text style={styles.flowBody}>Each published report card is signed with the school’s key and recorded on the learner’s Maple Learning Passport. Anyone with the verification ID or QR code can confirm it is genuine and unchanged.</Text>
                   <Text style={[styles.flowBody, styles.passportState]}>
-                    {w.published ? `${live ? live.stats.published : 42} transcripts signed for ${termName}.` : `Nothing signed yet for ${termName}.`}
+                    {w.published ? `${live ? live.stats.signed : 42} transcripts signed for ${termName}.` : `Nothing signed yet for ${termName}.`}
                   </Text>
                 </View>
               </View>
@@ -444,7 +449,7 @@ export function ReportCardsPhone({ a, live }: { a: Admin; live?: ReportCardsLive
   const w = useWorkflow(rc, live);
   const sampleTerm = useChoice(['Term 1, 2026', 'Term 2, 2026', 'Term 3, 2026']);
   const sampleCls = useChoice(rc.classes);
-  const [term, setTerm, terms] = live?.choices.term ?? sampleTerm;
+  const [term, setTerm, terms] = live ? withYear(live.choices.term, live.choices.year[0]) : sampleTerm;
   const [cls, setCls, classes] = live?.choices.cls ?? sampleCls;
   const [view, setView] = useState<'home' | 'marks' | 'card'>('home');
   const [entering, setEntering] = useState(false);
