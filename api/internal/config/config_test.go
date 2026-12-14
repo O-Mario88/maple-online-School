@@ -143,3 +143,36 @@ func TestTransactionPoolingNeedsADirectURLForMigrations(t *testing.T) {
 		t.Errorf("without pooling, migrations use DATABASE_URL: %+v %v", cfg, err)
 	}
 }
+
+// Integrations' credentials are sealed with a 32-byte key (INTEGRATIONS_KEY, base64). A development server makes one
+// from the session signing key so it stays the same every start; production without its own connects nothing.
+func TestIntegrationsCredentialsAreSealedWithTheirOwnKey(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	t.Setenv("APP_ENV", "")
+	t.Setenv("INTEGRATIONS_KEY", "")
+	cfg, err := Load()
+	if err != nil || len(cfg.IntegrationsKey) != 32 {
+		t.Fatalf("a development key is made from the signing key: %d %v", len(cfg.IntegrationsKey), err)
+	}
+	again, _ := Load()
+	if !bytes.Equal(cfg.IntegrationsKey, again.IntegrationsKey) {
+		t.Error("the same key every start, or stored credentials can't be read")
+	}
+	own := bytes.Repeat([]byte{9}, 32)
+	t.Setenv("INTEGRATIONS_KEY", base64.StdEncoding.EncodeToString(own))
+	if cfg, err := Load(); err != nil || !bytes.Equal(cfg.IntegrationsKey, own) {
+		t.Errorf("INTEGRATIONS_KEY is the key: %v", err)
+	}
+	t.Setenv("INTEGRATIONS_KEY", "short")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "INTEGRATIONS_KEY") {
+		t.Errorf("a key that isn't one is refused: %v", err)
+	}
+	t.Setenv("INTEGRATIONS_KEY", "")
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("MEDIA_DIR", t.TempDir())
+	t.Setenv("ARCHIVE_DIR", t.TempDir())
+	if cfg, err := Load(); err != nil || cfg.IntegrationsKey != nil {
+		t.Errorf("production makes no key of its own: %v", err)
+	}
+}

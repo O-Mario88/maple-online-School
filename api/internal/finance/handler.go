@@ -20,6 +20,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/ledgerlock"
 )
@@ -589,20 +590,39 @@ type webhookBody struct {
 	Reason      string `json:"reason"`
 }
 
-// webhook applies a provider's confirmation. The signature covers the raw body.
+// webhook applies a provider's confirmation. The signature covers the raw body; each signed delivery is counted.
 func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxWebhookBytes))
 	if err != nil || !validSignature(h.payments.WebhookSecret, body, r.Header.Get(signatureHeader)) {
 		httpx.WriteError(w, http.StatusUnauthorized, "bad_signature", "Signature check failed.")
 		return
 	}
+	start := time.Now()
 	var in webhookBody
-	if err := json.Unmarshal(body, &in); err != nil || in.Reference == "" || (in.Status != statusSucceeded && in.Status != statusFailed) {
-		badRequest(w, "Send reference, status (successful or failed), amount_minor and currency.")
+	_ = json.Unmarshal(body, &in)
+	issue := h.applyWebhook(w, r, in)
+	if h.payments.Deliveries == nil {
 		return
 	}
+	provider := chi.URLParam(r, "provider")
+	source, event := ledger.ProviderFor(provider), "payment.succeeded"
+	if source == "" {
+		source = provider
+	}
+	if in.Status == statusFailed {
+		event = "payment.failed"
+	}
+	h.payments.Deliveries(r.Context(), source, event, issue != "", time.Since(start).Milliseconds(), issue)
+}
+
+// applyWebhook settles the confirmation and answers the provider; it returns what went wrong, or "".
+func (h *Handler) applyWebhook(w http.ResponseWriter, r *http.Request, in webhookBody) string {
+	if in.Reference == "" || (in.Status != statusSucceeded && in.Status != statusFailed) {
+		badRequest(w, "Send reference, status (successful or failed), amount_minor and currency.")
+		return "Missing reference ID or status"
+	}
 	provider, ok := chi.URLParam(r, "provider"), in.Status == statusSucceeded
-	err = h.store.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	err := h.store.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
 	for _, other := range h.payments.Others {
 		if !errors.Is(err, ErrNotFound) {
 			break
@@ -612,16 +632,20 @@ func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		notFound(w)
+		return "Unknown reference (Ref: " + in.Reference + ")"
 	case errors.Is(err, ErrMismatch):
 		slog.Warn("finance: webhook amount mismatch", "reference", in.Reference)
 		httpx.WriteError(w, http.StatusConflict, "mismatch", "The amount or currency doesn't match the payment.")
+		return "Amount or currency mismatch (Ref: " + in.Reference + ")"
 	case errors.Is(err, ErrExceedsBalance):
 		httpx.WriteError(w, http.StatusConflict, "over_settled", "The invoice no longer owes this amount.")
+		return "Invoice no longer owes this amount (Ref: " + in.Reference + ")"
 	case err != nil:
 		serverError(w, "confirm payment", err)
-	default:
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return "Not applied: server error (Ref: " + in.Reference + ")"
 	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return ""
 }
 
 func (h *Handler) getPayment(w http.ResponseWriter, r *http.Request) {

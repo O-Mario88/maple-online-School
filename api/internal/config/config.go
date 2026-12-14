@@ -44,6 +44,8 @@ type Config struct {
 	ArchiveDir string
 	// Offline is Maple Secure Offline Learning (docs/offline-learning.md), off until OFFLINE_LEARNING is on.
 	Offline Offline
+	// IntegrationsKey seals Maple's financial integrations' credentials (INTEGRATIONS_KEY, 32 bytes in base64).
+	IntegrationsKey []byte
 }
 
 // Offline switches secure offline learning on and holds the Ed25519 key licences are signed with
@@ -140,10 +142,31 @@ func Load() (Config, error) {
 			problems = append(problems, problem)
 		}
 	}
+	var keyProblem error
+	if cfg.IntegrationsKey, keyProblem = integrationsKey(os.Getenv("INTEGRATIONS_KEY"), cfg.JWTSigningKey, os.Getenv("APP_ENV") == "production"); keyProblem != nil {
+		problems = append(problems, keyProblem)
+	}
 	if err := errors.Join(problems...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// integrationsKey is the key integrations' credentials are sealed with: the one given, or on a development server
+// one made from the session signing key. Production without one connects nothing until it is set.
+func integrationsKey(given string, jwtKey []byte, production bool) ([]byte, error) {
+	if given == "" {
+		if production {
+			return nil, nil
+		}
+		sum := sha256.Sum256(append([]byte("maple-integrations|"), jwtKey...))
+		return sum[:], nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(given)
+	if err != nil || len(raw) != sha256.Size {
+		return nil, errors.New("INTEGRATIONS_KEY must be 32 bytes in base64")
+	}
+	return raw, nil
 }
 
 // offlineKey is the key licences are signed with: the seed given, or on a development server one made from

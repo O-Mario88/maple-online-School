@@ -46,6 +46,7 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
     // Old addresses that only redirect into a page are served once the page they lead to is.
     expect(isServed('/command/revenue')).toBe(true);
     expect(isServed('/command/payouts')).toBe(true);
+    expect(isServed('/command/finance/integrations')).toBe(true);
   });
 
   it('serves everything in sample builds', () => {

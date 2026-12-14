@@ -37,6 +37,9 @@ type Payments struct {
 	// Others settle payments the same providers took for something other than school fees (Maple's own
 	// invoices), when a webhook's reference isn't a school payment.
 	Others []Confirmer
+	// Deliveries counts each signed provider delivery for Maple's Financial Integrations: the provider, the event,
+	// whether it failed, how long it took and, for a failure, what went wrong. Nil counts nothing.
+	Deliveries func(ctx context.Context, source, event string, failed bool, ms int64, issue string)
 }
 
 // Confirmer settles a provider's confirmation for payments it started. It answers ErrNotFound for a

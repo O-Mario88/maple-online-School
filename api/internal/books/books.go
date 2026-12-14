@@ -40,6 +40,8 @@ type Handler struct {
 	// mail sends invoice reminders; appURL is where the app is served, for the links in them.
 	mail   signup.Mailer
 	appURL string
+	// secretsKey seals integrations' credentials (WithSecretsKey).
+	secretsKey []byte
 }
 
 // Option sets up an optional part of the handler.
@@ -138,6 +140,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountTreasury(r)
 		h.mountSettlements(r)
 		h.mountRevenue(r)
+		h.mountIntegrations(r)
 		h.mountAudit(r)
 		h.mountTaxProfiles(r)
 		h.mountWHT(r)

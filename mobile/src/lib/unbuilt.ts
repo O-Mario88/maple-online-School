@@ -7,7 +7,6 @@
 export const UNBUILT: readonly string[] = [
   '/command/finance/accounting',
   '/command/finance/forecast',
-  '/command/finance/integrations',
   '/command/finance/profitability',
   '/command/finance/receivables',
   '/command/finance/reports',

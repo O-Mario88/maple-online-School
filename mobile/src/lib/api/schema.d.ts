@@ -6797,6 +6797,318 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/integrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: financial integrations
+         * @description Maple's corporate connections (bank feeds, payment gateways, accounting exports, webhooks), each with its masked credential, status, last sync and today's deliveries; today's imports and thirty days of webhook health from the signed provider deliveries; the exceptions failed deliveries raised; the sync log, the schedule and the audit trail. Credentials are never returned.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleIntegrations"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Maple Command: connect an integration
+         * @description Maple corporate books only: a school's books are refused (Option C, schools upload statements). The key is stored encrypted and shown only masked. 409 when the name is already connected; 503 when the server has no integrations key.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        kind: "Bank Feed" | "Payment Gateway" | "Accounting Export" | "Webhook";
+                        /** @enum {string} */
+                        books: "corporate" | "school";
+                        secret: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Connected */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            name: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Already connected */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No integrations key on this server */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/integrations/sync/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: sync every connected integration
+         * @description Imports what each connected integration brought since its last sync and batches the days' provider money for Settlements.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What was imported */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            records: number;
+                            batches: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/integrations/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: how often feeds sync */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        every: "15 minutes" | "5 minutes" | "1 hour";
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            schedule: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/integrations/{code}/action/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: sync, pause, resume or rotate an integration
+         * @description Rotation takes a new key, different from the one in use. 409 when a paused integration is synced.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "sync" | "pause" | "resume" | "rotate";
+                        /** @description The new key */
+                        secret?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            records?: number | null;
+                            status?: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Paused */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/integrations/exceptions/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: review, retry or resolve an integration exception
+         * @description Resolving takes a note for the audit log. After the fifth attempt a retry leaves it open. 409 once resolved.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        action: "review" | "retry" | "resolve";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The exception now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleIntegrationException"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/revenue/": {
         parameters: {
             query?: never;
@@ -41003,6 +41315,73 @@ export interface components {
             byos_gross: number;
             /** Format: int64 */
             byos_transactions: number;
+        };
+        MapleIntegrations: {
+            /** Format: date */
+            as_of: string;
+            integrations: {
+                /** @example INT-02 */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                kind: "Bank Feed" | "Payment Gateway" | "Accounting Export" | "Webhook";
+                /** @enum {string} */
+                status: "Connected" | "Paused" | "Error";
+                /** @description The masked key */
+                credential: string;
+                /** Format: date */
+                last_rotated: string;
+                /** Format: date-time */
+                last_sync: string | null;
+                /** Format: int64 */
+                today: number;
+            }[];
+            imports: {
+                /** Format: int64 */
+                ok: number;
+                /** Format: int64 */
+                warnings: number;
+                /** Format: int64 */
+                failed: number;
+            };
+            webhooks: {
+                name: string;
+                healthy: boolean;
+                /** Format: int64 */
+                ms: number;
+                success: number;
+            }[];
+            exceptions: components["schemas"]["MapleIntegrationException"][];
+            open_exceptions: number;
+            sync_log: {
+                /** Format: date-time */
+                at: string;
+                integration: string;
+                activity: string;
+                /** Format: int64 */
+                records: number | null;
+            }[];
+            audit: {
+                /** Format: date-time */
+                at: string;
+                by: string;
+                line: string;
+            }[];
+            schedule: string;
+            /** Format: int64 */
+            synced_ytd: number;
+        };
+        MapleIntegrationException: {
+            /** @example EX-018 */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            source: string;
+            issue: string;
+            /** @enum {string} */
+            status: "Open" | "In Progress" | "Retrying" | "Resolved";
+            attempts: number;
+            log: string[];
         };
         MapleRevenue: {
             /** Format: date */

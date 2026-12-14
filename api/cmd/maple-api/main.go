@@ -143,12 +143,20 @@ func run() error {
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
 	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL),
-		books.WithArchive(archive.Local{Dir: cfg.ArchiveDir}))
+		books.WithArchive(archive.Local{Dir: cfg.ArchiveDir}), books.WithSecretsKey(cfg.IntegrationsKey))
 	// Tutoring is paid directly by mobile money or card (audit P10); its confirmations come through finance's webhook.
 	tutoringStore := tutoring.NewPostgresStore(pool).WithProviders(pay.Providers)
 	// Parents buy Study Credits by mobile money or card; the providers' confirmations also come through finance.
 	credits := studycredits.NewHandler(pool, signedIn, pay.Providers)
 	pay.Others = []finance.Confirmer{mapleBooks, tutoringStore, credits}
+	// Each signed provider delivery is counted for Maple's Financial Integrations page.
+	pay.Deliveries = func(ctx context.Context, source, event string, failed bool, ms int64, issue string) {
+		outcome := books.DeliveryOK
+		if failed {
+			outcome = books.DeliveryFailed
+		}
+		mapleBooks.RecordDelivery(ctx, source, event, outcome, ms, issue)
+	}
 	fees := finance.NewHandler(finance.NewPostgresStore(pool), signedIn, pay)
 	shelf := library.NewHandler(library.NewPostgresStore(pool), signedIn, library.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)})
 	households := family.NewHandler(family.NewPostgresStore(pool), signedIn)

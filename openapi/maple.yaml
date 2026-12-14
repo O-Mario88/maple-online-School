@@ -2466,6 +2466,114 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/integrations/:
+    get:
+      summary: "Maple Command: financial integrations"
+      description: >-
+        Maple's corporate connections (bank feeds, payment gateways, accounting exports, webhooks), each with its masked
+        credential, status, last sync and today's deliveries; today's imports and thirty days of webhook health from
+        the signed provider deliveries; the exceptions failed deliveries raised; the sync log, the schedule and the
+        audit trail. Credentials are never returned.
+      responses:
+        "200":
+          description: The page
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleIntegrations" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Maple Command: connect an integration"
+      description: >-
+        Maple corporate books only: a school's books are refused (Option C, schools upload statements). The key is
+        stored encrypted and shown only masked. 409 when the name is already connected; 503 when the server has no
+        integrations key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind, books, secret]
+              properties:
+                name: { type: string, maxLength: 60 }
+                kind: { type: string, enum: [Bank Feed, Payment Gateway, Accounting Export, Webhook] }
+                books: { type: string, enum: [corporate, school] }
+                secret: { type: string, minLength: 12, maxLength: 300 }
+      responses:
+        "201": { description: Connected, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Already connected }
+        "503": { description: No integrations key on this server }
+  /api/v1/command/integrations/sync/:
+    post:
+      summary: "Maple Command: sync every connected integration"
+      description: Imports what each connected integration brought since its last sync and batches the days' provider money for Settlements.
+      responses:
+        "200":
+          description: What was imported
+          content: { application/json: { schema: { type: object, required: [records, batches], properties: { records: { type: integer, format: int64 }, batches: { type: integer } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/integrations/schedule/:
+    post:
+      summary: "Maple Command: how often feeds sync"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [every], properties: { every: { type: string, enum: [15 minutes, 5 minutes, 1 hour] } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, required: [schedule], properties: { schedule: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/integrations/{code}/action/:
+    post:
+      summary: "Maple Command: sync, pause, resume or rotate an integration"
+      description: Rotation takes a new key, different from the one in use. 409 when a paused integration is synced.
+      parameters: [{ name: code, in: path, required: true, schema: { type: string, example: INT-02 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [sync, pause, resume, rotate] }
+                secret: { type: string, description: The new key, for rotate }
+      responses:
+        "200":
+          description: Done
+          content: { application/json: { schema: { type: object, properties: { records: { type: integer, format: int64, nullable: true }, status: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Paused }
+  /api/v1/command/integrations/exceptions/{code}/:
+    post:
+      summary: "Maple Command: review, retry or resolve an integration exception"
+      description: Resolving takes a note for the audit log. After the fifth attempt a retry leaves it open. 409 once resolved.
+      parameters: [{ name: code, in: path, required: true, schema: { type: string, example: EX-018 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [review, retry, resolve] }
+                note: { type: string, maxLength: 200 }
+      responses:
+        "200": { description: The exception now, content: { application/json: { schema: { $ref: "#/components/schemas/MapleIntegrationException" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already resolved }
   /api/v1/command/revenue/:
     get:
       summary: "Maple Command: platform revenue, escrow and commission"
@@ -19682,6 +19790,62 @@ components:
         transactions: { type: integer, format: int64 }
         byos_gross: { type: integer, format: int64 }
         byos_transactions: { type: integer, format: int64 }
+    MapleIntegrations:
+      type: object
+      required: [as_of, integrations, imports, webhooks, exceptions, open_exceptions, sync_log, audit, schedule, synced_ytd]
+      properties:
+        as_of: { type: string, format: date }
+        integrations:
+          type: array
+          items:
+            type: object
+            required: [id, name, kind, status, credential, last_rotated, last_sync, today]
+            properties:
+              id: { type: string, example: INT-02 }
+              name: { type: string }
+              kind: { type: string, enum: [Bank Feed, Payment Gateway, Accounting Export, Webhook] }
+              status: { type: string, enum: [Connected, Paused, Error] }
+              credential: { type: string, description: The masked key }
+              last_rotated: { type: string, format: date }
+              last_sync: { type: string, format: date-time, nullable: true }
+              today: { type: integer, format: int64 }
+        imports:
+          type: object
+          required: [ok, warnings, failed]
+          properties: { ok: { type: integer, format: int64 }, warnings: { type: integer, format: int64 }, failed: { type: integer, format: int64 } }
+        webhooks:
+          type: array
+          items:
+            type: object
+            required: [name, healthy, ms, success]
+            properties: { name: { type: string }, healthy: { type: boolean }, ms: { type: integer, format: int64 }, success: { type: number } }
+        exceptions: { type: array, items: { $ref: "#/components/schemas/MapleIntegrationException" } }
+        open_exceptions: { type: integer }
+        sync_log:
+          type: array
+          items:
+            type: object
+            required: [at, integration, activity, records]
+            properties: { at: { type: string, format: date-time }, integration: { type: string }, activity: { type: string }, records: { type: integer, format: int64, nullable: true } }
+        audit:
+          type: array
+          items:
+            type: object
+            required: [at, by, line]
+            properties: { at: { type: string, format: date-time }, by: { type: string }, line: { type: string } }
+        schedule: { type: string }
+        synced_ytd: { type: integer, format: int64 }
+    MapleIntegrationException:
+      type: object
+      required: [id, at, source, issue, status, attempts, log]
+      properties:
+        id: { type: string, example: EX-018 }
+        at: { type: string, format: date-time }
+        source: { type: string }
+        issue: { type: string }
+        status: { type: string, enum: [Open, In Progress, Retrying, Resolved] }
+        attempts: { type: integer }
+        log: { type: array, items: { type: string } }
     MapleRevenue:
       type: object
       required: [as_of, month, months, batches, totals, previous, history]

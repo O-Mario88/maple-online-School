@@ -15,6 +15,7 @@
   "/classroom/[slug]",
   "/command/finance/contracts",
   "/command/finance/expenses",
+  "/command/finance/integrations",
   "/command/finance/invoices",
   "/command/finance/payouts",
   "/command/finance/payroll",
