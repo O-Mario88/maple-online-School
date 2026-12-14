@@ -58,6 +58,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/grading/12')).toBe(true);
   });
 
+  it("includes the teacher's classes", () => {
+    expect(isLiveDesign('/teach/class-spaces')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

@@ -26,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -468,7 +469,7 @@ func toSpace(
 ) ClassSpace {
 	thumbURL := ""
 	if thumbKey != "" {
-		thumbURL = "/api/v1/site/images/" + strings.TrimPrefix(thumbKey, "/")
+		thumbURL = site.AssetPrefix + strings.TrimPrefix(thumbKey, "/")
 	}
 	compactCode := strings.ReplaceAll(joinCode, " ", "")
 	return ClassSpace{

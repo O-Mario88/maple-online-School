@@ -1,6 +1,7 @@
 package teacherclasses
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
@@ -77,6 +79,20 @@ func TestTeacherClassSpacesCRUD(t *testing.T) {
 	}
 	if listResp.Counts.Archived != 1 || len(listResp.Spaces) != 1 {
 		t.Fatalf("unexpected counts/spaces: %+v", listResp)
+	}
+
+	// A class's picture is served from the site's assets, where the seeder stores it.
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE teacher_class_spaces SET thumb_key = 'teacher-classes/maths.jpg' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	_, raw = w.Call(teacher, http.MethodGet, "/api/v1/teacher/class-spaces/", nil)
+	b, _ = json.Marshal(raw)
+	var withPicture SpacesResponse
+	if err := json.Unmarshal(b, &withPicture); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := withPicture.Spaces[0].ThumbURL, site.AssetPrefix+"teacher-classes/maths.jpg"; got != want {
+		t.Fatalf("thumb_url = %q, want %q", got, want)
 	}
 
 	// 6. Delete space.

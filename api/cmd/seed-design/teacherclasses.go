@@ -106,28 +106,6 @@ func teacherClassesFromExport(raw json.RawMessage) (teacherClassesSeed, error) {
 			thumbKey:      thumbKey,
 		})
 	}
-	// Include the design's 1 draft + 2 archived classes so every tab has live rows.
-	firstThumb := ""
-	if len(out.spaces) > 0 {
-		firstThumb = out.spaces[0].thumbKey
-	}
-	out.spaces = append(out.spaces,
-		teacherClassSpaceSeed{
-			title: "A-Level Pure Mathematics Prep", grade: "A-Level", subject: "Mathematics",
-			termTitle: "Term 1 (2027)", termDates: "2 Feb – 30 Apr",
-			studentsCount: 0, capacity: 35, coverage: 15, joinCode: "512 804", joinMethod: "code", status: "draft", thumbKey: firstThumb,
-		},
-		teacherClassSpaceSeed{
-			title: "Term 2 O-Level Revision", grade: "O-Level", subject: "Mathematics",
-			termTitle: "Term 2 (2026)", termDates: "1 Jun – 25 Aug",
-			studentsCount: 41, capacity: 50, coverage: 100, joinCode: "304 118", joinMethod: "whatsapp", status: "archived", thumbKey: firstThumb,
-		},
-		teacherClassSpaceSeed{
-			title: "Mock Exam Clinic", grade: "Form 3", subject: "Science",
-			termTitle: "Term 2 (2026)", termDates: "15 Jul – 20 Aug",
-			studentsCount: 29, capacity: 40, coverage: 96, joinCode: "827 551", joinMethod: "code", status: "archived", thumbKey: firstThumb,
-		},
-	)
 	return out, nil
 }
 
@@ -151,6 +129,16 @@ func seedTeacherClassSpaces(ctx context.Context, pool *pgxpool.Pool, pages pages
 		if err := tx.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, teacherEmail).Scan(&teacherID); err != nil {
 			return fmt.Errorf("find design teacher %s: %w", teacherEmail, err)
 		}
+		// The teacher's classes are the sample's: any other (one made since, or the draft and two archived
+		// classes earlier seeds made up) goes, with its members.
+		codes := make([]string, 0, len(c.spaces))
+		for _, sp := range c.spaces {
+			codes = append(codes, sp.joinCode)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM teacher_class_spaces WHERE teacher_id = $1 AND NOT (join_code = ANY($2))`,
+			teacherID, codes); err != nil {
+			return fmt.Errorf("clear class spaces outside the sample: %w", err)
+		}
 		for i, sp := range c.spaces {
 			at := now.Add(-time.Duration(i+1) * 24 * time.Hour)
 			if _, err := tx.Exec(ctx, `
@@ -158,7 +146,11 @@ func seedTeacherClassSpaces(ctx context.Context, pool *pgxpool.Pool, pages pages
 					teacher_id, title, grade_level, subject, term_title, term_dates,
 					capacity, students_count, curriculum_coverage, join_method, join_code, status, thumb_key, created_at, updated_at
 				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
-				ON CONFLICT (join_code) DO NOTHING
+				ON CONFLICT (join_code) DO UPDATE SET teacher_id = EXCLUDED.teacher_id, title = EXCLUDED.title,
+				    grade_level = EXCLUDED.grade_level, subject = EXCLUDED.subject, term_title = EXCLUDED.term_title,
+				    term_dates = EXCLUDED.term_dates, capacity = EXCLUDED.capacity, students_count = EXCLUDED.students_count,
+				    curriculum_coverage = EXCLUDED.curriculum_coverage, join_method = EXCLUDED.join_method,
+				    status = EXCLUDED.status, thumb_key = EXCLUDED.thumb_key
 			`, teacherID, sp.title, sp.grade, sp.subject, sp.termTitle, sp.termDates,
 				sp.capacity, sp.studentsCount, sp.coverage, sp.joinMethod, sp.joinCode, sp.status, sp.thumbKey, at); err != nil {
 				return fmt.Errorf("seed class space %s: %w", sp.title, err)

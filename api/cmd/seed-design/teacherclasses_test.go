@@ -25,9 +25,9 @@ func TestTeacherClassesFromExport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("teacherClassesFromExport: %v", err)
 	}
-	// 1 active from export + 1 draft + 2 archived = 4
-	if len(got.spaces) != 4 {
-		t.Fatalf("expected 4 spaces, got %d", len(got.spaces))
+	// Only the sample's own classes: the design lists no drafts or archived classes.
+	if len(got.spaces) != 1 {
+		t.Fatalf("expected 1 space, got %d", len(got.spaces))
 	}
 	if got.spaces[0].grade != "O-Level" || got.spaces[0].subject != "Mathematics" || got.spaces[0].joinCode != "482 915" {
 		t.Fatalf("unexpected first space: %+v", got.spaces[0])
