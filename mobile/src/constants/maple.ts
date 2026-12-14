@@ -71,6 +71,13 @@ export const Maple = {
   playYellow: '#FFC400',
   playRed: '#FF3A44',
 
+  // Payment providers' own colours, used only for their marks on the Settlements page.
+  mtnYellow: '#FFCC00',
+  airtelRed: '#E40000',
+  flutterwaveNavy: '#1B1F3B',
+  flutterwaveGold: '#F5A623',
+  stripePurple: '#635BFF',
+
   white: '#FFFFFF',
   overlay: 'rgba(16, 30, 69, 0.45)',
 } as const;

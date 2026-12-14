@@ -180,7 +180,7 @@ func TopUpWallet(ctx context.Context, tx pgx.Tx, t TopUp) (Wallet, error) {
 	if err != nil {
 		return Wallet{}, fmt.Errorf("record the top-up: %w", walletError(err))
 	}
-	if _, err := Post(ctx, tx, p.WalletTopUp(t.Key, t.Date, t.Holder, r)); err != nil {
+	if _, err := Post(ctx, tx, p.WalletTopUp(t.Key, t.Date, t.Holder, r).WithProvider(ProviderFor(t.Method))); err != nil {
 		return Wallet{}, err
 	}
 	return w, nil
@@ -229,7 +229,7 @@ func SpendWallet(ctx context.Context, tx pgx.Tx, s Spend) (Wallet, error) {
 func postSpend(ctx context.Context, tx pgx.Tx, p Policy, s Spend, released int64) error {
 	switch s.Product {
 	case ProductTermly:
-		pass := withSource([]Entry{p.WalletTermlyPass(s.Key, s.Date, s.Holder, s.Amount, released)}, s.SourceType, s.SourceID)
+		pass := withSource([]Entry{p.WalletTermlyPass(s.Key, s.Date, s.Holder, s.Amount, released)}, s.SourceType, s.SourceID, "")
 		if err := postAll(ctx, tx, pass); err != nil {
 			return err
 		}
@@ -240,9 +240,9 @@ func postSpend(ctx context.Context, tx pgx.Tx, p Policy, s Spend, released int64
 		_, err := Recognize(ctx, tx, s.Date, s.Key)
 		return err
 	case ProductBootcamp:
-		return postAll(ctx, tx, withSource(p.WalletSale(s.Key, s.Date, s.Holder, s.Amount, released, "Bootcamp"), s.SourceType, s.SourceID))
+		return postAll(ctx, tx, withSource(p.WalletSale(s.Key, s.Date, s.Holder, s.Amount, released, "Bootcamp"), s.SourceType, s.SourceID, ""))
 	default:
-		return postAll(ctx, tx, withSource(p.WalletSale(s.Key, s.Date, s.Holder, s.Amount, released, "Monthly plan"), s.SourceType, s.SourceID))
+		return postAll(ctx, tx, withSource(p.WalletSale(s.Key, s.Date, s.Holder, s.Amount, released, "Monthly plan"), s.SourceType, s.SourceID, ""))
 	}
 }
 

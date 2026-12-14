@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -31,10 +32,10 @@ const (
 	batchesShown = 500
 )
 
-// railOf names a clearing account the way the page does, with the prefix of its batch references.
-var railOf = map[string]struct{ name, prefix string }{
-	ledger.MobileMoneyClearing: {"Mobile Money", "MM"},
-	ledger.CardClearing:        {"Card", "CD"},
+// railOf names a clearing account the way the page does, for money posted before receipts named their provider.
+var railOf = map[string]struct{ name string }{
+	ledger.MobileMoneyClearing: {"Mobile Money"},
+	ledger.CardClearing:        {"Card"},
 }
 
 // bankAccounts are the banks a provider deposits into, as the Upload Bank Statement form offers them.
@@ -63,6 +64,12 @@ type settlementBatch struct {
 	Resolved     bool       `json:"resolved"`
 	Note         string     `json:"note"`
 	Escalated    bool       `json:"escalated"`
+	// BankAccount is the bank the provider deposits into, as the page writes it: "1000 · Operating".
+	BankAccount    string     `json:"bank_account"`
+	CreatedAt      time.Time  `json:"created_at"`
+	ResolvedAt     *time.Time `json:"resolved_at"`
+	EscalatedAt    *time.Time `json:"escalated_at"`
+	EscalationNote string     `json:"escalation_note"`
 
 	clearing string
 	wallet   bool
@@ -83,48 +90,96 @@ func (b settlementBatch) stream() ledger.Stream {
 }
 
 const batchColumns = `reference, clearing, wallet, day, transactions, gross_ugx, fees_ugx, refunds_ugx, deposit_ugx,
-	matched_at, resolved, note, escalated_at IS NOT NULL`
+	matched_at, resolved, note, provider, created_at, resolved_at, escalated_at, escalation_note`
 
 func scanBatch(row pgx.Row) (settlementBatch, error) {
 	var b settlementBatch
 	var day time.Time
 	err := row.Scan(&b.Reference, &b.clearing, &b.wallet, &day, &b.Transactions, &b.Gross, &b.Fees, &b.Refunds, &b.Deposit,
-		&b.MatchedAt, &b.Resolved, &b.Note, &b.Escalated)
+		&b.MatchedAt, &b.Resolved, &b.Note, &b.Provider, &b.CreatedAt, &b.ResolvedAt, &b.EscalatedAt, &b.EscalationNote)
 	if err != nil {
 		return b, err
 	}
 	b.Day = day.Format(time.DateOnly)
-	b.Provider = railOf[b.clearing].name
-	b.Account = "operating"
+	if b.Provider == "" {
+		b.Provider = railOf[b.clearing].name
+	}
+	b.Escalated = b.EscalatedAt != nil
+	b.Account, b.BankAccount = "operating", ledger.OperatingBank+" · Operating"
 	if b.wallet {
-		b.Account = "wallet"
+		b.Account, b.BankAccount = "wallet", ledger.SegregatedWallet+" · Wallet"
 	}
 	b.Expected = b.Gross - b.Fees - b.Refunds
 	return b, nil
 }
 
-// settlements lists the batches, newest first, and the banks deposits reach.
+// settlementStep is one thing that happened to a batch, for the page's History tab.
+type settlementStep struct {
+	Kind      string    `json:"kind"`
+	Reference string    `json:"reference"`
+	Provider  string    `json:"provider"`
+	At        time.Time `json:"at"`
+	Amount    *int64    `json:"amount"`
+	Note      string    `json:"note"`
+}
+
+// stepsOf is what happened to the batches, newest first: made from the ledger, matched to a deposit, escalated to
+// the provider and resolved.
+func stepsOf(batches []settlementBatch) []settlementStep {
+	out := []settlementStep{}
+	for _, b := range batches {
+		out = append(out, settlementStep{Kind: "created", Reference: b.Reference, Provider: b.Provider, At: b.CreatedAt, Amount: &b.Expected})
+		if b.MatchedAt != nil {
+			out = append(out, settlementStep{Kind: "matched", Reference: b.Reference, Provider: b.Provider, At: *b.MatchedAt, Amount: b.Deposit})
+		}
+		if b.EscalatedAt != nil {
+			out = append(out, settlementStep{Kind: "escalated", Reference: b.Reference, Provider: b.Provider, At: *b.EscalatedAt, Note: b.EscalationNote})
+		}
+		if b.ResolvedAt != nil {
+			out = append(out, settlementStep{Kind: "resolved", Reference: b.Reference, Provider: b.Provider, At: *b.ResolvedAt, Note: b.Note})
+		}
+	}
+	slices.SortStableFunc(out, func(x, y settlementStep) int { return y.At.Compare(x.At) })
+	return out
+}
+
+// settlements lists a month's batches (?month=YYYY-MM; every month's when left out), newest first, with the months
+// that have batches, the banks deposits reach and what happened to the batches.
 func (h *Handler) settlements(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.pool.Query(r.Context(), `SELECT `+batchColumns+` FROM maple_settlement_batches ORDER BY day DESC, id DESC LIMIT $1`, batchesShown)
+	month := r.URL.Query().Get("month")
+	var from, to *time.Time
+	if month != "" {
+		start, err := time.Parse("2006-01", month)
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose a month such as 2026-12.")
+			return
+		}
+		end := start.AddDate(0, 1, 0)
+		from, to = &start, &end
+	}
+	rows, err := h.pool.Query(r.Context(), `SELECT `+batchColumns+` FROM maple_settlement_batches
+		WHERE ($2::date IS NULL OR day >= $2) AND ($3::date IS NULL OR day < $3)
+		ORDER BY day DESC, id DESC LIMIT $1`, batchesShown, from, to)
 	if err != nil {
 		fail(w, "settlements", err)
 		return
 	}
-	defer rows.Close()
-	out := []settlementBatch{}
-	for rows.Next() {
-		b, err := scanBatch(rows)
-		if err != nil {
-			fail(w, "settlements", err)
-			return
-		}
-		out = append(out, b)
-	}
-	if err := rows.Err(); err != nil {
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (settlementBatch, error) { return scanBatch(row) })
+	if err != nil {
 		fail(w, "settlements", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"batches": out, "bank_accounts": bankAccounts, "as_of": h.today().Format(time.DateOnly)})
+	months := []string{}
+	mrows, err := h.pool.Query(r.Context(), `SELECT DISTINCT to_char(day, 'YYYY-MM') FROM maple_settlement_batches ORDER BY 1 DESC`)
+	if err == nil {
+		months, err = pgx.CollectRows(mrows, pgx.RowTo[string])
+	}
+	if err != nil {
+		fail(w, "settlement months", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"batches": out, "bank_accounts": bankAccounts, "as_of": h.today().Format(time.DateOnly),
+		"month": month, "months": months, "history": stepsOf(out)})
 }
 
 // inTreasury runs fn in a transaction serialised with every other treasury change, so two at once can't both take
@@ -143,6 +198,7 @@ type batchKey struct {
 	day      time.Time
 	clearing string
 	wallet   bool
+	provider string
 }
 
 type batchTotals struct {
@@ -152,14 +208,14 @@ type batchTotals struct {
 
 // unbatched gathers the entries before today that moved money into or out of clearing and aren't in a batch yet.
 func unbatched(ctx context.Context, tx pgx.Tx, today time.Time) (map[batchKey]*batchTotals, []batchKey, error) {
-	rows, err := tx.Query(ctx, `SELECT e.id, e.entry_date, l.account_code, e.revenue_stream = $2,
+	rows, err := tx.Query(ctx, `SELECT e.id, e.entry_date, l.account_code, e.revenue_stream = $2, COALESCE(e.metadata->>'provider', ''),
 			sum(l.debit_minor)::bigint, sum(l.credit_minor)::bigint,
 			COALESCE((SELECT sum(f.debit_minor) FROM journal_lines f WHERE f.entry_id = e.id AND f.account_code = ANY($3)), 0)::bigint
 		FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
 		WHERE l.account_code = ANY($4) AND e.entry_date < $1
 		  AND COALESCE(e.source_type, '') NOT IN ('provider_settlement', $5)
 		  AND NOT EXISTS (SELECT 1 FROM maple_settlement_batch_entries be WHERE be.entry_id = e.id)
-		GROUP BY e.id, e.entry_date, l.account_code, e.revenue_stream
+		GROUP BY e.id, e.entry_date, l.account_code, e.revenue_stream, e.metadata->>'provider'
 		ORDER BY e.entry_date, e.id`,
 		today, string(ledger.WalletTreasury),
 		[]string{ledger.GatewayFees, ledger.PrepaidGatewayFees, ledger.DeferredWalletFees},
@@ -173,7 +229,7 @@ func unbatched(ctx context.Context, tx pgx.Tx, today time.Time) (map[batchKey]*b
 	for rows.Next() {
 		var id, debit, credit, fee int64
 		var k batchKey
-		if err := rows.Scan(&id, &k.day, &k.clearing, &k.wallet, &debit, &credit, &fee); err != nil {
+		if err := rows.Scan(&id, &k.day, &k.clearing, &k.wallet, &k.provider, &debit, &credit, &fee); err != nil {
 			return nil, nil, err
 		}
 		g, seen := groups[k]
@@ -216,20 +272,15 @@ func (h *Handler) syncSettlements(w http.ResponseWriter, r *http.Request) {
 }
 
 func newBatch(ctx context.Context, tx pgx.Tx, k batchKey, g *batchTotals, admin int64) error {
-	prefix := railOf[k.clearing].prefix
-	if k.wallet {
-		prefix += "W"
-	}
-	stem := prefix + "-" + k.day.Format("20060102") + "-"
-	var seq int
-	if err := tx.QueryRow(ctx, `SELECT count(*) + 1 FROM maple_settlement_batches WHERE starts_with(reference, $1)`, stem).Scan(&seq); err != nil {
-		return fmt.Errorf("number the batch: %w", err)
+	provider := k.provider
+	if provider == "" {
+		provider = railOf[k.clearing].name
 	}
 	var id int64
 	err := tx.QueryRow(ctx, `INSERT INTO maple_settlement_batches
-		(reference, clearing, wallet, day, transactions, gross_ugx, fees_ugx, refunds_ugx, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-		fmt.Sprintf("%s%03d", stem, seq), k.clearing, k.wallet, k.day, len(g.entries), g.gross, g.fees, g.refunds, admin).Scan(&id)
+		(reference, clearing, wallet, day, transactions, gross_ugx, fees_ugx, refunds_ugx, created_by, provider)
+		VALUES ('ST-' || nextval('maple_settlement_batch_number'), $1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+		k.clearing, k.wallet, k.day, len(g.entries), g.gross, g.fees, g.refunds, admin, provider).Scan(&id)
 	if err != nil {
 		return fmt.Errorf("make the batch: %w", err)
 	}
@@ -354,7 +405,7 @@ func (h *Handler) resolveSettlement(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		_, err = tx.Exec(r.Context(), `UPDATE maple_settlement_batches SET resolved = true, note = $2 WHERE reference = $1`, b.Reference, note)
+		_, err = tx.Exec(r.Context(), `UPDATE maple_settlement_batches SET resolved = true, resolved_at = now(), note = $2 WHERE reference = $1`, b.Reference, note)
 		return err
 	})
 	if err != nil {
@@ -364,15 +415,30 @@ func (h *Handler) resolveSettlement(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"reference": chi.URLParam(r, "ref"), "resolved": true})
 }
 
-// escalateSettlement notes that the batch went to the provider's settlement support.
+// escalateSettlement notes that the batch went to the provider's settlement support, with what was asked, once.
 func (h *Handler) escalateSettlement(w http.ResponseWriter, r *http.Request) {
-	tag, err := h.pool.Exec(r.Context(), `UPDATE maple_settlement_batches SET escalated_at = now() WHERE reference = $1`, chi.URLParam(r, "ref"))
-	if err != nil {
-		fail(w, "escalate settlement", err)
+	var in struct {
+		Note string `json:"note"`
+	}
+	_ = httpx.DecodeJSON(r, &in)
+	note := strings.TrimSpace(in.Note)
+	if len(note) > maxBatchNote {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Keep the note to %d characters.", maxBatchNote))
 		return
 	}
-	if tag.RowsAffected() == 0 {
-		httpx.WriteError(w, http.StatusNotFound, "not_found", "That settlement batch doesn't exist.")
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		b, err := lockedBatch(r.Context(), tx, chi.URLParam(r, "ref"))
+		if err != nil {
+			return err
+		}
+		if b.Escalated {
+			return refused{http.StatusConflict, "duplicate", b.Reference + " is already with " + b.Provider + "'s settlement support."}
+		}
+		_, err = tx.Exec(r.Context(), `UPDATE maple_settlement_batches SET escalated_at = now(), escalation_note = $2 WHERE reference = $1`, b.Reference, note)
+		return err
+	})
+	if err != nil {
+		fail(w, "escalate settlement", err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"reference": chi.URLParam(r, "ref"), "escalated": true})

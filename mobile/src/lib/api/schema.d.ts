@@ -6806,11 +6806,14 @@ export interface paths {
         };
         /**
          * Maple Command: settlement batches
-         * @description Each day's money waiting in Mobile Money (1010) or card (1020) clearing for one bank is a batch, newest first, with what the provider should deposit and whether the bank deposit is matched.
+         * @description Each day's money held by one provider (MTN MoMo, Airtel Money, Flutterwave ...) in Mobile Money (1010) or card (1020) clearing for one bank is a batch, newest first, with what the provider should deposit, whether the bank deposit is matched, and what happened to it. 400 for a month that doesn't exist.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The month's batches only (YYYY-MM); every month's when left out */
+                    month?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -6826,6 +6829,7 @@ export interface paths {
                         "application/json": components["schemas"]["MapleSettlements"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
             };
@@ -7004,7 +7008,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Maple Command: note that a batch went to the provider's settlement support */
+        /**
+         * Maple Command: note that a batch went to the provider's settlement support
+         * @description Once per batch, with what was asked of the provider. 409 duplicate when already escalated.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -7014,7 +7021,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description Escalated */
                 200: {
@@ -7025,9 +7038,17 @@ export interface paths {
                         "application/json": components["schemas"]["MapleSettlementDone"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+                /** @description Already escalated */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -40883,10 +40904,22 @@ export interface components {
             receipt: boolean;
         };
         MapleSettlementBatch: {
-            /** @example MM-20261210-001 */
+            /** @example ST-1042 */
             reference: string;
-            /** @enum {string} */
-            provider: "Mobile Money" | "Card";
+            /**
+             * @description MTN MoMo, Airtel Money, Flutterwave, Stripe ...; Mobile Money or Card for money posted before receipts named their provider
+             * @example MTN MoMo
+             */
+            provider: string;
+            /** @example 1000 · Operating */
+            bank_account: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            /** Format: date-time */
+            escalated_at: string | null;
+            escalation_note: string;
             /** @enum {string} */
             account: "operating" | "wallet";
             /** Format: date */
@@ -40913,6 +40946,22 @@ export interface components {
             bank_accounts: string[];
             /** Format: date */
             as_of: string;
+            /** @description The month asked for (YYYY-MM), or empty for every month */
+            month: string;
+            /** @description Every month with batches */
+            months: string[];
+            history: components["schemas"]["MapleSettlementStep"][];
+        };
+        MapleSettlementStep: {
+            /** @enum {string} */
+            kind: "created" | "matched" | "escalated" | "resolved";
+            reference: string;
+            provider: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            amount: number | null;
+            note: string;
         };
         MapleAuditException: {
             /** Format: int64 */

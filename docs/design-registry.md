@@ -24,7 +24,7 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 | Design deviation identified | 117 |
 | Blocked | 0 |
 
-Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 25. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
+Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 25. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13 (12 since Settlements was built on 14 Dec 2026).
 
 
 ## Home (every role)
@@ -108,6 +108,7 @@ Routes with a design: 128 of 166 route files. Live pages that already render the
 | Maple Command › Finance › Corporate Payroll  */ | Platform admin | `/command/finance/payroll` | PayrollDesk, PayrollPhone (751de11d (2026-12-09)) | Live page replaced (design component on the API): LivePayroll | – | Pass: 97% controls, 0.7% px | Pass: 100% controls, 0.5% px | Design parity verified |
 | Maple Command › Finance › Subscription Management  */ | Platform admin | `/command/finance/subscriptions` | SubscriptionsDesk, SubscriptionsPhone (3a9b9d4e (2026-12-09)) | Live page replaced (design component on the API): LiveSubscriptions | – | Pass: 98% controls, 0.6% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | Maple Command › Finance › Teacher Payables & Liability Register  */ | Platform admin | `/command/finance/teacher-payables` | PayablesDesk, PayablesPhone (7ec3ee21 (2026-12-09)) | Live page replaced (design component on the API): LivePayables | – | Pass: 97% controls, 1% px | Pass: 100% controls, 0.2% px | Design parity verified |
+| Maple Command › Finance › Settlements | Platform admin | `/command/finance/settlements` | Owner's mockup of 13 Dec 2026 (main page and Review difference drawer), built directly on the Go API: no sample-data version | SettlementsPage + SettlementDrawer in LiveSettlements (every build); old SettlementsViews and settlements-data retired | Design seed: the mockup's twelve December batches with their ledger entries (`seed-design/settlements.go`) | Checked by hand at 1440 and 1024: layout, figures and drawer match the mockup | Checked by hand at 390: one column, tabs scroll sideways | Built 14 Dec 2026; not yet in the automated parity run (no design build to compare with) |
 | Maple Command › Finance › Payment Transactions Centre  */ | Platform admin | `/command/finance/transactions` | TransactionsDesk, TransactionsPhone (19e46cfb (2026-12-09)) | Live page replaced (design component on the API): LiveTransactions | – | Pass: 97% controls, 0.8% px | Pass: 100% controls, 0.2% px | Design parity verified |
 | Maple Command › Institutional Tenants & School Onboarding Pipeline  */ | Platform admin | `/command/institutions` | InstitutionsDesk, InstitutionsPhone (edf29fb5 (2026-12-09)) | Live page replaced (design component on the API): LiveInstitutions | – | Pass: 100% controls, 0.7% px | Pass: 100% controls, 0.7% px | Design parity verified |
 | Maple Command › System Operations, LiveKit Health & River Job Queues  */ | Platform admin | `/command/ops` | OpsDesk, OpsPhone (f6a5e305 (2026-11-07)) | Separate hand-made live screen: LiveCommandOps | – | Fail: 18% controls, 31.5% px | Fail: 29% controls, 26.4% px | Design deviation identified |

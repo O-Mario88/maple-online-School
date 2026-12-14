@@ -75,10 +75,11 @@ func RecordSubscription(ctx context.Context, tx pgx.Tx, s SubscriptionPayment) e
 	if clearing != OperatingBank {
 		r.Fee = p.GatewayFee(s.Gross, clearing)
 	}
+	provider := ProviderFor(s.Method)
 	if s.Stream == B2CMarketplace && s.Months == 1 {
-		return postAll(ctx, tx, withSource(p.Subscription(s.Key, s.Date, r), s.SourceType, s.SourceID))
+		return postAll(ctx, tx, withSource(p.Subscription(s.Key, s.Date, r), s.SourceType, s.SourceID, provider))
 	}
-	receipt := withSource([]Entry{p.DeferredReceipt(s.Key, s.Date, s.Stream, r)}, s.SourceType, s.SourceID)
+	receipt := withSource([]Entry{p.DeferredReceipt(s.Key, s.Date, s.Stream, r)}, s.SourceType, s.SourceID, provider)
 	if err := postAll(ctx, tx, receipt); err != nil {
 		return err
 	}
@@ -101,11 +102,12 @@ func scheduleDeferral(ctx context.Context, tx pgx.Tx, key string, stream Stream,
 	return nil
 }
 
-func withSource(entries []Entry, sourceType, sourceID string) []Entry {
+// withSource is the entries with their source and the provider holding their money.
+func withSource(entries []Entry, sourceType, sourceID, provider string) []Entry {
 	out := make([]Entry, len(entries))
 	for i, e := range entries {
 		e.SourceType, e.SourceID = sourceType, sourceID
-		out[i] = e
+		out[i] = e.WithProvider(provider)
 	}
 	return out
 }
@@ -196,7 +198,7 @@ func recognizeMonth(ctx context.Context, tx pgx.Tx, d deferral, month int, asOf 
 	if err != nil {
 		return false, err
 	}
-	entries := withSource(p.DeferredRecognition(d.key, date, d.stream, d.receipt, month, d.months), d.sourceType, d.sourceID)
+	entries := withSource(p.DeferredRecognition(d.key, date, d.stream, d.receipt, month, d.months), d.sourceType, d.sourceID, "")
 	created := false
 	for i, e := range entries {
 		posted, err := Post(ctx, tx, e)
@@ -257,7 +259,12 @@ func RefundUnearned(ctx context.Context, tx pgx.Tx, paymentKey, refundKey string
 			Line{Account: GatewayFees, Debit: feeLeft}, Line{Account: PrepaidGatewayFees, Credit: feeLeft},
 		)}
 	if unearned > 0 || feeLeft > 0 {
-		if _, err := Post(ctx, tx, refund); err != nil {
+		var provider string
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(metadata->>'provider', '') FROM journal_entries WHERE idempotency_key = $1`, paymentKey).
+			Scan(&provider); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return 0, fmt.Errorf("read the payment's provider: %w", err)
+		}
+		if _, err := Post(ctx, tx, refund.WithProvider(provider)); err != nil {
 			return 0, err
 		}
 	}

@@ -337,6 +337,11 @@ func run() error {
 		return fmt.Errorf("the payouts: %w", err)
 	}
 	fmt.Printf("Stored %d payouts waiting for approval, the transfers, retries and disputes, and the payouts figures.\n", payoutRequests)
+	settlementBatches, err := seedSettlements(ctx, pool, s.accountEmails["admin"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the settlements: %w", err)
+	}
+	fmt.Printf("Stored %d provider settlement batches with their receipts, refunds and bank deposits in the ledger.\n", settlementBatches)
 	schoolsInPipeline, err := seedInstitutions(ctx, pool, exported, time.Now())
 	if err != nil {
 		return fmt.Errorf("the school pipeline: %w", err)

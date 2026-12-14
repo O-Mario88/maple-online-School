@@ -50,6 +50,7 @@ func (m tutoringMoney) receipt(ctx context.Context, tx pgx.Tx) (ledger.Policy, l
 
 func (m tutoringMoney) post(ctx context.Context, tx pgx.Tx, e ledger.Entry) (bool, error) {
 	e.SourceType, e.SourceID = ledgerSource, strconv.FormatInt(m.booking, 10)
+	e = e.WithProvider(ledger.ProviderFor(m.method))
 	posted, err := ledger.Post(ctx, tx, e)
 	if err != nil {
 		return false, fmt.Errorf("ledger %s: %w", e.Key, err)

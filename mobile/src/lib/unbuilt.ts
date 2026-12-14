@@ -13,7 +13,6 @@ export const UNBUILT: readonly string[] = [
   '/command/finance/reports',
   '/command/finance/revenue',
   '/command/finance/revenue-recognition',
-  '/command/finance/settlements',
   '/command/finance/tax',
   // Old addresses that only redirect into a held page.
   '/command/revenue',

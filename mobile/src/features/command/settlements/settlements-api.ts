@@ -1,14 +1,15 @@
 /**
- * Maple's settlement batches, for its admins: the page (GET /api/v1/command/settlements/) and what an admin does on
- * it: make batches for the days before today, match a bank deposit, explain a difference and escalate to the
- * provider. Each action answers with the API's refusal, if any, in its own words, and reloads the page when it went
- * through.
+ * Maple's settlement batches, for its admins: a month of the page (GET /api/v1/command/settlements/?month=YYYY-MM)
+ * and what an admin does on it: make batches for the days before today, match a bank deposit, resolve a difference
+ * and escalate it to the provider. Each action answers with the API's refusal, if any, in its own words, and reloads
+ * the page when it went through.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import type { SettlementsLive } from '@/features/command/finance/SettlementsViews';
 import { api } from '@/lib/api/client';
+
+import type { SettlementActions } from './SettlementDrawer';
 
 const KEY = ['command', 'settlements'] as const;
 const LOAD_FAILED = 'Could not load the settlement batches.';
@@ -16,11 +17,16 @@ const SEND_FAILED = 'That didn’t go through. Please try again.';
 
 const problem = (error: unknown) => (error as { detail?: string } | undefined)?.detail ?? SEND_FAILED;
 
-export function useCommandSettlements() {
+/** "2026-12" for the month a date falls in. */
+export function monthOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function useCommandSettlements(month: string) {
   return useQuery({
-    queryKey: KEY,
+    queryKey: [...KEY, month],
     queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/command/settlements/');
+      const { data, error } = await api.GET('/api/v1/command/settlements/', { params: { query: { month } } });
       if (error || !data) throw new Error(LOAD_FAILED);
       return data;
     },
@@ -29,9 +35,9 @@ export function useCommandSettlements() {
 
 type Answer = Promise<{ error?: unknown; response: Response }>;
 
-export function useSettlementActions(): SettlementsLive {
+export function useSettlementActions(): SettlementActions {
   const client = useQueryClient();
-  return useMemo<SettlementsLive>(() => {
+  return useMemo<SettlementActions>(() => {
     const done = async (answer: Answer): Promise<string | undefined> => {
       try {
         const { error, response } = await answer;
@@ -54,9 +60,9 @@ export function useSettlementActions(): SettlementsLive {
           return { error: SEND_FAILED };
         }
       },
-      match: (b, deposit) => done(api.POST('/api/v1/command/settlements/{ref}/match/', { ...path(b.id), body: { deposit_ugx: deposit } })),
-      resolve: (b, note) => done(api.POST('/api/v1/command/settlements/{ref}/resolve/', { ...path(b.id), body: { note } })),
-      escalate: (b) => done(api.POST('/api/v1/command/settlements/{ref}/escalate/', path(b.id))),
+      match: (ref, deposit) => done(api.POST('/api/v1/command/settlements/{ref}/match/', { ...path(ref), body: { deposit_ugx: deposit } })),
+      resolve: (ref, note) => done(api.POST('/api/v1/command/settlements/{ref}/resolve/', { ...path(ref), body: { note } })),
+      escalate: (ref, note) => done(api.POST('/api/v1/command/settlements/{ref}/escalate/', { ...path(ref), body: { note } })),
     };
   }, [client]);
 }
