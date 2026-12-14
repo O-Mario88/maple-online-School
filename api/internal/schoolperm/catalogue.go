@@ -130,7 +130,7 @@ var Permissions = []Permission{
 	{Key: "finance.payroll", Area: "Finance", Label: "Manage staff payroll", Ceiling: bursarOnly, why: operatesMoney},
 
 	{Key: "academic.view_marks", Area: "Academic", Label: "View marks and report cards", Ceiling: with(roles.Staff), why: schoolRole("the school's staff")},
-	{Key: "academic.moderate", Area: "Academic", Label: "Moderate and approve marks", Ceiling: []string{"headteacher", "deputy", "dos", "exam_officer"}, why: schoolRole("the Principal, Deputy Head, Director of Studies and Examinations Officer"), Pending: "Takes effect when Report Cards' moderation is built."},
+	{Key: "academic.moderate", Area: "Academic", Label: "Moderate and approve marks", Ceiling: []string{"headteacher", "deputy", "dos", "exam_officer"}, why: schoolRole("the Principal, Deputy Head, Director of Studies and Examinations Officer")},
 	{Key: "academic.timetable", Area: "Academic", Label: "Edit the timetable", Ceiling: with(roles.Leaders), why: schoolRole("the school's leaders")},
 	{Key: "academic.publish", Area: "Academic", Label: "Publish report cards", Ceiling: with(roles.Leaders), why: schoolRole("the school's leaders")},
 

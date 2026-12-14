@@ -46,6 +46,9 @@ type Config struct {
 	Offline Offline
 	// IntegrationsKey seals Maple's financial integrations' credentials (INTEGRATIONS_KEY, 32 bytes in base64).
 	IntegrationsKey []byte
+	// PassportKey signs published report cards for the Maple Learning Passport (PASSPORT_SIGNING_KEY, a 32-byte
+	// seed in base64). A development server makes one from JWT_SIGNING_KEY; production without one refuses to publish.
+	PassportKey ed25519.PrivateKey
 }
 
 // Offline switches secure offline learning on and holds the Ed25519 key licences are signed with
@@ -146,10 +149,30 @@ func Load() (Config, error) {
 	if cfg.IntegrationsKey, keyProblem = integrationsKey(os.Getenv("INTEGRATIONS_KEY"), cfg.JWTSigningKey, os.Getenv("APP_ENV") == "production"); keyProblem != nil {
 		problems = append(problems, keyProblem)
 	}
+	if cfg.PassportKey, keyProblem = passportKey(os.Getenv("PASSPORT_SIGNING_KEY"), cfg.JWTSigningKey, os.Getenv("APP_ENV") == "production"); keyProblem != nil {
+		problems = append(problems, keyProblem)
+	}
 	if err := errors.Join(problems...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// passportKey is the key report cards are signed with: the seed given, or on a development server one made from the
+// session signing key. Production without one has none, and publishing waits for it.
+func passportKey(seed string, jwtKey []byte, production bool) (ed25519.PrivateKey, error) {
+	if seed == "" {
+		if production {
+			return nil, nil
+		}
+		sum := sha256.Sum256(append([]byte("maple-learning-passport|"), jwtKey...))
+		return ed25519.NewKeyFromSeed(sum[:]), nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(seed)
+	if err != nil || len(raw) != ed25519.SeedSize {
+		return nil, errors.New("PASSPORT_SIGNING_KEY must be a 32-byte seed in base64")
+	}
+	return ed25519.NewKeyFromSeed(raw), nil
 }
 
 // integrationsKey is the key integrations' credentials are sealed with: the one given, or on a development server

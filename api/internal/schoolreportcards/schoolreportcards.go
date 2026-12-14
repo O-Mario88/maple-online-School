@@ -8,10 +8,12 @@ package schoolreportcards
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -28,10 +30,18 @@ const basePath = "/api/v1/schools/{school}/report-cards/"
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	passport    ed25519.PrivateKey
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+// WithPassportKey is the Ed25519 key published cards are signed with for the Maple Learning Passport. Without one,
+// publishing is refused.
+func (h *Handler) WithPassportKey(key ed25519.PrivateKey) *Handler {
+	h.passport = key
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -41,6 +51,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(basePath+"marks/", h.saveMarks)
 		r.Post(basePath+"marks/import/", h.importMarks)
 		r.Get(basePath+"marks.csv", h.exportMarks)
+		r.Post(basePath+"moderations/", h.moderate)
+		r.Post(basePath+"signoffs/", h.signOff)
+		r.Post(basePath+"publish/", h.publish)
 	})
 }
 
@@ -88,6 +101,22 @@ func answer(w http.ResponseWriter, action string, err error) {
 type viewer struct {
 	id, school int64
 	leader     bool
+	roles      []string
+}
+
+// moderators change marks in moderation and sign it off, as Settings' "Moderate and approve marks" allows.
+var moderators = []string{"headteacher", "deputy", "dos", "exam_officer"}
+
+// approvers give the head teacher's approval.
+var approvers = []string{"headteacher", "deputy"}
+
+func (v viewer) is(any []string) bool {
+	for _, r := range v.roles {
+		if slices.Contains(any, r) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) staff(r *http.Request) (viewer, error) {
@@ -96,17 +125,14 @@ func (h *Handler) staff(r *http.Request) (viewer, error) {
 		return viewer{}, errNotStaff
 	}
 	v := viewer{id: identity.UserFrom(r.Context()).ID, school: school}
-	var leader, teacher bool
-	if err := h.pool.QueryRow(r.Context(), `SELECT
-		  EXISTS (SELECT 1 FROM institutions_institutionmembership WHERE user_id = $1 AND institution_id = $2 AND status = 'active' AND role = ANY($3)),
-		  EXISTS (SELECT 1 FROM institutions_institutionmembership WHERE user_id = $1 AND institution_id = $2 AND status = 'active' AND role = ANY($4))`,
-		v.id, school, roles.Leaders, roles.Teachers).Scan(&leader, &teacher); err != nil {
+	if err := h.pool.QueryRow(r.Context(), `SELECT coalesce(array_agg(role::text), '{}') FROM institutions_institutionmembership
+		WHERE user_id = $1 AND institution_id = $2 AND status = 'active'`, v.id, school).Scan(&v.roles); err != nil {
 		return viewer{}, fmt.Errorf("the person's position: %w", err)
 	}
-	if !leader && !teacher {
+	v.leader = v.is(roles.Leaders)
+	if !v.leader && !v.is(roles.Teachers) {
 		return viewer{}, errNotStaff
 	}
-	v.leader = leader
 	return v, nil
 }
 

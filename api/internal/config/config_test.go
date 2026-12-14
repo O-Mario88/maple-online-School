@@ -121,6 +121,40 @@ func TestOfflineLearningIsOffUntilSwitchedOnAndSignsWithItsOwnKey(t *testing.T) 
 	}
 }
 
+func TestReportCardsAreSignedWithThePassportKey(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple")
+	t.Setenv("PASSPORT_SIGNING_KEY", "")
+	cfg, err := Load()
+	if err != nil || len(cfg.PassportKey) != ed25519.PrivateKeySize {
+		t.Fatalf("on a development server a passport key is made from the signing key: %v", err)
+	}
+	if again, _ := Load(); !bytes.Equal(cfg.PassportKey, again.PassportKey) {
+		t.Error("the same key every start, so cards already published still verify")
+	}
+	if bytes.Equal(cfg.PassportKey, cfg.Offline.Key) && cfg.Offline.Key != nil {
+		t.Error("the passport key isn't the offline licence key")
+	}
+
+	seed := bytes.Repeat([]byte{9}, ed25519.SeedSize)
+	t.Setenv("PASSPORT_SIGNING_KEY", base64.StdEncoding.EncodeToString(seed))
+	if cfg, err := Load(); err != nil || !bytes.Equal(cfg.PassportKey, ed25519.NewKeyFromSeed(seed)) {
+		t.Errorf("PASSPORT_SIGNING_KEY is the passport key: %v", err)
+	}
+	t.Setenv("PASSPORT_SIGNING_KEY", "not a key")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "PASSPORT_SIGNING_KEY") {
+		t.Errorf("a key that isn't one is refused: %v", err)
+	}
+
+	t.Setenv("PASSPORT_SIGNING_KEY", "")
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("MEDIA_DIR", t.TempDir())
+	t.Setenv("ARCHIVE_DIR", t.TempDir())
+	if cfg, err := Load(); err != nil || cfg.PassportKey != nil {
+		t.Errorf("production without its own key starts, and publishing is refused until it is set: %v", err)
+	}
+}
+
 // Behind PgBouncer in transaction mode (the multi-region spec, phase 30b) the API's pool can't keep prepared
 // statements or session locks, so migrations take a direct connection of their own.
 func TestTransactionPoolingNeedsADirectURLForMigrations(t *testing.T) {

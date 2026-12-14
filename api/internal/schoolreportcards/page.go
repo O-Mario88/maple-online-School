@@ -66,6 +66,9 @@ type pageJSON struct {
 	Subject  *subjectJSON  `json:"subject"`
 	Learners []learnerJSON `json:"learners"`
 	Counts   countsJSON    `json:"counts"`
+	// Signoffs are the steps signed so far, in order.
+	Signoffs []signedJSON   `json:"signoffs"`
+	Activity []activityJSON `json:"activity"`
 	// CanMark is whether the viewer may enter the subject's marks.
 	CanMark bool `json:"can_mark"`
 }
@@ -77,7 +80,8 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		answer(w, "page", err)
 		return
 	}
-	out := pageJSON{Terms: []termJSON{}, Classes: []classJSON{}, Subjects: []subjectJSON{}, Learners: []learnerJSON{}}
+	out := pageJSON{Terms: []termJSON{}, Classes: []classJSON{}, Subjects: []subjectJSON{}, Learners: []learnerJSON{},
+		Signoffs: []signedJSON{}, Activity: []activityJSON{}}
 	err = h.read(r.Context(), func(tx pgx.Tx) error {
 		return v.fill(r.Context(), tx, &out, queryID(r, "term"), queryID(r, "class"), queryID(r, "subject"))
 	})
@@ -108,6 +112,18 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 		return err
 	}
 	if out.Subjects, err = subjects(ctx, tx, out.Class.ID, out.Term.ID); err != nil {
+		return err
+	}
+	done, err := signedSteps(ctx, tx, out.Class.ID, out.Term.ID)
+	if err != nil {
+		return err
+	}
+	for _, s := range steps {
+		if done[s] != nil {
+			out.Signoffs = append(out.Signoffs, *done[s])
+		}
+	}
+	if out.Activity, err = activity(ctx, tx, out.Class, out.Term.ID, out.Subjects); err != nil {
 		return err
 	}
 	out.Counts.Subjects = len(out.Subjects)

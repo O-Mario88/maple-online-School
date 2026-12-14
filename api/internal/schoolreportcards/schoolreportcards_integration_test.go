@@ -2,6 +2,7 @@ package schoolreportcards_test
 
 import (
 	"context"
+	"crypto/ed25519"
 	"fmt"
 	"net/http"
 	"strings"
@@ -20,6 +21,7 @@ type world struct {
 	eng, maths                                         int64
 	amy, ben                                           int64
 	admAmy, admBen                                     string
+	passport                                           ed25519.PublicKey
 }
 
 func scalar[T any](t *testing.T, w *testkit.World, query string, args ...any) T {
@@ -36,11 +38,15 @@ func scalar[T any](t *testing.T, w *testkit.World, query string, args ...any) T 
 func setup(t *testing.T) world {
 	t.Helper()
 	w := testkit.New(t)
+	public, private, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	schoolreportcards.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	schoolreportcards.NewHandler(w.Pool, w.Auth.RequireUser).WithPassportKey(private).Mount(r)
 	w.Router = r
-	s := world{World: w}
+	s := world{World: w, passport: public}
 	s.school = w.School("Report Card School")
 	s.head = w.Person("teacher", "headteacher", s.school)
 	s.classTeacher = w.Person("teacher", "class_teacher", s.school)
@@ -81,6 +87,7 @@ func setup(t *testing.T) world {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		for _, q := range []string{
+			`DELETE FROM school_report_signoffs WHERE term_id IN (SELECT id FROM scheduling_academicterm WHERE institution_id = $1)`,
 			`DELETE FROM grading_reportcard WHERE institution_id = $1`,
 			`DELETE FROM grading_subjectgrade WHERE term_id IN (SELECT id FROM scheduling_academicterm WHERE institution_id = $1)`,
 			`DELETE FROM scheduling_timetableslot WHERE institution_id = $1`,
