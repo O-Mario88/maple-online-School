@@ -41,8 +41,9 @@ type dayJSON struct {
 }
 
 type unscheduledJSON struct {
-	Subject ref `json:"subject"`
-	Periods int `json:"periods"`
+	Subject *ref   `json:"subject"`
+	Label   string `json:"label"`
+	Periods int    `json:"periods"`
 }
 
 type conflictJSON struct {
@@ -52,9 +53,10 @@ type conflictJSON struct {
 }
 
 type requirementJSON struct {
-	Subject ref  `json:"subject"`
-	Periods int  `json:"periods"`
-	Teacher *ref `json:"teacher"`
+	Subject *ref   `json:"subject"`
+	Label   string `json:"label"`
+	Periods int    `json:"periods"`
+	Teacher *ref   `json:"teacher"`
 }
 
 type roomJSON struct {
@@ -181,8 +183,8 @@ func fill(ctx context.Context, tx pgx.Tx, school, termID, classID int64, start t
 	}
 	for _, q := range reqs {
 		out.Requirements = append(out.Requirements, q.json())
-		if left := q.Periods - scheduled(all, out.Class.ID, q.Subject.ID); left > 0 {
-			out.Unscheduled = append(out.Unscheduled, unscheduledJSON{q.Subject, left})
+		if left := q.Periods - scheduled(all, out.Class.ID, q); left > 0 {
+			out.Unscheduled = append(out.Unscheduled, unscheduledJSON{q.Subject, q.Label, left})
 		}
 	}
 	out.Subjects, err = subjects(ctx, tx, school, out.Class.ID)
@@ -290,41 +292,50 @@ func subjects(ctx context.Context, tx pgx.Tx, school, class int64) ([]ref, error
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[ref])
 }
 
-// requirement is a class's periods per week of a subject.
+// requirement is a class's periods per week of a subject or of a named period (Guidance).
 type requirement struct {
-	Subject ref
+	Subject *ref
+	Label   string
 	Periods int
 	Teacher *ref
 }
 
 func (q requirement) json() requirementJSON {
-	return requirementJSON{Subject: q.Subject, Periods: q.Periods, Teacher: q.Teacher}
+	return requirementJSON{Subject: q.Subject, Label: q.Label, Periods: q.Periods, Teacher: q.Teacher}
+}
+
+// is says whether l is one of the requirement's periods: the same subject, or the same name when it has no subject.
+func (q requirement) is(l lesson) bool {
+	if q.Subject != nil {
+		return l.Subject != nil && l.Subject.ID == q.Subject.ID
+	}
+	return l.Subject == nil && l.Label == q.Label
 }
 
 func requirements(ctx context.Context, tx pgx.Tx, class int64) ([]requirement, error) {
-	rows, err := tx.Query(ctx, `SELECT s.id, s.name, q.periods, u.id, u.full_name FROM school_timetable_requirements q
-		JOIN curriculum_subject s ON s.id = q.subject_id LEFT JOIN accounts_user u ON u.id = q.teacher_id
-		WHERE q.class_id = $1 ORDER BY s.name`, class)
+	rows, err := tx.Query(ctx, `SELECT s.id, s.name, q.label, q.periods, u.id, u.full_name FROM school_timetable_requirements q
+		LEFT JOIN curriculum_subject s ON s.id = q.subject_id LEFT JOIN accounts_user u ON u.id = q.teacher_id
+		WHERE q.class_id = $1 ORDER BY coalesce(nullif(q.label, ''), s.name)`, class)
 	if err != nil {
 		return nil, fmt.Errorf("the periods per week: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (requirement, error) {
 		var (
-			q  requirement
-			id *int64
-			n  *string
+			q        requirement
+			sid, id  *int64
+			sname, n *string
 		)
-		err := row.Scan(&q.Subject.ID, &q.Subject.Name, &q.Periods, &id, &n)
-		q.Teacher = optRef(id, n)
+		err := row.Scan(&sid, &sname, &q.Label, &q.Periods, &id, &n)
+		q.Subject, q.Teacher = optRef(sid, sname), optRef(id, n)
 		return q, err
 	})
 }
 
-// scheduled counts the class's lessons of the subject.
-func scheduled(all []lesson, class, subject int64) int {
+// scheduled counts the class's lessons of the requirement.
+func scheduled(all []lesson, class int64, q requirement) int {
 	n := 0
 	for _, l := range all {
-		if l.Class.ID == class && l.Subject != nil && l.Subject.ID == subject {
+		if l.Class.ID == class && q.is(l) {
 			n++
 		}
 	}

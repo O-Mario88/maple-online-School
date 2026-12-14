@@ -177,6 +177,7 @@ type apiAttendance struct {
 
 type designLesson struct {
 	Subject string `json:"subject"`
+	Label   string `json:"label"`
 	Room    string `json:"room"`
 	Teacher string `json:"teacher"`
 }

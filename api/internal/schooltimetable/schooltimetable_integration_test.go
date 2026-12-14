@@ -141,6 +141,14 @@ func TestALeaderSetsTheDayAndBuildsTheClassWeek(t *testing.T) {
 	if code, out := s.Call(s.head, http.MethodPost, s.path("lessons/"), clash); code != http.StatusConflict || out["code"] != "clash" {
 		t.Fatalf("the teacher twice at once: want 409 clash, got %d %v", code, out)
 	}
+	library := s.call(t, http.MethodPost, "lessons/", map[string]any{"class": s.p, "label": "Library", "day": 4, "start": "09:40", "end": "10:20"}, http.StatusCreated)
+	if library["label"] != "Library" || library["subject"] != nil || id(library, "teacher") != s.a {
+		t.Fatalf("a Library period with no subject, taught by the class teacher: %v", library)
+	}
+	s.call(t, http.MethodDelete, fmt.Sprintf("lessons/%d/", testkit.ID(library)), nil, http.StatusNoContent)
+	if code, _ := s.Call(s.head, http.MethodPost, s.path("lessons/"), map[string]any{"class": s.p, "day": 0, "start": "08:40", "end": "09:20"}); code != http.StatusBadRequest {
+		t.Fatalf("a lesson with neither subject nor name: want 400, got %d", code)
+	}
 	if code, _ := s.Call(s.head, http.MethodPost, s.path("lessons/"), map[string]any{"class": s.p, "subject": s.eng, "day": 0, "start": "09:20", "end": "09:40"}); code != http.StatusBadRequest {
 		t.Fatalf("a lesson in the break: want 400, got %d", code)
 	}
@@ -180,7 +188,7 @@ func TestUnscheduledPeriodsArePlacedWithoutCollisions(t *testing.T) {
 	s := setup(t)
 	s.days(t, [3]string{"08:00", "08:40", ""}, [3]string{"08:40", "09:20", ""})
 	s.call(t, http.MethodPut, "requirements/", map[string]any{"class": s.p, "requirements": []map[string]any{
-		{"subject": s.art, "periods": 3, "teacher": s.b}, {"subject": s.eng, "periods": 1},
+		{"subject": s.art, "periods": 3, "teacher": s.b}, {"subject": s.eng, "periods": 1}, {"label": "Guidance", "periods": 1},
 	}}, http.StatusOK)
 	s.slot(t, s.p, s.art, s.b, s.r1, 0, "08:00", "08:40")
 	s.slot(t, s.q, s.maths, s.b, s.r2, 0, "08:40", "09:20")
@@ -188,9 +196,9 @@ func TestUnscheduledPeriodsArePlacedWithoutCollisions(t *testing.T) {
 	page := s.call(t, http.MethodGet, fmt.Sprintf("?class=%d", s.p), nil, http.StatusOK)
 	left := map[string]float64{}
 	for _, u := range list(page, "unscheduled") {
-		left[name(u, "subject")] = u["periods"].(float64)
+		left[name(u, "subject")+u["label"].(string)] = u["periods"].(float64)
 	}
-	if left[fmt.Sprintf("Art %d", s.school)] != 2 || left[fmt.Sprintf("English %d", s.school)] != 1 {
+	if left[fmt.Sprintf("Art %d", s.school)] != 2 || left[fmt.Sprintf("English %d", s.school)] != 1 || left["Guidance"] != 1 {
 		t.Fatalf("unscheduled: %v", page["unscheduled"])
 	}
 
@@ -199,7 +207,7 @@ func TestUnscheduledPeriodsArePlacedWithoutCollisions(t *testing.T) {
 		t.Fatalf("Art goes to Tuesday 8:00, as its teacher is busy on Monday 8:40: %v", placed)
 	}
 	auto := s.call(t, http.MethodPost, "auto-schedule/", map[string]any{"class": s.p}, http.StatusOK)
-	if auto["placed"] != float64(2) || auto["left"] != float64(0) {
+	if auto["placed"] != float64(3) || auto["left"] != float64(0) {
 		t.Fatalf("auto-schedule: %v", auto)
 	}
 	if n := len(list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d", s.p), nil, http.StatusOK), "unscheduled")); n != 0 {
@@ -208,6 +216,9 @@ func TestUnscheduledPeriodsArePlacedWithoutCollisions(t *testing.T) {
 	teacherA := scalar[int64](t, s.World, `SELECT teacher_id FROM scheduling_timetableslot WHERE assigned_class_id = $1 AND subject_id = $2`, s.p, s.eng)
 	if teacherA != s.a {
 		t.Fatalf("English is taught by the class teacher, got %d", teacherA)
+	}
+	if n := scalar[int](t, s.World, `SELECT count(*) FROM scheduling_timetableslot WHERE assigned_class_id = $1 AND label = 'Guidance' AND subject_id IS NULL AND is_active`, s.p); n != 1 {
+		t.Fatalf("Guidance, a period with no curriculum subject, is placed once, got %d", n)
 	}
 
 	s.call(t, http.MethodPut, "requirements/", map[string]any{"class": s.p, "requirements": []map[string]any{{"subject": s.art, "periods": 20, "teacher": s.b}}}, http.StatusOK)
@@ -249,12 +260,19 @@ func TestASubstituteCoversALessonOnADate(t *testing.T) {
 	s.slot(t, s.q, s.maths, s.b, s.r2, 0, "09:20", "10:00")
 	s.slot(t, s.q, s.eng, s.c, s.r2, 0, "08:00", "08:40")
 
+	// D teaches the class on Tuesday; E teaches nothing. Those teaching the subject come first, then the class's
+	// teachers, then anyone with lessons, then the rest.
+	d := s.Person("teacher", "subject_teacher", s.school)
+	e := s.Person("teacher", "subject_teacher", s.school)
+	s.slot(t, s.p, s.art, d, s.r2, 1, "08:00", "08:40")
+	s.slot(t, s.q, s.eng, s.b, s.r2, 1, "08:40", "09:20")
+
 	subs := list(s.call(t, http.MethodGet, fmt.Sprintf("lessons/%d/substitutes/?date=2027-03-01", lesson), nil, http.StatusOK), "substitutes")
-	if len(subs) != 1 || id(subs[0], "teacher") != s.b {
-		t.Fatalf("only B is free then: %v", subs)
+	if len(subs) != 3 || id(subs[0], "teacher") != s.b || id(subs[1], "teacher") != d || id(subs[2], "teacher") != e {
+		t.Fatalf("B (teaches English), D (teaches the class), E: %v", subs)
 	}
 	free := subs[0]["free"].(map[string]any)
-	if free["start"] != "08:00" || free["end"] != "09:20" || len(subs[0]["subjects"].([]any)) != 1 {
+	if free["start"] != "08:00" || free["end"] != "09:20" || len(subs[0]["subjects"].([]any)) != 2 {
 		t.Fatalf("B's free time and subjects: %v", subs[0])
 	}
 	if code, _ := s.Call(s.head, http.MethodGet, s.path(fmt.Sprintf("lessons/%d/substitutes/?date=2027-03-02", lesson)), nil); code != http.StatusBadRequest {
@@ -268,7 +286,7 @@ func TestASubstituteCoversALessonOnADate(t *testing.T) {
 		t.Fatalf("B is told once, got %d", n)
 	}
 	covered := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2027-03-01", s.p), nil, http.StatusOK), "lessons")
-	if len(covered) != 1 || id(covered[0]["cover"].(map[string]any), "teacher") != s.b {
+	if len(covered) != 2 || id(covered[0]["cover"].(map[string]any), "teacher") != s.b || covered[1]["cover"] != nil {
 		t.Fatalf("the week shows the cover: %v", covered)
 	}
 	next := list(s.call(t, http.MethodGet, fmt.Sprintf("?class=%d&week=2027-03-08", s.p), nil, http.StatusOK), "lessons")

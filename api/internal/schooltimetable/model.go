@@ -43,6 +43,15 @@ type lesson struct {
 	Subject    *ref
 	Teacher    *ref
 	Room       *ref
+	Label      string // the period's own name, for one that isn't a curriculum subject (Guidance) or names it differently
+}
+
+// what is the lesson's name: its label, else its subject.
+func (l lesson) what() string {
+	if l.Label != "" || l.Subject == nil {
+		return l.Label
+	}
+	return l.Subject.Name
 }
 
 // period is one of the school day's periods; a break or lunch has a label.
@@ -71,7 +80,7 @@ func overlaps(a, b lesson) bool { return a.Day == b.Day && a.Start < b.End && b.
 func lessons(ctx context.Context, tx pgx.Tx, school, term int64) ([]lesson, error) {
 	rows, err := tx.Query(ctx, `SELECT s.id, c.id, c.title, s.day_of_week,
 		  (extract(epoch FROM s.start_time) / 60)::int, (extract(epoch FROM s.end_time) / 60)::int,
-		  sub.id, sub.name, u.id, u.full_name, r.id, r.name
+		  sub.id, sub.name, u.id, u.full_name, r.id, r.name, s.label
 		FROM scheduling_timetableslot s
 		JOIN classes_class c ON c.id = s.assigned_class_id
 		LEFT JOIN curriculum_subject sub ON sub.id = s.subject_id
@@ -88,7 +97,7 @@ func lessons(ctx context.Context, tx pgx.Tx, school, term int64) ([]lesson, erro
 			subject, teacher, room    *int64
 			subjectN, teacherN, roomN *string
 		)
-		err := row.Scan(&l.ID, &l.Class.ID, &l.Class.Name, &l.Day, &l.Start, &l.End, &subject, &subjectN, &teacher, &teacherN, &room, &roomN)
+		err := row.Scan(&l.ID, &l.Class.ID, &l.Class.Name, &l.Day, &l.Start, &l.End, &subject, &subjectN, &teacher, &teacherN, &room, &roomN, &l.Label)
 		l.Subject, l.Teacher, l.Room = optRef(subject, subjectN), optRef(teacher, teacherN), optRef(room, roomN)
 		return l, err
 	})
@@ -191,17 +200,17 @@ func stored(ctx context.Context, tx pgx.Tx, school, term int64, l lesson) (lesso
 	}
 	if l.ID == 0 {
 		err := tx.QueryRow(ctx, `INSERT INTO scheduling_timetableslot (day_of_week, start_time, end_time, is_active, is_draft,
-			  assigned_class_id, institution_id, room_id, teacher_id, term_id, subject_id)
-			VALUES ($1, make_time($2 / 60, $2 % 60, 0), make_time($3 / 60, $3 % 60, 0), true, false, $4, $5, $6, $7, $8, $9) RETURNING id`,
-			l.Day, l.Start, l.End, l.Class.ID, school, refID(l.Room), refID(l.Teacher), term, subject).Scan(&l.ID)
+			  assigned_class_id, institution_id, room_id, teacher_id, term_id, subject_id, label)
+			VALUES ($1, make_time($2 / 60, $2 % 60, 0), make_time($3 / 60, $3 % 60, 0), true, false, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+			l.Day, l.Start, l.End, l.Class.ID, school, refID(l.Room), refID(l.Teacher), term, subject, l.Label).Scan(&l.ID)
 		if err != nil {
 			return l, fmt.Errorf("add the lesson: %w", err)
 		}
 		return l, nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE scheduling_timetableslot SET day_of_week = $2, start_time = make_time($3 / 60, $3 % 60, 0),
-		  end_time = make_time($4 / 60, $4 % 60, 0), room_id = $5, teacher_id = $6, subject_id = $7 WHERE id = $1`,
-		l.ID, l.Day, l.Start, l.End, refID(l.Room), refID(l.Teacher), subject); err != nil {
+		  end_time = make_time($4 / 60, $4 % 60, 0), room_id = $5, teacher_id = $6, subject_id = $7, label = $8 WHERE id = $1`,
+		l.ID, l.Day, l.Start, l.End, refID(l.Room), refID(l.Teacher), subject, l.Label); err != nil {
 		return l, fmt.Errorf("change the lesson: %w", err)
 	}
 	return l, nil
@@ -240,6 +249,7 @@ type lessonJSON struct {
 	Subject *ref   `json:"subject"`
 	Teacher *ref   `json:"teacher"`
 	Room    *ref   `json:"room"`
+	Label   string `json:"label"`
 	Cover   *cover `json:"cover"`
 }
 
@@ -249,5 +259,5 @@ type cover struct {
 }
 
 func (l lesson) json() lessonJSON {
-	return lessonJSON{ID: l.ID, Class: l.Class, Day: l.Day, Start: hhmm(l.Start), End: hhmm(l.End), Subject: l.Subject, Teacher: l.Teacher, Room: l.Room}
+	return lessonJSON{ID: l.ID, Class: l.Class, Day: l.Day, Start: hhmm(l.Start), End: hhmm(l.End), Subject: l.Subject, Teacher: l.Teacher, Room: l.Room, Label: l.Label}
 }

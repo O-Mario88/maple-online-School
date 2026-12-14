@@ -23358,7 +23358,8 @@ export interface paths {
                         class: number;
                         requirements: {
                             /** Format: int64 */
-                            subject: number;
+                            subject?: number;
+                            label?: string;
                             periods: number;
                             /**
                              * Format: int64
@@ -23423,7 +23424,8 @@ export interface paths {
                         /** Format: int64 */
                         class: number;
                         /** Format: int64 */
-                        subject: number;
+                        subject?: number;
+                        label?: string;
                         /**
                          * Format: int64
                          * @description The subject's teacher or the class teacher when left out
@@ -23526,6 +23528,7 @@ export interface paths {
                     "application/json": {
                         /** Format: int64 */
                         subject?: number;
+                        label?: string;
                         /**
                          * Format: int64
                          * @description 0 takes the teacher off
@@ -23771,7 +23774,8 @@ export interface paths {
                         /** Format: int64 */
                         class: number;
                         /** Format: int64 */
-                        subject: number;
+                        subject?: number;
+                        label?: string;
                     };
                 };
             };
@@ -42119,10 +42123,13 @@ export interface components {
             subject: components["schemas"]["SchoolTimetableRef"] | null;
             teacher: components["schemas"]["SchoolTimetableRef"] | null;
             room: components["schemas"]["SchoolTimetableRef"] | null;
+            /** @description The period's own name (Guidance, Art & Craft); empty to use the subject's */
+            label: string;
             cover: components["schemas"]["SchoolTimetableCover"] | null;
         };
         SchoolTimetableRequirement: {
-            subject: components["schemas"]["SchoolTimetableRef"];
+            subject: components["schemas"]["SchoolTimetableRef"] | null;
+            label: string;
             periods: number;
             teacher: components["schemas"]["SchoolTimetableRef"] | null;
         };
@@ -42166,7 +42173,8 @@ export interface components {
             periods: components["schemas"]["SchoolTimetablePeriod"][];
             lessons: components["schemas"]["SchoolTimetableLesson"][];
             unscheduled: {
-                subject: components["schemas"]["SchoolTimetableRef"];
+                subject: components["schemas"]["SchoolTimetableRef"] | null;
+                label: string;
                 periods: number;
             }[];
             requirements: components["schemas"]["SchoolTimetableRequirement"][];

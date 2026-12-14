@@ -60,19 +60,24 @@ func substitutesFor(ctx context.Context, tx pgx.Tx, school int64, wk schoolWeek,
 		}
 		out = append(out, substituteJSON{Teacher: t, Subjects: taught(wk.all, t.ID), Free: freeAround(wk, t.ID, l)})
 	}
-	if l.Subject != nil {
-		slices.SortStableFunc(out, func(a, b substituteJSON) int {
-			ka, kb := slices.Contains(a.Subjects, l.Subject.Name), slices.Contains(b.Subjects, l.Subject.Name)
-			switch {
-			case ka == kb:
-				return 0
-			case ka:
-				return -1
-			}
-			return 1
-		})
-	}
+	slices.SortStableFunc(out, func(a, b substituteJSON) int { return suitability(wk.all, l, b) - suitability(wk.all, l, a) })
 	return out[:min(len(out), maxSubstitutes)], nil
+}
+
+// suitability ranks a substitute for l: one who teaches its subject, then one who teaches its class, then one with
+// any lessons, then the rest.
+func suitability(all []lesson, l lesson, s substituteJSON) int {
+	switch {
+	case l.what() != "" && slices.Contains(s.Subjects, l.what()):
+		return 3
+	case slices.ContainsFunc(all, func(o lesson) bool {
+		return o.Class.ID == l.Class.ID && o.Teacher != nil && o.Teacher.ID == s.Teacher.ID
+	}):
+		return 2
+	case len(s.Subjects) > 0:
+		return 1
+	}
+	return 0
 }
 
 // coveringThen are the teachers already covering another lesson that overlaps l on the date.
@@ -95,8 +100,8 @@ func teaching(all []lesson, teacher int64, day, start, end int) bool {
 func taught(all []lesson, teacher int64) []string {
 	out := []string{}
 	for _, l := range all {
-		if l.Teacher != nil && l.Teacher.ID == teacher && l.Subject != nil && !slices.Contains(out, l.Subject.Name) {
-			out = append(out, l.Subject.Name)
+		if l.Teacher != nil && l.Teacher.ID == teacher && l.what() != "" && !slices.Contains(out, l.what()) {
+			out = append(out, l.what())
 		}
 	}
 	slices.Sort(out)
@@ -192,9 +197,9 @@ func (h *Handler) cover(w http.ResponseWriter, r *http.Request) {
 }
 
 func coverNote(l lesson, date time.Time) inbox.Note {
-	what := "a lesson"
-	if l.Subject != nil {
-		what = l.Subject.Name
+	what := l.what()
+	if what == "" {
+		what = "a lesson"
 	}
 	where := ""
 	if l.Room != nil {

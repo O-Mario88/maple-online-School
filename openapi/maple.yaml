@@ -8312,9 +8312,11 @@ paths:
                   type: array
                   items:
                     type: object
-                    required: [subject, periods]
+                    required: [periods]
+                    description: A subject, a named period (label) such as Guidance, or both
                     properties:
                       subject: { type: integer, format: int64 }
+                      label: { type: string, maxLength: 40 }
                       periods: { type: integer, minimum: 0, maximum: 40 }
                       teacher: { type: [integer, "null"], format: int64, description: The class teacher when none is named }
       responses:
@@ -8336,11 +8338,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [class, subject, day, start, end]
+              required: [class, day, start, end]
+              description: A subject, a named period (label), or both
               properties:
                 term: { type: integer, format: int64 }
                 class: { type: integer, format: int64 }
                 subject: { type: integer, format: int64 }
+                label: { type: string, maxLength: 40 }
                 teacher: { type: integer, format: int64, description: The subject's teacher or the class teacher when left out }
                 room: { type: integer, format: int64 }
                 day: { type: integer, minimum: 0, maximum: 4 }
@@ -8370,6 +8374,7 @@ paths:
               type: object
               properties:
                 subject: { type: integer, format: int64 }
+                label: { type: string, maxLength: 40 }
                 teacher: { type: integer, format: int64, description: 0 takes the teacher off }
                 room: { type: integer, format: int64, description: 0 takes the room off }
                 day: { type: integer, minimum: 0, maximum: 4 }
@@ -8460,7 +8465,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [class, subject], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 } } }
+            schema: { type: object, required: [class], description: The subject, or the label of a named period, properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 }, label: { type: string } } }
       responses:
         "201":
           description: The lesson placed
@@ -18642,7 +18647,7 @@ components:
         date: { type: string, format: date }
     SchoolTimetableLesson:
       type: object
-      required: [id, class, day, start, end, subject, teacher, room, cover]
+      required: [id, class, day, start, end, subject, teacher, room, label, cover]
       properties:
         id: { type: integer, format: int64 }
         class: { $ref: "#/components/schemas/SchoolTimetableRef" }
@@ -18652,12 +18657,14 @@ components:
         subject: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
         teacher: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
         room: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+        label: { type: string, description: "The period's own name (Guidance, Art & Craft); empty to use the subject's" }
         cover: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableCover" }, { type: "null" }] }
     SchoolTimetableRequirement:
       type: object
-      required: [subject, periods, teacher]
+      required: [subject, label, periods, teacher]
       properties:
-        subject: { $ref: "#/components/schemas/SchoolTimetableRef" }
+        subject: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+        label: { type: string }
         periods: { type: integer }
         teacher: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
     SchoolTimetableSubstitute:
@@ -18695,7 +18702,7 @@ components:
         lessons: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableLesson" } }
         unscheduled:
           type: array
-          items: { type: object, required: [subject, periods], properties: { subject: { $ref: "#/components/schemas/SchoolTimetableRef" }, periods: { type: integer } } }
+          items: { type: object, required: [subject, label, periods], properties: { subject: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }, label: { type: string }, periods: { type: integer } } }
         requirements: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRequirement" } }
         conflicts:
           type: array

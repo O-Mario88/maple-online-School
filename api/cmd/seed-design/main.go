@@ -366,6 +366,10 @@ func run() error {
 		return fmt.Errorf("school library: %w", err)
 	}
 	fmt.Printf("Stored Kampala Hill School's Library (%d resources, its folders and departments, the counts brought forward) and Maple's public resources.\n", libraryResources)
+	if err := s.seedSchoolTimetable(exported, *appRoot); err != nil {
+		return fmt.Errorf("school timetable: %w", err)
+	}
+	fmt.Println("Stored Kampala Hill School's Timetable: the school day, Primary 4A's periods per week, Primary 5B's double-booked lesson and the substitutes' Primary 4B lessons.")
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)

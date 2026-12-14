@@ -91,7 +91,8 @@ func (h *Handler) setRequirements(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Class        int64 `json:"class"`
 		Requirements []struct {
-			Subject int64  `json:"subject"`
+			Subject *int64 `json:"subject"`
+			Label   string `json:"label"`
 			Periods int    `json:"periods"`
 			Teacher *int64 `json:"teacher"`
 		} `json:"requirements"`
@@ -110,15 +111,22 @@ func (h *Handler) setRequirements(w http.ResponseWriter, r *http.Request) {
 				return fmt.Errorf("clear the periods per week: %w", err)
 			}
 			for _, q := range in.Requirements {
-				if q.Periods < 0 || q.Periods > maxPerWeek {
+				label := strings.TrimSpace(q.Label)
+				switch {
+				case q.Periods < 0 || q.Periods > maxPerWeek:
 					return invalid(fmt.Sprintf("A subject has 0 to %d periods a week.", maxPerWeek))
+				case q.Subject == nil && label == "":
+					return invalid("Give each period's subject or name.")
+				case len([]rune(label)) > maxLabel:
+					return invalid(fmt.Sprintf("Keep a period's name to %d characters.", maxLabel))
 				}
-				if _, _, _, err := named(r.Context(), tx, v.school, &q.Subject, q.Teacher, nil); err != nil {
+				if _, _, _, err := named(r.Context(), tx, v.school, q.Subject, q.Teacher, nil); err != nil {
 					return err
 				}
-				if _, err := tx.Exec(r.Context(), `INSERT INTO school_timetable_requirements (class_id, subject_id, periods, teacher_id)
-					VALUES ($1, $2, $3, NULLIF($4, 0)) ON CONFLICT (class_id, subject_id) DO UPDATE SET periods = excluded.periods, teacher_id = excluded.teacher_id`,
-					in.Class, q.Subject, q.Periods, q.Teacher); err != nil {
+				if _, err := tx.Exec(r.Context(), `INSERT INTO school_timetable_requirements (class_id, subject_id, label, periods, teacher_id)
+					VALUES ($1, $2, $3, $4, NULLIF($5, 0))
+					ON CONFLICT (class_id, (coalesce(subject_id, 0)), label) DO UPDATE SET periods = excluded.periods, teacher_id = excluded.teacher_id`,
+					in.Class, q.Subject, label, q.Periods, q.Teacher); err != nil {
 					return fmt.Errorf("store the periods per week: %w", err)
 				}
 			}
@@ -136,13 +144,13 @@ func (h *Handler) setRequirements(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"requirements": out})
 }
 
-// usualRoom is where the class has the subject, else where it most often is, else nowhere.
-func usualRoom(all []lesson, class, subject int64) *ref {
-	count := map[int64]int{}
+// usualRoom is where the class has the requirement's periods, else where it most often is, else nowhere.
+func usualRoom(all []lesson, class int64, q requirement) *ref {
 	var best *ref
 	for _, pass := range []bool{true, false} {
+		count := map[int64]int{}
 		for _, l := range all {
-			if l.Class.ID != class || l.Room == nil || (pass && (l.Subject == nil || l.Subject.ID != subject)) {
+			if l.Class.ID != class || l.Room == nil || (pass && !q.is(l)) {
 				continue
 			}
 			count[l.Room.ID]++
@@ -158,9 +166,10 @@ func usualRoom(all []lesson, class, subject int64) *ref {
 }
 
 type placeIn struct {
-	Term    int64 `json:"term"`
-	Class   int64 `json:"class"`
-	Subject int64 `json:"subject"`
+	Term    int64  `json:"term"`
+	Class   int64  `json:"class"`
+	Subject int64  `json:"subject"`
+	Label   string `json:"label"`
 }
 
 // placeNeeded places up to n of the class's periods of a requirement, and says how many it placed.
@@ -171,7 +180,7 @@ func placeNeeded(ctx context.Context, tx pgx.Tx, school int64, wk *schoolWeek, c
 		teacher = classTeacher
 	}
 	for range n {
-		l, err := place(wk.all, wk.day, lesson{Class: class, Subject: &q.Subject, Teacher: teacher, Room: usualRoom(wk.all, class.ID, q.Subject.ID)}, 0, 0, nil)
+		l, err := place(wk.all, wk.day, lesson{Class: class, Subject: q.Subject, Label: q.Label, Teacher: teacher, Room: usualRoom(wk.all, class.ID, q)}, 0, 0, nil)
 		if err != nil {
 			return out, err
 		}
@@ -198,8 +207,13 @@ func (h *Handler) schedule(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			i := slices.IndexFunc(reqs, func(q requirement) bool { return q.Subject.ID == in.Subject })
-			if i < 0 || reqs[i].Periods-scheduled(wk.all, class.ID, in.Subject) <= 0 {
+			i := slices.IndexFunc(reqs, func(q requirement) bool {
+				if q.Subject != nil {
+					return q.Subject.ID == in.Subject
+				}
+				return in.Subject == 0 && q.Label == in.Label
+			})
+			if i < 0 || reqs[i].Periods-scheduled(wk.all, class.ID, reqs[i]) <= 0 {
 				return invalid("That subject has no periods left to place for the class.")
 			}
 			out, err = placeNeeded(r.Context(), tx, v.school, &wk, class, classTeacher, reqs[i], 1)
@@ -242,7 +256,7 @@ func (h *Handler) autoSchedule(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			for _, q := range reqs {
-				need := q.Periods - scheduled(wk.all, class.ID, q.Subject.ID)
+				need := q.Periods - scheduled(wk.all, class.ID, q)
 				if need <= 0 {
 					continue
 				}

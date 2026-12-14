@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -64,6 +65,7 @@ type lessonIn struct {
 	Subject *int64  `json:"subject"`
 	Teacher *int64  `json:"teacher"`
 	Room    *int64  `json:"room"`
+	Label   *string `json:"label"`
 	Day     *int    `json:"day"`
 	Start   *string `json:"start"`
 	End     *string `json:"end"`
@@ -114,8 +116,14 @@ func classOf(ctx context.Context, tx pgx.Tx, school, id int64) (ref, *ref, error
 	return c, optRef(teacher, name), nil
 }
 
-// times reads the day, start and end given onto l.
+// times reads the label, day, start and end given onto l.
 func times(in lessonIn, l *lesson) error {
+	if in.Label != nil {
+		l.Label = strings.TrimSpace(*in.Label)
+		if len([]rune(l.Label)) > maxLabel {
+			return invalid(fmt.Sprintf("Keep a period's name to %d characters.", maxLabel))
+		}
+	}
 	if in.Day != nil {
 		l.Day = *in.Day
 	}
@@ -152,8 +160,8 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 	if err == nil && httpx.DecodeJSON(r, &in) != nil {
 		err = invalid("Send the lesson as JSON.")
 	}
-	if err == nil && (in.Subject == nil || in.Day == nil || in.Start == nil || in.End == nil) {
-		err = invalid("Give the lesson's subject, day, start and end.")
+	if err == nil && ((in.Subject == nil && (in.Label == nil || strings.TrimSpace(*in.Label) == "")) || in.Day == nil || in.Start == nil || in.End == nil) {
+		err = invalid("Give the lesson's subject or name, day, start and end.")
 	}
 	var out lesson
 	if err == nil {
@@ -170,13 +178,13 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 			if l.Subject, l.Teacher, l.Room, err = named(r.Context(), tx, v.school, in.Subject, in.Teacher, in.Room); err != nil {
 				return err
 			}
-			if in.Teacher == nil {
-				if l.Teacher, err = subjectTeacher(r.Context(), tx, l.Class.ID, l.Subject.ID, classTeacher); err != nil {
-					return err
-				}
-			}
 			if err := times(in, &l); err != nil {
 				return err
+			}
+			if in.Teacher == nil {
+				if l.Teacher, err = subjectTeacher(r.Context(), tx, l, classTeacher); err != nil {
+					return err
+				}
 			}
 			out, err = wk.save(r.Context(), tx, v.school, l)
 			return err
@@ -189,12 +197,14 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, out.json())
 }
 
-// subjectTeacher is who teaches the class the subject: the teacher its periods per week name, else the class teacher.
-func subjectTeacher(ctx context.Context, tx pgx.Tx, class, subject int64, classTeacher *ref) (*ref, error) {
+// subjectTeacher is who teaches the class the lesson's subject (or named period): the teacher its periods per week
+// name, else the class teacher.
+func subjectTeacher(ctx context.Context, tx pgx.Tx, l lesson, classTeacher *ref) (*ref, error) {
 	var id *int64
 	var name *string
 	err := tx.QueryRow(ctx, `SELECT u.id, u.full_name FROM school_timetable_requirements q JOIN accounts_user u ON u.id = q.teacher_id
-		WHERE q.class_id = $1 AND q.subject_id = $2`, class, subject).Scan(&id, &name)
+		WHERE q.class_id = $1 AND (q.subject_id = $2 OR ($2 IS NULL AND q.subject_id IS NULL AND q.label = $3))
+		ORDER BY q.label = $3 DESC LIMIT 1`, l.Class.ID, refID(l.Subject), l.Label).Scan(&id, &name)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && id == nil) {
 		return classTeacher, nil
 	}
