@@ -47,6 +47,8 @@ type Summary struct {
 	EscrowCount      int    `json:"escrow_count"`
 	UnlockedMinor    int64  `json:"unlocked_minor"`
 	LifetimeMinor    int64  `json:"lifetime_minor"`
+	// ResourcesSold is how many resources the teacher sold in the period.
+	ResourcesSold int `json:"resources_sold"`
 	// WithdrawnMinor is what Maple has paid out; RequestedMinor is withdrawals still waiting for Maple to pay.
 	WithdrawnMinor int64 `json:"withdrawn_minor"`
 	RequestedMinor int64 `json:"requested_minor"`
@@ -193,6 +195,9 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange,
 		switch {
 		case p.holds(at):
 			summary.count(r.SourceType, r.AmountMinor)
+			if r.SourceType == "resource_sale" {
+				summary.ResourcesSold++
+			}
 			txList = append(txList, Transaction{
 				ID: r.ID, SourceType: r.SourceType, Description: r.Description, StudentCount: int(r.StudentCount),
 				AmountMinor: r.AmountMinor, Currency: summary.Currency, Status: r.Status, EarnedAt: at,

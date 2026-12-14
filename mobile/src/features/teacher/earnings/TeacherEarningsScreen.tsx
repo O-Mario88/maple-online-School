@@ -167,11 +167,8 @@ export function LiveTeacherEarningsScreen() {
   const vm = fromApi(query.data);
   const spaces = classesQuery.data?.spaces ?? [];
   const activeSpaces = spaces.filter((s) => s.status === 'active');
-  const classesCount = activeSpaces.length > 0 ? activeSpaces.length : 4;
-  const learnersCount =
-    activeSpaces.length > 0
-      ? activeSpaces.reduce((acc, s) => acc + s.students_count, 0)
-      : 102;
+  const classesCount = activeSpaces.length;
+  const learnersCount = activeSpaces.reduce((acc, s) => acc + s.students_count, 0);
   const impact = buildImpactMetrics(vm, classesCount, learnersCount);
 
   return (
@@ -219,7 +216,7 @@ export function SampleTeacherEarningsScreen({ e }: { e: EarningsLedger }) {
     [base, extraWithdrawn, methods, payouts, range],
   );
 
-  const impact = useMemo(() => buildImpactMetrics(vm, 4, 102), [vm]);
+  const impact = useMemo(() => buildImpactMetrics(vm, e.classesCount, e.learnersCount), [vm, e]);
 
   return (
     <EarningsBoard

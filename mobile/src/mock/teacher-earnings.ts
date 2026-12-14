@@ -38,6 +38,10 @@ export const earningsLedger = {
   unlockedBalance: 'UGX 4,830,000',
   unlockedDetail: 'Available for payout',
   lifetimeEarnings: 'UGX 68,420,000',
+  /** Teaching impact: active classes, learners in them, resources sold. */
+  classesCount: 4,
+  learnersCount: 102,
+  resourcesSold: 18,
   lifetimeDetail: 'Since joining • 0% platform fee on BYOS',
   availableBalanceVal: '4,830,000',
   defaultPhone: '+256 772 123 456',

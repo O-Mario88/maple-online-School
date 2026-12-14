@@ -122,6 +122,7 @@ type sampleEarningsHistory struct {
 	MarketplaceEarnings string `json:"marketplaceEarnings"`
 	UnlockedBalance     string `json:"unlockedBalance"`
 	LifetimeEarnings    string `json:"lifetimeEarnings"`
+	ResourcesSold       int64  `json:"resourcesSold"`
 	MonthlyBars         []struct {
 		Month   string  `json:"month"`
 		ByosM   float64 `json:"byosM"`
@@ -196,6 +197,15 @@ func teacherEarningsHistoryFromExport(raw json.RawMessage, records []earningSeed
 		add("earned:marketplace_class", m.Format("2006-01"), int64(math.Round(bar.MarketM*millions)))
 	}
 	add("earned", "all", lifetime-recorded-carried)
+	var soldRecorded int64
+	for _, r := range records {
+		if r.source == "resource_sale" && r.earnedAt.Format("2006-01") == newestKey {
+			soldRecorded++
+		}
+	}
+	if sold := e.ResourcesSold - soldRecorded; sold > 0 {
+		h.carried = append(h.carried, broughtForwardSeed{"resources_sold", newestKey, sold})
+	}
 
 	var listed int64
 	for _, p := range e.Payouts {
@@ -264,7 +274,7 @@ var clearEarningsHistory = []string{
 	`DELETE FROM teacher_payout_requests WHERE teacher_id = $1`,
 	`DELETE FROM command_payout_requests WHERE teacher_id = $1`,
 	`DELETE FROM teacher_payout_methods WHERE teacher_id = $1`,
-	`DELETE FROM teacher_brought_forward WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out') OR measure LIKE 'earned:%')`,
+	`DELETE FROM teacher_brought_forward WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out', 'resources_sold') OR measure LIKE 'earned:%')`,
 }
 
 func storeEarningsHistory(ctx context.Context, tx pgx.Tx, teacherID int64, h earningsHistory) error {

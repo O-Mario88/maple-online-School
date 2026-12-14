@@ -41,7 +41,9 @@ func TestEarningsOpenAtTheNewestMonthWithItsHistoryBroughtForward(t *testing.T) 
 		($1, 'earned:marketplace_class', '2026-09', 500000),
 		($1, 'earned:byos_class', '2026-04', 700000),
 		($1, 'earned', 'all', 3000000),
-		($1, 'paid_out', 'all', 4000000)`, teacher)
+		($1, 'paid_out', 'all', 4000000),
+		($1, 'resources_sold', '2026-10', 4),
+		($1, 'resources_sold', '2026-09', 9)`, teacher)
 	exec(`INSERT INTO teacher_payout_requests (teacher_id, provider, destination, amount_minor, status, reference, created_at)
 		VALUES ($1, 'mtn', '+256 772 123 456', 1500000, 'completed', 'PAY-T-1', '2026-11-04 10:00+03')`, teacher)
 	bringForward(t, w, teacher)
@@ -64,6 +66,8 @@ func TestEarningsOpenAtTheNewestMonthWithItsHistoryBroughtForward(t *testing.T) 
 		"withdrawn_minor": 5500000,
 		// Owed: completed 150,000 + brought forward 7,600,000, less 5,500,000 paid.
 		"unlocked_minor": 2250000,
+		// Resources sold in October: the one recorded and four brought forward.
+		"resources_sold": 5,
 	}
 	for k, v := range want {
 		if sum[k] != v {

@@ -404,7 +404,7 @@ func (q *Queries) ListTeacherEarningRecords(ctx context.Context, teacherID int64
 const listTeacherEarningsBroughtForward = `-- name: ListTeacherEarningsBroughtForward :many
 SELECT measure, period, amount
 FROM teacher_brought_forward
-WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out') OR measure LIKE 'earned:%')
+WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out', 'resources_sold') OR measure LIKE 'earned:%')
 ORDER BY period, measure
 `
 

@@ -46,7 +46,7 @@ SELECT ((SELECT COALESCE(SUM(p.amount_minor), 0) FROM teacher_payout_requests p 
 -- A teacher's earnings and payouts from before Maple held their records (see teacher_earnings_brought_forward).
 SELECT measure, period, amount
 FROM teacher_brought_forward
-WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out') OR measure LIKE 'earned:%')
+WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out', 'resources_sold') OR measure LIKE 'earned:%')
 ORDER BY period, measure;
 
 -- name: TeacherOwnPayoutMethod :one

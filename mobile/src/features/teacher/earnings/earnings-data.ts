@@ -24,6 +24,8 @@ export interface EarningsSummary {
   readonly unlockedMinor: number;
   readonly lifetimeMinor: number;
   readonly withdrawnMinor: number;
+  /** Resources the teacher sold in the period. */
+  readonly resourcesSold: number;
 }
 
 export interface MonthlyBarPoint {
@@ -90,6 +92,7 @@ export interface TeacherEarningsApiResponse {
     unlocked_minor: number;
     lifetime_minor: number;
     withdrawn_minor: number;
+    resources_sold: number;
   };
   monthly_bars: {
     month_key: string;
@@ -182,18 +185,15 @@ export interface TeachingImpactMetrics {
 
 export function buildImpactMetrics(
   vm: EarningsViewModel,
-  classesCount = 4,
-  learnersCount = 102,
+  classesCount: number,
+  learnersCount: number,
 ): TeachingImpactMetrics {
-  const safeClasses = Math.max(1, classesCount);
-  const resourceSales = vm.transactions.filter((t) => t.sourceType === 'resource_sale').length;
-  const resourcesSold = Math.max(18, resourceSales * 6);
-  const avgPerClass = Math.round(vm.summary.totalMinor / safeClasses);
+  const avgPerClass = classesCount > 0 ? Math.round(vm.summary.totalMinor / classesCount) : 0;
 
   return {
     classesTaught: classesCount,
     learnersReached: learnersCount,
-    resourcesSold,
+    resourcesSold: vm.summary.resourcesSold,
     avgEarningsPerClass: avgPerClass,
     commitmentPct: 92,
     achievements: [
@@ -353,6 +353,7 @@ export function fromApi(api: TeacherEarningsApiResponse): EarningsViewModel {
       unlockedMinor: api.summary.unlocked_minor,
       lifetimeMinor: api.summary.lifetime_minor,
       withdrawnMinor: api.summary.withdrawn_minor,
+      resourcesSold: api.summary.resources_sold ?? 0,
     },
     monthlyBars: (api.monthly_bars ?? []).map((b) => ({
       monthKey: b.month_key,
@@ -407,6 +408,7 @@ export function fromMock(e: EarningsLedger): EarningsViewModel {
       unlockedMinor: parse(e.unlockedBalance),
       lifetimeMinor: parse(e.lifetimeEarnings),
       withdrawnMinor: 21500000,
+      resourcesSold: e.resourcesSold,
     },
     monthlyBars: e.monthlyBars.slice(-6).map((b, idx) => ({
       monthKey: `m-${idx}`,

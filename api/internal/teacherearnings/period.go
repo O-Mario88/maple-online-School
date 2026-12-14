@@ -17,6 +17,7 @@ const (
 	// Brought-forward measures (teacher_earnings_brought_forward).
 	measureEarned  = "earned"
 	measurePaidOut = "paid_out"
+	measureSold    = "resources_sold"
 )
 
 var (
@@ -128,7 +129,7 @@ func newestMonth(records []dbgen.ListTeacherEarningRecordsRow, carried []dbgen.L
 		}
 	}
 	for _, c := range carried {
-		if c.Measure == measurePaidOut || c.Period == "all" {
+		if !strings.HasPrefix(c.Measure, measureEarned) || c.Period == "all" {
 			continue
 		}
 		if m, err := time.ParseInLocation(monthKey, c.Period, kampala); err == nil && m.After(newest) {
@@ -148,6 +149,12 @@ func (s *Summary) countCarried(p period, bars chart, carried []dbgen.ListTeacher
 	for _, c := range carried {
 		if c.Measure == measurePaidOut {
 			s.WithdrawnMinor += c.Amount
+			continue
+		}
+		if c.Measure == measureSold {
+			if m, err := time.ParseInLocation(monthKey, c.Period, kampala); err == nil && p.holds(m) {
+				s.ResourcesSold += int(c.Amount)
+			}
 			continue
 		}
 		s.LifetimeMinor += c.Amount

@@ -53,7 +53,7 @@ func TestTeacherEarningsExportRefusesWhatTheLedgerCannotHold(t *testing.T) {
 func TestTeacherEarningsHistoryBringsTheSampleFiguresForward(t *testing.T) {
 	ledgerJSON := json.RawMessage(`{
 	  "totalEarnings": "UGX 1,000,000", "byosEarnings": "UGX 600,000", "marketplaceEarnings": "UGX 400,000",
-	  "unlockedBalance": "UGX 300,000", "lifetimeEarnings": "UGX 5,000,000",
+	  "unlockedBalance": "UGX 300,000", "lifetimeEarnings": "UGX 5,000,000", "resourcesSold": 5,
 	  "monthlyBars": [{"month": "Sep 2026", "byosM": 1.2, "marketM": 0.5}, {"month": "Oct 2026", "byosM": 9, "marketM": 9}],
 	  "transactions": [
 	    {"date": "28 Oct 2026", "type": "BYOS Class", "description": "A", "students": "1", "amount": "100,000", "status": "Completed"},
@@ -80,6 +80,8 @@ func TestTeacherEarningsHistoryBringsTheSampleFiguresForward(t *testing.T) {
 		"earned@all": 2300000,
 		// Lifetime less escrow (150,000) and the available 300,000 is what was paid: 4,550,000, of which 2,000,000 is listed.
 		"paid_out@all": 2550000,
+		// Five resources sold in October, one of them recorded.
+		"resources_sold@2026-10": 4,
 	}
 	got := map[string]int64{}
 	for _, c := range h.carried {

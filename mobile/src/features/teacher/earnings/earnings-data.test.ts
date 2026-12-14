@@ -9,7 +9,9 @@ import {
   sharePct,
   type EarningsTransaction,
   type EarningsViewModel,
+  fromMock,
 } from './earnings-data';
+import { earningsLedger } from '@/mock/teacher-earnings';
 
 describe('earnings-data', () => {
   it('formats UGX money, short millions, and shares accurately', () => {
@@ -83,6 +85,7 @@ describe('earnings-data', () => {
         unlockedMinor: 4820000,
         lifetimeMinor: 27850000,
         withdrawnMinor: 21500000,
+        resourcesSold: 7,
       },
       monthlyBars: [],
       transactions: [],
@@ -93,6 +96,9 @@ describe('earnings-data', () => {
     expect(impact.classesTaught).toBe(4);
     expect(impact.learnersReached).toBe(102);
     expect(impact.avgEarningsPerClass).toBe(1680000);
+    // Resources sold are counted, not made up.
+    expect(impact.resourcesSold).toBe(7);
+    expect(buildImpactMetrics(vm, 0, 0)).toMatchObject({ classesTaught: 0, learnersReached: 0, avgEarningsPerClass: 0 });
     expect(impact.commitmentPct).toBeGreaterThanOrEqual(80);
     expect(impact.achievements).toHaveLength(4);
     expect(impact.leaderboard.find((t) => t.isMe)?.name).toBe('Sarah N.');
@@ -101,5 +107,15 @@ describe('earnings-data', () => {
     expect(mix.termTargetMinor).toBeGreaterThan(vm.summary.totalMinor);
     expect(mix.goalProgressPct).toBeGreaterThan(50);
     expect(mix.byosPct + mix.marketplacePct + mix.resourcesPct).toBe(100);
+  });
+
+  it("draws the sample's classes, learners and resources sold from the sample", () => {
+    const vm = fromMock(earningsLedger);
+    expect(vm.summary.resourcesSold).toBe(18);
+    expect(buildImpactMetrics(vm, earningsLedger.classesCount, earningsLedger.learnersCount)).toMatchObject({
+      classesTaught: 4,
+      learnersReached: 102,
+      resourcesSold: 18,
+    });
   });
 });
