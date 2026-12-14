@@ -127,10 +127,8 @@ func (v viewer) fill(ctx context.Context, tx pgx.Tx, out *pageJSON, termID, clas
 		return err
 	}
 	out.Counts.Subjects = len(out.Subjects)
-	for i, s := range out.Subjects {
-		if s.ID == subjectID || out.Subject == nil {
-			out.Subject = &out.Subjects[i]
-		}
+	if out.Subject, err = pickSubject(ctx, tx, out.Subjects, subjectID, out.Class.ID, out.Term.ID); err != nil {
+		return err
 	}
 	if out.Subject == nil {
 		return nil
@@ -238,6 +236,32 @@ func pickClass(ctx context.Context, tx pgx.Tx, all []classJSON, id, term int64) 
 	}
 	for i, c := range all {
 		if c.ID == best {
+			return &all[i], nil
+		}
+	}
+	return &all[0], nil
+}
+
+// pickSubject is the subject asked for, else the one with the most marks in the class this term, else the first.
+func pickSubject(ctx context.Context, tx pgx.Tx, all []subjectJSON, id, class, term int64) (*subjectJSON, error) {
+	if len(all) == 0 {
+		return nil, nil
+	}
+	ids := make([]int64, len(all))
+	for i, s := range all {
+		if s.ID == id {
+			return &all[i], nil
+		}
+		ids[i] = s.ID
+	}
+	var best int64
+	if err := tx.QueryRow(ctx, `SELECT s FROM unnest($1::bigint[]) WITH ORDINALITY AS u(s, n)
+		ORDER BY (SELECT count(*) FROM grading_subjectgrade g WHERE g.assigned_class_id = $2 AND g.term_id = $3 AND g.subject_id = s) DESC, n
+		LIMIT 1`, ids, class, term).Scan(&best); err != nil {
+		return nil, fmt.Errorf("the most marked subject: %w", err)
+	}
+	for i, s := range all {
+		if s.ID == best {
 			return &all[i], nil
 		}
 	}

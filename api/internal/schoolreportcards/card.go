@@ -153,8 +153,12 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 	if comment != nil {
 		out.Comment = *comment
 	}
-	if !published || verification == nil || body == nil {
+	if !published {
 		return nil
+	}
+	out.Published, out.PublishedAt = true, at
+	if verification == nil || body == nil {
+		return nil // published before Report Cards signed cards: as it was, with no passport
 	}
 	var p passport
 	if err := json.Unmarshal([]byte(*body), &p); err != nil {
@@ -169,7 +173,7 @@ func issued(ctx context.Context, tx pgx.Tx, out *cardJSON, student, term int64) 
 		out.Subjects = append(out.Subjects, cardSubjectJSON{s.Name, s.Mark, s.Grade, comments[s.Name]})
 	}
 	out.Average, out.Grade, out.Position, out.Size = p.Average, p.Grade, p.Position, p.Size
-	out.Published, out.PublishedAt, out.Verification = true, at, *verification
+	out.Verification = *verification
 	out.VerifyPath = "/verify?id=" + url.QueryEscape(*verification)
 	return nil
 }

@@ -27,7 +27,7 @@ var (
 	errNotPublisher = refusal{status: http.StatusForbidden, code: "permission_denied", detail: "Only the school's leaders publish report cards."}
 	errNotSigned    = refusal{status: http.StatusConflict, code: "not_signed_off", detail: "Moderation and both approvals come before publishing."}
 	errNoKey        = refusal{status: http.StatusServiceUnavailable, code: "not_configured", detail: "Report cards can't be signed for the Learning Passport until Maple's passport key is set."}
-	errAlreadyOut   = refusal{status: http.StatusConflict, code: "published", detail: "This class's report cards for the term are already published."}
+	errAlreadyOut   = refusal{status: http.StatusConflict, code: "published", detail: "Every report card in this class is already published for the term."}
 )
 
 type publishIn struct {
@@ -82,15 +82,6 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 			return 0, errNotSigned
 		}
 	}
-	var already bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard rc JOIN classes_classenrollment e
-		  ON e.student_id = rc.student_id AND e.enrolled_class_id = $1 AND e.status = 'active'
-		WHERE rc.term_id = $2 AND rc.is_published)`, in.Class, in.Term).Scan(&already); err != nil {
-		return 0, fmt.Errorf("published already: %w", err)
-	}
-	if already {
-		return 0, errAlreadyOut
-	}
 	cards, err := buildCards(ctx, tx, v.school, in.Class, in.Term)
 	if err != nil {
 		return 0, err
@@ -100,8 +91,20 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 			return 0, errMarksMissing
 		}
 	}
+	out, err := alreadyOut(ctx, tx, in.Term, cards)
+	if err != nil {
+		return 0, err
+	}
+	if len(out) == len(cards) {
+		return 0, errAlreadyOut
+	}
 	q := dbgen.New(tx)
+	published := 0
 	for _, c := range cards {
+		if out[c.Student] {
+			continue // published before, and locked: it stays as it was
+		}
+		published++
 		id, err := h.save(ctx, tx, c)
 		if err != nil {
 			return 0, err
@@ -114,7 +117,28 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 			return 0, err
 		}
 	}
-	return len(cards), nil
+	return published, nil
+}
+
+// alreadyOut are the learners whose card for the term is published already.
+func alreadyOut(ctx context.Context, tx pgx.Tx, term int64, cards []card) (map[int64]bool, error) {
+	ids := make([]int64, len(cards))
+	for i, c := range cards {
+		ids[i] = c.Student
+	}
+	rows, err := tx.Query(ctx, `SELECT student_id FROM grading_reportcard WHERE term_id = $1 AND student_id = ANY($2) AND is_published`, term, ids)
+	if err != nil {
+		return nil, fmt.Errorf("the cards published already: %w", err)
+	}
+	students, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("the cards published already: %w", err)
+	}
+	out := map[int64]bool{}
+	for _, id := range students {
+		out[id] = true
+	}
+	return out, nil
 }
 
 // card is one learner's report card: what is signed and what verification shows.

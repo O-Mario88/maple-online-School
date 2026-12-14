@@ -191,6 +191,12 @@ func TestMarksAreEnteredBySubjectAndGradedOnThePrimaryScale(t *testing.T) {
 		t.Fatalf("counts: %v", counts)
 	}
 
+	// Without a subject asked for, the page opens on the one with the most marks.
+	page = s.call(t, s.head, http.MethodGet, fmt.Sprintf("?term=%d&class=%d", s.term, s.class), nil, http.StatusOK)
+	if sub := page["subject"].(map[string]any); int64(sub["id"].(float64)) != s.maths {
+		t.Fatalf("the page opens on Mathematics, which has marks: %v", sub)
+	}
+
 	// English is a different mark for the same learner in the same class.
 	page = s.call(t, s.head, http.MethodGet, fmt.Sprintf("?term=%d&class=%d&subject=%d", s.term, s.class, s.eng), nil, http.StatusOK)
 	if l := learnerRow(t, page, s.amy); l["status"] != "pending" {

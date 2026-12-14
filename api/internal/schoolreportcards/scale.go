@@ -12,13 +12,13 @@ const PassMark = 50
 // grade is a mark's letter and descriptor.
 type grade struct{ letter, descriptor string }
 
-// primaryBands is Maple's primary scale, as the approved Report Cards design grades: 92 is A+, 86 A, 78 B, 58 and 65
-// C, and 48 (below the pass mark) D.
+// primaryBands is Maple's primary scale, as the approved Report Cards design's marks table grades: 92 is A+, 90 and
+// 86 A, 78 B, 58 and 65 C, and 48 (below the pass mark) D.
 var primaryBands = []struct {
 	min float64
 	grade
 }{
-	{90, grade{"A+", "Outstanding"}},
+	{91, grade{"A+", "Outstanding"}},
 	{80, grade{"A", "Excellent"}},
 	{70, grade{"B", "Very good"}},
 	{PassMark, grade{"C", "Good"}},
