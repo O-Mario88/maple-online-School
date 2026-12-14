@@ -605,6 +605,9 @@ export const s = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Maple.surface,
   },
+  stackOverlap: { marginLeft: -6 },
+  stackInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  stackInitialsText: { fontSize: 7, fontWeight: '800', color: BODY },
   extraCountCircle: {
     marginLeft: 4,
     backgroundColor: Maple.blueSoft,

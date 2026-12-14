@@ -15,18 +15,62 @@ import {
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
-import type { LibraryFileCard, TeacherLibrary } from '@/mock/teacher-library';
+import type { LibraryFileCard, LibraryPicture, TeacherLibrary } from './library-data';
 import { TEACHER_LIBRARY_REF_WIDTH, s, s as deskS } from './TeacherLibraryViews.styles';
 import { phoneS } from './TeacherLibraryViews.phoneStyles';
 import { Maple, Space } from '@/constants/maple';
 
 export { TEACHER_LIBRARY_REF_WIDTH };
 
+/** One face in a row of faces: a photo, or the person's initials where they have none. */
+function StackFace({ face, first, s }: { face: LibraryPicture; first: boolean; s: typeof deskS }) {
+  if (face && typeof face === 'object' && 'initials' in face) {
+    return (
+      <View style={[s.stackAvatar, s.stackInitials, !first && s.stackOverlap]}>
+        <Text style={s.stackInitialsText}>{face.initials}</Text>
+      </View>
+    );
+  }
+  return <Image decorative source={face} style={[s.stackAvatar, !first && s.stackOverlap]} contentFit="cover" />;
+}
+
+export type LibraryUploadType = 'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam';
+
+/** What the page's controls do on the Go API; without it the sample's controls only show a note. */
+export interface TeacherLibraryLive {
+  openSection: (id: string) => void;
+  openCrumb: (index: number) => void;
+  openFolder: (id: string) => void;
+  openCollection: (id: string) => void;
+  openTrash: () => void;
+  selectFile: (id: string) => void;
+  newFolder: () => void;
+  newCollection: () => void;
+  /** Picks the file and uploads it; resolves to a problem to show, or null when it is done or cancelled. */
+  upload: (u: { title: string; type: LibraryUploadType; thumbnail: ChosenThumbnail | null }) => Promise<string | null>;
+  open: (id: string) => void;
+  download: (id: string) => void;
+  share: () => void;
+  more: () => void;
+  filter: () => void;
+  upgradeStorage: () => void;
+}
+
 /**
  * Image 4 — Teacher Resource Library & Co-Teaching Collections (`/(teacher)/library`).
  * Manage uploaded worksheets, past papers, slide decks, and shared school department folders.
  */
-export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLibrary; me: TeacherMe; phone?: boolean }) {
+export function TeacherLibraryDesk({
+  lib,
+  me,
+  phone = false,
+  live,
+}: {
+  lib: TeacherLibrary;
+  me: TeacherMe;
+  phone?: boolean;
+  live?: TeacherLibraryLive;
+}) {
   // Phones: the same page without the desktop top bar and side menu, stacked in one column.
   const s = phone ? phoneS : deskS;
   const [activeCategory, setActiveCategory] = useState('all');
@@ -37,7 +81,8 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
   const [selectedFileTitle, setSelectedFileTitle] = useState(lib.selectedFile.title);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
-  const [uploadType, setUploadType] = useState<'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam'>('textbook');
+  const [uploadType, setUploadType] = useState<LibraryUploadType>('textbook');
+  const [uploading, setUploading] = useState(false);
   const [uploadThumb, setUploadThumb] = useState<ChosenThumbnail | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -58,6 +103,20 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
       }
     }
     setUploadError(null);
+    if (live) {
+      setUploading(true);
+      void live.upload({ title: uploadTitle.trim(), type: uploadType, thumbnail: uploadThumb }).then((problem) => {
+        setUploading(false);
+        if (problem) {
+          setUploadError(problem);
+          return;
+        }
+        setUploadTitle('');
+        setUploadThumb(null);
+        setUploadOpen(false);
+      });
+      return;
+    }
     toast(
       uploadThumb
         ? `Uploaded "${uploadTitle.trim()}" with ${uploadType === 'video' ? 'landscape' : 'portrait'} thumbnail.`
@@ -70,9 +129,11 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
   const filteredFiles = lib.files.filter(
     (f) =>
-      !searchQuery.trim() ||
-      f.title.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+      (!searchQuery.trim() || f.title.toLowerCase().includes(searchQuery.trim().toLowerCase())) &&
+      (activeCategory === 'all' || !f.category || f.category === activeCategory),
   );
+  const shownTitle = live ? lib.selectedFile.title : selectedFileTitle;
+  const selectedId = lib.selectedFile.id ?? '';
 
   return (
     <View style={s.page}>
@@ -99,7 +160,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
               </View>
               <Pressable
                 style={s.upgradeStorageBtn}
-                onPress={() => toast('Upgrading Educator Cloud Storage to 100 GB.')}>
+                onPress={() => (live ? live.upgradeStorage() : toast('Upgrading Educator Cloud Storage to 100 GB.'))}>
                 <Icon name="trophy" size={11} color={BLUE} />
                 <Text style={s.upgradeStorageText}>Upgrade Storage</Text>
               </Pressable>
@@ -121,13 +182,13 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             <View style={s.headerBtns}>
               <Pressable
                 style={s.outlineTopBtn}
-                onPress={() => toast('Opened Trash (3 recently deleted items).')}>
+                onPress={() => (live ? live.openTrash() : toast('Opened Trash (3 recently deleted items).'))}>
                 <Icon name="trash" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>Trash</Text>
               </Pressable>
               <Pressable
                 style={s.outlineTopBtn}
-                onPress={() => toast('Created new folder in O-Level Mathematics.')}>
+                onPress={() => (live ? live.newFolder() : toast('Created new folder in O-Level Mathematics.'))}>
                 <Icon name="folder" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>New Folder</Text>
               </Pressable>
@@ -169,7 +230,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 <Text style={s.foldersHeading}>Folders</Text>
                 <Pressable
                   style={s.miniNewFolderBtn}
-                  onPress={() => toast('Added new subfolder.')}>
+                  onPress={() => (live ? live.newFolder() : toast('Added new subfolder.'))}>
                   <Icon name="plus" size={9} color={BLUE} />
                   <Text style={s.miniNewFolderText}>New Folder</Text>
                 </Pressable>
@@ -177,12 +238,12 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
               <View style={s.leftFoldersList}>
                 {lib.leftFolders.map((lf) => {
-                  const on = activeLeftFolder === lf.id;
+                  const on = live ? lf.active : activeLeftFolder === lf.id;
                   return (
                     <Pressable
                       key={lf.id}
                       style={[s.leftFolderRow, on && s.leftFolderRowOn]}
-                      onPress={() => setActiveLeftFolder(lf.id)}>
+                      onPress={() => (live ? live.openSection(lf.id) : setActiveLeftFolder(lf.id))}>
                       <View
                         style={[
                           s.folderShapeSmall,
@@ -210,9 +271,20 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             <Panel style={s.filesGridPanel}>
               {/* Breadcrumb */}
               <View style={s.breadcrumbRow}>
-                <Text style={s.breadcrumbLink}>My Resources</Text>
-                <Icon name="chevronRight" size={10} color={MUTED} />
-                <Text style={s.breadcrumbCurrent}>O-Level Mathematics</Text>
+                {lib.breadcrumb.map((label, i) =>
+                  i === lib.breadcrumb.length - 1 ? (
+                    <Text key={i} style={s.breadcrumbCurrent}>
+                      {label}
+                    </Text>
+                  ) : (
+                    <View key={i} style={s.breadcrumbRow}>
+                      <Text style={s.breadcrumbLink} onPress={live ? () => live.openCrumb(i) : undefined}>
+                        {label}
+                      </Text>
+                      <Icon name="chevronRight" size={10} color={MUTED} />
+                    </View>
+                  ),
+                )}
               </View>
 
               {/* Search & Controls */}
@@ -230,7 +302,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
                 <Pressable
                   style={s.ctrlBtn}
-                  onPress={() => toast('Filtered files by type & tag.')}>
+                  onPress={() => (live ? live.filter() : toast('Filtered files by type & tag.'))}>
                   <Icon name="list" size={11} color={INK} />
                   <Text style={s.ctrlBtnText}>Filter</Text>
                 </Pressable>
@@ -274,7 +346,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                   <Pressable
                     key={sf.id}
                     style={s.subFolderCard}
-                    onPress={() => toast(`Opened folder "${sf.title}" (${sf.filesLabel}).`)}>
+                    onPress={() => (live ? live.openFolder(sf.id) : toast(`Opened folder "${sf.title}" (${sf.filesLabel}).`))}>
                     <View style={s.subFolderTop}>
                       <View style={s.bigFolderGraphic}>
                         <View
@@ -319,7 +391,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                     key={file.id}
                     style={s.fileCard}
                     onPress={() =>
-                      setSelectedFileTitle(file.title.replace('\n', ' '))
+                      live ? live.selectFile(file.id) : setSelectedFileTitle(file.title.replace('\n', ' '))
                     }>
                     <FileThumbnailPreview file={file} />
                     <View style={s.fileCardBody}>
@@ -352,10 +424,12 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 </Text>
               </View>
               <View style={s.collectionsHeaderRight}>
-                <Text style={s.viewAllLink}>View All</Text>
+                <Text style={s.viewAllLink} onPress={live ? () => live.openSection('collections') : undefined}>
+                  View All
+                </Text>
                 <Pressable
                   style={s.newCollectionBtn}
-                  onPress={() => toast('Created new shared Co-Teaching Collection.')}>
+                  onPress={() => (live ? live.newCollection() : toast('Created new shared Co-Teaching Collection.'))}>
                   <Icon name="plus" size={11} color={Maple.surface} />
                   <Text style={s.newCollectionBtnText}>New Collection</Text>
                 </Pressable>
@@ -367,7 +441,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 <Pressable
                   key={col.id}
                   style={s.collectionCard}
-                  onPress={() => toast(`Opened ${col.title} (${col.stats})`)}>
+                  onPress={() => (live ? live.openCollection(col.id) : toast(`Opened ${col.title} (${col.stats})`))}>
                   <View style={s.collectionTopRow}>
                     <View
                       style={[
@@ -390,15 +464,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
                   <View style={s.avatarStackRow}>
                     {col.faces.map((face, idx) => (
-                      <Image decorative
-                        key={idx}
-                        source={face}
-                        style={[
-                          s.stackAvatar,
-                          idx > 0 && { marginLeft: -6 },
-                        ]}
-                        contentFit="cover"
-                      />
+                      <StackFace key={idx} face={face} first={idx === 0} s={s} />
                     ))}
                     {col.extraCount ? (
                       <View style={s.extraCountCircle}>
@@ -421,14 +487,15 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
               <View style={s.docCloseCircle}>
                 <Icon name="close" size={9} color={INK} />
               </View>
-              <Text style={s.docSheetHead}>O-Level Maths</Text>
-              <Text style={s.docSheetTitle}>Worksheet 3 – Functions</Text>
+              <Text style={s.docSheetHead}>{lib.selectedFile.preview.head}</Text>
+              <Text style={s.docSheetTitle}>{lib.selectedFile.preview.title}</Text>
               <View style={s.docSheetBody}>
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={s.docTinyLine}>1. Given f(x) = 2x + 3, find f(4) and f(−2).</Text>
-                  <Text style={s.docTinyLine}>2. Solve g(x) = x² − 4x for g(x) = 0.</Text>
-                  <Text style={s.docTinyLine}>3. Sketch the graph of y = 2x − 1.</Text>
-                  <Text style={s.docTinyLine}>4. Find the inverse f⁻¹(x).</Text>
+                  {lib.selectedFile.preview.lines.map((line, i) => (
+                    <Text key={i} style={s.docTinyLine}>
+                      {line}
+                    </Text>
+                  ))}
                 </View>
                 <View style={s.docMiniGraph}>
                   <View style={s.graphAxisV} />
@@ -445,7 +512,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
               </View>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={s.inspectorFileTitle} numberOfLines={1}>
-                  {selectedFileTitle}
+                  {shownTitle}
                 </Text>
                 <Text style={s.inspectorFileMeta}>{lib.selectedFile.meta}</Text>
               </View>
@@ -507,25 +574,19 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 <View style={s.sharedWithRight}>
                   <View style={s.avatarStackRow}>
                     {lib.selectedFile.sharedFaces.map((f, i) => (
-                      <Image decorative
-                        key={i}
-                        source={f}
-                        style={[
-                          s.stackAvatar,
-                          i > 0 && { marginLeft: -6 },
-                        ]}
-                        contentFit="cover"
-                      />
+                      <StackFace key={i} face={f} first={i === 0} s={s} />
                     ))}
-                    <View style={s.extraCountCircle}>
-                      <Text style={s.extraCountText}>
-                        {lib.selectedFile.sharedExtra}
-                      </Text>
-                    </View>
+                    {lib.selectedFile.sharedExtra ? (
+                      <View style={s.extraCountCircle}>
+                        <Text style={s.extraCountText}>
+                          {lib.selectedFile.sharedExtra}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
                   <Pressable
                     style={s.manageSmallBtn}
-                    onPress={() => toast('Managing co-teacher permissions.')}>
+                    onPress={() => (live ? live.share() : toast('Managing co-teacher permissions.'))}>
                     <Text style={s.manageSmallText}>Manage</Text>
                   </Pressable>
                 </View>
@@ -535,24 +596,24 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             {/* Open + Share / Download */}
             <Pressable
               style={s.openFileBtn}
-              onPress={() => toast(`Opened ${selectedFileTitle}`)}>
+              onPress={() => (live ? live.open(selectedId) : toast(`Opened ${selectedFileTitle}`))}>
               <Text style={s.openFileBtnText}>Open</Text>
             </Pressable>
 
             <View style={s.inspectorBottomBtns}>
               <Pressable
                 style={s.secActionBtn}
-                onPress={() => toast(`Shared link to ${selectedFileTitle}`)}>
+                onPress={() => (live ? live.share() : toast(`Shared link to ${selectedFileTitle}`))}>
                 <Icon name="share" size={11} color={INK} />
                 <Text style={s.secActionText}>Share</Text>
               </Pressable>
               <Pressable
                 style={s.secActionBtn}
-                onPress={() => toast(`Downloaded ${selectedFileTitle}`)}>
+                onPress={() => (live ? live.download(selectedId) : toast(`Downloaded ${selectedFileTitle}`))}>
                 <Icon name="download" size={11} color={INK} />
                 <Text style={s.secActionText}>Download</Text>
               </Pressable>
-              <Pressable style={s.dotsSquareBtn}>
+              <Pressable style={s.dotsSquareBtn} onPress={live ? live.more : undefined} accessibilityRole="button" accessibilityLabel="More file options">
                 <Text style={s.dotsMenu}>•••</Text>
               </Pressable>
             </View>
@@ -586,7 +647,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                   </View>
                   <Pressable
                     style={s.popularDownloadBtn}
-                    onPress={() => toast(`Downloaded ${pr.title}`)}>
+                    onPress={() => (live ? live.download(pr.id) : toast(`Downloaded ${pr.title}`))}>
                     <Icon name="download" size={11} color={BLUE} />
                   </Pressable>
                 </View>
@@ -629,17 +690,17 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             onChange={setUploadThumb}
           />
           {uploadError ? <ErrorText message={uploadError} /> : null}
-          <Button label="Upload Resource" icon="upload" onPress={submitUpload} />
+          <Button label="Upload Resource" icon="upload" onPress={submitUpload} busy={uploading} busyLabel="Uploading…" />
         </View>
       </Sheet>
     </View>
   );
 }
 
-export function TeacherLibraryPhone({ lib, me }: { lib: TeacherLibrary; me: TeacherMe }) {
+export function TeacherLibraryPhone({ lib, me, live }: { lib: TeacherLibrary; me: TeacherMe; live?: TeacherLibraryLive }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherLibraryDesk lib={lib} me={me} phone />
+      <TeacherLibraryDesk lib={lib} me={me} phone live={live} />
     </ScrollView>
   );
 }

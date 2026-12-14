@@ -5687,6 +5687,196 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/:
+    get:
+      summary: Teacher Resource Library (/teach/library) at a folder, collection, section or the trash
+      parameters:
+        - { in: query, name: section, required: false, schema: { type: string, enum: [mine, shared, department, class, collections, favorites] } }
+        - { in: query, name: folder, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: collection, required: false, schema: { type: integer, format: int64 } }
+        - { in: query, name: trash, required: false, schema: { type: string, enum: ["1"] } }
+        - { in: query, name: file, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The library as the teacher sees it there; with no place, the folder they were last in
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/folders/:
+    post:
+      summary: Make a folder in My Resources, a school department, a class, or inside a folder the teacher may add to
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherLibraryFolder" } } }
+      responses:
+        "201":
+          description: The folder
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryNewFolder" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/collections/:
+    post:
+      summary: Start a co-teaching collection with the teacher as its first member
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/NewTeacherLibraryCollection" } } }
+      responses:
+        "201":
+          description: The collection
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryNewCollection" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/library/colleagues/:
+    get:
+      summary: Colleagues the teacher may share with (their schools' staff and co-teaching members)
+      responses:
+        "200":
+          description: Colleagues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/library/files/:
+    post:
+      summary: Upload a file (PDF, Word, PowerPoint, Excel, PNG, JPEG or MP4, up to 50 MB) to the library
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, file]
+              properties:
+                title: { type: string }
+                content_type: { type: string, enum: [textbook, notes, video, worksheet, mock_exam, slides, document] }
+                folder_id: { type: integer, format: int64 }
+                collection_id: { type: integer, format: int64 }
+                file: { type: string, format: binary }
+                thumbnail: { type: string, format: binary }
+      responses:
+        "201":
+          description: The file
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryFile" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: Too large }
+        "415": { description: Not a kind of file the library keeps }
+  /api/v1/teacher/library/files/{id}/:
+    delete:
+      summary: Move the teacher's own file to the trash
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: In the trash }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/restore/:
+    post:
+      summary: Bring the teacher's file back from the trash
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Restored }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/open/:
+    post:
+      summary: A signed link to open a file the teacher can see (noted as opened)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The link
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryLink" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/download/:
+    post:
+      summary: A signed link to download a file the teacher can see (counted for Popular Resources)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The link
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherLibraryLink" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/favorite/:
+    put:
+      summary: Add a file to the teacher's favourites
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: A favourite }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a file out of the teacher's favourites
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Not a favourite }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/library/files/{id}/shares/:
+    put:
+      summary: Set which colleagues the teacher's own file is shared with
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_ids]
+              properties:
+                user_ids: { type: array, items: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Shared }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/grading/:
     get:
       summary: Teacher Rapid Speed-Grader (/teach/grading)
@@ -21224,6 +21414,155 @@ components:
         thumb_url: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    TeacherLibraryTally:
+      type: object
+      required: [id, count]
+      properties:
+        id: { type: string }
+        count: { type: integer, format: int64 }
+    TeacherLibraryPerson:
+      type: object
+      required: [id, name, photo_url]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        photo_url: { type: string, nullable: true }
+    TeacherLibraryFile:
+      type: object
+      required: [id, title, file_name, mime, content_type, category, size_bytes, at, duration_seconds, thumb_url, favorite]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        file_name: { type: string }
+        mime: { type: string }
+        content_type: { type: string }
+        category: { type: string, enum: [worksheets, past-papers, slides, videos, docs, other] }
+        size_bytes: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        duration_seconds: { type: integer, nullable: true }
+        thumb_url: { type: string, nullable: true }
+        favorite: { type: boolean }
+    TeacherLibrarySelected:
+      allOf:
+        - $ref: "#/components/schemas/TeacherLibraryFile"
+        - type: object
+          required: [type_label, description, subject, level, tags, preview_lines, shared, can_manage, archived]
+          properties:
+            type_label: { type: string }
+            description: { type: string }
+            subject: { type: string }
+            level: { type: string }
+            tags: { type: array, items: { type: string } }
+            preview_lines: { type: array, items: { type: string } }
+            shared: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
+            can_manage: { type: boolean }
+            archived: { type: boolean }
+    TeacherLibraryFolder:
+      type: object
+      required: [id, name, color, badge, files]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        color: { type: string, enum: [blue, yellow] }
+        badge: { type: string, enum: [notes, slides, pdf, revision] }
+        files: { type: integer, format: int64 }
+    TeacherLibraryCollection:
+      type: object
+      required: [id, title, icon, color, resources, teachers, faces]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        icon: { type: string, enum: [people, book, upload, sparkle] }
+        color: { type: string, enum: [blue, green, amber] }
+        resources: { type: integer, format: int64 }
+        teachers: { type: integer, format: int64 }
+        faces: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryPerson" } }
+    TeacherLibraryCrumb:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string }
+        section: { type: string }
+        folder_id: { type: integer, format: int64 }
+        collection_id: { type: integer, format: int64 }
+    TeacherLibraryNamed:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    TeacherLibraryPage:
+      type: object
+      required: [storage, categories, sections, place, crumbs, folders, files, selected, collections, popular, trash_count, schools, classes]
+      properties:
+        storage:
+          type: object
+          required: [used_bytes, quota_bytes]
+          properties:
+            used_bytes: { type: integer, format: int64 }
+            quota_bytes: { type: integer, format: int64 }
+        categories: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryTally" } }
+        sections: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryTally" } }
+        place:
+          type: object
+          required: [section, folder_id, collection_id, trash]
+          properties:
+            section: { type: string, enum: [mine, shared, department, class, collections, favorites] }
+            folder_id: { type: integer, format: int64, nullable: true }
+            collection_id: { type: integer, format: int64, nullable: true }
+            trash: { type: boolean }
+        crumbs: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryCrumb" } }
+        folders: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryFolder" } }
+        files: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryFile" } }
+        selected: { allOf: [{ $ref: "#/components/schemas/TeacherLibrarySelected" }], nullable: true }
+        collections: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryCollection" } }
+        popular: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryFile" } }
+        trash_count: { type: integer, format: int64 }
+        schools: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryNamed" } }
+        classes: { type: array, items: { $ref: "#/components/schemas/TeacherLibraryNamed" } }
+    NewTeacherLibraryFolder:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        section: { type: string, enum: [mine, department, class] }
+        parent_id: { type: integer, format: int64 }
+        institution_id: { type: integer, format: int64 }
+        class_space_id: { type: integer, format: int64 }
+        color: { type: string, enum: [blue, yellow] }
+        badge: { type: string, enum: [notes, slides, pdf, revision] }
+    TeacherLibraryNewFolder:
+      type: object
+      required: [id, name, section, color, badge]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        section: { type: string }
+        parent_id: { type: integer, format: int64, nullable: true }
+        institution_id: { type: integer, format: int64, nullable: true }
+        class_space_id: { type: integer, format: int64, nullable: true }
+        color: { type: string }
+        badge: { type: string }
+    NewTeacherLibraryCollection:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        icon: { type: string, enum: [people, book, upload, sparkle] }
+        color: { type: string, enum: [blue, green, amber] }
+    TeacherLibraryNewCollection:
+      type: object
+      required: [id, title, icon, color]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        icon: { type: string }
+        color: { type: string }
+    TeacherLibraryLink:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
     TeacherClassSpacesPage:
       type: object
       required: [counts, spaces, referral_url]

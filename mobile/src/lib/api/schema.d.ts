@@ -15799,6 +15799,517 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/teacher/library/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher Resource Library (/teach/library) at a folder, collection, section or the trash */
+        get: {
+            parameters: {
+                query?: {
+                    section?: "mine" | "shared" | "department" | "class" | "collections" | "favorites";
+                    folder?: number;
+                    collection?: number;
+                    trash?: "1";
+                    file?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The library as the teacher sees it there; with no place, the folder they were last in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/folders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a folder in My Resources, a school department, a class, or inside a folder the teacher may add to */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherLibraryFolder"];
+                };
+            };
+            responses: {
+                /** @description The folder */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryNewFolder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/collections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a co-teaching collection with the teacher as its first member */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewTeacherLibraryCollection"];
+                };
+            };
+            responses: {
+                /** @description The collection */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryNewCollection"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/colleagues/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Colleagues the teacher may share with (their schools' staff and co-teaching members) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Colleagues */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["TeacherLibraryPerson"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a file (PDF, Word, PowerPoint, Excel, PNG, JPEG or MP4, up to 50 MB) to the library */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        title: string;
+                        /** @enum {string} */
+                        content_type?: "textbook" | "notes" | "video" | "worksheet" | "mock_exam" | "slides" | "document";
+                        /** Format: int64 */
+                        folder_id?: number;
+                        /** Format: int64 */
+                        collection_id?: number;
+                        /** Format: binary */
+                        file: string;
+                        /** Format: binary */
+                        thumbnail?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The file */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryFile"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Too large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not a kind of file the library keeps */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Move the teacher's own file to the trash */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description In the trash */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring the teacher's file back from the trash */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/open/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to open a file the teacher can see (noted as opened) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryLink"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A signed link to download a file the teacher can see (counted for Popular Resources) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The link */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherLibraryLink"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/favorite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add a file to the teacher's favourites */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A favourite */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a file out of the teacher's favourites */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not a favourite */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/library/files/{id}/shares/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set which colleagues the teacher's own file is shared with */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        user_ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Shared */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/grading/": {
         parameters: {
             query?: never;
@@ -43347,6 +43858,158 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        TeacherLibraryTally: {
+            id: string;
+            /** Format: int64 */
+            count: number;
+        };
+        TeacherLibraryPerson: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            photo_url: string | null;
+        };
+        TeacherLibraryFile: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            file_name: string;
+            mime: string;
+            content_type: string;
+            /** @enum {string} */
+            category: "worksheets" | "past-papers" | "slides" | "videos" | "docs" | "other";
+            /** Format: int64 */
+            size_bytes: number;
+            /** Format: date-time */
+            at: string;
+            duration_seconds: number | null;
+            thumb_url: string | null;
+            favorite: boolean;
+        };
+        TeacherLibrarySelected: components["schemas"]["TeacherLibraryFile"] & {
+            type_label: string;
+            description: string;
+            subject: string;
+            level: string;
+            tags: string[];
+            preview_lines: string[];
+            shared: components["schemas"]["TeacherLibraryPerson"][];
+            can_manage: boolean;
+            archived: boolean;
+        };
+        TeacherLibraryFolder: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            color: "blue" | "yellow";
+            /** @enum {string} */
+            badge: "notes" | "slides" | "pdf" | "revision";
+            /** Format: int64 */
+            files: number;
+        };
+        TeacherLibraryCollection: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @enum {string} */
+            icon: "people" | "book" | "upload" | "sparkle";
+            /** @enum {string} */
+            color: "blue" | "green" | "amber";
+            /** Format: int64 */
+            resources: number;
+            /** Format: int64 */
+            teachers: number;
+            faces: components["schemas"]["TeacherLibraryPerson"][];
+        };
+        TeacherLibraryCrumb: {
+            label: string;
+            section?: string;
+            /** Format: int64 */
+            folder_id?: number;
+            /** Format: int64 */
+            collection_id?: number;
+        };
+        TeacherLibraryNamed: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        TeacherLibraryPage: {
+            storage: {
+                /** Format: int64 */
+                used_bytes: number;
+                /** Format: int64 */
+                quota_bytes: number;
+            };
+            categories: components["schemas"]["TeacherLibraryTally"][];
+            sections: components["schemas"]["TeacherLibraryTally"][];
+            place: {
+                /** @enum {string} */
+                section: "mine" | "shared" | "department" | "class" | "collections" | "favorites";
+                /** Format: int64 */
+                folder_id: number | null;
+                /** Format: int64 */
+                collection_id: number | null;
+                trash: boolean;
+            };
+            crumbs: components["schemas"]["TeacherLibraryCrumb"][];
+            folders: components["schemas"]["TeacherLibraryFolder"][];
+            files: components["schemas"]["TeacherLibraryFile"][];
+            selected: components["schemas"]["TeacherLibrarySelected"] | null;
+            collections: components["schemas"]["TeacherLibraryCollection"][];
+            popular: components["schemas"]["TeacherLibraryFile"][];
+            /** Format: int64 */
+            trash_count: number;
+            schools: components["schemas"]["TeacherLibraryNamed"][];
+            classes: components["schemas"]["TeacherLibraryNamed"][];
+        };
+        NewTeacherLibraryFolder: {
+            name: string;
+            /** @enum {string} */
+            section?: "mine" | "department" | "class";
+            /** Format: int64 */
+            parent_id?: number;
+            /** Format: int64 */
+            institution_id?: number;
+            /** Format: int64 */
+            class_space_id?: number;
+            /** @enum {string} */
+            color?: "blue" | "yellow";
+            /** @enum {string} */
+            badge?: "notes" | "slides" | "pdf" | "revision";
+        };
+        TeacherLibraryNewFolder: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            section: string;
+            /** Format: int64 */
+            parent_id?: number | null;
+            /** Format: int64 */
+            institution_id?: number | null;
+            /** Format: int64 */
+            class_space_id?: number | null;
+            color: string;
+            badge: string;
+        };
+        NewTeacherLibraryCollection: {
+            title: string;
+            /** @enum {string} */
+            icon?: "people" | "book" | "upload" | "sparkle";
+            /** @enum {string} */
+            color?: "blue" | "green" | "amber";
+        };
+        TeacherLibraryNewCollection: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            icon: string;
+            color: string;
+        };
+        TeacherLibraryLink: {
+            url: string;
         };
         TeacherClassSpacesPage: {
             counts: components["schemas"]["TeacherClassSpaceCounts"];
