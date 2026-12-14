@@ -87,8 +87,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/library')).toBe(true);
   });
 
+  it("includes the school admin's Timetable", () => {
+    expect(isLiveDesign('/admin/timetable')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/timetable')).toBe(false);
+    expect(isLiveDesign('/admin/report-cards')).toBe(false);
   });
 });

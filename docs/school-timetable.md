@@ -53,3 +53,22 @@ see the same lessons.
 - Co-curricular activities were on the old timetable page; they stay in Academics and the teacher's class spaces, not
   on this design.
 - Teacher workload limits from the gear's description are not built; nothing in the design shows them.
+- Resolve moves the clashing lesson to the class's next free period where its teacher and room are both free; it
+  changes the room only when the room alone clashes. So the sample's "Moved to Lab 2" happens only for a room clash.
+- Campus is Main Campus only; Maple has no campuses yet.
+- The sample's week (Mar 10 – Mar 14) becomes the real week, and its Term 1 becomes the school's term in force.
+- Substitutes list every teacher free then, up to eight, with all the subjects they teach: those who teach the subject
+  first, then those who teach the class. The sample shows Mr. D. Kato first; for an English lesson Mrs. L. Atim comes
+  first because she teaches English.
+- The sample colours Computing like Music; it is stored as a named period, Computing.
+- Kampala Hill's other rooms (Live Room A1, Science Lab 2) show in the Rooms filter.
+- The page opens on the class with the most lessons (Primary 4A in the sample), not the first by name.
+- On the phone, tapping a lesson opens it for editing; the sample only showed a summary.
+
+## Built
+
+T1 913a30ae, T2 9da8b4ee, T3 on 14 Dec 2026: LiveSchoolTimetable draws TimetableDesk and TimetablePhone on the API.
+Parity matches at desk, tablet and phone widths apart from the real dates, term and signed-in leader. Delete,
+Schedule, Resolve, Find Substitute and Assign, Duplicate (refused when the week is full), Edit, Add Class,
+Settings, Auto-Schedule, the week arrows, and the phone's class and week pickers, day tabs and Add Class were each
+checked against the API. LiveTimetable and TimetableForms are retired.

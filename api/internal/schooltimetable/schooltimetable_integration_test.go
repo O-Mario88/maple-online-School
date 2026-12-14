@@ -29,6 +29,17 @@ func scalar[T any](t *testing.T, w *testkit.World, query string, args ...any) T 
 	return v
 }
 
+// photos gives every teacher a photo link named after them.
+type photos struct{}
+
+func (photos) Links(_ context.Context, users []int64) (map[int64]string, error) {
+	out := map[int64]string{}
+	for _, u := range users {
+		out[u] = fmt.Sprintf("photo-%d", u)
+	}
+	return out, nil
+}
+
 // setup gives a school with its head, three teachers (A teaches class P, B class Q), a term, three rooms, three
 // subjects, and a teacher at another school.
 func setup(t *testing.T) world {
@@ -36,7 +47,7 @@ func setup(t *testing.T) world {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	schooltimetable.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	schooltimetable.NewHandler(w.Pool, w.Auth.RequireUser).WithPhotos(photos{}).Mount(r)
 	w.Router = r
 	s := world{World: w}
 	s.school = w.School("Timetable School")
@@ -200,6 +211,12 @@ func TestUnscheduledPeriodsArePlacedWithoutCollisions(t *testing.T) {
 	}
 	if left[fmt.Sprintf("Art %d", s.school)] != 2 || left[fmt.Sprintf("English %d", s.school)] != 1 || left["Guidance"] != 1 {
 		t.Fatalf("unscheduled: %v", page["unscheduled"])
+	}
+	if first := list(page, "unscheduled")[0]; name(first, "subject") != fmt.Sprintf("Art %d", s.school) {
+		t.Fatalf("the subject with most periods a week comes first: %v", page["unscheduled"])
+	}
+	if faces := page["photos"].(map[string]any); faces[fmt.Sprint(s.b)] != fmt.Sprintf("photo-%d", s.b) {
+		t.Fatalf("the teachers' photos: %v", page["photos"])
 	}
 
 	placed := s.call(t, http.MethodPost, "schedule/", map[string]any{"class": s.p, "subject": s.art}, http.StatusCreated)

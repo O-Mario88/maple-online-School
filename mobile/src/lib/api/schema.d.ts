@@ -42192,6 +42192,10 @@ export interface components {
             }[];
             subjects: components["schemas"]["SchoolTimetableRef"][];
             teachers: components["schemas"]["SchoolTimetableRef"][];
+            /** @description A signed link to each teacher's photo who has one */
+            photos: {
+                [key: string]: string;
+            };
         };
         SchoolTimetableClass: {
             /** Format: int64 */

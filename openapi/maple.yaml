@@ -18676,7 +18676,7 @@ components:
         free: { $ref: "#/components/schemas/SchoolTimetablePeriod" }
     SchoolTimetablePage:
       type: object
-      required: [terms, term, classes, class, week, periods, lessons, unscheduled, requirements, conflicts, rooms, subjects, teachers]
+      required: [terms, term, classes, class, week, periods, lessons, unscheduled, requirements, conflicts, rooms, subjects, teachers, photos]
       properties:
         terms:
           type: array
@@ -18718,6 +18718,7 @@ components:
           items: { type: object, required: [id, name, capacity], properties: { id: { type: integer, format: int64 }, name: { type: string }, capacity: { type: integer } } }
         subjects: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRef" } }
         teachers: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRef" } }
+        photos: { type: object, additionalProperties: { type: string }, description: A signed link to each teacher's photo who has one, by teacher id }
     SchoolTimetableClass:
       type: object
       required: [id, name, grade, section]

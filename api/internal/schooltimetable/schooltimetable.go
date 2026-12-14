@@ -31,14 +31,26 @@ const (
 	schoolDays = 5
 )
 
+// Photos signs links to people's profile photos (media.PhotoLinks).
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
+}
+
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	photos      Photos
 	now         func() time.Time
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
 	return &Handler{pool: pool, requireUser: requireUser, now: time.Now}
+}
+
+// WithPhotos shows the teachers' profile photos on the page; without it, none are shown.
+func (h *Handler) WithPhotos(p Photos) *Handler {
+	h.photos = p
+	return h
 }
 
 func (h *Handler) Mount(r chi.Router) {

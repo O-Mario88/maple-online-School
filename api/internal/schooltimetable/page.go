@@ -79,6 +79,7 @@ type pageJSON struct {
 	Rooms        []roomJSON        `json:"rooms"`
 	Subjects     []ref             `json:"subjects"`
 	Teachers     []ref             `json:"teachers"`
+	Photos       map[string]string `json:"photos"` // teacher id -> a signed link to their photo
 }
 
 type weekJSON struct {
@@ -129,7 +130,30 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		answer(w, "page", err)
 		return
 	}
+	if out.Photos, err = h.teacherPhotos(r.Context(), out.Teachers); err != nil {
+		answer(w, "page", err)
+		return
+	}
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) teacherPhotos(ctx context.Context, teachers []ref) (map[string]string, error) {
+	out := map[string]string{}
+	if h.photos == nil || len(teachers) == 0 {
+		return out, nil
+	}
+	ids := make([]int64, len(teachers))
+	for i, t := range teachers {
+		ids[i] = t.ID
+	}
+	links, err := h.photos.Links(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("sign the teachers' photos: %w", err)
+	}
+	for id, link := range links {
+		out[strconv.FormatInt(id, 10)] = link
+	}
+	return out, nil
 }
 
 func fill(ctx context.Context, tx pgx.Tx, school, termID, classID int64, start time.Time, out *pageJSON) error {
@@ -237,22 +261,25 @@ func classes(ctx context.Context, tx pgx.Tx, school int64) ([]classJSON, error) 
 	})
 }
 
-// pickClass is the class asked for, else the first with lessons, else the first.
+// pickClass is the class asked for, else the one with the most lessons (its week is the most built), else the first.
 func pickClass(all []classJSON, lessons []lesson, id int64) *classJSON {
-	for _, c := range all {
-		if c.ID == id {
-			return &c
-		}
-	}
-	for _, c := range all {
-		if slices.ContainsFunc(lessons, func(l lesson) bool { return l.Class.ID == c.ID }) {
-			return &c
-		}
-	}
 	if len(all) == 0 {
 		return nil
 	}
-	return &all[0]
+	count := map[int64]int{}
+	for _, l := range lessons {
+		count[l.Class.ID]++
+	}
+	best := 0
+	for i, c := range all {
+		if c.ID == id {
+			return &all[i]
+		}
+		if count[c.ID] > count[all[best].ID] {
+			best = i
+		}
+	}
+	return &all[best]
 }
 
 func rooms(ctx context.Context, tx pgx.Tx, school int64) ([]roomJSON, error) {
@@ -315,7 +342,7 @@ func (q requirement) is(l lesson) bool {
 func requirements(ctx context.Context, tx pgx.Tx, class int64) ([]requirement, error) {
 	rows, err := tx.Query(ctx, `SELECT s.id, s.name, q.label, q.periods, u.id, u.full_name FROM school_timetable_requirements q
 		LEFT JOIN curriculum_subject s ON s.id = q.subject_id LEFT JOIN accounts_user u ON u.id = q.teacher_id
-		WHERE q.class_id = $1 ORDER BY coalesce(nullif(q.label, ''), s.name)`, class)
+		WHERE q.class_id = $1 ORDER BY q.periods DESC, coalesce(nullif(q.label, ''), s.name)`, class)
 	if err != nil {
 		return nil, fmt.Errorf("the periods per week: %w", err)
 	}
