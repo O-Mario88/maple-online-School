@@ -22255,6 +22255,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/onboarding/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Onboarding
+         * @description The wizard that sets a school up on Maple, for the school the viewer leads (the one asked for, or the first): its profile and branding, the curriculum templates (UNEB is ready; Maple sets up the others with the school), what its roster holds, the school plans at today's version and which steps are done. With no school yet, can_create says whether the account may found one from step one (a school account Maple has verified).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    school?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The wizard */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOnboardingPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/onboarding/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save step one
+         * @description Creates the school with the viewer as its Principal when they lead none (school is 0), then saves its name, type, motto, colours, logo and banner on the school, and its type, city, address and website in its School Profile draft. A nursery school, a country Maple isn't open in yet, and moving an existing school to another country (Maple's team does that) are refused with the reason.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolOnboardingProfileForm"];
+                };
+            };
+            responses: {
+                /** @description The wizard, with step one done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOnboardingPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/onboarding/curriculum/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the curriculum template
+         * @description Step two, for the school's leaders. A template other than UNEB is a request Maple sets up with the school; detail says which.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        curriculum: "uneb" | "kcse" | "waec" | "igcse" | "ib" | "custom";
+                    };
+                };
+            };
+            responses: {
+                /** @description The wizard, with step two done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOnboardingPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/onboarding/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Finish the roster step
+         * @description Step three, for the school's leaders, once the school has imported what it means to through the roster import.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description The wizard, with step three done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOnboardingPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/onboarding/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the plan
+         * @description Step four, for the Principal or Deputy Head: records the plan the school wants at today's version. It starts no subscription and charges nothing; Maple confirms it and sends the contract once it has verified the school. A school that already has a plan changes it under Subscription & Billing.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The wizard, with step four done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolOnboardingPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The school already has a plan */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/subscription/": {
         parameters: {
             query?: never;
@@ -40346,6 +40593,81 @@ export interface components {
                 name: string;
             }[];
             kinds: string[];
+        };
+        SchoolOnboardingPage: {
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            } | null;
+            can_create: boolean;
+            steps: {
+                profile: boolean;
+                curriculum: boolean;
+                import: boolean;
+                plan: boolean;
+            };
+            profile: {
+                name: string;
+                type: string;
+                country: string;
+                city: string;
+                address: string;
+                motto: string;
+                website: string;
+                primary: string;
+                secondary: string;
+                logo_url: string | null;
+                banner_url: string | null;
+            };
+            options: {
+                types: string[];
+                countries: string[];
+            };
+            curricula: {
+                key: string;
+                name: string;
+                body: string;
+                ready: boolean;
+            }[];
+            curriculum: string | null;
+            plans: {
+                key: string;
+                name: string;
+                body: string;
+                /** Format: int64 */
+                price_ugx: number;
+                learners: number;
+                recommended: boolean;
+                features: string[];
+            }[];
+            plan: string | null;
+            imported: {
+                students: number;
+                teachers: number;
+                classes: number;
+            };
+            detail?: string;
+        };
+        SchoolOnboardingProfileForm: {
+            /**
+             * Format: int64
+             * @description The school being edited; 0 creates one
+             */
+            school: number;
+            name: string;
+            type: string;
+            country: string;
+            city: string;
+            address: string;
+            motto: string;
+            website: string;
+            primary: string;
+            secondary: string;
+            /** @description An uploaded picture's id; left out keeps the logo */
+            logo?: string | null;
+            /** @description An uploaded picture's id; left out keeps the banner */
+            banner?: string | null;
         };
         SchoolSubscriptionPage: {
             school: string;

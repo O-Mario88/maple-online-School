@@ -105,6 +105,7 @@ func TestRoutesMatchTheirPermissionAndSchool(t *testing.T) {
 		{http.MethodPost, "/api/v1/institutions/2/bulk_invite/", "", "settings.users", 2, "invite"},
 		{http.MethodPatch, "/api/v1/institution-memberships/40/", "", "settings.users", 0, "membership"},
 		{http.MethodPost, "/api/v1/schools/2/subscription/change/", "", "settings.subscription", 2, ""},
+		{http.MethodPut, "/api/v1/schools/2/onboarding/plan/", "", "settings.subscription", 2, ""},
 	}
 	for _, c := range cases {
 		m, ok := match(c.method, c.path, c.query)
@@ -119,6 +120,7 @@ func TestRoutesMatchTheirPermissionAndSchool(t *testing.T) {
 	for _, miss := range [][2]string{
 		{http.MethodGet, "/api/v1/scheduling/timetable/"},
 		{http.MethodGet, "/api/v1/schools/2/subscription/"},
+		{http.MethodPut, "/api/v1/schools/2/onboarding/curriculum/"},
 		{http.MethodPost, "/api/v1/finance/payments/checkout/"},
 		{http.MethodGet, "/api/v1/learner/home/"},
 	} {

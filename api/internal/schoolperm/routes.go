@@ -83,10 +83,11 @@ var routes = []route{
 	at([]string{http.MethodDelete}, `^/api/v1/class-enrollments/(?P<id>\d+)/$`, "students.edit", "Removed a student from a class", "records", "enrollment"),
 	at(all, `^/api/v1/schools/(?P<school>\d+)/roster-imports/`, "students.import", "Imported a roster", "records"),
 
-	// People and the plan (internal/institutions, internal/schoolplan).
+	// People and the plan (internal/institutions, internal/schoolplan, internal/onboarding).
 	at(post, `^/api/v1/institutions/(?P<school>\d+)/bulk_invite/$`, "settings.users", "Added new users", "settings", "invite"),
 	at([]string{http.MethodPatch}, `^/api/v1/institution-memberships/(?P<id>\d+)/$`, "settings.users", "Changed a person's access", "settings", "membership"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/subscription/change/$`, "settings.subscription", "Changed the school's plan", "settings"),
+	at([]string{http.MethodPut}, `^/api/v1/schools/(?P<school>\d+)/onboarding/plan/$`, "settings.subscription", "Chose the school's plan while setting up", "settings"),
 	// The Settings page itself; its changes write their own, more exact, entries.
 	at(all, `^/api/v1/schools/(?P<school>\d+)/settings/`, "settings.users"),
 }

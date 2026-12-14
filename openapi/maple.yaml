@@ -7831,6 +7831,101 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/onboarding/:
+    get:
+      summary: Onboarding
+      description: >-
+        The wizard that sets a school up on Maple, for the school the viewer leads (the one asked for, or the first):
+        its profile and branding, the curriculum templates (UNEB is ready; Maple sets up the others with the school),
+        what its roster holds, the school plans at today's version and which steps are done. With no school yet,
+        can_create says whether the account may found one from step one (a school account Maple has verified).
+      parameters:
+        - { name: school, in: query, required: false, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The wizard
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/onboarding/profile/:
+    post:
+      summary: Save step one
+      description: >-
+        Creates the school with the viewer as its Principal when they lead none (school is 0), then saves its name,
+        type, motto, colours, logo and banner on the school, and its type, city, address and website in its School
+        Profile draft. A nursery school, a country Maple isn't open in yet, and moving an existing school to another
+        country (Maple's team does that) are refused with the reason.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingProfileForm" } } }
+      responses:
+        "200":
+          description: The wizard, with step one done
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/onboarding/curriculum/:
+    put:
+      summary: Choose the curriculum template
+      description: Step two, for the school's leaders. A template other than UNEB is a request Maple sets up with the school; detail says which.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [curriculum]
+              properties: { curriculum: { type: string, enum: [uneb, kcse, waec, igcse, ib, custom] } }
+      responses:
+        "200":
+          description: The wizard, with step two done
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/onboarding/import/:
+    put:
+      summary: Finish the roster step
+      description: Step three, for the school's leaders, once the school has imported what it means to through the roster import.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        "200":
+          description: The wizard, with step three done
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/onboarding/plan/:
+    put:
+      summary: Choose the plan
+      description: >-
+        Step four, for the Principal or Deputy Head: records the plan the school wants at today's version. It starts no
+        subscription and charges nothing; Maple confirms it and sends the contract once it has verified the school. A
+        school that already has a plan changes it under Subscription & Billing.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [plan], properties: { plan: { type: string } } }
+      responses:
+        "200":
+          description: The wizard, with step four done
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolOnboardingPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The school already has a plan }
   /api/v1/schools/{school}/subscription/:
     get:
       summary: Subscription & Billing
@@ -17870,6 +17965,81 @@ components:
               id: { type: integer, format: int64 }
               name: { type: string }
         kinds: { type: array, items: { type: string } }
+    SchoolOnboardingPage:
+      type: object
+      required: [school, can_create, steps, profile, options, curricula, curriculum, plans, plan, imported]
+      properties:
+        school:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties: { id: { type: integer, format: int64 }, name: { type: string } }
+        can_create: { type: boolean }
+        steps:
+          type: object
+          required: [profile, curriculum, import, plan]
+          properties: { profile: { type: boolean }, curriculum: { type: boolean }, import: { type: boolean }, plan: { type: boolean } }
+        profile:
+          type: object
+          required: [name, type, country, city, address, motto, website, primary, secondary, logo_url, banner_url]
+          properties:
+            name: { type: string }
+            type: { type: string }
+            country: { type: string }
+            city: { type: string }
+            address: { type: string }
+            motto: { type: string }
+            website: { type: string }
+            primary: { type: string }
+            secondary: { type: string }
+            logo_url: { type: string, nullable: true }
+            banner_url: { type: string, nullable: true }
+        options:
+          type: object
+          required: [types, countries]
+          properties: { types: { type: array, items: { type: string } }, countries: { type: array, items: { type: string } } }
+        curricula:
+          type: array
+          items:
+            type: object
+            required: [key, name, body, ready]
+            properties: { key: { type: string }, name: { type: string }, body: { type: string }, ready: { type: boolean } }
+        curriculum: { type: string, nullable: true }
+        plans:
+          type: array
+          items:
+            type: object
+            required: [key, name, body, price_ugx, learners, recommended, features]
+            properties:
+              key: { type: string }
+              name: { type: string }
+              body: { type: string }
+              price_ugx: { type: integer, format: int64 }
+              learners: { type: integer }
+              recommended: { type: boolean }
+              features: { type: array, items: { type: string } }
+        plan: { type: string, nullable: true }
+        imported:
+          type: object
+          required: [students, teachers, classes]
+          properties: { students: { type: integer }, teachers: { type: integer }, classes: { type: integer } }
+        detail: { type: string }
+    SchoolOnboardingProfileForm:
+      type: object
+      required: [school, name, type, country, city, address, motto, website, primary, secondary]
+      properties:
+        school: { type: integer, format: int64, description: The school being edited; 0 creates one }
+        name: { type: string }
+        type: { type: string }
+        country: { type: string }
+        city: { type: string }
+        address: { type: string }
+        motto: { type: string, maxLength: 120 }
+        website: { type: string }
+        primary: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        secondary: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        logo: { type: string, nullable: true, description: An uploaded picture's id; left out keeps the logo }
+        banner: { type: string, nullable: true, description: An uploaded picture's id; left out keeps the banner }
     SchoolSubscriptionPage:
       type: object
       required: [school, status, contract, plans, term, renewal, learners, usage, invoices, upcoming, billing, pending, can_change, can_bill]
