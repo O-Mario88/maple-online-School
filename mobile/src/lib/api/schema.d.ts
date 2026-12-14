@@ -22017,6 +22017,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/profile/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School Profile
+         * @description The school's School Network profile as its leaders and registrar edit it: the form (the saved draft, or else what is listed), the parts of the profile that are complete, whether the school is listed and when it last published, the verified pass rate, the verified exam centre, the gallery and crest, the results and photos waiting for Maple, and the choices the form offers. Curricula, results, photos and exam boards are Maple's to confirm.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolProfilePage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Save the profile as a draft
+         * @description Keeps the form as the school's draft. The listing stays as it is until the school publishes.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolProfileForm"];
+                };
+            };
+            responses: {
+                /** @description The profile page with the draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolProfilePage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/profile/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the profile
+         * @description Checks the form as Publish Updates does (the basic information, the admissions dates and fees, the School Network policies and verified results) and writes it to the school's listing, clearing the draft. A refusal names everything still to do.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolProfileForm"];
+                };
+            };
+            responses: {
+                /** @description The profile page as published */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolProfilePage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The school isn't on the School Network yet */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/profile/results/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send results for Maple to verify
+         * @description An exam's results with a picture of the official results (uploaded to /api/v1/media/ first). They appear once Maple has checked them.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        exam: string;
+                        year: number;
+                        pass_rate: number;
+                        source: string;
+                        /** @description The uploaded picture's id */
+                        media: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent to Maple */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            detail?: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/profile/photos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a gallery photo for Maple to approve */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The uploaded photo's id */
+                        media: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sent to Maple */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            detail?: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/attendance/": {
         parameters: {
             query?: never;
@@ -39297,6 +39535,79 @@ export interface components {
             count: number;
             next: string | null;
             previous: string | null;
+        };
+        SchoolProfileForm: {
+            name: string;
+            type: string;
+            ownership: string;
+            /** @description The year */
+            established: string;
+            registration: string;
+            description: string;
+            country: string;
+            district: string;
+            town: string;
+            address: string;
+            map: {
+                lat: number;
+                lng: number;
+            } | null;
+            /** @description Maple's to change; a saved form keeps the listing's */
+            curricula: string[];
+            levels: string[];
+            programs: string[];
+            facilities: string[];
+            admissions: {
+                /** @description Such as 15 Oct 2026 */
+                opens: string;
+                deadline: string;
+                /** Format: int64 */
+                fee_min: number | null;
+                /** Format: int64 */
+                fee_max: number | null;
+                requirements: string[];
+            };
+            /** @description Whether the exam centre accepts external candidates */
+            external: boolean;
+            contact: {
+                phone: string;
+                email: string;
+                website: string;
+            };
+        };
+        SchoolProfilePage: {
+            form: components["schemas"]["SchoolProfileForm"];
+            done: ("basic" | "academics" | "performance" | "admissions" | "facilities" | "exams" | "contact" | "branding")[];
+            listed: boolean;
+            slug: string | null;
+            /** @description Day */
+            stay: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            draft_saved_at: string | null;
+            policy_accepted: boolean;
+            performance: {
+                exam: string;
+                year: number;
+                pass_rate: number;
+                source: string;
+                verified: boolean;
+            } | null;
+            exam_centre: {
+                boards: string[];
+                exams: string[];
+                verified: boolean;
+            } | null;
+            /** @description Approved photos */
+            gallery: string[];
+            crest_url: string | null;
+            pending_results: number;
+            pending_photos: number;
+            /** @description types, ownership, countries, districts, curricula, levels, programs and facilities */
+            options: {
+                [key: string]: string[];
+            };
         };
         AdmissionsPage: {
             /** Format: int64 */

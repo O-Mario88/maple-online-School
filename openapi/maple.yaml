@@ -7739,6 +7739,98 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The school has no terms yet }
+  /api/v1/schools/{school}/profile/:
+    get:
+      summary: School Profile
+      description: >-
+        The school's School Network profile as its leaders and registrar edit it: the form (the saved draft, or else
+        what is listed), the parts of the profile that are complete, whether the school is listed and when it last
+        published, the verified pass rate, the verified exam centre, the gallery and crest, the results and photos
+        waiting for Maple, and the choices the form offers. Curricula, results, photos and exam boards are Maple's to
+        confirm.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The profile page
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProfilePage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Save the profile as a draft
+      description: Keeps the form as the school's draft. The listing stays as it is until the school publishes.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProfileForm" } } }
+      responses:
+        "200":
+          description: The profile page with the draft
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProfilePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/profile/publish/:
+    post:
+      summary: Publish the profile
+      description: >-
+        Checks the form as Publish Updates does (the basic information, the admissions dates and fees, the School
+        Network policies and verified results) and writes it to the school's listing, clearing the draft. A refusal
+        names everything still to do.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProfileForm" } } }
+      responses:
+        "200":
+          description: The profile page as published
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolProfilePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The school isn't on the School Network yet }
+  /api/v1/schools/{school}/profile/results/:
+    post:
+      summary: Send results for Maple to verify
+      description: An exam's results with a picture of the official results (uploaded to /api/v1/media/ first). They appear once Maple has checked them.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exam, year, pass_rate, source, media]
+              properties:
+                exam: { type: string }
+                year: { type: integer }
+                pass_rate: { type: integer, minimum: 0, maximum: 100 }
+                source: { type: string }
+                media: { type: string, description: The uploaded picture's id }
+      responses:
+        "201": { description: Sent to Maple, content: { application/json: { schema: { type: object, properties: { detail: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/profile/photos/:
+    post:
+      summary: Send a gallery photo for Maple to approve
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [media], properties: { media: { type: string, description: The uploaded photo's id } } }
+      responses:
+        "201": { description: Sent to Maple, content: { application/json: { schema: { type: object, properties: { detail: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/attendance/:
     get:
       summary: Attendance & QR Access
@@ -17382,6 +17474,81 @@ components:
         count: { type: integer }
         next: { type: [string, "null"] }
         previous: { type: [string, "null"] }
+    SchoolProfileForm:
+      type: object
+      required: [name, type, ownership, established, registration, description, country, district, town, address, map, curricula, levels, programs, facilities, admissions, external, contact]
+      properties:
+        name: { type: string }
+        type: { type: string }
+        ownership: { type: string }
+        established: { type: string, description: The year, as typed }
+        registration: { type: string }
+        description: { type: string }
+        country: { type: string }
+        district: { type: string }
+        town: { type: string }
+        address: { type: string }
+        map:
+          type: object
+          nullable: true
+          required: [lat, lng]
+          properties: { lat: { type: number }, lng: { type: number } }
+        curricula: { type: array, items: { type: string }, description: Maple's to change; a saved form keeps the listing's }
+        levels: { type: array, items: { type: string } }
+        programs: { type: array, items: { type: string } }
+        facilities: { type: array, items: { type: string } }
+        admissions:
+          type: object
+          required: [opens, deadline, fee_min, fee_max, requirements]
+          properties:
+            opens: { type: string, description: Such as 15 Oct 2026 }
+            deadline: { type: string }
+            fee_min: { type: integer, format: int64, nullable: true }
+            fee_max: { type: integer, format: int64, nullable: true }
+            requirements: { type: array, items: { type: string } }
+        external: { type: boolean, description: Whether the exam centre accepts external candidates }
+        contact:
+          type: object
+          required: [phone, email, website]
+          properties: { phone: { type: string }, email: { type: string }, website: { type: string } }
+    SchoolProfilePage:
+      type: object
+      required: [form, done, listed, slug, stay, published_at, draft_saved_at, policy_accepted, performance, exam_centre, gallery, crest_url, pending_results, pending_photos, options]
+      properties:
+        form: { $ref: "#/components/schemas/SchoolProfileForm" }
+        done: { type: array, items: { type: string, enum: [basic, academics, performance, admissions, facilities, exams, contact, branding] } }
+        listed: { type: boolean }
+        slug: { type: string, nullable: true }
+        stay: { type: string, nullable: true, description: Day, Boarding or Day & Boarding, as Maple listed it }
+        published_at: { type: string, format: date-time, nullable: true }
+        draft_saved_at: { type: string, format: date-time, nullable: true }
+        policy_accepted: { type: boolean }
+        performance:
+          type: object
+          nullable: true
+          required: [exam, year, pass_rate, source, verified]
+          properties:
+            exam: { type: string }
+            year: { type: integer }
+            pass_rate: { type: integer }
+            source: { type: string }
+            verified: { type: boolean }
+        exam_centre:
+          type: object
+          nullable: true
+          required: [boards, exams, verified]
+          properties:
+            boards: { type: array, items: { type: string } }
+            exams: { type: array, items: { type: string } }
+            verified: { type: boolean }
+        gallery: { type: array, items: { type: string }, description: Approved photos, the first is the cover }
+        crest_url: { type: string, nullable: true }
+        pending_results: { type: integer }
+        pending_photos: { type: integer }
+        options:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+          description: types, ownership, countries, districts, curricula, levels, programs and facilities
     AdmissionsPage:
       type: object
       required: [school, viewer, terms, term, kpis, stage_totals, funnel, unique_visitors, inquiries, campaigns]

@@ -58,10 +58,15 @@ type growthExport struct {
 
 type profileSample struct {
 	Basic struct {
-		Established string `json:"established"`
-		Description string `json:"description"`
-		District    string `json:"district"`
-		Town        string `json:"town"`
+		Established  string `json:"established"`
+		Description  string `json:"description"`
+		District     string `json:"district"`
+		Town         string `json:"town"`
+		Type         string `json:"type"`
+		Ownership    string `json:"ownership"`
+		Registration string `json:"registration"`
+		Country      string `json:"country"`
+		Address      string `json:"address"`
 	} `json:"basic"`
 	Academics struct {
 		Curricula []string `json:"curricula"`
@@ -83,6 +88,45 @@ type profileSample struct {
 	} `json:"admissions"`
 	Facilities []string   `json:"facilities"`
 	Gallery    []assetRef `json:"gallery"`
+	Exams      struct {
+		Centre   bool     `json:"centre"`
+		Boards   []string `json:"boards"`
+		Exams    []string `json:"exams"`
+		External bool     `json:"external"`
+	} `json:"exams"`
+	Contact struct {
+		Phone   string `json:"phone"`
+		Email   string `json:"email"`
+		Website string `json:"website"`
+	} `json:"contact"`
+	Preview struct {
+		Crest assetRef `json:"crest"`
+	} `json:"preview"`
+}
+
+// profileDetails is what School Profile shows beyond what School Growth needed: the school's type, ownership,
+// registration, country and address, its public contact details, its crest and its verified exam centre.
+type profileDetails struct {
+	schoolType, ownership, registration, country, address string
+	phone, email, website                                 string
+	crestKey, crestPath                                   string
+	centre, external                                      bool
+	boards, exams                                         []string
+}
+
+func listingDetails(p profileSample) (profileDetails, error) {
+	b, c, x := p.Basic, p.Contact, p.Exams
+	d := profileDetails{schoolType: b.Type, ownership: b.Ownership, registration: b.Registration, country: b.Country,
+		address: b.Address, phone: c.Phone, email: c.Email, website: c.Website, centre: x.Centre, external: x.External,
+		boards: x.Boards, exams: x.Exams}
+	if p.Preview.Crest.Path != "" {
+		d.crestPath = p.Preview.Crest.Path
+		d.crestKey = networkPhotos + path.Base(d.crestPath)
+	}
+	if x.Centre && (len(x.Boards) == 0 || len(x.Exams) == 0) {
+		return d, errors.New("the profile sample's exam centre names no boards or exams")
+	}
+	return d, nil
 }
 
 // growthOwnKpis are the School Growth measures brought forward under page "growth"; views and impressions are kept
@@ -170,6 +214,13 @@ func storeGrowthProfile(ctx context.Context, tx pgx.Tx, school int64, p profileS
 		photos[k] = g.Path
 		keys = append(keys, k)
 	}
+	d, err := listingDetails(p)
+	if err != nil {
+		return err
+	}
+	if d.crestKey != "" {
+		photos[d.crestKey] = d.crestPath
+	}
 	if err := storeSiteAssets(ctx, tx, appRoot, photos); err != nil {
 		return err
 	}
@@ -207,6 +258,37 @@ func storeGrowthProfile(ctx context.Context, tx pgx.Tx, school int64, p profileS
 		feeMin, feeMax, p.Admissions.Requirements, keys)
 	if err != nil {
 		return fmt.Errorf("the school's network profile: %w", err)
+	}
+	return storeProfileDetails(ctx, tx, school, d)
+}
+
+// storeProfileDetails puts School Profile's own details on the listing, unpublished as the sample has it, with the
+// School Network policies accepted and its verified exam centre. A draft left by earlier testing is dropped so the
+// page shows the sample again.
+func storeProfileDetails(ctx context.Context, tx pgx.Tx, school int64, d profileDetails) error {
+	_, err := tx.Exec(ctx, `UPDATE network_profiles SET school_type = $2, ownership = $3, registration = NULLIF($4, ''),
+			country = $5, address = $6, contact_phone = $7, contact_email = $8, website = $9, crest = NULLIF($10, ''),
+			map_lat = NULL, map_lng = NULL, published_at = NULL, policy_accepted_at = COALESCE(policy_accepted_at, now())
+		WHERE school_id = $1`, school, d.schoolType, d.ownership, d.registration, d.country, d.address, d.phone, d.email,
+		d.website, d.crestKey)
+	if err != nil {
+		return fmt.Errorf("the profile's details: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM network_profile_drafts WHERE school_id = $1`, school); err != nil {
+		return fmt.Errorf("clear the profile's draft: %w", err)
+	}
+	if !d.centre {
+		if _, err := tx.Exec(ctx, `DELETE FROM network_exam_centres WHERE school_id = $1`, school); err != nil {
+			return fmt.Errorf("clear the exam centre: %w", err)
+		}
+		return nil
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO network_exam_centres (school_id, boards, exams, external, verified_at)
+		VALUES ($1, $2, $3, $4, now())
+		ON CONFLICT (school_id) DO UPDATE SET boards = EXCLUDED.boards, exams = EXCLUDED.exams, external = EXCLUDED.external,
+			verified_at = COALESCE(network_exam_centres.verified_at, EXCLUDED.verified_at)`, school, d.boards, d.exams, d.external)
+	if err != nil {
+		return fmt.Errorf("the exam centre: %w", err)
 	}
 	return nil
 }
