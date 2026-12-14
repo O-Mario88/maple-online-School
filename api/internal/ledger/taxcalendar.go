@@ -16,6 +16,7 @@ import (
 
 const (
 	ObligationWHT      = "WHT_MONTHLY"
+	ObligationVAT      = "VAT_MONTHLY"
 	ObligationCITM6    = "CIT_PROVISIONAL_M6"
 	ObligationCITM12   = "CIT_PROVISIONAL_M12"
 	ObligationCITFinal = "CIT_FINAL_ANNUAL"
@@ -36,10 +37,11 @@ const (
 	finalReturnMonths     = 6
 )
 
-// ObligationRoles are the roles each obligation belongs to (the spec's section 2). PAYE, NSSF and VAT join when
-// Maple's payroll and VAT registration post to the ledger.
+// ObligationRoles are the roles each obligation belongs to (the spec's section 2). VAT joined with Maple's VAT
+// registration (14 Dec 2026); PAYE and NSSF join when Maple's payroll posts to the ledger.
 var ObligationRoles = map[string][]string{
 	ObligationWHT:      {RoleAccountant},
+	ObligationVAT:      {RoleAccountant, RoleTaxOfficer},
 	ObligationCITM6:    {RoleAccountant, RoleFinanceManager},
 	ObligationCITM12:   {RoleFinanceManager, RoleCFO},
 	ObligationCITFinal: {RoleFinanceManager, RoleCFO},
@@ -91,11 +93,11 @@ func EffectiveDue(due time.Time, gazetted map[time.Time]string) time.Time {
 	return d
 }
 
-// StatutoryDue is an obligation's deadline in law: a monthly tax (period 2026-11) on the 15th of the next month; the
+// StatutoryDue is an obligation's deadline in law: a monthly tax (WHT or VAT, period 2026-11) on the 15th of the next month; the
 // first provisional corporate tax (period FY2026-27) on 31 December, the second on 30 June, the final return six
 // months after the year ends.
 func StatutoryDue(kind, period string) (time.Time, bool) {
-	if kind == ObligationWHT {
+	if kind == ObligationWHT || kind == ObligationVAT {
 		month, err := time.Parse("2006-01", period)
 		if err != nil || strings.HasPrefix(period, "FY") {
 			return time.Time{}, false
@@ -136,11 +138,15 @@ func GazettedHolidays(ctx context.Context, tx pgx.Tx, from, to time.Time) (map[t
 	return out, rows.Err()
 }
 
-// obligationsAround are the obligations whose statutory deadline falls between from and to.
-func obligationsAround(from, to time.Time) [][2]string {
+// obligationsAround are the obligations whose statutory deadline falls between from and to: a VAT return for each
+// month from vatFrom's (nil while Maple is not registered).
+func obligationsAround(from, to time.Time, vatFrom *time.Time) [][2]string {
 	var out [][2]string
 	for m := time.Date(from.Year(), from.Month()-1, 1, 0, 0, 0, 0, time.UTC); !m.After(to); m = m.AddDate(0, 1, 0) {
 		out = append(out, [2]string{ObligationWHT, m.Format("2006-01")})
+		if vatFrom != nil && !m.Before(*vatFrom) {
+			out = append(out, [2]string{ObligationVAT, m.Format("2006-01")})
+		}
 	}
 	for y := from.Year() - 2; y <= to.Year(); y++ {
 		fy := FiscalYear(time.Date(y, time.July, 1, 0, 0, 0, 0, time.UTC))
@@ -165,8 +171,12 @@ func ScheduleObligations(ctx context.Context, tx pgx.Tx, today time.Time) (int, 
 	if err != nil {
 		return 0, err
 	}
+	vat, err := vatFrom(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
 	made := 0
-	for _, o := range obligationsAround(today, to) {
+	for _, o := range obligationsAround(today, to, vat) {
 		due, _ := StatutoryDue(o[0], o[1])
 		effective := EffectiveDue(due, gazetted)
 		tag, err := tx.Exec(ctx, `INSERT INTO tax_obligations (obligation_type, period, statutory_due, effective_due, alert_start, roles)
@@ -265,6 +275,13 @@ func ledgerPosition(ctx context.Context, tx pgx.Tx, kind, period string, today t
 			return obligationPayment{}, fmt.Errorf("the month's WHT: %w", err)
 		}
 		key, accounts = "wht:remit:"+period, []string{WithholdingTax, WithholdingNonResident}
+	case ObligationVAT:
+		month, _ := time.Parse("2006-01", period)
+		owed, err := VATForMonth(ctx, tx, month)
+		if err != nil {
+			return obligationPayment{}, err
+		}
+		liability, key, accounts = max(owed, 0), vatRemitKey(month), []string{VATOutput}
 	case ObligationCITM6, ObligationCITM12:
 		if err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT CASE WHEN stage = 'M11' AND revised_second_ugx > 0 THEN revised_second_ugx
 				ELSE first_instalment_ugx END FROM cit_provisional_audits WHERE fiscal_year = $1 AND stage = ANY($2) ORDER BY day DESC, id DESC LIMIT 1), 0)`,

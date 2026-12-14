@@ -152,6 +152,7 @@ func postSubscriptionPayment(ctx context.Context, tx pgx.Tx, x dbgen.LockCommand
 	return ledger.RecordSubscription(ctx, tx, ledger.SubscriptionPayment{
 		Key: "subscription:" + provider + ":" + ref, Stream: stream, Date: at, Gross: gross, Method: x.PayMethod,
 		Months: access.CycleMonths(s.Billing), SourceType: "access_subscription", SourceID: strconv.FormatInt(x.ID, 10),
+		Customer: x.Name, What: "Subscription",
 	})
 }
 

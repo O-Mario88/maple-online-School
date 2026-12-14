@@ -21,6 +21,9 @@ type Policy struct {
 	// million on 10 Dec 2026, then 6% of every resident payout, no threshold, on 12 Dec 2026 (the dated policy row).
 	WHTBP           int64
 	WHTThresholdUGX int64
+	// VAT is whether Maple is registered for VAT on the policy's date (a verified maple_vat_registration that has
+	// started): its sales then hold 18/118 of output VAT in 2330.
+	VAT bool
 }
 
 var DefaultPolicy = Policy{
@@ -30,6 +33,15 @@ var DefaultPolicy = Policy{
 
 // vatBP is Uganda's VAT rate: an agency's VAT-inclusive invoice holds gross × 18/118 of VAT.
 const vatBP = 1800
+
+// OutputVAT is the VAT held in a VAT-inclusive price of Maple's own supply, gross × 18/118 rounded half up, or
+// nothing while Maple is not registered.
+func (p Policy) OutputVAT(gross int64) int64 {
+	if !p.VAT {
+		return 0
+	}
+	return (gross*vatBP + (basisPoints+vatBP)/2) / (basisPoints + vatBP)
+}
 
 // WHT is the withholding tax on one payout: the VAT-exclusive base it is worked on, the rate, the amount kept back
 // and the account it waits in for URA (2300 resident, 2305 non-resident).
@@ -138,15 +150,20 @@ func (p Policy) AppStoreCommission(gross int64, standard bool) int64 {
 	return ofBP(gross, p.AppStoreSBPBP)
 }
 
-// Receipt is money a payment provider confirmed: the gross the payer paid, the provider's fee and the clearing
-// account it lands in (1010 mobile money, 1020 card).
+// Receipt is money a payment provider confirmed: the gross the payer paid, the provider's fee, the clearing
+// account it lands in (1010 mobile money, 1020 card) and the output VAT the gross holds (none before Maple's VAT
+// registration).
 type Receipt struct {
 	Gross    int64
 	Fee      int64
 	Clearing string
+	VAT      int64
 }
 
 func (r Receipt) net() int64 { return r.Gross - r.Fee }
+
+// earned is what of the gross is Maple's revenue: all but its VAT.
+func (r Receipt) earned() int64 { return r.Gross - r.VAT }
 
 // lines drops zero amounts, so an entry never carries an empty side.
 func lines(all ...Line) []Line {
@@ -175,9 +192,9 @@ func (p Policy) Subscription(key string, date time.Time, r Receipt) []Entry {
 	revenue := Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "Monthly subscription",
 		Lines: lines(
 			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: GatewayFees, Debit: r.Fee},
-			Line{Account: B2CRevenue, Credit: r.Gross},
+			Line{Account: B2CRevenue, Credit: r.earned()}, Line{Account: VATOutput, Credit: r.VAT},
 		)}
-	return []Entry{revenue, p.poolAccrual(key, date, r.net())}
+	return []Entry{revenue, p.poolAccrual(key, date, r.earned()-r.Fee)}
 }
 
 // TermlyPass defers a Termly Pass paid up front, with its fee held as a prepayment (Flow B1). Nothing reaches the
@@ -186,14 +203,14 @@ func (p Policy) TermlyPass(key string, date time.Time, r Receipt) Entry {
 	return Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "Termly Pass paid",
 		Lines: lines(
 			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: PrepaidGatewayFees, Debit: r.Fee},
-			Line{Account: DeferredB2C, Credit: r.Gross},
+			Line{Account: DeferredB2C, Credit: r.earned()}, Line{Account: VATOutput, Credit: r.VAT},
 		)}
 }
 
 // TermlyRecognition earns month (1 to months) of a Termly Pass and its fee, and accrues the pools on that month's
 // net (Flow B2). The early months take any odd shilling, so the term recognizes the whole pass.
 func (p Policy) TermlyRecognition(key string, date time.Time, r Receipt, month, months int) []Entry {
-	gross, fee := share(r.Gross, month, months), share(r.Fee, month, months)
+	gross, fee := share(r.earned(), month, months), share(r.Fee, month, months)
 	key = fmt.Sprintf("%s:m%d", key, month)
 	revenue := Entry{Key: key, Stream: B2CMarketplace, Date: date,
 		Description: fmt.Sprintf("Termly Pass month %d of %d", month, months),
@@ -213,7 +230,7 @@ func (p Policy) DeferredReceipt(key string, date time.Time, stream Stream, r Rec
 	return Entry{Key: key, Stream: B2BInstitutional, Date: date, Description: "School subscription paid in advance",
 		Lines: lines(
 			Line{Account: r.Clearing, Debit: r.net()}, Line{Account: PrepaidGatewayFees, Debit: r.Fee},
-			Line{Account: DeferredB2B, Credit: r.Gross},
+			Line{Account: DeferredB2B, Credit: r.earned()}, Line{Account: VATOutput, Credit: r.VAT},
 		)}
 }
 
@@ -222,7 +239,7 @@ func (p Policy) DeferredRecognition(key string, date time.Time, stream Stream, r
 	if stream == B2CMarketplace {
 		return p.TermlyRecognition(key, date, r, month, months)
 	}
-	gross, fee := share(r.Gross, month, months), share(r.Fee, month, months)
+	gross, fee := share(r.earned(), month, months), share(r.Fee, month, months)
 	return []Entry{{Key: fmt.Sprintf("%s:m%d", key, month), Stream: B2BInstitutional, Date: date,
 		Description: fmt.Sprintf("School subscription month %d of %d", month, months),
 		Lines: lines(
@@ -291,17 +308,18 @@ func (p Policy) TutoringPaid(key string, date time.Time, r Receipt) Entry {
 }
 
 // TutoringDelivered splits a delivered session's net out of escrow: the teacher's share to their payable, Maple's
-// commission the rest (Flow D1). Maple acts as agent, so only its commission is revenue; the teacher's share is
-// rounded down, so any odd shilling is Maple's.
+// commission the rest (Flow D1). Maple acts as agent, so only its commission is revenue, and only the commission
+// holds output VAT once Maple is registered; the teacher's share is rounded down, so any odd shilling is Maple's.
 func (p Policy) TutoringDelivered(key string, date time.Time, r Receipt, teacher int64) Entry {
 	net := r.net()
 	teacherShare := net * p.TutorShareBP / basisPoints
+	vat := p.OutputVAT(net - teacherShare)
 	return Entry{Key: key + ":delivered", Stream: AddonTutoring, Date: date, Description: "Tutoring delivered",
 		Metadata: map[string]any{"gross": r.Gross, "fee": r.Fee},
 		Lines: lines(
 			Line{Account: TutoringEscrow, Debit: net},
 			Line{Account: TeacherPayable, Credit: teacherShare, Entity: &Entity{Kind: EntityTeacher, ID: teacher}},
-			Line{Account: TutoringCommission, Credit: net - teacherShare},
+			Line{Account: TutoringCommission, Credit: net - teacherShare - vat}, Line{Account: VATOutput, Credit: vat},
 		)}
 }
 

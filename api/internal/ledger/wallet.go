@@ -81,22 +81,24 @@ func (p Policy) WalletTopUp(key string, date time.Time, holder int64, r Receipt)
 // WalletSale is Flow 2: credits spent on a monthly plan or a bootcamp are earned at once, their share of the
 // embedded fees is expensed, and the teacher pools accrue on the net.
 func (p Policy) WalletSale(key string, date time.Time, holder, amount, released int64, what string) []Entry {
+	vat := p.OutputVAT(amount)
 	sale := Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: what + " paid with Study Credits",
 		Lines: lines(
 			Line{Account: WalletLiability, Debit: amount, Entity: &Entity{Kind: EntityParent, ID: holder}},
-			Line{Account: B2CRevenue, Credit: amount},
+			Line{Account: B2CRevenue, Credit: amount - vat}, Line{Account: VATOutput, Credit: vat},
 			Line{Account: GatewayFees, Debit: released}, Line{Account: DeferredWalletFees, Credit: released},
 		)}
-	return []Entry{sale, p.poolAccrual(key, date, amount-released)}
+	return []Entry{sale, p.poolAccrual(key, date, amount-vat-released)}
 }
 
 // WalletTermlyPass is Flow 3 stage 1: the credits become deferred revenue and their fees a prepayment, earned by
 // the monthly recognition run.
 func (p Policy) WalletTermlyPass(key string, date time.Time, holder, amount, released int64) Entry {
+	vat := p.OutputVAT(amount)
 	return Entry{Key: key, Stream: B2CMarketplace, Date: date, Description: "Termly Pass paid with Study Credits",
 		Lines: lines(
 			Line{Account: WalletLiability, Debit: amount, Entity: &Entity{Kind: EntityParent, ID: holder}},
-			Line{Account: DeferredB2C, Credit: amount},
+			Line{Account: DeferredB2C, Credit: amount - vat}, Line{Account: VATOutput, Credit: vat},
 			Line{Account: PrepaidGatewayFees, Debit: released}, Line{Account: DeferredWalletFees, Credit: released},
 		)}
 }
@@ -233,7 +235,7 @@ func postSpend(ctx context.Context, tx pgx.Tx, p Policy, s Spend, released int64
 		if err := postAll(ctx, tx, pass); err != nil {
 			return err
 		}
-		r := Receipt{Gross: s.Amount, Fee: released, Clearing: WalletLiability}
+		r := Receipt{Gross: s.Amount, Fee: released, Clearing: WalletLiability, VAT: p.OutputVAT(s.Amount)}
 		if err := scheduleDeferral(ctx, tx, s.Key, B2CMarketplace, r, s.Months, s.Date, s.SourceType, s.SourceID); err != nil {
 			return err
 		}
