@@ -3589,6 +3589,137 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: not_ready or decided }
+  /api/v1/command/tax/:
+    get:
+      summary: "Maple Command: Tax & Compliance for a month"
+      description: >-
+        The month's VAT sales (each with its eFRIS receipt, made when first listed) and the withholding Maple deducted;
+        the month's tax and the month before's, six months of tax to the month (earlier months brought forward); the
+        open filings and those verified in the last 90 days; the VAT registration, the VAT treatments, the compliance
+        documents and the audit trail.
+      parameters: [{ name: month, in: query, required: false, description: "By default the newest month up to today whose sales hold VAT, else this month.", schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" } }]
+      responses:
+        "200":
+          description: The page
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleTaxPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/tax/vat-registration/:
+    post:
+      summary: "Maple Command: record Maple's VAT registration with URA's certificate (PDF, kept in the archive)"
+      description: It counts once a second admin verifies it, on or before the day it starts; until then it can be recorded again.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [tin, effective_from, file]
+              properties:
+                tin: { type: string, pattern: "^[0-9]{10}$" }
+                effective_from: { type: string, format: date }
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: The registration
+          content: { application/json: { schema: { type: object, required: [registration], properties: { registration: { $ref: "#/components/schemas/MapleVATRegistration" } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: verified (a verified registration never changes) }
+        "503": { description: archive_unavailable }
+  /api/v1/command/tax/vat-registration/verify/:
+    post:
+      summary: "Maple Command: a second admin verifies Maple's VAT registration"
+      responses:
+        "200":
+          description: The registration
+          content: { application/json: { schema: { type: object, required: [registration], properties: { registration: { $ref: "#/components/schemas/MapleVATRegistration" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: own_request, duplicate or late (its start date has passed) }
+  /api/v1/command/tax/vat/{month}/remit/:
+    post:
+      summary: "Maple Command: pay a month's VAT to URA from the tax reserve bank, with URA's PRN"
+      parameters: [{ name: month, in: path, required: true, schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prn, paid_on]
+              properties:
+                prn: { type: string, maxLength: 60 }
+                paid_on: { type: string, format: date }
+      responses:
+        "200":
+          description: What was paid
+          content: { application/json: { schema: { type: object, required: [month, amount_ugx], properties: { month: { type: string }, amount_ugx: { type: integer, format: int64 } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: duplicate (already paid) or nothing_owed }
+  /api/v1/command/tax/efris/sync/:
+    post:
+      summary: "Maple Command: send the month's sales that eFRIS hasn't accepted"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [month], properties: { month: { type: string, pattern: "^[0-9]{4}-[0-9]{2}$" } } } } }
+      responses:
+        "200":
+          description: How many eFRIS accepted and refused
+          content: { application/json: { schema: { type: object, required: [submitted, failed], properties: { submitted: { type: integer }, failed: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: efris_unavailable }
+  /api/v1/command/tax/transactions/{reference}/efris/:
+    post:
+      summary: "Maple Command: send one sale to eFRIS again"
+      parameters: [{ name: reference, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: eFRIS accepted it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference, status, efris_receipt]
+                properties:
+                  reference: { type: string }
+                  status: { type: string, enum: [Submitted] }
+                  efris_receipt: { type: string, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: already_submitted }
+        "502": { description: efris_refused, with eFRIS's reason }
+        "503": { description: efris_unavailable }
+  /api/v1/command/tax/transactions/{reference}/documents/{kind}/:
+    get:
+      summary: "Maple Command: a VAT sale's tax invoice, or its eFRIS submission receipt once eFRIS accepted it, as a PDF"
+      parameters:
+        - { name: reference, in: path, required: true, schema: { type: string } }
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [invoice, efris] } }
+      responses:
+        "200": { description: The PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: not_submitted (eFRIS hasn't accepted the sale yet) }
+  /api/v1/command/tax/documents/{id}/:
+    get:
+      summary: "Maple Command: download a compliance document (the VAT certificate or a filed return's acknowledgement)"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: The PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/compliance-roles/:
     get:
       summary: "Maple Command: who holds each compliance role"
@@ -20031,6 +20162,84 @@ components:
         ended_by: { type: string, nullable: true }
         ended_at: { type: string, format: date-time, nullable: true }
         reads: { type: integer }
+    MapleVATRegistration:
+      type: object
+      required: [tin, effective_from, recorded_by, recorded_at, verified, verified_by, verified_at]
+      properties:
+        tin: { type: string }
+        effective_from: { type: string, format: date }
+        recorded_by: { type: string }
+        recorded_at: { type: string, format: date-time }
+        verified: { type: boolean }
+        verified_by: { type: string, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
+    MapleTaxFigures:
+      type: object
+      required: [vat, wht, dst, other, total]
+      properties:
+        vat: { type: integer, format: int64 }
+        wht: { type: integer, format: int64 }
+        dst: { type: integer, format: int64 }
+        other: { type: integer, format: int64 }
+        total: { type: integer, format: int64 }
+    MapleTaxRow:
+      type: object
+      required: [reference, invoice, date, customer, kind, type, tax_type, taxable, tax, total, method, notes, status, efris_receipt, efris_error]
+      properties:
+        reference: { type: string }
+        invoice: { type: string }
+        date: { type: string, format: date }
+        customer: { type: string }
+        kind: { type: string, enum: [Institution, Individual] }
+        type: { type: string }
+        tax_type: { type: string, enum: [VAT, WHT] }
+        taxable: { type: integer, format: int64 }
+        tax: { type: integer, format: int64 }
+        total: { type: integer, format: int64 }
+        method: { type: string }
+        notes: { type: string }
+        status: { type: string, enum: [Pending, Submitted, Failed] }
+        efris_receipt: { type: string, nullable: true }
+        efris_error: { type: string }
+    MapleTaxPage:
+      type: object
+      required: [today, month, months, registration, totals, previous, trend, transactions, efris, obligations, pending_filings, compliant, exemptions, documents, audit]
+      properties:
+        today: { type: string, format: date }
+        month: { type: string }
+        months: { type: array, items: { type: string } }
+        registration: { allOf: [{ $ref: "#/components/schemas/MapleVATRegistration" }], nullable: true }
+        totals: { $ref: "#/components/schemas/MapleTaxFigures" }
+        previous: { $ref: "#/components/schemas/MapleTaxFigures" }
+        trend:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/MapleTaxFigures"
+              - { type: object, required: [month], properties: { month: { type: string } } }
+        transactions: { type: array, items: { $ref: "#/components/schemas/MapleTaxRow" } }
+        efris:
+          type: object
+          required: [connected, waiting, last_sync]
+          properties:
+            connected: { type: boolean }
+            waiting: { type: integer }
+            last_sync: { type: string, format: date-time, nullable: true }
+        obligations: { type: array, items: { $ref: "#/components/schemas/TaxObligation" } }
+        pending_filings: { type: integer }
+        compliant: { type: boolean }
+        exemptions:
+          type: array
+          items: { type: object, required: [item, rule], properties: { item: { type: string }, rule: { type: string } } }
+        documents:
+          type: array
+          items: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }
+        audit:
+          type: array
+          items:
+            type: object
+            required: [at, by, line]
+            properties: { at: { type: string, format: date-time }, by: { type: string }, line: { type: string } }
     TaxObligation:
       type: object
       required: [id, obligation_type, period, statutory_due, effective_due, alert_start, days_remaining, roles, liability_ugx, filed_amount_ugx,

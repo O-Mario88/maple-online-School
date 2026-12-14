@@ -33,7 +33,7 @@ const vatSaleSQL = `SELECT r.reference, r.invoice, e.entry_date, e.revenue_strea
 
 // vatSales lists the VAT sales matching where (its own parameters from $1), newest first.
 func vatSales(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]TaxRow, error) {
-	rows, err := tx.Query(ctx, vatSaleSQL+where+` GROUP BY r.entry_key, e.id ORDER BY e.entry_date DESC, e.id DESC`, args...)
+	rows, err := tx.Query(ctx, vatSaleSQL+where+` GROUP BY r.entry_key, e.id ORDER BY e.entry_date DESC, r.reference`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("the VAT sales: %w", err)
 	}
@@ -127,7 +127,7 @@ func obligationTitle(kind, period string) string {
 
 // documentsOf is the VAT certificate and the latest filed returns' acknowledgements, as kept in the archive.
 func documentsOf(ctx context.Context, tx pgx.Tx, registered bool) ([]taxDocument, error) {
-	var out []taxDocument
+	out := []taxDocument{}
 	if registered {
 		out = append(out, taxDocument{ID: docVAT, Name: "VAT Registration Certificate.pdf"})
 	}

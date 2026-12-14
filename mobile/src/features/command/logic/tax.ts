@@ -14,15 +14,22 @@ export interface TaxTxn {
   taxType: TaxType;
   efris: EfrisStatus;
   efrisReceipt?: string;
+  /** The tax the books hold, where they hold it (VAT is 18/118 of a VAT-inclusive price, rounded half up). */
+  tax?: number;
 }
 
 export function taxFor(taxable: number, type: TaxType): number {
   return Math.round(taxable * TAX_RATES[type]);
 }
 
+/** A line's tax: what the books hold, or the rate on its taxable amount. */
+export function taxOf(t: Pick<TaxTxn, 'taxable' | 'taxType' | 'tax'>): number {
+  return t.tax ?? taxFor(t.taxable, t.taxType);
+}
+
 /** What the customer pays (VAT and DST are added) or what Maple receives (withholding comes off). */
-export function totalWithTax(t: Pick<TaxTxn, 'taxable' | 'taxType'>): number {
-  const tax = taxFor(t.taxable, t.taxType);
+export function totalWithTax(t: Pick<TaxTxn, 'taxable' | 'taxType' | 'tax'>): number {
+  const tax = taxOf(t);
   return t.taxType === 'WHT' ? t.taxable - tax : t.taxable + tax;
 }
 

@@ -47,6 +47,7 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
     expect(isServed('/command/revenue')).toBe(true);
     expect(isServed('/command/payouts')).toBe(true);
     expect(isServed('/command/finance/integrations')).toBe(true);
+    expect(isServed('/command/finance/tax')).toBe(true);
   });
 
   it('serves everything in sample builds', () => {

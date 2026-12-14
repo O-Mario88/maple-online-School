@@ -38,6 +38,7 @@ func (h *Handler) mountTax(r chi.Router) {
 	r.Post(taxPath+"vat/{month}/remit/", h.payVAT)
 	r.Post(taxPath+"efris/sync/", h.syncEFRIS)
 	r.Post(taxPath+"transactions/{reference}/efris/", h.resendEFRIS)
+	r.Get(taxPath+"transactions/{reference}/documents/{kind}/", h.saleDocumentPDF)
 	r.Get(taxPath+"documents/{id}/", h.taxDocument)
 }
 
@@ -119,25 +120,47 @@ type TaxPageData struct {
 	Audit          []auditLine          `json:"audit"`
 }
 
-// taxMonthParam reads ?month=YYYY-MM, today's month by default.
-func taxMonthParam(r *http.Request, today time.Time) (time.Time, bool) {
+// taxMonthParam reads ?month=YYYY-MM; given is false when none was asked for.
+func taxMonthParam(r *http.Request) (month time.Time, given, ok bool) {
 	raw := r.URL.Query().Get("month")
 	if raw == "" {
-		return time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.UTC), true
+		return time.Time{}, false, true
 	}
 	m, err := time.Parse("2006-01", raw)
-	return m, err == nil
+	return m, true, err == nil
+}
+
+// newestTaxedMonth is the newest month up to today whose sales hold VAT, else today's month: the page opens there.
+func newestTaxedMonth(ctx context.Context, tx pgx.Tx, today time.Time) (time.Time, error) {
+	var newest *time.Time
+	err := tx.QueryRow(ctx, `SELECT max(e.entry_date) FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+		WHERE l.account_code = $1 AND l.credit_minor > 0 AND e.entry_date <= $2 AND NOT starts_with(e.idempotency_key, 'vat:remit:')`,
+		ledger.VATOutput, today).Scan(&newest)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("the newest month with VAT: %w", err)
+	}
+	day := today
+	if newest != nil {
+		day = *newest
+	}
+	return time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC), nil
 }
 
 func (h *Handler) tax(w http.ResponseWriter, r *http.Request) {
 	today := h.today()
-	month, ok := taxMonthParam(r, today)
+	month, given, ok := taxMonthParam(r)
 	if !ok {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Name the month like 2026-10.")
 		return
 	}
 	var page TaxPageData
 	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		if !given {
+			var err error
+			if month, err = newestTaxedMonth(r.Context(), tx, today); err != nil {
+				return err
+			}
+		}
 		var err error
 		page, err = h.taxPageFor(r.Context(), tx, today, month)
 		return err

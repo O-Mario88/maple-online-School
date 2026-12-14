@@ -31,7 +31,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1];
 
 /** "Oct 1, 2026 – Oct 31, 2026" for 2026-10. */
-function rangeOf(ym: string): string {
+export function rangeOf(ym: string): string {
   const y = Number(ym.slice(0, 4));
   const m = Number(ym.slice(5, 7));
   const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);

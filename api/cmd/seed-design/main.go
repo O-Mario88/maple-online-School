@@ -352,6 +352,11 @@ func run() error {
 		return fmt.Errorf("the integrations: %w", err)
 	}
 	fmt.Printf("Stored the %d financial integrations with today's deliveries, thirty days of webhook health, the exceptions and the sync log.\n", connections)
+	taxSales, err := seedTax(ctx, pool, s.accountEmails["admin"])
+	if err != nil {
+		return fmt.Errorf("tax and compliance: %w", err)
+	}
+	fmt.Printf("Stored Maple's VAT registration, %d October VAT sales with their eFRIS receipts, October's VAT return and the months brought forward.\n", taxSales)
 	schoolsInPipeline, err := seedInstitutions(ctx, pool, exported, time.Now())
 	if err != nil {
 		return fmt.Errorf("the school pipeline: %w", err)

@@ -211,8 +211,32 @@ func TestTheTaxPageTaxesMaplesSalesAndFilesItsVAT(t *testing.T) {
 		t.Errorf("an accepted receipt is sent once: %d", code)
 	}
 
+	// Each sale's tax invoice and, once eFRIS accepted it, its submission receipt download as PDFs.
+	sale := func(ref, kind string) (int, string) {
+		return w.Raw(maker, httptest.NewRequest(http.MethodGet, taxPath+"transactions/"+ref+"/documents/"+kind+"/", nil))
+	}
+	if code, body := sale(green["reference"].(string), "invoice"); code != http.StatusOK || !strings.HasPrefix(body, "%PDF") ||
+		!strings.Contains(body, green["invoice"].(string)) || !strings.Contains(body, "Green Valley Academy") || !strings.Contains(body, "180,000") {
+		t.Errorf("Green Valley's tax invoice: %d %.80q", code, body)
+	}
+	if code, body := sale(green["reference"].(string), "efris"); code != http.StatusOK || !strings.Contains(body, green["efris_receipt"].(string)) {
+		t.Errorf("Green Valley's eFRIS receipt: %d %.80q", code, body)
+	}
+	if code, _ := sale(green["reference"].(string), "contract"); code != http.StatusNotFound {
+		t.Errorf("a sale has only its invoice and receipt: %d", code)
+	}
+	if code, _ := sale("TXN-00000000-000", "invoice"); code != http.StatusNotFound {
+		t.Errorf("an unknown sale: %d", code)
+	}
+	if code, _ := w.Call(student, http.MethodGet, taxPath+"transactions/"+green["reference"].(string)+"/documents/invoice/", nil); code != http.StatusForbidden {
+		t.Errorf("a learner can't read Maple's invoices: %d", code)
+	}
+
 	// January's VAT return is on the calendar with what the ledger holds, and is paid with URA's PRN.
 	now.Store(jan.AddDate(0, 1, 3))
+	if _, opened := w.Call(maker, http.MethodGet, taxPath, nil); opened["month"] != month {
+		t.Errorf("with no month asked, the page opens at the newest month with taxed sales: %v", opened["month"])
+	}
 	_, page = w.Call(maker, http.MethodGet, taxPath+"?month="+month, nil)
 	if o := obligationOf(t, page, ledger.ObligationVAT, month); o["liability_ugx"] != float64(208_068) {
 		t.Errorf("the VAT return: %v", o)

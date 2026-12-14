@@ -10011,6 +10011,440 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/tax/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Tax & Compliance for a month
+         * @description The month's VAT sales (each with its eFRIS receipt, made when first listed) and the withholding Maple deducted; the month's tax and the month before's, six months of tax to the month (earlier months brought forward); the open filings and those verified in the last 90 days; the VAT registration, the VAT treatments, the compliance documents and the audit trail.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description By default the newest month up to today whose sales hold VAT, else this month. */
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleTaxPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/vat-registration/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record Maple's VAT registration with URA's certificate (PDF, kept in the archive)
+         * @description It counts once a second admin verifies it, on or before the day it starts; until then it can be recorded again.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        tin: string;
+                        /** Format: date */
+                        effective_from: string;
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The registration */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            registration: components["schemas"]["MapleVATRegistration"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description verified (a verified registration never changes) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description archive_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/vat-registration/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: a second admin verifies Maple's VAT registration */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The registration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            registration: components["schemas"]["MapleVATRegistration"];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description own_request */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/vat/{month}/remit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: pay a month's VAT to URA from the tax reserve bank, with URA's PRN */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    month: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        prn: string;
+                        /** Format: date */
+                        paid_on: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What was paid */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            month: string;
+                            /** Format: int64 */
+                            amount_ugx: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description duplicate (already paid) or nothing_owed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/efris/sync/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: send the month's sales that eFRIS hasn't accepted */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        month: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description How many eFRIS accepted and refused */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            submitted: number;
+                            failed: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description efris_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/transactions/{reference}/efris/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Maple Command: send one sale to eFRIS again */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description eFRIS accepted it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reference: string;
+                            /** @enum {string} */
+                            status: "Submitted";
+                            efris_receipt: string | null;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description already_submitted */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description efris_refused */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description efris_unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/transactions/{reference}/documents/{kind}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: a VAT sale's tax invoice, or its eFRIS submission receipt once eFRIS accepted it, as a PDF */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                    kind: "invoice" | "efris";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description not_submitted (eFRIS hasn't accepted the sale yet) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/tax/documents/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maple Command: download a compliance document (the VAT certificate or a filed return's acknowledgement) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/compliance-roles/": {
         parameters: {
             query?: never;
@@ -41607,6 +42041,90 @@ export interface components {
             /** Format: date-time */
             ended_at: string | null;
             reads: number;
+        };
+        MapleVATRegistration: {
+            tin: string;
+            /** Format: date */
+            effective_from: string;
+            recorded_by: string;
+            /** Format: date-time */
+            recorded_at: string;
+            verified: boolean;
+            verified_by: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+        };
+        MapleTaxFigures: {
+            /** Format: int64 */
+            vat: number;
+            /** Format: int64 */
+            wht: number;
+            /** Format: int64 */
+            dst: number;
+            /** Format: int64 */
+            other: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MapleTaxRow: {
+            reference: string;
+            invoice: string;
+            /** Format: date */
+            date: string;
+            customer: string;
+            /** @enum {string} */
+            kind: "Institution" | "Individual";
+            type: string;
+            /** @enum {string} */
+            tax_type: "VAT" | "WHT";
+            /** Format: int64 */
+            taxable: number;
+            /** Format: int64 */
+            tax: number;
+            /** Format: int64 */
+            total: number;
+            method: string;
+            notes: string;
+            /** @enum {string} */
+            status: "Pending" | "Submitted" | "Failed";
+            efris_receipt: string | null;
+            efris_error: string;
+        };
+        MapleTaxPage: {
+            /** Format: date */
+            today: string;
+            month: string;
+            months: string[];
+            registration: components["schemas"]["MapleVATRegistration"] | null;
+            totals: components["schemas"]["MapleTaxFigures"];
+            previous: components["schemas"]["MapleTaxFigures"];
+            trend: (components["schemas"]["MapleTaxFigures"] & {
+                month: string;
+            })[];
+            transactions: components["schemas"]["MapleTaxRow"][];
+            efris: {
+                connected: boolean;
+                waiting: number;
+                /** Format: date-time */
+                last_sync: string | null;
+            };
+            obligations: components["schemas"]["TaxObligation"][];
+            pending_filings: number;
+            compliant: boolean;
+            exemptions: {
+                item: string;
+                rule: string;
+            }[];
+            documents: {
+                id: string;
+                name: string;
+            }[];
+            audit: {
+                /** Format: date-time */
+                at: string;
+                by: string;
+                line: string;
+            }[];
         };
         TaxObligation: {
             /** Format: int64 */
