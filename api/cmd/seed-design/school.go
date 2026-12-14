@@ -21,6 +21,8 @@ var notTaught = map[string]bool{"P1": true, "P2": true, "P3": true}
 var designSubjects = map[string]string{
 	"Science": "Integrated Science", "C.R.E.": "Christian Religious Education", "ICT": "Information and Communication Technology",
 	"Literacy": "Literacy I", "Art": "Art and Design", "P.E.": "Physical Education",
+	// Report Cards' sample card names two subjects its own way.
+	"Christian Religious Ed.": "Christian Religious Education", "Creative Arts": "Art and Design",
 }
 
 const (

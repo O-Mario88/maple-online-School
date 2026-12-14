@@ -40,3 +40,9 @@ func gradeOf(mark float64, primary bool) grade {
 	}
 	return primaryBands[len(primaryBands)-1].grade
 }
+
+// Grade is a mark's letter and descriptor, on the primary scale for a primary class, else on NCDC's.
+func Grade(mark float64, primary bool) (letter, descriptor string) {
+	g := gradeOf(mark, primary)
+	return g.letter, g.descriptor
+}
