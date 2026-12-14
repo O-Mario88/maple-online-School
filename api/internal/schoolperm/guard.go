@@ -1,11 +1,15 @@
 package schoolperm
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -65,13 +69,17 @@ func (g *Guard) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		var invite inviteBody
+		if m.lookup == "invite" {
+			invite = readInvite(r)
+		}
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		// A repeat of an earlier request is answered from its stored copy and changes nothing.
 		if rec.status < 200 || rec.status >= 300 || rec.Header().Get(idempotency.ReplayedHeader) != "" {
 			return
 		}
-		e := Entry{School: reached[0], User: user, Kind: m.kind, Action: m.action, Detail: detail(m), IP: clientIP(r)}
+		e := Entry{School: reached[0], User: user, Kind: m.kind, Action: m.action, Detail: g.detail(ctx, m, invite), IP: clientIP(r)}
 		if err := Record(context.WithoutCancel(ctx), g.pool, e); err != nil {
 			slog.Error("school permissions: log activity", "school", e.School, "err", err)
 		}
@@ -104,11 +112,57 @@ func reaches(p Permission, held []string) bool {
 	return false
 }
 
-func detail(m matched) string {
+// maxInviteBody caps how much of an invitation the guard reads to describe it; the module reads the rest itself.
+const maxInviteBody = 64 << 10
+
+type inviteBody struct {
+	Emails []string `json:"emails"`
+	Role   string   `json:"role"`
+}
+
+// readInvite reads who an invitation is for and puts the body back for the module.
+func readInvite(r *http.Request) inviteBody {
+	var in inviteBody
+	raw, err := io.ReadAll(io.LimitReader(r.Body, maxInviteBody))
+	if err != nil {
+		return in
+	}
+	r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(raw), r.Body))
+	_ = json.Unmarshal(raw, &in) // A body the module refuses is never logged.
+	return in
+}
+
+// detail says what a change touched: the person and the access they now have, or who was invited to what.
+func (g *Guard) detail(ctx context.Context, m matched, invite inviteBody) string {
+	switch {
+	case m.lookup == "invite":
+		emails := make([]string, 0, len(invite.Emails))
+		for _, e := range invite.Emails {
+			emails = append(emails, strings.ToLower(strings.TrimSpace(e)))
+		}
+		return positionName(invite.Role) + ": " + strings.Join(emails, ", ")
+	case m.lookup == "membership" && m.id > 0:
+		var name, role, status string
+		err := g.pool.QueryRow(ctx, `
+			SELECT COALESCE(NULLIF(u.full_name, ''), u.email), m.role, m.status
+			FROM institutions_institutionmembership m JOIN accounts_user u ON u.id = m.user_id WHERE m.id = $1`, m.id).Scan(&name, &role, &status)
+		if err == nil {
+			return name + ": " + positionName(role) + ", " + status
+		}
+		slog.Error("school permissions: describe membership", "membership", m.id, "err", err)
+	}
 	if m.id > 0 {
 		return "#" + strconv.FormatInt(m.id, 10)
 	}
 	return ""
+}
+
+// positionName is a position's name, or the role as stored when it isn't a staff position.
+func positionName(key string) string {
+	if p, ok := PositionOf(key); ok {
+		return p.Name
+	}
+	return key
 }
 
 func clientIP(r *http.Request) string {

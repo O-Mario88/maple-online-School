@@ -216,3 +216,40 @@ func TestTheActivityLogIsChainedAndAppendOnly(t *testing.T) {
 		t.Error("an entry was deleted")
 	}
 }
+
+func TestAccessChangesAndInvitationsSayWhoAndWhat(t *testing.T) {
+	s := setup(t)
+	teacher := s.w.Person("teacher", "class_teacher", s.school)
+	var membership int64
+	var name string
+	if err := s.w.Pool.QueryRow(s.ctx, `
+		SELECT m.id, u.full_name FROM institutions_institutionmembership m JOIN accounts_user u ON u.id = m.user_id
+		WHERE m.user_id = $1`, teacher).Scan(&membership, &name); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.w.Pool.Exec(s.ctx, `UPDATE institutions_institutionmembership SET status = 'suspended' WHERE id = $1`, membership); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := s.w.Call(s.head, http.MethodPatch, fmt.Sprintf("/api/v1/institution-memberships/%d/", membership), map[string]any{"status": "suspended"}); code != http.StatusOK {
+		t.Fatalf("changing a person's access: %d", code)
+	}
+	if code, _ := s.w.Call(s.head, http.MethodPost, fmt.Sprintf("/api/v1/institutions/%d/bulk_invite/", s.school), map[string]any{"emails": []string{"a@guard.test", "b@guard.test"}, "role": "subject_teacher"}); code != http.StatusOK {
+		t.Fatalf("inviting: %d", code)
+	}
+	var details []string
+	rows, err := s.w.Pool.Query(s.ctx, `SELECT detail FROM school_activity WHERE school_id = $1 ORDER BY seq`, s.school)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			t.Fatal(err)
+		}
+		details = append(details, d)
+	}
+	want := []string{name + ": Class Teacher, suspended", "Subject Teacher: a@guard.test, b@guard.test"}
+	if fmt.Sprint(details) != fmt.Sprint(want) {
+		t.Errorf("the log says who and what:\n got %q\nwant %q", details, want)
+	}
+}

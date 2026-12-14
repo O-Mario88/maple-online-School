@@ -84,7 +84,7 @@ var routes = []route{
 	at(all, `^/api/v1/schools/(?P<school>\d+)/roster-imports/`, "students.import", "Imported a roster", "records"),
 
 	// People and the plan (internal/institutions, internal/schoolplan).
-	at(post, `^/api/v1/institutions/(?P<school>\d+)/bulk_invite/$`, "settings.users", "Added new users", "settings"),
+	at(post, `^/api/v1/institutions/(?P<school>\d+)/bulk_invite/$`, "settings.users", "Added new users", "settings", "invite"),
 	at([]string{http.MethodPatch}, `^/api/v1/institution-memberships/(?P<id>\d+)/$`, "settings.users", "Changed a person's access", "settings", "membership"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/subscription/change/$`, "settings.subscription", "Changed the school's plan", "settings"),
 	// The Settings page itself; its changes write their own, more exact, entries.

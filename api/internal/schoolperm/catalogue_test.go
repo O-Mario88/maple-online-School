@@ -102,7 +102,7 @@ func TestRoutesMatchTheirPermissionAndSchool(t *testing.T) {
 		{http.MethodGet, "/api/v1/classes/4/roster/", "", "students.view", 0, "class"},
 		{http.MethodPost, "/api/v1/class-enrollments/", "", "students.edit", 0, ""},
 		{http.MethodPost, "/api/v1/schools/2/roster-imports/rows/", "", "students.import", 2, ""},
-		{http.MethodPost, "/api/v1/institutions/2/bulk_invite/", "", "settings.users", 2, ""},
+		{http.MethodPost, "/api/v1/institutions/2/bulk_invite/", "", "settings.users", 2, "invite"},
 		{http.MethodPatch, "/api/v1/institution-memberships/40/", "", "settings.users", 0, "membership"},
 		{http.MethodPost, "/api/v1/schools/2/subscription/change/", "", "settings.subscription", 2, ""},
 	}

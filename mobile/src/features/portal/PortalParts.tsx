@@ -146,11 +146,12 @@ export function Avatar({ source, size = 44, badge = 'none' }: { source: number; 
 }
 
 /** The references' green switch. */
-export function Toggle({ value, onChange, label }: { value: boolean; onChange: (next: boolean) => void; label: string }) {
+export function Toggle({ value, onChange, label, disabled = false }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <Switch
       value={value}
       onValueChange={onChange}
+      disabled={disabled}
       trackColor={{ false: Maple.borderStrong, true: Maple.success }}
       thumbColor={WHITE}
       ios_backgroundColor={Maple.borderStrong}

@@ -75,8 +75,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/subscription')).toBe(true);
   });
 
+  it("includes the school admin's Settings", () => {
+    expect(isLiveDesign('/admin/settings')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/settings')).toBe(false);
+    expect(isLiveDesign('/admin/onboarding')).toBe(false);
   });
 });
