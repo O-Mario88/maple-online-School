@@ -24,6 +24,11 @@ type world struct {
 	passport                                           ed25519.PublicKey
 }
 
+// fileLinks stands in for signed media links.
+type fileLinks struct{}
+
+func (fileLinks) File(id string) string { return "/media/" + id }
+
 func scalar[T any](t *testing.T, w *testkit.World, query string, args ...any) T {
 	t.Helper()
 	var v T
@@ -44,7 +49,7 @@ func setup(t *testing.T) world {
 	}
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	schoolreportcards.NewHandler(w.Pool, w.Auth.RequireUser).WithPassportKey(private).Mount(r)
+	schoolreportcards.NewHandler(w.Pool, w.Auth.RequireUser).WithPassportKey(private).WithFiles(fileLinks{}).Mount(r)
 	w.Router = r
 	s := world{World: w, passport: public}
 	s.school = w.School("Report Card School")
@@ -87,6 +92,7 @@ func setup(t *testing.T) world {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		for _, q := range []string{
+			`DELETE FROM school_report_stamps WHERE school_id = $1`,
 			`DELETE FROM school_report_signoffs WHERE term_id IN (SELECT id FROM scheduling_academicterm WHERE institution_id = $1)`,
 			`DELETE FROM grading_reportcard WHERE institution_id = $1`,
 			`DELETE FROM grading_subjectgrade WHERE term_id IN (SELECT id FROM scheduling_academicterm WHERE institution_id = $1)`,

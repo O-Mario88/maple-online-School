@@ -23235,6 +23235,631 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/report-cards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin Report Cards
+         * @description For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs so far and the class's recent activity. A learner's status is pending with no mark, needs_review below the pass mark of 50 until moderated, else submitted.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    term?: number;
+                    class?: number;
+                    subject?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolReportCardsPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/marks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enter a subject's marks
+         * @description Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        marks: {
+                            /** Format: int64 */
+                            student: number;
+                            mark: number;
+                            comment?: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The marks saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/marks/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter a subject's marks from a spreadsheet
+         * @description CSV whose first row names an Admission No or Name column and a Mark column, and optionally a Comment column.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        csv: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The marks saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/marks.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a subject's marks */
+        get: {
+            parameters: {
+                query: {
+                    term: number;
+                    class: number;
+                    subject: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Admission No, Name, Mark, Grade, Status and Comment for each learner */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/moderations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Moderate a mark
+         * @description The Principal, Deputy Head, Director of Studies or Examinations Officer changes or confirms a mark, with the reason kept.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        /** Format: int64 */
+                        student: number;
+                        mark: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The moderated mark */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            student: number;
+                            mark: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/signoffs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign off a step
+         * @description moderation (by a moderator, once every learner has a mark in every subject and the low ones are moderated), then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** @enum {string} */
+                        step: "moderation" | "class_teacher" | "head_teacher";
+                    };
+                };
+            };
+            responses: {
+                /** @description The step signed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            step: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish the class's report cards
+         * @description Once all three steps are signed: every learner's card with average, grade and place in class, signed for the Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's marks locked. By the school's leaders.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term: number;
+                        /** Format: int64 */
+                        class: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The cards published */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            published: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Maple's passport key isn't set */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/stamps/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a signature or the school's seal
+         * @description The signed-in person's own signature, or (for a leader) the school's seal; a picture they uploaded.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "signature" | "seal";
+                        /** Format: uuid */
+                        media: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Set */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kind: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/cards/{student}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A learner's report card
+         * @description Before publishing, the term as it stands; after, the card as issued, with its verification ID.
+         */
+        get: {
+            parameters: {
+                query: {
+                    term: number;
+                    class: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                    student: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The card */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolReportCard"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/report-cards/cards/{student}.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A learner's report card as a PDF */
+        get: {
+            parameters: {
+                query: {
+                    term: number;
+                    class: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                    student: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The card on an A4 page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verify/report-cards/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a report card's Learning Passport
+         * @description Public. Whether Maple's signature holds, and the results as issued; the teachers' comments aren't shown.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The check */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportCardCheck"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/timetable/": {
         parameters: {
             query?: never;
@@ -42137,6 +42762,140 @@ export interface components {
             teacher: components["schemas"]["SchoolTimetableRef"];
             subjects: string[];
             free: components["schemas"]["SchoolTimetablePeriod"];
+        };
+        SchoolReportCardsPage: {
+            terms: components["schemas"]["SchoolReportCardsTerm"][];
+            term: components["schemas"]["SchoolReportCardsTerm"] | null;
+            classes: components["schemas"]["SchoolReportCardsClass"][];
+            class: components["schemas"]["SchoolReportCardsClass"] | null;
+            subjects: components["schemas"]["SchoolReportCardsSubject"][];
+            subject: components["schemas"]["SchoolReportCardsSubject"] | null;
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                admission: string;
+                mark: number | null;
+                grade: string;
+                /** @enum {string} */
+                status: "submitted" | "pending" | "needs_review";
+                comment: string;
+                moderated: boolean;
+            }[];
+            counts: {
+                learners: number;
+                subjects: number;
+                submitted: number;
+                pending: number;
+                needs_review: number;
+                published: number;
+            };
+            /** @description Whether the viewer may enter the subject's marks */
+            can_mark: boolean;
+            signoffs: {
+                /** @enum {string} */
+                step: "moderation" | "class_teacher" | "head_teacher";
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            activity: {
+                /** @enum {string} */
+                kind: "marks" | "moderation" | "signoff" | "publish";
+                title: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        SchoolReportCardsTerm: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            active: boolean;
+        };
+        SchoolReportCardsClass: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The class level */
+            grade: string;
+            /** @description Primary, Secondary, or empty */
+            section: string;
+        };
+        SchoolReportCardsSubject: {
+            /** Format: int64 */
+            id: number;
+            /** @description The name the class's timetable gives it */
+            name: string;
+        };
+        SchoolReportCardSigner: {
+            name: string;
+            /** @description The sign-off's date, or empty before it */
+            date: string;
+            /** @description A link to their signature, or empty */
+            signature: string;
+        };
+        SchoolReportCard: {
+            school: string;
+            title: string;
+            year: number;
+            learner: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                admission: string;
+            };
+            class: string;
+            term: string;
+            subjects: {
+                name: string;
+                mark: number;
+                grade: string;
+                comment: string;
+            }[];
+            average: number;
+            grade: string;
+            position: number;
+            size: number;
+            /** @description The class teacher's comment */
+            comment: string;
+            teacher: components["schemas"]["SchoolReportCardSigner"];
+            head: components["schemas"]["SchoolReportCardSigner"];
+            /** @description A link to the school's seal, or empty */
+            seal: string;
+            published: boolean;
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description The Learning Passport ID, or empty before publishing */
+            verification: string;
+            /** @description The app page that checks the card, which its QR code opens */
+            verify_path: string;
+        };
+        /** @description When valid, the card's Learning Passport as issued. */
+        ReportCardCheck: {
+            valid: boolean;
+            verification: string;
+            learner?: string;
+            admission?: string;
+            school?: string;
+            class?: string;
+            term?: string;
+            year?: number;
+            average?: number;
+            grade?: string;
+            position?: number;
+            size?: number;
+            /** Format: date */
+            issued?: string;
+            subjects?: {
+                name: string;
+                mark: number;
+                grade: string;
+            }[];
         };
         SchoolTimetablePage: {
             terms: {

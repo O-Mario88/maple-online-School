@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,7 @@ type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
 	passport    ed25519.PrivateKey
+	files       files
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
@@ -44,7 +46,14 @@ func (h *Handler) WithPassportKey(key ed25519.PrivateKey) *Handler {
 	return h
 }
 
+// WithFiles signs links to the signatures and seal report cards show.
+func (h *Handler) WithFiles(f files) *Handler {
+	h.files = f
+	return h
+}
+
 func (h *Handler) Mount(r chi.Router) {
+	r.With(httpx.RateLimit(verifyLimit, time.Minute)).Get(verifyPath, h.verify)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.page)
@@ -54,6 +63,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(basePath+"moderations/", h.moderate)
 		r.Post(basePath+"signoffs/", h.signOff)
 		r.Post(basePath+"publish/", h.publish)
+		r.Put(basePath+"stamps/", h.setStamp)
+		r.Get(basePath+"cards/{student}/", h.cardPage)
+		r.Get(basePath+"cards/{student}.pdf", h.cardPDF)
 	})
 }
 

@@ -3,14 +3,18 @@ package schoolreportcards
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"math"
+	"math/big"
 	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -91,6 +95,11 @@ func (h *Handler) publishIn(ctx context.Context, tx pgx.Tx, v viewer, in publish
 	if err != nil {
 		return 0, err
 	}
+	for _, c := range cards {
+		if len(c.Subjects) == 0 {
+			return 0, errMarksMissing
+		}
+	}
 	q := dbgen.New(tx)
 	for _, c := range cards {
 		id, err := h.save(ctx, tx, c)
@@ -167,8 +176,9 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 	}
 	for i := range cards {
 		c := &cards[i]
+		c.Size = len(cards)
 		if len(c.Subjects) == 0 {
-			return nil, errMarksMissing
+			continue // no marks yet: last in class, with no average
 		}
 		total := 0.0
 		for _, s := range c.Subjects {
@@ -176,8 +186,6 @@ func buildCards(ctx context.Context, tx pgx.Tx, school, class, term int64) ([]ca
 		}
 		c.Average = math.Round(total/float64(len(c.Subjects))*100) / 100
 		c.Grade = gradeOf(c.Average, primary).letter
-		c.Size = len(cards)
-		c.Verification = fmt.Sprintf("MLP-%d-T%s-%s", c.Year, c.termNumber, c.idPart())
 	}
 	rank(cards)
 	return cards, nil
@@ -207,6 +215,9 @@ func rank(cards []card) {
 	}
 }
 
+// maxIDPart keeps verification IDs to 32 characters, as Maple's certificate IDs are.
+const maxIDPart = 12
+
 var digits = regexp.MustCompile(`\d+`)
 
 // termNumber is the term's number from its name (Term 1 is 1), else its id.
@@ -225,42 +236,96 @@ func (c card) idPart() string {
 		}
 		return -1
 	}, c.Admission); a != "" {
+		if len(a) > maxIDPart {
+			a = a[len(a)-maxIDPart:]
+		}
 		return a
 	}
 	return "L" + strconv.FormatInt(c.Student, 10)
 }
 
-// payload is what a card's signature covers: everything verification shows and every subject's mark.
-func (c card) payload() []byte {
-	lines := []string{"maple-learning-passport/1", c.Verification, strconv.FormatInt(c.Student, 10), c.Learner, c.School, c.Class, c.Term,
-		formatMark(c.Average), c.Grade, fmt.Sprintf("%d/%d", c.Position, c.Size)}
-	for _, s := range c.Subjects {
-		lines = append(lines, fmt.Sprintf("%s|%s|%s", s.Name, formatMark(s.Mark), s.Grade))
-	}
-	return []byte(strings.Join(lines, "\n"))
+// passport is what a published card is signed as and what anyone checking it sees: the results, not the comments.
+type passport struct {
+	Version      int               `json:"v"`
+	Verification string            `json:"verification"`
+	Learner      string            `json:"learner"`
+	Admission    string            `json:"admission"`
+	School       string            `json:"school"`
+	Class        string            `json:"class"`
+	Term         string            `json:"term"`
+	Year         int               `json:"year"`
+	Average      float64           `json:"average"`
+	Grade        string            `json:"grade"`
+	Position     int               `json:"position"`
+	Size         int               `json:"size"`
+	Subjects     []passportSubject `json:"subjects"`
+	Issued       string            `json:"issued"`
 }
 
-// save publishes the signed card. Its verification ID is unique across Maple, since admission numbers are; where
-// another card holds it all the same, the learner's Maple number is added.
+type passportSubject struct {
+	Name  string  `json:"name"`
+	Mark  float64 `json:"mark"`
+	Grade string  `json:"grade"`
+}
+
+func (c card) passport(issued time.Time) passport {
+	p := passport{Version: 1, Verification: c.Verification, Learner: c.Learner, Admission: c.Admission, School: c.School,
+		Class: c.Class, Term: c.Term, Year: c.Year, Average: c.Average, Grade: c.Grade, Position: c.Position, Size: c.Size,
+		Subjects: make([]passportSubject, 0, len(c.Subjects)), Issued: issued.Format(time.DateOnly)}
+	for _, s := range c.Subjects {
+		p.Subjects = append(p.Subjects, passportSubject{s.Name, s.Mark, s.Grade})
+	}
+	return p
+}
+
+// codeLetters leave out the letters and digits that read alike (I and 1, O and 0).
+const codeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+// verificationID is the card's ID: year, term and admission number as the design prints them, then a random code, so
+// nobody finds a learner's card by guessing.
+func (c card) verificationID() (string, error) {
+	code := make([]byte, 5)
+	for i := range code {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(codeLetters))))
+		if err != nil {
+			return "", fmt.Errorf("the card's code: %w", err)
+		}
+		code[i] = codeLetters[n.Int64()]
+	}
+	return strings.ToUpper(fmt.Sprintf("MLP-%d-T%s-%s-%s", c.Year, c.termNumber, c.idPart(), code)), nil
+}
+
+// save publishes the signed card under a verification ID no other card holds.
 func (h *Handler) save(ctx context.Context, tx pgx.Tx, c card) (int64, error) {
-	var taken bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1 AND NOT (student_id = $2 AND term_id = $3))`,
-		c.Verification, c.Student, c.TermID).Scan(&taken); err != nil {
-		return 0, fmt.Errorf("the verification ID: %w", err)
+	for {
+		id, err := c.verificationID()
+		if err != nil {
+			return 0, err
+		}
+		var taken bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE verification_id = $1)`, id).Scan(&taken); err != nil {
+			return 0, fmt.Errorf("the verification ID: %w", err)
+		}
+		if !taken {
+			c.Verification = id
+			break
+		}
 	}
-	if taken {
-		c.Verification = fmt.Sprintf("%s-%d", c.Verification, c.Student)
+	body, err := json.Marshal(c.passport(time.Now()))
+	if err != nil {
+		return 0, fmt.Errorf("the passport: %w", err)
 	}
-	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(h.passport, c.payload()))
+	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(h.passport, body))
 	var id int64
-	err := tx.QueryRow(ctx, `INSERT INTO grading_reportcard (institution_id, student_id, term_id, class_id, overall_score,
-		  overall_grade_letter, position, class_size, verification_id, signature, is_published, published_at, generated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true, now(), now())
+	err = tx.QueryRow(ctx, `INSERT INTO grading_reportcard (institution_id, student_id, term_id, class_id, overall_score,
+		  overall_grade_letter, position, class_size, verification_id, passport, signature, is_published, published_at, generated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, now(), now())
 		ON CONFLICT (student_id, term_id) DO UPDATE SET institution_id = EXCLUDED.institution_id, class_id = EXCLUDED.class_id,
 		  overall_score = EXCLUDED.overall_score, overall_grade_letter = EXCLUDED.overall_grade_letter, position = EXCLUDED.position,
-		  class_size = EXCLUDED.class_size, verification_id = EXCLUDED.verification_id, signature = EXCLUDED.signature,
-		  is_published = true, published_at = now(), generated_at = now()
-		RETURNING id`, c.SchoolID, c.Student, c.TermID, c.ClassID, c.Average, c.Grade, c.Position, c.Size, c.Verification, signature).Scan(&id)
+		  class_size = EXCLUDED.class_size, verification_id = EXCLUDED.verification_id, passport = EXCLUDED.passport,
+		  signature = EXCLUDED.signature, is_published = true, published_at = now(), generated_at = now()
+		RETURNING id`, c.SchoolID, c.Student, c.TermID, c.ClassID, c.Average, c.Grade, c.Position, c.Size, c.Verification,
+		string(body), signature).Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("publish the card: %w", err)
 	}

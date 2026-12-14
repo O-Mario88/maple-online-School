@@ -222,7 +222,7 @@ func run() error {
 	modules = append(modules, schoollibrary.NewHandler(pool, schoollibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, signedIn).Mount)
 	// School admin › Timetable: periods, lessons, unscheduled periods, conflicts and covers (docs/school-timetable.md).
 	modules = append(modules, schooltimetable.NewHandler(pool, signedIn).WithPhotos(media.NewPhotoLinks(pool, signer)).Mount)
-	modules = append(modules, schoolreportcards.NewHandler(pool, signedIn).WithPassportKey(cfg.PassportKey).Mount)
+	modules = append(modules, schoolreportcards.NewHandler(pool, signedIn).WithPassportKey(cfg.PassportKey).WithFiles(media.NewPhotoLinks(pool, signer)).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)

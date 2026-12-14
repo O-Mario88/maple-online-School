@@ -8258,6 +8258,218 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/report-cards/:
+    get:
+      summary: School admin Report Cards
+      description: >-
+        For the school's leaders and the class's teachers: the school's terms, the classes the viewer keeps, the class's
+        subjects this term, its learners with their mark, grade and status in the subject, the counts, the sign-offs
+        so far and the class's recent activity. A learner's status is pending with no mark, needs_review below the
+        pass mark of 50 until moderated, else submitted.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, schema: { type: integer, format: int64 } }
+        - { name: subject, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The page
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolReportCardsPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/report-cards/marks/:
+    put:
+      summary: Enter a subject's marks
+      description: Out of 100, by a leader, the class teacher or the subject's teacher; all or none. A published card's marks are locked.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [term, class, subject, marks]
+              properties:
+                term: { type: integer, format: int64 }
+                class: { type: integer, format: int64 }
+                subject: { type: integer, format: int64 }
+                marks:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { type: object, required: [student, mark], properties: { student: { type: integer, format: int64 }, mark: { type: number, minimum: 0, maximum: 100 }, comment: { type: string, maxLength: 300 } } }
+      responses:
+        "200":
+          description: The marks saved
+          content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+  /api/v1/schools/{school}/report-cards/marks/import/:
+    post:
+      summary: Enter a subject's marks from a spreadsheet
+      description: CSV whose first row names an Admission No or Name column and a Mark column, and optionally a Comment column.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [term, class, subject, csv], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 }, csv: { type: string, maxLength: 262144 } } }
+      responses:
+        "200":
+          description: The marks saved
+          content: { application/json: { schema: { type: object, required: [saved], properties: { saved: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+  /api/v1/schools/{school}/report-cards/marks.csv:
+    get:
+      summary: Download a subject's marks
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: subject, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Admission No, Name, Mark, Grade, Status and Comment for each learner
+          content: { text/csv: { schema: { type: string } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/report-cards/moderations/:
+    post:
+      summary: Moderate a mark
+      description: The Principal, Deputy Head, Director of Studies or Examinations Officer changes or confirms a mark, with the reason kept.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [term, class, subject, student, mark, reason], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 }, student: { type: integer, format: int64 }, mark: { type: number, minimum: 0, maximum: 100 }, reason: { type: string, minLength: 1, maxLength: 500 } } }
+      responses:
+        "200":
+          description: The moderated mark
+          content: { application/json: { schema: { type: object, required: [student, mark], properties: { student: { type: integer, format: int64 }, mark: { type: number } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+  /api/v1/schools/{school}/report-cards/signoffs/:
+    post:
+      summary: Sign off a step
+      description: >-
+        moderation (by a moderator, once every learner has a mark in every subject and the low ones are moderated),
+        then class_teacher (the class teacher or a leader), then head_teacher (the head teacher or deputy), each once.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [term, class, step], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, step: { type: string, enum: [moderation, class_teacher, head_teacher] } } }
+      responses:
+        "200":
+          description: The step signed
+          content: { application/json: { schema: { type: object, required: [step], properties: { step: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+  /api/v1/schools/{school}/report-cards/publish/:
+    post:
+      summary: Publish the class's report cards
+      description: >-
+        Once all three steps are signed: every learner's card with average, grade and place in class, signed for the
+        Maple Learning Passport with a verification ID, each learner's parents told in their inbox, and the term's
+        marks locked. By the school's leaders.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [term, class], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 } } }
+      responses:
+        "200":
+          description: The cards published
+          content: { application/json: { schema: { type: object, required: [published], properties: { published: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: "Refused for the term's state: a step out of order or already signed, marks still to come, or cards already published" }
+        "503": { description: Maple's passport key isn't set, so cards can't be signed }
+  /api/v1/schools/{school}/report-cards/stamps/:
+    put:
+      summary: Set a signature or the school's seal
+      description: The signed-in person's own signature, or (for a leader) the school's seal; a picture they uploaded.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [kind, media], properties: { kind: { type: string, enum: [signature, seal] }, media: { type: string, format: uuid } } }
+      responses:
+        "200":
+          description: Set
+          content: { application/json: { schema: { type: object, required: [kind], properties: { kind: { type: string } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/report-cards/cards/{student}/:
+    get:
+      summary: A learner's report card
+      description: Before publishing, the term as it stands; after, the card as issued, with its verification ID.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: student, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The card
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolReportCard" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/report-cards/cards/{student}.pdf:
+    get:
+      summary: A learner's report card as a PDF
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: student, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The card on an A4 page
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/verify/report-cards/{id}/:
+    get:
+      summary: Check a report card's Learning Passport
+      description: Public. Whether Maple's signature holds, and the results as issued; the teachers' comments aren't shown.
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The check
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReportCardCheck" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/timetable/:
     get:
       summary: School admin Timetable
@@ -18674,6 +18886,103 @@ components:
         teacher: { $ref: "#/components/schemas/SchoolTimetableRef" }
         subjects: { type: array, items: { type: string } }
         free: { $ref: "#/components/schemas/SchoolTimetablePeriod" }
+    SchoolReportCardsPage:
+      type: object
+      required: [terms, term, classes, class, subjects, subject, learners, counts, can_mark, signoffs, activity]
+      properties:
+        terms: { type: array, items: { $ref: "#/components/schemas/SchoolReportCardsTerm" } }
+        term: { oneOf: [{ $ref: "#/components/schemas/SchoolReportCardsTerm" }, { type: "null" }] }
+        classes: { type: array, items: { $ref: "#/components/schemas/SchoolReportCardsClass" } }
+        class: { oneOf: [{ $ref: "#/components/schemas/SchoolReportCardsClass" }, { type: "null" }] }
+        subjects: { type: array, items: { $ref: "#/components/schemas/SchoolReportCardsSubject" } }
+        subject: { oneOf: [{ $ref: "#/components/schemas/SchoolReportCardsSubject" }, { type: "null" }] }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, admission, mark, grade, status, comment, moderated]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              admission: { type: string }
+              mark: { type: [number, "null"] }
+              grade: { type: string }
+              status: { type: string, enum: [submitted, pending, needs_review] }
+              comment: { type: string }
+              moderated: { type: boolean }
+        counts:
+          type: object
+          required: [learners, subjects, submitted, pending, needs_review, published]
+          properties: { learners: { type: integer }, subjects: { type: integer }, submitted: { type: integer }, pending: { type: integer }, needs_review: { type: integer }, published: { type: integer } }
+        can_mark: { type: boolean, description: Whether the viewer may enter the subject's marks }
+        signoffs:
+          type: array
+          items: { type: object, required: [step, by, at], properties: { step: { type: string, enum: [moderation, class_teacher, head_teacher] }, by: { type: string }, at: { type: string, format: date-time } } }
+        activity:
+          type: array
+          items: { type: object, required: [kind, title, at], properties: { kind: { type: string, enum: [marks, moderation, signoff, publish] }, title: { type: string }, at: { type: string, format: date-time } } }
+    SchoolReportCardsTerm:
+      type: object
+      required: [id, name, start, end, active]
+      properties: { id: { type: integer, format: int64 }, name: { type: string }, start: { type: string, format: date }, end: { type: string, format: date }, active: { type: boolean } }
+    SchoolReportCardsClass:
+      type: object
+      required: [id, name, grade, section]
+      properties: { id: { type: integer, format: int64 }, name: { type: string }, grade: { type: string, description: The class level, such as P4 }, section: { type: string, description: "Primary, Secondary, or empty" } }
+    SchoolReportCardsSubject:
+      type: object
+      required: [id, name]
+      properties: { id: { type: integer, format: int64 }, name: { type: string, description: The name the class's timetable gives it } }
+    SchoolReportCardSigner:
+      type: object
+      required: [name, date, signature]
+      properties: { name: { type: string }, date: { type: string, description: "The sign-off's date, or empty before it" }, signature: { type: string, description: "A link to their signature, or empty" } }
+    SchoolReportCard:
+      type: object
+      required: [school, title, year, learner, class, term, subjects, average, grade, position, size, comment, teacher, head, seal, published, published_at, verification, verify_path]
+      properties:
+        school: { type: string }
+        title: { type: string }
+        year: { type: integer }
+        learner: { type: object, required: [id, name, admission], properties: { id: { type: integer, format: int64 }, name: { type: string }, admission: { type: string } } }
+        class: { type: string }
+        term: { type: string }
+        subjects:
+          type: array
+          items: { type: object, required: [name, mark, grade, comment], properties: { name: { type: string }, mark: { type: number }, grade: { type: string }, comment: { type: string } } }
+        average: { type: number }
+        grade: { type: string }
+        position: { type: integer }
+        size: { type: integer }
+        comment: { type: string, description: The class teacher's comment }
+        teacher: { $ref: "#/components/schemas/SchoolReportCardSigner" }
+        head: { $ref: "#/components/schemas/SchoolReportCardSigner" }
+        seal: { type: string, description: "A link to the school's seal, or empty" }
+        published: { type: boolean }
+        published_at: { type: [string, "null"], format: date-time }
+        verification: { type: string, description: "The Learning Passport ID, or empty before publishing" }
+        verify_path: { type: string, description: "The app page that checks the card, which its QR code opens" }
+    ReportCardCheck:
+      type: object
+      required: [valid, verification]
+      description: When valid, the card's Learning Passport as issued.
+      properties:
+        valid: { type: boolean }
+        verification: { type: string }
+        learner: { type: string }
+        admission: { type: string }
+        school: { type: string }
+        class: { type: string }
+        term: { type: string }
+        year: { type: integer }
+        average: { type: number }
+        grade: { type: string }
+        position: { type: integer }
+        size: { type: integer }
+        issued: { type: string, format: date }
+        subjects:
+          type: array
+          items: { type: object, required: [name, mark, grade], properties: { name: { type: string }, mark: { type: number }, grade: { type: string } } }
     SchoolTimetablePage:
       type: object
       required: [terms, term, classes, class, week, periods, lessons, unscheduled, requirements, conflicts, rooms, subjects, teachers, photos]

@@ -91,7 +91,7 @@ func TestPublishingSignsTheCardsAndTellsTheParents(t *testing.T) {
 	if score != 88 || grade != "A" || position != 1 || size != 2 || signature == "" {
 		t.Fatalf("Amy's card: %v %s %d/%d %q", score, grade, position, size, signature)
 	}
-	if !regexp.MustCompile(`^MLP-\d{4}-T3-` + regexp.QuoteMeta(s.admAmy) + `$`).MatchString(verification) {
+	if !regexp.MustCompile(`^MLP-\d{4}-T3-` + regexp.QuoteMeta(s.admAmy) + `-[A-Z2-9]{5}$`).MatchString(verification) {
 		t.Fatalf("the verification ID: %s", verification)
 	}
 	if n := s.Notes(parent, "report_card"); n != 1 {
