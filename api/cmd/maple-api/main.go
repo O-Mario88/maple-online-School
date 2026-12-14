@@ -63,6 +63,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/rosterimport"
 	"github.com/O-Mario88/maple-online-School/api/internal/school"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolbooks"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoolperm"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolplan"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoolprofile"
 	"github.com/O-Mario88/maple-online-School/api/internal/server"
@@ -132,7 +133,8 @@ func run() error {
 	// A POST sent with an Idempotency-Key runs once per person and key; repeats get the first answer
 	// (internal/idempotency). Finance and tutoring also check payment and booking keys themselves,
 	// under their own locks. Media uploads are not keyed. Webhooks are outside sign-in, so unguarded.
-	signedIn := idempotency.New(pool).After(auth.RequireUser)
+	// Sign-in, then the school's permission switches (School admin › Settings), then replay protection.
+	signedIn := idempotency.New(pool).After(schoolperm.NewGuard(pool).After(auth.RequireUser))
 	work := learning.NewHandler(learning.NewPostgresStore(pool), store, signedIn)
 	classes := school.NewHandler(school.NewPostgresStore(pool), store, signedIn)
 	cards := reports.NewHandler(reports.NewPostgresStore(pool), store, signedIn)
