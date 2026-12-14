@@ -173,3 +173,15 @@ func website(s string) bool {
 	u, err := url.Parse(s)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && strings.Contains(u.Host, ".") && len(s) <= maxText
 }
+
+// Place is the level, country code and curriculum track Maple records for a school type and country step one
+// offers, or why Maple can't take the school. The design seed uses it so the sample school is one the wizard takes.
+func Place(schoolType, country string) (level, code, track string, err error) {
+	if level, err = levelOf(schoolType); err != nil {
+		return "", "", "", err
+	}
+	if code, err = codeOf(country); err != nil {
+		return "", "", "", err
+	}
+	return level, code, tracks[code], nil
+}

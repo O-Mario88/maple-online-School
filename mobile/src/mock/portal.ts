@@ -4,6 +4,8 @@
  * Photos are cut from those references.
  */
 import { ACADEMICS_NAV, ACADEMICS_QUICK_ACTIONS, ACADEMICS_SECTIONS, ACADEMICS_TABLES, ACADEMICS_TABS } from '@/features/school/academics/academicsShape';
+import { CURRICULUM_FLAGS, IMPORT_CHECKS, IMPORT_TABS, ONBOARDING_ART, ONBOARDING_NAV, ONBOARDING_STEPS } from '@/features/school/onboarding/onboarding-words';
+import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 
 import { planCards, planVersions } from './institution-plans';
@@ -399,24 +401,8 @@ const ACADEMICS_ROWS: Readonly<Record<string, readonly (readonly string[])[]>> =
 export const school = {
   onboarding: {
     me: { name: 'Admin User', role: 'School Administrator', initial: 'A', notifications: 3 },
-    nav: [
-      { label: 'Dashboard', icon: 'home', href: '/' },
-      { label: 'Onboarding', icon: 'scan', href: '/admin/onboarding' },
-      { label: 'School Profile', icon: 'people', href: '/admin/settings' },
-      { label: 'Classes', icon: 'columns', href: '/admin/rosters' },
-      { label: 'Teachers', icon: 'people', href: '/admin/rosters' },
-      { label: 'Students', icon: 'people', href: '/admin/rosters' },
-      { label: 'Calendar', icon: 'calendar', href: '/admin/timetable' },
-      { label: 'Reports', icon: 'chart', href: '/admin/attendance' },
-      { label: 'Billing', icon: 'wallet', href: '/admin/accounting' },
-      { label: 'Settings', icon: 'settings', href: '/admin/settings' },
-    ] as readonly NavItem[],
-    steps: [
-      { title: 'School Profile & Branding', short: 'School Profile & Branding', body: 'Add your school details and customize your profile.' },
-      { title: 'Curriculum Template', short: 'Curriculum Template', body: 'Choose and configure your national curriculum.' },
-      { title: 'Import Students & Teachers', short: 'Import Students & Teachers', body: 'Use our smart CSV import to add your school roster.' },
-      { title: 'Activate Subscription', short: 'Activate Subscription', body: 'Start your plan or claim existing teacher class spaces.' },
-    ],
+    nav: ONBOARDING_NAV,
+    steps: ONBOARDING_STEPS,
     profile: {
       name: 'Green Valley Primary School',
       type: 'Primary School',
@@ -429,30 +415,25 @@ export const school = {
       website: 'https://www.greenvalley.edu.ug',
       primary: Maple.blueHover as string,
       secondary: Maple.warning as string,
-      crest: require('@/assets/images/mock/sa-crest.png') as Photo,
-      banner: require('@/assets/images/mock/sa-banner.png') as Photo,
+      crest: require('@/assets/images/mock/sa-crest.png') as Picture,
+      banner: require('@/assets/images/mock/sa-banner.png') as Picture,
     },
     curricula: [
-      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-uneb.png') as Photo },
-      { key: 'kcse', name: 'KCSE', body: 'Kenya National Curriculum\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-kcse.png') as Photo },
-      { key: 'waec', name: 'WAEC', body: 'West African Examinations Council\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-waec.png') as Photo },
-      { key: 'igcse', name: 'IGCSE', body: 'Cambridge International\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-igcse.png') as Photo },
-      { key: 'ib', name: 'IB', body: 'International Baccalaureate\n(Primary & Secondary)', flag: require('@/assets/images/mock/sa-flag-ib.png') as Photo },
+      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.uneb },
+      { key: 'kcse', name: 'KCSE', body: 'Kenya National Curriculum\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.kcse },
+      { key: 'waec', name: 'WAEC', body: 'West African Examinations Council\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.waec },
+      { key: 'igcse', name: 'IGCSE', body: 'Cambridge International\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.igcse },
+      { key: 'ib', name: 'IB', body: 'International Baccalaureate\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.ib },
       { key: 'custom', name: 'Custom', body: 'Create your own\ncurriculum structure', flag: null },
     ] as readonly { key: string; name: string; body: string; flag: Photo | null }[],
-    importTabs: ['Students', 'Teachers', 'Classes (Optional)'],
-    importChecks: [
-      'Include at least: first name, last name, class',
-      'Optional: admission number, gender, date of birth',
-      'Our system will validate and detect errors',
-      'You can review and edit before final import',
-    ],
+    importTabs: IMPORT_TABS,
+    importChecks: IMPORT_CHECKS,
     /** The institution plans, from the one published plan configuration (prices per academic term). */
     plans: planVersions.map((v) => {
       const card = planCards.find((c) => c.planId === v.planId);
-      return { key: v.planId, name: v.name, body: card?.tagline ?? '', price: v.priceUGX, learners: v.learners, recommended: card?.popular ?? false, features: (card?.features ?? []).slice(0, 5) };
+      return { key: v.planId as string, name: v.name, body: card?.tagline ?? '', price: v.priceUGX, learners: v.learners, recommended: card?.popular ?? false, features: (card?.features ?? []).slice(0, 5) };
     }),
-    art: require('@/assets/images/mock/sa-school-art.png') as Photo,
+    art: ONBOARDING_ART,
   },
   academics: {
     me: { name: 'Mary N.', role: 'School Administrator', avatar: face.mary, initial: 'A', notifications: 3 },

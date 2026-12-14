@@ -353,6 +353,12 @@ func run() error {
 	if len(bursarLocked) > 0 {
 		fmt.Printf("  The sample lets the Bursar %s; Maple's policy doesn't, so those show locked off.\n", strings.Join(bursarLocked, " and "))
 	}
+	// After the school plans are on sale: step four lists each plan's card.
+	onboardingAdmin, err := s.seedOnboarding(exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("school onboarding: %w", err)
+	}
+	fmt.Printf("Stored the School Onboarding sample: Green Valley Primary School, set up by %s, on step one, and the plan cards.\n", onboardingAdmin)
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)

@@ -79,8 +79,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/settings')).toBe(true);
   });
 
+  it("includes the school admin's Onboarding", () => {
+    expect(isLiveDesign('/admin/onboarding')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/onboarding')).toBe(false);
+    expect(isLiveDesign('/admin/timetable')).toBe(false);
   });
 });

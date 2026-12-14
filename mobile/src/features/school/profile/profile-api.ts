@@ -44,7 +44,7 @@ export function useSchoolProfile(school: number) {
 }
 
 /** Uploads a picture and answers its id, or why it was refused. */
-async function upload(picture: PickedFile): Promise<{ id?: string; detail?: string }> {
+export async function uploadPicture(picture: PickedFile): Promise<{ id?: string; detail?: string }> {
   const body = new FormData();
   body.append('file', picture.blob, picture.name);
   const res = await session.fetch(new Request(`${API_URL}/api/v1/media/`, { method: 'POST', body }));
@@ -75,7 +75,7 @@ export function useProfileActions(school: number): ProfileActions {
     };
     const withPicture = async (picture: PickedFile, send: (media: string) => Promise<Outcome>): Promise<Outcome> => {
       try {
-        const up = await upload(picture);
+        const up = await uploadPicture(picture);
         return up.id ? await send(up.id) : { ok: false, detail: up.detail ?? SEND_FAILED };
       } catch {
         return { ok: false, detail: SEND_FAILED };

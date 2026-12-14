@@ -41,6 +41,18 @@ needs. The design stays as it is (CLAUDE.md, "Approved mock pages replace the li
     led by the sample's "Admin User", at step 1 with the sample's profile, logo and banner.
   - `LiveSetup` is retired.
   - Parity at phone, tablet and desktop widths, and end to end against the API.
+  - Built (14 Dec 2026). `LiveOnboarding` draws the design's own wizard on `GET /api/v1/schools/onboarding/`.
+    - Step 1's Change Logo and Change Banner upload the picture first; Save & Continue keeps it with the rest.
+    - On the desk, choosing a curriculum card or a plan card records it at once, because the design gives those
+      steps no button. On the phone, each step's Save & Continue records it.
+    - Choose File on Students or Teachers starts a roster import and opens the Roster Manager to review it. On
+      Classes it imports the classes and names the first rows left out. Download Template saves each template.
+    - Step 3 is marked done once a roster or at least one class has gone in.
+    - Claim Existing Spaces says it isn't available yet, until Edwin chooses how claiming works (open choice 2).
+    - `LiveSetup` and its invitations card are retired; invitations are in Settings. Its family-links card has no
+      place in the design, so the card is kept but no page shows it (see the registry).
+    - The seed adds Green Valley Primary School, led by the sample's Admin User (`DESIGN_ONBOARDING_EMAIL`), at
+      step 1 with the sample's details, logo and banner, and gives each school plan the sample's card.
 
 ## Open choices for Edwin
 
