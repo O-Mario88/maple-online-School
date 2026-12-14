@@ -1766,6 +1766,7 @@ type GradingReportcard struct {
 	ClassSize           pgtype.Int4
 	VerificationID      pgtype.Text
 	Signature           pgtype.Text
+	Passport            pgtype.Text
 }
 
 type GradingReporttemplate struct {
@@ -4048,6 +4049,14 @@ type SchoolReportSignoff struct {
 	Step      string
 	ByID      int64
 	CreatedAt pgtype.Timestamptz
+}
+
+type SchoolReportStamp struct {
+	ID        int64
+	SchoolID  int64
+	UserID    pgtype.Int8
+	MediaID   pgtype.UUID
+	UpdatedAt pgtype.Timestamptz
 }
 
 type SchoolRolePermission struct {

@@ -1,4 +1,4 @@
-/** Checking a Maple certificate by its ID (GET /api/v1/certificates/:code/), for a real build of /verify. */
+/** Checking a Maple certificate, or a school report card on the Learning Passport, by its ID, for a real build of /verify. */
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
@@ -38,4 +38,37 @@ export function useCertificate(code: string | null): CertificateState {
   if (query.data === undefined) return { status: 'loading' };
   if (query.data === null) return { status: 'missing' };
   return { status: 'ready', certificate: query.data };
+}
+
+export type ReportCardCheck = components['schemas']['ReportCardCheck'];
+
+export type ReportCardState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'missing' }
+  | { status: 'failed'; retry: () => void }
+  | { status: 'ready'; check: ReportCardCheck };
+
+/** A school report card's Learning Passport ID starts MLP-; everything else is a certificate's. */
+export const isReportCard = (code: string) => code.startsWith('MLP-');
+
+/** The Learning Passport check of a school report card by its ID (GET /api/v1/verify/report-cards/:id/). */
+export function useReportCardCheck(code: string | null): ReportCardState {
+  const query = useQuery({
+    enabled: code !== null,
+    queryKey: ['report-card-check', code],
+    queryFn: async (): Promise<ReportCardCheck | null> => {
+      const { data, error, response } = await api.GET('/api/v1/verify/report-cards/{id}/', { params: { path: { id: code ?? '' } } });
+      if (response.status === NOT_FOUND) return null;
+      if (error || !data) throw new Error('Could not check the report card.');
+      return data;
+    },
+    staleTime: STALE_MS,
+    retry: 1,
+  });
+  if (code === null) return { status: 'idle' };
+  if (query.isError) return { status: 'failed', retry: () => void query.refetch() };
+  if (query.data === undefined) return { status: 'loading' };
+  if (query.data === null) return { status: 'missing' };
+  return { status: 'ready', check: query.data };
 }

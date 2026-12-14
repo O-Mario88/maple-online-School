@@ -304,18 +304,24 @@ SELECT a.id, a.institution_id, a.kind FROM co_curricular_activities a WHERE a.id
 SELECT class_level_id FROM co_curricular_activity_classes WHERE activity_id = $1;
 
 -- name: CoUnrecorded :many
--- The learners with a report card at the school for the term who have no co-curricular record in it there, and
--- whether they belong to any of the school's current activities.
-SELECT rc.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
+-- The learners with a report card or a mark at the school for the term (a class's cards are written when they are
+-- published) who have no co-curricular record in it there, and whether they belong to any of the school's current
+-- activities.
+WITH reported AS (
+  SELECT rc.student_id FROM grading_reportcard rc WHERE rc.institution_id = sqlc.arg(school) AND rc.term_id = sqlc.arg(term_id)
+  UNION
+  SELECT g.student_id FROM grading_subjectgrade g JOIN classes_class c ON c.id = g.assigned_class_id
+  WHERE c.institution_id = sqlc.arg(school) AND g.term_id = sqlc.arg(term_id)
+)
+SELECT r.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
        EXISTS (SELECT 1 FROM co_curricular_members mb JOIN co_curricular_activities a ON a.id = mb.activity_id
-               WHERE mb.learner_id = rc.student_id AND a.institution_id = rc.institution_id
+               WHERE mb.learner_id = r.student_id AND a.institution_id = sqlc.arg(school)
                  AND a.archived_at IS NULL)::boolean AS placed
-FROM grading_reportcard rc
-JOIN accounts_user u ON u.id = rc.student_id
-WHERE rc.institution_id = sqlc.arg(school) AND rc.term_id = sqlc.arg(term_id)
-  AND NOT EXISTS (SELECT 1 FROM co_curricular_records r JOIN co_curricular_activities a ON a.id = r.activity_id
-                  WHERE r.learner_id = rc.student_id AND r.term_id = rc.term_id AND a.institution_id = rc.institution_id)
-ORDER BY name, rc.student_id;
+FROM reported r
+JOIN accounts_user u ON u.id = r.student_id
+WHERE NOT EXISTS (SELECT 1 FROM co_curricular_records cr JOIN co_curricular_activities a ON a.id = cr.activity_id
+                  WHERE cr.learner_id = r.student_id AND cr.term_id = sqlc.arg(term_id) AND a.institution_id = sqlc.arg(school))
+ORDER BY name, r.student_id;
 
 -- name: CoSchoolName :one
 SELECT name FROM institutions_institution WHERE id = $1;

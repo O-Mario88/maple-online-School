@@ -91,8 +91,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/timetable')).toBe(true);
   });
 
+  it("includes the school admin's Report Cards", () => {
+    expect(isLiveDesign('/admin/report-cards')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/report-cards')).toBe(false);
+    expect(isLiveDesign('/admin/community')).toBe(false);
   });
 });

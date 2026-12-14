@@ -156,7 +156,8 @@ export interface MarkRow {
   name: string;
   adm: string;
   cls: string;
-  marks: number;
+  /** Out of 100; none yet (in real builds) while the learner's mark is pending. */
+  marks: number | null;
   grade: string;
   status: MarkStatus;
 }

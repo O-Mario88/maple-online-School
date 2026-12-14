@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { Banner, Button, Card, Chip, ChipRow, EmptyState, Field, KeyValue, Loading, Screen } from '@/components/ui';
 import { PreviewScreen, PublicFrame } from '@/features/preview/PreviewScreen';
-import { certificateCode, useCertificate } from '@/features/public/verify/verify-api';
+import { certificateCode, isReportCard, useCertificate, useReportCardCheck } from '@/features/public/verify/verify-api';
 import { mockData } from '@/lib/mock';
 
 const TITLE = 'Check a certificate';
@@ -48,8 +48,50 @@ function CertificateView({ c, verdict }: { c: Shown; verdict: { tone: 'good' | '
   );
 }
 
-/** The answer for the ID asked about: the certificate, or that Maple has none with that ID. */
+/** A school report card's Learning Passport check: genuine as signed, changed since, or no such card. */
+function ReportCardResult({ code }: { code: string }) {
+  const found = useReportCardCheck(code);
+  if (found.status === 'idle') return null;
+  if (found.status === 'loading') return <Loading label="Checking the report card" />;
+  if (found.status === 'missing') return <EmptyState icon="alert" title="No Maple report card has that ID" body="Check the ID against the report card, letter by letter." />;
+  if (found.status === 'failed')
+    return <EmptyState icon="alert" title="The check didn’t go through" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={found.retry} />} />;
+  const c = found.check;
+  if (!c.valid) {
+    return <Banner tone="danger" title="This report card has been changed" body="It no longer matches the card the school signed into the Maple Learning Passport. Ask the school for the card as issued." />;
+  }
+  return (
+    <>
+      <Banner tone="good" title="This report card is genuine" body="It matches the card the school signed into the Maple Learning Passport." />
+      <Card title={`${c.term ?? ''} report card`} subtitle={c.school} icon="clipboard">
+        <KeyValue
+          items={[
+            { label: 'Learner', value: c.learner ?? '' },
+            { label: 'Admission No.', value: c.admission || '—' },
+            { label: 'Class', value: c.class ?? '' },
+            { label: 'Average', value: `${c.average ?? 0}% · ${c.grade ?? ''}` },
+            { label: 'Position in class', value: c.position ? `${c.position} of ${c.size}` : '—' },
+            { label: 'Issued', value: c.issued ? printed(c.issued) : '' },
+            { label: 'Verification ID', value: c.verification },
+          ]}
+        />
+      </Card>
+      {c.subjects?.length ? (
+        <Card title="Subjects" icon="book">
+          <KeyValue items={c.subjects.map((x) => ({ label: x.name, value: `${x.mark} · ${x.grade}` }))} />
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/** The answer for the ID asked about: the certificate or report card, or that Maple has none with that ID. */
 function Result({ code }: { code: string | null }) {
+  if (code && isReportCard(code)) return <ReportCardResult code={code} />;
+  return <CertificateResult code={code} />;
+}
+
+function CertificateResult({ code }: { code: string | null }) {
   const found = useCertificate(code);
   if (found.status === 'idle') return null;
   if (found.status === 'loading') return <Loading label="Checking the certificate" />;

@@ -1,4 +1,4 @@
-import { dayMonthYear, dueInDays, monthDayYear, dueLabel, isOverdue, longDate, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
+import { dayMonthYear, designWhen, dueInDays, monthDayYear, dueLabel, isOverdue, longDate, parseDay, parseDueDay, parsePastDay, shortDate, timeOfDay, typedDay, whenLabel } from './dates';
 
 // 09:00 on Saturday 7 November 2026 in Kampala (06:00 UTC).
 const NOW = new Date('2026-11-07T06:00:00Z');
@@ -104,5 +104,19 @@ describe('a plan’s days, past or future', () => {
     expect(parseDay('31/02/2026')).toEqual({ error: 'That day doesn’t exist. Write it as DD/MM/YYYY.' });
     expect(parseDay('Jan 15')).toEqual({ error: 'Write the day as DD/MM/YYYY, for example 15/01/2026.' });
     expect(typedDay('2026-01-15')).toBe('15/01/2026');
+  });
+});
+
+describe('the designed pages’ activity times', () => {
+  const now = new Date('2026-12-14T15:00:00Z'); // 18:00 in Kampala
+  it('says Today with a 12-hour clock for today in Kampala', () => {
+    expect(designWhen('2026-12-14T07:24:00Z', now)).toBe('Today, 10:24 AM');
+    expect(designWhen('2026-12-14T12:15:00Z', now)).toBe('Today, 3:15 PM');
+  });
+  it('gives the date before today, month first', () => {
+    expect(designWhen('2026-10-18T06:00:00Z', now)).toBe('Oct 18, 2026, 9:00 AM');
+  });
+  it('counts the day in Kampala, not on the device', () => {
+    expect(designWhen('2026-12-13T21:30:00Z', now)).toBe('Today, 12:30 AM');
   });
 });

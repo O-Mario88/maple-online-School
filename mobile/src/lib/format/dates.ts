@@ -79,6 +79,14 @@ export function whenLabel(d: DateLike, now: Date = new Date()): string {
   return `${shortDate(d, now)}, ${timeOfDay(d)}`;
 }
 
+/** "Today, 10:24 AM", or "Oct 18, 2026, 9:00 AM" before today: when something happened, as the designed pages' activity lists write it. */
+export function designWhen(d: DateLike, now: Date = new Date()): string {
+  const p = parts(d, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' });
+  const hour = Number(p.hour);
+  const clock = `${hour % 12 || 12}:${p.minute} ${hour < 12 ? 'AM' : 'PM'}`;
+  return `${schoolDay(d) === schoolDay(now) ? 'Today' : monthDayYear(d)}, ${clock}`;
+}
+
 /** Kampala keeps UTC+3 all year (no daylight saving), so 17:00 there is 14:00 UTC. */
 const KAMPALA_UTC_OFFSET_HOURS = 3;
 /** Work a teacher sets falls due at the end of the school day. */

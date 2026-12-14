@@ -17136,8 +17136,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Learners with a term report card and no co-curricular record that term
-         * @description Before a term's report cards are published, the learners with a card that term who have no co-curricular record from any patron, and whether each belongs to any activity (docs/curriculum-ncdc.md section 14, N8b). Only the school's active headteacher, deputy and director of studies may read it.
+         * Learners with a term report card or mark and no co-curricular record that term
+         * @description Before a term's report cards are published, the learners with a card or a mark that term who have no co-curricular record from any patron, and whether each belongs to any activity (docs/curriculum-ncdc.md section 14, N8b). Only the school's active headteacher, deputy and director of studies may read it.
          */
         get: {
             parameters: {

@@ -1021,16 +1021,21 @@ func (q *Queries) CoTurns(ctx context.Context, activityID int64) ([]CoTurnsRow, 
 }
 
 const coUnrecorded = `-- name: CoUnrecorded :many
-SELECT rc.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
+WITH reported AS (
+  SELECT rc.student_id FROM grading_reportcard rc WHERE rc.institution_id = $1 AND rc.term_id = $2
+  UNION
+  SELECT g.student_id FROM grading_subjectgrade g JOIN classes_class c ON c.id = g.assigned_class_id
+  WHERE c.institution_id = $1 AND g.term_id = $2
+)
+SELECT r.student_id, COALESCE(NULLIF(u.full_name, ''), u.email)::text AS name,
        EXISTS (SELECT 1 FROM co_curricular_members mb JOIN co_curricular_activities a ON a.id = mb.activity_id
-               WHERE mb.learner_id = rc.student_id AND a.institution_id = rc.institution_id
+               WHERE mb.learner_id = r.student_id AND a.institution_id = $1
                  AND a.archived_at IS NULL)::boolean AS placed
-FROM grading_reportcard rc
-JOIN accounts_user u ON u.id = rc.student_id
-WHERE rc.institution_id = $1 AND rc.term_id = $2
-  AND NOT EXISTS (SELECT 1 FROM co_curricular_records r JOIN co_curricular_activities a ON a.id = r.activity_id
-                  WHERE r.learner_id = rc.student_id AND r.term_id = rc.term_id AND a.institution_id = rc.institution_id)
-ORDER BY name, rc.student_id
+FROM reported r
+JOIN accounts_user u ON u.id = r.student_id
+WHERE NOT EXISTS (SELECT 1 FROM co_curricular_records cr JOIN co_curricular_activities a ON a.id = cr.activity_id
+                  WHERE cr.learner_id = r.student_id AND cr.term_id = $2 AND a.institution_id = $1)
+ORDER BY name, r.student_id
 `
 
 type CoUnrecordedParams struct {
@@ -1044,8 +1049,9 @@ type CoUnrecordedRow struct {
 	Placed    bool
 }
 
-// The learners with a report card at the school for the term who have no co-curricular record in it there, and
-// whether they belong to any of the school's current activities.
+// The learners with a report card or a mark at the school for the term (a class's cards are written when they are
+// published) who have no co-curricular record in it there, and whether they belong to any of the school's current
+// activities.
 func (q *Queries) CoUnrecorded(ctx context.Context, arg CoUnrecordedParams) ([]CoUnrecordedRow, error) {
 	rows, err := q.db.Query(ctx, coUnrecorded, arg.School, arg.TermID)
 	if err != nil {

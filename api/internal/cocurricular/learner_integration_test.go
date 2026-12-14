@@ -160,6 +160,16 @@ func TestLeadersSeeWhoHasNoCoCurricularRecordBeforeReports(t *testing.T) {
 	inClass(t, w, unplaced, "S2")
 	noCard := w.Person("student", "student", school)
 	inClass(t, w, noCard, "S2")
+	// Marked this term with no card yet: report cards are written when the class's are published.
+	marked := w.Person("student", "student", school)
+	inClass(t, w, marked, "S2")
+	class := w.Class(school, head)
+	w.Enrol(class, marked)
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
+		  total_score, grade_letter, descriptor, finalized_by_id, finalized_at) VALUES ($1, $2, $3, 0, 70, 70, 'B', 'Very good', $4, now())`,
+		marked, class, term, head); err != nil {
+		t.Fatalf("mark: %v", err)
+	}
 	for _, l := range []int64{described, waiting, unplaced} {
 		if _, err := w.Pool.Exec(t.Context(), `INSERT INTO grading_reportcard (institution_id, student_id, term_id, is_published, generated_at)
 			VALUES ($1, $2, $3, false, now())`, school, l, term); err != nil {
@@ -190,8 +200,8 @@ func TestLeadersSeeWhoHasNoCoCurricularRecordBeforeReports(t *testing.T) {
 	for _, l := range list(page, "learners") {
 		got[int64(l["id"].(float64))] = l["placed"].(bool)
 	}
-	if len(got) != 2 || got[waiting] != true || got[unplaced] != false {
-		t.Errorf("the learner waiting for their patron and the one in no activity, not the described one nor one without a card: %v", got)
+	if len(got) != 3 || got[waiting] != true || got[unplaced] != false || got[marked] != false {
+		t.Errorf("the learner waiting for their patron, the one in no activity and the one marked before publishing, not the described one nor one with neither card nor mark: %v", got)
 	}
 	if code, b := w.Call(patron, http.MethodGet, path, nil); code != http.StatusForbidden {
 		t.Errorf("a patron does not read the school's list: %d %v", code, b)
