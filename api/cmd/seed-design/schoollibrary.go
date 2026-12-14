@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/schoollibrary"
 )
 
 // School admin › Library (docs/school-library.md, L4): Kampala Hill School's library as the sample draws it (its
@@ -21,11 +23,12 @@ import (
 // departments, and Maple's public resources the school can recommend to its classes.
 
 const (
-	schoolLibraryBlobDir   = "library/design-school-library/"
-	schoolLibraryPublicDir = schoolLibraryBlobDir + "public/"
-	schoolLibraryCovers    = "school-library/"
-	docxMime               = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-	xlsxMime               = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	schoolLibraryBlobDir    = "library/design-school-library/"
+	schoolLibraryPublicDir  = schoolLibraryBlobDir + "public/"
+	schoolLibraryCovers     = "school-library/"
+	schoolLibraryNetworkDir = schoolLibraryBlobDir + "network/"
+	docxMime                = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+	xlsxMime                = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 )
 
 // schoolLibraryDepartments are the departments the sample's filter offers; each is a department folder in the
@@ -42,15 +45,19 @@ var (
 // The sample's subjects, by a word in the title: the filter offers Mathematics, English and Science.
 var sampleSubjects = []struct{ word, subject string }{{"Mathematics", "Mathematics"}, {"English", "English"}, {"Science", "General Science"}}
 
-// sampleLevel is the level a sample title names: A'Level is upper secondary, O'Level and LS lower secondary, and
-// Primary or a P4–P7 class primary.
-var primaryClass = regexp.MustCompile(`\bP[1-7]\b`)
+// sampleLevel is the level a sample title names: A'Level or S5–S6 is upper secondary, O'Level, LS, Lower Secondary or
+// S1–S4 lower secondary, and Primary or a P1–P7 class primary.
+var (
+	primaryClass = regexp.MustCompile(`\bP[1-7]\b`)
+	lowerClass   = regexp.MustCompile(`\bS[1-4]\b`)
+	upperClass   = regexp.MustCompile(`\bS[56]\b`)
+)
 
 func sampleLevel(title string) string {
 	switch {
-	case strings.Contains(title, "A’Level"):
+	case strings.Contains(title, "A’Level") || upperClass.MatchString(title):
 		return "upper_secondary"
-	case strings.Contains(title, "O’Level") || strings.HasPrefix(title, "LS "):
+	case strings.Contains(title, "O’Level") || strings.HasPrefix(title, "LS ") || strings.Contains(title, "Lower Secondary") || lowerClass.MatchString(title):
 		return "lower_secondary"
 	case strings.Contains(title, "Primary") || primaryClass.MatchString(title):
 		return "primary"
@@ -71,16 +78,26 @@ type schoolFolderSeed struct {
 }
 
 type schoolResourceSeed struct {
-	title, kind, level, contentType, mime, cover, subject string
-	size                                                  int64
-	at                                                    time.Time
+	title, kind, level, contentType, mime, cover, subject, owner string
+	size                                                         int64
+	at                                                           time.Time
 }
 
 type schoolLibrarySeed struct {
 	folders   []schoolFolderSeed
 	resources []schoolResourceSeed
 	public    []schoolResourceSeed
+	network   []schoolResourceSeed
+	requests  []schoolRequestSeed
 	counts    map[string]int64
+}
+
+// schoolRequestSeed is one of the sample's access requests: the asking school's first message and when Maple
+// answered it.
+type schoolRequestSeed struct {
+	outgoing                  bool
+	resource, school, message string
+	requested, sent, answered time.Time
 }
 
 type schoolLibraryExport struct {
@@ -94,16 +111,31 @@ type schoolLibraryExport struct {
 			Count string `json:"count"`
 			Tone  string `json:"tone"`
 		} `json:"folders"`
-		Resources       []schoolResourceExport `json:"resources"`
-		PublicResources []schoolResourceExport `json:"publicResources"`
-		PhoneMenu       []struct {
+		Resources        []schoolResourceExport `json:"resources"`
+		PublicResources  []schoolResourceExport `json:"publicResources"`
+		NetworkResources []schoolResourceExport `json:"networkResources"`
+		Requests         []schoolRequestExport  `json:"requests"`
+		PhoneMenu        []struct {
 			Title string `json:"title"`
 			Count string `json:"count"`
 		} `json:"phoneMenu"`
 	} `json:"library"`
 }
 
+type schoolRequestExport struct {
+	Direction string `json:"direction"`
+	Resource  string `json:"resource"`
+	School    string `json:"school"`
+	When      string `json:"when"`
+	Thread    []struct {
+		From string `json:"from"`
+		Text string `json:"text"`
+		When string `json:"when"`
+	} `json:"thread"`
+}
+
 type schoolResourceExport struct {
+	Owner  string   `json:"owner"`
 	Title  string   `json:"title"`
 	Format string   `json:"format"`
 	Size   string   `json:"size"`
@@ -139,6 +171,21 @@ func schoolLibraryFromExport(raw json.RawMessage) (schoolLibrarySeed, error) {
 		}
 		lib.public = append(lib.public, res)
 	}
+	for i, r := range x.Library.NetworkResources {
+		res, err := schoolResource(r, settingsSampleDay.Add(-time.Duration(i+1)*48*time.Hour))
+		if err != nil {
+			return lib, err
+		}
+		res.owner = r.Owner
+		lib.network = append(lib.network, res)
+	}
+	for _, q := range x.Library.Requests {
+		req, err := schoolRequest(q)
+		if err != nil {
+			return lib, err
+		}
+		lib.requests = append(lib.requests, req)
+	}
 	counts := map[string]string{}
 	for _, s := range x.Library.Stats {
 		counts[s.Label] = s.Value
@@ -158,6 +205,33 @@ func schoolLibraryFromExport(raw json.RawMessage) (schoolLibrarySeed, error) {
 		lib.counts[measure] = n
 	}
 	return lib, nil
+}
+
+// schoolRequest reads a sample request: its day, the asking school's first message and Maple's first answer (a minute
+// after, when the sample has none).
+func schoolRequest(q schoolRequestExport) (schoolRequestSeed, error) {
+	day, err := time.ParseInLocation("Jan 2, 2006", q.When, eat)
+	if err != nil || len(q.Thread) == 0 {
+		return schoolRequestSeed{}, fmt.Errorf("the library sample's request for %q: %q, %d messages", q.Resource, q.When, len(q.Thread))
+	}
+	moment := func(s string) (time.Time, error) {
+		t, err := time.ParseInLocation("Jan 2, 3:04 PM", s, eat)
+		return t.AddDate(day.Year(), 0, 0), err
+	}
+	req := schoolRequestSeed{outgoing: q.Direction == "outgoing", resource: q.Resource, school: q.School, message: q.Thread[0].Text, requested: day}
+	if req.sent, err = moment(q.Thread[0].When); err != nil {
+		return req, fmt.Errorf("the library sample's request for %q: %w", q.Resource, err)
+	}
+	req.answered = req.sent.Add(time.Minute)
+	for _, m := range q.Thread[1:] {
+		if m.From == "Maple Admin" {
+			if req.answered, err = moment(m.When); err != nil {
+				return req, fmt.Errorf("the library sample's request for %q: %w", q.Resource, err)
+			}
+			break
+		}
+	}
+	return req, nil
 }
 
 func schoolResource(r schoolResourceExport, at time.Time) (schoolResourceSeed, error) {
@@ -238,12 +312,17 @@ func (s *seeder) seedSchoolLibrary(pages pagesExport, appRoot, adminEmail, maple
 	return len(lib.resources), nil
 }
 
+// sampleLibraryItems are the library items the sample stored: those whose files are under its blob folder.
+const sampleLibraryItems = `SELECT item_id FROM library_files WHERE storage_key LIKE '` + schoolLibraryBlobDir + `%'`
+
 func storeSchoolLibrary(ctx context.Context, tx pgx.Tx, blobs media.Blobs, school, admin, maple int64, lib schoolLibrarySeed) error {
 	for _, q := range []struct {
 		query string
 		arg   any
 	}{
-		{`DELETE FROM resources_contentitem i WHERE EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id AND lf.storage_key LIKE '` + schoolLibraryBlobDir + `%')`, nil},
+		{`DELETE FROM resources_contentvisibilityrule WHERE content_item_id IN (` + sampleLibraryItems + `)`, nil},
+		{`DELETE FROM resources_contentassignment WHERE content_item_id IN (` + sampleLibraryItems + `)`, nil},
+		{`DELETE FROM resources_contentitem WHERE id IN (` + sampleLibraryItems + `)`, nil},
 		{`DELETE FROM school_library_folders WHERE institution_id = $1`, school},
 		{`DELETE FROM school_library_brought_forward WHERE institution_id = $1`, school},
 	} {
@@ -269,11 +348,13 @@ func storeSchoolLibrary(ctx context.Context, tx pgx.Tx, blobs media.Blobs, schoo
 			return fmt.Errorf("department %s: %w", d, err)
 		}
 	}
+	own := map[string]string{}
 	for _, r := range lib.resources {
 		id, err := storeSampleResource(ctx, tx, blobs, r, admin, "institution", "private", schoolLibraryBlobDir, &school)
 		if err != nil {
 			return err
 		}
+		own[r.title] = id
 		if _, err := tx.Exec(ctx, `INSERT INTO school_library_items (item_id, institution_id, kind, level, added_by, added_at)
 			VALUES ($1::uuid, $2, $3, $4, $5, $6)`, id, school, r.kind, r.level, admin, r.at); err != nil {
 			return fmt.Errorf("resource %s: %w", r.title, err)
@@ -283,6 +364,9 @@ func storeSchoolLibrary(ctx context.Context, tx pgx.Tx, blobs media.Blobs, schoo
 		if _, err := storeSampleResource(ctx, tx, blobs, r, maple, "platform", "global", schoolLibraryPublicDir, nil); err != nil {
 			return err
 		}
+	}
+	if err := storeLibraryNetwork(ctx, tx, blobs, school, admin, maple, lib, own); err != nil {
+		return err
 	}
 	for measure, n := range lib.broughtForward() {
 		user := int64(0)
@@ -322,6 +406,75 @@ func storeSampleResource(ctx context.Context, tx pgx.Tx, blobs media.Blobs, r sc
 	if _, err := tx.Exec(ctx, `INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, created_at, file_name)
 		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8)`, id, r.mime, r.size, hex.EncodeToString(sum[:]), key, by, r.at, name); err != nil {
 		return "", fmt.Errorf("resource %s: %w", r.title, err)
+	}
+	return id, nil
+}
+
+// storeLibraryNetwork stores the other schools' resources (with the schools, when Maple doesn't have them) and the
+// sample's requests, taken as Request Access takes them: the asking school's first message and Maple's approval, at
+// the sample's times. Every library is open to schools at its level, so each request is approved.
+func storeLibraryNetwork(ctx context.Context, tx pgx.Tx, blobs media.Blobs, school, admin, maple int64, lib schoolLibrarySeed, own map[string]string) error {
+	type held struct {
+		id    string
+		owner int64
+	}
+	network := map[string]held{}
+	for _, r := range lib.network {
+		owner, err := librarySchool(ctx, tx, r.owner, r.level)
+		if err != nil {
+			return err
+		}
+		id, err := storeSampleResource(ctx, tx, blobs, r, maple, "institution", "private", schoolLibraryNetworkDir, &owner)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO school_library_items (item_id, institution_id, kind, level, added_by, added_at)
+			VALUES ($1::uuid, $2, $3, $4, $5, $6)`, id, owner, r.kind, r.level, maple, r.at); err != nil {
+			return fmt.Errorf("resource %s: %w", r.title, err)
+		}
+		network[r.title] = held{id, owner}
+	}
+	for _, q := range lib.requests {
+		requester, by, item, owner := school, admin, network[q.resource].id, network[q.resource].owner
+		if !q.outgoing {
+			other, err := librarySchool(ctx, tx, q.school, "")
+			if err != nil {
+				return err
+			}
+			requester, by, item, owner = other, 0, own[q.resource], school
+		}
+		if item == "" {
+			return fmt.Errorf("the library sample asks for %q, which isn't in its library", q.resource)
+		}
+		req, _, err := schoollibrary.TakeResource(ctx, tx, requester, by, item, owner, q.message)
+		if err != nil {
+			return fmt.Errorf("the request for %s: %w", q.resource, err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE school_library_requests SET requested_at = $2 WHERE id = $1`, req, q.requested); err != nil {
+			return fmt.Errorf("the request for %s: %w", q.resource, err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE school_library_request_messages
+			SET sent_at = CASE WHEN institution_id IS NULL THEN $3::timestamptz ELSE $2::timestamptz END WHERE request_id = $1`,
+			req, q.sent, q.answered); err != nil {
+			return fmt.Errorf("the request for %s: %w", q.resource, err)
+		}
+	}
+	return nil
+}
+
+// librarySchool is the sample school named, stored when Maple doesn't have it, at the school level its resource is for.
+func librarySchool(ctx context.Context, tx pgx.Tx, name, level string) (int64, error) {
+	var id int64
+	err := tx.QueryRow(ctx, `SELECT id FROM institutions_institution WHERE name = $1 ORDER BY id LIMIT 1`, name).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		schoolLevel := map[string]string{"primary": "primary", "lower_secondary": "secondary", "upper_secondary": "secondary"}[level]
+		err = tx.QueryRow(ctx, `INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
+			  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+			VALUES ($1, '#2D4A6E', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', coalesce(NULLIF($2, ''), 'mixed'), false, now())
+			RETURNING id`, name, schoolLevel).Scan(&id)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("the school %s: %w", name, err)
 	}
 	return id, nil
 }

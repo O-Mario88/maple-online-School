@@ -139,9 +139,10 @@ func reach(ctx context.Context, tx pgx.Tx, remove, add, id string, gone, targets
 }
 
 // classVisibility makes the resource visible to exactly the classes it is shared with (for their learners or their
-// parents), and private again when there are none.
+// parents) and the classes at its level in the schools that took it, and private again when there are none.
 func classVisibility(ctx context.Context, tx pgx.Tx, id string) error {
-	const classes = `SELECT DISTINCT target_id FROM school_library_shares WHERE item_id = $1::uuid AND audience IN ('classes', 'parents')`
+	const classes = `SELECT DISTINCT target_id FROM school_library_shares WHERE item_id = $1::uuid AND audience IN ('classes', 'parents')
+		UNION ` + takenClasses
 	if _, err := tx.Exec(ctx, `DELETE FROM resources_contentvisibilityrule WHERE content_item_id = $1::uuid
 		AND (target_class_id IS NULL OR target_class_id NOT IN (`+classes+`))`, id); err != nil {
 		return fmt.Errorf("class visibility: %w", err)

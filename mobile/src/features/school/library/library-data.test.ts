@@ -2,8 +2,10 @@ import {
   type ApiResource,
   foldersFromApi,
   formatSize,
+  networkFromApi,
   nextClass,
   phoneMenuFromCounts,
+  requestFromApi,
   publicFromApi,
   queryFromChoices,
   addedLabel,
@@ -153,5 +155,50 @@ describe('the school library page on the API', () => {
     expect(nextClass(classes, [1])).toEqual(classes[1]);
     expect(nextClass(classes, [2])).toEqual(classes[0]);
     expect(nextClass([], [])).toBeUndefined();
+  });
+});
+
+describe('other schools and access requests', () => {
+  const at = (month: number, day: number, hour: number, minute: number) => new Date(2026, month, day, hour, minute).toISOString();
+
+  it('draws another school’s resource as a card with the school that holds it', () => {
+    const card = networkFromApi(
+      { id: 'n2', title: 'P7 Mock Examinations 2025', format: 'PDF', size_bytes: 6.4 * 1024 * 1024, kind: 'past_paper', level: 'primary', cover_url: null, school: { id: 9, name: 'Green Valley School' }, request: null },
+      'https://api.example',
+    );
+    expect(card).toEqual({ id: 'n2', title: 'P7 Mock Examinations 2025', format: 'PDF', size: '6.4 MB', kind: 'Past Paper', cover: undefined, owner: 'Green Valley School' });
+  });
+
+  it('draws a request with its conversation, Maple answering as the Maple admin', () => {
+    const q = requestFromApi({
+      id: 7,
+      direction: 'outgoing',
+      status: 'approved',
+      requested_at: at(9, 21, 10, 2),
+      resource: { id: 'n1', title: 'S4 Physics Revision Videos', kind: 'video' },
+      school: { id: 4, name: 'Kisubi High School' },
+      thread: [
+        { from: { id: 2, name: 'Kampala Hill School', maple: false }, text: 'We would like these.', sent_at: at(9, 21, 10, 2) },
+        { from: { id: 0, name: 'Maple', maple: true }, text: 'Approved.', sent_at: at(9, 21, 14, 40) },
+      ],
+    });
+    expect(q).toEqual({
+      id: '7',
+      direction: 'outgoing',
+      resource: 'S4 Physics Revision Videos',
+      kind: 'Video',
+      school: 'Kisubi High School',
+      status: 'Approved',
+      when: 'Oct 21, 2026',
+      thread: [
+        { from: 'Kampala Hill School', text: 'We would like these.', when: 'Oct 21, 10:02 AM' },
+        { from: 'Maple Admin', text: 'Approved.', when: 'Oct 21, 2:40 PM' },
+      ],
+    });
+  });
+
+  it('names a declined request and an unknown kind plainly', () => {
+    const q = requestFromApi({ id: 8, direction: 'incoming', status: 'declined', requested_at: at(11, 1, 0, 5), resource: { id: 'x', title: 'Notes', kind: '' }, school: { id: 3, name: 'Sunrise' }, thread: [] });
+    expect([q.status, q.kind, q.when]).toEqual(['Declined', 'Textbook', 'Dec 1, 2026']);
   });
 });

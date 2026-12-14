@@ -8168,6 +8168,96 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/library/network/:
+    get:
+      summary: School admin › Library › Other Schools
+      description: >-
+        The resources every other Maple school holds at this school's levels (a primary school sees primary resources,
+        a secondary school lower and upper secondary ones, a school at every level all of them), textbooks included,
+        newest first, with the school that holds each and the school's request for it. A resource for no particular
+        level is open to every school. For the school's leaders and librarian.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/SchoolLibraryKind" } }
+        - { name: level, in: query, schema: { type: string, enum: [primary, lower_secondary, upper_secondary] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: The Other Schools tab
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resources, matching]
+                properties:
+                  resources: { type: array, items: { $ref: "#/components/schemas/SchoolLibraryNetworkResource" } }
+                  matching: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/library/network/{id}/access/:
+    post:
+      summary: Request access to another school's resource
+      description: >-
+        Every Maple school's library is open to schools at its levels, so the request is approved when it is made and
+        Maple's answer says so. The resource then reaches the school's classes at its level (their learners' library)
+        and those classes' teachers (Shared with Me in their Resource Library). Asking again gives the same request.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { message: { type: string, maxLength: 2000 } } }
+      responses:
+        "200":
+          description: The request already made
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolLibraryRequest" } } }
+        "201":
+          description: The new request, approved
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolLibraryRequest" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/library/requests/:
+    get:
+      summary: School admin › Library › Access Requests
+      description: The requests the school made and received, most recently active first, each with its conversation.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The Access Requests tab
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests]
+                properties: { requests: { type: array, items: { $ref: "#/components/schemas/SchoolLibraryRequest" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/library/requests/{request}/messages/:
+    post:
+      summary: Reply in a request's conversation
+      description: Adds the school's message to a request it made or received; both schools see the whole conversation.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: request, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, minLength: 1, maxLength: 2000 } } }
+      responses:
+        "201":
+          description: The request with the reply
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolLibraryRequest" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/subscription/:
     get:
       summary: Subscription & Billing
@@ -18257,6 +18347,49 @@ components:
         kind: { type: string, enum: ["", textbook, past_paper, lesson_plan, video, question_bank] }
         cover_url: { type: string, nullable: true }
         recommended_to: { type: array, items: { type: integer, format: int64 } }
+    SchoolLibraryNetworkResource:
+      type: object
+      required: [id, title, format, size_bytes, kind, level, cover_url, school, request]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        format: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        kind: { $ref: "#/components/schemas/SchoolLibraryKind" }
+        level: { type: string, enum: ["", primary, lower_secondary, upper_secondary] }
+        cover_url: { type: string, nullable: true }
+        school: { $ref: "#/components/schemas/SchoolLibraryOption" }
+        request:
+          type: object
+          nullable: true
+          description: The school's request for it, if it made one
+          required: [id, status]
+          properties: { id: { type: integer, format: int64 }, status: { type: string, enum: [approved, declined] } }
+    SchoolLibraryRequest:
+      type: object
+      required: [id, direction, status, requested_at, resource, school, thread]
+      properties:
+        id: { type: integer, format: int64 }
+        direction: { type: string, enum: [outgoing, incoming], description: "outgoing: this school asked; incoming: another school asked for this school's resource" }
+        status: { type: string, enum: [approved, declined] }
+        requested_at: { type: string, format: date-time }
+        resource:
+          type: object
+          required: [id, title, kind]
+          properties: { id: { type: string, format: uuid }, title: { type: string }, kind: { type: string } }
+        school: { $ref: "#/components/schemas/SchoolLibraryOption" }
+        thread:
+          type: array
+          items:
+            type: object
+            required: [from, text, sent_at]
+            properties:
+              from:
+                type: object
+                required: [id, name, maple]
+                properties: { id: { type: integer, format: int64 }, name: { type: string }, maple: { type: boolean } }
+              text: { type: string }
+              sent_at: { type: string, format: date-time }
     SchoolLibraryPage:
       type: object
       required: [school, counts, folders, resources, matching, storage, share_options, filters]

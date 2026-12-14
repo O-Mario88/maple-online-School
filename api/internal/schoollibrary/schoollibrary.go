@@ -64,6 +64,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(itemPath+"shares/", h.share)
 		r.Get(basePath+"public/", h.public)
 		r.Put(basePath+"public/{id}/recommendations/", h.recommend)
+		r.Get(basePath+"network/", h.network)
+		r.Post(basePath+"network/{id}/access/", h.access)
+		r.Get(basePath+"requests/", h.requests)
+		r.Post(basePath+"requests/{request}/messages/", h.reply)
 	})
 }
 

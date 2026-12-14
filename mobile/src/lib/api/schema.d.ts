@@ -23025,6 +23025,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/library/network/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin › Library › Other Schools
+         * @description The resources every other Maple school holds at this school's levels (a primary school sees primary resources, a secondary school lower and upper secondary ones, a school at every level all of them), textbooks included, newest first, with the school that holds each and the school's request for it. A resource for no particular level is open to every school. For the school's leaders and librarian.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["SchoolLibraryKind"];
+                    level?: "primary" | "lower_secondary" | "upper_secondary";
+                    q?: string;
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Other Schools tab */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            resources: components["schemas"]["SchoolLibraryNetworkResource"][];
+                            matching: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/network/{id}/access/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request access to another school's resource
+         * @description Every Maple school's library is open to schools at its levels, so the request is approved when it is made and Maple's answer says so. The resource then reaches the school's classes at its level (their learners' library) and those classes' teachers (Shared with Me in their Resource Library). Asking again gives the same request.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        message?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request already made */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryRequest"];
+                    };
+                };
+                /** @description The new request, approved */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryRequest"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin › Library › Access Requests
+         * @description The requests the school made and received, most recently active first, each with its conversation.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The Access Requests tab */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requests: components["schemas"]["SchoolLibraryRequest"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/requests/{request}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply in a request's conversation
+         * @description Adds the school's message to a request it made or received; both schools see the whole conversation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    request: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request with the reply */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryRequest"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/subscription/": {
         parameters: {
             query?: never;
@@ -41172,6 +41382,57 @@ export interface components {
             kind: "" | "textbook" | "past_paper" | "lesson_plan" | "video" | "question_bank";
             cover_url: string | null;
             recommended_to: number[];
+        };
+        SchoolLibraryNetworkResource: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            format: string;
+            /** Format: int64 */
+            size_bytes: number;
+            kind: components["schemas"]["SchoolLibraryKind"];
+            /** @enum {string} */
+            level: "" | "primary" | "lower_secondary" | "upper_secondary";
+            cover_url: string | null;
+            school: components["schemas"]["SchoolLibraryOption"];
+            /** @description The school's request for it, if it made one */
+            request: {
+                /** Format: int64 */
+                id: number;
+                /** @enum {string} */
+                status: "approved" | "declined";
+            } | null;
+        };
+        SchoolLibraryRequest: {
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description outgoing: this school asked; incoming: another school asked for this school's resource
+             * @enum {string}
+             */
+            direction: "outgoing" | "incoming";
+            /** @enum {string} */
+            status: "approved" | "declined";
+            /** Format: date-time */
+            requested_at: string;
+            resource: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                kind: string;
+            };
+            school: components["schemas"]["SchoolLibraryOption"];
+            thread: {
+                from: {
+                    /** Format: int64 */
+                    id: number;
+                    name: string;
+                    maple: boolean;
+                };
+                text: string;
+                /** Format: date-time */
+                sent_at: string;
+            }[];
         };
         SchoolLibraryPage: {
             school: {

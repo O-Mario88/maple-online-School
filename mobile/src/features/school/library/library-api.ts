@@ -1,8 +1,8 @@
 /**
  * School admin › Library's calls to the Go API: the school's library (counts, folders, the resources matching the
- * filters, storage, who it may share with), Maple's public library, and the page's actions (upload, new folder,
- * rename and move, trash, download, share, recommend to a class). Each answers in the API's own words and reloads the
- * library when it went through.
+ * filters, storage, who it may share with), Maple's public library, other schools' resources and the access requests,
+ * and the page's actions (upload, new folder, rename and move, trash, download, share, recommend to a class, request
+ * access, reply). Each answers in the API's own words and reloads the library when it went through.
  */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -16,6 +16,7 @@ import type { ApiKind, LibraryQuery } from './library-data';
 type Resource = components['schemas']['SchoolLibraryResource'];
 type PublicResource = components['schemas']['SchoolLibraryPublicResource'];
 type Folder = components['schemas']['SchoolLibraryFolder'];
+type AccessRequest = components['schemas']['SchoolLibraryRequest'];
 export type Audience = 'all_teachers' | 'department' | 'teachers' | 'classes' | 'parents';
 
 export const SEND_FAILED = 'That didn’t go through. Please try again.';
@@ -46,6 +47,30 @@ export function useSchoolPublicLibrary(school: number, enabled: boolean) {
   });
 }
 
+export function useSchoolNetwork(school: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...key(school), 'network'],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/library/network/', { params: { path: { school }, query: { limit: 24 } } });
+      if (error || !data) throw new Error('Could not load other schools’ resources.');
+      return data;
+    },
+  });
+}
+
+export function useSchoolRequests(school: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...key(school), 'requests'],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/library/requests/', { params: { path: { school } } });
+      if (error || !data) throw new Error('Could not load your access requests.');
+      return data;
+    },
+  });
+}
+
 export interface Answer<T> {
   data?: T;
   error?: string;
@@ -66,6 +91,8 @@ export interface LibraryActions {
   download: (id: string) => Promise<Answer<{ url: string }>>;
   share: (id: string, audience: Audience, change: { on?: boolean; targets?: number[] }) => Promise<Answer<Resource>>;
   recommend: (id: string, classes: number[]) => Promise<Answer<PublicResource>>;
+  requestAccess: (id: string) => Promise<Answer<AccessRequest>>;
+  reply: (request: number, text: string) => Promise<Answer<AccessRequest>>;
 }
 
 export function useLibraryActions(school: number): LibraryActions {
@@ -107,6 +134,8 @@ export function useLibraryActions(school: number): LibraryActions {
       download: (id) => done(api.POST('/api/v1/schools/{school}/library/items/{id}/download/', { params: { path: { ...path, id } } })),
       share: (id, audience, change) => done(api.PUT('/api/v1/schools/{school}/library/items/{id}/shares/', { params: { path: { ...path, id } }, body: { audience, ...change } })),
       recommend: (id, classes) => done(api.PUT('/api/v1/schools/{school}/library/public/{id}/recommendations/', { params: { path: { ...path, id } }, body: { classes } })),
+      requestAccess: (id) => done(api.POST('/api/v1/schools/{school}/library/network/{id}/access/', { params: { path: { ...path, id } }, body: {} })),
+      reply: (request, text) => done(api.POST('/api/v1/schools/{school}/library/requests/{request}/messages/', { params: { path: { ...path, request } }, body: { text } })),
     };
   }, [client, school]);
 }

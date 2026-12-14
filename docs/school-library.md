@@ -57,7 +57,23 @@ what the API needs, and what Edwin needs to decide.
     sets those classes (migration 00241). Their learners get it in their library's assigned reading, noted
     "Recommended by your school", and lose it when the class is taken off. A learner who joins the class later does not
     get it until the school recommends it again, as with a teacher's class share.
-- **L3, other schools and access requests.** This waits on choice 1 below.
+- **L3, other schools and access requests.**
+  - Built (14 Dec 2026), on Edwin's answers below: `GET …/library/network/` lists the resources every other Maple
+    school holds at this school's levels, textbooks included (a primary school sees primary resources, a secondary
+    school lower and upper secondary ones, a school at every level all of them; a resource for no particular level is
+    open to all), with the school that holds each.
+  - `POST …/library/network/{id}/access/` (Request Access) is approved when it is made, because every library is open
+    to schools at its level; Maple's answer in the conversation says so (migration 00242). The resource then reaches
+    the school's classes at its level (their learners' library, as a class share does) and those classes' teachers
+    (Shared with Me in their Resource Library). Asking again gives the same request.
+  - `GET …/library/requests/` lists the requests the school made and received, with their conversations, and
+    `POST …/library/requests/{id}/messages/` adds the school's reply; both schools see the whole conversation.
+  - Flags: nothing is ever "With Maple Admin" or "Awaiting your reply", so the design's Approve and Decline never
+    show; the sample's requests are stored approved, with the asking school's first message and Maple's approval (the
+    sample's licence-terms, end-date and view-only messages no longer apply, so they are left out); a class or teacher
+    added after the request doesn't get the resource until it is asked for again; the classes' teachers are their
+    class teachers; the four sample schools are made if Maple doesn't have them, and Maple's admin is their resources'
+    uploader.
 - **L4, the page and the seed.**
   - The live page draws the design on L1 to L3, and the redirect to `/learn/library` goes.
   - The seed gives Kampala Hill School the sample's resources, folders, storage, recommendations and the three
@@ -71,7 +87,14 @@ what the API needs, and what Edwin needs to decide.
     `folder`, which opens a folder and the folders inside it. Other Schools and Access Requests show empty until L3.
     The sample's storage card and its Shared With departments contradict other samples; see the design registry's row.
 
-## Open choices for Edwin
+## Edwin's answers (14 Dec 2026)
+
+1. "Make all the resources available to all schools including textbooks since Maple will only upload textbooks after
+   reaching agreement with the book publishers or other materials".
+2. "library should be universally available to schools based on their levels and available to learners based on their
+   classes and teachers should only have access to books based on the levels and the classes they teach."
+
+## The choices as they were put
 
 1. **What a school may offer other schools.** Many textbooks belong to publishers, so passing them between schools
    could break copyright.

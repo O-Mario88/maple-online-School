@@ -39,8 +39,12 @@ export interface LibraryLive {
   /** The class each public resource is recommended to, by resource. */
   recommended: Readonly<Record<string, string>>;
   recommend: (r: Resource) => void;
-  /** Other schools' resources and access requests, which Maple hasn't opened yet. */
-  network: () => void;
+  /** Takes another school's resource; answers with the request to open, once it went through. */
+  requestAccess: (r: Resource) => Promise<string | undefined>;
+  /** Adds the school's message to a request's conversation. */
+  reply: (id: string, text: string) => void;
+  /** Approve or decline: never asked of a school, as every library is open to schools at its level. */
+  decide: () => void;
   upload: () => void;
   options: (r: Resource) => void;
   download: (r: Resource) => void;
@@ -59,7 +63,8 @@ export interface LibraryLive {
 /** The library's working state: recommendations, access requests and their conversations. */
 function useLibrary(lib: Lib, live?: LibraryLive) {
   const [sampleRecommended, setRecommended] = useState<Readonly<Record<string, string>>>({});
-  const [requests, setRequests] = useState<readonly LibraryRequest[]>(lib.requests);
+  const [sampleRequests, setRequests] = useState<readonly LibraryRequest[]>(lib.requests);
+  const requests = live ? lib.requests : sampleRequests;
   const [openReq, setOpenReq] = useState(lib.requests[0]?.id ?? '');
   const recommended = live ? live.recommended : sampleRecommended;
   const recommend = (r: Resource) => {
@@ -70,7 +75,10 @@ function useLibrary(lib: Lib, live?: LibraryLive) {
     toast(`“${r.title}” recommended to ${next}. Their teachers can add it to lessons and learners see it in their library.`);
   };
   const requestAccess = (r: Resource) => {
-    if (live) return live.network();
+    if (live) {
+      void live.requestAccess(r).then((id) => id && setOpenReq(id));
+      return;
+    }
     if (requests.some((q) => q.resource === r.title)) return toast('You have already asked for this resource.');
     const q: LibraryRequest = {
       id: `q-${r.id}`,
@@ -88,10 +96,10 @@ function useLibrary(lib: Lib, live?: LibraryLive) {
   };
   const reply = (id: string, text: string) =>
     live
-      ? live.network()
+      ? live.reply(id, text)
       : setRequests((prev) => prev.map((q) => (q.id === id ? { ...q, thread: [...q.thread, { from: lib.school, text, when: 'Just now' }] } : q)));
   const decide = (id: string, approve: boolean) => {
-    if (live) return live.network();
+    if (live) return live.decide();
     setRequests((prev) =>
       prev.map((q) =>
         q.id === id

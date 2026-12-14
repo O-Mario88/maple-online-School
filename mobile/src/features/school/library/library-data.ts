@@ -6,13 +6,15 @@
 import type { IconName } from '@/lib/icons';
 import type { Tone } from '@/features/portal/tokens';
 import type { components } from '@/lib/api/schema';
-import type { Resource, ResourceKind } from '@/mock/school-admin';
+import type { LibraryRequest, Resource, ResourceKind } from '@/mock/school-admin';
 
 export type ApiResource = components['schemas']['SchoolLibraryResource'];
 export type ApiPublicResource = components['schemas']['SchoolLibraryPublicResource'];
 export type ApiFolder = components['schemas']['SchoolLibraryFolder'];
 export type ApiCounts = components['schemas']['SchoolLibraryPage']['counts'];
 export type ApiKind = components['schemas']['SchoolLibraryKind'];
+export type ApiNetworkResource = components['schemas']['SchoolLibraryNetworkResource'];
+export type ApiRequest = components['schemas']['SchoolLibraryRequest'];
 export interface Named {
   id: number;
   name: string;
@@ -101,6 +103,41 @@ export function publicFromApi(p: ApiPublicResource, base: string, classes: reado
   const kind = p.kind ? KIND_LABEL[p.kind] : 'Textbook';
   const to = classes.find((c) => p.recommended_to.includes(c.id));
   return { resource: { id: p.id, title: p.title, format: p.format, size, kind, cover: cover(p.cover_url, base), owner: 'Maple Public Library' }, recommendedTo: to?.name };
+}
+
+/** Another school's resource as a card, with the school that holds it. */
+export function networkFromApi(n: ApiNetworkResource, base: string): Resource {
+  return { id: n.id, title: n.title, format: n.format, size: formatSize(n.size_bytes), kind: KIND_LABEL[n.kind], cover: cover(n.cover_url, base), owner: n.school.name };
+}
+
+const STATUS: Readonly<Record<ApiRequest['status'], LibraryRequest['status']>> = { approved: 'Approved', declined: 'Declined' };
+
+/** A day as the design's requests write it: Oct 21, 2026. */
+function dayLabel(iso: string): string {
+  const at = new Date(iso);
+  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()}`;
+}
+
+/** A message's time as the design writes it: Oct 21, 2:40 PM. */
+function momentLabel(iso: string): string {
+  const at = new Date(iso);
+  const hour = at.getHours() % 12 || 12;
+  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${hour}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+/** A request the school made or received, with its conversation; Maple's turns are the Maple admin's. */
+export function requestFromApi(q: ApiRequest): LibraryRequest {
+  const kind = KIND_LABEL[q.resource.kind as ApiKind] ?? 'Textbook';
+  return {
+    id: String(q.id),
+    direction: q.direction,
+    resource: q.resource.title,
+    kind,
+    school: q.school.name,
+    status: STATUS[q.status],
+    when: dayLabel(q.requested_at),
+    thread: q.thread.map((m) => ({ from: m.from.maple ? 'Maple Admin' : m.from.name, text: m.text, when: momentLabel(m.sent_at) })),
+  };
 }
 
 export function storageFromApi(s: { used_bytes: number; allowance_gb: number }) {

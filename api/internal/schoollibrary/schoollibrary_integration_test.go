@@ -487,3 +487,226 @@ func TestASchoolRecommendsMaplesPublicResourcesToAClass(t *testing.T) {
 		t.Errorf("recommending a school file as a public resource: %d", code)
 	}
 }
+
+// forget removes a test's resource from another school's library.
+func forget(t *testing.T, s world, id string) {
+	ctx := context.Background()
+	for _, q := range []string{
+		`DELETE FROM resources_contentvisibilityrule WHERE content_item_id = $1::uuid`,
+		`DELETE FROM teacher_library_item_shares WHERE item_id = $1::uuid`,
+		`DELETE FROM school_library_shares WHERE item_id = $1::uuid`,
+		`DELETE FROM school_library_items WHERE item_id = $1::uuid`,
+		`DELETE FROM library_files WHERE item_id = $1::uuid`,
+		`DELETE FROM resources_contentitem WHERE id = $1::uuid`,
+	} {
+		if _, err := s.Pool.Exec(ctx, q, id); err != nil {
+			t.Errorf("cleanup %q: %v", q, err)
+		}
+	}
+}
+
+func TestOtherSchoolsResourcesAreOpenAtTheSchoolsLevels(t *testing.T) {
+	s := setup(t)
+	exec(t, s.World, `UPDATE institutions_institution SET school_level = 'primary' WHERE id = $1`, s.school)
+	other := s.School("Network Primary School")
+	tag := fmt.Sprintf("N%d", s.school)
+	mock := networkItem(t, s, other, "P7 Mock Examinations "+tag, "past_paper", "primary")
+	book := networkItem(t, s, other, "Primary Science Learner’s Book "+tag, "textbook", "primary")
+	skills := networkItem(t, s, other, "Study Skills "+tag, "lesson_plan", "")
+	upper := networkItem(t, s, other, "S6 Economics Question Bank "+tag, "question_bank", "upper_secondary")
+	trashed := networkItem(t, s, other, "Old Mock "+tag, "past_paper", "primary")
+	exec(t, s.World, `UPDATE resources_contentitem SET archived_at = now() WHERE id = $1::uuid`, trashed)
+	s.added(t, s.librarian, "Our own primary notes "+tag, "textbook")
+
+	network := func(who int64, query string) (int, map[string]any) {
+		t.Helper()
+		return s.Call(who, http.MethodGet, s.path("network/?q="+url.QueryEscape(tag)+query), nil)
+	}
+	titles := func(out map[string]any) map[string]map[string]any {
+		got := map[string]map[string]any{}
+		for _, r := range out["resources"].([]any) {
+			m := r.(map[string]any)
+			got[m["id"].(string)] = m
+		}
+		return got
+	}
+	if code, _ := network(s.teacher, ""); code != http.StatusForbidden {
+		t.Errorf("a teacher opens the Other Schools tab: %d", code)
+	}
+	code, out := network(s.head, "")
+	if code != http.StatusOK {
+		t.Fatalf("other schools: %d %v", code, out)
+	}
+	got := titles(out)
+	if len(got) != 3 || got[mock] == nil || got[book] == nil || got[skills] == nil || out["matching"].(float64) != 3 {
+		t.Fatalf("a primary school sees other schools' primary resources (textbooks too) and those for any level: %v", out)
+	}
+	m := got[mock]
+	if m["kind"] != "past_paper" || m["format"] != "PDF" || m["level"] != "primary" {
+		t.Errorf("a resource: %v", m)
+	}
+	if school := m["school"].(map[string]any); school["id"].(float64) != float64(other) || !strings.HasPrefix(school["name"].(string), "Network Primary School") {
+		t.Errorf("the school that holds it: %v", m["school"])
+	}
+	if _, out := network(s.librarian, "&kind=textbook"); len(titles(out)) != 1 || titles(out)[book] == nil {
+		t.Errorf("only textbooks: %v", out)
+	}
+	exec(t, s.World, `UPDATE institutions_institution SET school_level = 'mixed' WHERE id = $1`, s.school)
+	if _, out := network(s.head, ""); len(titles(out)) != 4 || titles(out)[upper] == nil {
+		t.Errorf("a school at every level sees every level: %v", out)
+	}
+	exec(t, s.World, `UPDATE institutions_institution SET school_level = 'secondary' WHERE id = $1`, s.school)
+	if _, out := network(s.head, ""); len(titles(out)) != 2 || titles(out)[upper] == nil || titles(out)[skills] == nil {
+		t.Errorf("a secondary school sees secondary resources and those for any level: %v", out)
+	}
+}
+
+// networkItem files a resource in another school's library, as its own upload would.
+func networkItem(t *testing.T, s world, school int64, title, kind, level string) string {
+	t.Helper()
+	uid, err := dbgen.New(s.Pool).CreateLibraryItem(t.Context(), dbgen.CreateLibraryItemParams{
+		Title: title, ContentType: "document", OwnerType: "institution", VisibilityScope: "institution", PublicationStatus: "published",
+		ModerationStatus: "approved", Language: "en", UploadedByID: s.outsider,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := uid.Bytes
+	id := fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	t.Cleanup(func() { forget(t, s, id) })
+	exec(t, s.World, `UPDATE resources_contentitem SET owner_institution_id = $2, mime_type = 'application/pdf' WHERE id = $1::uuid`, id, school)
+	exec(t, s.World, `INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, file_name)
+		VALUES ($1::uuid, 'application/pdf', 6400000, repeat('0', 64), 'test/' || $1::uuid::text, $2, 'mock.pdf')`, id, s.outsider)
+	exec(t, s.World, `INSERT INTO school_library_items (item_id, institution_id, kind, level, added_by) VALUES ($1::uuid, $2, $3, $4, $5)`,
+		id, school, kind, level, s.outsider)
+	return id
+}
+
+func TestASchoolTakesAnotherSchoolsResourceAndBothSeeTheConversation(t *testing.T) {
+	s := setup(t)
+	exec(t, s.World, `UPDATE institutions_institution SET school_level = 'primary' WHERE id = $1`, s.school)
+	owner := s.School("Green Valley School")
+	ownerHead := s.Person("teacher", "headteacher", owner)
+	mock := networkItem(t, s, owner, fmt.Sprintf("P7 Mock Examinations R%d", s.school), "past_paper", "primary")
+	upper := networkItem(t, s, owner, fmt.Sprintf("S6 Economics R%d", s.school), "question_bank", "upper_secondary")
+	access := func(who int64, item string, body map[string]any) (int, map[string]any) {
+		t.Helper()
+		return s.Call(who, http.MethodPost, s.path("network/"+item+"/access/"), body)
+	}
+	if code, _ := access(s.teacher, mock, nil); code != http.StatusForbidden {
+		t.Errorf("a teacher asks for the school: %d", code)
+	}
+	if code, _ := access(s.head, upper, nil); code != http.StatusNotFound {
+		t.Errorf("asking for a resource at a level the school doesn't teach: %d", code)
+	}
+	code, req := access(s.head, mock, map[string]any{"message": "Our P7 classes would like these this term."})
+	if code != http.StatusCreated {
+		t.Fatalf("request access: %d %v", code, req)
+	}
+	if req["status"] != "approved" || req["direction"] != "outgoing" || req["resource"].(map[string]any)["id"] != mock {
+		t.Errorf("the request: %v", req)
+	}
+	thread := req["thread"].([]any)
+	if len(thread) != 2 || thread[0].(map[string]any)["text"] != "Our P7 classes would like these this term." {
+		t.Fatalf("the conversation starts with the school's message and Maple's answer: %v", thread)
+	}
+	if from := thread[1].(map[string]any)["from"].(map[string]any); from["maple"] != true {
+		t.Errorf("Maple answers: %v", from)
+	}
+	if code, again := access(s.librarian, mock, nil); code != http.StatusOK || again["id"] != req["id"] {
+		t.Errorf("asking again gives the same request: %d %v", code, again)
+	}
+
+	id := fmt.Sprint(req["id"])
+	reply := func(who int64, path, text string) int {
+		t.Helper()
+		code, _ := s.Call(who, http.MethodPost, path+"requests/"+id+"/messages/", map[string]any{"text": text})
+		return code
+	}
+	ownerPath := fmt.Sprintf("/api/v1/schools/%d/library/", owner)
+	if code := reply(s.head, s.path(""), "Thank you."); code != http.StatusCreated {
+		t.Errorf("the asking school replies: %d", code)
+	}
+	if code := reply(ownerHead, ownerPath, "You're welcome."); code != http.StatusCreated {
+		t.Errorf("the owning school replies: %d", code)
+	}
+	if code := reply(s.outsider, fmt.Sprintf("/api/v1/schools/%d/library/", owner), "Hello"); code != http.StatusForbidden {
+		t.Errorf("a teacher at another school replies: %d", code)
+	}
+	if code := reply(ownerHead, ownerPath, "  "); code != http.StatusBadRequest {
+		t.Errorf("an empty reply: %d", code)
+	}
+
+	requests := func(who int64, path string) []any {
+		t.Helper()
+		code, out := s.Call(who, http.MethodGet, path+"requests/", nil)
+		if code != http.StatusOK {
+			t.Fatalf("requests: %d %v", code, out)
+		}
+		return out["requests"].([]any)
+	}
+	mine := requests(s.head, s.path(""))
+	if len(mine) != 1 || len(mine[0].(map[string]any)["thread"].([]any)) != 4 {
+		t.Fatalf("the asking school's requests: %v", mine)
+	}
+	theirs := requests(ownerHead, ownerPath)
+	if len(theirs) != 1 {
+		t.Fatalf("the owning school's requests: %v", theirs)
+	}
+	in := theirs[0].(map[string]any)
+	if in["direction"] != "incoming" || in["school"].(map[string]any)["id"].(float64) != float64(s.school) {
+		t.Errorf("the owning school sees who asked: %v", in)
+	}
+	_, out := s.Call(s.head, http.MethodGet, s.path("network/?q="+url.QueryEscape("P7 Mock Examinations R")), nil)
+	if r := out["resources"].([]any)[0].(map[string]any); r["request"].(map[string]any)["status"] != "approved" {
+		t.Errorf("Other Schools shows the request: %v", r)
+	}
+}
+
+func TestATakenResourceReachesTheTeachersAndLearnersAtItsLevel(t *testing.T) {
+	s := setup(t)
+	exec(t, s.World, `UPDATE institutions_institution SET school_level = 'mixed' WHERE id = $1`, s.school)
+	owner := s.School("Sharing Primary School")
+	ownerClass := s.Class(owner, s.outsider)
+	mock := networkItem(t, s, owner, fmt.Sprintf("P7 Mock R%d", s.school), "past_paper", "primary")
+	exec(t, s.World, `UPDATE resources_contentitem SET visibility_scope = 'private' WHERE id = $1::uuid`, mock)
+	senior := s.Person("teacher", "subject_teacher", s.school)
+	seniorClass := s.Class(s.school, senior)
+	exec(t, s.World, `UPDATE classes_class SET class_level_id = $2 WHERE id = $1`, seniorClass, s.ClassLevelNamed("S5"))
+
+	if code, out := s.Call(s.head, http.MethodPost, s.path("network/"+mock+"/access/"), nil); code != http.StatusCreated {
+		t.Fatalf("request access: %d %v", code, out)
+	}
+	shared := func(teacher int64) bool {
+		return scalar[bool](t, s.World, `SELECT EXISTS (SELECT 1 FROM teacher_library_item_shares WHERE item_id = $1::uuid AND user_id = $2)`, mock, teacher)
+	}
+	if !shared(s.teacher) {
+		t.Error("the teacher of a primary class gets a primary resource")
+	}
+	if shared(senior) || shared(s.colleague) {
+		t.Error("teachers with no class at its level get it")
+	}
+	visible := func(class int64) bool {
+		return scalar[bool](t, s.World, `SELECT EXISTS (SELECT 1 FROM resources_contentvisibilityrule WHERE content_item_id = $1::uuid AND target_class_id = $2)`, mock, class)
+	}
+	if !visible(s.class) || visible(seniorClass) {
+		t.Errorf("classes at its level see it: primary %v, S5 %v", visible(s.class), visible(seniorClass))
+	}
+	if scope := scalar[string](t, s.World, `SELECT visibility_scope FROM resources_contentitem WHERE id = $1::uuid`, mock); scope != "class" {
+		t.Errorf("the resource opens to those classes: %s", scope)
+	}
+
+	// The owning school sharing its resource with its own class keeps the other school's classes.
+	if code, out := s.Call(s.outsider, http.MethodPut, fmt.Sprintf("/api/v1/schools/%d/library/items/%s/shares/", owner, mock),
+		map[string]any{"audience": "classes", "targets": []int64{ownerClass}}); code != http.StatusForbidden {
+		t.Fatalf("a teacher at the owning school shares: %d %v", code, out)
+	}
+	ownerHead := s.Person("teacher", "headteacher", owner)
+	if code, out := s.Call(ownerHead, http.MethodPut, fmt.Sprintf("/api/v1/schools/%d/library/items/%s/shares/", owner, mock),
+		map[string]any{"audience": "classes", "targets": []int64{ownerClass}}); code != http.StatusOK {
+		t.Fatalf("the owning school shares with its class: %d %v", code, out)
+	}
+	if !visible(s.class) || !visible(ownerClass) {
+		t.Errorf("both schools' classes see it: taker %v, owner %v", visible(s.class), visible(ownerClass))
+	}
+}

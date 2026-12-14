@@ -11,13 +11,15 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { type Admin, LibraryDesk, type LibraryLive, LibraryPhone } from '@/features/school/admin/LibraryViews';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
-import { useLibraryActions, useSchoolLibrary, useSchoolPublicLibrary } from '@/features/school/library/library-api';
+import { useLibraryActions, useSchoolLibrary, useSchoolNetwork, useSchoolPublicLibrary, useSchoolRequests } from '@/features/school/library/library-api';
 import {
   foldersFromApi,
+  networkFromApi,
   nextClass,
   phoneMenuFromCounts,
   publicFromApi,
   queryFromChoices,
+  requestFromApi,
   resourceFromApi,
   sharingRows,
   statsFromCounts,
@@ -41,7 +43,7 @@ const TYPES = ['All Resource Types', 'Textbooks', 'Past Papers', 'Lesson Plans',
 const GRADES = ['All Grade Levels', 'Primary', 'Lower Secondary', 'Upper Secondary'];
 const SORTS = ['Sort: Latest', 'Sort: A–Z', 'Sort: Most used'];
 const CHIPS: Readonly<Record<string, string>> = { All: TYPES[0], Textbooks: 'Textbooks', 'Past Papers': 'Past Papers', 'Lesson Plans': 'Lesson Plans' };
-const NETWORK = 'Sharing with other Maple schools opens once Maple has agreed with schools what may be shared. Your requests will appear here.';
+const OPEN_TO_ALL = 'Every Maple school’s library is open to schools at its level, so there is nothing to approve.';
 
 const absolute = (url: string) => (url.startsWith('/') ? API_URL.replace(/\/+$/, '') + url : url);
 
@@ -69,6 +71,8 @@ function Library({ school }: { school: SchoolRef }) {
   const page = useSchoolLibrary(school.id, query, limit);
   const p = page.data;
   const pub = useSchoolPublicLibrary(school.id, !!p);
+  const network = useSchoolNetwork(school.id, !!p);
+  const asked = useSchoolRequests(school.id, !!p);
   if (p && (p.filters.subjects.length !== named.subjects.length || p.share_options.departments.length !== named.departments.length)) {
     setNamed({ subjects: [...p.filters.subjects], departments: [...p.share_options.departments] });
   }
@@ -84,8 +88,8 @@ function Library({ school }: { school: SchoolRef }) {
       folders: foldersFromApi(p.folders),
       resources: p.resources.map((r) => resourceFromApi(r, API_URL)),
       publicResources: publics.map((x) => x.resource),
-      networkResources: [],
-      requests: [],
+      networkResources: (network.data?.resources ?? []).map((n) => networkFromApi(n, API_URL)),
+      requests: (asked.data?.requests ?? []).map(requestFromApi),
       storage: storageFromApi(p.storage),
       sharing: sharingRows(p.share_options.departments),
       phoneMenu: phoneMenuFromCounts(p.counts),
@@ -110,7 +114,13 @@ function Library({ school }: { school: SchoolRef }) {
           toast(a.error ?? `“${r.title}” recommended to ${to.name}. Their learners find it in their library, marked Recommended by your school.`),
         );
       },
-      network: () => toast(NETWORK),
+      requestAccess: async (r) => {
+        const a = await act.requestAccess(r.id);
+        toast(a.error ?? `Access approved. “${r.title}” now reaches your classes and their teachers at its level.`);
+        return a.data ? String(a.data.id) : undefined;
+      },
+      reply: (id, text) => void act.reply(Number(id), text).then((a) => a.error && toast(a.error)),
+      decide: () => toast(OPEN_TO_ALL),
       upload: () => setOpen({ kind: 'upload' }),
       openFilters: () => setOpen({ kind: 'filters' }),
       options: (r) => setOpen({ kind: 'options', id: r.id }),
@@ -143,7 +153,7 @@ function Library({ school }: { school: SchoolRef }) {
       chip: [Object.keys(CHIPS).find((c) => CHIPS[c] === type) ?? 'All', (c) => setType(CHIPS[c] ?? TYPES[0])],
     };
     return { library, live, download };
-  }, [p, pub.data, act, type, subject, grade, dept, sort, typed, folder]);
+  }, [p, pub.data, network.data, asked.data, act, type, subject, grade, dept, sort, typed, folder]);
 
   if (view && p) {
     const Page = wide ? LibraryDesk : LibraryPhone;
