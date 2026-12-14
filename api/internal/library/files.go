@@ -191,3 +191,9 @@ func (h *Handler) serveFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 	_, _ = w.Write(data)
 }
+
+// SignedFileURL is a signed link to an item's file, for other pages that hand out library files
+// (Teach › Library's Resource Library).
+func SignedFileURL(links *media.Signer, id string, now time.Time) string {
+	return filePath(id) + "?" + links.Query(id, now)
+}

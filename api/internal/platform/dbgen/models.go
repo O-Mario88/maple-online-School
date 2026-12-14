@@ -2231,6 +2231,7 @@ type LibraryFile struct {
 	StorageKey  string
 	UploadedBy  int64
 	CreatedAt   pgtype.Timestamptz
+	FileName    string
 }
 
 type LibraryHighlight struct {
@@ -4233,6 +4234,91 @@ type TeacherLearnerIntervention struct {
 	IncludeQuestions bool
 	AutoAssign       bool
 	CreatedAt        pgtype.Timestamptz
+}
+
+type TeacherLibraryActivity struct {
+	ID     int64
+	ItemID pgtype.UUID
+	UserID int64
+	Kind   string
+	At     pgtype.Timestamptz
+}
+
+type TeacherLibraryCollection struct {
+	ID                      int64
+	OwnerID                 int64
+	Title                   string
+	Icon                    string
+	Color                   string
+	ResourcesBroughtForward int32
+	CreatedAt               pgtype.Timestamptz
+}
+
+type TeacherLibraryCollectionItem struct {
+	CollectionID int64
+	ItemID       pgtype.UUID
+	AddedBy      int64
+	AddedAt      pgtype.Timestamptz
+}
+
+type TeacherLibraryCollectionMember struct {
+	CollectionID int64
+	UserID       int64
+	JoinedAt     pgtype.Timestamptz
+}
+
+type TeacherLibraryFavorite struct {
+	UserID    int64
+	ItemID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type TeacherLibraryFolder struct {
+	ID                  int64
+	OwnerID             int64
+	ParentID            pgtype.Int8
+	Section             string
+	InstitutionID       pgtype.Int8
+	ClassSpaceID        pgtype.Int8
+	Name                string
+	Color               string
+	Badge               string
+	FilesBroughtForward int32
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type TeacherLibraryFolderItem struct {
+	FolderID int64
+	ItemID   pgtype.UUID
+	AddedAt  pgtype.Timestamptz
+}
+
+type TeacherLibraryFolderShare struct {
+	FolderID int64
+	UserID   int64
+	SharedAt pgtype.Timestamptz
+}
+
+type TeacherLibraryItemDetail struct {
+	ItemID       pgtype.UUID
+	Subject      string
+	Level        string
+	Tags         []string
+	PreviewLines []string
+}
+
+type TeacherLibraryItemShare struct {
+	ItemID   pgtype.UUID
+	UserID   int64
+	SharedBy int64
+	SharedAt pgtype.Timestamptz
+}
+
+type TeacherLibraryLastFolder struct {
+	UserID   int64
+	FolderID int64
+	At       pgtype.Timestamptz
 }
 
 type TeacherPayableAccount struct {

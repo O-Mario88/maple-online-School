@@ -334,6 +334,11 @@ func run() error {
 		return fmt.Errorf("teacher verification: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's verification (a draft application with %d sample documents).\n", verificationDocs)
+	libraryFiles, err := s.seedTeacherLibrary(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("teacher resource library: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's Resource Library (%d files, its folders, sharing and collections).\n", libraryFiles)
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)

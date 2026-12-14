@@ -249,3 +249,25 @@ func (s *PostgresStore) ThumbnailKey(ctx context.Context, item pgtype.UUID) (str
 	}
 	return key, nil
 }
+
+// CheckThumbnail judges an uploaded thumbnail for an item of contentType as the library does: a PNG, JPEG
+// or WebP up to 5 MB, portrait for books and notes and landscape for videos. It returns the file
+// extension to keep it under, or the status and message to refuse it with.
+func CheckThumbnail(contentType string, data []byte) (ext string, status int, msg string) {
+	if len(data) > maxThumbBytes {
+		return "", http.StatusRequestEntityTooLarge, "Thumbnails can be up to 5 MB."
+	}
+	mime := http.DetectContentType(data)
+	ext, allowed := allowedThumbTypes[mime]
+	if !allowed {
+		return "", http.StatusUnsupportedMediaType, "Upload a PNG, JPEG or WebP thumbnail."
+	}
+	width, height, err := imageDimensions(data, mime)
+	if err != nil {
+		return "", http.StatusBadRequest, "Could not read that image. Upload a valid PNG, JPEG or WebP thumbnail."
+	}
+	if msg := validateThumbnailOrientation(contentType, width, height); msg != "" {
+		return "", http.StatusBadRequest, msg
+	}
+	return ext, 0, ""
+}

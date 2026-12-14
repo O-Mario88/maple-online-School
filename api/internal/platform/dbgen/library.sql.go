@@ -375,6 +375,7 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND ($6::boolean OR i.content_type <> 'teacher_guide')
   AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
   AND ($8::text IS NULL OR i.content_type = $8)
@@ -661,6 +662,8 @@ LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
 LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = $1 AND i.archived_at IS NULL
+  -- Only PDFs open in the reader: a teacher's Word, slide or video file stays in their Resource Library.
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND ($2::boolean OR i.content_type <> 'teacher_guide')
   AND (i.uploaded_by_id = $3
        OR i.owner_institution_id = ANY($4::bigint[])
@@ -1003,6 +1006,7 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND ($6::boolean OR i.content_type <> 'teacher_guide')
   AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
   AND ($8::text IS NULL OR i.content_type = $8)

@@ -137,3 +137,31 @@ func TestFilesFromTheOldServerAreNotOffered(t *testing.T) {
 		t.Errorf("a path on the retired file server is not a link: %v", got)
 	}
 }
+
+// A teacher's Resource Library keeps worksheets, slides and videos as library items too (Teach › Library),
+// but only PDFs open in Maple's reader, so an item whose file is anything else stays out of this library.
+func TestAnItemWhoseFileIsNotAPDFStaysOutOfTheLibrary(t *testing.T) {
+	s := newShelf(t)
+	kept := idOf(s.add(t, s.teacher, map[string]any{"title": "Algebra Worksheet 1", "content_type": "worksheet"}))
+	if code, _ := s.putFile(s.teacher, kept, pdf); code != http.StatusOK {
+		t.Fatalf("upload: %d", code)
+	}
+	word := idOf(s.add(t, s.teacher, map[string]any{"title": "Algebra Worksheet 2", "content_type": "worksheet"}))
+	if _, err := s.w.Pool.Exec(context.Background(), `INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by, file_name)
+		VALUES ($1, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 10, repeat('a', 64), $3, $2, 'Algebra Worksheet 2.docx')`, word, s.teacher, "test/"+word); err != nil {
+		t.Fatal(err)
+	}
+
+	code, page := s.w.Call(s.teacher, http.MethodGet, itemsURL+"?mine=true", nil)
+	ids := map[string]bool{}
+	results, _ := page["results"].([]any)
+	for _, r := range results {
+		ids[idOf(r.(map[string]any))] = true
+	}
+	if code != http.StatusOK || !ids[kept] || ids[word] || page["count"] != float64(1) {
+		t.Errorf("the library lists the PDF and not the Word file: %d %v", code, page)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, itemsURL+word+"/", nil); code != http.StatusNotFound {
+		t.Errorf("the Word file doesn't open in the library: %d", code)
+	}
+}

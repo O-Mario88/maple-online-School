@@ -475,3 +475,9 @@ func (s *PostgresStore) OfflineBook(ctx context.Context, userID int64, role, ite
 	}
 	return OfflineBook{Title: it.Title, SHA256: f.SHA256}, nil
 }
+
+// CoverURL is where an item's thumbnail is served, or nil when it has none.
+func CoverURL(itemID, key string) *string { return cover(itemID, key) }
+
+// NewThumbKey is a fresh place for an uploaded thumbnail's bytes; ext is ".jpg", ".png" or ".webp".
+func NewThumbKey(ext string) (string, error) { return thumbKey(ext) }

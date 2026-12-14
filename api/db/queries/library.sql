@@ -38,6 +38,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
@@ -70,6 +71,7 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
@@ -95,6 +97,8 @@ LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
 LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = sqlc.arg(id) AND i.archived_at IS NULL
+  -- Only PDFs open in the reader: a teacher's Word, slide or video file stays in their Resource Library.
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
   AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (i.uploaded_by_id = sqlc.arg(viewer_id)
        OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
