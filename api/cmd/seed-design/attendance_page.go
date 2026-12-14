@@ -436,7 +436,7 @@ func storeAttendanceRecords(ctx context.Context, s *seeder, x attendanceSample, 
 			return err
 		}
 		if !has && p.Avatar.Path != "" {
-			if err := s.profilePhoto(blobs, id, filepath.Join(appRoot, p.Avatar.Path)); err != nil {
+			if err := s.sharedProfilePhoto(blobs, id, filepath.Join(appRoot, p.Avatar.Path)); err != nil {
 				return fmt.Errorf("%s's face: %w", p.Name, err)
 			}
 		}

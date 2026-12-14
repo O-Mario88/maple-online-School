@@ -82,8 +82,8 @@ func setup(t *testing.T) world {
 	} {
 		exec(t, w, `INSERT INTO access_plans (id, payer, name, monthly_minor, per_school, position) VALUES ($1, 'school', $2, $3, true, $4)`,
 			p.id, p.name, p.price/4, n+1)
-		exec(t, w, `INSERT INTO school_plan_versions (plan_id, version, price_term_minor, learners, live_sessions, storage_gb, streaming_gb, effective)
-			VALUES ($1, '2026-11', $2, $3, $4, $5, $6, '2026-11-01')`, p.id, p.price, p.learners, p.live, p.storage, p.flow)
+		exec(t, w, `INSERT INTO school_plan_versions (plan_id, version, price_term_minor, learners, live_sessions, storage_gb, streaming_gb, effective, highlights)
+			VALUES ($1, '2026-11', $2, $3, $4, $5, $6, '2026-11-01', ARRAY['Priority support'])`, p.id, p.price, p.learners, p.live, p.storage, p.flow)
 	}
 	exec(t, w, `INSERT INTO access_subscriptions (payer, school_id, trial_start, plan_id, plan_version, paid_until, tier, billing,
 			started_on, renews_on, reference, pay_method, billing_contact, billing_email, tin)
@@ -179,6 +179,9 @@ func TestThePageShowsTheContractTermLearnersUsageAndInvoices(t *testing.T) {
 	}
 	if plans := p["plans"].([]any); len(plans) != 3 || number(t, plans[1].(map[string]any), "price_ugx") != 3_500_000 {
 		t.Fatalf("plans: %v", p["plans"])
+	}
+	if h := p["plans"].([]any)[1].(map[string]any)["highlights"]; fmt.Sprint(h) != "[Priority support]" {
+		t.Errorf("a plan version lists what it offers: %v", h)
 	}
 	inv := p["invoices"].([]any)
 	if len(inv) != 1 || inv[0].(map[string]any)["number"] != "INV-20260825-312" || inv[0].(map[string]any)["status"] != "Paid" {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -232,4 +233,78 @@ func TestStaffSignInsAreLoggedAtTheirSchool(t *testing.T) {
 			t.Error("the head's last sign-in is kept")
 		}
 	}
+}
+
+func TestSystemSettingsAreTheSchoolsOwn(t *testing.T) {
+	p := setupPage(t)
+	_, body := p.w.Call(p.head, http.MethodGet, p.url(p.school, ""), nil)
+	sys := body["system"].(map[string]any)
+	if sys["time_zone"] != "Africa/Kampala" || sys["time_zone_label"] != "East Africa Time (UTC+3)" || fmt.Sprint(sys["languages"]) != "[]" || sys["retention_years"] != float64(7) {
+		t.Errorf("a school starts on Maple's defaults: %v", sys)
+	}
+	put := func(body map[string]any) (int, map[string]any) {
+		return p.w.Call(p.head, http.MethodPut, p.url(p.school, "system/"), body)
+	}
+	if code, out := put(map[string]any{"languages": []string{" English ", "Luganda"}, "time_zone": "Africa/Kampala", "retention_years": 7}); code != http.StatusOK {
+		t.Fatalf("saving: %d %v", code, out)
+	}
+	_, body = p.w.Call(p.head, http.MethodGet, p.url(p.school, ""), nil)
+	if sys := body["system"].(map[string]any); fmt.Sprint(sys["languages"]) != "[English Luganda]" {
+		t.Errorf("the languages read back trimmed: %v", sys)
+	}
+	for _, bad := range []map[string]any{
+		{"languages": []string{"English"}, "time_zone": "Africa/Kampala", "retention_years": 0},
+		{"languages": []string{""}, "time_zone": "Africa/Kampala", "retention_years": 7},
+		{"languages": []string{"English"}, "time_zone": "Europe/London", "retention_years": 7},
+	} {
+		if code, _ := put(bad); code != http.StatusBadRequest {
+			t.Errorf("%v saved: %d", bad, code)
+		}
+	}
+	_, log := p.w.Call(p.head, http.MethodGet, p.url(p.school, "activity/?kind=settings"), nil)
+	if e := log["results"].([]any); len(e) != 1 || e[0].(map[string]any)["action"] != "Changed system settings" {
+		t.Errorf("the change is logged once: %v", e)
+	}
+	if code, _ := p.w.Call(p.teacher, http.MethodPut, p.url(p.school, "system/"), map[string]any{"languages": []string{}, "time_zone": "Africa/Kampala", "retention_years": 7}); code != http.StatusForbidden {
+		t.Errorf("a teacher changed system settings: %d", code)
+	}
+}
+
+func TestAnInvitedPersonShowsWhenTheyWereInvited(t *testing.T) {
+	p := setupPage(t)
+	invited := p.w.Person("teacher", "class_teacher", p.school)
+	if _, err := p.w.Pool.Exec(p.ctx, `UPDATE institutions_institutionmembership SET status = 'pending', joined_at = '2026-10-15T09:00:00+03:00' WHERE user_id = $1`, invited); err != nil {
+		t.Fatal(err)
+	}
+	_, body := p.w.Call(p.head, http.MethodGet, p.url(p.school, ""), nil)
+	for _, x := range body["people"].([]any) {
+		if m := x.(map[string]any); m["user"] == float64(invited) && (m["status"] != "pending" || !sameInstant(m["since"], "2026-10-15T06:00:00Z")) {
+			t.Errorf("the invited teacher: %v", m)
+		}
+	}
+}
+
+func TestAnEntryCanCarryWhenItHappened(t *testing.T) {
+	p := setupPage(t)
+	at := time.Date(2026, 10, 18, 7, 24, 0, 0, time.UTC)
+	if err := schoolperm.Record(p.ctx, p.w.Pool, schoolperm.Entry{School: p.school, Actor: "System", Kind: "logins", Action: "Login successful"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := schoolperm.Record(p.ctx, p.w.Pool, schoolperm.Entry{School: p.school, Actor: "Mary N.", Kind: "records", Action: "Updated student record", At: at}); err != nil {
+		t.Fatal(err)
+	}
+	_, log := p.w.Call(p.head, http.MethodGet, p.url(p.school, "activity/"), nil)
+	rows := log["results"].([]any)
+	if e := rows[len(rows)-1].(map[string]any); !sameInstant(e["at"], "2026-10-18T07:24:00Z") {
+		t.Errorf("an earlier entry written later lists by its time: %v", rows)
+	}
+	if bad, err := schoolperm.VerifyChain(p.ctx, p.w.Pool, p.school); err != nil || bad != 0 {
+		t.Errorf("the chain holds: %d %v", bad, err)
+	}
+}
+
+func sameInstant(got any, want string) bool {
+	g, err := time.Parse(time.RFC3339Nano, fmt.Sprint(got))
+	w, _ := time.Parse(time.RFC3339, want)
+	return err == nil && g.Equal(w)
 }

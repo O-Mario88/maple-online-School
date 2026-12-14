@@ -44,6 +44,8 @@ type Plan struct {
 	Learners   int        `json:"learners"`
 	Allowances Allowances `json:"allowances"`
 	Effective  string     `json:"effective"`
+	// Highlights are what the version offers, in a few lines (the Settings page's plan card).
+	Highlights []string `json:"highlights"`
 }
 
 type Term struct {
@@ -250,7 +252,7 @@ func currentTerm(ctx context.Context, db dbgen.DBTX, school int64, today time.Ti
 // cheapest first.
 func plans(ctx context.Context, db dbgen.DBTX, version string) ([]Plan, error) {
 	rows, err := db.Query(ctx, `SELECT v.plan_id, v.version, p.name, v.price_term_minor, v.learners, v.live_sessions, v.storage_gb,
-			v.streaming_gb, v.effective
+			v.streaming_gb, v.effective, v.highlights
 		FROM school_plan_versions v JOIN access_plans p ON p.id = v.plan_id
 		WHERE p.payer = 'school' AND p.per_school AND p.active AND ($1 = '' OR v.version = $1)
 		ORDER BY v.price_term_minor, v.version DESC`, version)
@@ -261,7 +263,7 @@ func plans(ctx context.Context, db dbgen.DBTX, version string) ([]Plan, error) {
 		var p Plan
 		var eff time.Time
 		err := row.Scan(&p.PlanID, &p.Version, &p.Name, &p.PriceUGX, &p.Learners, &p.Allowances.LiveSessions,
-			&p.Allowances.StorageGB, &p.Allowances.StreamingGB, &eff)
+			&p.Allowances.StorageGB, &p.Allowances.StreamingGB, &eff, &p.Highlights)
 		p.Effective = eff.Format(time.DateOnly)
 		return p, err
 	})

@@ -3,6 +3,7 @@ package schoolperm
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,6 +19,8 @@ type Entry struct {
 	Action string
 	Detail string
 	IP     string
+	// At is when it happened; zero means now. The seed sets it to bring a sample's history in.
+	At time.Time
 }
 
 // Record adds an entry to the school's activity log, chained to the entry before it. Entries are written one at a
@@ -45,12 +48,12 @@ func RecordIn(ctx context.Context, tx pgx.Tx, e Entry) error {
 			SELECT COALESCE(max(seq), 0) AS seq,
 			       COALESCE((SELECT entry_hash FROM school_activity WHERE school_id = $1 ORDER BY seq DESC LIMIT 1), repeat('0', 64)) AS hash
 			FROM school_activity WHERE school_id = $1
-		), next AS (SELECT seq + 1 AS seq, hash, clock_timestamp() AS at FROM last)
+		), next AS (SELECT seq + 1 AS seq, hash, COALESCE($8::timestamptz, clock_timestamp()) AS at FROM last)
 		INSERT INTO school_activity (school_id, seq, at, user_id, actor, kind, action, detail, ip, prev_hash, entry_hash)
 		SELECT $1, n.seq, n.at, NULLIF($2, 0), $3, $4, $5, $6, $7, n.hash,
 		       school_activity_hash(n.hash, n.seq, n.at, $3, $4, $5, $6, $7)
 		FROM next n`,
-		e.School, e.User, clip(actor, 120), e.Kind, clip(e.Action, 120), clip(e.Detail, 200), clip(e.IP, 45))
+		e.School, e.User, clip(actor, 120), e.Kind, clip(e.Action, 120), clip(e.Detail, 200), clip(e.IP, 45), when(e.At))
 	if err != nil {
 		return fmt.Errorf("record activity: %w", err)
 	}
@@ -72,6 +75,14 @@ func VerifyChain(ctx context.Context, pool *pgxpool.Pool, school int64) (int64, 
 		return 0, fmt.Errorf("verify activity chain: %w", err)
 	}
 	return bad, nil
+}
+
+// when is the entry's time, or nil for now.
+func when(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
 }
 
 func clip(s string, n int) string {

@@ -26,7 +26,9 @@ type person struct {
 	// Status is active when any position is, else pending (invited), else suspended.
 	Status    string     `json:"status"`
 	LastLogin *time.Time `json:"last_login"`
-	Photo     *string    `json:"photo_url"`
+	// Since is when they first joined or were invited.
+	Since *time.Time `json:"since"`
+	Photo *string    `json:"photo_url"`
 }
 
 type membership struct {
@@ -38,15 +40,15 @@ type membership struct {
 // people lists everyone with a school role or a finance position at the school.
 func (h *Handler) people(ctx context.Context, school int64) ([]person, error) {
 	rows, err := h.pool.Query(ctx, `
-		SELECT u.id, COALESCE(NULLIF(u.full_name, ''), u.email), u.email, u.last_login,
+		SELECT u.id, COALESCE(NULLIF(u.full_name, ''), u.email), u.email, u.last_login, LEAST(m.since, f.since),
 		       COALESCE(m.list, '[]'::jsonb), COALESCE(f.profiles, '{}')
 		FROM accounts_user u
 		LEFT JOIN LATERAL (
-			SELECT jsonb_agg(jsonb_build_object('id', id, 'role', role, 'status', status) ORDER BY id) AS list
+			SELECT jsonb_agg(jsonb_build_object('id', id, 'role', role, 'status', status) ORDER BY id) AS list, min(joined_at) AS since
 			FROM institutions_institutionmembership WHERE institution_id = $1 AND user_id = u.id AND role = ANY($2)
 		) m ON true
 		LEFT JOIN LATERAL (
-			SELECT array_agg(profile ORDER BY profile) AS profiles FROM fin_staff WHERE school_id = $1 AND user_id = u.id
+			SELECT array_agg(profile ORDER BY profile) AS profiles, min(granted_at) AS since FROM fin_staff WHERE school_id = $1 AND user_id = u.id
 		) f ON true
 		WHERE u.id IN (SELECT user_id FROM institutions_institutionmembership WHERE institution_id = $1 AND role = ANY($2)
 		               UNION SELECT user_id FROM fin_staff WHERE school_id = $1)
@@ -57,7 +59,7 @@ func (h *Handler) people(ctx context.Context, school int64) ([]person, error) {
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
 		var p person
 		var finance []string
-		if err := row.Scan(&p.User, &p.Name, &p.Email, &p.LastLogin, &p.Memberships, &finance); err != nil {
+		if err := row.Scan(&p.User, &p.Name, &p.Email, &p.LastLogin, &p.Since, &p.Memberships, &finance); err != nil {
 			return p, err
 		}
 		held := finance

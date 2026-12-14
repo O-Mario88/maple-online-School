@@ -13,6 +13,7 @@ const plan = (id: string, name: string, price: number, learners: number) => ({
   learners,
   allowances: { live_sessions: 100, storage_gb: 300, streaming_gb: 200 },
   effective: '2026-11-01',
+  highlights: [],
 });
 
 const page: ApiPage = {

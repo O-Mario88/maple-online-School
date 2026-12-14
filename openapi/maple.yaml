@@ -7991,6 +7991,22 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: The switch is locked for this position, or always stays on }
+  /api/v1/schools/{school}/settings/system/:
+    put:
+      summary: Save the System Settings
+      description: The languages the school teaches and writes to families in, the time zone it reads dates in and how many years it keeps records. Written to its activity log.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SchoolSystemSettings" } } }
+      responses:
+        "200":
+          description: The settings as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolSystemSettings" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/schools/{school}/settings/activity/:
     get:
       summary: The school's activity log
@@ -17739,7 +17755,7 @@ components:
         tin: { type: string }
     SchoolPlanVersion:
       type: object
-      required: [plan_id, version, name, price_ugx, learners, allowances, effective]
+      required: [plan_id, version, name, price_ugx, learners, allowances, effective, highlights]
       properties:
         plan_id: { type: string }
         version: { type: string }
@@ -17754,16 +17770,17 @@ components:
             storage_gb: { type: integer }
             streaming_gb: { type: integer }
         effective: { type: string, format: date }
+        highlights: { type: array, items: { type: string }, description: What the version offers, in a few lines }
     SchoolSettingsPage:
       type: object
-      required: [school, people, positions, areas, permissions, switches, can_manage]
+      required: [school, people, positions, areas, permissions, switches, system, can_manage]
       properties:
         school: { type: integer, format: int64 }
         people:
           type: array
           items:
             type: object
-            required: [user, name, email, positions, memberships, status, last_login, photo_url]
+            required: [user, name, email, positions, memberships, status, last_login, since, photo_url]
             properties:
               user: { type: integer, format: int64 }
               name: { type: string }
@@ -17780,6 +17797,7 @@ components:
                     status: { type: string }
               status: { type: string, enum: [active, pending, suspended] }
               last_login: { type: string, format: date-time, nullable: true }
+              since: { type: string, format: date-time, nullable: true, description: When they first joined or were invited }
               photo_url: { type: string, nullable: true }
         positions:
           type: array
@@ -17815,7 +17833,16 @@ components:
                 "on": { type: boolean }
                 locked: { type: string, description: Why the position can't have it; empty when the school may switch it }
                 kept: { type: boolean }
+        system: { $ref: "#/components/schemas/SchoolSystemSettings" }
         can_manage: { type: boolean }
+    SchoolSystemSettings:
+      type: object
+      required: [languages, time_zone, time_zone_label, retention_years]
+      properties:
+        languages: { type: array, items: { type: string } }
+        time_zone: { type: string, enum: [Africa/Kampala, Africa/Nairobi, Africa/Dar_es_Salaam, Africa/Kigali] }
+        time_zone_label: { type: string, readOnly: true }
+        retention_years: { type: integer, minimum: 1, maximum: 50, description: The school's stated policy; Maple doesn't delete records on it }
     SchoolActivityPage:
       type: object
       required: [results, actors, kinds]

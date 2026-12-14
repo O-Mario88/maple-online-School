@@ -45,6 +45,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(settingsPrefix, h.page)
 		r.Put(settingsPrefix+"permissions/", h.setSwitch)
+		r.Put(settingsPrefix+"system/", h.setSystem)
 		r.Get(settingsPrefix+"activity/", h.activity)
 		r.Get(settingsPrefix+"activity.csv", h.activityCSV)
 		r.Get(settingsPrefix+"people.csv", h.peopleCSV)
@@ -98,6 +99,10 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		off, err = Off(ctx, h.pool, school)
 	}
+	var sys systemSettings
+	if err == nil {
+		sys, err = h.system(ctx, school)
+	}
 	if err != nil {
 		serverError(w, "settings", err)
 		return
@@ -109,6 +114,7 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		"areas":       Areas,
 		"permissions": Permissions,
 		"switches":    switches(off),
+		"system":      sys,
 		"can_manage":  true,
 	})
 }

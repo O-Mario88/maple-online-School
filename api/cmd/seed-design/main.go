@@ -344,6 +344,15 @@ func run() error {
 		return fmt.Errorf("teacher resource library: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's Resource Library (%d files, its folders, sharing and collections).\n", libraryFiles)
+	// After the school's plan (the subscription plans): the Settings page's plan card lists what its version offers.
+	settingsPeople, bursarLocked, err := s.seedSchoolSettings(exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("school settings: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Settings (%d people with their positions, the Bursar's switches, the activity log and system settings).\n", settingsPeople)
+	if len(bursarLocked) > 0 {
+		fmt.Printf("  The sample lets the Bursar %s; Maple's policy doesn't, so those show locked off.\n", strings.Join(bursarLocked, " and "))
+	}
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)

@@ -22667,6 +22667,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/settings/system/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the System Settings
+         * @description The languages the school teaches and writes to families in, the time zone it reads dates in and how many years it keeps records. Written to its activity log.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SchoolSystemSettings"];
+                };
+            };
+            responses: {
+                /** @description The settings as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolSystemSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/settings/activity/": {
         parameters: {
             query?: never;
@@ -40211,6 +40259,8 @@ export interface components {
             };
             /** Format: date */
             effective: string;
+            /** @description What the version offers */
+            highlights: string[];
         };
         SchoolSettingsPage: {
             /** Format: int64 */
@@ -40231,6 +40281,11 @@ export interface components {
                 status: "active" | "pending" | "suspended";
                 /** Format: date-time */
                 last_login: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first joined or were invited
+                 */
+                since: string | null;
                 photo_url: string | null;
             }[];
             positions: {
@@ -40259,7 +40314,16 @@ export interface components {
                     };
                 };
             };
+            system: components["schemas"]["SchoolSystemSettings"];
             can_manage: boolean;
+        };
+        SchoolSystemSettings: {
+            languages: string[];
+            /** @enum {string} */
+            time_zone: "Africa/Kampala" | "Africa/Nairobi" | "Africa/Dar_es_Salaam" | "Africa/Kigali";
+            readonly time_zone_label: string;
+            /** @description The school's stated policy; Maple doesn't delete records on it */
+            retention_years: number;
         };
         SchoolActivityPage: {
             results: {

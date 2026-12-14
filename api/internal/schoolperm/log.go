@@ -81,7 +81,7 @@ func (h *Handler) entries(ctx context.Context, school int64, f logFilter, limit 
 		SELECT id, at, actor, user_id, kind, action, detail, ip FROM school_activity
 		WHERE school_id = $1 AND ($2 = '' OR kind = $2) AND ($3 = 0 OR user_id = $3)
 		  AND ($4::timestamptz IS NULL OR at >= $4) AND ($5::timestamptz IS NULL OR at < $5)
-		ORDER BY seq DESC LIMIT $6`, school, f.kind, f.user, f.from, f.to, limit)
+		ORDER BY at DESC, seq DESC LIMIT $6`, school, f.kind, f.user, f.from, f.to, limit)
 	if err != nil {
 		return nil, fmt.Errorf("activity: %w", err)
 	}
