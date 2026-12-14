@@ -1,0 +1,55 @@
+# School admin › Timetable on the Go API
+
+The approved design is `TimetableDesk` and `TimetablePhone` in `mobile/src/features/school/admin/TimetableViews.tsx`,
+drawn from `timetable` in `mobile/src/mock/school-admin.ts`. This plan says what each part of the design saves and
+what the API adds for it. Edwin asked for the page to be completed on 14 Dec 2026.
+
+## What each part of the design does
+
+| Part | What it does on the API |
+| --- | --- |
+| Academic Year and Term | The school's terms (`scheduling_academicterm`); the year is the term's start year. |
+| Campus | Maple keeps one campus per school, so it reads Main Campus, as the other school admin pages do. |
+| Settings (gear) | The school day's periods and breaks, each class's periods per week for each subject, and the rooms with their capacities. |
+| Weekly, List, Teacher and Room views | The class's lessons in the term, laid out by the school's periods; Teacher View and Room View dim the lessons that aren't the picked lesson's teacher or room. |
+| Section, grade and class | The school's classes, grouped by level (primary or secondary) and class level. |
+| Week arrows and range | The dates of the week shown; the timetable repeats every week, and a cover is for one date. |
+| Auto-Schedule | Places every unscheduled period of the class in the first free periods where the class, teacher and room are all free. |
+| Add Class | Adds a lesson (subject, teacher, room, day and period), refused when it collides. |
+| Unscheduled and Schedule | Periods per week still to place for the class's subjects; Schedule places one. |
+| Conflicts and Resolve | Teachers or rooms booked twice at once; Resolve moves the later lesson to a free room. |
+| Substitutes and Assign | Teachers free for the picked lesson, with the subjects they teach and how long they are free; Assign records the cover for that date and tells the teacher. |
+| Class Details: Edit, Delete, Duplicate | Changes the lesson's subject, teacher, room, day or period (collisions refused), removes it, or copies it into the class's first free period. |
+| Subjects legend and Rooms | The subjects' colours; the room filter dims lessons in other rooms. |
+| Phone | The class and week pickers, the day tabs and the day's lessons; a lesson opens its details, and Add Class adds one. |
+
+## API (`/api/v1/schools/{school}/timetable/`, for the school's leaders)
+
+- `GET /?term=&class=&week=` the page: terms, classes, periods, the class's lessons with any covers in the week,
+  unscheduled periods, conflicts, rooms, subjects and teachers.
+- `POST lessons/`, `PATCH lessons/{id}/`, `DELETE lessons/{id}/`, `POST lessons/{id}/duplicate/`.
+- `POST schedule/` (one subject) and `POST auto-schedule/` (the whole class).
+- `POST conflicts/{lesson}/resolve/`.
+- `GET lessons/{id}/substitutes/?date=` and `POST lessons/{id}/covers/`.
+- `PUT periods/` (the school day) and `PUT requirements/` (a class's periods per week).
+
+New tables (migration 00243): `school_timetable_periods`, `school_timetable_requirements` and
+`school_timetable_covers`. Lessons stay in `scheduling_timetableslot`, so the teacher, learner and parent timetables
+see the same lessons.
+
+## Phases
+
+- **T1, the API.** The routes above, with integration tests.
+- **T2, the sample.** The design database gives Kampala Hill School the sample's periods and breaks, Primary 4A's week
+  (already stored), the periods per week that leave Art, Guidance and Computing unscheduled, the P5B Science lesson
+  that double-books Mr. P. Otim, Lab 2, and the other classes' lessons that make the substitutes' free times.
+- **T3, the page.** The design component on the API, with sheets for Add Class, Edit and Settings, checked for
+  parity at desk, tablet and phone widths and end to end; the old timetable page is retired.
+
+## Flags
+
+- The sample's Primary 4A week is full, so its unscheduled Art, Guidance and Computing can only be placed once a
+  period is freed.
+- Co-curricular activities were on the old timetable page; they stay in Academics and the teacher's class spaces, not
+  on this design.
+- Teacher workload limits from the gear's description are not built; nothing in the design shows them.

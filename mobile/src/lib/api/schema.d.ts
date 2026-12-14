@@ -23235,6 +23235,693 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/timetable/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin Timetable
+         * @description For the school's leaders: its terms and classes, the school day's periods and breaks, the class's lessons in the term with any covers in the week, its unscheduled periods and periods per week, the school's double bookings, its rooms, the class's subjects and the school's teachers.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    term?: number;
+                    class?: number;
+                    /** @description Any date in the week; the week runs Monday to Friday */
+                    week?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetablePage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/periods/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the school day's periods and breaks */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        periods: components["schemas"]["SchoolTimetablePeriod"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description The school day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            periods: components["schemas"]["SchoolTimetablePeriod"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/requirements/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a class's periods per week */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class: number;
+                        requirements: {
+                            /** Format: int64 */
+                            subject: number;
+                            periods: number;
+                            /**
+                             * Format: int64
+                             * @description The class teacher when none is named
+                             */
+                            teacher?: number | null;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The class's periods per week */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            requirements: components["schemas"]["SchoolTimetableRequirement"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/lessons/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a lesson
+         * @description Refused when the class, teacher or room is busy then, or the time isn't one of the day's lesson periods.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term?: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                        /**
+                         * Format: int64
+                         * @description The subject's teacher or the class teacher when left out
+                         */
+                        teacher?: number;
+                        /** Format: int64 */
+                        room?: number;
+                        day: number;
+                        /** @example 08:00 */
+                        start: string;
+                        /** @example 08:40 */
+                        end: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The lesson */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/lessons/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a lesson */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Change a lesson's subject, teacher, room, day or period */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        subject?: number;
+                        /**
+                         * Format: int64
+                         * @description 0 takes the teacher off
+                         */
+                        teacher?: number;
+                        /**
+                         * Format: int64
+                         * @description 0 takes the room off
+                         */
+                        room?: number;
+                        day?: number;
+                        start?: string;
+                        end?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/lessons/{id}/duplicate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a lesson into the class's first free period */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The copy */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/lessons/{id}/substitutes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teachers free to cover the lesson on a date */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The teachers, those who teach the lesson's subject first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            substitutes: components["schemas"]["SchoolTimetableSubstitute"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/lessons/{id}/covers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A teacher covers the lesson on a date
+         * @description The teacher must be free for the whole lesson that day; they are told in their inbox.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        teacher: number;
+                        /** Format: date */
+                        date: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The cover */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableCover"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place one of a class's unscheduled periods of a subject */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term?: number;
+                        /** Format: int64 */
+                        class: number;
+                        /** Format: int64 */
+                        subject: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The lesson placed */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/auto-schedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place every unscheduled period of a class that fits */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        term?: number;
+                        /** Format: int64 */
+                        class: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description How many periods were placed and how many are left */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            placed: number;
+                            left: number;
+                            lessons: components["schemas"]["SchoolTimetableLesson"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/timetable/conflicts/{id}/resolve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the later of two colliding lessons
+         * @description To a free room at the same time when only the room collides, otherwise to the next period where its class, teacher and a room are free.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson moved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolTimetableLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The lesson would collide with the class's, teacher's or room's timetable, or there is no free period */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            code: string;
+                            detail: string;
+                            clashes?: Record<string, never>[];
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/subscription/": {
         parameters: {
             query?: never;
@@ -41402,6 +42089,109 @@ export interface components {
                 /** @enum {string} */
                 status: "approved" | "declined";
             } | null;
+        };
+        SchoolTimetablePeriod: {
+            /** @example 08:00 */
+            start: string;
+            /** @example 08:40 */
+            end: string;
+            /** @description A break's or lunch's name; empty for a lesson period */
+            label?: string;
+        };
+        SchoolTimetableRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        SchoolTimetableCover: {
+            teacher: components["schemas"]["SchoolTimetableRef"];
+            /** Format: date */
+            date: string;
+        };
+        SchoolTimetableLesson: {
+            /** Format: int64 */
+            id: number;
+            class: components["schemas"]["SchoolTimetableRef"];
+            /** @description 0 = Monday */
+            day: number;
+            start: string;
+            end: string;
+            subject: components["schemas"]["SchoolTimetableRef"] | null;
+            teacher: components["schemas"]["SchoolTimetableRef"] | null;
+            room: components["schemas"]["SchoolTimetableRef"] | null;
+            cover: components["schemas"]["SchoolTimetableCover"] | null;
+        };
+        SchoolTimetableRequirement: {
+            subject: components["schemas"]["SchoolTimetableRef"];
+            periods: number;
+            teacher: components["schemas"]["SchoolTimetableRef"] | null;
+        };
+        SchoolTimetableSubstitute: {
+            teacher: components["schemas"]["SchoolTimetableRef"];
+            subjects: string[];
+            free: components["schemas"]["SchoolTimetablePeriod"];
+        };
+        SchoolTimetablePage: {
+            terms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start: string;
+                /** Format: date */
+                end: string;
+                active: boolean;
+            }[];
+            term: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** Format: date */
+                start: string;
+                /** Format: date */
+                end: string;
+                active: boolean;
+            } | null;
+            classes: components["schemas"]["SchoolTimetableClass"][];
+            class: components["schemas"]["SchoolTimetableClass"] | null;
+            week: {
+                /** Format: date */
+                start: string;
+                days: {
+                    /** Format: date */
+                    date: string;
+                    dow: string;
+                }[];
+            };
+            periods: components["schemas"]["SchoolTimetablePeriod"][];
+            lessons: components["schemas"]["SchoolTimetableLesson"][];
+            unscheduled: {
+                subject: components["schemas"]["SchoolTimetableRef"];
+                periods: number;
+            }[];
+            requirements: components["schemas"]["SchoolTimetableRequirement"][];
+            conflicts: {
+                /** @enum {string} */
+                kind: "teacher" | "room" | "class";
+                lesson: components["schemas"]["SchoolTimetableLesson"];
+                with: components["schemas"]["SchoolTimetableLesson"];
+            }[];
+            rooms: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                capacity: number;
+            }[];
+            subjects: components["schemas"]["SchoolTimetableRef"][];
+            teachers: components["schemas"]["SchoolTimetableRef"][];
+        };
+        SchoolTimetableClass: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            grade: string;
+            /** @description Primary or Secondary */
+            section: string;
         };
         SchoolLibraryRequest: {
             /** Format: int64 */

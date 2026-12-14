@@ -8258,6 +8258,262 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/timetable/:
+    get:
+      summary: School admin Timetable
+      description: >-
+        For the school's leaders: its terms and classes, the school day's periods and breaks, the class's lessons in the
+        term with any covers in the week, its unscheduled periods and periods per week, the school's double bookings,
+        its rooms, the class's subjects and the school's teachers.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: term, in: query, schema: { type: integer, format: int64 } }
+        - { name: class, in: query, schema: { type: integer, format: int64 } }
+        - { name: week, in: query, description: Any date in the week; the week runs Monday to Friday, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The page
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetablePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/timetable/periods/:
+    put:
+      summary: Set the school day's periods and breaks
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [periods], properties: { periods: { type: array, minItems: 1, maxItems: 16, items: { $ref: "#/components/schemas/SchoolTimetablePeriod" } } } }
+      responses:
+        "200":
+          description: The school day
+          content: { application/json: { schema: { type: object, required: [periods], properties: { periods: { type: array, items: { $ref: "#/components/schemas/SchoolTimetablePeriod" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/timetable/requirements/:
+    put:
+      summary: Set a class's periods per week
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class, requirements]
+              properties:
+                class: { type: integer, format: int64 }
+                requirements:
+                  type: array
+                  items:
+                    type: object
+                    required: [subject, periods]
+                    properties:
+                      subject: { type: integer, format: int64 }
+                      periods: { type: integer, minimum: 0, maximum: 40 }
+                      teacher: { type: [integer, "null"], format: int64, description: The class teacher when none is named }
+      responses:
+        "200":
+          description: The class's periods per week
+          content: { application/json: { schema: { type: object, required: [requirements], properties: { requirements: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRequirement" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/timetable/lessons/:
+    post:
+      summary: Add a lesson
+      description: Refused when the class, teacher or room is busy then, or the time isn't one of the day's lesson periods.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class, subject, day, start, end]
+              properties:
+                term: { type: integer, format: int64 }
+                class: { type: integer, format: int64 }
+                subject: { type: integer, format: int64 }
+                teacher: { type: integer, format: int64, description: The subject's teacher or the class teacher when left out }
+                room: { type: integer, format: int64 }
+                day: { type: integer, minimum: 0, maximum: 4 }
+                start: { type: string, example: "08:00" }
+                end: { type: string, example: "08:40" }
+      responses:
+        "201":
+          description: The lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableLesson" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
+  /api/v1/schools/{school}/timetable/lessons/{id}/:
+    patch:
+      summary: Change a lesson's subject, teacher, room, day or period
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject: { type: integer, format: int64 }
+                teacher: { type: integer, format: int64, description: 0 takes the teacher off }
+                room: { type: integer, format: int64, description: 0 takes the room off }
+                day: { type: integer, minimum: 0, maximum: 4 }
+                start: { type: string }
+                end: { type: string }
+      responses:
+        "200":
+          description: The lesson
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableLesson" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
+    delete:
+      summary: Remove a lesson
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/timetable/lessons/{id}/duplicate/:
+    post:
+      summary: Copy a lesson into the class's first free period
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "201":
+          description: The copy
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableLesson" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
+  /api/v1/schools/{school}/timetable/lessons/{id}/substitutes/:
+    get:
+      summary: Teachers free to cover the lesson on a date
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The teachers, those who teach the lesson's subject first
+          content: { application/json: { schema: { type: object, required: [substitutes], properties: { substitutes: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableSubstitute" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/timetable/lessons/{id}/covers/:
+    post:
+      summary: A teacher covers the lesson on a date
+      description: The teacher must be free for the whole lesson that day; they are told in their inbox.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [teacher, date], properties: { teacher: { type: integer, format: int64 }, date: { type: string, format: date } } }
+      responses:
+        "201":
+          description: The cover
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableCover" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
+  /api/v1/schools/{school}/timetable/schedule/:
+    post:
+      summary: Place one of a class's unscheduled periods of a subject
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [class, subject], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 }, subject: { type: integer, format: int64 } } }
+      responses:
+        "201":
+          description: The lesson placed
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableLesson" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
+  /api/v1/schools/{school}/timetable/auto-schedule/:
+    post:
+      summary: Place every unscheduled period of a class that fits
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [class], properties: { term: { type: integer, format: int64 }, class: { type: integer, format: int64 } } }
+      responses:
+        "200":
+          description: How many periods were placed and how many are left
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [placed, left, lessons]
+                properties:
+                  placed: { type: integer }
+                  left: { type: integer }
+                  lessons: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableLesson" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/timetable/conflicts/{id}/resolve/:
+    post:
+      summary: Move the later of two colliding lessons
+      description: To a free room at the same time when only the room collides, otherwise to the next period where its class, teacher and a room are free.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The lesson moved
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolTimetableLesson" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The lesson would collide with the class's, teacher's or room's timetable, or there is no free period
+          content: { application/json: { schema: { type: object, required: [code, detail], properties: { code: { type: string }, detail: { type: string }, clashes: { type: array, items: { type: object } } } } } }
   /api/v1/schools/{school}/subscription/:
     get:
       summary: Subscription & Billing
@@ -18365,6 +18621,104 @@ components:
           description: The school's request for it, if it made one
           required: [id, status]
           properties: { id: { type: integer, format: int64 }, status: { type: string, enum: [approved, declined] } }
+    SchoolTimetablePeriod:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, example: "08:00" }
+        end: { type: string, example: "08:40" }
+        label: { type: string, maxLength: 40, description: A break's or lunch's name; empty for a lesson period }
+    SchoolTimetableRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    SchoolTimetableCover:
+      type: object
+      required: [teacher, date]
+      properties:
+        teacher: { $ref: "#/components/schemas/SchoolTimetableRef" }
+        date: { type: string, format: date }
+    SchoolTimetableLesson:
+      type: object
+      required: [id, class, day, start, end, subject, teacher, room, cover]
+      properties:
+        id: { type: integer, format: int64 }
+        class: { $ref: "#/components/schemas/SchoolTimetableRef" }
+        day: { type: integer, description: "0 = Monday" }
+        start: { type: string }
+        end: { type: string }
+        subject: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+        teacher: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+        room: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+        cover: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableCover" }, { type: "null" }] }
+    SchoolTimetableRequirement:
+      type: object
+      required: [subject, periods, teacher]
+      properties:
+        subject: { $ref: "#/components/schemas/SchoolTimetableRef" }
+        periods: { type: integer }
+        teacher: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableRef" }, { type: "null" }] }
+    SchoolTimetableSubstitute:
+      type: object
+      required: [teacher, subjects, free]
+      properties:
+        teacher: { $ref: "#/components/schemas/SchoolTimetableRef" }
+        subjects: { type: array, items: { type: string } }
+        free: { $ref: "#/components/schemas/SchoolTimetablePeriod" }
+    SchoolTimetablePage:
+      type: object
+      required: [terms, term, classes, class, week, periods, lessons, unscheduled, requirements, conflicts, rooms, subjects, teachers]
+      properties:
+        terms:
+          type: array
+          items:
+            type: object
+            required: [id, name, start, end, active]
+            properties: { id: { type: integer, format: int64 }, name: { type: string }, start: { type: string, format: date }, end: { type: string, format: date }, active: { type: boolean } }
+        term:
+          oneOf:
+            - type: object
+              required: [id, name, start, end, active]
+              properties: { id: { type: integer, format: int64 }, name: { type: string }, start: { type: string, format: date }, end: { type: string, format: date }, active: { type: boolean } }
+            - type: "null"
+        classes: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableClass" } }
+        class: { oneOf: [{ $ref: "#/components/schemas/SchoolTimetableClass" }, { type: "null" }] }
+        week:
+          type: object
+          required: [start, days]
+          properties:
+            start: { type: string, format: date }
+            days: { type: array, items: { type: object, required: [date, dow], properties: { date: { type: string, format: date }, dow: { type: string } } } }
+        periods: { type: array, items: { $ref: "#/components/schemas/SchoolTimetablePeriod" } }
+        lessons: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableLesson" } }
+        unscheduled:
+          type: array
+          items: { type: object, required: [subject, periods], properties: { subject: { $ref: "#/components/schemas/SchoolTimetableRef" }, periods: { type: integer } } }
+        requirements: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRequirement" } }
+        conflicts:
+          type: array
+          items:
+            type: object
+            required: [kind, lesson, with]
+            properties:
+              kind: { type: string, enum: [teacher, room, class] }
+              lesson: { $ref: "#/components/schemas/SchoolTimetableLesson" }
+              with: { $ref: "#/components/schemas/SchoolTimetableLesson" }
+        rooms:
+          type: array
+          items: { type: object, required: [id, name, capacity], properties: { id: { type: integer, format: int64 }, name: { type: string }, capacity: { type: integer } } }
+        subjects: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRef" } }
+        teachers: { type: array, items: { $ref: "#/components/schemas/SchoolTimetableRef" } }
+    SchoolTimetableClass:
+      type: object
+      required: [id, name, grade, section]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        grade: { type: string }
+        section: { type: string, description: Primary or Secondary }
     SchoolLibraryRequest:
       type: object
       required: [id, direction, status, requested_at, resource, school, thread]
