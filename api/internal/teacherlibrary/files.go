@@ -44,9 +44,9 @@ var sniffedTypes = []string{"application/pdf", "image/png", "image/jpeg", "video
 // uploadTypes are what the Upload sheet offers, plus slides, which a .pptx always is.
 var uploadTypes = []string{"textbook", "notes", "video", "worksheet", "mock_exam", "slides", "document"}
 
-// fileType is the type Maple keeps a file as, judged by its bytes (and its name for Office files),
+// FileType is the type Maple keeps a file as, judged by its bytes (and its name for Office files),
 // or "" when the Resource Library doesn't keep that kind of file.
-func fileType(name string, data []byte) string {
+func FileType(name string, data []byte) string {
 	sniffed := http.DetectContentType(data)
 	if slices.Contains(sniffedTypes, sniffed) {
 		return sniffed
@@ -89,7 +89,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, `Choose a file to upload.`)
 		return
 	}
-	mime := fileType(name, data)
+	mime := FileType(name, data)
 	if mime == "" {
 		httpx.WriteError(w, http.StatusUnsupportedMediaType, "unsupported", "Upload a PDF, Word, PowerPoint or Excel file, a picture or an MP4 video.")
 		return
@@ -110,7 +110,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	key, err := blobKey()
+	key, err := BlobKey()
 	if err == nil {
 		err = h.files.Blobs.Put(ctx, key, data)
 	}
@@ -251,8 +251,8 @@ func uuidString(u pgtype.UUID) string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-// blobKey is where an upload's bytes go, as the library keeps its files: library/ab/cd/abcd….
-func blobKey() (string, error) {
+// BlobKey is where an upload's bytes go, as the library keeps its files: library/ab/cd/abcd….
+func BlobKey() (string, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("file key: %w", err)
@@ -333,13 +333,15 @@ func (h *Handler) mark(w http.ResponseWriter, r *http.Request, query string) {
 func (h *Handler) trash(w http.ResponseWriter, r *http.Request) {
 	h.own(w, r, `UPDATE resources_contentitem SET archived_at = now(), publication_status = 'archived', updated_at = now()
 		WHERE id = $1::uuid AND uploaded_by_id = $2 AND archived_at IS NULL
-		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)`)
+		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)
+		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = resources_contentitem.id)`)
 }
 
 func (h *Handler) restore(w http.ResponseWriter, r *http.Request) {
 	h.own(w, r, `UPDATE resources_contentitem SET archived_at = NULL, publication_status = 'published', updated_at = now()
 		WHERE id = $1::uuid AND uploaded_by_id = $2 AND archived_at IS NOT NULL
-		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)`)
+		AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = resources_contentitem.id)
+		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = resources_contentitem.id)`)
 }
 
 func (h *Handler) own(w http.ResponseWriter, r *http.Request, query string) {

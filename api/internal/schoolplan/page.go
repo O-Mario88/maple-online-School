@@ -445,3 +445,32 @@ func upcoming(ctx context.Context, db dbgen.DBTX, school int64, s sub, p Page, t
 	u.Period = label
 	return u, nil
 }
+
+// Storage is the bytes the school keeps in files and the gigabytes its plan allows, as this page counts them: its
+// staff's files plus any brought forward. A school with no plan yet is allowed nothing beyond what it keeps.
+func Storage(ctx context.Context, db dbgen.DBTX, school int64, today time.Time) (usedBytes, allowanceGB int64, err error) {
+	term, termID, err := currentTerm(ctx, db, school, today)
+	if err != nil {
+		return 0, 0, err
+	}
+	_, stored, err := usageCounts(ctx, db, school, term)
+	if err != nil {
+		return 0, 0, err
+	}
+	bf, err := carried(ctx, db, school, termID)
+	if err != nil {
+		return 0, 0, err
+	}
+	s, err := readSub(ctx, db, school, false)
+	if err != nil {
+		return 0, 0, err
+	}
+	if s.planID != "" {
+		err = db.QueryRow(ctx, `SELECT storage_gb FROM school_plan_versions WHERE plan_id = $1 AND version = $2`, s.planID, s.planVersion).
+			Scan(&allowanceGB)
+		if err != nil {
+			return 0, 0, fmt.Errorf("storage allowance: %w", err)
+		}
+	}
+	return stored + bf["storage_mb"]*bytesPerMB, allowanceGB, nil
+}

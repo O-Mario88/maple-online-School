@@ -133,11 +133,21 @@ func (h *Handler) ids(ctx context.Context, query string, args ...any) ([]int64, 
 	return out, rows.Err()
 }
 
+// notSchoolItem is the SQL test that item i isn't a School admin › Library resource: those are the school's, kept on
+// its library page, even when the person who uploaded them also keeps a Resource Library.
+const notSchoolItem = `NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = i.id)`
+
+// sharedBySchool is the SQL test that item i is a School admin › Library resource its school shared with all its
+// teachers, at one of the schools in $2.
+const sharedBySchool = `SELECT 1 FROM school_library_shares ss JOIN school_library_items si ON si.item_id = ss.item_id
+	WHERE ss.item_id = i.id AND ss.audience = 'all_teachers' AND si.institution_id = ANY($2::bigint[])`
+
 // visibleItem is the SQL test that item i is a Resource Library file the viewer may open: $1 is the
 // viewer, $2 their schools and $3 the folders they can see.
 const visibleItem = `EXISTS (SELECT 1 FROM library_files lf0 WHERE lf0.item_id = i.id) AND (
 	i.uploaded_by_id = $1
 	OR EXISTS (SELECT 1 FROM teacher_library_item_shares s WHERE s.item_id = i.id AND s.user_id = $1)
+	OR EXISTS (` + sharedBySchool + `)
 	OR EXISTS (SELECT 1 FROM teacher_library_folder_items fi JOIN teacher_library_folders f ON f.id = fi.folder_id
 	           WHERE fi.item_id = i.id AND (fi.folder_id = ANY($3::bigint[])
 	                 OR (f.section = 'department' AND f.institution_id = ANY($2::bigint[]))))

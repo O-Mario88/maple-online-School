@@ -22561,6 +22561,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/library/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin › Library
+         * @description The school's own library, for its leaders and librarian: counts by kind (with figures brought forward), folders, the resources matching the filters (eight, newest first, unless limit says more), storage as Subscription & Billing counts it, and who the school may share with.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["SchoolLibraryKind"];
+                    level?: "primary" | "lower_secondary" | "upper_secondary";
+                    subject?: number;
+                    department?: number;
+                    q?: string;
+                    sort?: "latest" | "az" | "used";
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The library page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/folders/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a folder in the school library */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        tone?: "blue" | "red" | "orange" | "green" | "purple";
+                        /** Format: int64 */
+                        parent_id?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The folder */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryFolder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/items/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a resource to the school library
+         * @description A PDF, Word (.docx), PowerPoint (.pptx) or Excel (.xlsx) file, a picture or an MP4 video of up to 100 MB, with an optional cover. It is private to the school's leaders and librarian until shared. Refused with 413 when the school's storage has no room for it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        title: string;
+                        kind: components["schemas"]["SchoolLibraryKind"];
+                        /** @enum {string} */
+                        level?: "primary" | "lower_secondary" | "upper_secondary";
+                        /** Format: int64 */
+                        folder_id?: number;
+                        /** Format: int64 */
+                        subject_id?: number;
+                        /** Format: binary */
+                        cover?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The resource */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryResource"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The file is over 100 MB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Maple doesn't keep that kind of file */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/items/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Move a resource to the trash */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description In the trash; no one it was shared with sees it */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename, move or re-file a resource */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        /**
+                         * Format: int64
+                         * @description 0 takes the resource out of its folder
+                         */
+                        folder_id?: number;
+                        kind?: components["schemas"]["SchoolLibraryKind"];
+                        /** @enum {string} */
+                        level?: "" | "primary" | "lower_secondary" | "upper_secondary";
+                    };
+                };
+            };
+            responses: {
+                /** @description The resource */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryResource"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/items/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a resource */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A signed link to the file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            url: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/items/{id}/shares/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Share a resource
+         * @description Sets who in one audience the resource reaches: on or off for every teacher, or the departments (their folders in the teacher library), teachers, or classes chosen. Classes, for their learners or their parents, see it through the library's class visibility, which reaches both a class's learners and their parents. An empty list takes it back from that audience.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        audience: "all_teachers" | "department" | "teachers" | "classes" | "parents";
+                        on?: boolean;
+                        targets?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The resource with its shares */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryResource"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/subscription/": {
         parameters: {
             query?: never;
@@ -40652,6 +41010,87 @@ export interface components {
                 name: string;
             }[];
             kinds: string[];
+        };
+        /** @enum {string} */
+        SchoolLibraryKind: "textbook" | "past_paper" | "lesson_plan" | "scheme_of_work" | "video" | "question_bank";
+        SchoolLibraryOption: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
+        SchoolLibraryFolder: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @enum {string} */
+            tone: "blue" | "red" | "orange" | "green" | "purple";
+            /** @description The folders it holds */
+            folders: number;
+        };
+        SchoolLibraryResource: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description PDF, DOC, PPT, XLSX, MP4, PNG or JPG */
+            format: string;
+            /** Format: int64 */
+            size_bytes: number;
+            kind: components["schemas"]["SchoolLibraryKind"];
+            /** @enum {string} */
+            level: "" | "primary" | "lower_secondary" | "upper_secondary";
+            /** Format: int64 */
+            subject_id: number | null;
+            /** Format: int64 */
+            folder_id: number | null;
+            cover_url: string | null;
+            /** Format: date-time */
+            added_at: string;
+            downloads: number;
+            shares: {
+                all_teachers: boolean;
+                department: number[];
+                teachers: number[];
+                classes: number[];
+                parents: number[];
+            };
+        };
+        SchoolLibraryPage: {
+            school: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            };
+            counts: {
+                total: number;
+                textbook: number;
+                past_paper: number;
+                lesson_plan: number;
+                scheme_of_work: number;
+                department: number;
+                multimedia: number;
+                /** @description The signed-in person's own uploads */
+                uploads: number;
+                shared_with_teachers: number;
+            };
+            folders: components["schemas"]["SchoolLibraryFolder"][];
+            resources: components["schemas"]["SchoolLibraryResource"][];
+            /** @description How many resources match the filters */
+            matching: number;
+            storage: {
+                /** Format: int64 */
+                used_bytes: number;
+                allowance_gb: number;
+            };
+            share_options: {
+                departments: components["schemas"]["SchoolLibraryOption"][];
+                teachers: components["schemas"]["SchoolLibraryOption"][];
+                classes: components["schemas"]["SchoolLibraryOption"][];
+            };
+            filters: {
+                kinds: components["schemas"]["SchoolLibraryKind"][];
+                levels: string[];
+                subjects: components["schemas"]["SchoolLibraryOption"][];
+            };
         };
         SchoolOnboardingPage: {
             school: {

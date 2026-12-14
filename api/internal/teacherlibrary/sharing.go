@@ -69,7 +69,7 @@ func (h *Handler) share(w http.ResponseWriter, r *http.Request) {
 	var mine bool
 	if id != "" {
 		if err := h.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM resources_contentitem i WHERE i.id = $1::uuid
-			AND i.uploaded_by_id = $2 AND i.archived_at IS NULL AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id))`, id, v.id).Scan(&mine); err != nil {
+			AND i.uploaded_by_id = $2 AND i.archived_at IS NULL AND `+notSchoolItem+` AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id))`, id, v.id).Scan(&mine); err != nil {
 			failed(w, "find file", err)
 			return
 		}

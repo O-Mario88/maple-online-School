@@ -68,7 +68,7 @@ func (h *Handler) placeFiles(ctx context.Context, v viewer, p place) ([]file, er
 	const live = `i.archived_at IS NULL AND `
 	switch {
 	case p.Trash:
-		return h.fileRows(ctx, `i.archived_at IS NOT NULL AND i.uploaded_by_id = $1`, v.id)
+		return h.fileRows(ctx, `i.archived_at IS NOT NULL AND i.uploaded_by_id = $1 AND `+notSchoolItem, v.id)
 	case p.Folder != nil:
 		return h.fileRows(ctx, live+`EXISTS (SELECT 1 FROM teacher_library_folder_items fi WHERE fi.item_id = i.id AND fi.folder_id = $2)`, v.id, *p.Folder)
 	case p.Collection != nil:
@@ -76,11 +76,12 @@ func (h *Handler) placeFiles(ctx context.Context, v viewer, p place) ([]file, er
 	}
 	switch p.Section {
 	case "mine":
-		return h.fileRows(ctx, live+`i.uploaded_by_id = $1
+		return h.fileRows(ctx, live+`i.uploaded_by_id = $1 AND `+notSchoolItem+`
 			AND NOT EXISTS (SELECT 1 FROM teacher_library_folder_items fi WHERE fi.item_id = i.id)
 			AND NOT EXISTS (SELECT 1 FROM teacher_library_collection_items ci WHERE ci.item_id = i.id)`, v.id)
 	case "shared":
-		return h.fileRows(ctx, live+`EXISTS (SELECT 1 FROM teacher_library_item_shares s WHERE s.item_id = i.id AND s.user_id = $1)`, v.id)
+		return h.fileRows(ctx, live+`(EXISTS (SELECT 1 FROM teacher_library_item_shares s WHERE s.item_id = i.id AND s.user_id = $1)
+			OR EXISTS (`+sharedBySchool+`))`, v.id, v.schools)
 	case "favorites":
 		return h.fileRows(ctx, live+`EXISTS (SELECT 1 FROM teacher_library_favorites fv WHERE fv.item_id = i.id AND fv.user_id = $1) AND `+visibleItem,
 			v.id, v.schools, v.folders)
@@ -130,14 +131,15 @@ func (h *Handler) counts(ctx context.Context, v viewer, out *pageView) error {
 	if err != nil {
 		return err
 	}
-	if err := h.pool.QueryRow(ctx, `SELECT COALESCE(sum(size_bytes), 0)::bigint FROM library_files WHERE uploaded_by = $1`, v.id).Scan(&out.Storage.UsedBytes); err != nil {
+	if err := h.pool.QueryRow(ctx, `SELECT COALESCE(sum(size_bytes), 0)::bigint FROM library_files lf WHERE lf.uploaded_by = $1
+		AND NOT EXISTS (SELECT 1 FROM school_library_items si WHERE si.item_id = lf.item_id)`, v.id).Scan(&out.Storage.UsedBytes); err != nil {
 		return err
 	}
 	out.Storage.UsedBytes += forward["library_storage_bytes"]
 
 	byCategory := map[string]int64{}
 	rows, err := h.pool.Query(ctx, `SELECT i.content_type, count(*) FROM resources_contentitem i JOIN library_files lf ON lf.item_id = i.id
-		WHERE i.uploaded_by_id = $1 AND i.archived_at IS NULL GROUP BY i.content_type`, v.id)
+		WHERE i.uploaded_by_id = $1 AND i.archived_at IS NULL AND `+notSchoolItem+` GROUP BY i.content_type`, v.id)
 	if err != nil {
 		return err
 	}
@@ -173,7 +175,7 @@ func (h *Handler) counts(ctx context.Context, v viewer, out *pageView) error {
 		(SELECT count(*) FROM teacher_library_collection_members WHERE user_id = $1),
 		(SELECT count(*) FROM teacher_library_favorites fv JOIN resources_contentitem i ON i.id = fv.item_id
 		 WHERE fv.user_id = $1 AND i.archived_at IS NULL AND `+visibleItem+`),
-		(SELECT count(*) FROM resources_contentitem i WHERE i.uploaded_by_id = $1 AND i.archived_at IS NOT NULL
+		(SELECT count(*) FROM resources_contentitem i WHERE i.uploaded_by_id = $1 AND i.archived_at IS NOT NULL AND `+notSchoolItem+`
 		 AND EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id))`,
 		v.id, v.schools, v.folders).Scan(&n[0], &n[1], &n[2], &n[3], &n[4], &n[5], &out.TrashCount); err != nil {
 		return err
@@ -346,7 +348,7 @@ func (h *Handler) selected(ctx context.Context, v viewer, out *pageView, pick st
 		return nil, nil
 	}
 	found, err := h.filesOrdered(ctx, `i.id = $4::uuid AND (
-		(i.archived_at IS NULL AND `+visibleItem+`) OR (i.archived_at IS NOT NULL AND i.uploaded_by_id = $1))`, "",
+		(i.archived_at IS NULL AND `+visibleItem+`) OR (i.archived_at IS NOT NULL AND i.uploaded_by_id = $1 AND `+notSchoolItem+`))`, "",
 		v.id, v.schools, v.folders, id)
 	if err != nil || len(found) == 0 {
 		return nil, err

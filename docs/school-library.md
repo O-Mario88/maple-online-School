@@ -36,7 +36,21 @@ what the API needs, and what Edwin needs to decide.
     on the item.
   - Only leaders and the librarian may change the school library; every teacher may read and download what is shared
     with them.
-- **L2, Maple's public library.** List Maple's published global items. Recommend one to a class, so that class's
+  - Built (14 Dec 2026): `internal/schoollibrary`, migration 00240, under `/api/v1/schools/{school}/library/`.
+    - The page gives counts by kind with figures brought forward, folders, the resources matching the filters (kind,
+      level, subject, department, search; newest, A to Z or most downloaded), storage, and who the school may share
+      with.
+    - Uploads take PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), pictures and MP4 up to 100 MB, with an
+      optional cover. Storage is the school's, as Subscription & Billing counts it, and a full school is refused.
+    - Sharing with every teacher shows the file in their Resource Library under Shared with Me. A department share
+      puts it in that department's folder, a teacher share is a Resource Library share, and a class share uses the
+      library's class visibility. The learners' library shows only PDFs.
+    - The school's files stay out of the uploader's own Resource Library: its My Resources, trash, storage and
+      sharing.
+    - Flags: the design offers DOC and PPT, but Maple keeps only .docx and .pptx, so older Word and PowerPoint files
+      are refused with the reason. Sharing with a class's parents also reaches its learners, because the library
+      lets a class's learners and their parents see the same items.
+ List Maple's published global items. Recommend one to a class, so that class's
   learners see it in their library marked "Recommended by your school".
 - **L3, other schools and access requests.** This waits on choice 1 below.
 - **L4, the page and the seed.**
