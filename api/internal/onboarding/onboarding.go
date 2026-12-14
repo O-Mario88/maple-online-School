@@ -50,6 +50,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(pagePath+"profile/", h.saveProfile)
 		r.Put(schoolPath+"curriculum/", h.chooseCurriculum)
 		r.Put(schoolPath+"import/", h.finishImport)
+		r.Post(schoolPath+"classes/", h.importClasses)
 		r.Put(schoolPath+"plan/", h.choosePlan)
 	})
 }

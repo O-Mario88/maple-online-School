@@ -82,6 +82,7 @@ var routes = []route{
 	at(post, `^/api/v1/class-enrollments/$`, "students.edit", "Enrolled a student", "records"),
 	at([]string{http.MethodDelete}, `^/api/v1/class-enrollments/(?P<id>\d+)/$`, "students.edit", "Removed a student from a class", "records", "enrollment"),
 	at(all, `^/api/v1/schools/(?P<school>\d+)/roster-imports/`, "students.import", "Imported a roster", "records"),
+	at(post, `^/api/v1/schools/(?P<school>\d+)/onboarding/classes/$`, "students.import", "Imported classes", "records"),
 
 	// People and the plan (internal/institutions, internal/schoolplan, internal/onboarding).
 	at(post, `^/api/v1/institutions/(?P<school>\d+)/bulk_invite/$`, "settings.users", "Added new users", "settings", "invite"),

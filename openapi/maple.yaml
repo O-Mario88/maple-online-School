@@ -7903,6 +7903,39 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/onboarding/classes/:
+    post:
+      summary: Import the school's classes
+      description: >-
+        Step three's Classes tab, for the school's leaders: a CSV or Excel file (up to 10 MB, 500 classes) with Class
+        Name, Level (P4 to P7, S1 to S6, or "Primary 5", "Senior 1") and, optionally, the Class Teacher Email of someone
+        at the school; a blank teacher makes the person importing teach it. Maple creates every class it can and says
+        why it left out each of the others, numbered as the file's lines are.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: What the import did
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [created, skipped, detail]
+                properties:
+                  created: { type: integer }
+                  skipped:
+                    type: array
+                    items: { type: object, required: [row, problem], properties: { row: { type: integer }, problem: { type: string } } }
+                  detail: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/onboarding/plan/:
     put:
       summary: Choose the plan
@@ -17967,7 +18000,7 @@ components:
         kinds: { type: array, items: { type: string } }
     SchoolOnboardingPage:
       type: object
-      required: [school, can_create, steps, profile, options, curricula, curriculum, plans, plan, imported]
+      required: [school, can_create, steps, profile, options, curricula, curriculum, plans, plan, imported, class_columns]
       properties:
         school:
           type: object
@@ -18023,6 +18056,7 @@ components:
           type: object
           required: [students, teachers, classes]
           properties: { students: { type: integer }, teachers: { type: integer }, classes: { type: integer } }
+        class_columns: { type: array, items: { type: string } }
         detail: { type: string }
     SchoolOnboardingProfileForm:
       type: object

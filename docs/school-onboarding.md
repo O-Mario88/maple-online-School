@@ -32,6 +32,10 @@ needs. The design stays as it is (CLAUDE.md, "Approved mock pages replace the li
     Subscription & Billing.
 - **O2, step 3 on the roster import.** Students go through the roster import. Teachers are invited by email from
   their CSV. Classes create the school's classes. Each tab downloads its template.
+  - Built: the Classes tab imports a CSV or Excel file of classes (Class Name, Level, Class Teacher Email) through
+    `POST /api/v1/schools/{school}/onboarding/classes/`, behind the Settings switch "Import rosters". Maple creates
+    every class it can and names the line and the reason for each it left out (a level outside P4 to S6, an email no
+    one at the school has, a name the school already uses). Students and teachers use the roster import as it is.
 - **O3, the page and the seed.**
   - The live page draws the design on O1 and O2. The sample is seeded as a new school, Green Valley Primary School,
     led by the sample's "Admin User", at step 1 with the sample's profile, logo and banner.

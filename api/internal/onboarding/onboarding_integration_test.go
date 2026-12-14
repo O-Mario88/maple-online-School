@@ -1,9 +1,13 @@
 package onboarding_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -225,6 +229,9 @@ func TestTheCurriculumImportAndPlanStepsAreRecorded(t *testing.T) {
 		return s.Call(who, http.MethodPut, fmt.Sprintf("/api/v1/schools/%d/onboarding/%s/", s.school, step), body)
 	}
 	page := s.page(t, s.head, "")
+	if fmt.Sprint(page["class_columns"]) != "[Class Name Level Class Teacher Email]" {
+		t.Errorf("the Classes template's headings: %v", page["class_columns"])
+	}
 	cur := page["curricula"].([]any)
 	if len(cur) != 6 || cur[0].(map[string]any)["key"] != "uneb" || cur[0].(map[string]any)["ready"] != true || cur[1].(map[string]any)["ready"] != false {
 		t.Errorf("six templates, UNEB ready: %v", cur)
@@ -276,5 +283,83 @@ func TestTheCurriculumImportAndPlanStepsAreRecorded(t *testing.T) {
 	imported := page["imported"].(map[string]any)
 	if imported["teachers"] != 1.0 || imported["students"] != 0.0 {
 		t.Errorf("what the school has: %v", imported)
+	}
+}
+
+// upload sends a roster file of classes as the onboarding page does.
+func (s world) upload(t *testing.T, who int64, name, body string) (int, map[string]any) {
+	t.Helper()
+	var buf bytes.Buffer
+	form := multipart.NewWriter(&buf)
+	part, err := form.CreateFormFile("file", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write([]byte(body)); err != nil {
+		t.Fatal(err)
+	}
+	if err := form.Close(); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, fmt.Sprintf("/api/v1/schools/%d/onboarding/classes/", s.school), &buf)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	code, raw := s.Raw(who, req)
+	var out map[string]any
+	_ = json.Unmarshal([]byte(raw), &out)
+	return code, out
+}
+
+func TestTheClassesTabCreatesTheClassesItCan(t *testing.T) {
+	s := setup(t)
+	email := scalar[string](t, s.World, `SELECT email FROM accounts_user WHERE id = $1`, s.teacher)
+	t.Cleanup(func() {
+		if _, err := s.Pool.Exec(context.Background(), `DELETE FROM classes_class WHERE institution_id = $1`, s.school); err != nil {
+			t.Errorf("cleanup classes: %v", err)
+		}
+	})
+	file := "Class Name,Level,Class Teacher Email\n" +
+		"P5 Blue,P5," + email + "\n" +
+		"S1 East,Senior 1,\n" +
+		"Baby A,Baby Class,\n" +
+		"P6 Red,P6,nobody@example.com\n" +
+		"P5 Blue,P5,\n" +
+		",P7,\n"
+	if code, _ := s.upload(t, s.teacher, "classes.csv", file); code != http.StatusForbidden {
+		t.Errorf("a teacher imports classes: %d", code)
+	}
+	code, out := s.upload(t, s.head, "classes.csv", file)
+	if code != http.StatusOK {
+		t.Fatalf("the classes import: %d %v", code, out)
+	}
+	if out["created"] != 2.0 {
+		t.Errorf("two classes created: %v", out["created"])
+	}
+	var problems []string
+	for _, p := range out["skipped"].([]any) {
+		m := p.(map[string]any)
+		problems = append(problems, fmt.Sprintf("%v:%v", m["row"], m["problem"]))
+	}
+	want := []string{"4:Maple teaches P4 to S6", "5:No one at the school has the email nobody@example.com", "6:The school already has a class called P5 Blue", "7:Give the class a name"}
+	if len(problems) != len(want) {
+		t.Fatalf("the rows left out: %v", problems)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(problems[i], w) {
+			t.Errorf("row left out: %s, want %s…", problems[i], w)
+		}
+	}
+	var teachers string
+	if err := s.Pool.QueryRow(t.Context(), `SELECT string_agg(c.title || '=' || (c.teacher_id = $2)::text || '/' || l.name, ',' ORDER BY c.title)
+		FROM classes_class c JOIN curriculum_classlevel l ON l.id = c.class_level_id WHERE c.institution_id = $1`, s.school, s.teacher).Scan(&teachers); err != nil {
+		t.Fatal(err)
+	}
+	if teachers != "P5 Blue=true/P5,S1 East=false/S1" {
+		t.Errorf("the classes, their teachers and levels: %s", teachers)
+	}
+	if n := s.page(t, s.head, "")["imported"].(map[string]any)["classes"]; n != 2.0 {
+		t.Errorf("the page counts the classes: %v", n)
+	}
+	if code, out := s.upload(t, s.head, "classes.pdf", "x"); code != http.StatusBadRequest || !strings.Contains(fmt.Sprint(out["detail"]), "CSV") {
+		t.Errorf("a file Maple can't read: %d %v", code, out)
 	}
 }

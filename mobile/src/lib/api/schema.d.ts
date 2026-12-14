@@ -22444,6 +22444,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/onboarding/classes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the school's classes
+         * @description Step three's Classes tab, for the school's leaders: a CSV or Excel file (up to 10 MB, 500 classes) with Class Name, Level (P4 to P7, S1 to S6, or "Primary 5", "Senior 1") and, optionally, the Class Teacher Email of someone at the school; a blank teacher makes the person importing teach it. Maple creates every class it can and says why it left out each of the others, numbered as the file's lines are.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description What the import did */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            created: number;
+                            skipped: {
+                                row: number;
+                                problem: string;
+                            }[];
+                            detail: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/onboarding/plan/": {
         parameters: {
             query?: never;
@@ -40647,6 +40706,7 @@ export interface components {
                 teachers: number;
                 classes: number;
             };
+            class_columns: string[];
             detail?: string;
         };
         SchoolOnboardingProfileForm: {

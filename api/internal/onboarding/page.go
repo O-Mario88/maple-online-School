@@ -34,6 +34,8 @@ type Page struct {
 	Plans      []Plan       `json:"plans"`
 	Plan       *string      `json:"plan"`
 	Imported   Imported     `json:"imported"`
+	// ClassColumns are the Classes template's headings; the roster import has the students' and teachers'.
+	ClassColumns []string `json:"class_columns"`
 	// Detail says what a step's answer means, when it needs saying.
 	Detail string `json:"detail,omitempty"`
 }
@@ -139,7 +141,7 @@ func (h *Handler) chosen(ctx context.Context, tx pgx.Tx, r *http.Request, user i
 
 // load reads the wizard for a school (0 = none yet).
 func (h *Handler) load(ctx context.Context, tx pgx.Tx, school int64, user identity.User) (Page, error) {
-	p := Page{Options: Options{Types: typeNames(), Countries: countryNames()}, Curricula: curricula}
+	p := Page{Options: Options{Types: typeNames(), Countries: countryNames()}, Curricula: curricula, ClassColumns: ClassesTemplate}
 	plans, err := currentPlans(ctx, tx)
 	if err != nil {
 		return p, err
