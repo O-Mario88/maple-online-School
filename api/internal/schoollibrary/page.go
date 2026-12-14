@@ -113,9 +113,9 @@ type Page struct {
 
 // query is what the page asks for: the filters, the search, the order and the slice of resources.
 type query struct {
-	kind, level, search, sort string
-	subject, department       int64
-	limit, offset             int
+	kind, level, search, sort   string
+	subject, department, folder int64
+	limit, offset               int
 }
 
 func readQuery(r *http.Request) query {
@@ -129,6 +129,7 @@ func readQuery(r *http.Request) query {
 	}
 	in.subject, _ = strconv.ParseInt(q.Get("subject"), 10, 64)
 	in.department, _ = strconv.ParseInt(q.Get("department"), 10, 64)
+	in.folder, _ = strconv.ParseInt(q.Get("folder"), 10, 64)
 	if n, err := strconv.Atoi(q.Get("limit")); err == nil && n > 0 {
 		in.limit = min(n, maxResources)
 	}
@@ -264,8 +265,9 @@ func (h *Handler) resources(ctx context.Context, school int64, q query) ([]Resou
 		AND ($2 = '' OR si.kind = $2) AND ($3 = '' OR si.level = $3) AND ($4 = 0 OR i.subject_id = $4)
 		AND ($5 = 0 OR EXISTS (SELECT 1 FROM school_library_shares d WHERE d.item_id = si.item_id AND d.audience = 'department' AND d.target_id = $5))
 		AND ($6 = '' OR i.title ILIKE '%' || $6 || '%' ESCAPE '\')
+		AND ($9 = 0 OR si.folder_id = $9 OR si.folder_id IN (SELECT id FROM school_library_folders WHERE parent_id = $9))
 		ORDER BY `+order+` LIMIT $7 OFFSET $8`,
-		school, q.kind, q.level, q.subject, q.department, likeEscape(q.search), q.limit, q.offset)
+		school, q.kind, q.level, q.subject, q.department, likeEscape(q.search), q.limit, q.offset, q.folder)
 	if err != nil {
 		return nil, 0, fmt.Errorf("resources: %w", err)
 	}

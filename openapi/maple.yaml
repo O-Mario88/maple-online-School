@@ -7972,6 +7972,7 @@ paths:
         - { name: level, in: query, schema: { type: string, enum: [primary, lower_secondary, upper_secondary] } }
         - { name: subject, in: query, schema: { type: integer, format: int64 } }
         - { name: department, in: query, schema: { type: integer, format: int64 } }
+        - { name: folder, in: query, description: A folder, with the folders it holds, schema: { type: integer, format: int64 } }
         - { name: q, in: query, schema: { type: string } }
         - { name: sort, in: query, schema: { type: string, enum: [latest, az, used] } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }

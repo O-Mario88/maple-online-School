@@ -359,6 +359,13 @@ func run() error {
 		return fmt.Errorf("school onboarding: %w", err)
 	}
 	fmt.Printf("Stored the School Onboarding sample: Green Valley Primary School, set up by %s, on step one, and the plan cards.\n", onboardingAdmin)
+	// After the school's plan: its storage is the plan's. The school's head uploaded the sample's files; Maple's
+	// admin published its public ones.
+	libraryResources, err := s.seedSchoolLibrary(exported, *appRoot, s.accountEmails["institution"], s.accountEmails["admin"])
+	if err != nil {
+		return fmt.Errorf("school library: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Library (%d resources, its folders and departments, the counts brought forward) and Maple's public resources.\n", libraryResources)
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)

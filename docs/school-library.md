@@ -65,6 +65,11 @@ what the API needs, and what Edwin needs to decide.
   - The design's counts (1,842 resources and so on) are far more than the eight sample files. The seed stores the
     rest as figures brought forward, as other pages do.
   - Parity at phone, tablet and desktop widths, and end to end against the API.
+  - Built (14 Dec 2026): `/admin/library` is the design (LiveSchoolLibrary) on L1 and L2, in its own frame; the
+    redirect is gone. `npm run db:design` gives Kampala Hill School the sample's eight resources, eight folders, three
+    departments and Maple's four public resources, and brings the sample's counts forward. The list also takes
+    `folder`, which opens a folder and the folders inside it. Other Schools and Access Requests show empty until L3.
+    The sample's storage card and its Shared With departments contradict other samples; see the design registry's row.
 
 ## Open choices for Edwin
 

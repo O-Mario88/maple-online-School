@@ -120,6 +120,14 @@ export function staffSchools(memberships: readonly SchoolMembership[]): SchoolRe
 }
 
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
+/** Roles that keep a school's own library in School admin › Library. Matches the Go API's schoollibrary keepers. */
+const LIBRARY_ROLES = new Set([...LEADER_ROLES, 'librarian']);
+
+/** Schools whose library the person keeps. */
+export function librarySchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, LIBRARY_ROLES);
+}
+
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);
 }

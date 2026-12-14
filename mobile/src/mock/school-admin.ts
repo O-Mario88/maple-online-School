@@ -235,8 +235,11 @@ export interface Resource {
   format: string;
   size: string;
   kind: ResourceKind;
-  cover: Photo;
+  /** The sample's cover, or (in real builds) the cover the API serves; none when a file has no cover. */
+  cover: Photo | { uri: string } | undefined;
   owner?: string;
+  /** When it was added, in real builds; the sample's are all added today. */
+  added?: string;
 }
 
 const covers = [

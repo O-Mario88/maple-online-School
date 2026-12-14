@@ -9,11 +9,15 @@ import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { LibraryRequest, Resource, ResourceKind } from '@/mock/school-admin';
 
-import { AdminDesk, AdminPhone, ListCard, ListRow, MenuRow, PageHead, Search, SelectBox, Segments, useChoice } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone, ListCard, ListRow, MenuRow, PageHead, Search, SelectBox, Segments, useChoice } from '../kit/AdminKit';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
 
-type Admin = MockData['schoolAdmin'];
+/** What the page draws: the signed-in admin and the school's library. */
+export interface Admin {
+  me: AdminMe;
+  library: MockData['schoolAdmin']['library'];
+}
 type Lib = Admin['library'];
 
 const KIND_TONE: Readonly<Record<ResourceKind, Tone>> = {
@@ -27,18 +31,46 @@ const KIND_TONE: Readonly<Record<ResourceKind, Tone>> = {
 
 const TABS = ['School Library', 'Maple Public Library', 'Other Schools', 'Access Requests'] as const;
 
+/** A filter's value, its setter and its choices. */
+type Choice = readonly [string, (v: string) => void, readonly string[]];
+
+/** Real builds: the school's library from the Go API and what the page's controls do there. */
+export interface LibraryLive {
+  /** The class each public resource is recommended to, by resource. */
+  recommended: Readonly<Record<string, string>>;
+  recommend: (r: Resource) => void;
+  /** Other schools' resources and access requests, which Maple hasn't opened yet. */
+  network: () => void;
+  upload: () => void;
+  options: (r: Resource) => void;
+  download: (r: Resource) => void;
+  folder: (name: string) => void;
+  viewAll: () => void;
+  share: (title: string) => void;
+  manageStorage: () => void;
+  /** The phone's resource groups. */
+  menu: (title: string) => void;
+  /** The phone's filter button: subject, grade, department and order. */
+  openFilters: () => void;
+  filters: { type: Choice; subject: Choice; grade: Choice; dept: Choice; sort: Choice; search: readonly [string, (v: string) => void] };
+  chip: readonly [string, (v: string) => void];
+}
+
 /** The library's working state: recommendations, access requests and their conversations. */
-function useLibrary(lib: Lib) {
-  const [recommended, setRecommended] = useState<Readonly<Record<string, string>>>({});
+function useLibrary(lib: Lib, live?: LibraryLive) {
+  const [sampleRecommended, setRecommended] = useState<Readonly<Record<string, string>>>({});
   const [requests, setRequests] = useState<readonly LibraryRequest[]>(lib.requests);
-  const [openReq, setOpenReq] = useState(lib.requests[0].id);
+  const [openReq, setOpenReq] = useState(lib.requests[0]?.id ?? '');
+  const recommended = live ? live.recommended : sampleRecommended;
   const recommend = (r: Resource) => {
+    if (live) return live.recommend(r);
     const current = recommended[r.id];
     const next = lib.recommendTo[(current ? lib.recommendTo.indexOf(current) + 1 : 0) % lib.recommendTo.length];
     setRecommended((prev) => ({ ...prev, [r.id]: next }));
     toast(`“${r.title}” recommended to ${next}. Their teachers can add it to lessons and learners see it in their library.`);
   };
   const requestAccess = (r: Resource) => {
+    if (live) return live.network();
     if (requests.some((q) => q.resource === r.title)) return toast('You have already asked for this resource.');
     const q: LibraryRequest = {
       id: `q-${r.id}`,
@@ -55,8 +87,11 @@ function useLibrary(lib: Lib) {
     toast(`Request sent. A Maple admin will contact ${q.school} and keep you both in the conversation.`);
   };
   const reply = (id: string, text: string) =>
-    setRequests((prev) => prev.map((q) => (q.id === id ? { ...q, thread: [...q.thread, { from: lib.school, text, when: 'Just now' }] } : q)));
+    live
+      ? live.network()
+      : setRequests((prev) => prev.map((q) => (q.id === id ? { ...q, thread: [...q.thread, { from: lib.school, text, when: 'Just now' }] } : q)));
   const decide = (id: string, approve: boolean) => {
+    if (live) return live.network();
     setRequests((prev) =>
       prev.map((q) =>
         q.id === id
@@ -74,12 +109,12 @@ function useLibrary(lib: Lib) {
 }
 
 /** A resource card: cover, title, format and size, its type, and the right action for its library. */
-function ResourceCard({ r, action, onAction, actionDone }: { r: Resource; action: 'download' | 'recommend' | 'request'; onAction: () => void; actionDone?: string }) {
+function ResourceCard({ r, action, onAction, actionDone, onOptions }: { r: Resource; action: 'download' | 'recommend' | 'request'; onAction: () => void; actionDone?: string; onOptions?: () => void }) {
   return (
     <View style={styles.res}>
       <View>
         <Image source={r.cover} style={styles.cover} contentFit="cover" accessibilityLabel={`${r.title} cover`} />
-        <Pressable style={styles.resMenu} onPress={() => toast('Move, rename, share or delete this resource.')} accessibilityRole="button" accessibilityLabel={`Options for ${r.title}`} hitSlop={6}>
+        <Pressable style={styles.resMenu} onPress={onOptions ?? (() => toast('Move, rename, share or delete this resource.'))} accessibilityRole="button" accessibilityLabel={`Options for ${r.title}`} hitSlop={6}>
           <Icon name="more" size={16} color={NAVY} />
         </Pressable>
       </View>
@@ -188,14 +223,14 @@ function RequestThread({ q, school, onReply, onDecide }: { q: LibraryRequest; sc
 }
 
 /** The school library's own content: folders and recent resources. */
-function SchoolShelves({ lib }: { lib: Lib }) {
+function SchoolShelves({ lib, live }: { lib: Lib; live?: LibraryLive }) {
   return (
     <>
       <Card style={styles.block}>
         <CardHead title="Folders" />
         <View style={styles.folders}>
           {lib.folders.map((f) => (
-            <Pressable key={f.name} style={styles.folder} onPress={() => toast(`${f.name}: ${f.count}`)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.count}`}>
+            <Pressable key={f.name} style={styles.folder} onPress={() => (live ? live.folder(f.name) : toast(`${f.name}: ${f.count}`))} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.count}`}>
               <View style={styles.folderTop}>
                 <Icon name="folder" size={34} color={TONES[f.tone].solid} />
                 <Icon name="more" size={14} color={NAVY} />
@@ -209,11 +244,16 @@ function SchoolShelves({ lib }: { lib: Lib }) {
         </View>
       </Card>
       <Card style={styles.block}>
-        <CardHead title="Recent Resources" link="View All" onLink={() => toast('1,842 resources in your library.')} />
+        <CardHead title="Recent Resources" link="View All" onLink={live ? live.viewAll : () => toast('1,842 resources in your library.')} />
         <ResourceGrid
           items={lib.resources}
           render={(r) => (
-            <ResourceCard r={r} action="download" onAction={() => toast(`Downloading ${r.title} (${r.size})…`)} />
+            <ResourceCard
+              r={r}
+              action="download"
+              onAction={() => (live ? live.download(r) : toast(`Downloading ${r.title} (${r.size})…`))}
+              onOptions={live ? () => live.options(r) : undefined}
+            />
           )}
         />
       </Card>
@@ -223,25 +263,31 @@ function SchoolShelves({ lib }: { lib: Lib }) {
 }
 
 /** Institutional Private Library & Curriculum Repository on the desktop reference, with public and shared libraries. */
-export function LibraryDesk({ a }: { a: Admin }) {
+export function LibraryDesk({ a, live }: { a: Admin; live?: LibraryLive }) {
   const lib = a.library;
-  const l = useLibrary(lib);
+  const l = useLibrary(lib, live);
   const [tab, setTab] = useState<string>(TABS[0]);
-  const [type, setType, types] = useChoice(['All Resource Types', 'Textbooks', 'Past Papers', 'Lesson Plans', 'Videos']);
-  const [subject, setSubject, subjects] = useChoice(['All Subjects', 'Mathematics', 'English', 'Science']);
-  const [grade, setGrade, grades] = useChoice(['All Grade Levels', 'Primary', 'Lower Secondary', 'Upper Secondary']);
-  const [dept, setDept, depts] = useChoice(['All Departments', 'Sciences', 'Languages', 'Humanities']);
-  const [sort, setSort, sorts] = useChoice(['Sort: Latest', 'Sort: A–Z', 'Sort: Most used']);
+  const sampleType = useChoice(['All Resource Types', 'Textbooks', 'Past Papers', 'Lesson Plans', 'Videos']);
+  const sampleSubject = useChoice(['All Subjects', 'Mathematics', 'English', 'Science']);
+  const sampleGrade = useChoice(['All Grade Levels', 'Primary', 'Lower Secondary', 'Upper Secondary']);
+  const sampleDept = useChoice(['All Departments', 'Sciences', 'Languages', 'Humanities']);
+  const sampleSort = useChoice(['Sort: Latest', 'Sort: A–Z', 'Sort: Most used']);
+  const [type, setType, types] = live?.filters.type ?? sampleType;
+  const [subject, setSubject, subjects] = live?.filters.subject ?? sampleSubject;
+  const [grade, setGrade, grades] = live?.filters.grade ?? sampleGrade;
+  const [dept, setDept, depts] = live?.filters.dept ?? sampleDept;
+  const [sort, setSort, sorts] = live?.filters.sort ?? sampleSort;
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const pending = l.requests.filter((q) => q.status === 'Awaiting your reply').length;
   const tabs = TABS.map((t) => (t === 'Access Requests' && pending ? `Access Requests (${pending})` : t));
   const open = l.requests.find((q) => q.id === l.openReq) ?? l.requests[0];
+  const upload = live ? live.upload : () => toast('Upload a file, add a link, or import from Google Drive.');
   return (
     <AdminDesk me={a.me} search="Search resources, subjects, grades, or keywords..." active="Library">
       <PageHead
         title="Library"
         subtitle="Manage your school's digital textbooks, past papers, lesson plans and teaching resources."
-        right={<Btn label="Upload Resource" icon="plus" iconRight="chevronDown" onPress={() => toast('Upload a file, add a link, or import from Google Drive.')} height={46} />}
+        right={<Btn label="Upload Resource" icon="plus" iconRight="chevronDown" onPress={upload} height={46} />}
       />
       <View style={styles.stats}>
         {lib.stats.map((s) => (
@@ -263,7 +309,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
           <SelectBox value={subject} options={subjects} onChange={setSubject} width={140} />
           <SelectBox value={grade} options={grades} onChange={setGrade} width={164} />
           <SelectBox value={dept} options={depts} onChange={setDept} width={168} />
-          <Search placeholder="Search resources..." style={styles.flex} />
+          <Search placeholder="Search resources..." value={live?.filters.search[0]} onChange={live?.filters.search[1]} style={styles.flex} />
           <SelectBox value={sort} options={sorts} onChange={setSort} width={140} />
           {(['grid', 'list'] as const).map((v) => (
             <Pressable key={v} style={[styles.viewBtn, layout === v && styles.viewBtnOn]} onPress={() => setLayout(v)} accessibilityRole="button" accessibilityState={{ selected: layout === v }} accessibilityLabel={`${v} view`}>
@@ -274,7 +320,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
       ) : null}
       <View style={styles.row}>
         <View style={styles.main}>
-          {tab === 'School Library' ? <SchoolShelves lib={lib} /> : null}
+          {tab === 'School Library' ? <SchoolShelves lib={lib} live={live} /> : null}
           {tab === 'Maple Public Library' ? (
             <Card style={styles.block}>
               <CardHead title="Maple Public Library" subtitle="Free, quality-checked resources for every Maple school. Recommend them to your classes alongside your own." />
@@ -301,7 +347,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
                   <RequestRow key={q.id} q={q} on={q.id === open.id} onPress={() => l.setOpenReq(q.id)} />
                 ))}
               </View>
-              <RequestThread q={open} school={lib.school} onReply={(t) => l.reply(open.id, t)} onDecide={(ok) => l.decide(open.id, ok)} />
+              {open ? <RequestThread q={open} school={lib.school} onReply={(t) => l.reply(open.id, t)} onDecide={(ok) => l.decide(open.id, ok)} /> : null}
             </Card>
           ) : null}
         </View>
@@ -313,7 +359,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
               <Text style={styles.dropTitle}>Drag & drop files here</Text>
               <Text style={styles.dropLink}>or click to browse</Text>
               <Text style={styles.dropNote}>Supports PDF, DOC, DOCX, XLSX, PPT, MP4 (Max 100MB per file)</Text>
-              <Btn label="Choose Files" onPress={() => toast('Choose files to add to the school library.')} height={42} style={styles.dropBtn} />
+              <Btn label="Choose Files" onPress={live ? live.upload : () => toast('Choose files to add to the school library.')} height={42} style={styles.dropBtn} />
             </View>
           </Card>
           <Card style={styles.sideCard}>
@@ -324,13 +370,13 @@ export function LibraryDesk({ a }: { a: Admin }) {
             <Bar value={lib.storage.percent / 100} color={Maple.successText} height={10} />
             <View style={styles.storageHead}>
               <Text style={styles.dropNote}>{`${lib.storage.used} of ${lib.storage.total}`}</Text>
-              <Btn label="Manage" kind="soft" onPress={() => toast('Large files, duplicates and storage add-ons.')} height={34} style={styles.manage} />
+              <Btn label="Manage" kind="soft" onPress={live ? live.manageStorage : () => toast('Large files, duplicates and storage add-ons.')} height={34} style={styles.manage} />
             </View>
           </Card>
           <Card style={styles.sideCard}>
             <Text style={styles.sideTitle}>Shared With</Text>
             {lib.sharing.map((s) => (
-              <Pressable key={s.title} style={styles.share} onPress={() => toast(`Share selected resources: ${s.body}.`)} accessibilityRole="button" accessibilityLabel={s.title}>
+              <Pressable key={s.title} style={styles.share} onPress={() => (live ? live.share(s.title) : toast(`Share selected resources: ${s.body}.`))} accessibilityRole="button" accessibilityLabel={s.title}>
                 <IconTile icon={s.icon} tone={s.tone} size={40} radius={10} />
                 <View style={styles.flex}>
                   <Text style={styles.shareTitle}>{s.title}</Text>
@@ -348,10 +394,11 @@ export function LibraryDesk({ a }: { a: Admin }) {
 }
 
 /** The phone reference: search, type chips, resource groups and recent resources, plus public and shared libraries. */
-export function LibraryPhone({ a }: { a: Admin }) {
+export function LibraryPhone({ a, live }: { a: Admin; live?: LibraryLive }) {
   const lib = a.library;
-  const l = useLibrary(lib);
-  const [chip, setChip] = useState('All');
+  const l = useLibrary(lib, live);
+  const sampleChip = useState('All');
+  const [chip, setChip] = live?.chip ?? sampleChip;
   const [view, setView] = useState<'home' | 'public' | 'schools' | 'requests' | 'thread'>('home');
   const pending = l.requests.filter((q) => q.status === 'Awaiting your reply').length;
   const open = l.requests.find((q) => q.id === l.openReq) ?? l.requests[0];
@@ -400,7 +447,7 @@ export function LibraryPhone({ a }: { a: Admin }) {
           : null}
         {view === 'thread' ? (
           <Card style={styles.phoneThread}>
-            <RequestThread q={open} school={lib.school} onReply={(t) => l.reply(open.id, t)} onDecide={(ok) => l.decide(open.id, ok)} />
+            {open ? <RequestThread q={open} school={lib.school} onReply={(t) => l.reply(open.id, t)} onDecide={(ok) => l.decide(open.id, ok)} /> : null}
           </Card>
         ) : null}
       </AdminPhone>
@@ -410,28 +457,28 @@ export function LibraryPhone({ a }: { a: Admin }) {
     <AdminPhone me={a.me}>
       <PageHead title="Library" subtitle="School digital resources, textbooks, past papers and lesson plans." phone />
       <View style={styles.searchRow}>
-        <Search placeholder="Search resources..." style={styles.flex} />
-        <Pressable style={styles.filterBtn} onPress={() => toast('Filter by subject, grade or department.')} accessibilityRole="button" accessibilityLabel="Filters">
+        <Search placeholder="Search resources..." value={live?.filters.search[0]} onChange={live?.filters.search[1]} style={styles.flex} />
+        <Pressable style={styles.filterBtn} onPress={live ? live.openFilters : () => toast('Filter by subject, grade or department.')} accessibilityRole="button" accessibilityLabel="Filters">
           <Icon name="filter" size={20} color={BLUE} />
         </Pressable>
       </View>
       <Segments items={['All', 'Textbooks', 'Past Papers', 'Lesson Plans']} active={chip} onChange={setChip} size={13.5} stretch />
       {lib.phoneMenu.map((m) => (
-        <MenuRow key={m.title} icon={m.icon} tone={m.tone} title={m.title} body={m.count} onPress={() => toast(`${m.title}: ${m.count}`)} />
+        <MenuRow key={m.title} icon={m.icon} tone={m.tone} title={m.title} body={m.count} onPress={() => (live ? live.menu(m.title) : toast(`${m.title}: ${m.count}`))} />
       ))}
       <MenuRow icon="globe" tone="green" title="Maple Public Library" body="Recommend free resources to learners" onPress={() => setView('public')} />
       <MenuRow icon="school" tone="purple" title="Other Schools" body="Request access to another school's resources" onPress={() => setView('schools')} />
       <MenuRow icon="chat" tone="orange" title="Access Requests" body={pending ? `${pending} awaiting your reply` : 'All up to date'} onPress={() => setView('requests')} />
-      <ListCard title="Recent Resources" onAll={() => toast('1,842 resources in your library.')}>
-        {lib.resources.slice(0, 3).map((r, i) => (
+      <ListCard title="Recent Resources" onAll={live ? live.viewAll : () => toast('1,842 resources in your library.')}>
+        {lib.resources.slice(0, 3).map((r, i, shown) => (
           <ListRow
             key={r.id}
-            last={i === 2}
+            last={i === shown.length - 1}
             lead={<View style={[styles.fmt, { backgroundColor: r.format === 'PDF' ? Maple.error : BLUE }]}><Text style={styles.fmtText}>{r.format}</Text></View>}
             title={r.title}
-            body={`${r.kind}  •  Today`}
+            body={`${r.kind}  •  ${r.added ?? 'Today'}`}
             right={
-              <Pressable onPress={() => toast(`Downloading ${r.title}…`)} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`} hitSlop={8}>
+              <Pressable onPress={() => (live ? live.download(r) : toast(`Downloading ${r.title}…`))} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`} hitSlop={8}>
                 <Icon name="download" size={20} color={BLUE} />
               </Pressable>
             }

@@ -22579,6 +22579,8 @@ export interface paths {
                     level?: "primary" | "lower_secondary" | "upper_secondary";
                     subject?: number;
                     department?: number;
+                    /** @description A folder */
+                    folder?: number;
                     q?: string;
                     sort?: "latest" | "az" | "used";
                     limit?: number;

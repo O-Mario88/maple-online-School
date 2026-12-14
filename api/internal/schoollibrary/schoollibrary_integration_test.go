@@ -226,6 +226,9 @@ func TestAnUploadIsCountedByKindAndShownNewestFirst(t *testing.T) {
 	if found := resources(s.page(t, s.head, "?q=english")); len(found) != 1 {
 		t.Errorf("searching for English: %v", found)
 	}
+	if inFolder := resources(s.page(t, s.head, fmt.Sprintf("?folder=%v", folder["id"]))); len(inFolder) != 1 {
+		t.Errorf("opening the Past Papers folder: %v", inFolder)
+	}
 	if az := resources(s.page(t, s.head, "?sort=az")); az[0].(map[string]any)["title"] != "P7 English Past Paper 2024" {
 		t.Errorf("A to Z: %v", az)
 	}
