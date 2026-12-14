@@ -68,6 +68,7 @@ describe('isLiveDesign', () => {
 
   it("includes the teacher's Resource Library", () => {
     expect(isLiveDesign('/teach/library')).toBe(true);
+    expect(isLiveDesign('/admin/school-profile')).toBe(true);
   });
 
   it('is false for pages still on the plain layout or still design-only', () => {

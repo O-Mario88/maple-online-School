@@ -1,56 +1,10 @@
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
 
-import { Badge, Button, Card, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
-import { Maple } from '@/constants/maple';
+import { Badge, Button, Card, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { useAccess } from '@/lib/access/access-context';
-import { api } from '@/lib/api/client';
 import { useSchools } from '@/lib/school/queries';
 import { useMembers, useSetMemberStatus } from '@/lib/school/roster-queries';
 import { toast } from '@/lib/toast';
-
-export function LiveAdminSchoolProfile() {
-  const schools = useSchools();
-  const school = (schools.data ?? [])[0];
-  const [name, setName] = useState(school?.name ?? '');
-  const [color, setColor] = useState(school?.primary_color ?? Maple.blue);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  async function save() {
-    if (!school) return;
-    setSaving(true);
-    setProblem(null);
-    try {
-      const { error } = await api.PATCH('/api/v1/institutions/{id}/', {
-        params: { path: { id: school.id } },
-        body: { name: name.trim() || school.name, primary_color: color.trim() } as never,
-      });
-      if (error) {
-        setProblem((error as { detail?: string }).detail ?? 'Could not save school profile.');
-        return;
-      }
-      await schools.refetch();
-      toast('School profile updated.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Screen title="School Profile" subtitle="Manage your school’s name, brand colour and curriculum settings">
-      {schools.isPending ? <Loading label="Loading school profile" /> : null}
-      {school ? (
-        <Card title={school.name} subtitle={`${school.country_code} · ${school.school_level} · ${school.curriculum_track}`} icon="school">
-          <Field label="School name" value={name || school.name} onChangeText={setName} />
-          <Field label="Primary colour (hex)" value={color} onChangeText={setColor} placeholder={Maple.blue} />
-          <ErrorText message={problem} />
-          <Button label="Save changes" icon="check" busy={saving} onPress={() => void save()} />
-        </Card>
-      ) : null}
-    </Screen>
-  );
-}
 
 export function LiveAdminSettings() {
   const schools = useSchools();
