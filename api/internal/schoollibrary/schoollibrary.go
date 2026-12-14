@@ -62,6 +62,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Delete(itemPath, h.trash)
 		r.Post(itemPath+"download/", h.download)
 		r.Put(itemPath+"shares/", h.share)
+		r.Get(basePath+"public/", h.public)
+		r.Put(basePath+"public/{id}/recommendations/", h.recommend)
 	})
 }
 

@@ -8116,6 +8116,57 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/library/public/:
+    get:
+      summary: School admin › Library › Maple Public Library
+      description: >-
+        Maple's published resources for every school (featured, then newest), for the school's leaders and librarian,
+        with the school's classes each is recommended to and the classes it may recommend to.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/SchoolLibraryKind" } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: The public library tab
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resources, matching, classes]
+                properties:
+                  resources: { type: array, items: { $ref: "#/components/schemas/SchoolLibraryPublicResource" } }
+                  matching: { type: integer }
+                  classes: { type: array, items: { $ref: "#/components/schemas/SchoolLibraryOption" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/library/public/{id}/recommendations/:
+    put:
+      summary: Recommend a Maple public resource to classes
+      description: >-
+        Sets the school's classes the resource is recommended to. Their learners find it in their library, marked
+        "Recommended by your school"; an empty list takes it back from them.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [classes]
+              properties: { classes: { type: array, items: { type: integer, format: int64 } } }
+      responses:
+        "200":
+          description: The resource with the classes it is recommended to
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolLibraryPublicResource" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/schools/{school}/subscription/:
     get:
       summary: Subscription & Billing
@@ -18194,6 +18245,17 @@ components:
             teachers: { type: array, items: { type: integer, format: int64 } }
             classes: { type: array, items: { type: integer, format: int64 } }
             parents: { type: array, items: { type: integer, format: int64 } }
+    SchoolLibraryPublicResource:
+      type: object
+      required: [id, title, format, size_bytes, kind, cover_url, recommended_to]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        format: { type: string, description: "PDF, DOC, PPT, XLSX, MP4, PNG or JPG for a file; Video or Link otherwise" }
+        size_bytes: { type: integer, format: int64, nullable: true }
+        kind: { type: string, enum: ["", textbook, past_paper, lesson_plan, video, question_bank] }
+        cover_url: { type: string, nullable: true }
+        recommended_to: { type: array, items: { type: integer, format: int64 } }
     SchoolLibraryPage:
       type: object
       required: [school, counts, folders, resources, matching, storage, share_options, filters]

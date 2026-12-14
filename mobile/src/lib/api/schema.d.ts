@@ -22919,6 +22919,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/library/public/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * School admin › Library › Maple Public Library
+         * @description Maple's published resources for every school (featured, then newest), for the school's leaders and librarian, with the school's classes each is recommended to and the classes it may recommend to.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: components["schemas"]["SchoolLibraryKind"];
+                    q?: string;
+                    limit?: number;
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The public library tab */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            resources: components["schemas"]["SchoolLibraryPublicResource"][];
+                            matching: number;
+                            classes: components["schemas"]["SchoolLibraryOption"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/library/public/{id}/recommendations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Recommend a Maple public resource to classes
+         * @description Sets the school's classes the resource is recommended to. Their learners find it in their library, marked "Recommended by your school"; an empty list takes it back from them.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        classes: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The resource with the classes it is recommended to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolLibraryPublicResource"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/subscription/": {
         parameters: {
             query?: never;
@@ -41053,6 +41157,19 @@ export interface components {
                 classes: number[];
                 parents: number[];
             };
+        };
+        SchoolLibraryPublicResource: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description PDF, DOC, PPT, XLSX, MP4, PNG or JPG for a file; Video or Link otherwise */
+            format: string;
+            /** Format: int64 */
+            size_bytes: number | null;
+            /** @enum {string} */
+            kind: "" | "textbook" | "past_paper" | "lesson_plan" | "video" | "question_bank";
+            cover_url: string | null;
+            recommended_to: number[];
         };
         SchoolLibraryPage: {
             school: {

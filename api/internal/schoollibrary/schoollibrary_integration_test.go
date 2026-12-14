@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/schoollibrary"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherlibrary"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -386,5 +388,99 @@ func TestTheSchoolsFilesStayOutOfTheUploadersOwnResourceLibrary(t *testing.T) {
 	s.share(t, item, map[string]any{"audience": "all_teachers", "on": true})
 	if shared := files(s.teacher, "?section=shared"); len(shared) != 1 {
 		t.Errorf("shared with every teacher, in Shared with Me: %v", shared)
+	}
+}
+
+// maplePublic adds an item to Maple's public library, as Maple's team publishes one.
+func maplePublic(t *testing.T, s world, title, contentType string) string {
+	t.Helper()
+	uid, err := dbgen.New(s.Pool).CreateLibraryItem(t.Context(), dbgen.CreateLibraryItemParams{
+		Title: title, ContentType: contentType, OwnerType: "platform", VisibilityScope: "global", PublicationStatus: "published",
+		ModerationStatus: "approved", ExternalUrl: "https://example.org/fractions", Language: "en", UploadedByID: s.head,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := uid.Bytes
+	id := fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+	t.Cleanup(func() {
+		ctx := context.Background()
+		for _, q := range []string{
+			`DELETE FROM resources_contentassignment WHERE content_item_id = $1::uuid`,
+			`DELETE FROM resources_contentitem WHERE id = $1::uuid`,
+		} {
+			if _, err := s.Pool.Exec(ctx, q, id); err != nil {
+				t.Errorf("cleanup %q: %v", q, err)
+			}
+		}
+	})
+	return id
+}
+
+func TestASchoolRecommendsMaplesPublicResourcesToAClass(t *testing.T) {
+	s := setup(t)
+	title := fmt.Sprintf("Fractions Made Simple %d", s.school)
+	item := maplePublic(t, s, title, "video")
+	public := func(who int64) (int, map[string]any) {
+		t.Helper()
+		return s.Call(who, http.MethodGet, s.path("public/?q="+url.QueryEscape(title)), nil)
+	}
+	if code, _ := public(s.teacher); code != http.StatusForbidden {
+		t.Errorf("a teacher opens the school's Maple Public Library tab: %d", code)
+	}
+	code, out := public(s.librarian)
+	if code != http.StatusOK {
+		t.Fatalf("public library: %d %v", code, out)
+	}
+	list := out["resources"].([]any)
+	if len(list) != 1 || out["matching"].(float64) != 1 {
+		t.Fatalf("searching the public library: %v", out)
+	}
+	r := list[0].(map[string]any)
+	if r["id"] != item || r["kind"] != "video" || len(r["recommended_to"].([]any)) != 0 {
+		t.Errorf("a public resource: %v", r)
+	}
+	if classes := out["classes"].([]any); len(classes) != 1 {
+		t.Errorf("classes to recommend to: %v", classes)
+	}
+
+	recommend := func(who int64, classes []int64) (int, map[string]any) {
+		t.Helper()
+		return s.Call(who, http.MethodPut, s.path("public/"+item+"/recommendations/"), map[string]any{"classes": classes})
+	}
+	if code, _ := recommend(s.teacher, []int64{s.class}); code != http.StatusForbidden {
+		t.Errorf("a teacher recommends for the school: %d", code)
+	}
+	other := s.Class(s.School("Recommending Elsewhere"), s.outsider)
+	if code, _ := recommend(s.head, []int64{other}); code != http.StatusBadRequest {
+		t.Errorf("recommending to another school's class: %d", code)
+	}
+	code, out = recommend(s.head, []int64{s.class})
+	if code != http.StatusOK || len(out["recommended_to"].([]any)) != 1 {
+		t.Fatalf("recommend: %d %v", code, out)
+	}
+	assigned := func() (bool, string) {
+		t.Helper()
+		var active bool
+		var note string
+		if err := s.Pool.QueryRow(t.Context(), `SELECT is_active, note FROM resources_contentassignment
+			WHERE content_item_id = $1::uuid AND student_id = $2 AND assigned_by_type = 'institution'`, item, s.student).Scan(&active, &note); err != nil {
+			t.Fatal(err)
+		}
+		return active, note
+	}
+	if active, note := assigned(); !active || note != "Recommended by your school" {
+		t.Errorf("the class's learner gets the recommendation: %v %q", active, note)
+	}
+	if code, out = recommend(s.head, []int64{}); code != http.StatusOK || len(out["recommended_to"].([]any)) != 0 {
+		t.Fatalf("taking the recommendation back: %d %v", code, out)
+	}
+	if active, _ := assigned(); active {
+		t.Error("the recommendation stays in the learner's library after it is taken back")
+	}
+
+	own := s.added(t, s.librarian, "Our own notes", "textbook")
+	if code, _ := s.Call(s.head, http.MethodPut, s.path("public/"+own+"/recommendations/"), map[string]any{"classes": []int64{s.class}}); code != http.StatusNotFound {
+		t.Errorf("recommending a school file as a public resource: %d", code)
 	}
 }

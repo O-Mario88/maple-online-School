@@ -50,8 +50,13 @@ what the API needs, and what Edwin needs to decide.
     - Flags: the design offers DOC and PPT, but Maple keeps only .docx and .pptx, so older Word and PowerPoint files
       are refused with the reason. Sharing with a class's parents also reaches its learners, because the library
       lets a class's learners and their parents see the same items.
- List Maple's published global items. Recommend one to a class, so that class's
+- **L2, Maple's public library.** List Maple's published global items. Recommend one to a class, so that class's
   learners see it in their library marked "Recommended by your school".
+  - Built (14 Dec 2026): `GET …/library/public/` lists Maple's published resources for every school (featured, then
+    newest; no teachers' guides) with the classes each is recommended to. `PUT …/library/public/{id}/recommendations/`
+    sets those classes (migration 00241). Their learners get it in their library's assigned reading, noted
+    "Recommended by your school", and lose it when the class is taken off. A learner who joins the class later does not
+    get it until the school recommends it again, as with a teacher's class share.
 - **L3, other schools and access requests.** This waits on choice 1 below.
 - **L4, the page and the seed.**
   - The live page draws the design on L1 to L3, and the redirect to `/learn/library` goes.
