@@ -9,7 +9,7 @@ import {
   AttendancePhone,
 } from '@/features/teacher/attendance/AttendanceViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherAttendance } from '@/features/teacher/LiveTeacherScreens';
+import { LiveAttendance } from '@/features/teacher/attendance/LiveAttendance';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,7 +18,7 @@ export default function AttendanceRegisterScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherAttendance />;
+  if (!mock) return <LiveAttendance />;
   const me = mock.teacher.teacherHome.me;
   const r = mock.teacher.attendanceRegister;
   if (!wide) return <AttendancePhone r={r} me={me} />;

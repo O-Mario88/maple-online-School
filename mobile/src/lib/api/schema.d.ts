@@ -15887,6 +15887,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/attendance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The post-class attendance and engagement register (/teach/attendance)
+         * @description A live class's register for its class's teacher or its school's leaders: each enrolled learner's join and leave, engagement, the status the room's record gives them (absent if they never joined, partial under three quarters of the class, late after five minutes, else engaged from 70% engagement or passive) and the status the teacher set with its reason, the counts, the recording's chapters and the reasons a teacher may give. Without ?session it opens the teacher's newest live class that has started; session is null when there is none.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    session?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassRegister"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/attendance/{session}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the teacher's changes to the register
+         * @description Sets each learner's status, reason and notes (at most 500 changes, notes up to 1,000 letters), keeps each change with who made it, and writes the learner's lesson attendance (present, late or absent; excused is absent). A class that hasn't started is 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClassRegisterChanges"];
+                };
+            };
+            responses: {
+                /** @description The register as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClassRegister"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The class hasn't started */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/attendance/{session}/report/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The register as a CSV file, times in East Africa Time */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    session: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/curriculum/setup/": {
         parameters: {
             query?: never;
@@ -43281,6 +43423,77 @@ export interface components {
                 [key: string]: number;
             };
             quick_comments: string[];
+        };
+        /** @enum {string} */
+        RegisterStatus: "present_engaged" | "present_passive" | "partial" | "late" | "absent" | "excused";
+        ClassRegister: {
+            session: components["schemas"]["ClassRegisterSession"] | null;
+            students: components["schemas"]["ClassRegisterRow"][];
+            /** @description Present counts the engaged, the passive and the partial. */
+            counts: {
+                total: number;
+                present: number;
+                engaged: number;
+                partial: number;
+                absent: number;
+                late: number;
+                excused: number;
+            };
+            reason_codes: string[];
+        };
+        ClassRegisterSession: {
+            /** Format: int64 */
+            id: number;
+            /** @description The subject at its stage ("O-Level Mathematics"), or the class name */
+            course: string;
+            topic: string;
+            cover_url: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            status: string;
+            recording: {
+                url: string;
+                seconds: number;
+                poster_url: string;
+                chapters: {
+                    starts_at_seconds: number;
+                    /** @description Until the next chapter */
+                    seconds: number;
+                    title: string;
+                }[];
+            } | null;
+        };
+        ClassRegisterRow: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            cohort: string;
+            avatar_url: string;
+            status: components["schemas"]["RegisterStatus"];
+            auto_status: components["schemas"]["RegisterStatus"];
+            engagement_pct: number | null;
+            /** Format: date-time */
+            joined_at: string | null;
+            /** Format: date-time */
+            left_at: string | null;
+            minutes: number;
+            reason_code: string;
+            notes: string;
+            /** @description Who set the status by hand */
+            set_by: string;
+            /** Format: date-time */
+            set_at: string | null;
+        };
+        ClassRegisterChanges: {
+            changes: {
+                /** Format: int64 */
+                student: number;
+                status: components["schemas"]["RegisterStatus"];
+                reason_code?: string;
+                notes?: string;
+            }[];
         };
         TeacherGradingPage: {
             assignments: components["schemas"]["TeacherGradingAssignment"][];

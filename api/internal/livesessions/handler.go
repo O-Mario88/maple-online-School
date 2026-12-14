@@ -29,6 +29,8 @@ type Store interface {
 	ListSessions(ctx context.Context, v Viewer, status *string, page httpx.Page) ([]Session, int64, error)
 	Session(ctx context.Context, v Viewer, id int64) (Session, error)
 	MeetingLink(ctx context.Context, sessionID int64) (string, error)
+	// RecordJoin puts a learner on the session's register the first time they join its room.
+	RecordJoin(ctx context.Context, sessionID, studentID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
@@ -182,6 +184,10 @@ func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
 		}
 		if !admitted {
 			httpx.WriteError(w, http.StatusForbidden, "live_limit", access.LiveLimitMessage)
+			return
+		}
+		if err := h.store.RecordJoin(r.Context(), s.ID, v.UserID); err != nil {
+			serverError(w, "record the join", err)
 			return
 		}
 	}

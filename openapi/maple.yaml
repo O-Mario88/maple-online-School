@@ -5722,6 +5722,67 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/attendance/:
+    get:
+      summary: The post-class attendance and engagement register (/teach/attendance)
+      description: >-
+        A live class's register for its class's teacher or its school's leaders: each enrolled learner's join and
+        leave, engagement, the status the room's record gives them (absent if they never joined, partial under three
+        quarters of the class, late after five minutes, else engaged from 70% engagement or passive) and the status the
+        teacher set with its reason, the counts, the recording's chapters and the reasons a teacher may give. Without
+        ?session it opens the teacher's newest live class that has started; session is null when there is none.
+      parameters:
+        - in: query
+          name: session
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: The register
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassRegister" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/attendance/{session}/:
+    put:
+      summary: Save the teacher's changes to the register
+      description: >-
+        Sets each learner's status, reason and notes (at most 500 changes, notes up to 1,000 letters), keeps each change
+        with who made it, and writes the learner's lesson attendance (present, late or absent; excused is absent). A
+        class that hasn't started is 409.
+      parameters:
+        - in: path
+          name: session
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ClassRegisterChanges" } } }
+      responses:
+        "200":
+          description: The register as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClassRegister" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The class hasn't started }
+  /api/v1/teacher/attendance/{session}/report/:
+    get:
+      summary: The register as a CSV file, times in East Africa Time
+      parameters:
+        - in: path
+          name: session
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200":
+          description: The report
+          content: { text/csv: { schema: { type: string } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -21239,6 +21300,93 @@ components:
         graded_at: { type: [string, "null"], format: date-time }
         rubric_scores: { type: object, additionalProperties: { type: integer } }
         quick_comments: { type: array, items: { type: string } }
+    RegisterStatus:
+      type: string
+      enum: [present_engaged, present_passive, partial, late, absent, excused]
+    ClassRegister:
+      type: object
+      required: [session, students, counts, reason_codes]
+      properties:
+        session:
+          oneOf:
+            - { $ref: "#/components/schemas/ClassRegisterSession" }
+            - { type: "null" }
+        students: { type: array, items: { $ref: "#/components/schemas/ClassRegisterRow" } }
+        counts:
+          type: object
+          required: [total, present, engaged, partial, absent, late, excused]
+          description: Present counts the engaged, the passive and the partial.
+          properties:
+            total: { type: integer }
+            present: { type: integer }
+            engaged: { type: integer }
+            partial: { type: integer }
+            absent: { type: integer }
+            late: { type: integer }
+            excused: { type: integer }
+        reason_codes: { type: array, items: { type: string } }
+    ClassRegisterSession:
+      type: object
+      required: [id, course, topic, cover_url, starts_at, ends_at, status, recording]
+      properties:
+        id: { type: integer, format: int64 }
+        course: { type: string, description: 'The subject at its stage ("O-Level Mathematics"), or the class name' }
+        topic: { type: string }
+        cover_url: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        status: { type: string }
+        recording:
+          oneOf:
+            - type: object
+              required: [url, seconds, poster_url, chapters]
+              properties:
+                url: { type: string }
+                seconds: { type: integer }
+                poster_url: { type: string }
+                chapters:
+                  type: array
+                  items:
+                    type: object
+                    required: [starts_at_seconds, seconds, title]
+                    properties:
+                      starts_at_seconds: { type: integer }
+                      seconds: { type: integer, description: Until the next chapter, or the recording's end }
+                      title: { type: string }
+            - { type: "null" }
+    ClassRegisterRow:
+      type: object
+      required: [id, name, cohort, avatar_url, status, auto_status, engagement_pct, joined_at, left_at, minutes, reason_code, notes, set_by, set_at]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        cohort: { type: string }
+        avatar_url: { type: string }
+        status: { $ref: "#/components/schemas/RegisterStatus" }
+        auto_status: { $ref: "#/components/schemas/RegisterStatus" }
+        engagement_pct: { type: [integer, "null"] }
+        joined_at: { type: [string, "null"], format: date-time }
+        left_at: { type: [string, "null"], format: date-time }
+        minutes: { type: integer }
+        reason_code: { type: string }
+        notes: { type: string }
+        set_by: { type: string, description: Who set the status by hand, or empty }
+        set_at: { type: [string, "null"], format: date-time }
+    ClassRegisterChanges:
+      type: object
+      required: [changes]
+      properties:
+        changes:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [student, status]
+            properties:
+              student: { type: integer, format: int64 }
+              status: { $ref: "#/components/schemas/RegisterStatus" }
+              reason_code: { type: string }
+              notes: { type: string, maxLength: 1000 }
     TeacherGradingPage:
       type: object
       required: [assignments, active_assignment, counts, submissions]

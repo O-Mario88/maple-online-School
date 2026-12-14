@@ -108,6 +108,16 @@ func (s *PostgresStore) MeetingLink(ctx context.Context, sessionID int64) (strin
 	return link, nil
 }
 
+// RecordJoin keeps when a learner first came into the session's room; the post-class register reads it.
+func (s *PostgresStore) RecordJoin(ctx context.Context, sessionID, studentID int64) error {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO live_class_register (session_id, student_id, joined_at) VALUES ($1, $2, now())
+		ON CONFLICT (session_id, student_id) DO UPDATE SET joined_at = COALESCE(live_class_register.joined_at, EXCLUDED.joined_at)`,
+		sessionID, studentID); err != nil {
+		return fmt.Errorf("record learner %d joining live class %d: %w", studentID, sessionID, err)
+	}
+	return nil
+}
+
 func (s *PostgresStore) Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error) {
 	r, err := s.q.GetVisibleLesson(ctx, dbgen.GetVisibleLessonParams{
 		ID: lessonID, LeaderSchools: v.Leaders, ViewerID: v.UserID, TeacherSchools: v.Teachers, LearnerIds: v.Learners,

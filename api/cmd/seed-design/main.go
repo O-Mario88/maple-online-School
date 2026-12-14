@@ -311,6 +311,12 @@ func run() error {
 		return fmt.Errorf("teacher learners: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's mastery heatmap (%d learners in primary cohort).\n", learners)
+	// After the teacher's learners: the register finds them by name.
+	onRegister, err := s.seedClassRegister(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("the class register: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's class register (%d learners, the recording's chapters and the teacher's changes).\n", onRegister)
 	classSpaces, err := seedTeacherClassSpaces(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher class spaces: %w", err)

@@ -3,10 +3,10 @@
  * (top bar and sidebar), so the app shell leaves its own out, as it does in design builds.
  * Add a path here when its designed view is wired to the API.
  */
-const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/scan', '/admin/growth', '/admin/rosters', '/admin/finance/fees', '/admin/finance/accounting', '/admin/finance/chart-of-accounts', '/admin/finance/journal-entries', '/admin/finance/ledger', '/learn/schools', '/learn/apply', '/network', '/network/learning', '/network/teaching', '/network/school', '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll', '/command/finance/contracts', '/command/finance/subscriptions', '/command/finance/transactions', '/command/finance/settlements', '/command/finance/revenue', '/command/finance/integrations', '/command/finance/tax', '/command/finance/teacher-payables', '/command/finance/payouts', '/command/institutions', '/command/curricula', '/command/trust-queue', '/command/trust'];
+const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/scan', '/admin/growth', '/admin/rosters', '/admin/finance/fees', '/admin/finance/accounting', '/admin/finance/chart-of-accounts', '/admin/finance/journal-entries', '/admin/finance/ledger', '/learn/schools', '/learn/apply', '/network', '/network/learning', '/network/teaching', '/network/school', '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll', '/command/finance/contracts', '/command/finance/subscriptions', '/command/finance/transactions', '/command/finance/settlements', '/command/finance/revenue', '/command/finance/integrations', '/command/finance/tax', '/command/finance/teacher-payables', '/command/finance/payouts', '/command/institutions', '/command/curricula', '/command/trust-queue', '/command/trust', '/teach/attendance'];
 
 /** Pages under these are live designs too (one per school, say). */
-const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/'];
+const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/', '/teach/attendance/'];
 
 export function isLiveDesign(path: string): boolean {
   return LIVE_DESIGN_PATHS.includes(path) || LIVE_DESIGN_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);

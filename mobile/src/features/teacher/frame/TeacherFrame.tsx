@@ -14,6 +14,7 @@ import { openMenuPage } from '@/lib/menu-nav';
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { initialsOf } from '@/features/command/kit/CommandFrame';
 import { Overlay } from '@/constants/palette';
 
 
@@ -77,7 +78,8 @@ const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] =
 /** Who the frame shows in its header: name, photo, unread alerts and mode (as the reference prints it). */
 export interface TeacherMe {
   name: string;
-  avatar: number;
+  /** Their picture; real builds have none for now, so the chip shows their initials in its place. */
+  avatar?: number;
   notifications: number;
   mode: string;
 }
@@ -150,7 +152,13 @@ export function TeacherTopBar({
       </LanguageMenu>
       <Bell count={me.notifications} />
       <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
-        <Image decorative source={me.avatar} style={styles.avatar} />
+        {me.avatar !== undefined ? (
+          <Image decorative source={me.avatar} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.initials]}>
+            <Text style={styles.initialsText}>{initialsOf(me.name)}</Text>
+          </View>
+        )}
         <View style={styles.meText}>
           <Text style={styles.meName} numberOfLines={1}>
             {me.name}
@@ -309,6 +317,8 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: '700', color: Maple.surface },
   me: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 6 },
   avatar: { width: 38, height: 38, borderRadius: 19 },
+  initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  initialsText: { fontSize: 14, fontWeight: '800', color: INK },
   meName: { fontSize: 13, fontWeight: '700', color: INK },
   meText: { maxWidth: 112 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },

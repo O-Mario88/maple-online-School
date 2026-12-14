@@ -72,41 +72,6 @@ export function LiveTeacherNewAssignment() {
   );
 }
 
-export function LiveTeacherAttendance() {
-  const classes = useClasses();
-  const sessions = useLiveSessions();
-
-  return (
-    <Screen title="Attendance Registers" subtitle="Open daily class registers or post-class live session attendance">
-      {classes.isPending || sessions.isPending ? <Loading label="Loading classes and sessions" /> : null}
-      <Card title="Daily class registers" icon="clipboard">
-        {(classes.data ?? []).length === 0 ? <Body muted>No classes assigned to you yet.</Body> : null}
-        {(classes.data ?? []).map((c) => (
-          <Row
-            key={c.id}
-            icon="people"
-            title={c.title}
-            detail={c.class_level_name}
-            onPress={() => router.push({ pathname: '/register/[id]', params: { id: String(c.id) } })}
-          />
-        ))}
-      </Card>
-      <Card title="Live session attendance" icon="live">
-        {(sessions.data ?? []).length === 0 ? <Body muted>No live sessions scheduled yet.</Body> : null}
-        {(sessions.data ?? []).map((s) => (
-          <Row
-            key={s.id}
-            icon="live"
-            title={s.title}
-            detail={`${s.subject} · ${s.status}`}
-            onPress={() => router.push({ pathname: '/teach/attendance/[sessionId]', params: { sessionId: String(s.id) } })}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
 export function LiveTeacherStudio() {
   const classes = useClasses();
   const lessons = useLessons();

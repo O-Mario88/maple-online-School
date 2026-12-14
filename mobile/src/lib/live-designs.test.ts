@@ -33,6 +33,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/network/schools/')).toBe(false);
   });
 
+  it("includes the teacher's post-class register, for the latest class or a chosen one", () => {
+    expect(isLiveDesign('/teach/attendance')).toBe(true);
+    expect(isLiveDesign('/teach/attendance/12')).toBe(true);
+    expect(isLiveDesign('/teach/attendance/')).toBe(false);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

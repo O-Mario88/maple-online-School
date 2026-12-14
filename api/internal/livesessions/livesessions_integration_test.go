@@ -161,6 +161,20 @@ func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 	if code, res := w.w.Call(w.teacher, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil); code != http.StatusOK || res["meeting_link"] != meet {
 		t.Errorf("class teacher joining live session: want 200 with link, got %d %v", code, res)
 	}
+	// Joining puts a learner on the class's register from the first time they come in; the teacher isn't on it.
+	var first time.Time
+	if err := w.w.Pool.QueryRow(t.Context(), `SELECT joined_at FROM live_class_register WHERE session_id = $1 AND student_id = $2`, id, w.student).Scan(&first); err != nil {
+		t.Fatalf("the learner's join on the register: %v", err)
+	}
+	if code, _ := w.w.Call(w.student, http.MethodPost, sessionsURL+itoa(id)+"/join/", nil); code != http.StatusOK {
+		t.Fatalf("join again: %d", code)
+	}
+	var again time.Time
+	var onRegister int
+	if err := w.w.Pool.QueryRow(t.Context(), `SELECT (SELECT joined_at FROM live_class_register WHERE session_id = $1 AND student_id = $2),
+		  (SELECT count(*) FROM live_class_register WHERE session_id = $1 AND student_id = $3)`, id, w.student, w.teacher).Scan(&again, &onRegister); err != nil || !again.Equal(first) || onRegister != 0 {
+		t.Errorf("a second join keeps the first time (%v, was %v) and the teacher isn't on the register (%d): %v", again, first, onRegister, err)
+	}
 	if _, page := w.w.Call(w.student, http.MethodGet, sessionsURL, nil); testkit.Contains(testkit.IDs(page), hidden) {
 		t.Errorf("a draft lesson's session stays with staff")
 	}
