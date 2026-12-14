@@ -7939,6 +7939,115 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The invoice is already paid }
+  /api/v1/schools/{school}/settings/:
+    get:
+      summary: Settings
+      description: >-
+        School admin › Settings for the school's leaders: everyone with a school role or a finance position there (their
+        positions, the membership rows that invite, role and suspend act on, their status and last sign-in), the
+        positions with how many people hold each, the 21 permission switches area by area, and each position's switch
+        for each permission. A switch starts on; the school may turn it off. A switch outside what Maple lets the
+        position do is locked off with the reason, and the Principal's Manage users always stays on. Turning a
+        switch off refuses that permission's requests to that position wherever Maple handles them (403
+        switched_off), unless the person holds another position that still allows it.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The settings page
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolSettingsPage" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/settings/permissions/:
+    put:
+      summary: Turn a permission on or off for a position
+      description: Saved for the school and written to its activity log when it changes. 409 when the switch is locked or always kept on.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position, permission, on]
+              properties:
+                position: { type: string }
+                permission: { type: string }
+                "on": { type: boolean }
+      responses:
+        "200":
+          description: The switch as saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [position, permission, "on"]
+                properties:
+                  position: { type: string }
+                  permission: { type: string }
+                  "on": { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: The switch is locked for this position, or always stays on }
+  /api/v1/schools/{school}/settings/activity/:
+    get:
+      summary: The school's activity log
+      description: >-
+        Newest first, at most 200: changes made through Maple that a switch covers, switch and people changes, and
+        staff sign-ins. Each entry is chained by hash to the one before it and can't be edited or removed.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: kind, in: query, schema: { type: string, enum: [records, payments, logins, settings] } }
+        - { name: user, in: query, schema: { type: integer, format: int64 } }
+        - { name: from, in: query, description: First day (EAT), schema: { type: string, format: date } }
+        - { name: to, in: query, description: Last day (EAT), schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The entries, the people in the log and the kinds
+          content: { application/json: { schema: { $ref: "#/components/schemas/SchoolActivityPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/settings/activity.csv:
+    get:
+      summary: Export the activity log
+      description: Every entry the filters choose, as CSV (When, User, Action, Details, IP Address).
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: kind, in: query, schema: { type: string, enum: [records, payments, logins, settings] } }
+        - { name: user, in: query, schema: { type: integer, format: int64 } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200": { description: The log, content: { text/csv: { schema: { type: string } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/settings/people.csv:
+    get:
+      summary: Export the school's people
+      description: Name, Email, Role, Status and Last Login for everyone on the Settings page.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: The people, content: { text/csv: { schema: { type: string } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/schools/{school}/settings/people/{membership}/:
+    delete:
+      summary: Remove a person's school role
+      description: Takes the membership away (their account stays) and logs it. 409 when it would leave the school without an active leader.
+      parameters:
+        - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: membership, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Removed, content: { application/json: { schema: { type: object, properties: { removed: { type: integer, format: int64 } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The school's last active leader }
   /api/v1/schools/{school}/attendance/:
     get:
       summary: Attendance & QR Access
@@ -17645,6 +17754,95 @@ components:
             storage_gb: { type: integer }
             streaming_gb: { type: integer }
         effective: { type: string, format: date }
+    SchoolSettingsPage:
+      type: object
+      required: [school, people, positions, areas, permissions, switches, can_manage]
+      properties:
+        school: { type: integer, format: int64 }
+        people:
+          type: array
+          items:
+            type: object
+            required: [user, name, email, positions, memberships, status, last_login, photo_url]
+            properties:
+              user: { type: integer, format: int64 }
+              name: { type: string }
+              email: { type: string }
+              positions: { type: array, items: { type: string } }
+              memberships:
+                type: array
+                items:
+                  type: object
+                  required: [id, role, status]
+                  properties:
+                    id: { type: integer, format: int64 }
+                    role: { type: string }
+                    status: { type: string }
+              status: { type: string, enum: [active, pending, suspended] }
+              last_login: { type: string, format: date-time, nullable: true }
+              photo_url: { type: string, nullable: true }
+        positions:
+          type: array
+          items:
+            type: object
+            required: [key, name, finance, template, people]
+            properties:
+              key: { type: string }
+              name: { type: string }
+              finance: { type: boolean }
+              template: { type: boolean }
+              people: { type: integer }
+        areas: { type: array, items: { type: string } }
+        permissions:
+          type: array
+          items:
+            type: object
+            required: [key, area, label]
+            properties:
+              key: { type: string }
+              area: { type: string }
+              label: { type: string }
+              pending: { type: string, description: What isn't built yet, when nothing in Maple does this today }
+        switches:
+          type: object
+          description: Position key → permission key → its switch
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: object
+              required: ["on", locked, kept]
+              properties:
+                "on": { type: boolean }
+                locked: { type: string, description: Why the position can't have it; empty when the school may switch it }
+                kept: { type: boolean }
+        can_manage: { type: boolean }
+    SchoolActivityPage:
+      type: object
+      required: [results, actors, kinds]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, at, user, user_id, kind, action, detail, ip]
+            properties:
+              id: { type: integer, format: int64 }
+              at: { type: string, format: date-time }
+              user: { type: string }
+              user_id: { type: integer, format: int64, nullable: true }
+              kind: { type: string, enum: [records, payments, logins, settings] }
+              action: { type: string }
+              detail: { type: string }
+              ip: { type: string }
+        actors:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+        kinds: { type: array, items: { type: string } }
     SchoolSubscriptionPage:
       type: object
       required: [school, status, contract, plans, term, renewal, learners, usage, invoices, upcoming, billing, pending, can_change, can_bill]

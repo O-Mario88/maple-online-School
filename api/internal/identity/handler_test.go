@@ -148,6 +148,26 @@ func TestLoginFailures(t *testing.T) {
 	}
 }
 
+func TestASuccessfulSignInIsReported(t *testing.T) {
+	store, _ := newTestServer(t, false)
+	issuer := &TokenIssuer{SigningKey: []byte("test-key"), AccessTTL: 15 * time.Minute, RefreshTTL: 7 * 24 * time.Hour}
+	type signIn struct {
+		user int64
+		ip   string
+	}
+	var got []signIn
+	h := NewHandler(store, store, store, issuer, false).WithSignIn(func(_ context.Context, user int64, ip string) {
+		got = append(got, signIn{user, ip})
+	})
+	r := chi.NewRouter()
+	h.Mount(r)
+	do(t, r, http.MethodPost, "/api/v1/auth/token/", "", map[string]string{"email": "student.a@pilot.maple", "password": "nope"})
+	login(t, r, "student.a@pilot.maple")
+	if len(got) != 1 || got[0] != (signIn{3, "192.0.2.1"}) {
+		t.Errorf("one sign-in, from the request's address: %v", got)
+	}
+}
+
 func TestUnverifiedLoginAllowedWhenNotRequired(t *testing.T) {
 	_, srv := newTestServer(t, false)
 	login(t, srv, "new@pilot.maple")

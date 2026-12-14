@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,6 +27,15 @@ type Handler struct {
 	revoker         Revoker
 	tokens          *TokenIssuer
 	requireVerified bool
+	// signedIn hears of each successful password sign-in (School admin › Settings logs staff sign-ins).
+	signedIn func(ctx context.Context, user int64, ip string)
+}
+
+// WithSignIn reports each successful password sign-in to fn, with the request's address. fn runs before the
+// tokens are answered, so it should be quick and must not fail the sign-in.
+func (h *Handler) WithSignIn(fn func(ctx context.Context, user int64, ip string)) *Handler {
+	h.signedIn = fn
+	return h
 }
 
 // NewHandler wires the identity endpoints to their stores.
@@ -79,6 +89,9 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if h.requireVerified && !user.EmailVerified {
 		httpx.WriteError(w, http.StatusUnauthorized, "email_not_verified", "Please verify your email before signing in.")
 		return
+	}
+	if h.signedIn != nil {
+		h.signedIn(r.Context(), user.ID, remoteIP(r))
 	}
 	h.issue(w, user.ID)
 }
@@ -237,4 +250,13 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
+}
+
+// remoteIP is the request's address without its port. Behind a trusted proxy, chi's RealIP has already set
+// RemoteAddr from X-Forwarded-For.
+func remoteIP(r *http.Request) string {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
 }

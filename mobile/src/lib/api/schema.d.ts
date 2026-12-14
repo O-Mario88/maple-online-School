@@ -22561,6 +22561,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings
+         * @description School admin › Settings for the school's leaders: everyone with a school role or a finance position there (their positions, the membership rows that invite, role and suspend act on, their status and last sign-in), the positions with how many people hold each, the 21 permission switches area by area, and each position's switch for each permission. A switch starts on; the school may turn it off. A switch outside what Maple lets the position do is locked off with the reason, and the Principal's Manage users always stays on. Turning a switch off refuses that permission's requests to that position wherever Maple handles them (403 switched_off), unless the person holds another position that still allows it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The settings page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolSettingsPage"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/settings/permissions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn a permission on or off for a position
+         * @description Saved for the school and written to its activity log when it changes. 409 when the switch is locked or always kept on.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        position: string;
+                        permission: string;
+                        on: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The switch as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            position: string;
+                            permission: string;
+                            on: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The switch is locked for this position */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/settings/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The school's activity log
+         * @description Newest first, at most 200: changes made through Maple that a switch covers, switch and people changes, and staff sign-ins. Each entry is chained by hash to the one before it and can't be edited or removed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "records" | "payments" | "logins" | "settings";
+                    user?: number;
+                    /** @description First day (EAT) */
+                    from?: string;
+                    /** @description Last day (EAT) */
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The entries, the people in the log and the kinds */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolActivityPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/settings/activity.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the activity log
+         * @description Every entry the filters choose, as CSV (When, User, Action, Details, IP Address).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "records" | "payments" | "logins" | "settings";
+                    user?: number;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The log */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/settings/people.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the school's people
+         * @description Name, Email, Role, Status and Last Login for everyone on the Settings page.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/settings/people/{membership}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a person's school role
+         * @description Takes the membership away (their account stays) and logs it. 409 when it would leave the school without an active leader.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    membership: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            removed?: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The school's last active leader */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/schools/{school}/attendance/": {
         parameters: {
             query?: never;
@@ -39907,6 +40211,77 @@ export interface components {
             };
             /** Format: date */
             effective: string;
+        };
+        SchoolSettingsPage: {
+            /** Format: int64 */
+            school: number;
+            people: {
+                /** Format: int64 */
+                user: number;
+                name: string;
+                email: string;
+                positions: string[];
+                memberships: {
+                    /** Format: int64 */
+                    id: number;
+                    role: string;
+                    status: string;
+                }[];
+                /** @enum {string} */
+                status: "active" | "pending" | "suspended";
+                /** Format: date-time */
+                last_login: string | null;
+                photo_url: string | null;
+            }[];
+            positions: {
+                key: string;
+                name: string;
+                finance: boolean;
+                template: boolean;
+                people: number;
+            }[];
+            areas: string[];
+            permissions: {
+                key: string;
+                area: string;
+                label: string;
+                /** @description What isn't built yet */
+                pending?: string;
+            }[];
+            /** @description Position key → permission key → its switch */
+            switches: {
+                [key: string]: {
+                    [key: string]: {
+                        on: boolean;
+                        /** @description Why the position can't have it; empty when the school may switch it */
+                        locked: string;
+                        kept: boolean;
+                    };
+                };
+            };
+            can_manage: boolean;
+        };
+        SchoolActivityPage: {
+            results: {
+                /** Format: int64 */
+                id: number;
+                /** Format: date-time */
+                at: string;
+                user: string;
+                /** Format: int64 */
+                user_id: number | null;
+                /** @enum {string} */
+                kind: "records" | "payments" | "logins" | "settings";
+                action: string;
+                detail: string;
+                ip: string;
+            }[];
+            actors: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+            }[];
+            kinds: string[];
         };
         SchoolSubscriptionPage: {
             school: string;

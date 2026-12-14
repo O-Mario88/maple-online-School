@@ -129,7 +129,7 @@ func run() error {
 
 	store := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: cfg.JWTSigningKey, AccessTTL: cfg.AccessTTL, RefreshTTL: cfg.RefreshTTL}
-	auth := identity.NewHandler(store, store, store, tokens, cfg.RequireVerified)
+	auth := identity.NewHandler(store, store, store, tokens, cfg.RequireVerified).WithSignIn(schoolperm.SignedIn(pool))
 	// A POST sent with an Idempotency-Key runs once per person and key; repeats get the first answer
 	// (internal/idempotency). Finance and tutoring also check payment and booking keys themselves,
 	// under their own locks. Media uploads are not keyed. Webhooks are outside sign-in, so unguarded.
@@ -206,6 +206,7 @@ func run() error {
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)
 	// The Roster Manager: a school's CSV and Excel imports of students, teachers and parents, and their parents' claim codes.
+	modules = append(modules, schoolperm.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount)
 	modules = append(modules, rosterimport.NewHandler(pool, signedIn, institutions.NewPostgresStore(pool), invites, family.NewPostgresStore(pool)).Mount)
 	modules = append(modules, admissions.NewHandler(pool, signedIn).Mount)
 	// School admin › School Profile: a school edits, saves and publishes its School Network profile.

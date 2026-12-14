@@ -87,6 +87,8 @@ var routes = []route{
 	at(post, `^/api/v1/institutions/(?P<school>\d+)/bulk_invite/$`, "settings.users", "Added new users", "settings"),
 	at([]string{http.MethodPatch}, `^/api/v1/institution-memberships/(?P<id>\d+)/$`, "settings.users", "Changed a person's access", "settings", "membership"),
 	at(post, `^/api/v1/schools/(?P<school>\d+)/subscription/change/$`, "settings.subscription", "Changed the school's plan", "settings"),
+	// The Settings page itself; its changes write their own, more exact, entries.
+	at(all, `^/api/v1/schools/(?P<school>\d+)/settings/`, "settings.users"),
 }
 
 // matched is what a request is for: its permission, and its school or how to find it.
