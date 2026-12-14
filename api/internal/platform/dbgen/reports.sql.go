@@ -481,7 +481,7 @@ const upsertSubjectGrade = `-- name: UpsertSubjectGrade :exec
 INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
   total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
-ON CONFLICT (student_id, assigned_class_id, term_id) DO UPDATE
+ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
       descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,

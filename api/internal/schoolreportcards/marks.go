@@ -1,0 +1,322 @@
+package schoolreportcards
+
+import (
+	"context"
+	"encoding/csv"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+)
+
+const (
+	maxMarks       = 500
+	maxComment     = 300
+	maxImportBytes = 256 << 10
+)
+
+// markIn is one learner's mark out of 100 and the teacher's comment.
+type markIn struct {
+	Student int64    `json:"student"`
+	Mark    *float64 `json:"mark"`
+	Comment string   `json:"comment"`
+}
+
+type marksIn struct {
+	Term    int64    `json:"term"`
+	Class   int64    `json:"class"`
+	Subject int64    `json:"subject"`
+	Marks   []markIn `json:"marks"`
+}
+
+// saveMarks is PUT marks/: the subject's marks for some or all of the class, all or none.
+func (h *Handler) saveMarks(w http.ResponseWriter, r *http.Request) {
+	v, err := h.staff(r)
+	if err != nil {
+		answer(w, "save marks", err)
+		return
+	}
+	var in marksIn
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		answer(w, "save marks", invalid("Send the term, class, subject and marks."))
+		return
+	}
+	if err := h.change(r.Context(), in.Class, func(tx pgx.Tx) error { return v.save(r.Context(), tx, in) }); err != nil {
+		answer(w, "save marks", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": len(in.Marks)})
+}
+
+// save checks the viewer may mark the subject in the class and that every learner is in it, then upserts the marks.
+func (v viewer) save(ctx context.Context, tx pgx.Tx, in marksIn) error {
+	if len(in.Marks) == 0 || len(in.Marks) > maxMarks {
+		return invalid(fmt.Sprintf("Send between 1 and %d marks.", maxMarks))
+	}
+	for _, m := range in.Marks {
+		if m.Mark == nil || *m.Mark < 0 || *m.Mark > 100 {
+			return invalid("Each mark is out of 100.")
+		}
+		if len(m.Comment) > maxComment {
+			return invalid(fmt.Sprintf("Keep each comment under %d characters.", maxComment))
+		}
+	}
+	if err := v.classAt(ctx, tx, in.Class, in.Term); err != nil {
+		return err
+	}
+	role, err := v.in(ctx, tx, in.Class, in.Term)
+	if err != nil {
+		return err
+	}
+	taught, err := subjects(ctx, tx, in.Class, in.Term)
+	if err != nil {
+		return err
+	}
+	if !hasSubject(taught, in.Subject) {
+		return errNoSubject
+	}
+	if !role.marks(in.Subject) {
+		return errNotYours
+	}
+	primary, err := isPrimary(ctx, tx, in.Class)
+	if err != nil {
+		return err
+	}
+	for _, m := range in.Marks {
+		var enrolled, published bool
+		if err := tx.QueryRow(ctx, `SELECT
+			  EXISTS (SELECT 1 FROM classes_classenrollment WHERE enrolled_class_id = $1 AND student_id = $2 AND status = 'active'),
+			  EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $2 AND term_id = $3 AND is_published)`,
+			in.Class, m.Student, in.Term).Scan(&enrolled, &published); err != nil {
+			return fmt.Errorf("the learner: %w", err)
+		}
+		if !enrolled {
+			return errNotEnroled
+		}
+		if published {
+			return errPublished
+		}
+		g := gradeOf(*m.Mark, primary)
+		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, subject_id,
+			  formative_score, summative_score, total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
+			VALUES ($1, $2, $3, $4, 0, $5, $5, $6, $7, nullif($8, ''), $9, now())
+			ON CONFLICT (student_id, assigned_class_id, term_id, subject_id) WHERE subject_id IS NOT NULL DO UPDATE
+			SET summative_score = EXCLUDED.summative_score, total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
+			    descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
+			    finalized_by_id = EXCLUDED.finalized_by_id, finalized_at = now()`,
+			m.Student, in.Class, in.Term, in.Subject, *m.Mark, g.letter, g.descriptor, strings.TrimSpace(m.Comment), v.id); err != nil {
+			return fmt.Errorf("save the mark: %w", err)
+		}
+	}
+	return nil
+}
+
+// classAt checks the class and term are the school's.
+func (v viewer) classAt(ctx context.Context, tx pgx.Tx, class, term int64) error {
+	var classOK, termOK bool
+	if err := tx.QueryRow(ctx, `SELECT
+		  EXISTS (SELECT 1 FROM classes_class WHERE id = $1 AND institution_id = $3),
+		  EXISTS (SELECT 1 FROM scheduling_academicterm WHERE id = $2 AND institution_id = $3)`, class, term, v.school).Scan(&classOK, &termOK); err != nil {
+		return fmt.Errorf("the class and term: %w", err)
+	}
+	if !classOK {
+		return errNoClass
+	}
+	if !termOK {
+		return errNoTerm
+	}
+	return nil
+}
+
+func hasSubject(all []subjectJSON, id int64) bool {
+	for _, s := range all {
+		if s.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+type importIn struct {
+	Term    int64  `json:"term"`
+	Class   int64  `json:"class"`
+	Subject int64  `json:"subject"`
+	CSV     string `json:"csv"`
+}
+
+// importMarks is POST marks/import/: a spreadsheet of admission numbers or names with marks, saved all or none.
+func (h *Handler) importMarks(w http.ResponseWriter, r *http.Request) {
+	v, err := h.staff(r)
+	if err != nil {
+		answer(w, "import marks", err)
+		return
+	}
+	var in importIn
+	if err := httpx.DecodeJSON(r, &in); err != nil || len(in.CSV) > maxImportBytes {
+		answer(w, "import marks", invalid("Send the term, class, subject and the spreadsheet as CSV, up to 256 KB."))
+		return
+	}
+	saved := 0
+	err = h.change(r.Context(), in.Class, func(tx pgx.Tx) error {
+		if err := v.classAt(r.Context(), tx, in.Class, in.Term); err != nil {
+			return err
+		}
+		roster, err := learners(r.Context(), tx, in.Class, in.Term, in.Subject, false)
+		if err != nil {
+			return err
+		}
+		marks, err := readCSV(in.CSV, roster)
+		if err != nil {
+			return err
+		}
+		saved = len(marks)
+		return v.save(r.Context(), tx, marksIn{Term: in.Term, Class: in.Class, Subject: in.Subject, Marks: marks})
+	})
+	if err != nil {
+		answer(w, "import marks", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]int{"saved": saved})
+}
+
+// csvColumns says which column holds each field; -1 where the sheet has none.
+type csvColumns struct{ admission, name, mark, comment int }
+
+func columnsOf(header []string) (csvColumns, error) {
+	c := csvColumns{-1, -1, -1, -1}
+	for i, h := range header {
+		switch k := strings.ToLower(strings.TrimSpace(h)); {
+		case strings.HasPrefix(k, "adm"):
+			c.admission = i
+		case strings.Contains(k, "name"):
+			c.name = i
+		case strings.HasPrefix(k, "mark") || k == "score":
+			c.mark = i
+		case strings.HasPrefix(k, "comment") || strings.HasPrefix(k, "remark"):
+			c.comment = i
+		}
+	}
+	if c.mark < 0 || (c.admission < 0 && c.name < 0) {
+		return c, invalid("The first row must name an Admission No or Name column and a Mark column.")
+	}
+	return c, nil
+}
+
+func cell(row []string, i int) string {
+	if i >= 0 && i < len(row) {
+		return strings.TrimSpace(row[i])
+	}
+	return ""
+}
+
+// readCSV reads a header row naming the admission number or name column and the mark column (and optionally a
+// comment), then one learner a row. A row that names no learner in the class, or no mark out of 100, refuses the file.
+func readCSV(text string, roster []learnerJSON) ([]markIn, error) {
+	rd := csv.NewReader(strings.NewReader(text))
+	rd.FieldsPerRecord = -1
+	rd.TrimLeadingSpace = true
+	header, err := rd.Read()
+	if err != nil {
+		return nil, invalid("The spreadsheet is empty.")
+	}
+	col, err := columnsOf(header)
+	if err != nil {
+		return nil, err
+	}
+	byAdm, byName := map[string]int64{}, map[string][]int64{}
+	for _, l := range roster {
+		if l.Admission != "" {
+			byAdm[strings.ToLower(l.Admission)] = l.ID
+		}
+		k := strings.ToLower(l.Name)
+		byName[k] = append(byName[k], l.ID)
+	}
+	var out []markIn
+	for line := 2; ; line++ {
+		row, err := rd.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, invalid(fmt.Sprintf("Row %d can't be read.", line))
+		}
+		student, ok := byAdm[strings.ToLower(cell(row, col.admission))]
+		if !ok {
+			if ids := byName[strings.ToLower(cell(row, col.name))]; len(ids) == 1 {
+				student, ok = ids[0], true
+			}
+		}
+		if !ok {
+			return nil, invalid(fmt.Sprintf("Row %d names no learner in this class.", line))
+		}
+		mark, err := strconv.ParseFloat(cell(row, col.mark), 64)
+		if err != nil || mark < 0 || mark > 100 {
+			return nil, invalid(fmt.Sprintf("Row %d needs a mark out of 100.", line))
+		}
+		out = append(out, markIn{Student: student, Mark: &mark, Comment: cell(row, col.comment)})
+	}
+	if len(out) == 0 {
+		return nil, invalid("The spreadsheet has no marks.")
+	}
+	return out, nil
+}
+
+// exportMarks is GET marks.csv: the subject's marks for the class this term.
+func (h *Handler) exportMarks(w http.ResponseWriter, r *http.Request) {
+	v, err := h.staff(r)
+	if err != nil {
+		answer(w, "export marks", err)
+		return
+	}
+	var out pageJSON
+	err = h.read(r.Context(), func(tx pgx.Tx) error {
+		if err := v.classAt(r.Context(), tx, queryID(r, "class"), queryID(r, "term")); err != nil {
+			return err
+		}
+		return v.fill(r.Context(), tx, &out, queryID(r, "term"), queryID(r, "class"), queryID(r, "subject"))
+	})
+	if err == nil && (out.Subject == nil || out.Subject.ID != queryID(r, "subject")) {
+		err = errNoSubject
+	}
+	if err != nil {
+		answer(w, "export marks", err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s %s marks.csv"`, safeName(out.Class.Name), safeName(out.Subject.Name)))
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"Admission No", "Name", "Mark", "Grade", "Status", "Comment"})
+	for _, l := range out.Learners {
+		mark := ""
+		if l.Mark != nil {
+			mark = strconv.FormatFloat(*l.Mark, 'f', -1, 64)
+		}
+		_ = cw.Write([]string{csvSafe(l.Admission), csvSafe(l.Name), mark, l.Grade, statusWords[l.Status], csvSafe(l.Comment)})
+	}
+	cw.Flush()
+}
+
+var statusWords = map[string]string{statusSubmitted: "Submitted", statusPending: "Pending", statusNeedsReview: "Needs Review"}
+
+// csvSafe keeps a spreadsheet from reading a cell as a formula.
+func csvSafe(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
+}
+
+// safeName keeps a name usable inside the download's quoted file name.
+func safeName(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '"' || r == '\\' || r < ' ' {
+			return -1
+		}
+		return r
+	}, s)
+}

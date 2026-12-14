@@ -302,7 +302,7 @@ func storeTeacherHome(ctx context.Context, tx pgx.Tx, h teacherHomeSeed, teacher
 		formative := float64(f.score) * formativeShare
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-			ON CONFLICT (student_id, assigned_class_id, term_id) DO UPDATE SET total_score = EXCLUDED.total_score`,
+			ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE SET total_score = EXCLUDED.total_score`,
 			formative, float64(f.score)-formative, f.score, now, classID, teacherID, sid, termID); err != nil {
 			return fmt.Errorf("grade %s: %w", f.name, err)
 		}

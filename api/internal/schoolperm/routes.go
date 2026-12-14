@@ -76,6 +76,8 @@ var routes = []route{
 	at(reads, `^/api/v1/grading/(subjects|reports|constructs)/$`, "academic.view_marks"),
 	at(reads, `^/api/v1/grading/reports/(?P<id>\d+)/$`, "academic.view_marks", "", "", "report"),
 	at([]string{http.MethodPatch}, `^/api/v1/grading/reports/(?P<id>\d+)/$`, "academic.publish", "Updated a report card", "records", "report"),
+	at(reads, `^/api/v1/schools/(?P<school>\d+)/report-cards/(marks\.csv)?$`, "academic.view_marks"),
+	at([]string{http.MethodPut, http.MethodPost}, `^/api/v1/schools/(?P<school>\d+)/report-cards/marks/(import/)?$`, "academic.view_marks", "Entered marks", "records"),
 
 	// Learners (internal/school, internal/rosterimport).
 	at(reads, `^/api/v1/classes/(?P<id>\d+)/roster/$`, "students.view", "", "", "class"),

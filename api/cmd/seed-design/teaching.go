@@ -190,7 +190,7 @@ func (s *seeder) subjectGrade(student, class, by int64, total float64) error {
 	return s.exec(`INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
 		  total_score, grade_letter, descriptor, finalized_by_id, finalized_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
-		ON CONFLICT (student_id, assigned_class_id, term_id) DO NOTHING`,
+		ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO NOTHING`,
 		student, class, s.terms[s.classSchool[class]], formative, summative, band.Total, band.Grade, band.Descriptor, by)
 }
 
