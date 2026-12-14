@@ -143,7 +143,7 @@ func run() error {
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
 	mapleBooks := books.NewHandler(pool, signedIn, books.WithPayments(pay.Providers), books.WithMailer(mailer(cfg.SMTP), cfg.AppURL),
-		books.WithArchive(archive.Local{Dir: cfg.ArchiveDir}), books.WithSecretsKey(cfg.IntegrationsKey))
+		books.WithArchive(archive.Local{Dir: cfg.ArchiveDir}), books.WithSecretsKey(cfg.IntegrationsKey), efrisIssuer())
 	// Tutoring is paid directly by mobile money or card (audit P10); its confirmations come through finance's webhook.
 	tutoringStore := tutoring.NewPostgresStore(pool).WithProviders(pay.Providers)
 	// Parents buy Study Credits by mobile money or card; the providers' confirmations also come through finance.
@@ -494,4 +494,13 @@ func (s staffInvites) SendInvite(ctx context.Context, who institutions.Invitee, 
 		ID: who.ID, Email: who.Email, FullName: who.FullName, Password: who.PasswordHash,
 		EmailVerified: who.EmailVerified, IsActive: who.IsActive,
 	}, school, role, who.New)
+}
+
+// efrisIssuer sends Maple's VAT sales to eFRIS: a development server issues sandbox FDNs and reaches nothing at URA;
+// production sends none until URA's eFRIS client is set up, and its sales wait as Pending.
+func efrisIssuer() books.Option {
+	if os.Getenv("APP_ENV") == "production" {
+		return func(*books.Handler) {}
+	}
+	return books.WithEFRIS(books.SandboxEFRIS)
 }

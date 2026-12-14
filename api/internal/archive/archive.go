@@ -81,3 +81,36 @@ func writeAll(f *os.File, data []byte) error {
 	}
 	return err
 }
+
+// Reader reads back what a Store kept, by the URI it answered.
+type Reader interface {
+	Get(ctx context.Context, uri string) ([]byte, error)
+}
+
+// ErrNotKept is a URI the archive did not give: outside its folder, another scheme, or nothing kept there.
+var ErrNotKept = errors.New("archive: nothing is kept under that URI")
+
+// Get reads a file kept under Dir by its file:// URI; anything outside Dir is refused.
+func (l Local) Get(_ context.Context, uri string) ([]byte, error) {
+	file, ok := strings.CutPrefix(uri, "file://")
+	if !ok || file == "" {
+		return nil, ErrNotKept
+	}
+	root, err := filepath.Abs(l.Dir)
+	if err != nil {
+		return nil, fmt.Errorf("archive: %w", err)
+	}
+	abs, err := filepath.Abs(file)
+	if err != nil {
+		return nil, ErrNotKept
+	}
+	rel, err := filepath.Rel(root, abs)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil, ErrNotKept
+	}
+	data, err := os.ReadFile(abs)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrNotKept
+	}
+	return data, err
+}

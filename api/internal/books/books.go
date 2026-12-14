@@ -42,6 +42,8 @@ type Handler struct {
 	appURL string
 	// secretsKey seals integrations' credentials (WithSecretsKey).
 	secretsKey []byte
+	// efris issues URA's fiscal receipts for Maple's VAT sales (WithEFRIS); without it they wait.
+	efris EFRIS
 }
 
 // Option sets up an optional part of the handler.
@@ -151,6 +153,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountYearEnd(r)
 		h.mountAuditorGrants(r)
 		h.mountTaxObligations(r)
+		h.mountTax(r)
 	})
 }
 

@@ -38,3 +38,23 @@ func TestTheLocalArchiveIsWriteOnce(t *testing.T) {
 		}
 	}
 }
+
+// What the archive keeps is read back by the URI it answered, and only from its own folder.
+func TestTheLocalArchiveReadsBackOnlyWhatItKept(t *testing.T) {
+	dir := t.TempDir()
+	store := archive.Local{Dir: dir}
+	uri, err := store.Put(t.Context(), "tax/2026-10/vat.pdf", []byte("%PDF-1.4 return"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Get(t.Context(), uri); err != nil || !bytes.Equal(got, []byte("%PDF-1.4 return")) {
+		t.Errorf("reading back: %q %v", got, err)
+	}
+	outside := filepath.Join(t.TempDir(), "secret.txt")
+	_ = os.WriteFile(outside, []byte("no"), 0o600)
+	for _, bad := range []string{"file://" + outside, "file://" + filepath.Join(dir, "..", "x"), "https://example.com/vat.pdf", "", "file://" + filepath.Join(dir, "missing.pdf")} {
+		if _, err := store.Get(t.Context(), bad); err == nil {
+			t.Errorf("%q was read", bad)
+		}
+	}
+}
