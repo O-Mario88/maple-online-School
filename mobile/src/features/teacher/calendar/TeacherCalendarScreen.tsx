@@ -774,8 +774,9 @@ function AddEventSheet({
         dayIndex,
         durationHrs,
         3,
+        data.earliestSlot,
       ),
-    [data.events, data.days, dayIndex, durationHrs],
+    [data.events, data.days, dayIndex, durationHrs, data.earliestSlot],
   );
 
   const save = async () => {

@@ -43,6 +43,11 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/storefront')).toBe(true);
   });
 
+  it("includes the teacher's calendar and the schedule-a-session sheet it opens with", () => {
+    expect(isLiveDesign('/teach/calendar')).toBe(true);
+    expect(isLiveDesign('/teach/new-session')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

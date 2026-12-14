@@ -35732,6 +35732,8 @@ export interface components {
             duration_minutes: number;
             weekly: boolean;
             meeting_link: string;
+            /** @description The icon the event was saved with; empty for its category's own. */
+            icon: string;
         };
         NewTeacherCalendarEvent: {
             title: string;
@@ -35743,6 +35745,8 @@ export interface components {
             duration_minutes: number;
             weekly?: boolean;
             meeting_link?: string;
+            /** @description An icon's name; empty for the category's own. */
+            icon?: string;
         };
         TeacherCalendar: {
             /** Format: date */
@@ -35754,8 +35758,9 @@ export interface components {
             upcoming: {
                 id: string;
                 title: string;
+                subtitle: string;
                 /** @enum {string} */
-                category: "school" | "tutoring" | "instant" | "tasks" | "content" | "external";
+                category: "school" | "tutoring" | "external";
                 /** Format: date-time */
                 starts_at: string;
                 duration_minutes: number;

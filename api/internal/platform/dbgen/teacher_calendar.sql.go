@@ -12,9 +12,9 @@ import (
 )
 
 const createTeacherCalendarEvent = `-- name: CreateTeacherCalendarEvent :one
-INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link
+INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon
 `
 
 type CreateTeacherCalendarEventParams struct {
@@ -26,6 +26,7 @@ type CreateTeacherCalendarEventParams struct {
 	DurationMinutes int32
 	Weekly          bool
 	MeetingLink     string
+	Icon            string
 }
 
 type CreateTeacherCalendarEventRow struct {
@@ -38,6 +39,7 @@ type CreateTeacherCalendarEventRow struct {
 	DurationMinutes int32
 	Weekly          bool
 	MeetingLink     string
+	Icon            string
 }
 
 func (q *Queries) CreateTeacherCalendarEvent(ctx context.Context, arg CreateTeacherCalendarEventParams) (CreateTeacherCalendarEventRow, error) {
@@ -50,6 +52,7 @@ func (q *Queries) CreateTeacherCalendarEvent(ctx context.Context, arg CreateTeac
 		arg.DurationMinutes,
 		arg.Weekly,
 		arg.MeetingLink,
+		arg.Icon,
 	)
 	var i CreateTeacherCalendarEventRow
 	err := row.Scan(
@@ -62,6 +65,7 @@ func (q *Queries) CreateTeacherCalendarEvent(ctx context.Context, arg CreateTeac
 		&i.DurationMinutes,
 		&i.Weekly,
 		&i.MeetingLink,
+		&i.Icon,
 	)
 	return i, err
 }
@@ -107,7 +111,7 @@ func (q *Queries) GetTeacherCalendarSettings(ctx context.Context, userID int64) 
 }
 
 const listTeacherCalendarEvents = `-- name: ListTeacherCalendarEvents :many
-SELECT id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link
+SELECT id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon
 FROM teacher_calendar_events
 WHERE user_id = $1
   AND (
@@ -133,6 +137,7 @@ type ListTeacherCalendarEventsRow struct {
 	DurationMinutes int32
 	Weekly          bool
 	MeetingLink     string
+	Icon            string
 }
 
 // Non-recurring events falling in [from_at, to_at), plus recurring weekly events created at or before to_at.
@@ -155,6 +160,7 @@ func (q *Queries) ListTeacherCalendarEvents(ctx context.Context, arg ListTeacher
 			&i.DurationMinutes,
 			&i.Weekly,
 			&i.MeetingLink,
+			&i.Icon,
 		); err != nil {
 			return nil, err
 		}

@@ -13999,7 +13999,7 @@ components:
         buffer_minutes: { type: integer, minimum: 0, maximum: 60 }
     TeacherCalendarEvent:
       type: object
-      required: [id, event_id, source, editable, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link]
+      required: [id, event_id, source, editable, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon]
       properties:
         id: { type: string }
         event_id: { type: integer, format: int64, nullable: true }
@@ -14012,6 +14012,7 @@ components:
         duration_minutes: { type: integer }
         weekly: { type: boolean }
         meeting_link: { type: string }
+        icon: { type: string, description: "The icon the event was saved with; empty for its category's own." }
     NewTeacherCalendarEvent:
       type: object
       required: [title, category, starts_at, duration_minutes]
@@ -14023,6 +14024,7 @@ components:
         duration_minutes: { type: integer, minimum: 15, maximum: 480 }
         weekly: { type: boolean }
         meeting_link: { type: string }
+        icon: { type: string, pattern: "^[A-Za-z]{0,30}$", description: "An icon's name; empty for the category's own." }
     TeacherCalendar:
       type: object
       required: [week_start, today, settings, events, upcoming, meeting_links, recurring_rules]
@@ -14037,11 +14039,13 @@ components:
           type: array
           items:
             type: object
-            required: [id, title, category, starts_at, duration_minutes, meeting_link]
+            description: The next sessions with people (classes, tutoring and external meetings), five at most.
+            required: [id, title, subtitle, category, starts_at, duration_minutes, meeting_link]
             properties:
               id: { type: string }
               title: { type: string }
-              category: { type: string, enum: [school, tutoring, instant, tasks, content, external] }
+              subtitle: { type: string }
+              category: { type: string, enum: [school, tutoring, external] }
               starts_at: { type: string, format: date-time }
               duration_minutes: { type: integer }
               meeting_link: { type: string }

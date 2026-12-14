@@ -67,13 +67,15 @@ export function suggestFreeSlots(
   preferredDay: number,
   duration = 1,
   count = 3,
+  earliest?: { day: number; hour: number },
 ): { day: number; start: number; label: string }[] {
   const out: { day: number; start: number; label: string }[] = [];
   const daysOrder = [preferredDay, ...dayLabels.map((_, i) => i).filter((i) => i !== preferredDay && i < 6)];
   const candidateHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+  const started = (d: number, h: number) => earliest != null && (d < earliest.day || (d === earliest.day && h < earliest.hour));
   for (const d of daysOrder) {
     for (const h of candidateHours) {
-      if (findCollision(events, d, h, duration) === null) {
+      if (!started(d, h) && findCollision(events, d, h, duration) === null) {
         out.push({ day: d, start: h, label: `${dayLabels[d] ?? 'Day'} · ${formatHourLabel(h)}` });
         if (out.length >= count) return out;
       }

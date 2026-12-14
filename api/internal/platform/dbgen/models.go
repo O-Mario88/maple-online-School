@@ -4128,6 +4128,7 @@ type TeacherCalendarEvent struct {
 	Weekly          bool
 	MeetingLink     string
 	CreatedAt       pgtype.Timestamptz
+	Icon            string
 }
 
 type TeacherCalendarSetting struct {

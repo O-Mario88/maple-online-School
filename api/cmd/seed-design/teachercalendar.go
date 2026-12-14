@@ -32,9 +32,12 @@ type sampleTeacherCalendar struct {
 		Day      int     `json:"day"`
 		Start    float64 `json:"start"`
 		Duration float64 `json:"duration"`
-		Title    string  `json:"title"`
-		Subtitle string  `json:"subtitle"`
-		Category string  `json:"category"`
+		// TimeLabel is the event's times as the sample prints them ("8:00–8:45", 12-hour, no AM/PM).
+		TimeLabel string `json:"timeLabel"`
+		Title     string `json:"title"`
+		Icon      string `json:"icon"`
+		Subtitle  string `json:"subtitle"`
+		Category  string `json:"category"`
 	} `json:"events"`
 }
 
@@ -46,6 +49,7 @@ type teacherCalEventSeed struct {
 	category        string
 	weekly          bool
 	meetingLink     string
+	icon            string
 }
 
 type teacherCalSeed struct {
@@ -68,6 +72,25 @@ func parseMinutesLabel(raw string, fallback int) int {
 		}
 	}
 	return fallback
+}
+
+// labelEnd reads the end of a time label such as "8:00–8:45" or "11:00–1:00".
+var labelEnd = regexp.MustCompile(`[–-]\s*(\d{1,2}):(\d{2})\s*$`)
+
+// eventMinutes is how long an event lasts: to the end its time label prints (the first such time after
+// it starts, since the label has no AM/PM), or, with no label, the height the sample draws it.
+func eventMinutes(start, drawn float64, label string) int {
+	m := labelEnd.FindStringSubmatch(strings.TrimSpace(label))
+	if m == nil {
+		return int(math.Round(drawn * 60))
+	}
+	h, _ := strconv.Atoi(m[1])
+	mins, _ := strconv.Atoi(m[2])
+	end := float64(h) + float64(mins)/60
+	for end <= start {
+		end += 12
+	}
+	return int(math.Round((end - start) * 60))
 }
 
 func teacherCalendarFromExport(raw json.RawMessage) (teacherCalSeed, error) {
@@ -95,7 +118,7 @@ func teacherCalendarFromExport(raw json.RawMessage) (teacherCalSeed, error) {
 		if ev.Day < 0 || ev.Day > 6 || strings.TrimSpace(ev.Title) == "" {
 			return teacherCalSeed{}, fmt.Errorf("invalid calendar event %q on day %d", ev.Title, ev.Day)
 		}
-		dur := max(15, min(480, int(math.Round(ev.Duration*60))))
+		dur := max(15, min(480, eventMinutes(ev.Start, ev.Duration, ev.TimeLabel)))
 		hour := int(math.Floor(ev.Start))
 		minute := int(math.Round((ev.Start - float64(hour)) * 60))
 		weekly := ev.Category == "school" || (ev.Category == "instant" && strings.Contains(strings.ToLower(ev.Title), "instant"))
@@ -118,6 +141,7 @@ func teacherCalendarFromExport(raw json.RawMessage) (teacherCalSeed, error) {
 			category:        ev.Category,
 			weekly:          weekly,
 			meetingLink:     link,
+			icon:            ev.Icon,
 		})
 	}
 	return out, nil
@@ -157,9 +181,9 @@ func seedTeacherCalendar(ctx context.Context, pool *pgxpool.Pool, pages pagesExp
 		monday := time.Date(k.Year(), k.Month(), k.Day()-offset, 0, 0, 0, 0, teacherHomeKampala)
 		for _, ev := range c.events {
 			at := time.Date(monday.Year(), monday.Month(), monday.Day()+ev.day, ev.hour, ev.minute, 0, 0, teacherHomeKampala)
-			if _, err := tx.Exec(ctx, `INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-				teacherID, ev.title, ev.subtitle, ev.category, at, ev.durationMinutes, ev.weekly, ev.meetingLink); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+				teacherID, ev.title, ev.subtitle, ev.category, at, ev.durationMinutes, ev.weekly, ev.meetingLink, ev.icon); err != nil {
 				return fmt.Errorf("store calendar event %s: %w", ev.title, err)
 			}
 		}

@@ -23,6 +23,7 @@ const sampleApi: ApiTeacherCalendar = {
       duration_minutes: 60,
       weekly: true,
       meeting_link: 'https://maple.school/classroom/olevel-maths-s3',
+      icon: '',
     },
     {
       id: 'tutoring:5',
@@ -36,12 +37,14 @@ const sampleApi: ApiTeacherCalendar = {
       duration_minutes: 45,
       weekly: false,
       meeting_link: 'https://maple.school/live/sarah-tutoring',
+      icon: 'smile',
     },
   ],
   upcoming: [
     {
       id: 'tutoring:5',
       title: 'Private Tutoring',
+      subtitle: '(Adam K.)',
       category: 'tutoring',
       starts_at: '2026-10-29T13:30:00+03:00',
       duration_minutes: 45,
@@ -74,6 +77,42 @@ describe('teacher calendar data mappers', () => {
     expect(d.events[1].editable).toBe(false);
     expect(d.upcoming[0].when).toContain('Thu, 29 Oct');
     expect(d.recurringRules).toHaveLength(1);
+  });
+
+  test('draws events and upcoming sessions the way the design writes them', () => {
+    const d = calendarFromApi(sampleApi);
+    // An event keeps its own icon; one saved without draws its category's.
+    expect(d.events[0].icon).toBe('book');
+    expect(d.events[1].icon).toBe('smile');
+    // Times share AM/PM when both ends have the same one.
+    expect(d.events[0].phoneTime).toBe('9:00 – 10:00 AM');
+    expect(d.events[1].phoneTime).toBe('1:30 – 2:15 PM');
+    expect(d.upcoming[0]).toMatchObject({ title: 'Private Tutoring – Adam K.', when: 'Thu, 29 Oct • 1:30 – 2:15 PM' });
+  });
+
+  test("draws an icon the app doesn't know as its category's", () => {
+    const d = calendarFromApi({ ...sampleApi, events: [{ ...sampleApi.events[1], icon: 'sparkleUnicorn' }] });
+    expect(d.events[0].icon).toBe('person');
+  });
+
+  test('names an upcoming session with what it is or who it is with', () => {
+    const named = (title: string, subtitle: string) =>
+      calendarFromApi({ ...sampleApi, upcoming: [{ ...sampleApi.upcoming[0], title, subtitle, starts_at: '2026-10-29T11:00:00+03:00', duration_minutes: 60 }] })
+        .upcoming[0];
+    expect(named('O-Level Mathematics', 'Class (School)').title).toBe('O-Level Mathematics Class');
+    expect(named('Private Tutoring', '(Mary A.)').title).toBe('Private Tutoring – Mary A.');
+    // A lesson's topic or a plain note isn't part of the session's name.
+    expect(named('O-Level Mathematics', 'Quadratic Equations – Solving by Factorization').title).toBe('O-Level Mathematics');
+    expect(named('Homework Help Session', '1-on-1 Tutoring').title).toBe('Homework Help Session');
+    expect(named('Teacher Meeting', '')).toMatchObject({ title: 'Teacher Meeting', when: 'Thu, 29 Oct • 11:00 AM – 12:00 PM' });
+  });
+
+  test('knows the earliest slot still free to book in the week it shows', () => {
+    // Thu 29 Oct 2026, 10:30 in Kampala.
+    const now = new Date('2026-10-29T07:30:00Z');
+    expect(calendarFromApi(sampleApi, now).earliestSlot).toEqual({ day: 3, hour: 10.5 });
+    expect(calendarFromApi({ ...sampleApi, week_start: '2026-10-19' }, now).earliestSlot).toEqual({ day: 7, hour: 0 });
+    expect(calendarFromApi({ ...sampleApi, week_start: '2026-11-02' }, now).earliestSlot).toBeUndefined();
   });
 
   test('builds Kampala RFC3339 timestamps and steps ISO dates without drift', () => {

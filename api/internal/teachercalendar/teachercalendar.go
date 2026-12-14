@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,7 +37,7 @@ const (
 	defaultSessionMins = 15
 	defaultDailyHours  = "8:00 AM – 8:00 PM"
 	defaultBufferMins  = 5
-	maxUpcoming        = 6
+	maxUpcoming        = 5
 )
 
 var (
@@ -50,7 +51,11 @@ var (
 		"school": true, "tutoring": true, "instant": true,
 		"tasks": true, "content": true, "external": true,
 	}
-	dayNames = [7]string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+	// sessionCategories are the events with people that Upcoming Sessions lists.
+	sessionCategories = map[string]bool{"school": true, "tutoring": true, "external": true}
+	// validIcon is an icon's name, or none for the category's own.
+	validIcon = regexp.MustCompile(`^[A-Za-z]{0,30}$`)
+	dayNames  = [7]string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 )
 
 // CalendarResponse is GET /api/v1/teacher/calendar/.
@@ -84,11 +89,14 @@ type Event struct {
 	DurationMinutes int       `json:"duration_minutes"`
 	Weekly          bool      `json:"weekly"`
 	MeetingLink     string    `json:"meeting_link"`
+	// Icon is the one the event was saved with; empty means its category's.
+	Icon string `json:"icon"`
 }
 
 type UpcomingEvent struct {
 	ID              string    `json:"id"`
 	Title           string    `json:"title"`
+	Subtitle        string    `json:"subtitle"`
 	Category        string    `json:"category"`
 	StartsAt        time.Time `json:"starts_at"`
 	DurationMinutes int       `json:"duration_minutes"`
@@ -266,6 +274,7 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		DurationMinutes int    `json:"duration_minutes"`
 		Weekly          bool   `json:"weekly"`
 		MeetingLink     string `json:"meeting_link"`
+		Icon            string `json:"icon"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid event details.")
@@ -298,6 +307,10 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Meeting link is too long.")
 		return
 	}
+	if !validIcon.MatchString(in.Icon) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose an icon by its name.")
+		return
+	}
 
 	// Zero-collision check against every event in the same Kampala week.
 	weekStart := mondayOf(startsAt)
@@ -324,6 +337,7 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		DurationMinutes: int32(in.DurationMinutes),
 		Weekly:          in.Weekly,
 		MeetingLink:     link,
+		Icon:            in.Icon,
 	})
 	if err != nil {
 		failed(w, fmt.Errorf("create calendar event: %w", err))
@@ -342,6 +356,7 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		DurationMinutes: int(row.DurationMinutes),
 		Weekly:          row.Weekly,
 		MeetingLink:     row.MeetingLink,
+		Icon:            row.Icon,
 	})
 }
 
@@ -407,10 +422,11 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekS
 		}
 	}
 	for _, ev := range upEvents {
-		if !ev.StartsAt.Before(now) {
+		if !ev.StartsAt.Before(now) && sessionCategories[ev.Category] {
 			upcoming = append(upcoming, UpcomingEvent{
 				ID:              ev.ID,
 				Title:           ev.Title,
+				Subtitle:        ev.Subtitle,
 				Category:        ev.Category,
 				StartsAt:        ev.StartsAt,
 				DurationMinutes: ev.DurationMinutes,
@@ -515,6 +531,7 @@ func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID in
 			DurationMinutes: int(r.DurationMinutes),
 			Weekly:          r.Weekly,
 			MeetingLink:     r.MeetingLink,
+			Icon:            r.Icon,
 		})
 	}
 

@@ -26,7 +26,7 @@ SELECT meeting_link FROM tutor_profiles WHERE user_id = $1;
 
 -- name: ListTeacherCalendarEvents :many
 -- Non-recurring events falling in [from_at, to_at), plus recurring weekly events created at or before to_at.
-SELECT id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link
+SELECT id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon
 FROM teacher_calendar_events
 WHERE user_id = sqlc.arg(user_id)
   AND (
@@ -42,9 +42,9 @@ WHERE user_id = $1 AND weekly
 ORDER BY EXTRACT(ISODOW FROM starts_at AT TIME ZONE 'Africa/Kampala'), (starts_at AT TIME ZONE 'Africa/Kampala')::time, id;
 
 -- name: CreateTeacherCalendarEvent :one
-INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link;
+INSERT INTO teacher_calendar_events (user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, user_id, title, subtitle, category, starts_at, duration_minutes, weekly, meeting_link, icon;
 
 -- name: DeleteTeacherCalendarEvent :execrows
 DELETE FROM teacher_calendar_events WHERE id = $1 AND user_id = $2;

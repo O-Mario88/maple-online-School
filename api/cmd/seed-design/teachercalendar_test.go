@@ -44,3 +44,35 @@ func TestTeacherCalendarExportRejectsEmptyEvents(t *testing.T) {
 		t.Error("expected error for empty events")
 	}
 }
+
+// The sample's duration is how tall it draws an event; its time label says when the event ends.
+func TestTeacherCalendarEventsLastAsLongAsTheirTimeLabelSays(t *testing.T) {
+	c, err := teacherCalendarFromExport(json.RawMessage(`{"events": [
+	  {"day": 0, "start": 8, "duration": 0.85, "timeLabel": "8:00–8:45", "title": "Instant Help", "category": "instant"},
+	  {"day": 2, "start": 8, "duration": 1.1, "timeLabel": "8:00–9:05", "title": "O-Level Mathematics", "category": "school"},
+	  {"day": 3, "start": 11, "duration": 1, "timeLabel": "11:00–12:00", "title": "Teacher Meeting", "category": "external"},
+	  {"day": 3, "start": 13, "duration": 1, "timeLabel": "1:00–2:00", "title": "Private Tutoring", "category": "tutoring"},
+	  {"day": 4, "start": 16, "duration": 1.5, "title": "No label", "category": "tasks"}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []int{45, 65, 60, 60, 90} {
+		if got := c.events[i].durationMinutes; got != want {
+			t.Errorf("%s: %d minutes, want %d", c.events[i].title, got, want)
+		}
+	}
+}
+
+func TestTeacherCalendarEventsKeepTheSamplesIcons(t *testing.T) {
+	c, err := teacherCalendarFromExport(json.RawMessage(`{"events": [
+	  {"day": 0, "start": 19, "duration": 1, "title": "Parent Meeting", "category": "instant", "icon": "people"},
+	  {"day": 0, "start": 11, "duration": 1, "title": "Mark Assignments", "category": "tasks"}
+	]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.events[0].icon != "people" || c.events[1].icon != "" {
+		t.Errorf("icons: %q, %q", c.events[0].icon, c.events[1].icon)
+	}
+}

@@ -5,8 +5,10 @@
 import { Categorical, Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { components } from '@/lib/api/schema';
-import type { IconName } from '@/lib/icons';
+import { ICON_NAMES, type IconName } from '@/lib/icons';
 import { type CalendarCategory, type CalendarSlot, formatHourLabel } from '@/lib/teacher-calendar';
+
+const KNOWN_ICONS: ReadonlySet<string> = new Set(ICON_NAMES);
 
 export type ApiTeacherCalendar = components['schemas']['TeacherCalendar'];
 export type ApiTeacherCalendarSettings = components['schemas']['TeacherCalendarSettings'];
@@ -63,6 +65,8 @@ export interface CalendarSettings {
 export interface TeacherCalendarData {
   weekStartISO: string;
   todayISO: string;
+  /** The earliest slot still bookable this week (live calendars only; the sample keeps its own day). */
+  earliestSlot?: { day: number; hour: number };
   monthLabel: string;
   weekRangeLabel: string;
   days: readonly CalendarDayInfo[];
@@ -169,8 +173,24 @@ function shortTimeRange(startHour: number, durationHours: number): string {
   return `${fmt(startHour)}–${fmt(startHour + durationHours)}`;
 }
 
+/** "9:00 – 10:00 AM", or "11:00 AM – 12:00 PM" when the ends differ in AM/PM, as the design writes times. */
 function fullTimeRange(startHour: number, durationHours: number): string {
-  return `${formatHourLabel(startHour)} – ${formatHourLabel(startHour + durationHours)}`;
+  const from = formatHourLabel(startHour);
+  const to = formatHourLabel(startHour + durationHours);
+  const shared = from.slice(-2) === to.slice(-2);
+  return `${shared ? from.slice(0, -3) : from} – ${to}`;
+}
+
+/**
+ * An upcoming session as the design names it: what it is ("Class (School)" makes "O-Level Mathematics
+ * Class") or who it is with ("(Adam K.)" makes "Private Tutoring – Adam K."); any other note stays off.
+ */
+function upcomingTitle(title: string, subtitle: string): string {
+  const sub = subtitle.trim();
+  const whole = /^\((.+)\)$/.exec(sub);
+  if (whole) return `${title} – ${whole[1]}`;
+  const kind = /^(\S+)\s+\([^()]+\)$/.exec(sub);
+  return kind ? `${title} ${kind[1]}` : title;
 }
 
 function formatWhen(startsAtISO: string, durationMinutes: number): string {
@@ -178,11 +198,23 @@ function formatWhen(startsAtISO: string, durationMinutes: number): string {
   const [, mStr, dStr] = p.dateISO.split('-');
   const day = DAY_SHORTS[p.dayOfWeek];
   const mon = MONTH_SHORTS[Number(mStr) - 1] ?? '';
-  return `${day}, ${Number(dStr)} ${mon} · ${fullTimeRange(p.hour, durationMinutes / 60)}`;
+  return `${day}, ${Number(dStr)} ${mon} • ${fullTimeRange(p.hour, durationMinutes / 60)}`;
 }
 
 /** Maps GET /api/v1/teacher/calendar/ into the standardized TeacherCalendarData view model. */
-export function calendarFromApi(api: ApiTeacherCalendar): TeacherCalendarData {
+/**
+ * The earliest slot that can still be booked in the week shown: from now in this week, none in a week gone
+ * by (day 7), anything in a week to come.
+ */
+function earliestSlotIn(weekStartISO: string, now: Date): { day: number; hour: number } | undefined {
+  const p = kampalaParts(now.toISOString());
+  const weekEndISO = addDaysISO(weekStartISO, 7);
+  if (p.dateISO < weekStartISO) return undefined;
+  if (p.dateISO >= weekEndISO) return { day: 7, hour: 0 };
+  return { day: p.dayOfWeek, hour: p.hour };
+}
+
+export function calendarFromApi(api: ApiTeacherCalendar, now: Date = new Date()): TeacherCalendarData {
   const { days, monthLabel, weekRangeLabel } = buildWeekDays(api.week_start, api.today);
   const dayIndexByISO = new Map(days.map((d) => [d.iso, d.index]));
 
@@ -209,13 +241,14 @@ export function calendarFromApi(api: ApiTeacherCalendar): TeacherCalendarData {
       subtitle: ev.subtitle || undefined,
       phoneTitle: ev.subtitle ? `${ev.title} ${ev.subtitle}` : ev.title,
       category: cat,
-      icon: CATEGORY_MAP[cat]?.icon ?? 'calendar',
+      icon: KNOWN_ICONS.has(ev.icon) ? (ev.icon as IconName) : (CATEGORY_MAP[cat]?.icon ?? 'calendar'),
     });
   }
 
   return {
     weekStartISO: api.week_start,
     todayISO: api.today,
+    earliestSlot: earliestSlotIn(api.week_start, now),
     monthLabel,
     weekRangeLabel,
     days,
@@ -229,7 +262,7 @@ export function calendarFromApi(api: ApiTeacherCalendar): TeacherCalendarData {
     events,
     upcoming: api.upcoming.map((u) => ({
       id: u.id,
-      title: u.title,
+      title: upcomingTitle(u.title, u.subtitle),
       when: formatWhen(u.starts_at, u.duration_minutes),
       category: u.category as CalendarCategory,
       meetingLink: u.meeting_link,
