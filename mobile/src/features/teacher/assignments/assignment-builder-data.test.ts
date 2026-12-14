@@ -2,6 +2,7 @@ import {
   apiTypeForFormat,
   buildAssignmentPayload,
   computeDueDate,
+  dueInDays,
   generateRubricFor,
   normalizeRubricWeights,
   totalRubricWeight,
@@ -83,5 +84,11 @@ describe('assignment-builder-data', () => {
       rubric,
     });
     expect(bad.error).toContain('60%');
+  });
+
+  it('puts a due date that many days ahead at the time given, like the presets', () => {
+    const now = new Date('2026-12-06T09:00:00Z');
+    expect(dueInDays(7, '23:59', now)).toBe(computeDueDate('one_week', '23:59', now));
+    expect(dueInDays(3, '17:00', now)).toBe(computeDueDate('three_days', '17:00', now));
   });
 });

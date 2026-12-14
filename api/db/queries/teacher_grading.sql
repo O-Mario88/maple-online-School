@@ -54,9 +54,9 @@ FROM assessments_submission s
 JOIN accounts_user u ON u.id = s.student_id
 LEFT JOIN grading_graderecord g ON g.submission_id = s.id
 WHERE s.assessment_id = $1
+-- Papers to mark first, each group in the order the papers reached Maple.
 ORDER BY
     CASE WHEN g.id IS NULL THEN 0 ELSE 1 END ASC,
-    s.submitted_at ASC NULLS LAST,
     s.id ASC;
 
 -- name: GetSubmissionForTeacherGrading :one

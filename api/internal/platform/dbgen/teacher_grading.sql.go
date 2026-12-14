@@ -109,7 +109,6 @@ LEFT JOIN grading_graderecord g ON g.submission_id = s.id
 WHERE s.assessment_id = $1
 ORDER BY
     CASE WHEN g.id IS NULL THEN 0 ELSE 1 END ASC,
-    s.submitted_at ASC NULLS LAST,
     s.id ASC
 `
 
@@ -131,6 +130,7 @@ type ListAssignmentSubmissionsForGradingRow struct {
 	QuickComments   []byte
 }
 
+// Papers to mark first, each group in the order the papers reached Maple.
 func (q *Queries) ListAssignmentSubmissionsForGrading(ctx context.Context, assessmentID int64) ([]ListAssignmentSubmissionsForGradingRow, error) {
 	rows, err := q.db.Query(ctx, listAssignmentSubmissionsForGrading, assessmentID)
 	if err != nil {

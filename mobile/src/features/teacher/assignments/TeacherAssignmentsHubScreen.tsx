@@ -46,7 +46,7 @@ import { type AssessmentWithConfig, usePublishTeacherAssignment } from './assign
 import {
   type AssignableClass,
   type AssignmentAttachment,
-  computeDueDate,
+  dueInDays,
   type CreateAssignmentPayload,
   curriculumAlignmentLabel,
   formatDueSummary,
@@ -197,52 +197,19 @@ export function SampleTeacherAssignmentsHubScreen({
     [builder.classes],
   );
 
-  const [items, setItems] = useState<RecentAssignmentItem[]>([
-    {
-      id: 33,
-      title: builder.initialTitle,
-      instructions: builder.initialInstructions,
-      maxScore: 100,
-      isPublished: true,
-      dueAt: computeDueDate('three_days', '23:59'),
-      format: 'homework',
-      requireViva: true,
-      rubricCount: builder.rubric.length,
-    },
-    {
-      id: 34,
-      title: 'Trigonometry Ratios — Guided Lab Draft',
-      instructions: 'Measure three right-angled triangles and calculate sine, cosine, and tangent ratios.',
-      maxScore: 50,
-      isPublished: false,
-      dueAt: computeDueDate('one_week', '17:00'),
-      format: 'practical',
-      requireViva: false,
-      rubricCount: 3,
-    },
-    {
-      id: 32,
-      title: 'Quadratic Equations – Problem Set 1',
-      instructions: 'Solve equations using factoring and the quadratic formula with full verification.',
-      maxScore: 100,
-      isPublished: true,
-      dueAt: computeDueDate('tomorrow', '23:59'),
-      format: 'homework',
-      requireViva: true,
-      rubricCount: 5,
-    },
-    {
-      id: 31,
-      title: 'Chemical Reactions — Quick Concept Quiz',
-      instructions: 'Balance 10 chemical equations and identify exothermic vs endothermic reactions.',
-      maxScore: 40,
-      isPublished: true,
-      dueAt: computeDueDate('two_weeks', '17:00'),
-      format: 'quiz',
-      requireViva: false,
-      rubricCount: 3,
-    },
-  ]);
+  const [items, setItems] = useState<RecentAssignmentItem[]>(() =>
+    builder.assignments.map((a, idx) => ({
+      id: builder.assignments.length - idx,
+      title: a.title,
+      instructions: a.instructions,
+      maxScore: a.maxScore,
+      isPublished: a.published,
+      dueAt: dueInDays(a.dueInDays, a.dueTime),
+      format: a.format,
+      requireViva: a.requireViva,
+      rubricCount: a.rubricCount,
+    })),
+  );
 
   const libraryItems = useMemo<AssignmentAttachment[]>(
     () => [

@@ -52,6 +52,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/earnings')).toBe(true);
   });
 
+  it("includes the teacher's assignments board and its marking, for any assignment", () => {
+    expect(isLiveDesign('/teach/assignments')).toBe(true);
+    expect(isLiveDesign('/teach/grading')).toBe(true);
+    expect(isLiveDesign('/teach/grading/12')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

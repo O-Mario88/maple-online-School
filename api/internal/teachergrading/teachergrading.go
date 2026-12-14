@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
@@ -267,7 +268,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 
 		avatarURL := ""
 		if parsed.avatarKey != "" {
-			avatarURL = "/api/v1/site/images/" + strings.TrimPrefix(parsed.avatarKey, "/")
+			avatarURL = site.AssetPrefix + strings.TrimPrefix(parsed.avatarKey, "/")
 		}
 
 		submissions = append(submissions, SubmissionItem{

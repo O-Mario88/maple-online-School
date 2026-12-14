@@ -292,9 +292,14 @@ export function normalizeRubricWeights(rows: readonly RubricRow[]): RubricRow[] 
 export function computeDueDate(preset: DuePreset, timeChoice: DueTimeChoice, now = new Date()): string | null {
   const entry = DUE_PRESETS.find((p) => p.key === preset);
   if (!entry || entry.days === null) return null;
+  return dueInDays(entry.days, timeChoice, now);
+}
+
+/** A due date `days` from today at the clock time given as HH:MM, in the device's time zone. */
+export function dueInDays(days: number, time: string, now = new Date()): string {
   const d = new Date(now);
-  d.setDate(d.getDate() + entry.days);
-  const [hh, mm] = timeChoice.split(':').map(Number);
+  d.setDate(d.getDate() + days);
+  const [hh, mm] = time.split(':').map(Number);
   d.setHours(hh, mm, 0, 0);
   return d.toISOString();
 }

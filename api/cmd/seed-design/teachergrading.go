@@ -21,15 +21,19 @@ import (
 const teacherGradingPictureDir = "teacher-grading/"
 
 type sampleSpeedGrader struct {
-	Title       string `json:"title"`
+	Title       string              `json:"title"`
+	DueAt       string              `json:"dueAt"`
+	Prompt      string              `json:"prompt"`
+	Steps       []map[string]string `json:"steps"`
 	Submissions []struct {
-		ID       string    `json:"id"`
-		Name     string    `json:"name"`
-		Photo    *assetRef `json:"photo"`
-		Score    *int      `json:"score"`
-		MaxScore int       `json:"maxScore"`
-		Status   string    `json:"status"`
-		Filename string    `json:"filename"`
+		ID          string    `json:"id"`
+		Name        string    `json:"name"`
+		SubmittedAt string    `json:"submittedAt"`
+		Photo       *assetRef `json:"photo"`
+		Score       *int      `json:"score"`
+		MaxScore    int       `json:"maxScore"`
+		Status      string    `json:"status"`
+		Filename    string    `json:"filename"`
 	} `json:"submissions"`
 }
 
@@ -39,12 +43,28 @@ type teacherGradingSubSeed struct {
 	filename    string
 	status      string // needs_review | ai_scored | graded
 	score       *int
+	submittedAt time.Time // zero when the sample gives no time
 }
 
 type teacherGradingSeed struct {
 	title  string
+	prompt string
+	steps  []map[string]string
 	subs   []teacherGradingSubSeed
 	assets map[string]string
+}
+
+// sampleSubmittedAt reads the sample's "Submitted 28 Oct, 10:14 AM" on Kampala's clock in the given year.
+func sampleSubmittedAt(label string, year int) (time.Time, error) {
+	text := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(label), "Submitted"))
+	if text == "" {
+		return time.Time{}, nil
+	}
+	t, err := time.ParseInLocation("2 Jan, 3:04 PM 2006", fmt.Sprintf("%s %d", text, year), kampala)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read submission time %q: %w", label, err)
+	}
+	return t, nil
 }
 
 func teacherGradingPictureKey(p string) string {
@@ -61,7 +81,13 @@ func teacherGradingFromExport(raw json.RawMessage) (teacherGradingSeed, error) {
 	}
 	out := teacherGradingSeed{
 		title:  strings.TrimSpace(s.Title),
+		prompt: strings.TrimSpace(s.Prompt),
+		steps:  s.Steps,
 		assets: make(map[string]string),
+	}
+	year := time.Now().In(kampala).Year()
+	if due, err := time.Parse(time.RFC3339, s.DueAt); err == nil {
+		year = due.In(kampala).Year()
 	}
 	if out.title == "" {
 		out.title = "Quadratic Equations – Problem Set 2"
@@ -83,97 +109,40 @@ func teacherGradingFromExport(raw json.RawMessage) (teacherGradingSeed, error) {
 		case "ai scored", "ai_scored":
 			status = "ai_scored"
 		}
+		submittedAt, err := sampleSubmittedAt(sub.SubmittedAt, year)
+		if err != nil {
+			return teacherGradingSeed{}, err
+		}
 		slug := strings.ToLower(strings.NewReplacer(" ", ".", "'", "").Replace(strings.TrimSuffix(name, ".")))
 		email := fmt.Sprintf("learner.%s.%d@design.maple.test", slug, i+1)
 		out.subs = append(out.subs, teacherGradingSubSeed{
-			name:     name,
-			email:    email,
-			photoKey: photoKey,
-			filename: strings.TrimSpace(sub.Filename),
-			status:   status,
-			score:    sub.Score,
+			name:        name,
+			email:       email,
+			photoKey:    photoKey,
+			filename:    strings.TrimSpace(sub.Filename),
+			status:      status,
+			score:       sub.Score,
+			submittedAt: submittedAt,
 		})
 	}
 	return out, nil
-}
-
-func sampleWorkedSteps(idx int) []map[string]string {
-	if idx%3 == 0 {
-		return []map[string]string{
-			{
-				"question":  "Q1. Solve x² − 5x + 6 = 0 by factorisation.",
-				"working":   "Find factors of +6 that sum to −5: (−2) and (−3).\n(x − 2)(x − 3) = 0",
-				"answer":    "x = 2 or x = 3",
-				"highlight": "Correct factor pair and roots.",
-			},
-			{
-				"question":  "Q2. Solve 2x² + 3x − 2 = 0.",
-				"working":   "Split middle term: 2x² + 4x − x − 2 = 0\n2x(x + 2) − 1(x + 2) = 0\n(2x − 1)(x + 2) = 0",
-				"answer":    "x = 0.5 or x = −2",
-				"highlight": "Clear grouping method.",
-			},
-			{
-				"question":  "Q3. Solve x² + 4x − 12 = 0 using the quadratic formula.",
-				"working":   "a = 1, b = 4, c = −12\nDiscriminant: b² − 4ac = 16 − 4(1)(12) = −32",
-				"answer":    "No real roots",
-				"highlight": "Check sign of c = −12 in 4ac (should be +48, discriminant = 64).",
-			},
-		}
-	}
-	if idx%3 == 1 {
-		return []map[string]string{
-			{
-				"question":  "Q1. Solve x² − 5x + 6 = 0 by factorisation.",
-				"working":   "(x − 2)(x − 3) = 0 ⇒ x − 2 = 0 or x − 3 = 0",
-				"answer":    "x = 2, x = 3",
-				"highlight": "Accurate and concise.",
-			},
-			{
-				"question":  "Q2. Solve 2x² + 3x − 2 = 0.",
-				"working":   "x = (−3 ± √(9 + 16)) / 4 = (−3 ± 5) / 4",
-				"answer":    "x = 1/2 or x = −2",
-				"highlight": "Correct formula substitution.",
-			},
-			{
-				"question":  "Q3. Solve x² + 4x − 12 = 0 using the quadratic formula.",
-				"working":   "(x + 6)(x − 2) = 0 ⇒ x = −6 or x = 2",
-				"answer":    "x = −6 or x = 2",
-				"highlight": "Correct roots; note prompt asked for quadratic formula.",
-			},
-		}
-	}
-	return []map[string]string{
-		{
-			"question":  "Q1. Solve x² − 5x + 6 = 0 by factorisation.",
-			"working":   "(x − 2)(x − 3) = 0",
-			"answer":    "x = 2 or x = 3",
-			"highlight": "Correct final answer.",
-		},
-		{
-			"question":  "Q2. Solve 2x² + 3x − 2 = 0.",
-			"working":   "2x² + 3x = 2 ⇒ x(2x + 3) = 2",
-			"answer":    "x = 2 or x = −0.5",
-			"highlight": "Cannot set factors equal to 2; must equal 0 before solving.",
-		},
-		{
-			"question":  "Q3. Solve x² + 4x − 12 = 0 using the quadratic formula.",
-			"working":   "x = (−4 ± √(16 + 48)) / 2 = (−4 ± 8) / 2",
-			"answer":    "x = 2 or x = −6",
-			"highlight": "Great recovery on Q3.",
-		},
-	}
 }
 
 // seedTeacherGrading populates Quadratic Equations – Problem Set 2 with 10 realistic worked
 // submissions (Needs Review, AI Scored, and Graded) for teacher@maple.school.
 func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, teacherEmail, passwordHash string, now time.Time) (int, error) {
 	var teacher struct {
-		SpeedGrader json.RawMessage `json:"speedGrader"`
+		SpeedGrader       json.RawMessage `json:"speedGrader"`
+		AssignmentBuilder json.RawMessage `json:"assignmentBuilder"`
 	}
 	if err := json.Unmarshal(pages.Pages["teacher"], &teacher); err != nil || len(teacher.SpeedGrader) == 0 {
 		return 0, fmt.Errorf("the export has no sample speed grader: %v", err)
 	}
 	g, err := teacherGradingFromExport(teacher.SpeedGrader)
+	if err != nil {
+		return 0, err
+	}
+	cards, err := teacherAssignmentCardsFromExport(teacher.AssignmentBuilder, now)
 	if err != nil {
 		return 0, err
 	}
@@ -186,6 +155,9 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		var teacherID int64
 		if err := tx.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, teacherEmail).Scan(&teacherID); err != nil {
 			return fmt.Errorf("find design teacher %s: %w", teacherEmail, err)
+		}
+		if err := seedTeacherAssignmentCards(ctx, tx, teacherID, cards, now); err != nil {
+			return err
 		}
 
 		// Reuse existing Quadratic Equations – Problem Set 2 assessment if present, else create it.
@@ -200,8 +172,7 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, due_at)
 				VALUES ('assignment', 'teacher', 100.00, $1, $2, $3, true, $4, $5)
 				RETURNING id
-			`, now.Add(-5*24*time.Hour), teacherID,
-				"Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.",
+			`, now.Add(-5*24*time.Hour), teacherID, g.prompt,
 				g.title, now.Add(3*24*time.Hour)).Scan(&assessmentID); err != nil {
 				return fmt.Errorf("create speed-grader assessment: %w", err)
 			}
@@ -212,7 +183,7 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				UPDATE assessments_assessment
 				SET instructions = $2, due_at = COALESCE(due_at, $3), is_published = true
 				WHERE id = $1
-			`, assessmentID, "Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.", now.Add(3*24*time.Hour)); err != nil {
+			`, assessmentID, g.prompt, now.Add(3*24*time.Hour)); err != nil {
 				return fmt.Errorf("update speed-grader assessment: %w", err)
 			}
 		}
@@ -243,25 +214,20 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 			if err != nil {
 				return fmt.Errorf("ensure learner %s: %w", sub.name, err)
 			}
-			// Skip if this learner already has a submission on this assignment.
-			var existingID int64
-			if err := tx.QueryRow(ctx, `
-				SELECT id FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 LIMIT 1
-			`, assessmentID, uid).Scan(&existingID); err == nil {
-				continue
-			}
-
-			steps := sampleWorkedSteps(i)
 			answersMap := map[string]any{
 				"essay":      fmt.Sprintf("Completed all 3 quadratic problems. See worked steps below (%s).", sub.filename),
 				"filename":   sub.filename,
 				"avatar_key": sub.photoKey,
-				"steps":      steps,
+				"steps":      g.steps,
 			}
 			if sub.status == "ai_scored" && sub.score != nil {
 				answersMap["ai_suggested_score"] = *sub.score
 			}
 			answersJSON, _ := json.Marshal(answersMap)
+			submittedAt := sub.submittedAt
+			if submittedAt.IsZero() {
+				submittedAt = now.Add(-time.Duration(len(g.subs)-i+2) * time.Hour)
+			}
 
 			dbStatus := "submitted"
 			var totalScore any
@@ -269,15 +235,25 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				dbStatus = "graded"
 				totalScore = strconv.Itoa(*sub.score)
 			}
-			submittedAt := now.Add(-time.Duration(len(g.subs)-i+2) * time.Hour)
-
+			// A paper already stored goes back to the sample's state, so a reseed undoes marking done since.
 			var subID int64
-			if err := tx.QueryRow(ctx, `
-				INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
-				VALUES ($1, $2, $3::jsonb, $4, $5, $6)
+			err = tx.QueryRow(ctx, `
+				UPDATE assessments_submission SET status = $3, submitted_at = $4, answers_data = $5::jsonb, total_score = $6
+				WHERE id = (SELECT id FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2 ORDER BY id LIMIT 1)
 				RETURNING id
-			`, dbStatus, submittedAt, answersJSON, totalScore, assessmentID, uid).Scan(&subID); err != nil {
-				return fmt.Errorf("insert submission for %s: %w", sub.name, err)
+			`, assessmentID, uid, dbStatus, submittedAt, answersJSON, totalScore).Scan(&subID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				err = tx.QueryRow(ctx, `
+					INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+					VALUES ($1, $2, $3::jsonb, $4, $5, $6)
+					RETURNING id
+				`, dbStatus, submittedAt, answersJSON, totalScore, assessmentID, uid).Scan(&subID)
+			}
+			if err != nil {
+				return fmt.Errorf("store submission for %s: %w", sub.name, err)
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, subID); err != nil {
+				return fmt.Errorf("clear marking for %s: %w", sub.name, err)
 			}
 			seeded++
 
@@ -308,4 +284,86 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		return 0, err
 	}
 	return seeded, nil
+}
+
+// teacherAssignmentCard is one of the sample's cards on the Assignments board (teacher.assignmentBuilder.assignments).
+type teacherAssignmentCard struct {
+	title, instructions string
+	maxScore            int
+	published           bool
+	format              string
+	viva                bool
+	kind                string // assessments_assessment.type: quiz for a quiz, else assignment
+	dueAt               time.Time
+}
+
+// teacherAssignmentCardsFromExport reads the board's cards; each is due its number of days from now, at its time
+// on Kampala's clock.
+func teacherAssignmentCardsFromExport(raw json.RawMessage, now time.Time) ([]teacherAssignmentCard, error) {
+	var sample struct {
+		Assignments []struct {
+			Title        string `json:"title"`
+			Instructions string `json:"instructions"`
+			MaxScore     int    `json:"maxScore"`
+			Published    bool   `json:"published"`
+			Format       string `json:"format"`
+			RequireViva  bool   `json:"requireViva"`
+			DueInDays    int    `json:"dueInDays"`
+			DueTime      string `json:"dueTime"`
+		} `json:"assignments"`
+	}
+	if err := json.Unmarshal(raw, &sample); err != nil {
+		return nil, fmt.Errorf("read sample assignments: %w", err)
+	}
+	local := now.In(kampala)
+	cards := make([]teacherAssignmentCard, 0, len(sample.Assignments))
+	for _, a := range sample.Assignments {
+		clock, err := time.Parse("15:04", a.DueTime)
+		if err != nil {
+			return nil, fmt.Errorf("read due time of %q: %w", a.Title, err)
+		}
+		kind := "assignment"
+		if a.Format == "quiz" {
+			kind = "quiz"
+		}
+		cards = append(cards, teacherAssignmentCard{
+			title:        strings.TrimSpace(a.Title),
+			instructions: strings.TrimSpace(a.Instructions),
+			maxScore:     a.MaxScore,
+			published:    a.Published,
+			format:       a.Format,
+			viva:         a.RequireViva,
+			kind:         kind,
+			dueAt: time.Date(local.Year(), local.Month(), local.Day()+a.DueInDays,
+				clock.Hour(), clock.Minute(), 0, 0, kampala),
+		})
+	}
+	return cards, nil
+}
+
+// seedTeacherAssignmentCards gives the teacher the board's cards. A card whose assignment another sample already
+// stored (Problem Sets 1 and 2) only takes the card's format and viva, so that sample's dates and wording stand.
+func seedTeacherAssignmentCards(ctx context.Context, tx pgx.Tx, teacherID int64, cards []teacherAssignmentCard, now time.Time) error {
+	for i, c := range cards {
+		cfg, _ := json.Marshal(map[string]any{"format": c.format, "require_viva": c.viva})
+		tag, err := tx.Exec(ctx, `
+			UPDATE assessments_assessment SET builder_config = builder_config || $3::jsonb
+			WHERE id = (SELECT id FROM assessments_assessment WHERE created_by_id = $1 AND title = $2 ORDER BY id LIMIT 1)
+		`, teacherID, c.title, cfg)
+		if err != nil {
+			return fmt.Errorf("update assignment %q: %w", c.title, err)
+		}
+		if tag.RowsAffected() > 0 {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions,
+			    is_published, title, due_at, builder_config)
+			VALUES ($1, 'teacher', $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+		`, c.kind, c.maxScore, now.Add(-time.Duration(i+1)*time.Hour), teacherID, c.instructions,
+			c.published, c.title, c.dueAt, cfg); err != nil {
+			return fmt.Errorf("create assignment %q: %w", c.title, err)
+		}
+	}
+	return nil
 }

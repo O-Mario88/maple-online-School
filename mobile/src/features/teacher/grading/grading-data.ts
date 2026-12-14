@@ -262,34 +262,13 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
   };
 }
 
-const SAMPLE_STEPS: readonly WorkedStep[] = [
-  {
-    question: 'Q1. Solve x² − 5x + 6 = 0 by factorisation.',
-    working: 'Find factors of +6 that sum to −5: (−2) and (−3).\n(x − 2)(x − 3) = 0',
-    answer: 'x = 2 or x = 3',
-    highlight: 'Correct factor pair and roots.',
-  },
-  {
-    question: 'Q2. Solve 2x² + 3x − 2 = 0.',
-    working: 'Split middle term: 2x² + 4x − x − 2 = 0\n2x(x + 2) − 1(x + 2) = 0 ⇒ (2x − 1)(x + 2) = 0',
-    answer: 'x = 0.5 or x = −2',
-    highlight: 'Clear grouping method.',
-  },
-  {
-    question: 'Q3. Solve x² + 4x − 12 = 0 using the quadratic formula.',
-    working: 'a = 1, b = 4, c = −12\nDiscriminant: b² − 4ac = 16 − 4(1)(12) = −32',
-    answer: 'No real roots',
-    highlight: 'Check sign of c = −12 in 4ac (should be +48, discriminant = 64).',
-  },
-];
-
 export function fromMock(g: SpeedGrader): GradingViewModel {
   const activeAssignment: GradingAssignment = {
     id: 1,
     title: g.title,
-    instructions: 'Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.',
+    instructions: g.prompt,
     maxScore: 100,
-    dueAt: '2026-10-31T23:59:00Z',
+    dueAt: g.dueAt,
     totalSubmissions: g.submissions.length,
     gradedCount: g.submissions.filter((s) => s.status === 'Graded').length,
   };
@@ -307,7 +286,7 @@ export function fromMock(g: SpeedGrader): GradingViewModel {
       submittedAt: s.submittedAt,
       filename: s.filename,
       answerText: `Completed all 3 quadratic problems (${s.filename}).`,
-      steps: SAMPLE_STEPS,
+      steps: g.steps,
       score: s.score,
       suggestedScore: status === 'ai_scored' ? s.score : null,
       maxScore: s.maxScore,
