@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
-import { ApplicationStatusCard } from '@/features/public/for-teachers/apply/ApplicationStatusCard';
 import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
 import { useCreateAssignment } from '@/lib/learning/queries';
@@ -289,22 +288,3 @@ export function LiveTeacherStorefront() {
   );
 }
 
-export function LiveTeacherVerification() {
-  const me = useMe();
-
-  return (
-    <Screen title="Teacher Verification" subtitle="Your Maple verification standing and active school memberships">
-      {me.isPending ? <Loading label="Loading verification status" /> : null}
-      <ApplicationStatusCard />
-      <Card title="Account status" icon="verified">
-        <Row icon="person" title={me.data?.full_name ?? 'Educator'} detail={me.data?.email ?? ''} />
-        <Row
-          icon="shield"
-          title="School affiliations"
-          detail={me.data?.memberships.map((m) => `${m.institution_name} (${m.role})`).join(', ') || 'No active school memberships'}
-          badge={<Badge label={(me.data?.memberships.length ?? 0) > 0 ? 'School Staff' : 'Pending'} tone={(me.data?.memberships.length ?? 0) > 0 ? 'good' : 'warning'} />}
-        />
-      </Card>
-    </Screen>
-  );
-}

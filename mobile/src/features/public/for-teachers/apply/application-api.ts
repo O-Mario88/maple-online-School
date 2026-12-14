@@ -27,7 +27,7 @@ export type ApplicationState =
   | { status: 'loading' }
   | { status: 'not_teacher' }
   | { status: 'failed'; retry: () => void }
-  | { status: 'ready'; application: Application };
+  | { status: 'ready'; application: Application; /** The API's answer, for pages that draw it their own way. */ raw?: ApiApplication };
 
 const detailOf = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
@@ -49,7 +49,7 @@ export function useTeacherApplication(enabled: boolean): ApplicationState {
   if (query.error instanceof NotTeacher) return { status: 'not_teacher' };
   if (query.isError) return { status: 'failed', retry: () => void query.refetch() };
   if (!query.data) return { status: 'loading' };
-  return { status: 'ready', application: applicationFromApi(query.data, API_URL) };
+  return { status: 'ready', application: applicationFromApi(query.data, API_URL), raw: query.data };
 }
 
 function useKeep() {

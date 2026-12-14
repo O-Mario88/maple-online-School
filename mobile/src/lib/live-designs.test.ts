@@ -62,6 +62,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/class-spaces')).toBe(true);
   });
 
+  it("includes the teacher's verification", () => {
+    expect(isLiveDesign('/teach/verification')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

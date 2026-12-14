@@ -10,19 +10,41 @@ import {
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, Panel, StepBadge } from '@/features/teacher/frame/TeacherParts';
 import { toast } from '@/lib/toast';
-import type { VerificationKyc } from '@/mock/teacher-verification';
+import type { VerificationDocKind, VerificationKyc } from './verification-data';
 import { VERIFICATION_REF_WIDTH, s as deskS } from './VerificationViews.styles';
 import { phoneS } from './VerificationViews.phoneStyles';
 import { Maple } from '@/constants/maple';
 
 export { VERIFICATION_REF_WIDTH };
 
+/** What the page does in real builds: the uploads and review come from the teacher application API. */
+export interface VerificationLive {
+  uploaded: { id: boolean; degree: boolean; teaching: boolean };
+  /** The pill beside the teacher's name and the one on Verification Status. */
+  badge: string;
+  progress: string;
+  upload: (kind: VerificationDocKind) => void;
+  submit: (confirmed: boolean) => void;
+  guide: () => void;
+  support: () => void;
+}
+
 /**
  * Image 2 — Teacher Verification & KYC Credentials Upload (`/(teacher)/verification`).
  * Upload national ID/passport, academic degrees, and teaching certificates
  * to unlock Verified Educator badges and instant payouts.
  */
-export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc; me: TeacherMe; phone?: boolean }) {
+export function VerificationDesk({
+  v,
+  me,
+  phone = false,
+  live,
+}: {
+  v: VerificationKyc;
+  me: TeacherMe;
+  phone?: boolean;
+  live?: VerificationLive;
+}) {
   // Phones: the same page without the desktop top bar and side menu, stacked in one column.
   const s = phone ? phoneS : deskS;
   const [idDocType, setIdDocType] = useState<'nationalId' | 'passport'>('nationalId');
@@ -30,6 +52,9 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
   const [uploadedId, setUploadedId] = useState(true);
   const [uploadedDegree, setUploadedDegree] = useState(false);
   const [uploadedTeaching, setUploadedTeaching] = useState(false);
+  const idDone = live ? live.uploaded.id : uploadedId;
+  const degreeDone = live ? live.uploaded.degree : uploadedDegree;
+  const teachingDone = live ? live.uploaded.teaching : uploadedTeaching;
 
   return (
     <View style={s.page}>
@@ -147,6 +172,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
               <Pressable
                 style={s.bigDropzone}
                 onPress={() => {
+                  if (live) return live.upload('government_id');
                   setUploadedId(true);
                   toast('Uploaded National_ID_Front_Back.pdf (1.8 MB)');
                 }}>
@@ -198,6 +224,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
                 <Pressable
                   style={s.smallDropzone}
                   onPress={() => {
+                    if (live) return live.upload('academic');
                     setUploadedDegree(true);
                     toast('Uploaded BSc_Education_Makerere.pdf');
                   }}>
@@ -208,7 +235,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
 
                 <Pressable
                   style={s.smallDropzone}
-                  onPress={() => toast('Uploaded Official_Academic_Transcript.pdf')}>
+                  onPress={() => (live ? live.upload('academic') : toast('Uploaded Official_Academic_Transcript.pdf'))}>
                   <Icon name="clipboard" size={20} color={BLUE} />
                   <Text style={s.dropzoneTitle}>Upload Transcript (optional)</Text>
                   <Text style={s.dropzoneFormats}>JPG, PNG or PDF (max 10 MB)</Text>
@@ -246,6 +273,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
                 <Pressable
                   style={s.smallDropzone}
                   onPress={() => {
+                    if (live) return live.upload('teaching_license');
                     setUploadedTeaching(true);
                     toast('Uploaded MoES_Teaching_License_2026.pdf');
                   }}>
@@ -256,7 +284,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
 
                 <Pressable
                   style={s.smallDropzone}
-                  onPress={() => toast('Added additional teaching credential.')}>
+                  onPress={() => (live ? live.upload('other') : toast('Added additional teaching credential.'))}>
                   <View style={s.plusCircleBlue}>
                     <Icon name="plus" size={12} color={Maple.surface} />
                   </View>
@@ -300,9 +328,9 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
               <Pressable
                 style={s.submitVerifyBtn}
                 onPress={() =>
-                  toast(
-                    'Submitted KYC & Educator Credentials for verification! Review takes <24 hours.',
-                  )
+                  live
+                    ? live.submit(confirmed)
+                    : toast('Submitted KYC & Educator Credentials for verification! Review takes <24 hours.')
                 }>
                 <Icon name="send" size={13} color={Maple.surface} />
                 <Text style={s.submitVerifyBtnText}>Submit for Verification</Text>
@@ -331,7 +359,7 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
               </View>
               <View style={s.unverifiedPill}>
                 <Icon name="shield" size={10} color={BLUE} />
-                <Text style={s.unverifiedPillText}>Unverified</Text>
+                <Text style={s.unverifiedPillText}>{live?.badge ?? 'Unverified'}</Text>
               </View>
             </View>
 
@@ -369,17 +397,14 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
             <View style={s.statusHeaderRow}>
               <Text style={s.rightSectionTitle}>Verification Status</Text>
               <View style={s.inProgressPill}>
-                <Text style={s.inProgressText}>In Progress</Text>
+                <Text style={s.inProgressText}>{live?.progress ?? 'In Progress'}</Text>
               </View>
             </View>
 
             <View style={s.timelineList}>
               {v.statusItems.map((st, idx) => {
                 const isDone =
-                  st.done ||
-                  (idx === 0 && uploadedId) ||
-                  (idx === 1 && uploadedDegree) ||
-                  (idx === 2 && uploadedTeaching);
+                  st.done || (idx === 0 && idDone) || (idx === 1 && degreeDone) || (idx === 2 && teachingDone);
                 return (
                   <View key={st.id} style={s.timelineRow}>
                     <View style={s.timelineTrackCol}>
@@ -422,12 +447,12 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
             <View style={s.helpBtnsRow}>
               <Pressable
                 style={s.viewGuideBtn}
-                onPress={() => toast('Opened Verified Educator KYC Guide.')}>
+                onPress={() => (live ? live.guide() : toast('Opened Verified Educator KYC Guide.'))}>
                 <Text style={s.viewGuideText}>View Guide</Text>
               </Pressable>
               <Pressable
                 style={s.contactSupportBtn}
-                onPress={() => toast('Connected with Maple Educator Support.')}>
+                onPress={() => (live ? live.support() : toast('Connected with Maple Educator Support.'))}>
                 <Text style={s.contactSupportText}>Contact Support</Text>
               </Pressable>
             </View>
@@ -438,10 +463,10 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
   );
 }
 
-export function VerificationPhone({ v, me }: { v: VerificationKyc; me: TeacherMe }) {
+export function VerificationPhone({ v, me, live }: { v: VerificationKyc; me: TeacherMe; live?: VerificationLive }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <VerificationDesk v={v} me={me} phone />
+      <VerificationDesk v={v} me={me} phone live={live} />
     </ScrollView>
   );
 }

@@ -329,6 +329,11 @@ func run() error {
 		return fmt.Errorf("teacher class spaces: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's class spaces (%d spaces).\n", classSpaces)
+	verificationDocs, err := seedTeacherVerification(ctx, pool, exported, mediaBlobs(), s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher verification: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's verification (a draft application with %d sample documents).\n", verificationDocs)
 	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher grading: %w", err)
