@@ -1,9 +1,10 @@
 /**
  * Maple Command › Finance › Settlements: the approved mockup's page (SettlementsPage) in the finance frame, on
- * Maple's settlement batches from the Go API, a month at a time (this month first), with every control going to the
+ * Maple's settlement batches from the Go API, a month at a time (this month first, or the ?month= a link names), with every control going to the
  * API. The signed-in admin is shown in the frame. While the batches load, or when they don't, the frame stays and
  * says so.
  */
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -23,7 +24,8 @@ const PROMO: Promo = { icon: 'building', color: Maple.blue, title: 'Settlements'
 
 export function LiveSettlements(_: { title?: string }) {
   const { wide } = useShell();
-  const [month, setMonth] = useState(() => monthOf(new Date()));
+  const asked = useLocalSearchParams<{ month?: string }>().month;
+  const [month, setMonth] = useState(() => (typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : monthOf(new Date())));
   const q = useCommandSettlements(month);
   const me = useMe();
   const unread = useUnreadCount();

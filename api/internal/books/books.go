@@ -137,6 +137,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(payoutsPath+"{ref}/reject/", h.rejectPayout)
 		h.mountTreasury(r)
 		h.mountSettlements(r)
+		h.mountRevenue(r)
 		h.mountAudit(r)
 		h.mountTaxProfiles(r)
 		h.mountWHT(r)

@@ -32,9 +32,19 @@ type settlementSeed struct {
 	Payments             int
 	Gross, Fees, Refunds int64
 	Deposit              *int64
+	// Escrow is what the batch holds for teachers (2130); the rest of what reached Maple is its commission (4030).
+	// With none, the batch is a school's prepaid payment (2020).
+	Escrow int64
+	// Reference, when set, is the provider's own batch reference, from before Maple numbered its batches ST-.
+	Reference string
 }
 
-func (s settlementSeed) ref() string     { return "ST-" + strconv.Itoa(s.Number) }
+func (s settlementSeed) ref() string {
+	if s.Reference != "" {
+		return s.Reference
+	}
+	return "ST-" + strconv.Itoa(s.Number)
+}
 func (s settlementSeed) expected() int64 { return s.Gross - s.Fees - s.Refunds }
 
 // clearingOf is where a provider's money waits: mobile money in 1010, cards in 1020.
@@ -52,18 +62,18 @@ func deposited(n int64) *int64 { return &n }
 func sampleSettlements() []settlementSeed {
 	d := func(day int) time.Time { return time.Date(2026, time.December, day, 0, 0, 0, 0, time.UTC) }
 	return []settlementSeed{
-		{1042, "MTN MoMo", d(12), 248, 25_000_000, 500_000, 100_000, deposited(24_150_000)},
-		{1041, "Airtel Money", d(12), 96, 6_200_000, 200_000, 0, nil},
-		{1040, "Flutterwave", d(11), 145, 15_500_000, 400_000, 100_000, deposited(15_050_000)},
-		{1039, "Stripe", d(11), 82, 10_300_000, 300_000, 0, deposited(10_000_000)},
-		{1038, "MTN MoMo", d(10), 87, 4_200_000, 120_000, 80_000, nil},
-		{1037, "Flutterwave", d(9), 132, 9_800_000, 240_000, 360_000, deposited(9_200_000)},
-		{1036, "Stripe", d(8), 64, 7_600_000, 220_000, 180_000, deposited(7_200_000)},
-		{1035, "MTN MoMo", d(7), 231, 11_200_000, 230_000, 370_000, deposited(10_600_000)},
-		{1034, "Airtel Money", d(6), 88, 5_400_000, 160_000, 140_000, deposited(5_100_000)},
-		{1033, "MTN MoMo", d(4), 204, 10_600_000, 210_000, 290_000, deposited(10_100_000)},
-		{1032, "Flutterwave", d(3), 118, 9_400_000, 230_000, 170_000, deposited(9_000_000)},
-		{1031, "Stripe", d(2), 70, 9_800_000, 190_000, 210_000, deposited(9_400_000)},
+		{1042, "MTN MoMo", d(12), 248, 25_000_000, 500_000, 100_000, deposited(24_150_000), 0, ""},
+		{1041, "Airtel Money", d(12), 96, 6_200_000, 200_000, 0, nil, 0, ""},
+		{1040, "Flutterwave", d(11), 145, 15_500_000, 400_000, 100_000, deposited(15_050_000), 0, ""},
+		{1039, "Stripe", d(11), 82, 10_300_000, 300_000, 0, deposited(10_000_000), 0, ""},
+		{1038, "MTN MoMo", d(10), 87, 4_200_000, 120_000, 80_000, nil, 0, ""},
+		{1037, "Flutterwave", d(9), 132, 9_800_000, 240_000, 360_000, deposited(9_200_000), 0, ""},
+		{1036, "Stripe", d(8), 64, 7_600_000, 220_000, 180_000, deposited(7_200_000), 0, ""},
+		{1035, "MTN MoMo", d(7), 231, 11_200_000, 230_000, 370_000, deposited(10_600_000), 0, ""},
+		{1034, "Airtel Money", d(6), 88, 5_400_000, 160_000, 140_000, deposited(5_100_000), 0, ""},
+		{1033, "MTN MoMo", d(4), 204, 10_600_000, 210_000, 290_000, deposited(10_100_000), 0, ""},
+		{1032, "Flutterwave", d(3), 118, 9_400_000, 230_000, 170_000, deposited(9_000_000), 0, ""},
+		{1031, "Stripe", d(2), 70, 9_800_000, 190_000, 210_000, deposited(9_400_000), 0, ""},
 	}
 }
 
@@ -91,9 +101,13 @@ func seedSettlements(ctx context.Context, pool *pgxpool.Pool, adminEmail string,
 }
 
 // settlementTimes is when a seeded batch was made from the ledger (9am Kampala the day after its payments) and
-// when its deposit was matched (three hours later), each kept before now so the page's history has no future.
+// when its deposit was matched (three hours later), each kept before now so the page's history has no future. A
+// month's last day is batched that evening instead (7pm Kampala, matched at 10pm), so its deposit is booked before the month closes.
 func settlementTimes(day, now time.Time) (created, matched time.Time) {
 	created = day.AddDate(0, 0, 1).Add(6 * time.Hour)
+	if created.Month() != day.Month() {
+		created = day.Add(16 * time.Hour)
+	}
 	matched = created.Add(3 * time.Hour)
 	if matched.After(now) {
 		matched = now.Add(-time.Hour)
@@ -104,13 +118,19 @@ func settlementTimes(day, now time.Time) (created, matched time.Time) {
 
 func storeSettlement(ctx context.Context, tx pgx.Tx, s settlementSeed, admin int64, now time.Time) error {
 	clearing, key := clearingOf(s.Provider), "design-settlement:"+s.ref()+":"
-	// The provider's money in: net of its fees, held as a prepaid payment of Maple's (B2B, so no teacher pools).
+	// The provider's money in, net of its fees: held as a prepaid payment of Maple's (B2B, so no teacher pools), or
+	// for a marketplace batch, held for its teachers with the rest Maple's commission.
 	receipt := ledger.Entry{Key: key + "receipts", Stream: ledger.B2BInstitutional, Date: s.Day, SourceType: settlementsSource, SourceID: s.ref(),
 		Description: fmt.Sprintf("%s payments, %d of them", s.Provider, s.Payments),
 		Lines: []ledger.Line{
 			{Account: clearing, Debit: s.Gross - s.Fees}, {Account: ledger.GatewayFees, Debit: s.Fees},
 			{Account: ledger.DeferredB2B, Credit: s.Gross},
 		}}
+	if s.Escrow > 0 {
+		receipt.Stream = ledger.AddonTutoring
+		receipt.Lines[2] = ledger.Line{Account: ledger.TutoringEscrow, Credit: s.Escrow}
+		receipt.Lines = append(receipt.Lines, ledger.Line{Account: ledger.TutoringCommission, Credit: s.Gross - s.Escrow})
+	}
 	entries := []ledger.Entry{receipt.WithProvider(s.Provider)}
 	if s.Refunds > 0 {
 		refund := ledger.Entry{Key: key + "refunds", Stream: ledger.B2BInstitutional, Date: s.Day, SourceType: settlementsSource, SourceID: s.ref(),

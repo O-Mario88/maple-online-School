@@ -58,4 +58,10 @@ func TestASeededBatchIsNeverMadeOrMatchedInTheFuture(t *testing.T) {
 	if want := time.Date(2026, time.December, 3, 6, 0, 0, 0, time.UTC); !created.Equal(want) || !matched.Equal(want.Add(3*time.Hour)) {
 		t.Fatalf("an older batch is made at 9am Kampala the next day and matched at noon, got %v and %v", created, matched)
 	}
+	// A month's last day is batched and matched that evening, before the month closes.
+	monthEnd := time.Date(2026, time.October, 31, 0, 0, 0, 0, time.UTC)
+	created, matched = settlementTimes(monthEnd, now)
+	if want := monthEnd.Add(16 * time.Hour); !created.Equal(want) || !matched.Equal(want.Add(3*time.Hour)) {
+		t.Fatalf("a month's last batch stays in its month, got %v and %v", created, matched)
+	}
 }

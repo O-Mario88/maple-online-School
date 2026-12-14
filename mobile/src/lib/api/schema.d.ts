@@ -6797,6 +6797,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/revenue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: platform revenue, escrow and commission
+         * @description A month's settlement batches, each split into escrow (what its entries hold for teachers in 2100, 2110, 2120 and 2130) and Maple's share (what reached Maple after fees, refunds and escrow), with the month's and last month's totals and twelve months of history ending at the month, each adding what the page brought forward. By default the newest month with batches. 400 for a month that doesn't exist.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description YYYY-MM */
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The month */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapleRevenue"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/settlements/": {
         parameters: {
             query?: never;
@@ -40940,6 +40985,66 @@ export interface components {
             resolved: boolean;
             note: string;
             escalated: boolean;
+        };
+        MapleRevenueTotals: {
+            /** Format: int64 */
+            gross: number;
+            /** Format: int64 */
+            fees: number;
+            /** Format: int64 */
+            refunds: number;
+            /** Format: int64 */
+            escrow: number;
+            /** Format: int64 */
+            maple: number;
+            /** Format: int64 */
+            transactions: number;
+            /** Format: int64 */
+            byos_gross: number;
+            /** Format: int64 */
+            byos_transactions: number;
+        };
+        MapleRevenue: {
+            /** Format: date */
+            as_of: string;
+            /** @example 2026-10 */
+            month: string;
+            months: string[];
+            batches: {
+                reference: string;
+                /** @example MTN MoMo */
+                provider: string;
+                /** Format: date */
+                day: string;
+                transactions: number;
+                /** Format: int64 */
+                gross: number;
+                /** Format: int64 */
+                fees: number;
+                /** Format: int64 */
+                refunds: number;
+                /** Format: int64 */
+                escrow: number;
+                /** Format: int64 */
+                maple: number;
+                /** @enum {string} */
+                status: "Settled" | "Settling" | "Mismatch";
+            }[];
+            totals: components["schemas"]["MapleRevenueTotals"];
+            previous: components["schemas"]["MapleRevenueTotals"];
+            history: {
+                month: string;
+                /** Format: int64 */
+                gross: number;
+                /** Format: int64 */
+                fees: number;
+                /** Format: int64 */
+                escrow: number;
+                /** Format: int64 */
+                maple: number;
+                /** Format: int64 */
+                byos: number;
+            }[];
         };
         MapleSettlements: {
             batches: components["schemas"]["MapleSettlementBatch"][];

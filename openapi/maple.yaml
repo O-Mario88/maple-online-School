@@ -2466,6 +2466,23 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/revenue/:
+    get:
+      summary: "Maple Command: platform revenue, escrow and commission"
+      description: >-
+        A month's settlement batches, each split into escrow (what its entries hold for teachers in 2100, 2110, 2120
+        and 2130) and Maple's share (what reached Maple after fees, refunds and escrow), with the month's and last
+        month's totals and twelve months of history ending at the month, each adding what the page brought forward.
+        By default the newest month with batches. 400 for a month that doesn't exist.
+      parameters:
+        - { name: month, in: query, required: false, description: "YYYY-MM", schema: { type: string, example: "2026-10" } }
+      responses:
+        "200":
+          description: The month
+          content: { application/json: { schema: { $ref: "#/components/schemas/MapleRevenue" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/command/settlements/:
     get:
       summary: "Maple Command: settlement batches"
@@ -19653,6 +19670,55 @@ components:
         resolved: { type: boolean }
         note: { type: string }
         escalated: { type: boolean }
+    MapleRevenueTotals:
+      type: object
+      required: [gross, fees, refunds, escrow, maple, transactions, byos_gross, byos_transactions]
+      properties:
+        gross: { type: integer, format: int64 }
+        fees: { type: integer, format: int64 }
+        refunds: { type: integer, format: int64 }
+        escrow: { type: integer, format: int64 }
+        maple: { type: integer, format: int64 }
+        transactions: { type: integer, format: int64 }
+        byos_gross: { type: integer, format: int64 }
+        byos_transactions: { type: integer, format: int64 }
+    MapleRevenue:
+      type: object
+      required: [as_of, month, months, batches, totals, previous, history]
+      properties:
+        as_of: { type: string, format: date }
+        month: { type: string, example: "2026-10" }
+        months: { type: array, items: { type: string } }
+        batches:
+          type: array
+          items:
+            type: object
+            required: [reference, provider, day, transactions, gross, fees, refunds, escrow, maple, status]
+            properties:
+              reference: { type: string }
+              provider: { type: string, example: MTN MoMo }
+              day: { type: string, format: date }
+              transactions: { type: integer }
+              gross: { type: integer, format: int64 }
+              fees: { type: integer, format: int64 }
+              refunds: { type: integer, format: int64 }
+              escrow: { type: integer, format: int64 }
+              maple: { type: integer, format: int64 }
+              status: { type: string, enum: [Settled, Settling, Mismatch] }
+        totals: { $ref: "#/components/schemas/MapleRevenueTotals" }
+        previous: { $ref: "#/components/schemas/MapleRevenueTotals" }
+        history:
+          type: array
+          items:
+            type: object
+            required: [month, gross, fees, escrow, maple, byos]
+            properties:
+              month: { type: string }
+              gross: { type: integer, format: int64 }
+              fees: { type: integer, format: int64 }
+              escrow: { type: integer, format: int64 }
+              maple: { type: integer, format: int64 }
+              byos: { type: integer, format: int64 }
     MapleSettlements:
       type: object
       required: [batches, bank_accounts, as_of, month, months, history]

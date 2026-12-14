@@ -92,11 +92,13 @@ func (b settlementBatch) stream() ledger.Stream {
 const batchColumns = `reference, clearing, wallet, day, transactions, gross_ugx, fees_ugx, refunds_ugx, deposit_ugx,
 	matched_at, resolved, note, provider, created_at, resolved_at, escalated_at, escalation_note`
 
-func scanBatch(row pgx.Row) (settlementBatch, error) {
+// scanBatch reads batchColumns, then any columns a query adds after them into extra.
+func scanBatch(row pgx.Row, extra ...any) (settlementBatch, error) {
 	var b settlementBatch
 	var day time.Time
-	err := row.Scan(&b.Reference, &b.clearing, &b.wallet, &day, &b.Transactions, &b.Gross, &b.Fees, &b.Refunds, &b.Deposit,
-		&b.MatchedAt, &b.Resolved, &b.Note, &b.Provider, &b.CreatedAt, &b.ResolvedAt, &b.EscalatedAt, &b.EscalationNote)
+	dest := []any{&b.Reference, &b.clearing, &b.wallet, &day, &b.Transactions, &b.Gross, &b.Fees, &b.Refunds, &b.Deposit,
+		&b.MatchedAt, &b.Resolved, &b.Note, &b.Provider, &b.CreatedAt, &b.ResolvedAt, &b.EscalatedAt, &b.EscalationNote}
+	err := row.Scan(append(dest, extra...)...)
 	if err != nil {
 		return b, err
 	}
