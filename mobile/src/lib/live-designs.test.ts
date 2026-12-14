@@ -39,6 +39,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/attendance/')).toBe(false);
   });
 
+  it("includes the teacher's storefront editor, which runs on the storefront API", () => {
+    expect(isLiveDesign('/teach/storefront')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);

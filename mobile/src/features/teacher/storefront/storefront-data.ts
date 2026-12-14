@@ -3,6 +3,7 @@
  * for the Teacher Storefront & Growth Promotions Editor (/teach/storefront).
  */
 import { Maple } from '@/constants/maple';
+import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import type { StorefrontEditor } from '@/mock/teacher-storefront';
 
@@ -138,36 +139,6 @@ export const DEFAULT_HOURS: readonly TutoringDaySlot[] = [
   { day: 'Sun', available: false, start: null, end: null },
 ];
 
-export const DEFAULT_SUBJECTS: readonly StorefrontSubject[] = [
-  {
-    id: 'sub-1',
-    title: 'O-Level Mathematics',
-    description: 'Exam preparation, problem solving, and past papers.',
-    tags: ['O-Level', 'Exam Prep'],
-    tone: 'blue',
-    icon: 'chart',
-    featured: true,
-  },
-  {
-    id: 'sub-2',
-    title: 'Lower Secondary Maths',
-    description: 'Build strong foundations with clear explanations.',
-    tags: ['Lower Secondary', 'Foundation'],
-    tone: 'warning',
-    icon: 'grid',
-    featured: true,
-  },
-  {
-    id: 'sub-3',
-    title: 'Primary Mathematics',
-    description: 'Fun and engaging lessons for young learners.',
-    tags: ['Primary', 'Concept Building'],
-    tone: 'good',
-    icon: 'book',
-    featured: true,
-  },
-];
-
 export function subjectToneColors(tone: SubjectTone): { fg: string; bg: string } {
   if (tone === 'good') return { fg: Maple.successText, bg: Maple.successSoft };
   if (tone === 'warning') return { fg: Maple.warningText, bg: Maple.warningSoft };
@@ -212,10 +183,15 @@ export function initialsOf(name: string): string {
   );
 }
 
-export function fromApi(api: TeacherStorefrontApiResponse): StorefrontViewModel {
+/** An API image path drawn from the API's own address (absolute URLs are kept). */
+function apiImage(url: string | null, base: string): { uri: string } | undefined {
+  if (!url) return undefined;
+  return { uri: /^https?:\/\//.test(url) ? url : `${base}${url}` };
+}
+
+export function fromApi(api: TeacherStorefrontApiResponse, base: string = API_URL): StorefrontViewModel {
   const cfg = api.editor_config ?? {};
-  const subjects =
-    Array.isArray(cfg.subjects) && cfg.subjects.length > 0 ? cfg.subjects : DEFAULT_SUBJECTS;
+  const subjects = Array.isArray(cfg.subjects) ? cfg.subjects : [];
   const hours =
     Array.isArray(cfg.tutoring_hours) && cfg.tutoring_hours.length === 7
       ? cfg.tutoring_hours
@@ -230,7 +206,7 @@ export function fromApi(api: TeacherStorefrontApiResponse): StorefrontViewModel 
     introVideoUrl: api.intro_video_url ?? '',
     published: api.published ?? true,
     timezone: cfg.timezone || TIMEZONE_OPTIONS[0],
-    avatar: api.avatar_url ? { uri: api.avatar_url } : undefined,
+    avatar: apiImage(api.avatar_url, base),
     tutoringPrice: api.tutoring?.price_minor ?? 40000,
     tutoringCurrency: api.tutoring?.currency || 'UGX',
     tutoringMinutes: api.tutoring?.minutes ?? 60,
@@ -251,31 +227,18 @@ export function fromMock(sf: StorefrontEditor): StorefrontViewModel {
     handle: sf.username,
     roleTitle: sf.roleTitle,
     bio: sf.bio,
-    introVideoUrl: 'https://maple.school/videos/sarah-intro.mp4',
+    introVideoUrl: sf.introVideoUrl,
     published: true,
     timezone: sf.timezone,
     avatar: sf.avatar,
-    tutoringPrice: 40000,
-    tutoringCurrency: 'UGX',
-    tutoringMinutes: 60,
-    tutoringAvailable: true,
-    studentsCount: 102,
-    rating: Number(sf.rating) || 4.9,
+    tutoringPrice: sf.tutoring.priceMinor,
+    tutoringCurrency: sf.tutoring.currency,
+    tutoringMinutes: sf.tutoring.minutes,
+    tutoringAvailable: sf.tutoring.available,
+    studentsCount: sf.studentsCount,
+    rating: Number(sf.rating) || 0,
     reviewsCount: sf.reviewsCount,
-    reviews: [
-      {
-        learner: 'Mary N.',
-        rating: 5,
-        text: 'Ms. Sarah breaks down quadratic equations so clearly. My test score jumped from 68% to 89%!',
-        at: '2026-12-01T10:00:00Z',
-      },
-      {
-        learner: 'Daniel O.',
-        rating: 5,
-        text: 'Patient, structured, and always shares worked practice sheets right after each session.',
-        at: '2026-11-26T15:30:00Z',
-      },
-    ],
+    reviews: sf.reviews,
     subjects: sf.subjects.map((sub, idx) => ({
       id: sub.id,
       title: sub.title,
@@ -296,7 +259,7 @@ export function fromMock(sf: StorefrontEditor): StorefrontViewModel {
         id: 'promo-1',
         active: sf.promotion.status === 'Active',
         title: sf.promotion.title,
-        discount_percent: 10,
+        discount_percent: sf.promotion.discountPercent,
         description: sf.promotion.description,
         valid_range: sf.promotion.validRange,
       },

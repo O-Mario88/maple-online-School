@@ -81,17 +81,28 @@ ON CONFLICT (user_id) DO UPDATE SET
   available = EXCLUDED.available;
 
 -- name: StorefrontFigures :one
--- Counted: the learners the teacher has taught (in their classes or tutoring), and their tutoring rating.
+-- The learners the teacher has taught (in their classes or tutoring) and their tutoring rating: what Maple counts
+-- plus what it brings forward from before its records (teacher_brought_forward).
+WITH bf AS (
+  SELECT COALESCE(sum(amount) FILTER (WHERE measure = 'students'), 0)::bigint     AS students,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'reviews'), 0)::bigint      AS reviews,
+         COALESCE(sum(amount) FILTER (WHERE measure = 'review_stars'), 0)::bigint AS stars
+  FROM teacher_brought_forward WHERE teacher_id = sqlc.arg(teacher) AND period = 'all'
+), counted AS (
+  SELECT count(*)::bigint AS reviews, COALESCE(sum(r.rating), 0)::bigint AS stars
+  FROM tutor_reviews r JOIN tutor_bookings b ON b.id = r.booking_id WHERE b.tutor_id = sqlc.arg(teacher)
+)
 SELECT
-  (SELECT count(DISTINCT x.learner) FROM (
+  ((SELECT count(DISTINCT x.learner) FROM (
      SELECT e.student_id AS learner FROM classes_classenrollment e
      JOIN classes_class c ON c.id = e.enrolled_class_id
      WHERE c.teacher_id = sqlc.arg(teacher) AND e.status = 'active'
      UNION
      SELECT b.learner_id FROM tutor_bookings b WHERE b.tutor_id = sqlc.arg(teacher) AND b.status <> 'cancelled'
-   ) x)::bigint AS students,
-  COALESCE((SELECT round(avg(r.rating), 1) FROM tutor_reviews r JOIN tutor_bookings b ON b.id = r.booking_id WHERE b.tutor_id = sqlc.arg(teacher)), 0)::float8 AS rating,
-  (SELECT count(*) FROM tutor_reviews r JOIN tutor_bookings b ON b.id = r.booking_id WHERE b.tutor_id = sqlc.arg(teacher))::bigint AS reviews;
+   ) x) + bf.students)::bigint AS students,
+  COALESCE(round((counted.stars + bf.stars)::numeric / NULLIF(counted.reviews + bf.reviews, 0), 1), 0)::float8 AS rating,
+  (counted.reviews + bf.reviews)::bigint AS reviews
+FROM bf, counted;
 
 -- name: StorefrontReviews :many
 -- The teacher's latest tutoring reviews with words, with the learner's first name and initial.

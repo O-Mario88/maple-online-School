@@ -317,6 +317,13 @@ func run() error {
 		return fmt.Errorf("the class register: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's class register (%d learners, the recording's chapters and the teacher's changes).\n", onRegister)
+	// After the register: the storefront's reviews are by two of its learners.
+	editor, err := s.seedStorefrontEditor(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("the teacher's storefront: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's storefront @%s (%d reviews with words; %d learners and %d reviews in all with those brought forward).\n",
+		editor.handle, len(editor.reviews), editor.students, editor.reviewCount)
 	classSpaces, err := seedTeacherClassSpaces(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("teacher class spaces: %w", err)

@@ -183,3 +183,31 @@ func TestTeacherEditsAndPublishesOwnStorefront(t *testing.T) {
 		t.Errorf("duplicate handle: want 409, got %d", code)
 	}
 }
+
+// A teacher who taught and was reviewed before Maple holds their records shows those figures too:
+// Maple stores what it brings forward and adds what it counts.
+func TestAStorefrontAddsTheFiguresBroughtForward(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
+	exec(t, w, `INSERT INTO teacher_brought_forward (teacher_id, measure, period, amount)
+		VALUES ($1, 'students', 'all', 100), ($1, 'reviews', 'all', 125), ($1, 'review_stars', 'all', 612)`, teacher)
+	exec(t, w, `INSERT INTO tutor_profiles (user_id, subject, short, levels, price_minor, currency, session_minutes, meeting_link, available)
+		VALUES ($1, 'Mathematics', 'Maths', 'O-Level', 40000, 'UGX', 60, 'https://meet.google.com/abc-defg-hij', true)`, teacher)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM tutor_profiles WHERE user_id = $1`, teacher)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM teacher_brought_forward WHERE teacher_id = $1`, teacher)
+	})
+	tutored(t, w, teacher, 1, 5)
+
+	code, s := w.Call(0, http.MethodGet, "/api/v1/storefronts/"+handle+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("a visitor opens the storefront: %d %v", code, s)
+	}
+	// 100 + 1 learners; 125 + 1 reviews; (612 + 5) stars over 126 reviews is 4.9.
+	if fig := s["figures"].(map[string]any); fig["students"] != float64(101) || fig["reviews"] != float64(126) || fig["rating"] != 4.9 {
+		t.Errorf("figures with those brought forward: %v", fig)
+	}
+}

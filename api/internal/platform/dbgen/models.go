@@ -284,6 +284,21 @@ type AssessmentsSubmission struct {
 	StudentID    int64
 }
 
+type AssetDisposal struct {
+	ID          int64
+	AssetID     int64
+	DisposedOn  pgtype.Date
+	ProceedsUgx int64
+	Reason      string
+	Status      string
+	ProposedBy  int64
+	ProposedAt  pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+	Note        string
+	EntryKey    pgtype.Text
+}
+
 type AttendanceDailyregister struct {
 	ID            int64
 	RecordDate    pgtype.Date
@@ -304,6 +319,32 @@ type AttendanceLessonattendance struct {
 	LessonID         int64
 	MarkedByID       pgtype.Int8
 	StudentID        int64
+}
+
+type AuditException struct {
+	ID             int64
+	AuditRunID     int64
+	RuleCode       string
+	Severity       string
+	VarianceUgx    int64
+	DetailsJson    []byte
+	RaisedAt       pgtype.Timestamptz
+	ResolvedBy     pgtype.Int8
+	ResolvedAt     pgtype.Timestamptz
+	ResolutionNote pgtype.Text
+}
+
+type AuditRun struct {
+	ID             int64
+	AuditTier      string
+	FiscalYear     string
+	Day            pgtype.Date
+	ExecutedAt     pgtype.Timestamptz
+	Status         string
+	LedgerHeadSeq  int64
+	LedgerHeadHash string
+	PackStorageUri pgtype.Text
+	PackSha256     pgtype.Text
 }
 
 type B2cLiveAttendance struct {
@@ -377,6 +418,14 @@ type BootcampSession struct {
 	Minutes     int32
 	MeetingLink string
 	ReplayUrl   pgtype.Text
+}
+
+type CapitalAllowanceClass struct {
+	Class         int32
+	EffectiveFrom pgtype.Date
+	RateBp        int32
+	Description   string
+	Source        string
 }
 
 type CareerCounsellingBooking struct {
@@ -488,6 +537,41 @@ type ChartOfAccount struct {
 	Purpose     string
 	EntityKind  pgtype.Text
 	Active      bool
+}
+
+type CitProvisionalAudit struct {
+	ID                 int64
+	FiscalYear         string
+	Stage              string
+	Day                pgtype.Date
+	MonthsActual       int32
+	TaxYtdUgx          int64
+	ProjectionUgx      int64
+	EstimateUgx        int64
+	FirstInstalmentUgx int64
+	FloorUgx           int64
+	ShortfallUgx       int64
+	PenalTaxUgx        int64
+	RevisedSecondUgx   int64
+	ReserveUgx         int64
+	RevisionRequired   bool
+	RecordedAt         pgtype.Timestamptz
+}
+
+type CitTaxHoliday struct {
+	FiscalYear   string
+	Reference    string
+	LetterUri    string
+	LetterSha256 string
+	RecordedBy   int64
+	RecordedAt   pgtype.Timestamptz
+	VerifiedBy   pgtype.Int8
+	VerifiedAt   pgtype.Timestamptz
+}
+
+type ClassCover struct {
+	ClassID  int64
+	ImageKey string
 }
 
 type ClassesClass struct {
@@ -850,6 +934,17 @@ type CompetencyEvidence struct {
 	RecordedAt   pgtype.Timestamptz
 }
 
+type ComplianceRoleMember struct {
+	ID      int64
+	Role    string
+	UserID  int64
+	Backup  bool
+	Active  bool
+	AddedBy int64
+	AddedAt pgtype.Timestamptz
+	EndedAt pgtype.Timestamptz
+}
+
 type ContentTask struct {
 	ID                  int64
 	ClassLevelID        int64
@@ -1159,6 +1254,28 @@ type ExerciseQuestion struct {
 	Style       string
 }
 
+type ExternalAuditorGrant struct {
+	ID         int64
+	UserID     int64
+	YearStart  pgtype.Date
+	Firm       string
+	ExpiresOn  pgtype.Date
+	Status     string
+	ProposedBy int64
+	ProposedAt pgtype.Timestamptz
+	ApprovedBy pgtype.Int8
+	ApprovedAt pgtype.Timestamptz
+	EndedBy    pgtype.Int8
+	EndedAt    pgtype.Timestamptz
+}
+
+type ExternalAuditorRead struct {
+	ID      int64
+	GrantID int64
+	Path    string
+	ReadAt  pgtype.Timestamptz
+}
+
 type FamilyLinkDecision struct {
 	ID        int64
 	LinkID    int64
@@ -1184,6 +1301,7 @@ type FinAccount struct {
 	CreatedBy    pgtype.Int8
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	TaxTreatment string
 }
 
 type FinAccountGroup struct {
@@ -1579,6 +1697,40 @@ type FinSupplier struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type FiscalYear struct {
+	YearStart      pgtype.Date
+	FiscalYear     string
+	Status         string
+	LockedBy       pgtype.Int8
+	LockedAt       pgtype.Timestamptz
+	ReportName     string
+	ReportSha256   string
+	LockProposedBy pgtype.Int8
+	LockProposedAt pgtype.Timestamptz
+	ReportUri      string
+	PackUri        string
+	PackSha256     string
+	RetainUntil    pgtype.Date
+}
+
+type FixedAsset struct {
+	ID                int64
+	ExpenseID         int64
+	Description       string
+	TaxClass          int16
+	CostUgx           int64
+	BookLifeMonths    int32
+	InUseOn           pgtype.Date
+	Status            string
+	ProposedBy        int64
+	ProposedAt        pgtype.Timestamptz
+	ApprovedBy        pgtype.Int8
+	ApprovedAt        pgtype.Timestamptz
+	DecisionNote      string
+	EntryKey          pgtype.Text
+	DepreciatedMonths int32
+}
+
 type GradingGraderecord struct {
 	ID              int64
 	Score           pgtype.Numeric
@@ -1682,6 +1834,37 @@ type InsightIntervention struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type InstitutionEmployee struct {
+	ID            int64
+	SchoolID      int64
+	FullName      string
+	NationalID    string
+	Tin           string
+	NssfNumber    string
+	Residency     string
+	BaseSalaryUgx int64
+	PayoutChannel string
+	PayoutAccount string
+	Active        bool
+	CreatedBy     int64
+	CreatedAt     pgtype.Timestamptz
+}
+
+type InstitutionTaxProfile struct {
+	SchoolID           int64
+	LegalForm          string
+	Tin                string
+	NssfEmployerCode   string
+	VatRegistered      bool
+	ExemptionRulingRef string
+	ExemptionExpiresOn pgtype.Date
+	LstMonth           int32
+	RecordedBy         int64
+	RecordedAt         pgtype.Timestamptz
+	VerifiedBy         pgtype.Int8
+	VerifiedAt         pgtype.Timestamptz
+}
+
 type InstitutionsInstitution struct {
 	ID                 int64
 	Name               string
@@ -1767,6 +1950,14 @@ type InterventionsStudentriskalert struct {
 	ResolvedAt    pgtype.Timestamptz
 	InstitutionID int64
 	StudentID     int64
+}
+
+type JournalChain struct {
+	Seq       int64
+	EntryID   int64
+	PrevHash  string
+	EntryHash string
+	ChainedAt pgtype.Timestamptz
 }
 
 type JournalEntry struct {
@@ -1909,6 +2100,7 @@ type LedgerDeferral struct {
 	SourceType     string
 	SourceID       string
 	CreatedAt      pgtype.Timestamptz
+	Vat            int64
 }
 
 type LedgerPolicy struct {
@@ -2008,6 +2200,14 @@ type LessonsLessonrecording struct {
 	Duration  int32
 	CreatedAt pgtype.Timestamptz
 	LessonID  int64
+	PosterKey string
+}
+
+type LessonsRecordingChapter struct {
+	ID              int64
+	RecordingID     int64
+	StartsAtSeconds int32
+	Title           string
 }
 
 type LibraryBookStage struct {
@@ -2088,6 +2288,31 @@ type LibraryNote struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type LiveClassRegister struct {
+	SessionID     int64
+	StudentID     int64
+	JoinedAt      pgtype.Timestamptz
+	LeftAt        pgtype.Timestamptz
+	EngagementPct pgtype.Int2
+	Status        pgtype.Text
+	ReasonCode    string
+	Notes         string
+	SetBy         pgtype.Int8
+	SetAt         pgtype.Timestamptz
+}
+
+type LiveClassRegisterChange struct {
+	ID         int64
+	SessionID  int64
+	StudentID  int64
+	FromStatus string
+	ToStatus   string
+	ReasonCode string
+	Notes      string
+	ChangedBy  int64
+	ChangedAt  pgtype.Timestamptz
+}
+
 type LiveReservation struct {
 	ID        int64
 	SessionID pgtype.Int8
@@ -2138,6 +2363,13 @@ type LiveSessionsSessionreminder struct {
 	SendAt    pgtype.Timestamptz
 	Status    string
 	SessionID int64
+}
+
+type LstScale struct {
+	EffectiveFrom pgtype.Date
+	LowerUgx      int64
+	AnnualUgx     int64
+	Source        string
 }
 
 type MapleBroughtForward struct {
@@ -2195,19 +2427,40 @@ type MapleCustomer struct {
 	Guardian   string
 }
 
-type MapleExpense struct {
-	ID          int64
-	Ref         string
-	RecordedOn  pgtype.Date
-	Description string
-	Category    string
-	Vendor      string
-	CostCentre  string
-	AmountUgx   int64
-	DueOn       pgtype.Date
-	Receipt     bool
+type MapleEfrisReceipt struct {
+	EntryKey    string
+	Reference   string
+	Invoice     string
 	Status      string
+	Fdn         pgtype.Text
+	Attempts    int32
+	LastError   string
+	SubmittedAt pgtype.Timestamptz
 	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleExpense struct {
+	ID                    int64
+	Ref                   string
+	RecordedOn            pgtype.Date
+	Description           string
+	Category              string
+	Vendor                string
+	CostCentre            string
+	AmountUgx             int64
+	DueOn                 pgtype.Date
+	Receipt               bool
+	Status                string
+	CreatedAt             pgtype.Timestamptz
+	SupplierTin           string
+	EfrisFdn              string
+	EfrisBound            bool
+	TaxTreatment          string
+	TaxNote               string
+	TaxReviewedBy         pgtype.Int8
+	TaxReviewedAt         pgtype.Timestamptz
+	Withholding           string
+	SupplierVatRegistered bool
 }
 
 type MapleExpenseBudget struct {
@@ -2229,6 +2482,60 @@ type MapleFxRate struct {
 	Currency  string
 	PerUgx    pgtype.Numeric
 	UpdatedOn pgtype.Date
+}
+
+type MapleIntegration struct {
+	ID           int64
+	Code         string
+	Name         string
+	Kind         string
+	Status       string
+	SecretCipher []byte
+	SecretHint   string
+	LastRotated  pgtype.Date
+	LastSyncAt   pgtype.Timestamptz
+	CreatedBy    pgtype.Int8
+	CreatedAt    pgtype.Timestamptz
+}
+
+type MapleIntegrationAudit struct {
+	ID   int64
+	At   pgtype.Timestamptz
+	By   pgtype.Int8
+	Line string
+}
+
+type MapleIntegrationException struct {
+	ID       int64
+	Code     string
+	RaisedAt pgtype.Timestamptz
+	Source   string
+	Issue    string
+	Status   string
+	Attempts int32
+	Log      []string
+}
+
+type MapleIntegrationSetting struct {
+	Key   string
+	Value string
+}
+
+type MapleIntegrationSync struct {
+	ID          int64
+	At          pgtype.Timestamptz
+	Integration string
+	Activity    string
+	Records     pgtype.Int8
+}
+
+type MapleIntegrationTraffic struct {
+	Day        pgtype.Date
+	Source     string
+	Event      string
+	Outcome    string
+	Deliveries int64
+	TotalMs    int64
 }
 
 type MapleInvoice struct {
@@ -2416,6 +2723,18 @@ type MapleRecurringExpense struct {
 	Active    bool
 }
 
+type MapleRefundRequest struct {
+	ID          int64
+	PaymentID   int64
+	AmountUgx   int64
+	Reason      string
+	RequestedBy int64
+	RequestedAt pgtype.Timestamptz
+	Status      string
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+}
+
 type MapleSalaryChange struct {
 	ID          int64
 	StaffID     int64
@@ -2425,6 +2744,33 @@ type MapleSalaryChange struct {
 	ApprovedBy  string
 	ByUserID    pgtype.Int8
 	CreatedAt   pgtype.Timestamptz
+}
+
+type MapleSettlementBatch struct {
+	ID             int64
+	Reference      string
+	Clearing       string
+	Wallet         bool
+	Day            pgtype.Date
+	Transactions   int32
+	GrossUgx       int64
+	FeesUgx        int64
+	RefundsUgx     int64
+	DepositUgx     pgtype.Int8
+	MatchedAt      pgtype.Timestamptz
+	Resolved       bool
+	Note           string
+	EscalatedAt    pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	CreatedBy      pgtype.Int8
+	Provider       string
+	ResolvedAt     pgtype.Timestamptz
+	EscalationNote string
+}
+
+type MapleSettlementBatchEntry struct {
+	BatchID int64
+	EntryID int64
 }
 
 type MapleStaff struct {
@@ -2446,6 +2792,31 @@ type MapleStatutoryPayment struct {
 	PaidByUserID pgtype.Int8
 	PaidBy       string
 	PaidAt       pgtype.Timestamptz
+}
+
+type MapleTaxAudit struct {
+	ID     int64
+	At     pgtype.Timestamptz
+	UserID pgtype.Int8
+	Line   string
+}
+
+type MapleTaxExemption struct {
+	Item     string
+	Rule     string
+	Position int32
+}
+
+type MapleVatRegistration struct {
+	OnlyOne           bool
+	Tin               string
+	EffectiveFrom     pgtype.Date
+	CertificateUri    string
+	CertificateSha256 string
+	RecordedBy        int64
+	RecordedAt        pgtype.Timestamptz
+	VerifiedBy        pgtype.Int8
+	VerifiedAt        pgtype.Timestamptz
 }
 
 type MarketplacePayoutrequest struct {
@@ -2657,6 +3028,13 @@ type NetworkVacancy struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type NssfRate struct {
+	EffectiveFrom pgtype.Date
+	EmployeeBp    int32
+	EmployerBp    int32
+	Source        string
+}
+
 type OfflineDevice struct {
 	ID         pgtype.UUID
 	UserID     int64
@@ -2809,6 +3187,17 @@ type PastPaper struct {
 	PaperLabel   string
 }
 
+type PayeRateBand struct {
+	ID            int64
+	Residency     string
+	EffectiveFrom pgtype.Date
+	EffectiveTo   pgtype.Date
+	LowerUgx      int64
+	BaseTaxUgx    int64
+	RateBp        int32
+	Source        string
+}
+
 type PaymentMethod struct {
 	ID            int64
 	HolderID      int64
@@ -2820,6 +3209,43 @@ type PaymentMethod struct {
 	ProviderToken pgtype.Text
 	IsPrimary     bool
 	CreatedAt     pgtype.Timestamptz
+}
+
+type PayrollLine struct {
+	ID              int64
+	RunID           int64
+	EmployeeID      int64
+	Residency       string
+	GrossUgx        int64
+	LstUgx          int64
+	ChargeableUgx   int64
+	PayeUgx         int64
+	EmployeeNssfUgx int64
+	OtherUgx        int64
+	NetUgx          int64
+	EmployerNssfUgx int64
+}
+
+type PayrollRemittance struct {
+	RunID       int64
+	UraPrn      string
+	NssfReceipt string
+	JournalID   int64
+	RemittedBy  int64
+	RemittedAt  pgtype.Timestamptz
+}
+
+type PayrollRun struct {
+	ID               int64
+	SchoolID         int64
+	Month            pgtype.Date
+	Status           string
+	PreparedBy       int64
+	PreparedAt       pgtype.Timestamptz
+	ApprovedBy       pgtype.Int8
+	ApprovedAt       pgtype.Timestamptz
+	AccrualJournalID pgtype.Int8
+	PaydayJournalID  pgtype.Int8
 }
 
 type PracticalBrief struct {
@@ -2973,6 +3399,13 @@ type ProjectTeamMember struct {
 	Responsibility string
 	Contribution   string
 	JoinedAt       pgtype.Timestamptz
+}
+
+type PublicHoliday struct {
+	Day     pgtype.Date
+	Name    string
+	AddedBy pgtype.Int8
+	AddedAt pgtype.Timestamptz
 }
 
 type QrSignIn struct {
@@ -3439,6 +3872,31 @@ type SchoolSubjectOffering struct {
 	SubjectID     int64
 }
 
+type SchoolTaxAlertLog struct {
+	ID            int64
+	SchoolID      int64
+	RunID         int64
+	EffectiveDue  pgtype.Date
+	AlertDate     pgtype.Date
+	Slot          string
+	Level         string
+	DaysRemaining int32
+	AmountUgx     int64
+	Recipients    []int64
+	Channels      []string
+	SentAt        pgtype.Timestamptz
+}
+
+type SchoolWearAndTearPool struct {
+	SchoolID      int64
+	FiscalYear    int32
+	Class         int32
+	OpeningWdvUgx int64
+	AdditionsUgx  int64
+	RecordedBy    int64
+	RecordedAt    pgtype.Timestamptz
+}
+
 type SeedAscElement struct {
 	Kind       pgtype.Text
 	Code       pgtype.Text
@@ -3576,6 +4034,58 @@ type StudyCreditTopup struct {
 	SettledAt         pgtype.Timestamptz
 }
 
+type TaxAlertLog struct {
+	ID            int64
+	ObligationID  int64
+	AlertDate     pgtype.Date
+	Slot          string
+	Level         string
+	DaysRemaining int32
+	ReserveGapUgx int64
+	Recipients    []byte
+	Channels      []string
+	SentAt        pgtype.Timestamptz
+}
+
+type TaxAssetPool struct {
+	YearStart          pgtype.Date
+	FiscalYear         string
+	TaxClass           int16
+	OpeningUgx         int64
+	AdditionsUgx       int64
+	DisposalsUgx       int64
+	AllowanceUgx       int64
+	BalancingChargeUgx int64
+	ClosingUgx         int64
+	FixedAt            pgtype.Timestamptz
+}
+
+type TaxObligation struct {
+	ID              int64
+	ObligationType  string
+	Period          string
+	StatutoryDue    pgtype.Date
+	EffectiveDue    pgtype.Date
+	AlertStart      pgtype.Date
+	Roles           []string
+	LiabilityUgx    int64
+	FiledAmountUgx  pgtype.Int8
+	NilReturn       bool
+	FilingReference string
+	ReceiptUri      string
+	ReceiptSha256   string
+	FiledAt         pgtype.Timestamptz
+	UraPrn          string
+	PaymentEntryKey pgtype.Text
+	AmountPaidUgx   int64
+	PaidAt          pgtype.Date
+	CompletedBy     pgtype.Int8
+	CompletedAt     pgtype.Timestamptz
+	VerifiedBy      pgtype.Int8
+	VerifiedAt      pgtype.Timestamptz
+	Status          string
+}
+
 type TeacherApplication struct {
 	UserID        int64
 	Status        string
@@ -3598,6 +4108,13 @@ type TeacherApplicationDocument struct {
 	Sha256      string
 	StorageKey  string
 	CreatedAt   pgtype.Timestamptz
+}
+
+type TeacherBroughtForward struct {
+	TeacherID int64
+	Measure   string
+	Period    string
+	Amount    int64
 }
 
 type TeacherCalendarEvent struct {
@@ -3738,18 +4255,33 @@ type TeacherPayableEntry struct {
 }
 
 type TeacherPayoutBatch struct {
-	ID             int64
-	Reference      string
-	ScheduledOn    pgtype.Date
-	Status         string
-	Teachers       int32
-	AmountUgx      int64
-	PaidTeachers   int32
-	PaidUgx        int64
-	Channel        string
-	ApprovedBy     pgtype.Int8
-	SecondApprover string
-	PaidAt         pgtype.Timestamptz
+	ID               int64
+	Reference        string
+	ScheduledOn      pgtype.Date
+	Status           string
+	Teachers         int32
+	AmountUgx        int64
+	PaidTeachers     int32
+	PaidUgx          int64
+	Channel          string
+	ApprovedBy       pgtype.Int8
+	SecondApprover   string
+	PaidAt           pgtype.Timestamptz
+	SecondApproverID pgtype.Int8
+}
+
+type TeacherPayoutConfirmation struct {
+	ID               int64
+	BatchID          pgtype.Int8
+	Teachers         []int64
+	Channel          string
+	TotalUgx         int64
+	RequestedBy      int64
+	RequestedAt      pgtype.Timestamptz
+	SecondApprover   string
+	SecondApproverID int64
+	Status           string
+	DecidedAt        pgtype.Timestamptz
 }
 
 type TeacherPayoutMethod struct {
@@ -3794,6 +4326,20 @@ type TeacherStorefront struct {
 	Published     bool
 	UpdatedAt     pgtype.Timestamptz
 	EditorConfig  []byte
+}
+
+type TeacherTaxProfile struct {
+	TeacherID          int64
+	Classification     string
+	Tin                pgtype.Text
+	VatRegistered      bool
+	WhtRateBp          int32
+	TreatyCountry      pgtype.Text
+	ExemptionUri       pgtype.Text
+	ExemptionExpiresOn pgtype.Date
+	SubmittedAt        pgtype.Timestamptz
+	VerifiedBy         pgtype.Int8
+	VerifiedAt         pgtype.Timestamptz
 }
 
 type TutorBooking struct {
@@ -3850,6 +4396,26 @@ type TutoringPayment struct {
 	SettledAt         pgtype.Timestamptz
 }
 
+type VideoBuyout struct {
+	ID                int64
+	TeacherID         int64
+	Title             string
+	Lessons           int32
+	PricePerLessonUgx int64
+	GrossUgx          pgtype.Int8
+	ContractRef       string
+	RecordedBy        int64
+	RecordedAt        pgtype.Timestamptz
+	Status            string
+	DecidedBy         pgtype.Int8
+	DecidedAt         pgtype.Timestamptz
+	BankRef           string
+	PaidOn            pgtype.Date
+	EntryKey          pgtype.Text
+	WhtUgx            int64
+	AmortisedMonths   int32
+}
+
 type WalletAccount struct {
 	HolderID       int64
 	BalanceUgx     int64
@@ -3875,4 +4441,42 @@ type WalletTopup struct {
 	GrossUgx       int64
 	FeeUgx         int64
 	ToppedUpAt     pgtype.Timestamptz
+}
+
+type WhtLedger struct {
+	ID             int64
+	EntryKey       string
+	TeacherID      pgtype.Int8
+	PaidOn         pgtype.Date
+	TaxMonth       pgtype.Date
+	Classification string
+	Tin            string
+	GrossUgx       int64
+	VatUgx         int64
+	BaseUgx        int64
+	RateBp         int32
+	WhtUgx         int64
+	NetUgx         int64
+	AccountCode    string
+	LockedAt       pgtype.Timestamptz
+	UraPrn         pgtype.Text
+	RemittedAt     pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	ExpenseRef     pgtype.Text
+	PayeeName      string
+}
+
+type YearEndAdjustment struct {
+	ID          int64
+	YearStart   pgtype.Date
+	Kind        string
+	Description string
+	Lines       []byte
+	Status      string
+	ProposedBy  int64
+	ProposedAt  pgtype.Timestamptz
+	DecidedBy   pgtype.Int8
+	DecidedAt   pgtype.Timestamptz
+	Note        string
+	EntryKey    pgtype.Text
 }

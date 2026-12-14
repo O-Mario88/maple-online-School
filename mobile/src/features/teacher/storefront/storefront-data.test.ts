@@ -1,12 +1,43 @@
 import {
   buildStorefrontSavePayload,
   DEFAULT_HOURS,
-  DEFAULT_SUBJECTS,
   formatDayCompact,
   fromApi,
   normalizeHandle,
   validateHandle,
+  type StorefrontSubject,
 } from './storefront-data';
+
+const SUBJECTS: readonly StorefrontSubject[] = [
+  {
+    id: 'sub-1',
+    title: 'O-Level Mathematics',
+    description: 'Exam preparation, problem solving, and past papers.',
+    tags: ['O-Level', 'Exam Prep'],
+    tone: 'blue',
+    icon: 'chart',
+    featured: true,
+  },
+  {
+    id: 'sub-2',
+    title: 'Lower Secondary Maths',
+    description: 'Build strong foundations with clear explanations.',
+    tags: ['Lower Secondary', 'Foundation'],
+    tone: 'warning',
+    icon: 'grid',
+    featured: true,
+  },
+  {
+    id: 'sub-3',
+    title: 'Primary Mathematics',
+    description: 'Fun and engaging lessons for young learners.',
+    tags: ['Primary', 'Concept Building'],
+    tone: 'good',
+    icon: 'book',
+    featured: true,
+  },
+];
+
 
 describe('storefront-data', () => {
   it('validates and normalizes public @handles', () => {
@@ -22,7 +53,7 @@ describe('storefront-data', () => {
     expect(formatDayCompact({ day: 'Sun', available: false, start: null, end: null })).toBe('Off');
   });
 
-  it('hydrates cleanly from the Go API response with fallback defaults', () => {
+  it('hydrates cleanly from the Go API response, featuring no subjects until the teacher chooses some', () => {
     const vm = fromApi({
       handle: 'sarahn',
       name: 'Sarah N.',
@@ -40,9 +71,32 @@ describe('storefront-data', () => {
       tutoring: { subject: 'Mathematics', price_minor: 40000, currency: 'UGX', minutes: 60, available: true },
     });
     expect(vm.displayName).toBe('Sarah N.');
-    expect(vm.subjects.length).toBe(3);
+    // A teacher who hasn't featured any subjects shows none, not the sample's.
+    expect(vm.subjects).toEqual([]);
     expect(vm.tutoringHours.length).toBe(7);
     expect(vm.rating).toBe(4.9);
+  });
+
+  it("draws the teacher's photo from the API's own address", () => {
+    const vm = fromApi(
+      {
+        handle: 'sarahn',
+        name: 'Sarah N.',
+        title: 'Mathematics Teacher',
+        banner_url: null,
+        avatar_url: '/api/v1/site/assets/storefront-editor/sarah.png',
+        intro_video_url: null,
+        quotes: [],
+        tags: [],
+        about: [],
+        highlights: [],
+        published: true,
+        figures: { students: 0, rating: 0, reviews: 0 },
+        reviews: [],
+      },
+      'http://localhost:8288',
+    );
+    expect(vm.avatar).toEqual({ uri: 'http://localhost:8288/api/v1/site/assets/storefront-editor/sarah.png' });
   });
 
   it('builds a valid PUT payload and rejects invalid handles', () => {
@@ -58,7 +112,7 @@ describe('storefront-data', () => {
       tutoringCurrency: 'UGX',
       tutoringMinutes: 60,
       tutoringAvailable: true,
-      subjects: DEFAULT_SUBJECTS,
+      subjects: SUBJECTS,
       tutoringHours: DEFAULT_HOURS,
       promotions: [],
     });
@@ -79,7 +133,7 @@ describe('storefront-data', () => {
       tutoringCurrency: 'UGX',
       tutoringMinutes: 60,
       tutoringAvailable: true,
-      subjects: DEFAULT_SUBJECTS,
+      subjects: SUBJECTS,
       tutoringHours: DEFAULT_HOURS,
       promotions: [],
     });
