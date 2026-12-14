@@ -44,9 +44,9 @@ export function useTeacherEarningsApi(range: EarningsRange) {
   return useQuery({
     queryKey: [...TEACHER_EARNINGS_KEY, range],
     queryFn: async (): Promise<TeacherEarningsApiResponse> => {
-      const res = await session.fetch(
-        new Request(`${API_URL}/api/v1/teacher/earnings/?range=${encodeURIComponent(range)}`),
-      );
+      // The newest month is the API's default: it knows which month that is.
+      const query = range === 'month' ? '' : `?range=${encodeURIComponent(range)}`;
+      const res = await session.fetch(new Request(`${API_URL}/api/v1/teacher/earnings/${query}`));
       return parseJson<TeacherEarningsApiResponse>(res, 'Could not load teacher earnings.');
     },
     staleTime: 30_000,

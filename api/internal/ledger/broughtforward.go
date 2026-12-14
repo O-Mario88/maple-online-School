@@ -2,7 +2,7 @@ package ledger
 
 // Phase 23f: a teacher can withdraw only what 2120 holds for them, so 2120 must hold everything Maple owes them.
 // What their records said they were owed before the ledger (completed earnings and Maple Command's adjustments,
-// less what was already paid out) is brought forward once, against 3000 Opening Balances. The difference is worked
+// less what was already paid out, with what teacher_brought_forward holds from before the records) is brought forward once, against 3000 Opening Balances. The difference is worked
 // out against what 2120 already holds, so earnings and payouts the ledger posted count once.
 
 import (
@@ -22,6 +22,7 @@ func owedOutsideLedger(ctx context.Context, tx pgx.Tx, teacher int64) (int64, er
 	err := tx.QueryRow(ctx, `SELECT
 		(SELECT COALESCE(sum(amount_minor), 0) FROM teacher_earning_records WHERE teacher_id = $1 AND status = 'completed')
 		+ (SELECT COALESCE(sum(earned_ugx), 0) FROM teacher_payable_entries WHERE teacher_id = $1)
+		+ (SELECT COALESCE(sum(earned_minor - paid_out_minor), 0) FROM teacher_earnings_brought_forward WHERE teacher_id = $1)
 		- (SELECT COALESCE(sum(amount_minor), 0) FROM teacher_payout_requests WHERE teacher_id = $1 AND status = 'completed')
 		- (SELECT COALESCE(sum(credit_minor - debit_minor), 0) FROM journal_lines
 		   WHERE account_code = $2 AND entity_type = 'teacher' AND entity_id = $1)`, teacher, TeacherPayable).Scan(&n)

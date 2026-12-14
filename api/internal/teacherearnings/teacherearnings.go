@@ -92,7 +92,9 @@ type PayoutRequest struct {
 }
 
 type Dashboard struct {
+	// Range is "month" for one calendar month (Month, "YYYY-MM"), or 30d, 90d, 12m or all.
 	Range         string          `json:"range"`
+	Month         string          `json:"month,omitempty"`
 	Summary       Summary         `json:"summary"`
 	MonthlyBars   []MonthlyBar    `json:"monthly_bars"`
 	Transactions  []Transaction   `json:"transactions"`
@@ -150,14 +152,15 @@ func normalizeRange(raw string) (string, int, string) {
 	}
 }
 
-func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange string) (Dashboard, error) {
+func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange, rawMonth string) (Dashboard, error) {
 	q := dbgen.New(h.pool)
-	rangeKey, days, periodLabel := normalizeRange(rawRange)
-	now := time.Now().UTC()
-
 	records, err := q.ListTeacherEarningRecords(ctx, teacherID)
 	if err != nil {
 		return Dashboard{}, fmt.Errorf("list earnings: %w", err)
+	}
+	carried, err := q.ListTeacherEarningsBroughtForward(ctx, teacherID)
+	if err != nil {
+		return Dashboard{}, fmt.Errorf("earnings brought forward: %w", err)
 	}
 	methods, err := q.ListTeacherPayoutMethods(ctx, teacherID)
 	if err != nil {
@@ -167,157 +170,111 @@ func (h *Handler) buildDashboard(ctx context.Context, teacherID int64, rawRange 
 	if err != nil {
 		return Dashboard{}, fmt.Errorf("list payouts: %w", err)
 	}
-
-	var cutoff, prevCutoff time.Time
-	if days > 0 {
-		cutoff = now.AddDate(0, 0, -days)
-		prevCutoff = cutoff.AddDate(0, 0, -days)
+	p, err := choosePeriod(rawRange, rawMonth, time.Now(), newestMonth(records, carried))
+	if err != nil {
+		return Dashboard{}, err
 	}
 
-	var summary Summary
-	summary.Currency = "UGX"
-	summary.PeriodLabel = periodLabel
-
-	var prevTotal, completedAll int64
+	summary := Summary{Currency: "UGX", PeriodLabel: p.label}
+	bars := p.bars()
+	var prevTotal int64
 	txList := make([]Transaction, 0, len(records))
-
-	// Build last 6 calendar months buckets (always chronological oldest -> newest).
-	barCount := 6
-	if rangeKey == "12m" || rangeKey == "all" {
-		barCount = 12
-	}
-	bars := make([]MonthlyBar, barCount)
-	barIndex := make(map[string]int, barCount)
-	baseMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-	for i := 0; i < barCount; i++ {
-		m := baseMonth.AddDate(0, -(barCount-1)+i, 0)
-		key := m.Format("2006-01")
-		bars[i] = MonthlyBar{MonthKey: key, Label: m.Format("Jan 2006")}
-		barIndex[key] = i
-	}
-
 	for _, r := range records {
-		curr := strings.TrimSpace(r.Currency)
-		if curr != "" {
+		if curr := strings.TrimSpace(r.Currency); curr != "" {
 			summary.Currency = curr
 		}
 		at := r.EarnedAt.Time
 		summary.LifetimeMinor += r.AmountMinor
-		if r.Status == "completed" {
-			completedAll += r.AmountMinor
-		} else if r.Status == "in_escrow" {
+		if r.Status == "in_escrow" {
 			summary.EscrowMinor += r.AmountMinor
 			summary.EscrowCount++
 		}
-
-		// Bucket into monthly bars.
-		mk := at.UTC().Format("2006-01")
-		if idx, ok := barIndex[mk]; ok {
-			if r.SourceType == "byos_class" {
-				bars[idx].ByosMinor += r.AmountMinor
-			} else {
-				bars[idx].MarketplaceMinor += r.AmountMinor
-			}
-		}
-
-		inRange := days == 0 || !at.Before(cutoff)
-		if inRange {
-			summary.TotalMinor += r.AmountMinor
-			switch r.SourceType {
-			case "byos_class":
-				summary.ByosMinor += r.AmountMinor
-			case "marketplace_class":
-				summary.MarketplaceMinor += r.AmountMinor
-			default:
-				summary.ResourcesMinor += r.AmountMinor
-			}
+		bars.add(at.In(kampala).Format(monthKey), r.SourceType, r.AmountMinor)
+		switch {
+		case p.holds(at):
+			summary.count(r.SourceType, r.AmountMinor)
 			txList = append(txList, Transaction{
-				ID:           r.ID,
-				SourceType:   r.SourceType,
-				Description:  r.Description,
-				StudentCount: int(r.StudentCount),
-				AmountMinor:  r.AmountMinor,
-				Currency:     summary.Currency,
-				Status:       r.Status,
-				EarnedAt:     at,
+				ID: r.ID, SourceType: r.SourceType, Description: r.Description, StudentCount: int(r.StudentCount),
+				AmountMinor: r.AmountMinor, Currency: summary.Currency, Status: r.Status, EarnedAt: at,
 			})
-		} else if days > 0 && !at.Before(prevCutoff) && at.Before(cutoff) {
+		case p.before(at):
 			prevTotal += r.AmountMinor
 		}
 	}
-
+	prevTotal += summary.countCarried(p, bars, carried)
 	if prevTotal > 0 {
 		summary.GrowthPct = int(((summary.TotalMinor - prevTotal) * 100) / prevTotal)
-	} else if summary.TotalMinor > 0 {
-		summary.GrowthPct = 18
 	}
 
 	payoutList := make([]PayoutRequest, 0, len(payouts))
-	for _, p := range payouts {
-		switch p.Status {
+	for _, po := range payouts {
+		switch po.Status {
 		case statusCompleted:
-			summary.WithdrawnMinor += p.AmountMinor
+			summary.WithdrawnMinor += po.AmountMinor
 		case statusRequested, statusProcessing:
-			summary.RequestedMinor += p.AmountMinor
+			summary.RequestedMinor += po.AmountMinor
 		}
-		var mid *int64
-		if p.MethodID.Valid {
-			v := p.MethodID.Int64
-			mid = &v
-		}
-		payoutList = append(payoutList, PayoutRequest{
-			ID:          p.ID,
-			MethodID:    mid,
-			Provider:    p.Provider,
-			Destination: p.Destination,
-			AmountMinor: p.AmountMinor,
-			Currency:    strings.TrimSpace(p.Currency),
-			Status:      p.Status,
-			Reference:   p.Reference,
-			CreatedAt:   p.CreatedAt.Time,
-		})
+		payoutList = append(payoutList, payoutFrom(po))
 	}
-
 	held, err := q.TeacherPayableHoldback(ctx, teacherID)
 	if err != nil {
 		return Dashboard{}, fmt.Errorf("held back: %w", err)
 	}
-	setAside, err := q.SumTeacherPayoutRequests(ctx, teacherID)
-	if err != nil {
-		return Dashboard{}, fmt.Errorf("payouts: %w", err)
-	}
-	inLedger, err := ledger.TeacherWithdrawable(ctx, h.pool, teacherID)
-	if err != nil {
+	if summary.UnlockedMinor, err = available(ctx, q, h.pool, teacherID, held); err != nil {
 		return Dashboard{}, err
 	}
-	unlocked := min(withdrawable(completedAll, setAside, held), inLedger)
-	summary.UnlockedMinor = unlocked
 
 	methodList := make([]PayoutMethod, 0, len(methods))
 	for _, m := range methods {
 		methodList = append(methodList, PayoutMethod{
-			ID:            m.ID,
-			Provider:      m.Provider,
-			Label:         m.Label,
-			AccountDetail: m.AccountDetail,
-			IsPrimary:     m.IsPrimary,
-			CreatedAt:     m.CreatedAt.Time,
+			ID: m.ID, Provider: m.Provider, Label: m.Label, AccountDetail: m.AccountDetail,
+			IsPrimary: m.IsPrimary, CreatedAt: m.CreatedAt.Time,
 		})
 	}
-
 	return Dashboard{
-		Range:         rangeKey,
-		Summary:       summary,
-		MonthlyBars:   bars,
-		Transactions:  txList,
-		PayoutMethods: methodList,
-		Payouts:       payoutList,
+		Range: p.key, Month: p.month, Summary: summary, MonthlyBars: bars.list,
+		Transactions: txList, PayoutMethods: methodList, Payouts: payoutList,
 	}, nil
+}
+
+// available is what a teacher may withdraw now: what their records and Maple's ledger (2120) both say Maple owes
+// them, less what Maple holds back.
+func available(ctx context.Context, q *dbgen.Queries, db ledger.Querier, teacher int64, held dbgen.TeacherPayableHoldbackRow) (int64, error) {
+	completed, err := q.SumTeacherCompletedEarnings(ctx, teacher)
+	if err != nil {
+		return 0, fmt.Errorf("sum completed: %w", err)
+	}
+	setAside, err := q.SumTeacherPayoutRequests(ctx, teacher)
+	if err != nil {
+		return 0, fmt.Errorf("sum payouts: %w", err)
+	}
+	// Only what Maple's ledger holds for the teacher in 2120 can leave it (phase 23f).
+	inLedger, err := ledger.TeacherWithdrawable(ctx, db, teacher)
+	if err != nil {
+		return 0, err
+	}
+	return min(withdrawable(completed, setAside, held), inLedger), nil
+}
+
+func payoutFrom(p dbgen.ListTeacherPayoutRequestsRow) PayoutRequest {
+	var mid *int64
+	if p.MethodID.Valid {
+		v := p.MethodID.Int64
+		mid = &v
+	}
+	return PayoutRequest{
+		ID: p.ID, MethodID: mid, Provider: p.Provider, Destination: p.Destination, AmountMinor: p.AmountMinor,
+		Currency: strings.TrimSpace(p.Currency), Status: p.Status, Reference: p.Reference, CreatedAt: p.CreatedAt.Time,
+	}
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
-	dash, err := h.buildDashboard(r.Context(), user.ID, r.URL.Query().Get("range"))
+	dash, err := h.buildDashboard(r.Context(), user.ID, r.URL.Query().Get("range"), r.URL.Query().Get("month"))
+	if errors.Is(err, errBadMonth) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose a month as YYYY-MM.")
+		return
+	}
 	if err != nil {
 		slog.Error("teacherearnings: get", "err", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Could not load earnings.")
@@ -491,22 +448,13 @@ func requestWithdrawal(ctx context.Context, tx pgx.Tx, teacher, amount, methodID
 	if held.Hold != "" {
 		return PayoutRequest{}, withdrawRefused{http.StatusConflict, "on_hold", fmt.Sprintf("Your payouts are on hold: %s.", held.Hold)}
 	}
-	completed, err := q.SumTeacherCompletedEarnings(ctx, teacher)
-	if err != nil {
-		return PayoutRequest{}, fmt.Errorf("sum completed: %w", err)
-	}
-	setAside, err := q.SumTeacherPayoutRequests(ctx, teacher)
-	if err != nil {
-		return PayoutRequest{}, fmt.Errorf("sum payouts: %w", err)
-	}
-	// Only what Maple's ledger holds for the teacher in 2120 can leave it (phase 23f).
-	inLedger, err := ledger.TeacherWithdrawable(ctx, tx, teacher)
+	avail, err := available(ctx, q, tx, teacher, held)
 	if err != nil {
 		return PayoutRequest{}, err
 	}
-	if available := min(withdrawable(completed, setAside, held), inLedger); amount > available {
+	if amount > avail {
 		return PayoutRequest{}, withdrawRefused{http.StatusBadRequest, "insufficient_balance",
-			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", amount, available)}
+			fmt.Sprintf("Requested UGX %d exceeds available balance UGX %d.", amount, avail)}
 	}
 	risk := "Low"
 	if now.Sub(m.CreatedAt.Time) < newMethodHours*time.Hour {

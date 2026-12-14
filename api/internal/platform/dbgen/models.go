@@ -4214,6 +4214,12 @@ type TeacherEarningRecord struct {
 	LedgerLineID pgtype.Int8
 }
 
+type TeacherEarningsBroughtForward struct {
+	TeacherID    int64
+	EarnedMinor  int64
+	PaidOutMinor int64
+}
+
 type TeacherLearnerIntervention struct {
 	ID               int64
 	TeacherID        int64

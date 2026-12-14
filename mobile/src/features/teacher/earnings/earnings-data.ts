@@ -4,7 +4,8 @@
  */
 import type { EarningsLedger } from '@/mock/teacher-earnings';
 
-export type EarningsRange = '30d' | '90d' | '12m' | 'all';
+/** 'month' is the newest month with earnings, which the page opens at. */
+export type EarningsRange = 'month' | '30d' | '90d' | '12m' | 'all';
 export type SourceType = 'byos_class' | 'marketplace_class' | 'resource_sale';
 export type TxStatus = 'completed' | 'in_escrow';
 export type PayoutProvider = 'mtn' | 'airtel' | 'mpesa' | 'bank';
@@ -128,6 +129,7 @@ export interface TeacherEarningsApiResponse {
 }
 
 export const RANGE_OPTIONS: readonly { key: EarningsRange; label: string }[] = [
+  { key: 'month', label: 'Latest Month' },
   { key: '30d', label: '30 Days' },
   { key: '90d', label: '90 Days' },
   { key: '12m', label: '12 Months' },
@@ -434,27 +436,15 @@ export function fromMock(e: EarningsLedger): EarningsViewModel {
       accountDetail: m.detail,
       isPrimary: m.primary,
     })),
-    payouts: [
-      {
-        id: 1,
-        provider: 'mtn',
-        destination: '+256 772 123 456',
-        amountMinor: 14500000,
-        currency: 'UGX',
-        status: 'completed',
-        reference: 'PAY-2026-1001',
-        createdAt: '2026-11-04T10:00:00Z',
-      },
-      {
-        id: 2,
-        provider: 'airtel',
-        destination: '+256 751 987 654',
-        amountMinor: 7000000,
-        currency: 'UGX',
-        status: 'completed',
-        reference: 'PAY-2026-1114',
-        createdAt: '2026-11-21T14:30:00Z',
-      },
-    ],
+    payouts: e.payouts.map((p, idx) => ({
+      id: idx + 1,
+      provider: p.provider,
+      destination: p.destination,
+      amountMinor: parse(p.amount),
+      currency: 'UGX',
+      status: 'completed',
+      reference: p.reference,
+      createdAt: p.paidAt,
+    })),
   };
 }

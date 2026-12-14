@@ -136,7 +136,7 @@ const CLASS_FILTER_CYCLE: readonly { key: TxFilter; label: string }[] = [
 ];
 
 export function LiveTeacherEarningsScreen() {
-  const [range, setRange] = useState<EarningsRange>('30d');
+  const [range, setRange] = useState<EarningsRange>('month');
   const query = useTeacherEarningsApi(range);
   const classesQuery = useTeacherClassSpacesApi();
   const withdraw = useWithdrawTeacherEarnings();

@@ -56,17 +56,21 @@ func (q *Queries) ClearTeacherPrimaryPayoutMethods(ctx context.Context, teacherI
 
 const commandTeacherBalances = `-- name: CommandTeacherBalances :many
 
-WITH earned AS (
+WITH recorded AS (
     SELECT teacher_id,
            COALESCE(SUM(amount_minor) FILTER (WHERE status = 'completed'), 0)::bigint AS earned_minor,
            COALESCE(SUM(amount_minor) FILTER (WHERE status = 'in_escrow'), 0)::bigint AS escrow_minor
     FROM teacher_earning_records
     WHERE currency = 'UGX'
     GROUP BY teacher_id
+), earned AS (
+    SELECT r.teacher_id, (r.earned_minor + COALESCE(bf.earned_minor, 0))::bigint AS earned_minor, r.escrow_minor
+    FROM recorded r
+    LEFT JOIN teacher_earnings_brought_forward bf ON bf.teacher_id = r.teacher_id
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
-    FROM teacher_payout_requests
-    WHERE currency = 'UGX' AND status = 'completed'
+    FROM (SELECT teacher_id, amount_minor FROM teacher_payout_requests WHERE currency = 'UGX' AND status = 'completed'
+          UNION ALL SELECT teacher_id, paid_out_minor FROM teacher_earnings_brought_forward) p
     GROUP BY teacher_id
 )
 SELECT e.teacher_id, u.full_name, e.earned_minor, e.escrow_minor, COALESCE(p.paid_out_minor, 0)::bigint AS paid_out_minor
@@ -164,17 +168,21 @@ func (q *Queries) CommandTeacherPayouts(ctx context.Context) ([]CommandTeacherPa
 }
 
 const commandTeacherTotals = `-- name: CommandTeacherTotals :one
-WITH earned AS (
+WITH recorded AS (
     SELECT teacher_id,
            COALESCE(SUM(amount_minor) FILTER (WHERE status = 'completed'), 0)::bigint AS earned_minor,
            COALESCE(SUM(amount_minor) FILTER (WHERE status = 'in_escrow'), 0)::bigint AS escrow_minor
     FROM teacher_earning_records
     WHERE currency = 'UGX'
     GROUP BY teacher_id
+), earned AS (
+    SELECT r.teacher_id, (r.earned_minor + COALESCE(bf.earned_minor, 0))::bigint AS earned_minor, r.escrow_minor
+    FROM recorded r
+    LEFT JOIN teacher_earnings_brought_forward bf ON bf.teacher_id = r.teacher_id
 ), paid AS (
     SELECT teacher_id, SUM(amount_minor)::bigint AS paid_out_minor
-    FROM teacher_payout_requests
-    WHERE currency = 'UGX' AND status = 'completed'
+    FROM (SELECT teacher_id, amount_minor FROM teacher_payout_requests WHERE currency = 'UGX' AND status = 'completed'
+          UNION ALL SELECT teacher_id, paid_out_minor FROM teacher_earnings_brought_forward) p
     GROUP BY teacher_id
 ), balances AS (
     SELECT e.escrow_minor, e.earned_minor - COALESCE(p.paid_out_minor, 0) AS owed_minor
@@ -183,7 +191,7 @@ WITH earned AS (
 )
 SELECT COALESCE(SUM(owed_minor) FILTER (WHERE owed_minor > 0), 0)::bigint AS owed_minor,
        COALESCE(SUM(escrow_minor), 0)::bigint AS escrow_minor,
-       (SELECT COALESCE(SUM(amount_minor), 0) FROM teacher_payout_requests WHERE currency = 'UGX' AND status = 'completed')::bigint AS paid_out_minor,
+       (SELECT COALESCE(SUM(paid_out_minor), 0) FROM paid)::bigint AS paid_out_minor,
        COUNT(*) FILTER (WHERE owed_minor > 0)::bigint AS teachers_owed
 FROM balances
 `
@@ -393,6 +401,40 @@ func (q *Queries) ListTeacherEarningRecords(ctx context.Context, teacherID int64
 	return items, nil
 }
 
+const listTeacherEarningsBroughtForward = `-- name: ListTeacherEarningsBroughtForward :many
+SELECT measure, period, amount
+FROM teacher_brought_forward
+WHERE teacher_id = $1 AND (measure IN ('earned', 'paid_out') OR measure LIKE 'earned:%')
+ORDER BY period, measure
+`
+
+type ListTeacherEarningsBroughtForwardRow struct {
+	Measure string
+	Period  string
+	Amount  int64
+}
+
+// A teacher's earnings and payouts from before Maple held their records (see teacher_earnings_brought_forward).
+func (q *Queries) ListTeacherEarningsBroughtForward(ctx context.Context, teacherID int64) ([]ListTeacherEarningsBroughtForwardRow, error) {
+	rows, err := q.db.Query(ctx, listTeacherEarningsBroughtForward, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTeacherEarningsBroughtForwardRow{}
+	for rows.Next() {
+		var i ListTeacherEarningsBroughtForwardRow
+		if err := rows.Scan(&i.Measure, &i.Period, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTeacherPayoutMethods = `-- name: ListTeacherPayoutMethods :many
 SELECT id, provider, label, account_detail, is_primary, created_at
 FROM teacher_payout_methods
@@ -496,11 +538,11 @@ func (q *Queries) LockTeacherEarnings(ctx context.Context, teacherID int64) erro
 }
 
 const sumTeacherCompletedEarnings = `-- name: SumTeacherCompletedEarnings :one
-SELECT COALESCE(SUM(amount_minor), 0)::bigint
-FROM teacher_earning_records
-WHERE teacher_id = $1 AND status = 'completed'
+SELECT ((SELECT COALESCE(SUM(r.amount_minor), 0) FROM teacher_earning_records r WHERE r.teacher_id = $1 AND r.status = 'completed')
+    + (SELECT COALESCE(SUM(bf.earned_minor), 0) FROM teacher_earnings_brought_forward bf WHERE bf.teacher_id = $1))::bigint
 `
 
+// A teacher's completed earnings, with what they earned before Maple held their records.
 func (q *Queries) SumTeacherCompletedEarnings(ctx context.Context, teacherID int64) (int64, error) {
 	row := q.db.QueryRow(ctx, sumTeacherCompletedEarnings, teacherID)
 	var column_1 int64
@@ -509,12 +551,12 @@ func (q *Queries) SumTeacherCompletedEarnings(ctx context.Context, teacherID int
 }
 
 const sumTeacherPayoutRequests = `-- name: SumTeacherPayoutRequests :one
-SELECT COALESCE(SUM(amount_minor), 0)::bigint
-FROM teacher_payout_requests
-WHERE teacher_id = $1 AND status <> 'rejected'
+SELECT ((SELECT COALESCE(SUM(p.amount_minor), 0) FROM teacher_payout_requests p WHERE p.teacher_id = $1 AND p.status <> 'rejected')
+    + (SELECT COALESCE(SUM(bf.paid_out_minor), 0) FROM teacher_earnings_brought_forward bf WHERE bf.teacher_id = $1))::bigint
 `
 
-// What a teacher's payouts take from what they may withdraw: those paid and those still waiting, not the rejected.
+// What a teacher's payouts take from what they may withdraw: those paid and those still waiting, not the rejected,
+// and what was paid before Maple held their records.
 func (q *Queries) SumTeacherPayoutRequests(ctx context.Context, teacherID int64) (int64, error) {
 	row := q.db.QueryRow(ctx, sumTeacherPayoutRequests, teacherID)
 	var column_1 int64

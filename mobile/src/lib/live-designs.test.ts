@@ -48,6 +48,10 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/teach/new-session')).toBe(true);
   });
 
+  it("includes the teacher's earnings and payouts", () => {
+    expect(isLiveDesign('/teach/earnings')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/settings')).toBe(false);
