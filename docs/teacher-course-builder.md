@@ -63,7 +63,13 @@ Only the course's teacher reads or changes it; a published course stays editable
 - **C5, the page.** The design component on the API through an adapter, parity at desk, tablet and phone,
   every control checked end to end, the old `LiveTeacherStudio` use on this route retired.
 
+C1 to C5 are built (15 Dec 2026). `LiveTeacherStudio` stays only on `/teach/studio` until Studio is wired.
+
 ## Flags
+
+- The sample contradicts itself: its headline says 32 lessons but its modules hold 28, and its publish check says
+  2 lessons have no notes while only lesson 1.1 has notes. The page shows the real counts. Its module quizzes have no
+  written questions, so they show 0 questions until the teacher writes them.
 
 - Studio's AI step waits for Edwin's choice of AI service; Studio's drafts will be rows in `teacher_courses`.
 - Interactive activities, Google Drive and the video's own streaming are stored as the block (title and link);
