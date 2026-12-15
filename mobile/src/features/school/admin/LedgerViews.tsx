@@ -329,7 +329,7 @@ export function LedgerPhone({ a, live }: { a: LedgerData; live?: LedgerLive }) {
         <Face source={s.avatar} size={64} />
         <View style={styles.flex}>
           <Text style={styles.studentName}>{s.name}</Text>
-          <Text style={styles.meta} numberOfLines={1}>{`${live?.classShort ?? 'P4A'}  •  ${s.code}`}</Text>
+          <Text style={styles.meta}>{`${live?.classShort ?? 'P4A'}  •  ${s.code}`}</Text>
         </View>
         <Pill label="Active" tone="green" icon="check" size={13} />
       </Card>
