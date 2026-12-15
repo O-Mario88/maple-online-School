@@ -20,11 +20,20 @@ SELECT
 FROM assessments_submission s
 JOIN assessments_assessment a ON a.id = s.assessment_id
 WHERE s.id = $1 AND a.created_by_id = $2
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
+  -- otherwise work set in that school's term or for that school's group.
+  AND ($3::bigint = 0
+       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
+                  WHERE wt.id = a.term_id AND wt.institution_id = $3::bigint)
+       OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint))
 `
 
 type GetSubmissionForTeacherGradingParams struct {
-	ID          int64
-	CreatedByID pgtype.Int8
+	ID              int64
+	CreatedByID     pgtype.Int8
+	WorkspaceSchool int64
 }
 
 type GetSubmissionForTeacherGradingRow struct {
@@ -35,7 +44,7 @@ type GetSubmissionForTeacherGradingRow struct {
 }
 
 func (q *Queries) GetSubmissionForTeacherGrading(ctx context.Context, arg GetSubmissionForTeacherGradingParams) (GetSubmissionForTeacherGradingRow, error) {
-	row := q.db.QueryRow(ctx, getSubmissionForTeacherGrading, arg.ID, arg.CreatedByID)
+	row := q.db.QueryRow(ctx, getSubmissionForTeacherGrading, arg.ID, arg.CreatedByID, arg.WorkspaceSchool)
 	var i GetSubmissionForTeacherGradingRow
 	err := row.Scan(
 		&i.ID,
@@ -56,11 +65,20 @@ SELECT
     a.created_at
 FROM assessments_assessment a
 WHERE a.id = $1 AND a.created_by_id = $2
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
+  -- otherwise work set in that school's term or for that school's group.
+  AND ($3::bigint = 0
+       OR ($3::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
+                  WHERE wt.id = a.term_id AND wt.institution_id = $3::bigint)
+       OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $3::bigint))
 `
 
 type GetTeacherGradingAssignmentByIDParams struct {
-	ID          int64
-	CreatedByID pgtype.Int8
+	ID              int64
+	CreatedByID     pgtype.Int8
+	WorkspaceSchool int64
 }
 
 type GetTeacherGradingAssignmentByIDRow struct {
@@ -73,7 +91,7 @@ type GetTeacherGradingAssignmentByIDRow struct {
 }
 
 func (q *Queries) GetTeacherGradingAssignmentByID(ctx context.Context, arg GetTeacherGradingAssignmentByIDParams) (GetTeacherGradingAssignmentByIDRow, error) {
-	row := q.db.QueryRow(ctx, getTeacherGradingAssignmentByID, arg.ID, arg.CreatedByID)
+	row := q.db.QueryRow(ctx, getTeacherGradingAssignmentByID, arg.ID, arg.CreatedByID, arg.WorkspaceSchool)
 	var i GetTeacherGradingAssignmentByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -183,12 +201,25 @@ SELECT
      WHERE s.assessment_id = a.id) AS graded_count
 FROM assessments_assessment a
 WHERE a.created_by_id = $1
+  -- Workspace (internal/teacherscope): 0 = all, -1 = personal (no school term or group),
+  -- otherwise work set in that school's term or for that school's group.
+  AND ($2::bigint = 0
+       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
+                  WHERE wt.id = a.term_id AND wt.institution_id = $2::bigint)
+       OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint))
 ORDER BY
     (SELECT COUNT(*) FROM assessments_submission s WHERE s.assessment_id = a.id AND s.status <> 'graded') DESC,
     a.created_at DESC,
     a.id ASC
 LIMIT 40
 `
+
+type ListTeacherGradingAssignmentsParams struct {
+	CreatedByID     pgtype.Int8
+	WorkspaceSchool int64
+}
 
 type ListTeacherGradingAssignmentsRow struct {
 	ID               int64
@@ -203,8 +234,8 @@ type ListTeacherGradingAssignmentsRow struct {
 
 // Queries for the Teacher Rapid Speed-Grader (/teach/grading).
 // Works for both independent teachers (created_by_id = teacher) and school teachers.
-func (q *Queries) ListTeacherGradingAssignments(ctx context.Context, createdByID pgtype.Int8) ([]ListTeacherGradingAssignmentsRow, error) {
-	rows, err := q.db.Query(ctx, listTeacherGradingAssignments, createdByID)
+func (q *Queries) ListTeacherGradingAssignments(ctx context.Context, arg ListTeacherGradingAssignmentsParams) ([]ListTeacherGradingAssignmentsRow, error) {
+	rows, err := q.db.Query(ctx, listTeacherGradingAssignments, arg.CreatedByID, arg.WorkspaceSchool)
 	if err != nil {
 		return nil, err
 	}

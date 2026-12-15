@@ -404,7 +404,19 @@ JOIN assessments_assessment a ON a.id = s.assessment_id
 WHERE a.created_by_id = $1
   AND s.status <> 'graded'
   AND NOT EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = s.id)
+  -- Workspace, as ListTeacherGradingAssignments: the school of the work's term or group.
+  AND ($2::bigint = 0
+       OR ($2::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
+                  WHERE wt.id = a.term_id AND wt.institution_id = $2::bigint)
+       OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = $2::bigint))
 `
+
+type TeacherUngradedStatsParams struct {
+	CreatedByID     pgtype.Int8
+	WorkspaceSchool int64
+}
 
 type TeacherUngradedStatsRow struct {
 	Total   int32
@@ -412,8 +424,8 @@ type TeacherUngradedStatsRow struct {
 }
 
 // Submissions to the teacher's assessments that have not been graded yet, plus how many are past due.
-func (q *Queries) TeacherUngradedStats(ctx context.Context, createdByID pgtype.Int8) (TeacherUngradedStatsRow, error) {
-	row := q.db.QueryRow(ctx, teacherUngradedStats, createdByID)
+func (q *Queries) TeacherUngradedStats(ctx context.Context, arg TeacherUngradedStatsParams) (TeacherUngradedStatsRow, error) {
+	row := q.db.QueryRow(ctx, teacherUngradedStats, arg.CreatedByID, arg.WorkspaceSchool)
 	var i TeacherUngradedStatsRow
 	err := row.Scan(&i.Total, &i.Overdue)
 	return i, err

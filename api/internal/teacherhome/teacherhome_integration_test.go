@@ -211,6 +211,20 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 		return map[string]string{"X-Maple-School": strconv.FormatInt(school, 10)}
 	}
 
+	// One piece of work to mark in each school's term.
+	for _, school := range []int64{a, b} {
+		var work int64
+		if err := w.Pool.QueryRow(context.Background(), `
+			INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, term_id)
+			VALUES ('assignment', 'teacher', 100, now(), $1, '', true, 'Work', $2) RETURNING id`, teacher, w.Term(school)).Scan(&work); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Pool.Exec(context.Background(), `INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
+			VALUES ('submitted', now(), '{}'::jsonb, $1, $2)`, work, student); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	for school, want := range map[int64]int64{a: classA, b: classB} {
 		code, body := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(school))
 		if code != http.StatusOK {
@@ -219,6 +233,12 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 		if got, _ := body["first_class_id"].(float64); int64(got) != want {
 			t.Fatalf("home in %d first_class_id = %v, want %d", school, body["first_class_id"], want)
 		}
+		if got := body["ungraded"].(map[string]any)["count"]; got != float64(1) {
+			t.Fatalf("home in %d has %v to mark, want 1", school, got)
+		}
+	}
+	if _, body := w.Call(teacher, http.MethodGet, pathHome, nil); body["ungraded"].(map[string]any)["count"] != float64(2) {
+		t.Fatalf("home with no school has %v to mark, want 2", body["ungraded"])
 	}
 
 	if code, _ := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(w.School("Home C"))); code != http.StatusForbidden {

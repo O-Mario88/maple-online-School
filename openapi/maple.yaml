@@ -5157,6 +5157,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/grading/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Teacher Rapid Speed-Grader (/teach/grading)
       parameters:
@@ -5173,6 +5175,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/grading/submissions/{id}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Save or update a submission grade, rubric breakdown, and feedback
       parameters:
