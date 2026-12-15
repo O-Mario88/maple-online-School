@@ -49049,6 +49049,8 @@ export interface components {
             title: string;
             /** @enum {string} */
             kind: "lesson" | "quiz";
+            /** @description The lesson's check questions (a module quiz's questions) */
+            questions: number;
         };
         TeacherCourseModule: {
             /** Format: int64 */

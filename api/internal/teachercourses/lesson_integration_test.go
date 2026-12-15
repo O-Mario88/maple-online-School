@@ -25,7 +25,7 @@ var placeValueBlocks = []map[string]any{
 
 func TestALessonKeepsItsSettingsNotesBlocksAndQuestions(t *testing.T) {
 	s := setup(t)
-	_, l := s.firstLesson(t)
+	c, l := s.firstLesson(t)
 	path := fmt.Sprintf("lessons/%d/", l)
 
 	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"type": "podcast"}, http.StatusBadRequest)
@@ -59,6 +59,11 @@ func TestALessonKeepsItsSettingsNotesBlocksAndQuestions(t *testing.T) {
 	}
 	if qs := list(t, got["questions"]); len(qs) != 2 || qs[1]["answer"] != "348,000" {
 		t.Fatalf("the questions: %v", qs)
+	}
+	// The course counts each lesson's questions, as Quizzes & Assessments shows them.
+	course := s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/", c), nil, http.StatusOK)
+	if ref := list(t, list(t, course["modules"])[0]["lessons"])[0]; ref["questions"] != 2.0 {
+		t.Fatalf("the lesson's question count: %v", ref)
 	}
 
 	// Saving the blocks again replaces them.

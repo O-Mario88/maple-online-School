@@ -21,6 +21,8 @@ type lessonJSON struct {
 	ID    int64  `json:"id"`
 	Title string `json:"title"`
 	Kind  string `json:"kind"`
+	// Questions counts the lesson's check questions (a module quiz's questions).
+	Questions int `json:"questions"`
 }
 
 type moduleJSON struct {
@@ -210,7 +212,8 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	if c.Objectives, err = pgx.CollectRows(objectives, pgx.RowTo[string]); err != nil {
 		return c, fmt.Errorf("the objectives: %w", err)
 	}
-	rows, err := tx.Query(ctx, `SELECT m.id, m.title, l.id, l.title, l.kind
+	rows, err := tx.Query(ctx, `SELECT m.id, m.title, l.id, l.title, l.kind,
+		  (SELECT count(*) FROM teacher_course_questions q WHERE q.lesson_id = l.id)::int
 		FROM teacher_course_modules m LEFT JOIN teacher_course_lessons l ON l.module_id = m.id
 		WHERE m.course_id = $1 ORDER BY m.position, m.id, l.position, l.id`, id)
 	if err != nil {
@@ -222,7 +225,8 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 		var m moduleJSON
 		var lesson *int64
 		var lessonTitle, kind *string
-		if err := rows.Scan(&m.ID, &m.Title, &lesson, &lessonTitle, &kind); err != nil {
+		var questions int
+		if err := rows.Scan(&m.ID, &m.Title, &lesson, &lessonTitle, &kind, &questions); err != nil {
 			return c, fmt.Errorf("a module: %w", err)
 		}
 		if n := len(c.Modules); n == 0 || c.Modules[n-1].ID != m.ID {
@@ -231,7 +235,7 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 		}
 		if lesson != nil {
 			last := &c.Modules[len(c.Modules)-1]
-			last.Lessons = append(last.Lessons, lessonJSON{ID: *lesson, Title: *lessonTitle, Kind: *kind})
+			last.Lessons = append(last.Lessons, lessonJSON{ID: *lesson, Title: *lessonTitle, Kind: *kind, Questions: questions})
 			c.Lessons++
 		}
 	}

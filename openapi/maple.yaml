@@ -23928,11 +23928,12 @@ components:
         updated_at: { type: string, format: date-time }
     TeacherCourseLessonRef:
       type: object
-      required: [id, title, kind]
+      required: [id, title, kind, questions]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
         kind: { type: string, enum: [lesson, quiz] }
+        questions: { type: integer, description: "The lesson's check questions (a module quiz's questions)" }
     TeacherCourseModule:
       type: object
       required: [id, title, lessons]
