@@ -4,16 +4,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 )
 
 // designData is .local/design-data.json, written by the app's `npm run design:export`
 // (mobile/scripts/design-data/export.design.ts): the design build's sample data.
 type designData struct {
-	Accounts map[string]account         `json:"accounts"`
-	API      map[string]json.RawMessage `json:"api"`
-	School   schoolDesigns              `json:"school"`
-	Access   accessDesigns              `json:"access"`
-	Hub      hubDesigns                 `json:"hub"`
+	// ExportedAt is when the sample data was exported: the samples' "minutes ago" are measured from it.
+	ExportedAt time.Time                  `json:"exportedAt"`
+	Accounts   map[string]account         `json:"accounts"`
+	API        map[string]json.RawMessage `json:"api"`
+	School     schoolDesigns              `json:"school"`
+	Access     accessDesigns              `json:"access"`
+	Hub        hubDesigns                 `json:"hub"`
 }
 
 type account struct {
@@ -145,8 +148,13 @@ type apiLibraryItem struct {
 type apiThread struct {
 	ID       int64  `json:"id"`
 	Subject  string `json:"subject"`
+	Category string `json:"category"`
 	Student  ref    `json:"student"`
 	Staff    ref    `json:"staff"`
+	// The staff member's own view of the conversation (the thread list's): starred, archived, unread.
+	Starred  bool `json:"starred"`
+	Archived bool `json:"archived"`
+	Unread   bool `json:"unread"`
 	Messages []struct {
 		Author    ref    `json:"author"`
 		Body      string `json:"body"`

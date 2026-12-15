@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 const (
 	libraryLanguage = "en"
@@ -52,6 +55,8 @@ func (s *seeder) seedMessages() error {
 		if err != nil {
 			return err
 		}
+		// The list carries the teacher's view of the conversation; the conversation itself, its messages.
+		full.Category, full.Starred, full.Archived, full.Unread = t.Category, t.Starred, t.Archived, t.Unread
 		if err := s.thread(full); err != nil {
 			return fmt.Errorf("conversation %q: %w", t.Subject, err)
 		}
@@ -70,25 +75,73 @@ func (s *seeder) thread(t apiThread) error {
 	if err != nil {
 		return err
 	}
-	var last any
-	if n := len(t.Messages); n > 0 {
-		last = t.Messages[n-1].CreatedAt
-	}
-	id, err := s.scalar(`INSERT INTO msg_threads (school_id, student_id, staff_id, subject, created_by, created_at, last_message_at)
-		VALUES ($1, $2, $3, $4, $3, COALESCE($5::timestamptz, now()), $5) RETURNING id`, s.schools[1], student, staff, t.Subject, last)
+	category, err := threadCategory(t.Category)
 	if err != nil {
 		return err
 	}
-	for _, m := range t.Messages {
+	// Each message is as long ago now as it was when the samples were exported.
+	sent := make([]time.Time, len(t.Messages))
+	for i, m := range t.Messages {
+		if sent[i], err = asLongAgo(m.CreatedAt, s.data.ExportedAt, time.Now()); err != nil {
+			return err
+		}
+	}
+	var last any
+	if n := len(sent); n > 0 {
+		last = sent[n-1]
+	}
+	id, err := s.scalar(`INSERT INTO msg_threads (school_id, student_id, staff_id, subject, created_by, created_at, last_message_at, category)
+		VALUES ($1, $2, $3, $4, $3, COALESCE($5::timestamptz, now()), $5, $6) RETURNING id`, s.schools[1], student, staff, t.Subject, last, category)
+	if err != nil {
+		return err
+	}
+	if n := len(t.Messages); n > 0 {
+		if err := s.exec(`INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, last_read_at) VALUES ($1, $2, $3, $4, $5)`,
+			id, staff, t.Starred, t.Archived, readUpTo(t, sent[n-1])); err != nil {
+			return fmt.Errorf("the teacher's view: %w", err)
+		}
+	}
+	for i, m := range t.Messages {
 		author, err := s.user(m.Author.Name)
 		if err != nil {
 			return err
 		}
-		if err := s.exec(`INSERT INTO msg_messages (thread_id, author_id, body, created_at) VALUES ($1, $2, $3, $4)`, id, author, m.Body, m.CreatedAt); err != nil {
+		if err := s.exec(`INSERT INTO msg_messages (thread_id, author_id, body, created_at) VALUES ($1, $2, $3, $4)`, id, author, m.Body, sent[i]); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// asLongAgo moves a sample time so that it is as long before now as it was before the export.
+func asLongAgo(at string, exported, now time.Time) (time.Time, error) {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("unreadable time %q: %w", at, err)
+	}
+	return now.Add(t.Sub(exported)), nil
+}
+
+// threadCategories are the inbox's folders a conversation can be filed in.
+var threadCategories = map[string]bool{"academic": true, "events": true, "announcements": true, "admissions": true}
+
+// threadCategory is a sample conversation's folder; one without a category is academic.
+func threadCategory(c string) (string, error) {
+	if c == "" {
+		return "academic", nil
+	}
+	if !threadCategories[c] {
+		return "", fmt.Errorf("no inbox folder %q", c)
+	}
+	return c, nil
+}
+
+// readUpTo is when the teacher last read the conversation: never while it is unread, else at its last message.
+func readUpTo(t apiThread, last time.Time) any {
+	if t.Unread {
+		return nil
+	}
+	return last
 }
 
 // seedNotices: the learner account's notifications, as the fake inbox shows them.
