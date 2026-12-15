@@ -1,8 +1,9 @@
 package main
 
 // Kampala Hill's Accounting overview (school admin › Accounting): the page's own records on the school's one set of
-// books. The term's income, expenses and balances are the ledger's; what the ledger can't hold is brought forward
-// under page "accounting": last term's income and expenses, 12% and 5% below this term's as the design's tiles say,
+// books. The term's balances are the ledger's; what the ledger can't hold is brought forward under page "accounting":
+// this term's income and expenses beyond the ledger's, up to the design's tiles, over the term's months so far; last
+// term's income and expenses, 12% and 5% below this term's as the design's tiles say,
 // and the months before Maple kept the books in the shape of the design's trend, adding up to those terms. The design's
 // five vendor bills go in with their days moved to the seed's (the approved one posted to Accounts Payable 2001), the
 // Stanbic and Centenary statements hold the accounts' ledger lines, matched, with one deposit of UGX 300,000 the books
@@ -51,7 +52,13 @@ type sampleOverviewBill struct {
 	Status string `json:"status"`
 }
 
+type sampleStat struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
 type sampleOverview struct {
+	Stats []sampleStat `json:"stats"`
 	Trend struct {
 		Income   []float64 `json:"income"`
 		Expenses []float64 `json:"expenses"`
@@ -94,6 +101,44 @@ func monthsBroughtForward(design []float64, upTo, termFrom, termTo int, termTota
 		}
 	}
 	out[termTo] += termTotal - held
+	return out
+}
+
+// termTiles reads this term's income and expenses from the design's tiles ("UGX 185,600,000").
+func termTiles(stats []sampleStat) (income, expenses int64, err error) {
+	for _, st := range stats {
+		var into *int64
+		switch st.Label {
+		case "Total Income":
+			into = &income
+		case "Total Expenses":
+			into = &expenses
+		default:
+			continue
+		}
+		n, err := strconv.ParseInt(strings.ReplaceAll(strings.TrimPrefix(st.Value, "UGX "), ",", ""), 10, 64)
+		if err != nil {
+			return 0, 0, fmt.Errorf("the tile %q: %w", st.Label, err)
+		}
+		*into = n
+	}
+	return income, expenses, nil
+}
+
+// beyondLedger is what of a figure the ledger doesn't hold: the part from before Maple kept the books.
+func beyondLedger(figure, ledger int64) int64 { return max(0, figure-ledger) }
+
+// spreadOver shares an amount between months in equal parts, the last taking what rounding leaves.
+func spreadOver(amount int64, months []int) map[int]int64 {
+	out := map[int]int64{}
+	if len(months) == 0 {
+		return out
+	}
+	each := amount / int64(len(months))
+	for _, m := range months {
+		out[m] = each
+	}
+	out[months[len(months)-1]] += amount - each*int64(len(months))
 	return out
 }
 
@@ -298,6 +343,9 @@ func (s *seeder) seedOverviewFigures(sample sampleOverview, school int64) error 
 	if err != nil {
 		return err
 	}
+	if term, err = s.bringThisTermForward(sample, school, now, term); err != nil {
+		return err
+	}
 	year := last.EndDate.Time.Year()
 	recorded, err := q.BooksMonthFlows(s.ctx, dbgen.BooksMonthFlowsParams{SchoolID: school, Year: int32(year)})
 	if err != nil {
@@ -333,6 +381,41 @@ func (s *seeder) seedOverviewFigures(sample sampleOverview, school int64) error 
 		}
 	}
 	return s.seedTermBudget(school, now)
+}
+
+// bringThisTermForward stores what of this term's income and expenses, as the design's tiles give them, the ledger
+// doesn't hold, spread over the term's months so far, and answers the term's figures with it.
+func (s *seeder) bringThisTermForward(sample sampleOverview, school int64, now dbgen.BooksOpenTermRow, term dbgen.BooksFlowsRow) (dbgen.BooksFlowsRow, error) {
+	income, expenses, err := termTiles(sample.Stats)
+	if err != nil {
+		return term, err
+	}
+	var months []time.Time
+	today := time.Now().In(eat)
+	for m := time.Date(now.StartDate.Time.Year(), now.StartDate.Time.Month(), 1, 0, 0, 0, 0, eat); !m.After(today); m = m.AddDate(0, 1, 0) {
+		months = append(months, m)
+	}
+	keys := make([]int, len(months))
+	for i := range months {
+		keys[i] = i
+	}
+	for _, part := range []struct {
+		measure        string
+		figure, ledger int64
+	}{{"income", income, term.IncomeMinor}, {"expenses", expenses, term.ExpensesMinor}} {
+		extra := beyondLedger(part.figure, part.ledger)
+		if err := s.bringForwardOn(accountingPage, school, now.ID, part.measure, extra); err != nil {
+			return term, err
+		}
+		for i, amount := range spreadOver(extra, keys) {
+			if err := s.bringForwardOn(accountingPage, school, now.ID, fmt.Sprintf("%s:%s", part.measure, months[i].Format("2006-01")), amount); err != nil {
+				return term, err
+			}
+		}
+	}
+	term.IncomeMinor += beyondLedger(income, term.IncomeMinor)
+	term.ExpensesMinor += beyondLedger(expenses, term.ExpensesMinor)
+	return term, nil
 }
 
 func (s *seeder) bringForwardOn(page string, school, term int64, measure string, amount int64) error {

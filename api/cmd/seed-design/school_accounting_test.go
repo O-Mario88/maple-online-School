@@ -50,3 +50,29 @@ func TestTheSamplesBillsMoveToTheSeedsDays(t *testing.T) {
 		t.Error("a vendor with no expense account is refused")
 	}
 }
+
+// The design's tiles give this term's income and expenses; what the ledger doesn't hold of them is brought forward.
+func TestThisTermsTilesAreBroughtForwardBeyondTheLedger(t *testing.T) {
+	stats := []sampleStat{{Label: "Total Income", Value: "UGX 185,600,000"}, {Label: "Total Expenses", Value: "UGX 123,400,000"}}
+	income, expenses, err := termTiles(stats)
+	if err != nil || income != 185_600_000 || expenses != 123_400_000 {
+		t.Fatalf("the tiles: %d %d %v", income, expenses, err)
+	}
+	if got := beyondLedger(income, 14_760_000); got != 170_840_000 {
+		t.Errorf("brought forward beyond the ledger: %d", got)
+	}
+	if got := beyondLedger(1_000, 5_000); got != 0 {
+		t.Errorf("a ledger already past the tile brings nothing forward: %d", got)
+	}
+	if _, _, err := termTiles([]sampleStat{{Label: "Total Income", Value: "lots"}}); err == nil {
+		t.Error("a tile that isn't an amount is refused")
+	}
+}
+
+// This term's brought-forward income falls in the term's months so far, in equal shares that add up to it.
+func TestThisTermsBroughtForwardIsSpreadOverItsMonthsSoFar(t *testing.T) {
+	got := spreadOver(100, []int{10, 11, 12})
+	if got[10]+got[11]+got[12] != 100 || got[10] != 33 || got[12] != 34 {
+		t.Errorf("spread: %v", got)
+	}
+}

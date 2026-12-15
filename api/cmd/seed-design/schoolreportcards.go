@@ -2,7 +2,8 @@ package main
 
 // School admin › Report Cards' sample (docs/school-report-cards.md, R2): Primary 4A's marks in the subject the
 // sample's table shows, as the sample's statuses have them (a Pending learner has no mark yet, and Peter's 48 waits
-// for moderation), Daniel Okello's marks in the subjects on the sample's card, the learners' admission numbers, the
+// for moderation), Daniel Okello's marks in the subjects on the sample's card (the school's own Primary 4A learner of
+// that name, not the design learner, who is in S3), the learners' admission numbers, the
 // class teacher's and head teacher's signatures and the school's seal. Nothing is signed off: the sample's
 // Moderation tab has moderation in progress.
 
@@ -166,7 +167,7 @@ func (s *seeder) seedSchoolReportCards(pages pagesExport, appRoot string) error 
 func (s *seeder) admissionNumbers(class int64, marks []reportMark) error {
 	numbered := map[int64]bool{}
 	for _, m := range marks {
-		id, err := s.user(m.name)
+		id, err := s.schoolLearner(m.name)
 		if err != nil {
 			return err
 		}
@@ -208,7 +209,7 @@ func (s *seeder) admission(student int64, number string) error {
 // subjectMark stores a learner's mark in a subject (by the sample's name for it), entered by the subject's teacher on
 // the class's timetable, else the class teacher.
 func (s *seeder) subjectMark(class, term int64, learner, subjectName string, mark float64, comment string, at time.Time) error {
-	student, err := s.user(learner)
+	student, err := s.schoolLearner(learner)
 	if err != nil {
 		return err
 	}
