@@ -4473,7 +4473,7 @@ type TeacherCourseBlock struct {
 	Kind     string
 	Title    string
 	Meta     string
-	MediaID  pgtype.UUID
+	FileID   pgtype.Int8
 	Url      string
 	Seconds  int32
 	Position int32
@@ -4526,13 +4526,16 @@ type TeacherCourseQuestion struct {
 }
 
 type TeacherCourseResource struct {
-	ID        int64
-	CourseID  int64
-	ModuleID  pgtype.Int8
-	LessonID  pgtype.Int8
-	MediaID   pgtype.UUID
-	Title     string
-	CreatedAt pgtype.Timestamptz
+	ID          int64
+	CourseID    int64
+	ModuleID    pgtype.Int8
+	LessonID    pgtype.Int8
+	Title       string
+	ContentType string
+	SizeBytes   int64
+	StorageKey  string
+	Listed      bool
+	CreatedAt   pgtype.Timestamptz
 }
 
 type TeacherEarningRecord struct {

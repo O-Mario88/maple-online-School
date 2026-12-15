@@ -1,7 +1,6 @@
 package teachercourses
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 
@@ -103,38 +102,6 @@ func (h *Handler) addLesson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, out)
-}
-
-// editLesson renames a lesson or changes whether it is a lesson or a quiz.
-func (h *Handler) editLesson(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Title *string `json:"title"`
-		Kind  *string `json:"kind"`
-	}
-	err := h.edit(r, &in, "lesson", func(tx pgx.Tx, _ int64) error {
-		if in.Title != nil {
-			name, err := title(*in.Title, maxLessonTitle)
-			if err != nil {
-				return err
-			}
-			in.Title = &name
-		}
-		if in.Kind != nil {
-			kind, err := lessonKind(*in.Kind)
-			if err != nil {
-				return err
-			}
-			in.Kind = &kind
-		}
-		_, err := tx.Exec(r.Context(), `UPDATE teacher_course_lessons SET title = COALESCE($2, title), kind = COALESCE($3, kind) WHERE id = $1`,
-			pathID(r), in.Title, in.Kind)
-		return err
-	})
-	if err != nil {
-		answer(w, "edit lesson", err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": pathID(r)})
 }
 
 // removeLesson deletes a lesson, unless it is the course's last.
@@ -239,93 +206,4 @@ func lessonKind(raw string) (string, error) {
 		return "quiz", nil
 	}
 	return "", invalid("A lesson is a lesson or a quiz.")
-}
-
-// copyCourse copies a course and everything in it to a new draft, returning its id.
-func copyCourse(ctx context.Context, tx pgx.Tx, from int64) (int64, error) {
-	var to int64
-	if err := tx.QueryRow(ctx, `INSERT INTO teacher_courses (teacher_id, title, description, board, subject, cover_id,
-		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate)
-		SELECT teacher_id, left(title || ' (copy)', 120), description, board, subject, cover_id,
-		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate
-		FROM teacher_courses WHERE id = $1 RETURNING id`, from).Scan(&to); err != nil {
-		return 0, fmt.Errorf("copy the course: %w", err)
-	}
-	for _, q := range []string{
-		`INSERT INTO teacher_course_objectives (course_id, text, position) SELECT $2, text, position FROM teacher_course_objectives WHERE course_id = $1`,
-		`INSERT INTO teacher_course_resources (course_id, media_id, title) SELECT $2, media_id, title FROM teacher_course_resources
-		 WHERE course_id = $1 AND module_id IS NULL AND lesson_id IS NULL`,
-	} {
-		if _, err := tx.Exec(ctx, q, from, to); err != nil {
-			return 0, fmt.Errorf("copy the course's objectives and resources: %w", err)
-		}
-	}
-	modules, err := ids(ctx, tx, `SELECT id FROM teacher_course_modules WHERE course_id = $1 ORDER BY position, id`, from)
-	if err != nil {
-		return 0, err
-	}
-	for _, m := range modules {
-		var newModule int64
-		if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_modules (course_id, title, position)
-			SELECT $2, title, position FROM teacher_course_modules WHERE id = $1 RETURNING id`, m, to).Scan(&newModule); err != nil {
-			return 0, fmt.Errorf("copy a module: %w", err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_resources (course_id, module_id, media_id, title)
-			SELECT $3, $2, media_id, title FROM teacher_course_resources WHERE module_id = $1 AND lesson_id IS NULL`, m, newModule, to); err != nil {
-			return 0, fmt.Errorf("copy a module's resources: %w", err)
-		}
-		lessons, err := ids(ctx, tx, `SELECT id FROM teacher_course_lessons WHERE module_id = $1 ORDER BY position, id`, m)
-		if err != nil {
-			return 0, err
-		}
-		for _, l := range lessons {
-			if err := copyLesson(ctx, tx, l, newModule, to); err != nil {
-				return 0, err
-			}
-		}
-	}
-	return to, nil
-}
-
-// copyLesson copies a lesson, its blocks with their timestamps, its questions and its resources into a module.
-func copyLesson(ctx context.Context, tx pgx.Tx, from, module, course int64) error {
-	var to int64
-	if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_lessons (module_id, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes)
-		SELECT $2, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes FROM teacher_course_lessons WHERE id = $1
-		RETURNING id`, from, module).Scan(&to); err != nil {
-		return fmt.Errorf("copy a lesson: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_questions (lesson_id, question, answer, options, position)
-		SELECT $2, question, answer, options, position FROM teacher_course_questions WHERE lesson_id = $1`, from, to); err != nil {
-		return fmt.Errorf("copy a lesson's questions: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_resources (course_id, module_id, lesson_id, media_id, title)
-		SELECT $3, $4, $2, media_id, title FROM teacher_course_resources WHERE lesson_id = $1`, from, to, course, module); err != nil {
-		return fmt.Errorf("copy a lesson's resources: %w", err)
-	}
-	blocks, err := ids(ctx, tx, `SELECT id FROM teacher_course_blocks WHERE lesson_id = $1 ORDER BY position, id`, from)
-	if err != nil {
-		return err
-	}
-	for _, b := range blocks {
-		var newBlock int64
-		if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_blocks (lesson_id, kind, title, meta, media_id, url, seconds, position)
-			SELECT $2, kind, title, meta, media_id, url, seconds, position FROM teacher_course_blocks WHERE id = $1 RETURNING id`, b, to).Scan(&newBlock); err != nil {
-			return fmt.Errorf("copy a block: %w", err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_marks (block_id, at, label, kind)
-			SELECT $2, at, label, kind FROM teacher_course_marks WHERE block_id = $1`, b, newBlock); err != nil {
-			return fmt.Errorf("copy a video's timestamps: %w", err)
-		}
-	}
-	return nil
-}
-
-// ids runs a query of one id column.
-func ids(ctx context.Context, tx pgx.Tx, query string, args ...any) ([]int64, error) {
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list: %w", err)
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }

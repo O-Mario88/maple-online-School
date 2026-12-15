@@ -53,13 +53,32 @@ CREATE TABLE teacher_course_lessons (
 );
 CREATE INDEX teacher_course_lessons_module ON teacher_course_lessons (module_id, position);
 
+-- A file the teacher uploads to the course: a download for learners, and what a video, image or PDF block shows.
+CREATE TABLE teacher_course_resources (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    course_id    bigint NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    module_id    bigint REFERENCES teacher_course_modules(id) ON DELETE SET NULL,
+    lesson_id    bigint REFERENCES teacher_course_lessons(id) ON DELETE SET NULL,
+    title        text   NOT NULL CHECK (title <> '' AND length(title) <= 200),
+    content_type text   NOT NULL,
+    size_bytes   bigint NOT NULL CHECK (size_bytes > 0),
+    -- A duplicated course's files share their bytes, so the key is not unique.
+    storage_key  text   NOT NULL,
+    -- Whether learners see it under Resources & Downloads; a block's own file need not be listed there.
+    listed       boolean NOT NULL DEFAULT true,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX teacher_course_resources_course ON teacher_course_resources (course_id, created_at);
+CREATE INDEX teacher_course_resources_key ON teacher_course_resources (storage_key);
+
 CREATE TABLE teacher_course_blocks (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lesson_id bigint  NOT NULL REFERENCES teacher_course_lessons(id) ON DELETE CASCADE,
     kind      text    NOT NULL CHECK (kind IN ('video', 'text', 'image', 'pdf', 'quiz', 'interactive', 'youtube', 'drive', 'link', 'discussion')),
     title     text    NOT NULL CHECK (title <> '' AND length(title) <= 160),
     meta      text    NOT NULL DEFAULT '' CHECK (length(meta) <= 80),
-    media_id  uuid    REFERENCES media_files(id) ON DELETE SET NULL,
+    -- The course file a video, image or PDF block shows, or a link for YouTube, Google Drive and web links.
+    file_id   bigint  REFERENCES teacher_course_resources(id) ON DELETE SET NULL,
     url       text    NOT NULL DEFAULT '' CHECK (length(url) <= 2000),
     -- A video's length in seconds, for its timestamps.
     seconds   integer NOT NULL DEFAULT 0 CHECK (seconds >= 0),
@@ -94,23 +113,12 @@ CREATE TABLE teacher_course_objectives (
 );
 CREATE INDEX teacher_course_objectives_course ON teacher_course_objectives (course_id, position);
 
-CREATE TABLE teacher_course_resources (
-    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    course_id  bigint NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
-    module_id  bigint REFERENCES teacher_course_modules(id) ON DELETE CASCADE,
-    lesson_id  bigint REFERENCES teacher_course_lessons(id) ON DELETE CASCADE,
-    media_id   uuid   NOT NULL REFERENCES media_files(id) ON DELETE CASCADE,
-    title      text   NOT NULL CHECK (title <> '' AND length(title) <= 200),
-    created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX teacher_course_resources_course ON teacher_course_resources (course_id, created_at);
-
 -- +goose Down
-DROP TABLE teacher_course_resources;
 DROP TABLE teacher_course_objectives;
 DROP TABLE teacher_course_questions;
 DROP TABLE teacher_course_marks;
 DROP TABLE teacher_course_blocks;
+DROP TABLE teacher_course_resources;
 DROP TABLE teacher_course_lessons;
 DROP TABLE teacher_course_modules;
 DROP TABLE teacher_courses;

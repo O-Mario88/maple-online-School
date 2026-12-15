@@ -45,6 +45,7 @@ type summaryJSON struct {
 type courseJSON struct {
 	summaryJSON
 	Description string       `json:"description"`
+	Objectives  []string     `json:"objectives"`
 	Modules     []moduleJSON `json:"modules"`
 }
 
@@ -219,6 +220,13 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	if err := tx.QueryRow(ctx, `SELECT id, title, status, board, subject, updated_at, description FROM teacher_courses WHERE id = $1`, id).
 		Scan(&c.ID, &c.Title, &c.Status, &c.Board, &c.Subject, &c.UpdatedAt, &c.Description); err != nil {
 		return c, fmt.Errorf("the course: %w", err)
+	}
+	objectives, err := tx.Query(ctx, `SELECT text FROM teacher_course_objectives WHERE course_id = $1 ORDER BY position, id`, id)
+	if err != nil {
+		return c, fmt.Errorf("the objectives: %w", err)
+	}
+	if c.Objectives, err = pgx.CollectRows(objectives, pgx.RowTo[string]); err != nil {
+		return c, fmt.Errorf("the objectives: %w", err)
 	}
 	rows, err := tx.Query(ctx, `SELECT m.id, m.title, l.id, l.title, l.kind
 		FROM teacher_course_modules m LEFT JOIN teacher_course_lessons l ON l.module_id = m.id
