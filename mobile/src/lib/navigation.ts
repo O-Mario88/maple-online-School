@@ -5,6 +5,7 @@
  * Items marked `preview` are design screens built on mock data; they only
  * appear in builds with EXPO_PUBLIC_MOCK_DATA=true (see lib/mock.ts).
  */
+import { commandShellNavItems } from '@/features/command/navigation/command-navigation';
 import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
 import { PUBLIC_PREVIEWS } from './public-previews';
@@ -188,43 +189,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     item('community', 'School Network', '/network/school', 'globe'),
     item('school-profile', 'School profile', '/admin/school-profile', 'building'),
   ],
-  command: [
-    // All Maple Command pages run on the live Go API and are exposed in both live and design builds.
-    { ...home, label: 'Overview' },
-    item('executive', 'Executive overview', '/command/overview', 'chart'),
-    { ...item('trust', 'Trust and safety', '/command/trust', 'flag'), short: 'Trust' },
-    item('trust-queue', 'Verification queue', '/command/trust-queue', 'check'),
-    item('institutions', 'Schools', '/command/institutions', 'school'),
-    item('revenue', 'Revenue', '/command/finance/revenue', 'chart'),
-    item('payouts', 'Payouts', '/command/finance/payouts', 'wallet'),
-    item('invoices', 'Invoices', '/command/finance/invoices', 'receipt'),
-    item('tax', 'Tax and compliance', '/command/finance/tax', 'percent'),
-    item('pf-subscriptions', 'Subscriptions', '/command/finance/subscriptions', 'sync'),
-    item('pf-transactions', 'Payment transactions', '/command/finance/transactions', 'wallet'),
-    item('pf-settlements', 'Settlements', '/command/finance/settlements', 'layers'),
-    item('pf-receivables', 'Receivables', '/command/finance/receivables', 'database'),
-    item('pf-recognition', 'Revenue recognition', '/command/finance/revenue-recognition', 'layers'),
-    item('pf-contracts', 'Contracts', '/command/finance/contracts', 'doc'),
-    item('pf-teacher-payables', 'Teacher payables', '/command/finance/teacher-payables', 'people'),
-    item('pf-expenses', 'Corporate expenses', '/command/finance/expenses', 'wallet'),
-    item('pf-payroll', 'Corporate payroll', '/command/finance/payroll', 'people'),
-    item('pf-ledger', 'General ledger', '/command/finance/accounting', 'book'),
-    item('pf-forecast', 'Forecasting', '/command/finance/forecast', 'chart'),
-    item('pf-reports', 'Financial reports', '/command/finance/reports', 'doc'),
-    item('pf-profitability', 'Profitability', '/command/finance/profitability', 'chart'),
-    item('pf-integrations', 'Integrations', '/command/finance/integrations', 'link'),
-    item('curricula', 'Curricula', '/command/curricula', 'map'),
-    { ...item('alignment', 'Curriculum review', '/command/alignment', 'check'), short: 'Review' },
-    library,
-    item('ops', 'Operations', '/command/ops', 'live'),
-    item('security', 'Security', '/command/security', 'alert'),
-    item('audit-logs', 'Audit logs', '/command/security/audit-logs', 'clipboard'),
-    item('data-requests', 'Data requests', '/command/security/data-requests', 'lock'),
-    item('support', 'Support', '/command/security/support', 'help'),
-    item('communications', 'Communications', '/command/communications', 'chat'),
-    item('announcements', 'Announcements', '/command/communications/announcements', 'megaphone'),
-    item('broadcasts', 'Broadcasts', '/command/communications/broadcasts', 'send'),
-  ],
+  command: commandShellNavItems(),
 };
 
 export function navFor(portal: Portal, mock = false): readonly NavItem[] {

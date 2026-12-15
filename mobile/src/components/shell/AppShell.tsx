@@ -125,8 +125,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   // The teacher references don't show the shared tab bar: they have their own white one.
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
-  // Design builds give parent mode (and the two school-admin references) the references' own phone tab bar.
-  const portalTabs = designed ? (isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance.
+  const portalTabs = designed ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
 
   return (
     <ShellContext.Provider value={shell}>

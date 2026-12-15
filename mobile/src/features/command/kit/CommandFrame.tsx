@@ -19,6 +19,8 @@ import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
+import { UnifiedCommandSidebar } from '@/features/command/navigation/CommandSidebar';
+import { searchCommandNav, toCommandNavGroups } from '@/features/command/navigation/command-navigation';
 
 
 export interface CmdMe {
@@ -42,89 +44,12 @@ export interface NavGroup {
   children?: readonly NavChild[];
 }
 
-/** The Maple Command sidebar, shared by every page. Items without a page of their own open the closest one. */
 /** A count from the design's sample: shown in design builds, never in a real build, which has no such figure yet. */
 const sample = (n: number, design: boolean) => (design ? n : undefined);
 
-/** The Maple Command sidebar; design builds show the sample's Trust & Safety counts. */
+/** The unified Maple Command sidebar built from the single authoritative navigation registry. */
 export function cmdNav(design: boolean): readonly NavGroup[] {
-  return [
-  { label: 'Overview', icon: 'home', href: '/command/overview' },
-  { label: 'Users & Growth', icon: 'people', href: '/command/overview' },
-  { label: 'Institutions', icon: 'building', href: '/command/institutions' },
-  { label: 'Schools', icon: 'school', href: '/command/institutions' },
-  { label: 'Classes (Live)', icon: 'screen', href: '/command/ops' },
-  { label: 'Curricula', icon: 'book', href: '/command/curricula' },
-  { label: 'Learning & Academic', icon: 'library', href: '/command/alignment' },
-  { label: 'Engagement', icon: 'sparkle', href: '/command/overview' },
-  { label: 'Commerce (GMV)', icon: 'cart', href: '/command/finance/revenue' },
-  { label: 'Retention', icon: 'sync', href: '/command/overview' },
-  { label: 'Regions', icon: 'globe', href: '/command/institutions' },
-  { label: 'Reports', icon: 'chart', href: '/command/finance/reports' },
-  {
-    label: 'Finance',
-    icon: 'wallet',
-    children: [
-      { label: 'Revenue & Escrow', href: '/command/finance/revenue' },
-      { label: 'Subscriptions', href: '/command/finance/subscriptions' },
-      { label: 'Transactions', href: '/command/finance/transactions' },
-      { label: 'Settlements', href: '/command/finance/settlements' },
-      { label: 'Receivables', href: '/command/finance/receivables' },
-      { label: 'Revenue Recognition', href: '/command/finance/revenue-recognition' },
-      { label: 'Contracts', href: '/command/finance/contracts' },
-      { label: 'Payouts', href: '/command/finance/payouts' },
-      { label: 'Teacher Payables', href: '/command/finance/teacher-payables' },
-      { label: 'Invoices', href: '/command/finance/invoices' },
-      { label: 'Expenses', href: '/command/finance/expenses' },
-      { label: 'Payroll', href: '/command/finance/payroll' },
-      { label: 'General Ledger', href: '/command/finance/accounting' },
-      { label: 'Forecasting', href: '/command/finance/forecast' },
-      { label: 'Reports', href: '/command/finance/reports' },
-      { label: 'Profitability', href: '/command/finance/profitability' },
-      { label: 'Integrations', href: '/command/finance/integrations' },
-      { label: 'Tax & Compliance', href: '/command/finance/tax' },
-    ],
-  },
-  {
-    label: 'Operations',
-    icon: 'settings',
-    children: [{ label: 'System Operations', href: '/command/ops' }, { label: 'LiveKit Health', href: '/command/ops' }, { label: 'Job Queues (River)', href: '/command/ops' }, { label: 'Infrastructure', href: '/command/ops' }, { label: 'Alerts & Incidents', href: '/command/ops' }],
-  },
-  {
-    label: 'Security',
-    icon: 'shield',
-    children: [
-      { label: 'Security Dashboard', href: '/command/security' },
-      { label: 'Audit Logs', href: '/command/security/audit-logs' },
-      { label: 'Data Requests', href: '/command/security/data-requests' },
-      { label: 'Support Escalations', href: '/command/security/support' },
-    ],
-  },
-  {
-    label: 'Trust & Safety',
-    icon: 'verified',
-    href: '/command/trust',
-    children: [
-      { label: 'Verification Queue', href: '/command/trust-queue', count: sample(47, design) },
-      { label: 'Flagged Content', href: '/command/trust', count: sample(12, design) },
-      { label: 'Safeguarding Alerts', href: '/command/trust', count: sample(5, design) },
-      { label: 'Appeals', href: '/command/trust', count: sample(3, design) },
-      { label: 'Policy Rules', href: '/command/trust' },
-      { label: 'Audit Log', href: '/command/security/audit-logs' },
-    ],
-  },
-  {
-    label: 'Communications',
-    icon: 'chat',
-    children: [
-      { label: 'Messages', href: '/command/communications' },
-      { label: 'Announcements', href: '/command/communications/announcements' },
-      { label: 'Broadcasts', href: '/command/communications/broadcasts' },
-      { label: 'Templates', href: '/command/communications/announcements' },
-      { label: 'Notification Logs', href: '/command/communications/broadcasts' },
-    ],
-  },
-  ];
+  return toCommandNavGroups(design);
 }
 
 export const CMD_NAV: readonly NavGroup[] = cmdNav(DESIGN_DATA);
@@ -294,17 +219,24 @@ function flattenNav(nav: readonly NavGroup[]): { label: string; group?: string; 
   return out;
 }
 
-function CommandTopBar({ search, me, nav }: { search: string; me: CmdMe; nav: readonly NavGroup[] }) {
+function CommandTopBar({ search, me, nav, unified }: { search: string; me: CmdMe; nav?: readonly NavGroup[]; unified: boolean }) {
   const may = useOptionalCanOpen();
   const [query, setQuery] = useState('');
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
+    if (unified || !nav) {
+      return searchCommandNav(q, { may: may ?? undefined }).map(({ item, groupLabel }) => ({
+        label: item.label,
+        group: groupLabel,
+        href: item.href,
+      }));
+    }
     const allowed = may ? filterNavForRole(nav, may) : nav;
     return flattenNav(allowed)
       .filter((item) => `${item.label} ${item.group ?? ''} ${item.href}`.toLowerCase().includes(q))
       .slice(0, 8);
-  }, [nav, may, query]);
+  }, [nav, may, query, unified]);
   const jump = (href: string) => {
     setQuery('');
     router.push(href as never);
@@ -360,8 +292,8 @@ export function CommandDesk({
   active,
   sub,
   children,
-  nav = CMD_NAV,
-  home = '/command/overview',
+  nav,
+  home = '/',
   top,
   footer,
   width,
@@ -372,6 +304,7 @@ export function CommandDesk({
   active: string;
   sub?: string;
   children: ReactNode;
+  /** Pass a custom nav only for non-Command workspaces (e.g. School Admin BooksFrame). Omit for Maple Command & Finance. */
   nav?: readonly NavGroup[];
   home?: string;
   /** Replaces the command top bar (the Platform Finance workspace has its own). */
@@ -380,15 +313,20 @@ export function CommandDesk({
   footer?: ReactNode;
   /** Lay the page out at this reference width and scale it to the window (the finance references are 1672 wide). */
   width?: number;
-  /** Hides the sidebar, for a top bar whose menu button folds it away. */
+  /** Hides a custom sidebar when a non-Command top bar folds it away. */
   folded?: boolean;
 }) {
+  const isUnifiedCommand = !nav || nav === CMD_NAV;
   return (
     <DeskHost minWidth={width}>
       <View style={styles.desk}>
-        {folded ? null : <CommandSide active={active} sub={sub} nav={nav} home={home} platform={nav === CMD_NAV} footer={footer} />}
+        {isUnifiedCommand ? (
+          <UnifiedCommandSidebar fallbackActive={active} fallbackSub={sub} footer={footer} />
+        ) : folded ? null : (
+          <CommandSide active={active} sub={sub} nav={nav} home={home} platform={false} footer={footer} />
+        )}
         <View style={styles.column}>
-          {top ?? <CommandTopBar search={search} me={me} nav={nav} />}
+          {top ?? <CommandTopBar search={search} me={me} nav={nav} unified={isUnifiedCommand} />}
           <View style={styles.main}>{children}</View>
         </View>
       </View>
@@ -439,20 +377,18 @@ export function CommandPhone({ me, children, footer }: { me: CmdMe; children: Re
 
 export { isCommandRefPath } from '@/lib/portal-frame';
 
-/** The command phone tab bar: Overview, Trust, this page's section, Finance or Security, and More. */
-export function commandTabs(path: string, design = DESIGN_DATA): readonly PortalTab[] {
-  const overview: PortalTab = { label: 'Overview', icon: 'home', href: '/command/overview' };
-  const trust: PortalTab = { label: 'Trust', icon: 'verified', href: path.startsWith('/command/trust') ? path : '/command/trust-queue', badge: sample(47, design) };
-  const schools: PortalTab = { label: 'Schools', icon: 'building', href: '/command/institutions' };
-  const finance: PortalTab = { label: 'Finance', icon: 'wallet', href: path.startsWith('/command/finance') ? path : '/command/finance/revenue' };
-  const security: PortalTab = { label: 'Security', icon: 'shield', href: path.startsWith('/command/security') ? path : '/command/security' };
-  const more: PortalTab = { label: 'More', icon: 'more', href: '/more' };
-  if (path.startsWith('/command/security')) return [overview, trust, schools, security, more];
-  if (path === '/command/ops') return [overview, trust, { label: 'Ops', icon: 'pulse', href: path }, finance, more];
-  if (path.startsWith('/command/communications')) return [overview, trust, { label: 'Messages', icon: 'chat', href: path }, finance, more];
-  if (path === '/command/curricula') return [overview, trust, { label: 'Curricula', icon: 'book', href: path }, finance, more];
-  if (path === '/command/alignment') return [overview, trust, { label: 'Review', icon: 'library', href: path }, finance, more];
-  return [overview, trust, schools, finance, more];
+/**
+ * Consistent mobile bottom bar for Platform Admin (Maple Command & Platform Finance).
+ * Never mutates tab destinations per page; More opens the full grouped administration menu.
+ */
+export function commandTabs(_path: string, design = DESIGN_DATA): readonly PortalTab[] {
+  return [
+    { label: 'Home', icon: 'home', href: '/' },
+    { label: 'Overview', icon: 'chart', href: '/command/overview' },
+    { label: 'Trust', icon: 'verified', href: '/command/trust-queue', badge: sample(47, design) },
+    { label: 'Finance', icon: 'wallet', href: '/command/finance/revenue' },
+    { label: 'More', icon: 'more', href: '/more' },
+  ];
 }
 
 const styles = StyleSheet.create({

@@ -3,6 +3,10 @@ import path from 'node:path';
 
 import { FIN_NAV } from '@/features/command/finance/FinKit';
 import { CMD_NAV, commandTabs, type NavGroup } from '@/features/command/kit/CommandFrame';
+import {
+  AVAILABLE_COMMAND_DESTINATIONS,
+  resolveActiveCommandItem,
+} from '@/features/command/navigation/command-navigation';
 import { isLiveDesign } from '@/lib/live-designs';
 import { navFor } from '@/lib/navigation';
 import { ownFrame } from '@/lib/portal-frame';
@@ -96,41 +100,46 @@ function discoverCommandRoutes(dir: string, prefix = '/command'): string[] {
 }
 
 describe('Platform Admin sidebar navigation consistency', () => {
-  it('gives every item in CMD_NAV and FIN_NAV a valid route href', () => {
-    for (const [name, nav] of [
-      ['CMD_NAV', CMD_NAV],
-      ['FIN_NAV', FIN_NAV],
-    ] as const) {
-      const links = collectLinks(nav);
-      const missingHref = links.filter((l) => !l.href).map((l) => `${name}: ${l.label}`);
-      expect(missingHref).toEqual([]);
-      const brokenRoute = links.filter((l) => l.href && !routeFileExists(l.href)).map((l) => `${name}: ${l.label} -> ${l.href}`);
-      expect(brokenRoute).toEqual([]);
+  it('uses one identical unified sidebar across Maple Command and Platform Finance with zero duplicate destinations', () => {
+    expect(FIN_NAV).toBe(CMD_NAV);
+    const links = collectLinks(CMD_NAV);
+    const missingHref = links.filter((l) => !l.href).map((l) => l.label);
+    expect(missingHref).toEqual([]);
+
+    const brokenRoute = links
+      .filter((l) => l.href && !routeFileExists(l.href))
+      .map((l) => `${l.label} -> ${l.href}`);
+    expect(brokenRoute).toEqual([]);
+
+    const seenHrefs = new Set<string>();
+    const duplicates: string[] = [];
+    for (const l of links) {
+      if (l.href && seenHrefs.has(l.href)) duplicates.push(`${l.label} (${l.href})`);
+      if (l.href) seenHrefs.add(l.href);
     }
+    expect(duplicates).toEqual([]);
   });
 
-  it('reaches every Maple Command route from CMD_NAV, FIN_NAV, live AppShell nav, and marks all as live designs', () => {
+  it('reaches every Maple Command route from the unified registry and AppShell nav, and marks all as live designs', () => {
     const discovered = discoverCommandRoutes(COMMAND_APP_DIR);
     expect(discovered).toEqual([...ALL_COMMAND_PAGES].sort());
 
-    const cmdHrefs = new Set(collectLinks(CMD_NAV).map((l) => l.href));
-    const finHrefs = new Set(collectLinks(FIN_NAV).map((l) => l.href));
+    const cmdHrefs = new Set(AVAILABLE_COMMAND_DESTINATIONS.map((i) => i.href));
     const shellHrefs = new Set(navFor('command', false).map((i) => i.href));
 
     for (const page of discovered) {
       expect(cmdHrefs.has(page)).toBe(true);
-      expect(finHrefs.has(page)).toBe(true);
       expect(shellHrefs.has(page)).toBe(true);
       expect(isLiveDesign(page, 'command')).toBe(true);
       expect(ownFrame('command', page)).toBe('school');
     }
+    expect(cmdHrefs.has('/')).toBe(true);
+    expect(shellHrefs.has('/')).toBe(true);
     expect(isLiveDesign('/', 'command')).toBe(true);
     expect(ownFrame('command', '/')).toBe('school');
   });
 
-  it('matches every CommandDesk active/sub and FinDesk sub prop to an actual sidebar item', () => {
-    const cmdGroups = new Map(CMD_NAV.map((g) => [g.label, new Set((g.children ?? []).map((c) => c.label))]));
-    const finChildren = new Set((FIN_NAV.find((g) => g.label === 'Finance')?.children ?? []).map((c) => c.label));
+  it('resolves every CommandDesk active/sub and FinDesk sub prop to a canonical registry item', () => {
     const mismatches: string[] = [];
 
     for (const file of walkTsx(COMMAND_FEATURE_DIR)) {
@@ -140,17 +149,17 @@ describe('Platform Admin sidebar navigation consistency', () => {
         const tag = m[0];
         const active = tag.match(/\bactive="([^"]+)"/)?.[1];
         const sub = tag.match(/\bsub="([^"]+)"/)?.[1];
-        if (!active || !cmdGroups.has(active)) {
-          mismatches.push(`${path.basename(file)}: unknown CommandDesk active="${active ?? ''}"`);
-        } else if (sub && !cmdGroups.get(active)?.has(sub)) {
-          mismatches.push(`${path.basename(file)}: unknown CommandDesk sub="${sub}" under active="${active}"`);
+        const match = resolveActiveCommandItem(undefined, active, sub);
+        if (!match) {
+          mismatches.push(`${path.basename(file)}: unresolved CommandDesk active="${active ?? ''}" sub="${sub ?? ''}"`);
         }
       }
       for (const m of src.matchAll(/<FinDesk\b[^>]*>/g)) {
         const tag = m[0];
         const sub = tag.match(/\bsub="([^"]+)"/)?.[1];
-        if (!sub || !finChildren.has(sub)) {
-          mismatches.push(`${path.basename(file)}: unknown FinDesk sub="${sub ?? ''}"`);
+        const match = resolveActiveCommandItem(undefined, 'Finance', sub);
+        if (!match || match.groupId !== 'finance') {
+          mismatches.push(`${path.basename(file)}: unresolved FinDesk sub="${sub ?? ''}"`);
         }
       }
     }
@@ -158,9 +167,12 @@ describe('Platform Admin sidebar navigation consistency', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('gives every Command phone tab bar entry a valid route', () => {
-    for (const page of ALL_COMMAND_PAGES) {
-      for (const tab of commandTabs(page, false)) {
+  it('gives every Command page one consistent phone tab bar with valid routes', () => {
+    const baseline = commandTabs('/command/overview', false).map((t) => `${t.label}:${t.href}`);
+    for (const page of ['/', ...ALL_COMMAND_PAGES]) {
+      const tabs = commandTabs(page, false);
+      expect(tabs.map((t) => `${t.label}:${t.href}`)).toEqual(baseline);
+      for (const tab of tabs) {
         expect(routeFileExists(tab.href)).toBe(true);
       }
     }

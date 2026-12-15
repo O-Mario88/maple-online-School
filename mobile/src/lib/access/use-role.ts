@@ -25,9 +25,11 @@ export function useCanOpen(): (path: string) => boolean {
   return useCallback((path: string) => canOpen(path.split('?')[0], who), [who]);
 }
 
+const useSafeOptionalMe = typeof useOptionalMe === 'function' ? useOptionalMe : () => null;
+
 /** Role checker for shared frames that may also render in isolated tests without AuthProvider. */
 export function useOptionalCanOpen(): ((path: string) => boolean) | null {
-  const person = useOptionalMe();
+  const person = useSafeOptionalMe();
   return useMemo(() => {
     if (!person) return null;
     const who: Who = {
