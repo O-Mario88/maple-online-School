@@ -198,7 +198,6 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
             <LiveSchoolHomeStats />
           )}
           <Grid min={380}>
-            {!mock ? <SchoolCurriculumCard user={user} /> : null}
             <TodaySection />
             <LearnersEntryCard />
             <QuickActions
@@ -235,6 +234,8 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
             ) : (
               <LiveSchoolHomeAudit />
             )}
+            {/* Not in the dashboard's design: after the cards it shows, so its first screen stays the design's. */}
+            {!mock ? <SchoolCurriculumCard user={user} /> : null}
           </Grid>
         </>
       );

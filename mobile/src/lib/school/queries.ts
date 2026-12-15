@@ -118,9 +118,10 @@ export function useSaveRegister() {
 }
 
 /** Attendance & QR Access for one school day (today in Kampala when day is null). */
-export function useAttendancePage(school: number, day: string | null) {
+export function useAttendancePage(school: number, day: string | null, enabled = true) {
   return useQuery({
     queryKey: ['school', school, 'attendance', day],
+    enabled: enabled && school > 0,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const query = day === null ? {} : { date: day };

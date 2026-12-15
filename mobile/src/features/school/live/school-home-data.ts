@@ -1,6 +1,7 @@
 /**
- * Maps live School Admin Go API payloads (`attendance`, `ledger`, `settings`) onto the
- * leadership KPIs, class mastery progress bars, and recent audit log shown on School Admin Home (`/`).
+ * The school dashboard's (`/`) leadership figures from the Go API: today's register (GET
+ * /api/v1/schools/{school}/attendance/), the curriculum taught (GET /api/v1/curriculum/schools/{school}/delivery/),
+ * the fees billed and collected (the finance summary) and the activity log (School admin › Settings).
  */
 
 export interface SchoolHomeClassRow {
@@ -18,80 +19,65 @@ export interface SchoolHomeAuditRow {
 }
 
 export interface SchoolHomeView {
+  /** Learners in today, late ones too, out of every learner. */
   studentAttendance: number | null;
+  /** Teachers in today out of those not on approved leave. */
   teacherAttendance: number | null;
+  /** Topics taught out of the topics the school's classes follow. */
+  syllabus: { done: number; of: number };
   syllabusCoverage: number | null;
   feeCollection: number | null;
-  classCount: number;
+  /** The school's classes (streams), or null before they load. */
+  streams: number | null;
   byClass: SchoolHomeClassRow[];
   audit: SchoolHomeAuditRow[];
 }
 
+type Count = { done: number; of: number };
+
 export interface SchoolHomeSources {
-  attendance?: {
-    stats?: readonly { label?: string; value?: string; sub?: string; short?: string }[];
-    byClass?: readonly { grade?: string; enrolled?: number; present?: number; rate?: string }[];
+  attendance: {
+    students: { present: number; late: number; total: number };
+    teachers: { on_time: number; late: number; on_leave: number; total: number };
+    grades: readonly { grade: string; enrolled: number; present: number; late: number }[];
   } | null;
-  ledger?: {
-    totals?: { fees?: number; paid?: number; outstanding?: number };
-  } | null;
-  settingsLog?: readonly {
-    id?: number | string;
-    when?: string;
-    user?: string;
-    action?: string;
-    detail?: string;
-  }[] | null;
+  delivery: { classes: readonly { topics: Count }[] } | null;
+  summary: { billed_minor: number; collected_minor: number } | null;
+  streams: number | null;
+  settingsLog: readonly { id?: number | string; when?: string; user?: string; action?: string; detail?: string }[] | null;
 }
 
-function parsePercent(text?: string): number | null {
-  if (!text) return null;
-  const m = /(\d+(?:\.\d+)?)\s*%/.exec(text);
-  if (!m) return null;
-  const v = Number(m[1]);
-  return Number.isFinite(v) ? Math.max(0, Math.min(1, v / 100)) : null;
-}
+const AUDIT_ROWS = 6;
+
+const share = (part: number, whole: number): number | null => (whole > 0 ? Math.max(0, Math.min(1, part / whole)) : null);
 
 export function schoolHomeFromApi(src: SchoolHomeSources): SchoolHomeView {
-  const stats = src.attendance?.stats ?? [];
-  const studentStat = stats.find((s) => (s.label ?? '').toLowerCase().includes('student'));
-  const teacherStat = stats.find((s) => (s.label ?? '').toLowerCase().includes('teacher'));
-  const studentAttendance = parsePercent(studentStat?.sub ?? studentStat?.short ?? studentStat?.value);
-  const teacherAttendance = parsePercent(teacherStat?.sub ?? teacherStat?.short ?? teacherStat?.value);
+  const a = src.attendance;
+  const studentAttendance = a ? share(a.students.present + a.students.late, a.students.total) : null;
+  const teacherAttendance = a ? share(a.teachers.on_time + a.teachers.late, a.teachers.total - a.teachers.on_leave) : null;
 
-  const byClass: SchoolHomeClassRow[] = (src.attendance?.byClass ?? [])
-    .filter((c) => Boolean(c.grade))
-    .map((c) => {
-      const enrolled = Number(c.enrolled ?? 0);
-      const present = Number(c.present ?? 0);
-      const parsed = parsePercent(c.rate);
-      const attendance = parsed ?? (enrolled > 0 ? present / enrolled : 0);
-      return { className: String(c.grade), present, enrolled, attendance };
-    });
+  const syllabus = (src.delivery?.classes ?? []).reduce<Count>((sum, c) => ({ done: sum.done + c.topics.done, of: sum.of + c.topics.of }), { done: 0, of: 0 });
+  const feeCollection = src.summary ? share(src.summary.collected_minor, src.summary.billed_minor) : null;
 
-  const syllabusCoverage =
-    byClass.length > 0 ? byClass.reduce((sum, c) => sum + c.attendance, 0) / byClass.length : studentAttendance;
-
-  const fees = Number(src.ledger?.totals?.fees ?? 0);
-  const paid = Number(src.ledger?.totals?.paid ?? 0);
-  const feeCollection = fees > 0 ? Math.max(0, Math.min(1, paid / fees)) : null;
-
-  const audit: SchoolHomeAuditRow[] = (src.settingsLog ?? []).slice(0, 6).map((item, idx) => {
-    const title = [item.action, item.detail].filter(Boolean).join(' · ');
-    return {
-      key: String(item.id ?? `${item.when ?? ''}-${idx}`),
-      action: title || 'Activity recorded',
-      who: item.user || 'School staff',
-      when: item.when || '',
-    };
+  const byClass = (a?.grades ?? []).map((g) => {
+    const present = g.present + g.late;
+    return { className: g.grade, present, enrolled: g.enrolled, attendance: share(present, g.enrolled) ?? 0 };
   });
+
+  const audit = (src.settingsLog ?? []).slice(0, AUDIT_ROWS).map((item, idx) => ({
+    key: String(item.id ?? `${item.when ?? ''}-${idx}`),
+    action: [item.action, item.detail].filter(Boolean).join(' · ') || 'Activity recorded',
+    who: item.user || 'School staff',
+    when: item.when || '',
+  }));
 
   return {
     studentAttendance,
     teacherAttendance,
-    syllabusCoverage,
+    syllabus,
+    syllabusCoverage: share(syllabus.done, syllabus.of),
     feeCollection,
-    classCount: byClass.length,
+    streams: src.streams,
     byClass,
     audit,
   };
