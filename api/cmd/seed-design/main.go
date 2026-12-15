@@ -344,6 +344,11 @@ func run() error {
 		return fmt.Errorf("teacher resource library: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's Resource Library (%d files, its folders, sharing and collections).\n", libraryFiles)
+	courseLessons, err := s.seedTeacherCourse(exported, *appRoot, s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher course editor: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's O-Level Mathematics draft for the Course editor (%d lessons, lesson 1.1's content, files and cover).\n", courseLessons)
 	// After the school's plan (the subscription plans): the Settings page's plan card lists what its version offers.
 	settingsPeople, bursarLocked, err := s.seedSchoolSettings(exported, *appRoot)
 	if err != nil {
