@@ -19,7 +19,8 @@ const SIDE_WIDTH = 214;
 /** How far the teacher pages float their top bar in from the canvas edge, before scaling. */
 const TEACHER_INSET = 14;
 
-const NO_ADMIN: AdminMe = { name: '', role: '', avatar: 0, initial: '', notifications: 0 };
+/** A real build's school frame: the signed-in name comes from the API, the role as every live admin page labels it. */
+const NO_ADMIN: AdminMe = { name: '', role: 'School Administrator', avatar: 0, initial: '', notifications: 0 };
 
 /** Decides, for a page's path, which portal frame the layout draws around it. AppShell provides it. */
 export type FrameRule = (path: string, courseId?: string) => FramePortal | null;

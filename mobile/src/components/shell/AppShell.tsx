@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { hidesAppBars, layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { buildLayoutFrame, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -95,17 +95,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path, portal)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
-  // (PortalScreen), so the frame never swaps as you move around the portal. Design builds only for now.
-  const layout = design && !locked ? layoutFrame(portal, path) : null;
+  // (PortalScreen), so the frame never swaps as you move around the portal. Real builds frame the school
+  // portal only for now (lib/portal-frame buildLayoutFrame).
+  const layout = !locked ? buildLayoutFrame(portal, path, design) : null;
   const { lockFor } = access;
   const phase = access.access?.phase ?? null;
   const pricingSeen = access.pricingSeen;
   // The same decision for any screen of the stack, from its own path (a screen behind this one keeps its frame).
   const frameRule = useCallback<FrameRule>(
     (p, id) => {
-      if (!design) return null;
       if (accessRedirect({ path: p, phase, lock: lockFor(p, id), pricingSeen }) !== null) return null;
-      return layoutFrame(portal, p);
+      return buildLayoutFrame(portal, p, design);
     },
     [design, phase, lockFor, pricingSeen, portal],
   );

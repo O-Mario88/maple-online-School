@@ -134,6 +134,17 @@ export function layoutFrame(portal: string, path: string): FramePortal | null {
   return portal as FramePortal;
 }
 
+/**
+ * The frame the layout draws in this build. A design build frames every portal; a real build frames
+ * the school portal, whose frame names the signed-in person from the API. The parent and teacher
+ * frames still read sample data, so real builds leave them out until they are ported.
+ */
+export function buildLayoutFrame(portal: string, path: string, design: boolean): FramePortal | null {
+  const frame = layoutFrame(portal, path);
+  if (design) return frame;
+  return frame === 'school' ? frame : null;
+}
+
 interface MenuLink {
   label: string;
   href: string;

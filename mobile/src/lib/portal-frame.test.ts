@@ -1,4 +1,4 @@
-import { activeLabel, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -69,6 +69,24 @@ describe('layoutFrame', () => {
   it('draws nothing for the learner, whose header and sidebar come from the shell', () => {
     expect(layoutFrame('learner', '/messages')).toBeNull();
     expect(layoutFrame('teacher', '/')).toBeNull();
+  });
+});
+
+describe('buildLayoutFrame', () => {
+  it('draws the school frame around school pages in a real build, as the designs do', () => {
+    expect(buildLayoutFrame('school', '/messages', false)).toBe('school');
+    expect(buildLayoutFrame('school', '/learn/live', false)).toBe('school');
+  });
+
+  it("keeps the parent and teacher frames to design builds until their live frames are ported", () => {
+    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBeNull();
+    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBeNull();
+    expect(buildLayoutFrame('parent', '/family/attendance', true)).toBe('parent');
+    expect(buildLayoutFrame('teacher', '/learn/live', true)).toBe('teacher');
+  });
+
+  it('still draws nothing around a school page that draws its own frame', () => {
+    expect(buildLayoutFrame('school', '/admin/finance/fees', false)).toBeNull();
   });
 });
 
