@@ -1,0 +1,57 @@
+/**
+ * The teacher's workspace: one school they work at, or their personal (independent) teaching.
+ * The switcher sets it; every teacher API request then names it in the X-Maple-School header, and
+ * the Go API limits its answer to that workspace (api/internal/teacherscope). With none chosen the
+ * API answers for every workspace, as before.
+ */
+import type { Query, QueryClient } from '@tanstack/react-query';
+
+export const WORKSPACE_HEADER = 'X-Maple-School';
+
+const TEACHER_PATH = '/api/v1/teacher/';
+const WORKSPACES_PATH = '/api/v1/teacher/workspaces/';
+
+// Kept outside React, like the chosen portal (lib/portal-context), so it lasts for the session.
+let current: string | null = null;
+
+/** The chosen workspace: a school id, "personal", or null for none. */
+export function teacherWorkspace(): string | null {
+  return current;
+}
+
+export function setTeacherWorkspace(workspace: string | null): void {
+  current = workspace;
+}
+
+/** The request with the workspace header added, when it is a teacher API request and one is chosen. */
+export function withTeacherWorkspace(request: Request, workspace: string | null): Request {
+  if (!workspace) return request;
+  const path = new URL(request.url).pathname;
+  if (!path.startsWith(TEACHER_PATH) || path === WORKSPACES_PATH) return request;
+  const headers = new Headers(request.headers);
+  headers.set(WORKSPACE_HEADER, workspace);
+  return new Request(request, { headers });
+}
+
+// Everything but the person and their list of schools belongs to a workspace.
+const belongsToWorkspace = (q: Query) => q.queryKey[0] !== 'me' && !(q.queryKey[0] === 'teacher' && q.queryKey[1] === 'workspaces');
+
+/**
+ * Opens a workspace and has every page load again for it. A request still under way was sent for the old
+ * workspace, and React Query would hand its answer to the reload, so it is called off first.
+ */
+export async function openTeacherWorkspace(client: QueryClient, workspace: string): Promise<void> {
+  setTeacherWorkspace(workspace);
+  await client.cancelQueries({ predicate: belongsToWorkspace });
+  await client.invalidateQueries({ predicate: belongsToWorkspace });
+}
+
+/**
+ * The workspace to open now, or null to leave things as they are: the teacher's first while none is
+ * chosen, or when the chosen one is not among theirs (another teacher signed in on this device).
+ */
+export function workspaceToOpen(chosen: string | null, available: readonly string[]): string | null {
+  if (available.length === 0) return null;
+  if (chosen !== null && available.includes(chosen)) return null;
+  return available[0];
+}

@@ -4,6 +4,7 @@ import { apiUrlForThisBuild } from '@/lib/api/api-url';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
 import { mockApi, mockData } from '@/lib/mock';
+import { teacherWorkspace, withTeacherWorkspace } from '@/lib/teacher-workspace';
 
 import type { components, paths } from './schema';
 
@@ -21,7 +22,9 @@ export function onSignedOut(listener: SignedOutListener): () => void {
   return () => signedOutListeners.delete(listener);
 }
 
-const clientFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const clientFetch = async (request: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  // A teacher's requests name the workspace chosen in the switcher (lib/teacher-workspace).
+  const input = request instanceof Request ? withTeacherWorkspace(request, teacherWorkspace()) : request;
   // A design build's sample books open in the one reader: their reader addresses are answered from the sample.
   // It is loaded only then, so a deployment build's first page load leaves the sample reader out.
   const design = mockData();
