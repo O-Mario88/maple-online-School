@@ -20802,6 +20802,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/{id}/host/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The host console of a session, for the class's teacher or the school's leaders
+         * @description The session, the class level, the class's active learners (by name, with whether they have joined the lesson) and the lesson's files. Video, chat, quizzes and breakout rooms need a live-class service, which isn't connected yet.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The host console */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveHostConsole"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/provision-webinar/": {
         parameters: {
             query?: never;
@@ -45102,6 +45147,27 @@ export interface components {
             next: string | null;
             previous: string | null;
             results: components["schemas"]["Lesson"][];
+        };
+        LiveHostConsole: {
+            session: components["schemas"]["LiveSession"];
+            /** @description The class level's name, or empty */
+            level: string;
+            learners: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                /** @description A site asset key for the learner's picture, where one is stored */
+                avatar: string | null;
+                /** @description On the lesson's register */
+                joined: boolean;
+            }[];
+            materials: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                kind: "pdf" | "video" | "other";
+                url: string;
+            }[];
         };
         LiveSession: {
             /** Format: int64 */

@@ -43,6 +43,8 @@ type Store interface {
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	CreateRecovery(ctx context.Context, sess Session, studentID int64, summary string, recording *string) (Recovery, error)
 	UpdateRecovery(ctx context.Context, rec Recovery, sess Session) (Recovery, error)
+	// HostConsole loads what the host console shows for a session the viewer runs.
+	HostConsole(ctx context.Context, sess Session) (HostConsole, error)
 }
 
 // Handler serves live sessions, reminders and missed-session recovery.
@@ -74,6 +76,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
 		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
+		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)

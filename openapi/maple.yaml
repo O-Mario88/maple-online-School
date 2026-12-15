@@ -7275,6 +7275,19 @@ paths:
         "403": { description: "Not enrolled or not the class's staff (forbidden), or the week's free live classes are used (live_limit)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: "The room isn't open (not_open): no start time yet, more than 15 minutes early, ended, cancelled or no link" }
+  /api/v1/live-sessions/live-session/{id}/host/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The host console of a session, for the class's teacher or the school's leaders
+      description: "The session, the class level, the class's active learners (by name, with whether they have joined the lesson) and the lesson's files. Video, chat, quizzes and breakout rooms need a live-class service, which isn't connected yet."
+      responses:
+        "200":
+          description: The host console
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveHostConsole" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/live-sessions/live-session/provision-webinar/:
     post:
       summary: Not available yet; paste a Meet or Zoom link instead
@@ -20410,6 +20423,32 @@ components:
         results:
           type: array
           items: { $ref: "#/components/schemas/Lesson" }
+    LiveHostConsole:
+      type: object
+      required: [session, level, learners, materials]
+      properties:
+        session: { $ref: "#/components/schemas/LiveSession" }
+        level: { type: string, description: "The class level's name, or empty" }
+        learners:
+          type: array
+          items:
+            type: object
+            required: [id, name, avatar, joined]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              avatar: { type: string, nullable: true, description: "A site asset key for the learner's picture, where one is stored" }
+              joined: { type: boolean, description: "On the lesson's register" }
+        materials:
+          type: array
+          items:
+            type: object
+            required: [id, title, kind, url]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              kind: { type: string, enum: [pdf, video, other] }
+              url: { type: string }
     LiveSession:
       type: object
       required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject]
