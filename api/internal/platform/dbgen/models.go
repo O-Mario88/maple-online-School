@@ -4445,6 +4445,96 @@ type TeacherCohortStudent struct {
 	EnrolledAt pgtype.Timestamptz
 }
 
+type TeacherCourse struct {
+	ID          int64
+	TeacherID   int64
+	Title       string
+	Description string
+	Board       string
+	Subject     string
+	CoverID     pgtype.UUID
+	Status      string
+	PriceKind   string
+	PriceUgx    int64
+	Access      string
+	Enrol       string
+	VideoDone   int16
+	QuizPass    int16
+	Certificate string
+	ItemID      pgtype.Int8
+	PublishedAt pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type TeacherCourseBlock struct {
+	ID       int64
+	LessonID int64
+	Kind     string
+	Title    string
+	Meta     string
+	MediaID  pgtype.UUID
+	Url      string
+	Seconds  int32
+	Position int32
+}
+
+type TeacherCourseLesson struct {
+	ID        int64
+	ModuleID  int64
+	Title     string
+	Kind      string
+	Position  int32
+	Type      string
+	Minutes   int32
+	DoneRule  string
+	Downloads bool
+	Comments  bool
+	InNav     bool
+	Notes     string
+}
+
+type TeacherCourseMark struct {
+	ID      int64
+	BlockID int64
+	At      int32
+	Label   string
+	Kind    string
+}
+
+type TeacherCourseModule struct {
+	ID       int64
+	CourseID int64
+	Title    string
+	Position int32
+}
+
+type TeacherCourseObjective struct {
+	ID       int64
+	CourseID int64
+	Text     string
+	Position int32
+}
+
+type TeacherCourseQuestion struct {
+	ID       int64
+	LessonID int64
+	Question string
+	Answer   string
+	Options  []string
+	Position int32
+}
+
+type TeacherCourseResource struct {
+	ID        int64
+	CourseID  int64
+	ModuleID  pgtype.Int8
+	LessonID  pgtype.Int8
+	MediaID   pgtype.UUID
+	Title     string
+	CreatedAt pgtype.Timestamptz
+}
+
 type TeacherEarningRecord struct {
 	ID           int64
 	TeacherID    int64

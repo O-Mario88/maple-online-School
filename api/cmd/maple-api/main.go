@@ -80,6 +80,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherattendance"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachercalendar"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherclasses"
+	"github.com/O-Mario88/maple-online-School/api/internal/teachercourses"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherearnings"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachergrading"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherhome"
@@ -222,6 +223,7 @@ func run() error {
 	modules = append(modules, schoollibrary.NewHandler(pool, schoollibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, signedIn).Mount)
 	// School admin › Timetable: periods, lessons, unscheduled periods, conflicts and covers (docs/school-timetable.md).
 	modules = append(modules, schooltimetable.NewHandler(pool, signedIn).WithPhotos(media.NewPhotoLinks(pool, signer)).Mount)
+	modules = append(modules, teachercourses.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, schoolreportcards.NewHandler(pool, signedIn).WithPassportKey(cfg.PassportKey).WithFiles(media.NewPhotoLinks(pool, signer)).Mount)
 	// Attendance & QR Access: a school day's registers, gate and lesson scans, staff leave and attendance notices.
 	modules = append(modules, gate.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn, gate.BadgeKey(cfg.JWTSigningKey)).Mount)
