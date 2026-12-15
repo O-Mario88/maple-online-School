@@ -486,6 +486,11 @@ func run() error {
 		return fmt.Errorf("messages: %w", err)
 	}
 	fmt.Printf("Stored %d conversations with their people, messages, reactions, files and links, their faces and the inbox's figures.\n", conversations)
+	linked, err := setUnsetWork(ctx, pool)
+	if err != nil {
+		return fmt.Errorf("the classes work is set for: %w", err)
+	}
+	fmt.Printf("Set %d pieces of work for the classes of the learners who handed them in.\n", linked)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}

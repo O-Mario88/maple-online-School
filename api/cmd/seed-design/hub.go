@@ -193,13 +193,23 @@ func slugOf(title string) string {
 	return strings.Trim(nonWord.ReplaceAllString(strings.ToLower(title), "-"), "-")
 }
 
-// subjectOf reads "Mathematics - Fractions and Decimals" as its subject and topic.
-func subjectOf(title string) (string, string) {
-	subject, topic, ok := strings.Cut(title, " - ")
-	if !ok {
-		return "", title
+// levelSubject is a session title's "S3 Mathematics": a class level and a single-word subject.
+var levelSubject = regexp.MustCompile(`^([PS][1-7]) (\S+)$`)
+
+// subjectOf reads "S3 Mathematics · Quadratic Equations" as its level, subject and topic (and the
+// older "Mathematics - Fractions and Decimals" as a subject and topic). A title naming no one class
+// level and subject, such as a bootcamp across S3–S4, has only a topic.
+func subjectOf(title string) (string, string, string) {
+	if head, topic, ok := strings.Cut(title, " · "); ok {
+		if m := levelSubject.FindStringSubmatch(head); m != nil {
+			return m[1], m[2], topic
+		}
+		return "", "", title
 	}
-	return subject, topic
+	if subject, topic, ok := strings.Cut(title, " - "); ok {
+		return "", subject, topic
+	}
+	return "", "", title
 }
 
 // seedHub fills the live classes hub as the sample has it, moved to this week: the learner's school
@@ -353,31 +363,60 @@ func (s *seeder) hubTutors(learner int64) error {
 // one class per subject and teacher in the learner's school, each session a lesson with its room.
 // They are Senior 1 classes: the sample's topics (ratios, percentages, cells and tissues, spreadsheets)
 // are Lower Secondary ones, and Biology and ICT are taught from Senior 1.
+// hubSchoolClasses makes the learner's classes at his school: one per subject his school's live
+// classes name, at the level they name, taught by the teacher who holds them. A subject at his level
+// that only a bootcamp names (Chemistry) gets a class too, taught by the bootcamp's teacher.
 func (s *seeder) hubSchoolClasses(learner int64, shift int) error {
 	school := s.schools[1]
-	level, err := s.level("Senior 1")
-	if err != nil {
-		return err
+	classes := map[string]int64{} // by level and subject
+	class := func(lvl, subject, teacher string) (int64, error) {
+		key := lvl + " " + subject
+		if id, ok := classes[key]; ok {
+			return id, nil
+		}
+		level, err := s.level(lvl)
+		if err != nil {
+			return 0, err
+		}
+		id, err := s.hubClass(subject, teacher, school, level)
+		if err != nil {
+			return 0, err
+		}
+		classes[key] = id
+		if err := s.enrolID(id, learner); err != nil {
+			return 0, err
+		}
+		for _, name := range s.classmates {
+			if err := s.enrol(id, name); err != nil {
+				return 0, err
+			}
+		}
+		return id, nil
 	}
-	classes := map[string]int64{}
+	levels := map[string]bool{}
 	for _, x := range s.data.Hub.Sessions {
 		if x.Kind != "school" {
 			continue
 		}
-		subject, topic := subjectOf(x.Title)
-		key := subject + "|" + x.Teacher
-		class, ok := classes[key]
-		if !ok {
-			if class, err = s.hubClass(subject, x.Teacher, school, level); err != nil {
-				return err
-			}
-			classes[key] = class
-			if err := s.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at)
-				VALUES ($1, $2, 'active', now()) ON CONFLICT DO NOTHING`, class, learner); err != nil {
-				return err
-			}
+		lvl, subject, topic := subjectOf(x.Title)
+		if lvl == "" || subject == "" {
+			return fmt.Errorf("the school live class %q names no class level and subject", x.Title)
 		}
-		if err := s.hubLiveClass(x, topic, class, shift); err != nil {
+		levels[lvl] = true
+		id, err := class(lvl, subject, x.Teacher)
+		if err != nil {
+			return err
+		}
+		if err := s.hubLiveClass(x, topic, id, shift); err != nil {
+			return err
+		}
+	}
+	for _, x := range s.data.Hub.Sessions {
+		lvl, subject, _ := subjectOf(x.Title)
+		if x.Kind != "bootcamp" || !levels[lvl] || subject == "" {
+			continue
+		}
+		if _, err := class(lvl, subject, x.Teacher); err != nil {
 			return err
 		}
 	}
@@ -412,7 +451,10 @@ func (s *seeder) hubClass(subject, teacherName string, school, level int64) (int
 	if err != nil {
 		return 0, err
 	}
-	class, err := s.newClass(subject+" Live Classes", school, level, teacher)
+	if err := s.member(teacher, school, "subject_teacher"); err != nil {
+		return 0, err
+	}
+	class, err := s.newClass(subject, school, level, teacher)
 	if err != nil {
 		return 0, err
 	}

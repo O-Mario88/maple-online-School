@@ -260,10 +260,11 @@ func seedLearnerHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 type homeSchool struct {
 	learner, teacher, school, term, level int64
 	classes                               map[string]int64
+	teachers                              map[string]int64 // who teaches each subject's class
 }
 
 func findHomeSchool(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learnerEmail, teacherEmail string) (homeSchool, error) {
-	k := homeSchool{classes: map[string]int64{}}
+	k := homeSchool{classes: map[string]int64{}, teachers: map[string]int64{}}
 	if err := tx.QueryRow(ctx, `SELECT id FROM accounts_user WHERE email = $1`, learnerEmail).Scan(&k.learner); err != nil {
 		return k, fmt.Errorf("the design learner %s: %w", learnerEmail, err)
 	}
@@ -316,7 +317,20 @@ func subjectClass(ctx context.Context, tx pgx.Tx, k *homeSchool, subject string,
 	if id, ok := k.classes[subject]; ok {
 		return id, nil
 	}
-	var offered, class int64
+	// His class for the subject at his school and level, made with the live classes hub, if he has one.
+	var class, teacher int64
+	err := tx.QueryRow(ctx, `SELECT c.id, c.teacher_id FROM classes_class c
+		JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.student_id = $1 AND e.status = 'active'
+		WHERE c.institution_id = $2 AND c.class_level_id = $3 AND c.title = $4 ORDER BY c.id LIMIT 1`,
+		k.learner, k.school, k.level, subject).Scan(&class, &teacher)
+	if err == nil {
+		k.classes[subject], k.teachers[subject] = class, teacher
+		return class, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("the learner's %s class: %w", subject, err)
+	}
+	var offered int64
 	if err := tx.QueryRow(ctx, `INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id)
 		SELECT true, $1, s.id FROM curriculum_subject s WHERE s.name = $2
 		ON CONFLICT (institution_id, subject_id) DO UPDATE SET is_offered = true RETURNING id`, k.school, subject).Scan(&offered); err != nil {
@@ -330,7 +344,7 @@ func subjectClass(ctx context.Context, tx pgx.Tx, k *homeSchool, subject string,
 		now, class, k.learner); err != nil {
 		return 0, fmt.Errorf("enrol the design learner in %s: %w", subject, err)
 	}
-	k.classes[subject] = class
+	k.classes[subject], k.teachers[subject] = class, k.teacher
 	return class, nil
 }
 
@@ -346,7 +360,7 @@ func storeHomeSubjects(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 		}
 		formative := float64(s.score) * formativeShare
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, formative, float64(s.score)-formative, s.score, now, class, k.teacher, k.learner, k.term); err != nil {
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term); err != nil {
 			return fmt.Errorf("the %s mark: %w", s.name, err)
 		}
 	}
@@ -387,8 +401,11 @@ func storeHomeMarked(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHome
 		var assessment, submission int64
 		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, term_id, created_by_id, instructions, is_published, title, due_at)
 			VALUES ($1, $2, $3, $4, $5, $6, 'Answer every question.', true, $7, $8) RETURNING id`,
-			assessmentKind, assessmentSource, markedOutOf, handedIn.AddDate(0, 0, -5), k.term, k.teacher, title, handedIn.AddDate(0, 0, 1)).Scan(&assessment); err != nil {
+			assessmentKind, assessmentSource, markedOutOf, handedIn.AddDate(0, 0, -5), k.term, k.teachers[s.name], title, handedIn.AddDate(0, 0, 1)).Scan(&assessment); err != nil {
 			return fmt.Errorf("the work %s: %w", title, err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, k.classes[s.name]); err != nil {
+			return fmt.Errorf("the class of %s: %w", title, err)
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
 			VALUES ('graded', $1, '{"text": "Answered every question."}', $2, $3, $4) RETURNING id`, handedIn, s.score, assessment, k.learner).Scan(&submission); err != nil {
