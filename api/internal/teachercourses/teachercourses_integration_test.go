@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachercourses"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
@@ -22,7 +23,7 @@ func setup(t *testing.T) world {
 	w := testkit.New(t)
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
-	teachercourses.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	teachercourses.NewHandler(w.Pool, w.Auth.RequireUser).WithFiles(media.DiskBlobs{Dir: t.TempDir()}, teachercourses.FileSigner([]byte("teacher-courses-test-key-0123456789"))).Mount(r)
 	w.Router = r
 	return world{World: w, teacher: w.Person("teacher", "", 0), other: w.Person("teacher", "", 0), learner: w.Person("student", "", 0)}
 }

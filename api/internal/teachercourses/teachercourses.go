@@ -18,6 +18,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
@@ -26,11 +27,14 @@ const (
 	coursePath = basePath + "{id}/"
 	modulePath = basePath + "modules/{id}/"
 	lessonPath = basePath + "lessons/{id}/"
+	filePath   = basePath + "files/{id}/"
 )
 
 type Handler struct {
 	pool        *pgxpool.Pool
 	requireUser func(http.Handler) http.Handler
+	blobs       media.Blobs
+	links       *media.Signer
 }
 
 func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
@@ -38,6 +42,8 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 }
 
 func (h *Handler) Mount(r chi.Router) {
+	// A file's signed link is its own key, so learners and the reader open it without a session.
+	r.Get(filePath+"download/", h.serveFile)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.list)
@@ -48,6 +54,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(coursePath+"modules/", h.addModule)
 		r.Post(coursePath+"order/", h.order)
 		r.Put(coursePath+"objectives/", h.putObjectives)
+		r.Get(coursePath+"files/", h.files)
+		r.Post(coursePath+"files/", h.upload)
+		r.Delete(filePath, h.removeFile)
 		r.Patch(modulePath, h.renameModule)
 		r.Delete(modulePath, h.removeModule)
 		r.Post(modulePath+"lessons/", h.addLesson)
