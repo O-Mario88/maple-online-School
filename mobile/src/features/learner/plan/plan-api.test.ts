@@ -61,7 +61,7 @@ describe('the learning plan from the API', () => {
   });
 
   it('suggests next steps from the records until the learner keeps their own focus', () => {
-    const fallback = [{ id: 'todo-1', text: 'Biology · Project', done: false, href: '/learn/subjects' }];
+    const fallback = [{ id: 'todo-1', text: 'Biology · Project', done: false, href: '/learn/subjects' as const }];
     const fresh = api({ mine: { ...api().mine, focus: [] } });
     expect(planFromApi(fresh, { ...ctx, focus: fallback }).focus).toEqual(fallback);
   });
