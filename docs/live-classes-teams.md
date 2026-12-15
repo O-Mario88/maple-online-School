@@ -51,8 +51,12 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   link") until all four `MS_` settings are set; the server refuses to start with only some of them. Tested against a
   stand-in Microsoft server. Still to do: a button for it. The approved designs have none, so where it goes needs
   Edwin's approval.
-- **TM3, the register from Teams.** After the session's end, a job reads the attendance report and fills the lesson's
-  register; the Host console's tiles show who joined.
+- **TM3, the register from Teams.** Built 15 Dec 2026: every five minutes the API reads the attendance reports of
+  Teams classes that ended at least ten minutes ago (`attendance_synced_at` marks each class done). The class's active
+  learners whose Maple email is in the report are marked present with their minutes. A mark the teacher already made
+  stays, and learners Teams didn't see are left for the teacher. A class without a report is asked again for a day.
+  The Host console's tiles show who attended. Off until Teams is connected; tested against a stand-in Microsoft
+  server. Learners must join with the email they use on Maple for the match to work.
 - **TM4, the replay.** The job stores the recording's link as the replay and the transcript beside it, where the
   tenant's policy allows.
 - **TM5, video inside Maple (decision).** Azure Communication Services in the Host console and the learner classroom.

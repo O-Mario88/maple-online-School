@@ -27,6 +27,8 @@ const (
 	maxBody = 1 << 20
 )
 
+var errNotConfigured = errors.New("microsoft teams isn't configured")
+
 // Config is Maple's app registration and organizer (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET,
 // MS_TEAMS_ORGANIZER). LoginURL and GraphURL are left empty except in tests.
 type Config struct {
@@ -71,7 +73,7 @@ func (c *Client) Enabled() bool {
 // CreateMeeting makes a Teams meeting for subject from start to end.
 func (c *Client) CreateMeeting(ctx context.Context, subject string, start, end time.Time) (Meeting, error) {
 	if !c.Enabled() {
-		return Meeting{}, errors.New("microsoft teams isn't configured")
+		return Meeting{}, errNotConfigured
 	}
 	token, err := c.accessToken(ctx)
 	if err != nil {

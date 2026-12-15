@@ -48,6 +48,12 @@ type Store interface {
 	HostConsole(ctx context.Context, sess Session) (HostConsole, error)
 	// SetMeeting stores a meeting Maple made (its join link, provider and the provider's id) as the room link.
 	SetMeeting(ctx context.Context, sessionID int64, link, provider, eventID string) error
+	// TeamsToSync lists Teams classes that have ended and whose register hasn't been filled from Teams yet.
+	TeamsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
+	// RecordTeamsAttendance fills the class's register from its attendance and marks it done.
+	RecordTeamsAttendance(ctx context.Context, class TeamsClass, people []msteams.Attendee) error
+	// GiveUpTeamsAttendance marks a class done without a report.
+	GiveUpTeamsAttendance(ctx context.Context, sessionID int64) error
 }
 
 // Handler serves live sessions, reminders and missed-session recovery.
@@ -62,6 +68,7 @@ type Handler struct {
 type Meetings interface {
 	Enabled() bool
 	CreateMeeting(ctx context.Context, subject string, start, end time.Time) (msteams.Meeting, error)
+	Attendance(ctx context.Context, meetingID string) ([]msteams.Attendee, error)
 }
 
 // Option configures a Handler.
