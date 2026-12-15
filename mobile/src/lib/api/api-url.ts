@@ -45,3 +45,8 @@ export function apiUrlForThisBuild(): string {
 export function forThisDevice(address: string): string {
   return resolveApiUrl({ configured: address, platform: Platform.OS, devHost: metroHost() });
 }
+
+/** A link the API stored as a path on itself (such as a Teams class's recording) made whole with the API's address. */
+export function apiLink(link: string, apiUrl: string): string {
+  return link.startsWith('/') && !link.startsWith('//') ? `${apiUrl}${link}` : link;
+}

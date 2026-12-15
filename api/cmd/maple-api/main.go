@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -97,8 +98,9 @@ const shutdownGrace = 15 * time.Second
 // reminderPass is how often due reminders are sent.
 const reminderPass = time.Minute
 
-// teamsAttendancePass is how often Teams classes that have ended fill their registers from Teams (off until connected).
-const teamsAttendancePass = 5 * time.Minute
+// teamsSyncPass is how often Teams classes that have ended fill their registers and save their recordings (off until
+// Maple is connected to Teams).
+const teamsSyncPass = 5 * time.Minute
 
 // payoutPass is how often the API sends the payouts due.
 const payoutPass = time.Minute
@@ -154,7 +156,8 @@ func run() error {
 	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
 	allowance := access.NewLiveAllowance(pool)
 	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn,
-		livesessions.WithTeams(msteams.New(cfg.Teams, nil)))
+		livesessions.WithTeams(msteams.New(cfg.Teams, nil)),
+		livesessions.WithRecordings(filepath.Join(cfg.MediaDir, "live-recordings")))
 	pay := payments(cfg.Finance)
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
@@ -190,7 +193,7 @@ func run() error {
 	open := openclasses.NewHandler(openclasses.NewPostgresStore(pool), media.NewPhotoLinks(pool, signer), allowance, signedIn)
 	remind := reminders.NewPostgresStore(pool)
 	go remind.Run(ctx, reminderPass)
-	go live.RunTeamsAttendance(ctx, teamsAttendancePass)
+	go live.RunTeamsSync(ctx, teamsSyncPass)
 	// Teachers' approved payouts go out in the evening run, and failed transfers are tried again.
 	go mapleBooks.RunPayouts(ctx, payoutPass)
 	go runLedger(ctx, pool, tutoringStore, ledgerPass)

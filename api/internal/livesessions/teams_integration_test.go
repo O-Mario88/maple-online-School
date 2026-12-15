@@ -3,7 +3,11 @@ package livesessions
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +26,17 @@ type fakeTeams struct {
 	start   time.Time
 	// people is each meeting's attendance by meeting id; a meeting missing from it has no report yet.
 	people map[string][]msteams.Attendee
+	// recordings is each meeting's finished recordings by meeting id.
+	recordings map[string][]msteams.Recording
+}
+
+func (f *fakeTeams) Recordings(_ context.Context, meetingID string) ([]msteams.Recording, error) {
+	return f.recordings[meetingID], nil
+}
+
+func (f *fakeTeams) DownloadRecording(_ context.Context, _, recordingID string, w io.Writer, _ int64) (int64, error) {
+	n, err := io.WriteString(w, "video of "+recordingID)
+	return int64(n), err
 }
 
 func (f *fakeTeams) Attendance(_ context.Context, meetingID string) ([]msteams.Attendee, error) {
@@ -141,5 +156,72 @@ func TestSyncTeamsAttendance(t *testing.T) {
 	var synced bool
 	if err := pool.QueryRow(ctx, `SELECT attendance_synced_at IS NOT NULL FROM live_sessions_livesession WHERE id = $1`, waiting).Scan(&synced); err != nil || synced {
 		t.Errorf("a class without its report yet was marked done: %v %v", synced, err)
+	}
+}
+
+// Every Teams class's recordings become the lesson's recorded lessons, stored by Maple and played from its own link.
+func TestSyncTeamsRecordings(t *testing.T) {
+	w := newWorld(t)
+	ctx := t.Context()
+	pool := w.w.Pool
+	teams := func(sess int64, meeting string, endedAgo time.Duration) {
+		if _, err := pool.Exec(ctx, `UPDATE live_sessions_livesession SET provider = 'microsoft_teams', provider_event_id = $2,
+			scheduled_start = $3, duration_minutes = 60 WHERE id = $1`, sess, meeting, time.Now().Add(-endedAgo-time.Hour)); err != nil {
+			t.Fatalf("teams session: %v", err)
+		}
+	}
+	held := w.session(t, w.lesson)
+	teams(held, "M-held", 30*time.Minute)
+	processing := w.session(t, w.addLesson(t, "published"))
+	teams(processing, "M-processing", 30*time.Minute)
+	start := time.Now().Add(-90 * time.Minute)
+	f := &fakeTeams{on: true, recordings: map[string][]msteams.Recording{"M-held": {
+		{ID: "rec1", Created: start, Ended: start.Add(55 * time.Minute)},
+	}}}
+	dir := t.TempDir()
+	r := chi.NewRouter()
+	h := NewHandler(NewPostgresStore(pool), access.NewLiveAllowance(pool), w.w.Auth.RequireUser, WithTeams(f), WithRecordings(dir))
+	h.Mount(r)
+	w.w.Router = r
+
+	n, err := h.SyncTeamsRecordings(ctx, time.Now())
+	if err != nil || n != 1 {
+		t.Fatalf("sync: %d %v", n, err)
+	}
+	var link string
+	var seconds int
+	if err := pool.QueryRow(ctx, `SELECT url, duration FROM lessons_lessonrecording WHERE lesson_id = $1`, w.lesson).Scan(&link, &seconds); err != nil {
+		t.Fatalf("recorded lesson: %v", err)
+	}
+	if seconds != 55*60 || !strings.HasPrefix(link, prefix+"recordings/") || !strings.HasSuffix(link, ".mp4") {
+		t.Errorf("recorded lesson: %q %d", link, seconds)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.mp4"))
+	if len(files) != 1 {
+		t.Fatalf("stored files: %v", files)
+	}
+	if data, _ := os.ReadFile(files[0]); string(data) != "video of rec1" {
+		t.Errorf("stored video: %q", data)
+	}
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+	res := get(link)
+	if res.Code != http.StatusOK || res.Body.String() != "video of rec1" || res.Header().Get("Content-Type") != "video/mp4" {
+		t.Errorf("play: %d %q %q", res.Code, res.Body.String(), res.Header().Get("Content-Type"))
+	}
+	for _, bad := range []string{prefix + "recordings/nothing.mp4", prefix + "recordings/..%2fsecret.mp4"} {
+		if res := get(bad); res.Code != http.StatusNotFound {
+			t.Errorf("%s: %d", bad, res.Code)
+		}
+	}
+	if n, err := h.SyncTeamsRecordings(ctx, time.Now()); err != nil || n != 0 {
+		t.Errorf("second sync: %d %v (the processing class waits, the held one is done)", n, err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT artifact_sync_status FROM live_sessions_livesession WHERE id = $1`, held).Scan(&status); err != nil || status != "completed" {
+		t.Errorf("held class's recording status: %q %v", status, err)
 	}
 }

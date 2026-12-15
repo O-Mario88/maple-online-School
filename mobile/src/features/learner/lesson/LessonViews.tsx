@@ -14,6 +14,8 @@ import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
+import { apiLink } from '@/lib/api/api-url';
+import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { lessonWhen } from '@/lib/lessons/lessons';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
@@ -33,7 +35,7 @@ const GOLD_RULE = { width: 120, height: 4 } as const;
 
 async function openRecording(url: string) {
   try {
-    await Linking.openURL(url);
+    await Linking.openURL(apiLink(url, API_URL));
   } catch {
     toast('Could not open the recording on this device.');
   }

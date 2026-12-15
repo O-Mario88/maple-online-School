@@ -7323,6 +7323,18 @@ paths:
               schema: { $ref: "#/components/schemas/LiveAttendanceSummary" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/live-sessions/recordings/{file}:
+    parameters: [{ name: file, in: path, required: true, schema: { type: string, pattern: '^[0-9a-f]{32}\\.mp4$' } }]
+    get:
+      summary: A Teams class's recording that Maple stored, streamed with ranges
+      description: >-
+        Saved after the class as the lesson's recorded lesson (lessons' recordings carry this link). The link's random
+        name is its key, so players without Maple's sign-in can stream it. No sign-in needed.
+      security: []
+      responses:
+        "200": { description: The video, video/mp4 }
+        "206": { description: Part of the video }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/live-sessions/live-session/provision-webinar/:
     post:
       summary: Not available; paste a Teams, Meet or Zoom link, or use the session's teams-meeting

@@ -45,6 +45,8 @@ type Meeting struct {
 type Client struct {
 	cfg  Config
 	http *http.Client
+	// download has no overall timeout: an hour's recording takes a while. Its context bounds it.
+	download *http.Client
 
 	mu      sync.Mutex
 	token   string
@@ -59,10 +61,12 @@ func New(cfg Config, httpClient *http.Client) *Client {
 	if cfg.GraphURL == "" {
 		cfg.GraphURL = defaultGraphURL
 	}
+	download := httpClient
 	if httpClient == nil {
 		httpClient = &http.Client{Timeout: 20 * time.Second}
+		download = &http.Client{}
 	}
-	return &Client{cfg: cfg, http: httpClient}
+	return &Client{cfg: cfg, http: httpClient, download: download}
 }
 
 // Enabled says whether every setting is there.
@@ -79,10 +83,12 @@ func (c *Client) CreateMeeting(ctx context.Context, subject string, start, end t
 	if err != nil {
 		return Meeting{}, err
 	}
-	body, err := json.Marshal(map[string]string{
-		"subject":       subject,
-		"startDateTime": start.UTC().Format(time.RFC3339),
-		"endDateTime":   end.UTC().Format(time.RFC3339),
+	// Every live class is recorded (Edwin, 15 Dec 2026); the recording becomes the lesson's recorded lesson.
+	body, err := json.Marshal(map[string]any{
+		"subject":             subject,
+		"startDateTime":       start.UTC().Format(time.RFC3339),
+		"endDateTime":         end.UTC().Format(time.RFC3339),
+		"recordAutomatically": true,
 	})
 	if err != nil {
 		return Meeting{}, fmt.Errorf("teams meeting body: %w", err)

@@ -1,4 +1,4 @@
-import { resolveApiUrl } from './api-url';
+import { apiLink, resolveApiUrl } from './api-url';
 
 describe('the API address each build uses', () => {
   it('uses the address the build was given', () => {
@@ -22,5 +22,13 @@ describe('the API address each build uses', () => {
   it('defaults to the local API on port 8080', () => {
     expect(resolveApiUrl({ configured: undefined, platform: 'web', devHost: null })).toBe('http://localhost:8080');
     expect(resolveApiUrl({ configured: '', platform: 'android', devHost: null })).toBe('http://10.0.2.2:8080');
+  });
+});
+
+describe('apiLink', () => {
+  it("opens a path Maple's API stored against the API's address, and leaves full links alone", () => {
+    expect(apiLink('/api/v1/live-sessions/recordings/ab.mp4', 'https://api.maple.school')).toBe('https://api.maple.school/api/v1/live-sessions/recordings/ab.mp4');
+    expect(apiLink('https://recordings.example/x.mp4', 'https://api.maple.school')).toBe('https://recordings.example/x.mp4');
+    expect(apiLink('//evil.example/x', 'https://api.maple.school')).toBe('//evil.example/x');
   });
 });

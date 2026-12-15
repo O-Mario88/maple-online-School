@@ -3,6 +3,7 @@ package livesessions
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -54,6 +55,10 @@ type Store interface {
 	RecordTeamsAttendance(ctx context.Context, class TeamsClass, people []msteams.Attendee) error
 	// GiveUpTeamsAttendance marks a class done without a report.
 	GiveUpTeamsAttendance(ctx context.Context, sessionID int64) error
+	// TeamsRecordingsToSync lists Teams classes that have ended and whose recordings haven't been saved yet.
+	TeamsRecordingsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
+	// SaveTeamsRecordings saves stored recordings as the lesson's recorded lessons and marks the class done.
+	SaveTeamsRecordings(ctx context.Context, c TeamsClass, saved []SavedRecording) error
 	// AttendanceSummary counts the live classes the viewer may see by day, week or month.
 	AttendanceSummary(ctx context.Context, v Viewer, period string, n int, now time.Time) (AttendanceSummary, error)
 }
@@ -64,6 +69,7 @@ type Handler struct {
 	allowance   Allowance
 	requireUser func(http.Handler) http.Handler
 	teams       Meetings
+	recordings  string // the folder Teams classes' recordings are kept in
 }
 
 // Meetings makes a live session's online meeting (msteams.Client for Microsoft Teams).
@@ -71,6 +77,8 @@ type Meetings interface {
 	Enabled() bool
 	CreateMeeting(ctx context.Context, subject string, start, end time.Time) (msteams.Meeting, error)
 	Attendance(ctx context.Context, meetingID string) ([]msteams.Attendee, error)
+	Recordings(ctx context.Context, meetingID string) ([]msteams.Recording, error)
+	DownloadRecording(ctx context.Context, meetingID, recordingID string, w io.Writer, max int64) (int64, error)
 }
 
 // Option configures a Handler.
@@ -96,6 +104,8 @@ func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler)
 // Mount registers the routes. Other methods under /api/v1/live-sessions/
 // get 405.
 func (h *Handler) Mount(r chi.Router) {
+	// A stored recording's link is its own key, so players without Maple's sign-in can stream it.
+	r.Get(recordingsPath+"{file}", h.playRecording)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sessionsPrefix, h.listSessions)

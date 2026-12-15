@@ -13,6 +13,7 @@ import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { type TeacherMe, TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveFile } from '@/lib/files/save-file';
@@ -54,7 +55,7 @@ export function LiveAttendance() {
         return saveFile(`Attendance ${session.topic}.csv`, res.data, 'text/csv');
       },
       play: (startsAt) => {
-        const url = session.recording?.url;
+        const url = session.recording?.url ? apiLink(session.recording.url, API_URL) : null;
         if (url) void Linking.openURL(startsAt > 0 ? `${url}#t=${startsAt}` : url);
       },
     };

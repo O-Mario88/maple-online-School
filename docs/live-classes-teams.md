@@ -29,8 +29,9 @@ These are steps only the account owner can take. Maple never stores a password; 
 environment, never in the repository.
 
 - A Microsoft 365 tenant for Maple. Schools and non-profits can apply for Microsoft 365 Education A1 at no cost.
-- An app registration in Microsoft Entra with the application permissions `OnlineMeetings.ReadWrite.All` and
-  `OnlineMeetingArtifact.Read.All`, and admin consent. Its tenant id, client id and a client secret go in
+- An app registration in Microsoft Entra with the application permissions `OnlineMeetings.ReadWrite.All`,
+  `OnlineMeetingArtifact.Read.All` (attendance) and `OnlineMeetingRecording.Read.All` (recordings), and admin
+  consent. Its tenant id, client id and a client secret go in
   `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`.
 - An organizer account that owns the meetings (for example a `live@` address on Maple's domain), in
   `MS_TEAMS_ORGANIZER`, and a Teams application access policy that lets the app make meetings for it
@@ -57,8 +58,15 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   stays, and learners Teams didn't see are left for the teacher. A class without a report is asked again for a day.
   The Host console's tiles show who attended. Off until Teams is connected; tested against a stand-in Microsoft
   server. Learners must join with the email they use on Maple for the match to work.
-- **TM4, the replay.** The job stores the recording's link as the replay and the transcript beside it, where the
-  tenant's policy allows.
+- **TM4, recordings in the video library.** Built 15 Dec 2026, Edwin's choice: every live class is recorded and kept
+  under Recorded Lessons. Meetings Maple makes record automatically (`recordAutomatically`). Every five minutes, for
+  Teams classes that ended at least fifteen minutes before, the API downloads each finished recording from Graph into
+  `MEDIA_DIR/live-recordings` (8 GB cap each), saves it as the lesson's recording (`lessons_lessonrecording`, so it
+  appears under Recorded Lessons and plays on the lesson page), and marks the session's `recording_synced_at` and
+  `artifact_sync_status`. It keeps looking for two days. The video streams from
+  `/api/v1/live-sessions/recordings/{random}.mp4` with seeking. Its unguessable name is its key, the same way a Teams
+  or Zoom recording link works. Needs the app permission `OnlineMeetingRecording.Read.All`. Tested against a stand-in
+  Microsoft server.
 - **TM5, video inside Maple (decision).** Azure Communication Services in the Host console and the learner classroom.
 
 ## Host console with Teams

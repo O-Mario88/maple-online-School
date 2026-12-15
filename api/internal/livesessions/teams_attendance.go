@@ -63,8 +63,8 @@ func (h *Handler) SyncTeamsAttendance(ctx context.Context, now time.Time) (int, 
 	return done, nil
 }
 
-// RunTeamsAttendance syncs Teams registers every so often until ctx ends.
-func (h *Handler) RunTeamsAttendance(ctx context.Context, every time.Duration) {
+// RunTeamsSync fills Teams classes' registers and saves their recordings every so often until ctx ends.
+func (h *Handler) RunTeamsSync(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
@@ -76,6 +76,11 @@ func (h *Handler) RunTeamsAttendance(ctx context.Context, every time.Duration) {
 				slog.ErrorContext(ctx, "teams attendance sync", "err", err)
 			} else if n > 0 {
 				slog.InfoContext(ctx, "teams registers filled", "classes", n)
+			}
+			if n, err := h.SyncTeamsRecordings(ctx, time.Now()); err != nil {
+				slog.ErrorContext(ctx, "teams recordings sync", "err", err)
+			} else if n > 0 {
+				slog.InfoContext(ctx, "teams recordings saved", "classes", n)
 			}
 		}
 	}
