@@ -2,7 +2,6 @@ import { Image, type Picture } from '@/components/picture';
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { RefScale } from '@/features/public/home/RefScale';
@@ -16,6 +15,7 @@ import { isSchoolRefPath } from '@/lib/portal-frame';
 
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
+import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -443,10 +443,9 @@ export function portalTabsFor(portal: string, path: string): readonly PortalTab[
 
 /** The white phone tab bar of the parent and school-admin references. */
 export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
-  const insets = useSafeAreaInsets();
   const path = usePathname();
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
+    <FloatingTabBar canvas={CANVAS}>
       {tabs.map((t) => {
         const on = t.href === path;
         const color = on ? BLUE : BODY;
@@ -467,7 +466,7 @@ export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
           </Pressable>
         );
       })}
-    </View>
+    </FloatingTabBar>
   );
 }
 
@@ -537,8 +536,7 @@ const styles = StyleSheet.create({
   cardName: { fontSize: 14, fontWeight: '700', color: NAVY },
   cardLevel: { fontSize: 12.5, color: BODY },
   cardMore: { width: 22, height: 60, alignItems: 'center', justifyContent: 'center' },
-  tabBar: { flexDirection: 'row', paddingTop: 10, backgroundColor: WHITE, borderTopWidth: 1, borderColor: LINE },
-  tabItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
+  tabItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
   tabLabel: { fontSize: 12 },
   tabLabelOn: { fontWeight: '600' },
   tabBadgeAt: { position: 'absolute', top: -6, right: -12 },

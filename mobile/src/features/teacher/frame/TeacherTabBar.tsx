@@ -1,13 +1,12 @@
 import { type Href, usePathname } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 import { openMenuPage } from '@/lib/menu-nav';
 
-import { BLUE, LINE, MUTED } from './TeacherParts';
-import { Maple } from '@/constants/maple';
+import { BLUE, CANVAS, MUTED } from './TeacherParts';
+import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 
 export const TEACHER_PHONE_TABS: readonly { label: string; icon: IconName; href: Href }[] = [
   { label: 'Home', icon: 'home', href: '/' },
@@ -22,7 +21,6 @@ const CALENDAR: (typeof TEACHER_PHONE_TABS)[number] = { label: 'Calendar', icon:
 
 /** The teacher references' white phone tab bar; in the studio, course builder and calendar the fourth tab matches those references. */
 export function TeacherTabBar() {
-  const insets = useSafeAreaInsets();
   const path = usePathname();
   const studio = path === '/teach/studio' || path === '/teach/course-editor';
   const calendar = path === '/teach/calendar' || path === '/teach/new-session';
@@ -32,7 +30,7 @@ export function TeacherTabBar() {
       ? TEACHER_PHONE_TABS.map((t, i) => (i === 3 ? CALENDAR : t))
       : TEACHER_PHONE_TABS;
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
+    <FloatingTabBar canvas={CANVAS}>
       {tabs.map((t) => {
         const on =
           t.href === path ||
@@ -50,13 +48,12 @@ export function TeacherTabBar() {
           </Pressable>
         );
       })}
-    </View>
+    </FloatingTabBar>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', paddingTop: 8, backgroundColor: Maple.surface, borderTopWidth: 1, borderColor: LINE },
-  tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 48 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 48 },
   label: { fontSize: 11 },
   labelOn: { fontWeight: '600' },
 });
