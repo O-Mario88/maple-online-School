@@ -4910,6 +4910,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/home/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: The signed-in teacher's home (/)
       description: >-
@@ -4931,6 +4933,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/home/intervene/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Record a one-tap support pack intervention for a flagged learner
       requestBody:
@@ -5010,6 +5014,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/learners/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Teacher Mastery Heatmap & 1-Click Intervention Centre (/teach/learners)
       parameters:
@@ -5026,6 +5032,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/learners/cohorts/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Create a new teacher cohort for mastery tracking
       requestBody:
@@ -5039,6 +5047,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/learners/interventions/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Send a 1-click intervention pack, parent update, small-group assignment, or check-in
       requestBody:
@@ -5061,6 +5071,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/learners/scores/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Record or update a student's competency mastery score
       requestBody:
@@ -5074,7 +5086,22 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/teacher/workspaces/:
+    get:
+      summary: The workspaces the signed-in teacher can choose
+      description: >-
+        Each school where the teacher has an active staff place, and whether they also teach on their
+        own (an independent teacher account or a tutor profile). The app sends the chosen one in the
+        X-Maple-School header.
+      responses:
+        "200":
+          description: The teacher's schools and personal workspace
+          content: { application/json: { schema: { $ref: "#/components/schemas/TeacherWorkspaces" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/class-spaces/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Teacher Class Spaces Manager (/teach/class-spaces)
       responses:
@@ -5096,6 +5123,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/class-spaces/{id}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     patch:
       summary: Update a teacher class space, change status, or rotate its join code
       parameters:
@@ -8734,6 +8763,15 @@ paths:
       responses: { "204": { description: Not following } }
 components:
   parameters:
+    TeacherWorkspace:
+      name: X-Maple-School
+      in: header
+      required: false
+      description: >-
+        The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or
+        "personal". Without it the request covers every workspace. A school the teacher doesn't work at,
+        or personal for someone without a personal workspace, is refused (403); anything else is 400.
+      schema: { type: string, pattern: "^([1-9][0-9]*|personal)$" }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -17218,6 +17256,10 @@ components:
         term: { type: string }
         color_key: { type: string, enum: [blue, green, amber, red] }
         competencies: { type: array, items: { type: string } }
+        class_id:
+          type: integer
+          format: int64
+          description: One of the teacher's classes; required when a school workspace is chosen, refused in the personal one
     NewTeacherLearnerInterventions:
       type: object
       required: [cohort_id, student_ids, kind, summary]
@@ -17276,6 +17318,20 @@ components:
         counts: { $ref: "#/components/schemas/TeacherClassSpaceCounts" }
         spaces: { type: array, items: { $ref: "#/components/schemas/TeacherClassSpace" } }
         referral_url: { type: string }
+    TeacherWorkspaces:
+      type: object
+      required: [schools, personal]
+      properties:
+        schools:
+          type: array
+          items:
+            type: object
+            required: [id, name, roles]
+            properties:
+              id: { type: integer, format: int64 }
+              name: { type: string }
+              roles: { type: array, items: { type: string } }
+        personal: { type: boolean }
     NewTeacherClassSpace:
       type: object
       required: [title]
@@ -17288,6 +17344,10 @@ components:
         capacity: { type: integer }
         join_method: { type: string, enum: [code, whatsapp] }
         status: { type: string, enum: [active, draft, archived] }
+        class_id:
+          type: integer
+          format: int64
+          description: One of the teacher's classes; required when a school workspace is chosen, refused in the personal one
     PatchTeacherClassSpace:
       type: object
       properties:

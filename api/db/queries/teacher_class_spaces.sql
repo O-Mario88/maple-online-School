@@ -24,6 +24,13 @@ SELECT
     s.updated_at
 FROM teacher_class_spaces s
 WHERE s.teacher_id = $1
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND (sqlc.arg(workspace_school)::bigint = 0
+       OR (sqlc.arg(workspace_school)::bigint = -1 AND s.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                    AND wc.institution_id = sqlc.arg(workspace_school)::bigint))
 ORDER BY s.updated_at DESC, s.id DESC;
 
 -- name: GetTeacherClassSpaceByID :one
@@ -49,7 +56,14 @@ SELECT
     s.created_at,
     s.updated_at
 FROM teacher_class_spaces s
-WHERE s.id = $1 AND s.teacher_id = $2;
+WHERE s.id = $1 AND s.teacher_id = $2
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND (sqlc.arg(workspace_school)::bigint = 0
+       OR (sqlc.arg(workspace_school)::bigint = -1 AND s.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                    AND wc.institution_id = sqlc.arg(workspace_school)::bigint));
 
 -- name: CreateTeacherClassSpace :one
 INSERT INTO teacher_class_spaces (
@@ -89,4 +103,11 @@ RETURNING id, teacher_id, class_id, title, grade_level, subject, term_title, ter
 
 -- name: DeleteTeacherClassSpace :execrows
 DELETE FROM teacher_class_spaces
-WHERE id = $1 AND teacher_id = $2;
+WHERE teacher_class_spaces.id = $1 AND teacher_class_spaces.teacher_id = $2
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND (sqlc.arg(workspace_school)::bigint = 0
+       OR (sqlc.arg(workspace_school)::bigint = -1 AND teacher_class_spaces.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = teacher_class_spaces.class_id AND wc.teacher_id = teacher_class_spaces.teacher_id
+                    AND wc.institution_id = sqlc.arg(workspace_school)::bigint));

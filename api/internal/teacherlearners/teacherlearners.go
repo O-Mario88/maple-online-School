@@ -25,6 +25,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -172,7 +173,13 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := dbgen.New(h.pool)
-	rows, err := q.ListTeacherCohorts(ctx, user.ID)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	rows, err := q.ListTeacherCohorts(ctx, dbgen.ListTeacherCohortsParams{
+		TeacherID: user.ID, WorkspaceSchool: ws.Filter,
+	})
 	if err != nil {
 		failed(w, err)
 		return
@@ -431,6 +438,7 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 		Term         string   `json:"term"`
 		ColorKey     string   `json:"color_key"`
 		Competencies []string `json:"competencies"`
+		ClassID      *int64   `json:"class_id"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid cohort details.")
@@ -458,12 +466,23 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	scope := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, scope, w, r, user)
+	if !ok {
+		return
+	}
+	classID, err := ws.ClassFor(ctx, scope, user.ID, in.ClassID)
+	if err != nil {
+		teacherscope.WriteError(w, err)
+		return
+	}
+
 	var created CohortSummary
-	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
 		row, err := q.CreateTeacherCohort(ctx, dbgen.CreateTeacherCohortParams{
 			TeacherID: user.ID,
-			ClassID:   pgtype.Int8{},
+			ClassID:   classID,
 			Title:     title,
 			Term:      term,
 			ColorKey:  colorKey,
@@ -570,9 +589,14 @@ func (h *Handler) createInterventions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
 	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
-		ID:        in.CohortID,
-		TeacherID: user.ID,
+		ID:              in.CohortID,
+		TeacherID:       user.ID,
+		WorkspaceSchool: ws.Filter,
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
@@ -679,9 +703,14 @@ func (h *Handler) upsertScore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
 	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
-		ID:        in.CohortID,
-		TeacherID: user.ID,
+		ID:              in.CohortID,
+		TeacherID:       user.ID,
+		WorkspaceSchool: ws.Filter,
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")

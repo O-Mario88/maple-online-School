@@ -12756,7 +12756,10 @@ export interface paths {
     "/api/v1/teacher/home/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -12770,7 +12773,10 @@ export interface paths {
                     /** @description Kampala calendar date (YYYY-MM-DD) to load the day's schedule for; defaults to today. */
                     date?: string;
                 };
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -12801,7 +12807,10 @@ export interface paths {
     "/api/v1/teacher/home/intervene/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -12811,7 +12820,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13022,7 +13034,10 @@ export interface paths {
     "/api/v1/teacher/learners/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13032,7 +13047,10 @@ export interface paths {
                 query?: {
                     cohort?: number;
                 };
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13064,7 +13082,10 @@ export interface paths {
     "/api/v1/teacher/learners/cohorts/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13074,7 +13095,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13107,7 +13131,10 @@ export interface paths {
     "/api/v1/teacher/learners/interventions/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13117,7 +13144,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13153,7 +13183,10 @@ export interface paths {
     "/api/v1/teacher/learners/scores/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13162,7 +13195,10 @@ export interface paths {
         put: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13194,10 +13230,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/teacher/class-spaces/": {
+    "/api/v1/teacher/workspaces/": {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The workspaces the signed-in teacher can choose
+         * @description Each school where the teacher has an active staff place, and whether they also teach on their own (an independent teacher account or a tutor profile). The app sends the chosen one in the X-Maple-School header.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The teacher's schools and personal workspace */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherWorkspaces"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/class-spaces/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13205,7 +13285,10 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13229,7 +13312,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -13262,7 +13348,10 @@ export interface paths {
     "/api/v1/teacher/class-spaces/{id}/": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -13273,7 +13362,10 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path: {
                     id: number;
                 };
@@ -13300,7 +13392,10 @@ export interface paths {
         patch: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
                 path: {
                     id: number;
                 };
@@ -32971,6 +33066,11 @@ export interface components {
             /** @enum {string} */
             color_key?: "blue" | "green" | "amber" | "red";
             competencies?: string[];
+            /**
+             * Format: int64
+             * @description One of the teacher's classes; required when a school workspace is chosen, refused in the personal one
+             */
+            class_id?: number;
         };
         NewTeacherLearnerInterventions: {
             /** Format: int64 */
@@ -33030,6 +33130,15 @@ export interface components {
             spaces: components["schemas"]["TeacherClassSpace"][];
             referral_url: string;
         };
+        TeacherWorkspaces: {
+            schools: {
+                /** Format: int64 */
+                id: number;
+                name: string;
+                roles: string[];
+            }[];
+            personal: boolean;
+        };
         NewTeacherClassSpace: {
             title: string;
             grade_level?: string;
@@ -33041,6 +33150,11 @@ export interface components {
             join_method?: "code" | "whatsapp";
             /** @enum {string} */
             status?: "active" | "draft" | "archived";
+            /**
+             * Format: int64
+             * @description One of the teacher's classes; required when a school workspace is chosen, refused in the personal one
+             */
+            class_id?: number;
         };
         PatchTeacherClassSpace: {
             title?: string;
@@ -33230,6 +33344,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+        TeacherWorkspace: string;
         /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
         IdempotencyKey: string;
         /** @description 1-based page number; 20 items per page */

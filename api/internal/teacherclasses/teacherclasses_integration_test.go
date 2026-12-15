@@ -85,3 +85,96 @@ func TestTeacherClassSpacesCRUD(t *testing.T) {
 		t.Fatalf("DELETE space = %d, want 204", code)
 	}
 }
+
+// TestClassSpacesStayInTheirSchool checks that a teacher who works at two schools and
+// teaches on their own sees, changes and creates class spaces only in the workspace
+// the X-Maple-School header names.
+func TestClassSpacesStayInTheirSchool(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	ctx := context.Background()
+
+	a := w.School("Spaces A")
+	b := w.School("Spaces B")
+	teacher := w.Person("teacher", "subject_teacher", a)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, b, teacher); err != nil {
+		t.Fatal(err)
+	}
+	classA := w.Class(a, teacher)
+	classB := w.Class(b, teacher)
+	other := w.School("Spaces C")
+
+	const path = "/api/v1/teacher/class-spaces/"
+	in := func(school string) map[string]string { return map[string]string{"X-Maple-School": school} }
+	sa, sb := strconv.FormatInt(a, 10), strconv.FormatInt(b, 10)
+	create := func(school string, body map[string]any) (int, map[string]any) {
+		body["title"], body["subject"], body["capacity"] = "Space", "Maths", 30
+		return w.CallWithHeaders(teacher, http.MethodPost, path, body, in(school))
+	}
+
+	// Creating inside a school needs one of the teacher's classes at that school.
+	if code, _ := create(sa, map[string]any{}); code != http.StatusBadRequest {
+		t.Fatalf("school create without class = %d, want 400", code)
+	}
+	if code, _ := create(sa, map[string]any{"class_id": classB}); code != http.StatusBadRequest {
+		t.Fatalf("school A create with school B's class = %d, want 400", code)
+	}
+	if code, _ := create("personal", map[string]any{"class_id": classA}); code != http.StatusBadRequest {
+		t.Fatalf("personal create with a school class = %d, want 400", code)
+	}
+	code, spaceA := create(sa, map[string]any{"class_id": classA})
+	if code != http.StatusCreated {
+		t.Fatalf("school A create = %d %v", code, spaceA)
+	}
+	code, spaceB := create(sb, map[string]any{"class_id": classB})
+	if code != http.StatusCreated {
+		t.Fatalf("school B create = %d %v", code, spaceB)
+	}
+	code, own := create("personal", map[string]any{})
+	if code != http.StatusCreated {
+		t.Fatalf("personal create = %d %v", code, own)
+	}
+	idOf := func(m map[string]any) string { return strconv.FormatInt(int64(m["id"].(float64)), 10) }
+
+	titles := func(headers map[string]string) []float64 {
+		t.Helper()
+		code, body := w.CallWithHeaders(teacher, http.MethodGet, path, nil, headers)
+		if code != http.StatusOK {
+			t.Fatalf("list %v = %d %v", headers, code, body)
+		}
+		var ids []float64
+		for _, s := range body["spaces"].([]any) {
+			ids = append(ids, s.(map[string]any)["id"].(float64))
+		}
+		return ids
+	}
+	if got := titles(nil); len(got) != 3 {
+		t.Fatalf("no header lists every workspace, got %v", got)
+	}
+	if got := titles(in(sa)); len(got) != 1 || got[0] != spaceA["id"] {
+		t.Fatalf("school A lists %v, want only %v", got, spaceA["id"])
+	}
+	if got := titles(in("personal")); len(got) != 1 || got[0] != own["id"] {
+		t.Fatalf("personal lists %v, want only %v", got, own["id"])
+	}
+
+	// Another school's space can't be changed or deleted from school A.
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPatch, path+idOf(spaceB)+"/", map[string]any{"title": "x"}, in(sa)); code != http.StatusNotFound {
+		t.Fatalf("PATCH school B space from A = %d, want 404", code)
+	}
+	if code, _ := w.CallWithHeaders(teacher, http.MethodDelete, path+idOf(spaceB)+"/", nil, in(sa)); code != http.StatusNotFound {
+		t.Fatalf("DELETE school B space from A = %d, want 404", code)
+	}
+	if code, _ := w.CallWithHeaders(teacher, http.MethodDelete, path+idOf(spaceB)+"/", nil, in(sb)); code != http.StatusNoContent {
+		t.Fatalf("DELETE school B space from B = %d, want 204", code)
+	}
+
+	// A school the teacher doesn't work at is refused.
+	if code, _ := w.CallWithHeaders(teacher, http.MethodGet, path, nil, in(strconv.FormatInt(other, 10))); code != http.StatusForbidden {
+		t.Fatalf("other school list = %d, want 403", code)
+	}
+}

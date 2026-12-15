@@ -181,12 +181,20 @@ func (q *Queries) CreateTeacherLearnerIntervention(ctx context.Context, arg Crea
 const getTeacherCohortByID = `-- name: GetTeacherCohortByID :one
 SELECT id, teacher_id, class_id, title, term, color_key
 FROM teacher_cohorts
-WHERE id = $1 AND teacher_id = $2
+WHERE teacher_cohorts.id = $1 AND teacher_cohorts.teacher_id = $2
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only cohorts linked to this teacher's class at that school.
+  AND ($3::bigint = 0
+       OR ($3::bigint = -1 AND teacher_cohorts.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = teacher_cohorts.class_id AND wc.teacher_id = teacher_cohorts.teacher_id
+                    AND wc.institution_id = $3::bigint))
 `
 
 type GetTeacherCohortByIDParams struct {
-	ID        int64
-	TeacherID int64
+	ID              int64
+	TeacherID       int64
+	WorkspaceSchool int64
 }
 
 type GetTeacherCohortByIDRow struct {
@@ -199,7 +207,7 @@ type GetTeacherCohortByIDRow struct {
 }
 
 func (q *Queries) GetTeacherCohortByID(ctx context.Context, arg GetTeacherCohortByIDParams) (GetTeacherCohortByIDRow, error) {
-	row := q.db.QueryRow(ctx, getTeacherCohortByID, arg.ID, arg.TeacherID)
+	row := q.db.QueryRow(ctx, getTeacherCohortByID, arg.ID, arg.TeacherID, arg.WorkspaceSchool)
 	var i GetTeacherCohortByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -413,8 +421,20 @@ SELECT
     (SELECT COUNT(*)::int FROM teacher_cohort_students s WHERE s.cohort_id = c.id) AS student_count
 FROM teacher_cohorts c
 WHERE c.teacher_id = $1
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only cohorts linked to this teacher's class at that school.
+  AND ($2::bigint = 0
+       OR ($2::bigint = -1 AND c.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = c.class_id AND wc.teacher_id = c.teacher_id
+                    AND wc.institution_id = $2::bigint))
 ORDER BY c.created_at ASC, c.id ASC
 `
+
+type ListTeacherCohortsParams struct {
+	TeacherID       int64
+	WorkspaceSchool int64
+}
 
 type ListTeacherCohortsRow struct {
 	ID           int64
@@ -427,8 +447,8 @@ type ListTeacherCohortsRow struct {
 }
 
 // Queries for the Teacher Mastery Heatmap & 1-Click Intervention Centre (/teach/learners).
-func (q *Queries) ListTeacherCohorts(ctx context.Context, teacherID int64) ([]ListTeacherCohortsRow, error) {
-	rows, err := q.db.Query(ctx, listTeacherCohorts, teacherID)
+func (q *Queries) ListTeacherCohorts(ctx context.Context, arg ListTeacherCohortsParams) ([]ListTeacherCohortsRow, error) {
+	rows, err := q.db.Query(ctx, listTeacherCohorts, arg.TeacherID, arg.WorkspaceSchool)
 	if err != nil {
 		return nil, err
 	}
