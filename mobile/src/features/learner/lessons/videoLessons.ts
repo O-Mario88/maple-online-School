@@ -2,9 +2,11 @@
  * Rules behind the Video Lessons page: what each lesson's status is, the tabs, filters and
  * sorting, progress in a subject, what to continue watching, and a topic's learning path.
  */
+import type { Picture } from '@/components/picture';
 import type { Engagement } from '@/lib/engagement';
 
-export interface VideoLessonItem extends Engagement {
+/** A video lesson. Its uploader, views, rating, likes and comments are there only where something records them. */
+export interface VideoLessonItem extends Partial<Engagement> {
   id: string;
   title: string;
   subject: string;
@@ -30,6 +32,32 @@ export type LessonStatus = 'done' | 'progress' | 'new';
 export type LessonTab = 'all' | 'mine' | 'downloaded' | 'later' | 'completed';
 export type LessonSort = 'latest' | 'popular' | 'rating' | 'order';
 
+/** What the Video Lessons page draws: the sample's, or the learner's own from the API. */
+export interface VideoHub {
+  hero: Picture | null;
+  lessons: readonly VideoLessonItem[];
+  subjects: readonly string[];
+  levels: readonly { value: string; label: string }[];
+  /** What the learner downloaded or saved to watch later; null where Maple keeps no such lists. */
+  saved: { downloaded: readonly string[]; later: readonly string[] } | null;
+  /** Whether a topic has a quiz to take after its lessons. */
+  quiz: boolean;
+}
+
+/** The tabs with something behind them: My Subjects only when some lesson is from elsewhere, saves only where they're kept. */
+export function lessonTabs(hub: Pick<VideoHub, 'lessons' | 'saved'>): LessonTab[] {
+  const someNotMine = hub.lessons.some((l) => !l.mine);
+  return (['all', 'mine', 'downloaded', 'later', 'completed'] as const).filter((t) =>
+    t === 'mine' ? someNotMine : t === 'downloaded' || t === 'later' ? hub.saved !== null : true,
+  );
+}
+
+/** The sorts the lessons can be put in: by views and rating only when every lesson has them. */
+export function lessonSorts(lessons: readonly VideoLessonItem[]): LessonSort[] {
+  const rated = lessons.length > 0 && lessons.every((l) => l.views !== undefined && l.rating !== undefined);
+  return rated ? ['order', 'latest', 'popular', 'rating'] : ['order', 'latest'];
+}
+
 export const lessonStatus = (l: VideoLessonItem): LessonStatus => (l.watched >= l.seconds ? 'done' : l.watched > 0 ? 'progress' : 'new');
 
 export interface LessonFilter {
@@ -44,9 +72,10 @@ export interface LessonFilter {
 
 const SORTS: Readonly<Record<LessonSort, (a: VideoLessonItem, b: VideoLessonItem) => number>> = {
   latest: (a, b) => b.added.localeCompare(a.added),
-  popular: (a, b) => b.views - a.views,
-  rating: (a, b) => b.rating - a.rating || b.views - a.views,
-  order: (a, b) => a.n - b.n,
+  popular: (a, b) => (b.views ?? 0) - (a.views ?? 0),
+  rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.views ?? 0) - (a.views ?? 0),
+  // Each level's lessons together, so two classes of a subject at different levels don't interleave.
+  order: (a, b) => a.level.localeCompare(b.level) || a.n - b.n,
 };
 
 export function filterLessons(list: readonly VideoLessonItem[], f: LessonFilter): readonly VideoLessonItem[] {

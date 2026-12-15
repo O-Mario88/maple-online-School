@@ -86,6 +86,8 @@ export const byProvider: readonly { label: string; value: number }[] = [
 export interface BatchRow extends Batch {
   period: string;
   transactions: number;
+  /** The batch's day (YYYY-MM-DD) in real builds, for the Settlement Flow chart. */
+  day?: string;
 }
 
 const B = (id: string, provider: string, period: string, transactions: number, gross: number, fees: number, refunds: number, deposit: number | null): BatchRow => ({ id, provider, period, transactions, gross, fees, refunds, deposit });

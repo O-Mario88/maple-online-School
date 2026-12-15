@@ -41,6 +41,7 @@ const SCHOOL_PAGES: readonly [string, readonly string[]][] = [
   ['/admin/growth', LEADERS],
   ['/admin/school-profile', LEADERS],
   ['/admin/community', LEADERS],
+  ['/network/school', LEADERS],
 ];
 
 const under = (path: string, prefix: string) => path === prefix.replace(/\/$/, '') || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`) || path === prefix;

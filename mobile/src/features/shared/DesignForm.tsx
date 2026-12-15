@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type PressAction, usePressOnce } from '@/components/ui/press-once';
 import { Maple } from '@/constants/maple';
 
 /** The designed pages' form pieces: white cards, pill choices, labelled inputs and a blue button. */
@@ -18,17 +19,18 @@ export function FormLabel({ children }: { children: string }) {
   return <Text style={styles.label}>{children}</Text>;
 }
 
-export function Choices({ children }: { children: ReactNode }) {
+export function Choices({ children, multiple = false }: { children: ReactNode; multiple?: boolean }) {
   return (
-    <View style={styles.choices} accessibilityRole="radiogroup">
+    <View style={styles.choices} accessibilityRole={multiple ? undefined : 'radiogroup'}>
       {children}
     </View>
   );
 }
 
-export function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+/** A pill choice: one of a set (a radio), or with `multiple` one of many that can be ticked together (a checkbox). */
+export function Choice({ label, on, onPress, multiple = false }: { label: string; on: boolean; onPress: () => void; multiple?: boolean }) {
   return (
-    <Pressable style={[styles.choice, on && styles.choiceOn]} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+    <Pressable style={[styles.choice, on && styles.choiceOn]} onPress={onPress} accessibilityRole={multiple ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }}>
       <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -39,6 +41,17 @@ export function Input({ label, ...props }: { label: string } & ComponentProps<ty
     <View style={styles.field}>
       <FormLabel>{label}</FormLabel>
       <TextInput style={styles.input} placeholderTextColor={Maple.faint} accessibilityLabel={label} {...props} />
+    </View>
+  );
+}
+
+/** A few lines of free text, with an optional hint under the label. */
+export function TextArea({ label, hint, ...props }: { label: string; hint?: string } & ComponentProps<typeof TextInput>) {
+  return (
+    <View style={styles.field}>
+      <FormLabel>{label}</FormLabel>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      <TextInput style={[styles.input, styles.area]} placeholderTextColor={Maple.faint} accessibilityLabel={label} multiline textAlignVertical="top" {...props} />
     </View>
   );
 }
@@ -56,17 +69,33 @@ export function FormMessage({ text, good = false }: { text: string | null | unde
   );
 }
 
-export function PrimaryButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: () => void }) {
+/** The form's main button. An action that returns a promise keeps it busy, and ignores further presses, until it settles. */
+export function PrimaryButton({ label, busy = false, onPress }: { label: string; busy?: boolean; onPress: PressAction }) {
+  const { press, running } = usePressOnce(onPress);
+  const working = busy || running;
   return (
-    <Pressable style={[styles.primary, busy && styles.busy]} onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }}>
-      {busy ? <ActivityIndicator color={Maple.surface} /> : <Text style={styles.primaryText}>{label}</Text>}
+    <Pressable
+      style={[styles.primary, working && styles.busy]}
+      onPress={press}
+      disabled={working}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: working, busy: working }}>
+      {working ? <ActivityIndicator color={Maple.surface} /> : <Text style={styles.primaryText}>{label}</Text>}
     </Pressable>
   );
 }
 
-export function OutlineButton({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
+export function OutlineButton({ label, onPress, accessibilityLabel }: { label: string; onPress: PressAction; accessibilityLabel?: string }) {
+  const { press, running } = usePressOnce(onPress);
   return (
-    <Pressable style={styles.outline} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}>
+    <Pressable
+      style={[styles.outline, running && styles.busy]}
+      onPress={press}
+      disabled={running}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: running, busy: running }}>
       <Text style={styles.outlineText}>{label}</Text>
     </Pressable>
   );
@@ -77,13 +106,16 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: '800', color: FORM.ink },
   label: { fontSize: 12.5, fontWeight: '600', color: FORM.ink },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: Maple.blueLine },
+  // A long label (a learning outcome, say) wraps inside the form on a phone instead of running past its edge.
+  choice: { maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: Maple.blueLine },
   choiceOn: { borderColor: FORM.blue, backgroundColor: Maple.blueSelected },
   choiceText: { fontSize: 13, color: FORM.ink },
   choiceTextOn: { color: FORM.blue, fontWeight: '700' },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   field: { flexGrow: 1, flexBasis: 200, gap: 4 },
   input: { height: 42, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, fontSize: 14, color: FORM.ink, backgroundColor: Maple.surface },
+  area: { height: 96, paddingVertical: 10 },
+  hint: { fontSize: 12, color: Maple.faint },
   error: { fontSize: 12.5, color: Maple.errorText },
   good: { fontSize: 12.5, color: Maple.successText },
   primary: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: FORM.blue },

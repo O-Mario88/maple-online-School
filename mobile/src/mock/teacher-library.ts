@@ -1,52 +1,18 @@
 /** Sample data for Image 4: Teacher Resource Library & Co-Teaching Collections (/(teacher)/library). */
+import type {
+  CoTeachingCollectionCard,
+  LibraryFolderCard,
+  LibraryCategoryTile,
+  LibraryFileCard,
+  TeacherLibrary,
+} from '@/features/teacher/library/library-data';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
 
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
-export interface LibraryCategoryTile {
-  id: string;
-  title: string;
-  countLabel: string;
-  color: string;
-  bg: string;
-  icon: IconName;
-}
-
-export interface LibraryFolderCard {
-  id: string;
-  title: string;
-  filesLabel: string;
-  folderColor: string;
-  badgeBg: string;
-  badgeGlyph: string;
-}
-
-export interface LibraryFileCard {
-  id: string;
-  title: string;
-  meta: string;
-  date: string;
-  kind: 'pdf' | 'pptx' | 'docx' | 'png' | 'mp4' | 'xlsx';
-  badgeColor: string;
-  badgeText: string;
-  videoThumb?: number;
-  videoDuration?: string;
-}
-
-export interface CoTeachingCollectionCard {
-  id: string;
-  title: string;
-  subtitle: string;
-  stats: string;
-  color: string;
-  icon: IconName;
-  faces: readonly number[];
-  extraCount?: string;
-}
-
-export const teacherLibrary = {
+export const teacherLibrary: TeacherLibrary = {
   growNav: [
     { label: 'Storefront', icon: 'grid' as IconName, go: '/teach/storefront' as TeacherDest },
     { label: 'Promotions', icon: 'send' as IconName, go: '/teach/storefront' as TeacherDest },
@@ -115,6 +81,7 @@ export const teacherLibrary = {
     { id: 'lf-5', title: 'Co-Teaching Collections', sub: '9 folders', color: Maple.blue, active: false },
     { id: 'lf-6', title: 'Favorites', sub: '0 items', color: Maple.warning, active: false },
   ],
+  breadcrumb: ['My Resources', 'O-Level Mathematics'],
   subFolders: [
     {
       id: 'sf-1',
@@ -240,6 +207,16 @@ export const teacherLibrary = {
       photos.teacherHome.aisha,
     ],
     sharedExtra: '+3',
+    preview: {
+      head: 'O-Level Maths',
+      title: 'Worksheet 3 – Functions',
+      lines: [
+        '1. Given f(x) = 2x + 3, find f(4) and f(−2).',
+        '2. Solve g(x) = x² − 4x for g(x) = 0.',
+        '3. Sketch the graph of y = 2x − 1.',
+        '4. Find the inverse f⁻¹(x).',
+      ],
+    },
   },
   collections: [
     {
@@ -330,5 +307,5 @@ export const teacherLibrary = {
   ],
 };
 
-export type TeacherLibrary = typeof teacherLibrary;
+export type { CoTeachingCollectionCard, LibraryCategoryTile, LibraryFileCard, LibraryFolderCard, TeacherLibrary };
 

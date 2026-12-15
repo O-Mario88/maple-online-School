@@ -26,6 +26,8 @@ const LEARNER_REF_PATHS: readonly string[] = [
   '/learn/schools',
   '/learn/apply',
   '/learn/careers',
+  '/network',
+  '/network/learning',
 ];
 
 /** Teacher pages that draw the teacher frame in any mode (a link can open one from another mode). */
@@ -46,6 +48,28 @@ const TEACHER_REF_PREFIXES: readonly string[] = [
 /** Full-screen pages: live rooms, the book reader and Pricing show no portal frame. */
 const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
 const FULL_SCREEN_PREFIXES: readonly string[] = ['/teach/live-host/', '/learn/library/'];
+
+/** What decides whether a page shows the app's own bars. */
+export interface AppBarsInput {
+  path: string;
+  /** A design build (sample data). */
+  design: boolean;
+  /** The page is on its way to Pricing or sign-up. */
+  locked: boolean;
+  /** A book reader holds the screen (lib/reader-focus). */
+  readerFocus: boolean;
+}
+
+/**
+ * Whether the app shell hides its bars (top bar, tab bar, free-month strip) for this page: a library
+ * book while its reader holds the screen, in any build, and the live rooms in design builds.
+ */
+export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput): boolean {
+  if (locked) return false;
+  if (readerFocus && path.startsWith('/learn/library/')) return true;
+  const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
+  return design && liveRoom;
+}
 
 /** Every school-admin page draws the school frame. */
 export function isSchoolRefPath(path: string): boolean {
@@ -76,6 +100,8 @@ export function routePath(name: string, params?: Readonly<Record<string, unknown
 
 /** The frame this page draws itself in a design build, or null when it leaves the frame to the layout. */
 export function ownFrame(portal: string, path: string): PageFrame | null {
+  // School Network draws its own navy frame for every role.
+  if (path === '/network' || path.startsWith('/network/')) return portal === 'command' ? 'school' : (portal as PageFrame);
   if (isSchoolRefPath(path) || isCommandRefPath(path) || (portal === 'school' && path === '/')) return 'school';
   if (isTeacherRefPath(path) || (portal === 'teacher' && path === '/')) return 'teacher';
   if (portal === 'parent' && (path === '/' || PARENT_REF_PATHS.includes(path))) return 'parent';

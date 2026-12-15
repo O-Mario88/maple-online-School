@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -21,12 +22,64 @@ type ProgrammeTrack struct {
 	Name   string            `json:"name"`
 	Levels []ProgrammeLevel  `json:"levels"`
 	Rules  []json.RawMessage `json:"rules"`
+	// Sources are the documents that serve every level, such as NCDC's translation guidelines.
+	Sources []SourceDocument `json:"sources"`
 }
 
 type ProgrammeLevel struct {
 	ID      int64            `json:"id"`
 	Name    string           `json:"name"`
 	Classes []ProgrammeClass `json:"classes"`
+	// Curriculum is the level's approved curriculum version and its framework, null when none is recorded.
+	Curriculum *LevelCurriculum `json:"curriculum"`
+	// Sources are the level's documents, held and awaited (docs/curriculum-ncdc.md, N2).
+	Sources []SourceDocument `json:"sources"`
+	// Assessment is the level's end-of-cycle assessment by subject, null when none is recorded. It may come from a
+	// draft version that is not yet the level's curriculum.
+	Assessment *LevelAssessment `json:"assessment"`
+}
+
+// LevelCurriculum is an education level's curriculum version (migration 00051): what learners call it, who sets
+// and examines it, how far it is approved, the document it comes from and its framework elements.
+type LevelCurriculum struct {
+	ID           int64  `json:"id"`
+	Name         string `json:"name"`
+	ShortName    string `json:"short_name"`
+	VersionLabel string `json:"version_label"`
+	Status       string `json:"status"`
+	// Basis says whose curriculum this is: official (the authority's own) or maple_adaptation (Maple's adaptation of
+	// the authority's documents, docs/curriculum-primary.md), which is never shown as official.
+	Basis               string             `json:"basis"`
+	CurriculumAuthority string             `json:"curriculum_authority"`
+	ExamAuthority       string             `json:"exam_authority"`
+	Qualification       string             `json:"qualification"`
+	EffectiveDate       *string            `json:"effective_date"`
+	Source              *CurriculumSource  `json:"source"`
+	Elements            []FrameworkElement `json:"elements"`
+}
+
+// CurriculumSource is the document a curriculum version comes from.
+type CurriculumSource struct {
+	Title     string `json:"title"`
+	Authority string `json:"authority"`
+	Year      *int32 `json:"year"`
+	ISBN      string `json:"isbn"`
+	Status    string `json:"status"`
+}
+
+// FrameworkElement is a Key Learning Outcome, generic skill, value or cross-cutting issue, with the source pages.
+type FrameworkElement struct {
+	ID         int64    `json:"id"`
+	Kind       string   `json:"kind"`
+	Code       string   `json:"code"`
+	Name       string   `json:"name"`
+	Summary    string   `json:"summary"`
+	Indicators []string `json:"indicators"`
+	Assessed   bool     `json:"assessed"`
+	Pages      string   `json:"pages"`
+	// Source names the document the pages are in when it is not the curriculum's own source (the Advanced Secondary
+	// elements are in the 2025 syllabuses, not the Assessment Framework); empty otherwise.
+	Source string `json:"source"`
 }
 
 type ProgrammeClass struct {
@@ -55,7 +108,79 @@ func (s *PostgresStore) Programme(ctx context.Context, country string) (Programm
 	if err != nil {
 		return Programme{}, fmt.Errorf("programme rules: %w", err)
 	}
-	return buildProgramme(country, rows, rules), nil
+	p := buildProgramme(country, rows, rules)
+	versions, err := s.q.ProgrammeFrameworks(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme frameworks: %w", err)
+	}
+	elements, err := s.q.ProgrammeFrameworkElements(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme framework elements: %w", err)
+	}
+	attachCurricula(&p, versions, elements)
+	sources, err := s.q.ProgrammeSources(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme sources: %w", err)
+	}
+	attachSources(&p, sources)
+	assessments, err := s.q.ProgrammeAssessments(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme assessments: %w", err)
+	}
+	constructs, err := s.q.ProgrammeConstructs(ctx, country)
+	if err != nil {
+		return Programme{}, fmt.Errorf("programme constructs: %w", err)
+	}
+	attachAssessments(&p, assessments, constructs)
+	return p, nil
+}
+
+// attachCurricula gives each level its curriculum version: the active one, else the newest approved one.
+func attachCurricula(p *Programme, versions []dbgen.ProgrammeFrameworksRow, elements []dbgen.ProgrammeFrameworkElementsRow) {
+	byVersion := map[int64][]FrameworkElement{}
+	for _, e := range elements {
+		indicators := e.Indicators
+		if indicators == nil {
+			indicators = []string{}
+		}
+		byVersion[e.VersionID] = append(byVersion[e.VersionID], FrameworkElement{ID: e.ID, Kind: e.Kind, Code: e.Code, Name: e.Name,
+			Summary: e.Summary, Indicators: indicators, Assessed: e.Assessed, Pages: e.Pages, Source: e.SourceTitle})
+	}
+	chosen := map[int64]dbgen.ProgrammeFrameworksRow{}
+	for _, v := range versions {
+		if cur, ok := chosen[v.LevelID]; !ok || cur.Status != "active" {
+			chosen[v.LevelID] = v
+		}
+	}
+	for ti := range p.Tracks {
+		for li := range p.Tracks[ti].Levels {
+			level := &p.Tracks[ti].Levels[li]
+			if v, ok := chosen[level.ID]; ok {
+				level.Curriculum = levelCurriculum(v, byVersion[v.ID])
+			}
+		}
+	}
+}
+
+func levelCurriculum(v dbgen.ProgrammeFrameworksRow, elements []FrameworkElement) *LevelCurriculum {
+	if elements == nil {
+		elements = []FrameworkElement{}
+	}
+	c := &LevelCurriculum{ID: v.ID, Name: v.DisplayName, ShortName: v.ShortName, VersionLabel: v.VersionLabel, Status: v.Status, Basis: v.Basis,
+		CurriculumAuthority: v.CurriculumAuthority, ExamAuthority: v.ExamAuthority, Qualification: v.Qualification, Elements: elements}
+	if v.EffectiveDate.Valid {
+		d := v.EffectiveDate.Time.Format(time.DateOnly)
+		c.EffectiveDate = &d
+	}
+	if v.SourceTitle != "" {
+		src := &CurriculumSource{Title: v.SourceTitle, Authority: v.SourceAuthority, ISBN: v.SourceIsbn, Status: v.SourceStatus}
+		if v.SourceYear.Valid {
+			y := v.SourceYear.Int32
+			src.Year = &y
+		}
+		c.Source = src
+	}
+	return c
 }
 
 // buildProgramme groups rows (ordered by track, then grade) into tracks,
@@ -70,14 +195,16 @@ func buildProgramme(country string, rows []dbgen.ProgrammeRowsRow, rules []dbgen
 		if !ok {
 			ti = len(p.Tracks)
 			trackIdx[r.TrackID] = ti
-			p.Tracks = append(p.Tracks, ProgrammeTrack{ID: r.TrackID, Name: r.TrackName, Levels: []ProgrammeLevel{}, Rules: []json.RawMessage{}})
+			p.Tracks = append(p.Tracks, ProgrammeTrack{ID: r.TrackID, Name: r.TrackName, Levels: []ProgrammeLevel{}, Rules: []json.RawMessage{},
+				Sources: []SourceDocument{}})
 		}
 		track := &p.Tracks[ti]
 		li, ok := levelIdx[r.LevelID]
 		if !ok {
 			li = len(track.Levels)
 			levelIdx[r.LevelID] = li
-			track.Levels = append(track.Levels, ProgrammeLevel{ID: r.LevelID, Name: r.LevelName, Classes: []ProgrammeClass{}})
+			track.Levels = append(track.Levels, ProgrammeLevel{ID: r.LevelID, Name: r.LevelName, Classes: []ProgrammeClass{},
+				Sources: []SourceDocument{}})
 		}
 		level := &track.Levels[li]
 		ci, ok := classIdx[r.ClassID]

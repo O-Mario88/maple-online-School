@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import { fitProps, fitScale, headingLevel, INTER, isFigure, PAGE_TITLE, textStyle, typeWeight } from './type';
 
 describe('the standard weights: 400 body, 500 labels, 600 subheadings, 700 headings', () => {
@@ -106,5 +109,29 @@ describe('heading levels', () => {
   test('text that is not a heading gets no level', () => {
     expect(headingLevel({})).toBeUndefined();
     expect(headingLevel({ accessibilityRole: 'button' })).toBeUndefined();
+  });
+});
+
+describe('every platform loads Inter', () => {
+  // A platform file (inter.web.ts, inter.ios.ts …) replaces inter.ts on that platform. One that
+  // drops the font files leaves text asking for "Inter" in the browser's default font instead.
+  test('each Inter family file bundles the four weights the type scale draws', () => {
+    const dir = path.join(__dirname);
+    const files = fs.readdirSync(dir).filter((f) => /^inter(\.[a-z]+)?\.ts$/.test(f));
+    expect(files).toContain('inter.ts');
+    for (const file of files) {
+      const source = fs.readFileSync(path.join(dir, file), 'utf8');
+      for (const weight of [400, 500, 600, 700]) {
+        expect({ file, weight, loaded: new RegExp(`weight: ${weight}\\b`).test(source) }).toEqual({ file, weight, loaded: true });
+      }
+    }
+  });
+
+  // T-12 (FP-007): the web loads small WOFF2 Latin files that swap in, not 1.7 MB of TTF.
+  test('the web loads Inter as WOFF2 with font-display: swap and no TTF', () => {
+    const source = fs.readFileSync(path.join(__dirname, 'inter.web.ts'), 'utf8');
+    expect(source).not.toMatch(/\.ttf|@expo-google-fonts/);
+    expect(source.match(/\.woff2'/g)?.length).toBe(5);
+    expect(source).toMatch(/FontDisplay\.SWAP/);
   });
 });

@@ -1,45 +1,49 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { RefScale } from '@/features/public/home/RefScale';
+import { ActivityBuilder } from '@/features/teacher/activities/ActivityBuilder';
+import { ExerciseBuilder } from '@/features/teacher/activities/ExerciseBuilder';
 import {
-  ASSIGNMENT_REF_WIDTH,
-  AssignmentDesk,
-  AssignmentPhone,
-} from '@/features/teacher/assignments/AssignmentViews';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
+  LiveTeacherAssignmentsHubScreen,
+  SampleTeacherAssignmentsHubScreen,
+} from '@/features/teacher/assignments/TeacherAssignmentsHubScreen';
 import { mockData } from '@/lib/mock';
-import { PageScroll } from '@/components/shell/PageScroll';
 
-/** Inventory 44: Assignment & AI Rubric Builder (`/(teacher)/assignments/new`). */
-export default function NewAssignmentScreen() {
-  const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
-  const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen
-        title="Create Assignment"
-        subtitle="Create any of the 8 assessment types, generate or customize grading rubrics, toggle the 60-Second Student Viva, and assign to classes">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
-  const me = mock.teacher.teacherHome.me;
-  const a = mock.teacher.assignmentBuilder;
-  if (!wide) return <AssignmentPhone a={a} me={me} />;
-  return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={ASSIGNMENT_REF_WIDTH}>
-        <AssignmentDesk a={a} me={me} />
-      </RefScale>
-    </PageScroll>
-  );
+/** A whole positive id from the address, or null. */
+function idParam(raw: string | undefined): number | null {
+  const n = Number(raw);
+  return raw && Number.isInteger(n) && n > 0 ? n : null;
 }
 
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});
+/**
+ * Create Assignment entry (/teach/assignments/new).
+ * Preserves specialized ActivityBuilder (?type=integration|project|practical) and ExerciseBuilder (?type=exercise)
+ * on live builds; standard assignment creation opens the floating Create Assignment modal inside the Assignments Hub.
+ */
+export default function NewAssignmentScreen() {
+  const mock = useMemo(() => mockData(), []);
+  const { type, activity, exercise } = useLocalSearchParams<{
+    type?: string;
+    activity?: string;
+    exercise?: string;
+  }>();
 
+  if (!mock) {
+    if (type === 'integration' || type === 'project' || type === 'practical') {
+      return <ActivityBuilder editing={idParam(activity)} kind={type} />;
+    }
+    if (type === 'exercise') {
+      return <ExerciseBuilder editing={idParam(exercise)} />;
+    }
+    return <LiveTeacherAssignmentsHubScreen initialTab="assignments" initialCreateOpen />;
+  }
+
+  return (
+    <SampleTeacherAssignmentsHubScreen
+      builder={mock.teacher.assignmentBuilder}
+      grader={mock.teacher.speedGrader}
+      initialTab="assignments"
+      initialCreateOpen
+    />
+  );
+}

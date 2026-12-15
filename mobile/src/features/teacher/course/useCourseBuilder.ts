@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import type { Picture } from '@/components/picture';
 
 import { addTimestamp, moveItem } from '@/lib/course-builder';
 import { toast } from '@/lib/toast';
 import type { BlockKind, BuilderLesson, BuilderModule, BuilderSection, ContentBlock, CourseBuilder, Mark } from '@/mock/teacher-course';
+import type { IconName } from '@/lib/icons';
 import { Maple } from '@/constants/maple';
 
 export type LessonTab = 'content' | 'video' | 'interactive' | 'notes' | 'quiz' | 'settings';
@@ -14,7 +16,29 @@ export interface LessonSettings {
   toggles: Readonly<Record<string, boolean>>;
 }
 
-interface Located {
+/** A picture the builder draws: a bundled design image or one the API serves. */
+/** A photo, a bundled file or an icon tile: what the course's pictures can be. */
+export type CoursePicture = Picture;
+
+export interface ChoiceRow {
+  label: string;
+  options: readonly string[];
+}
+
+export interface CourseResource {
+  title: string;
+  detail: string;
+  icon: IconName;
+}
+
+export interface SetupForm {
+  title: string;
+  description: string;
+  board: string;
+  subject: string;
+}
+
+export interface Located {
   lesson: BuilderLesson;
   module: BuilderModule;
   moduleIndex: number;
@@ -26,7 +50,7 @@ interface Located {
 let nextId = 1;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${nextId++}`;
 
-function locate(modules: readonly BuilderModule[], id: string): Located | null {
+export function locate(modules: readonly BuilderModule[], id: string): Located | null {
   for (let mi = 0; mi < modules.length; mi++) {
     const li = modules[mi].lessons.findIndex((l) => l.id === id);
     if (li >= 0) return { lesson: modules[mi].lessons[li], module: modules[mi], moduleIndex: mi, lessonIndex: li, number: `${mi + 1}.${li + 1}` };
@@ -35,7 +59,7 @@ function locate(modules: readonly BuilderModule[], id: string): Located | null {
 }
 
 /** Everything the course builder edits, for both the desktop and phone layouts. */
-export function useCourseBuilder(c: CourseBuilder) {
+export function useCourseBuilder(c: CourseBuilder): Builder {
   const first = c.modules[0].lessons[0].id;
   const startCount = c.modules.reduce((n, m) => n + m.lessons.length, 0);
   const [modules, setModules] = useState<BuilderModule[]>(c.modules);
@@ -48,6 +72,12 @@ export function useCourseBuilder(c: CourseBuilder) {
   const [status, setStatus] = useState(c.course.status);
   const [saved, setSaved] = useState('Last saved 2 minutes ago');
   const [section, setSection] = useState<BuilderSection>('content');
+  const [notesBy, setNotesBy] = useState<Readonly<Record<string, string>>>({});
+  const [objectives, setObjectives] = useState<readonly string[]>(c.sections.objectives);
+  const [picks, setPicks] = useState<Readonly<Record<'pricing' | 'completion', readonly number[]>>>({
+    pricing: c.sections.pricing.map(() => 0),
+    completion: c.sections.completion.map(() => 0),
+  });
   const [tab, setTab] = useState<LessonTab>('content');
 
   const order = useMemo(() => modules.flatMap((m) => m.lessons.map((l) => l.id)), [modules]);
@@ -176,6 +206,16 @@ export function useCourseBuilder(c: CourseBuilder) {
     toast('Sent for a quick quality check. It goes live once approved.');
   };
 
+  const notes = notesBy[selected] ?? (selected === first ? c.notes : '');
+  const setNotes = (text: string) => setNotesBy((prev) => ({ ...prev, [selected]: text }));
+  const questions = selected === first ? c.quiz : [];
+  const addObjective = (text: string) => setObjectives((prev) => [...prev, text]);
+  const removeObjective = (index: number) => setObjectives((prev) => prev.filter((_, j) => j !== index));
+  const pick = (group: 'pricing' | 'completion', row: number, option: number) =>
+    setPicks((prev) => ({ ...prev, [group]: prev[group].map((v, j) => (j === row ? option : v)) }));
+  const quizMeta = () => '10 questions · pass at 60%';
+  const moduleChecks = (m: BuilderModule) => `Plus a 5-question check in each of the ${m.lessons.filter((l) => l.kind === 'lesson').length} lessons.`;
+
   return {
     modules, open, toggleModule, addModule, addLesson, moveLesson, duplicateLesson, deleteLesson, renameLesson,
     current, select, step, order, lessonCount,
@@ -184,7 +224,76 @@ export function useCourseBuilder(c: CourseBuilder) {
     lessonSettings, updateSettings,
     status, saved, saveDraft, publish,
     section, setSection, tab, setTab,
+    video: c.video as { frame: CoursePicture; length: number },
+    notes, setNotes, questions,
+    objectives, addObjective, removeObjective,
+    resources: c.sections.resources as readonly CourseResource[],
+    uploadResource: () => toast('Choose a PDF, Word or PowerPoint file, up to 50 MB.'),
+    checks: c.sections.checks as readonly { label: string; done: boolean }[],
+    choices: { pricing: c.sections.pricing as readonly ChoiceRow[], completion: c.sections.completion as readonly ChoiceRow[] },
+    picks, pick, quizMeta, moduleChecks,
+    saveSetup: (_form: SetupForm) => toast('Subject setup saved.'),
+    changeCover: () => toast('Pick a JPG or PNG, at least 1280 × 720.'),
+    duplicateCourse: () => toast('A copy of this subject was saved to your drafts.'),
+    archiveCourse: () => toast('Archiving needs the subject to be unpublished first. It is still a draft.'),
   };
 }
 
-export type Builder = ReturnType<typeof useCourseBuilder>;
+/** Everything the course builder's layouts draw and do; the sample's hook and the API's both give it. */
+export interface Builder {
+  modules: readonly BuilderModule[];
+  open: ReadonlySet<string>;
+  toggleModule: (id: string) => void;
+  addModule: () => void;
+  addLesson: (moduleId?: string) => void;
+  moveLesson: (id: string, by: number) => void;
+  duplicateLesson: () => void;
+  deleteLesson: () => void;
+  renameLesson: (title: string) => void;
+  current: Located | null;
+  select: (id: string) => void;
+  step: (by: number) => void;
+  order: readonly string[];
+  lessonCount: number;
+  blocks: readonly ContentBlock[];
+  addBlock: (kind: BlockKind) => void;
+  moveBlock: (index: number, by: number) => void;
+  removeBlock: (id: string) => void;
+  marks: readonly Mark[];
+  addMark: (at: number, label: string) => void;
+  removeMark: (at: number) => void;
+  hasVideo: boolean;
+  uploadVideo: () => void;
+  lessonSettings: LessonSettings;
+  updateSettings: (patch: Partial<LessonSettings>) => void;
+  status: string;
+  saved: string;
+  saveDraft: () => void;
+  publish: () => void;
+  section: BuilderSection;
+  setSection: (s: BuilderSection) => void;
+  tab: LessonTab;
+  setTab: (t: LessonTab) => void;
+  /** The selected lesson's video: the picture before it plays and its length in seconds. */
+  video: { frame: CoursePicture; length: number };
+  notes: string;
+  setNotes: (text: string) => void;
+  questions: readonly { q: string; a: string }[];
+  objectives: readonly string[];
+  addObjective: (text: string) => void;
+  removeObjective: (index: number) => void;
+  resources: readonly CourseResource[];
+  uploadResource: () => void;
+  checks: readonly { label: string; done: boolean }[];
+  choices: Readonly<Record<'pricing' | 'completion', readonly ChoiceRow[]>>;
+  picks: Readonly<Record<'pricing' | 'completion', readonly number[]>>;
+  pick: (group: 'pricing' | 'completion', row: number, option: number) => void;
+  /** "10 questions · pass at 60%": a module quiz's line under Quizzes & Assessments. */
+  quizMeta: (lesson: BuilderLesson) => string;
+  /** The line under a module's quizzes about its lessons' checks. */
+  moduleChecks: (m: BuilderModule) => string;
+  saveSetup: (form: SetupForm) => void;
+  changeCover: () => void;
+  duplicateCourse: () => void;
+  archiveCourse: () => void;
+}

@@ -1,22 +1,12 @@
 /** Sample data for the learner's Digital Library and its reader. Fractions are written "2/3" (drawn stacked). */
 import type { Engagement } from '@/lib/engagement';
+import type { ShelfBook } from '@/lib/library/hub';
 
 import { photos } from './photos';
 
 const l = (n: string): number => photos.library[n];
 
-export interface ShelfBook extends Engagement {
-  id: string;
-  title: string;
-  subject: string;
-  /** The short tag on the cover card, e.g. "R.E.". */
-  tag: string;
-  level: string;
-  type: 'E-books' | 'Audiobooks' | 'Videos' | 'Articles' | 'Practice Papers' | 'Teacher Guides' | 'Flashcards';
-  language: string;
-  publisher: string;
-  cover: number;
-}
+export type { ShelfBook } from '@/lib/library/hub';
 
 /** Who uploads library books, taken in turn. */
 const UPLOADERS = ['Ms. Achieng', 'Mr. Okello', 'Ms. Nambasa', 'Mr. Tumusiime', 'Mrs. Harriet Akello'];

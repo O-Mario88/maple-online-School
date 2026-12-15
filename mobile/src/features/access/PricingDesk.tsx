@@ -22,7 +22,7 @@ const CARD_GAP = 18;
 function TopBar({ p }: { p: Pricing }) {
   return (
     <View style={s.top}>
-      <Pressable style={s.brand} onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={s.brand} onPress={() => router.push('/')} accessibilityRole="link">
         <Image decorative source={LOGO} style={s.leaf} contentFit="contain" />
         <View>
           <Text style={s.brandName}>Maple</Text>

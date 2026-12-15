@@ -48,7 +48,7 @@ function Header({ p }: { p: Pricing }) {
         <Icon name="people" size={40} color={C.blue} />
         <View style={s.modeText}>
           <Text style={s.modeTitle}>{p.modeLabel}</Text>
-          <Text style={s.modeBody}>{p.currentId && p.currentId !== 'free' ? 'Carry on with everything in your plan.' : 'Free plan: 5 lessons, 1 live class and 10 papers a month.'}</Text>
+          <Text style={s.modeBody}>{p.currentId && p.currentId !== 'free' ? 'Carry on with everything in your plan.' : 'Free plan: 5 lessons and 10 papers a month, 2 live classes a week.'}</Text>
         </View>
         <Icon name="arrowRight" size={28} color={C.ink} />
       </Pressable>

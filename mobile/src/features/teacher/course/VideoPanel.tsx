@@ -8,8 +8,9 @@ import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, INK, LINE, MUTED, RED, TButton } from '@/features/teacher/frame/TeacherParts';
 import { formatTimestamp, parseTimestamp } from '@/lib/course-builder';
 
-import type { Builder } from './useCourseBuilder';
+import type { Builder, CoursePicture } from './useCourseBuilder';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const TICK_MS = 250;
 const SPEEDS = [1, 1.25, 1.5, 2];
@@ -57,7 +58,7 @@ export function usePlayer(length: number): Player {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The lesson video with a working control bar; an upload box when the lesson has no video yet. */
-export function VideoPlayer({ frame, b, player, compact = false }: { frame: number; b: Builder; player: Player; compact?: boolean }) {
+export function VideoPlayer({ frame, b, player, compact = false }: { frame: CoursePicture; b: Builder; player: Player; compact?: boolean }) {
   const go = useTeacherGo();
   const [width, setWidth] = useState(0);
   if (!b.hasVideo) {
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   player: { borderRadius: 8, overflow: 'hidden', backgroundColor: Maple.navy },
   frame: { width: '100%', aspectRatio: 426 / 203 },
-  pauseOver: { position: 'absolute', top: '50%', left: '50%', width: 52, height: 52, marginTop: -26, marginLeft: -26, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: 'rgba(30,30,32,0.92)' },
+  pauseOver: { position: 'absolute', top: '50%', left: '50%', width: 52, height: 52, marginTop: -26, marginLeft: -26, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: Overlay.tint1E1E20A92 },
   bar: { backgroundColor: Maple.navy },
   track: { height: 10, justifyContent: 'center' },
   fill: { position: 'absolute', left: 0, height: 3, backgroundColor: RED },

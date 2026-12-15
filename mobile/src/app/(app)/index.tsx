@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 
 import { Badge, Body, Button, Card, ErrorText, Grid, Loading, ProgressBar, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
-import { InboxBell } from '@/components/shell/InboxBell';
+import { CommandCurriculumCard } from '@/features/command/CommandCurriculumCard';
 import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
+import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
+import { SuggestionsCard } from '@/features/ops/SuggestionsCard';
 import { AttendanceSection } from '@/features/learner/AttendanceSection';
 import { ChildrenCard } from '@/features/parent/ChildrenCard';
 import {
@@ -12,19 +14,16 @@ import {
   ParentHomePhone,
 } from '@/features/parent/ParentHomeViews';
 import { ParentResultsSection } from '@/features/parent/ParentResultsSection';
-import { HOME_REF_WIDTH, HomeDesk, HomePhone } from '@/features/learner/home/HomeViews';
-import { LiveHome } from '@/features/learner/home/LiveHome';
-import { HomeCanvas } from '@/features/learner/home/HomeFrame';
+import { LiveDashboard, SampleDashboard } from '@/features/learner/home/LearnerHome';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { SchoolCurriculumCard } from '@/features/school/live/SchoolCurriculumCard';
 import { ReportsSection } from '@/features/shared/ReportsSection';
 import { TodaySection } from '@/features/shared/TodaySection';
 import { ClassesSection } from '@/features/teacher/ClassesSection';
-import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { TEACHER_REF_WIDTH, TeacherHomeDesk, TeacherHomePhone } from '@/features/teacher/home/TeacherHomeViews';
-import { TeacherWorkSection } from '@/features/teacher/TeacherWorkSection';
+import { LiveTeacherHome, SampleTeacherHome } from '@/features/teacher/home/TeacherHome';
 import type { Me } from '@/lib/api/client';
 import { useAuth, useMe } from '@/lib/auth/auth-context';
 import { addressName, greeting, humanize } from '@/lib/home';
@@ -33,8 +32,6 @@ import { usePortal } from '@/lib/portal-context';
 import { homeFor } from '@/lib/roles';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
-
-const TEACHER_BG = { backgroundColor: CANVAS };
 
 // Each portal's home uses the matching role's title and subtitle.
 const PORTAL_ROLE: Readonly<Record<Portal, string>> = {
@@ -72,29 +69,15 @@ export default function HomeScreen() {
   const now = new Date();
   const firstName = addressName(user.full_name);
   const home = homeFor(PORTAL_ROLE[portal]);
-  const learnerHome = portal === 'learner' ? mockData()?.learner.learnerHome : undefined;
-  if (learnerHome) {
-    // Design build: the learner home is its reference, sidebar included (drawn at its pixels, then scaled).
-    if (!wide) return <HomePhone h={learnerHome} now={now} />;
-    return (
-      <PageScroll style={{ backgroundColor: Maple.blueSoft }}>
-        <HomeCanvas refWidth={HOME_REF_WIDTH}>
-          <HomeDesk h={learnerHome} now={now} />
-        </HomeCanvas>
-      </PageScroll>
-    );
+  if (portal === 'learner') {
+    // The learner home: the design's sample in design builds, the API in real ones.
+    const sample = mockData()?.learner.learnerDashboard;
+    return sample ? <SampleDashboard d={sample} /> : <LiveDashboard firstName={firstName} />;
   }
-  const teacherHome = portal === 'teacher' ? mockData()?.teacher.teacherHome : undefined;
-  if (teacherHome) {
-    // Design build: the teacher home reference, top bar and sidebar included (drawn at its pixels, then scaled).
-    if (!wide) return <TeacherHomePhone h={teacherHome} now={now} />;
-    return (
-      <PageScroll style={TEACHER_BG}>
-        <RefScale width={width} refWidth={TEACHER_REF_WIDTH}>
-          <TeacherHomeDesk h={teacherHome} now={now} />
-        </RefScale>
-      </PageScroll>
-    );
+  if (portal === 'teacher') {
+    // The teacher home: standardized to the learner typography & layout, on sample data or the Go API.
+    const sample = mockData()?.teacher.teacherHome;
+    return sample ? <SampleTeacherHome h={sample} /> : <LiveTeacherHome firstName={firstName} />;
   }
   const parentHome = portal === 'parent' ? mockData()?.family.parentHome : undefined;
   if (parentHome) {
@@ -108,8 +91,6 @@ export default function HomeScreen() {
       </PageScroll>
     );
   }
-  // Real builds: the learner home in the design's look, on the API.
-  if (portal === 'learner') return <LiveHome firstName={firstName} />;
   // Design builds: the school dashboard sits in the same admin frame (sidebar, top bar, signed-in
   // person) as every other school page, so moving between them never swaps the shell.
   const schoolAdmin = portal === 'school' ? mockData()?.schoolAdmin : undefined;
@@ -143,8 +124,7 @@ export default function HomeScreen() {
       width="wide"
       eyebrow={`${today} · ${home.title}`}
       title={`${greeting(now)}, ${firstName}`}
-      subtitle={home.subtitle}
-      actions={wide ? undefined : <InboxBell />}>
+      subtitle={home.subtitle}>
       {/* Design builds switch modes with the mode button in the header, so the chips would repeat it. */}
       {!wide && portals.length > 1 && !mockData() ? (
         <Segmented
@@ -178,7 +158,9 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
             </Grid>
           ) : null}
           <Grid min={380}>
+            {!mock ? <SchoolCurriculumCard user={user} /> : null}
             <TodaySection />
+            <LearnersEntryCard />
             <QuickActions
               actions={[
                 { title: 'School fees', detail: 'Bill classes, record payments, export the ledger', href: '/fees', icon: 'wallet' },
@@ -200,7 +182,6 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
               </Card>
             ) : null}
             <ClassesSection />
-            <LearnersEntryCard />
             <ReportsSection staff />
             <SchoolsCard user={user} />
             {audit ? (
@@ -214,20 +195,12 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
         </>
       );
     }
-    case 'teacher':
-      return (
-        <Grid min={380}>
-          <TodaySection />
-          <LearnersEntryCard />
-          <ClassesSection />
-          <TeacherWorkSection />
-          <ReportsSection staff />
-        </Grid>
-      );
     case 'parent':
       return (
         <Grid min={380}>
           <ChildrenCard user={user} />
+          <ChildSupportCard />
+          <SuggestionsCard title="Help for your child" subtitle="Verified tutors for the subjects your child finds hard" />
           <ParentResultsSection />
           <AttendanceSection />
           <ReportsSection staff={false} />
@@ -282,6 +255,7 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
                 </Card>
               </>
             ) : null}
+            {!mock ? <CommandCurriculumCard /> : null}
             <QuickActions
               actions={[
                 { title: 'Curriculum', detail: 'National curricula schools start from', href: '/curriculum', icon: 'map' },

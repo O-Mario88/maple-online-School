@@ -8,7 +8,6 @@ import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Bar } from '@/features/learner/dashboard/DashParts';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { distinctChildSchools } from '@/lib/family/links';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -43,7 +42,7 @@ function ParentSidebar({ p }: { p: ParentHomeData }) {
   const styles = useParentSheet();
   return (
     <LinearGradient colors={[Palette.blue950d, Palette.blue950b]} style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
       <View style={styles.nav}>
@@ -129,7 +128,7 @@ function ParentHeader({ p, child }: { p: ParentHomeData; child: ParentChildProfi
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
-        accessibilityLabel={`${child.fullName}, ${child.tabGrade}. Switch mode`}>
+        accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={child.avatar} style={styles.avatar} />
         <View>
           <Text style={styles.meName}>{child.fullName}</Text>
@@ -722,7 +721,6 @@ export function ParentHomePhone({ p }: { p: ParentHomeData }) {
   return (
     <ParentSheetContext.Provider value={phoneStyles}>
       <View style={styles.phoneRoot}>
-        <LearnerPhoneTop avatar={activeChild.avatar} globe />
         <ScrollView contentContainerStyle={styles.phoneScroll}>
           <ParentHeroBanner
             p={p}

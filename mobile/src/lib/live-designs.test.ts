@@ -13,8 +13,90 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/learn/apply')).toBe(true);
   });
 
+  it('includes the Roster Manager, which imports through the roster API', () => {
+    expect(isLiveDesign('/admin/rosters')).toBe(true);
+    expect(isLiveDesign('/admin/admissions')).toBe(true);
+    expect(isLiveDesign('/admin/growth')).toBe(true);
+  });
+
+  it('includes Attendance & QR Access, which draws the school day from the attendance API', () => {
+    expect(isLiveDesign('/admin/attendance')).toBe(true);
+    expect(isLiveDesign('/admin/scan')).toBe(true);
+  });
+
+  it('includes Fees & Finance, which runs on the finance API', () => {
+    expect(isLiveDesign('/admin/finance/fees')).toBe(true);
+  });
+
+  it("includes every School Network page, each school's profile among them", () => {
+    for (const path of ['/network', '/network/learning', '/network/teaching', '/network/school', '/network/schools/riverside-secondary']) expect(isLiveDesign(path)).toBe(true);
+    expect(isLiveDesign('/network/schools/')).toBe(false);
+  });
+
+  it("includes the teacher's post-class register, for the latest class or a chosen one", () => {
+    expect(isLiveDesign('/teach/attendance')).toBe(true);
+    expect(isLiveDesign('/teach/attendance/12')).toBe(true);
+    expect(isLiveDesign('/teach/attendance/')).toBe(false);
+  });
+
+  it("includes the teacher's storefront editor, which runs on the storefront API", () => {
+    expect(isLiveDesign('/teach/storefront')).toBe(true);
+  });
+
+  it("includes the teacher's calendar and the schedule-a-session sheet it opens with", () => {
+    expect(isLiveDesign('/teach/calendar')).toBe(true);
+    expect(isLiveDesign('/teach/new-session')).toBe(true);
+  });
+
+  it("includes the teacher's earnings and payouts", () => {
+    expect(isLiveDesign('/teach/earnings')).toBe(true);
+  });
+
+  it("includes the teacher's assignments board and its marking, for any assignment", () => {
+    expect(isLiveDesign('/teach/assignments')).toBe(true);
+    expect(isLiveDesign('/teach/grading')).toBe(true);
+    expect(isLiveDesign('/teach/grading/12')).toBe(true);
+  });
+
+  it("includes the teacher's classes", () => {
+    expect(isLiveDesign('/teach/class-spaces')).toBe(true);
+  });
+
+  it("includes the teacher's verification", () => {
+    expect(isLiveDesign('/teach/verification')).toBe(true);
+  });
+
+  it("includes the teacher's Resource Library", () => {
+    expect(isLiveDesign('/teach/library')).toBe(true);
+    expect(isLiveDesign('/admin/school-profile')).toBe(true);
+  });
+
+  it("includes the school admin's Subscription & Billing", () => {
+    expect(isLiveDesign('/admin/subscription')).toBe(true);
+  });
+
+  it("includes the school admin's Settings", () => {
+    expect(isLiveDesign('/admin/settings')).toBe(true);
+  });
+
+  it("includes the school admin's Onboarding", () => {
+    expect(isLiveDesign('/admin/onboarding')).toBe(true);
+  });
+
+  it("includes the school admin's Library", () => {
+    expect(isLiveDesign('/admin/library')).toBe(true);
+  });
+
+  it("includes the school admin's Timetable", () => {
+    expect(isLiveDesign('/admin/timetable')).toBe(true);
+  });
+
+  it("includes the school admin's Report Cards", () => {
+    expect(isLiveDesign('/admin/report-cards')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/settings')).toBe(false);
+    expect(isLiveDesign('/admin/community')).toBe(false);
   });
 });

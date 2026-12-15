@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,11 +10,11 @@ import type { IconName } from '@/lib/icons';
 
 import { BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { CareerPhotoCard } from './CompassCards';
-import type { CompassSection } from '@/lib/careers/sections';
+import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const STATUS = { done: 'Completed', current: 'In progress', next: 'Next', later: 'Coming up' } as const;
 const OPPORTUNITIES: readonly { key: CompassSection; title: string; sub: string; icon: IconName }[] = [
@@ -31,7 +31,7 @@ function Hero({ x, phone }: { x: Compass; phone: boolean }) {
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={phone ? s.heroPhotoP : s.heroPhoto} pointerEvents="none">
         <Image decorative source={phone ? p.heroPhone : p.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.6)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA60, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={phone ? s.heroTextP : s.heroText}>
         {!phone ? (
@@ -169,7 +169,7 @@ function QuickActions({ x }: { x: Compass }) {
   ];
   return (
     <View style={s.quick}>
-      {items.map((it) => (
+      {items.filter((it) => isLiveSection(it.key)).map((it) => (
         <Pressable key={it.key} style={s.quickItem} onPress={() => x.setTab(it.key)} accessibilityRole="button">
           <Icon name={it.icon} size={24} color={BRAND_BLUE} />
           <Text style={s.quickText}>{it.label}</Text>
@@ -184,7 +184,7 @@ function Opportunities({ x, phone }: { x: Compass; phone: boolean }) {
     <View style={s.stack}>
       <Text style={s.sectionTitle}>Opportunities for You</Text>
       <View style={[s.row, phone && s.wrap]}>
-        {OPPORTUNITIES.map((o) => (
+        {OPPORTUNITIES.filter((o) => isLiveSection(o.key)).map((o) => (
           <Pressable key={o.key} style={[s.opp, phone ? s.oppP : s.oppD]} onPress={() => x.setTab(o.key)} accessibilityRole="link">
             <View style={s.pathIcon}>
               <Icon name={o.icon} size={20} color={BRAND_BLUE} />
@@ -228,7 +228,7 @@ const TILES: readonly { key: CompassSection | 'plan'; title: string; sub: string
 function Tiles({ x }: { x: Compass }) {
   return (
     <View style={s.row}>
-      {TILES.map((t) => (
+      {TILES.filter((t) => t.key === 'plan' || isLiveSection(t.key)).map((t) => (
         <Pressable key={t.key} style={[s.tile, { backgroundColor: t.tint }]} onPress={() => (t.key === 'plan' ? x.openPlan() : x.setTab(t.key))} accessibilityRole="link" accessibilityLabel={`${t.title}: ${t.sub}`}>
           <Icon name={t.icon} size={30} color={t.color} />
           <Text style={s.tileTitle}>{t.title}</Text>
@@ -357,7 +357,7 @@ function RoadmapStrip({ x }: { x: Compass }) {
 /** Explore by Interest: the career areas as photo tiles. */
 function ByInterest({ x }: { x: Compass }) {
   const p = x.cc.photos;
-  const photo: Readonly<Record<string, number>> = {
+  const photo: Readonly<Record<string, Picture>> = {
     health: p.careers.nurse,
     science: p.interests.technology,
     environment: p.interests.environment,
@@ -424,14 +424,15 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 
 function EventsCard({ x }: { x: Compass }) {
   const events = x.cc.events.filter((e) => e.date >= x.today).sort((a, b) => a.date.localeCompare(b.date));
-  const photoOf = (host: string) => x.cc.universities.find((u) => u.name === host)?.photo ?? x.cc.universities[0].photo;
+  // An institution's event shows the institution; the rest the first institution's photo, or their own.
+  const photoOf = (e: (typeof events)[number]) => x.cc.universities.find((u) => u.name === e.host)?.photo ?? x.cc.universities[0]?.photo ?? e.photo;
   return (
     <Card title="Upcoming Events" right={<Link label="View All" onPress={() => x.setTab('events')} />}>
       {events.slice(0, 2).map((e) => {
         const [, m, d] = e.date.split('-').map(Number);
         return (
           <View key={e.id} style={s.event}>
-            <Image decorative source={photoOf(e.host)} style={s.eventPhoto} contentFit="cover" />
+            <Image decorative source={photoOf(e)} style={s.eventPhoto} contentFit="cover" />
             <View style={s.dateTile}>
               <Text style={s.dateMonth}>{MONTHS[m - 1]}</Text>
               <Text style={s.dateDay}>{d}</Text>
@@ -514,7 +515,7 @@ export function CompassHome({ x, phone }: { x: Compass; phone: boolean }) {
       <View style={s.rightCol}>
         <ProgressCard x={x} />
         <EventsCard x={x} />
-        <CounselorCard x={x} />
+        {isLiveSection('counselor') ? <CounselorCard x={x} /> : null}
       </View>
     </View>
   );

@@ -5,15 +5,66 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { bookingQuote } from '@/lib/booking';
 import { formatMoney } from '@/lib/finance/fees';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
+import type { BookingDay, TeacherPage } from './types';
 
-type Storefront = MockData['publicPages']['teacherStorefront'];
+interface BookingProps {
+  t: TeacherPage;
+  refParam: string | undefined;
+}
+
+/** The booking card: the design's day-and-time picker where the teacher publishes open times, else the 1:1 offer as stored. */
+export function BookingCard({ t, refParam }: BookingProps) {
+  if (t.booking.modes.length === 0) return null;
+  if (t.booking.days && t.booking.days.length > 0) return <SlotBooking t={t} days={t.booking.days} refParam={refParam} />;
+  return <OfferBooking t={t} />;
+}
+
+function Head({ t, sub }: { t: TeacherPage; sub: string }) {
+  return (
+    <View style={styles.head}>
+      <View style={styles.headIcon}>
+        <Icon name="calendar" size={22} color={Brand.blue} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.title} accessibilityRole="header">
+          Book a Live Class or Tutoring Session
+        </Text>
+        <Text style={styles.muted}>{`Get personal help from ${t.name.split(' ').slice(0, 2).join(' ')}. ${sub}`}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** The teacher's 1:1 offer; learners book a session in the Live hub, paid from their Maple wallet. */
+function OfferBooking({ t }: { t: TeacherPage }) {
+  const mode = t.booking.modes[0];
+  const open = t.booking.available !== false;
+  return (
+    <View style={styles.card}>
+      <Head t={t} sub="One-to-one, online." />
+      <View style={styles.quote}>
+        <Text style={styles.quoteTitle}>{mode.title}</Text>
+        <Text style={styles.price}>
+          {formatMoney(mode.priceUGX, 'UGX')}
+          <Text style={styles.muted}>{` / ${mode.minutes} minutes`}</Text>
+        </Text>
+        <Text style={styles.muted}>
+          {open ? 'Book a session in Live Classes and pay from your Maple wallet.' : 'Not taking new bookings right now.'}
+        </Text>
+        <Pressable style={[styles.book, !open && styles.disabled]} disabled={!open} onPress={() => router.push('/learn/live')} accessibilityRole="button">
+          <Icon name="calendar" size={18} color={Brand.surface} />
+          <Text style={styles.bookText}>{open ? 'Book a session' : 'Unavailable'}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 /** Pick 1:1 or group, a day and a time, then book in one tap. The commission depends on how the learner arrived. */
-export function BookingCard({ t, refParam }: { t: Storefront; refParam: string | undefined }) {
-  const b = t.booking;
+function SlotBooking({ t, days, refParam }: BookingProps & { days: readonly BookingDay[] }) {
+  const b = { ...t.booking, days };
   const [modeKey, setModeKey] = useState(b.modes[0].key);
   const firstOpen = b.days.find((d) => d.slots.length > 0) ?? b.days[0];
   const [dayKey, setDayKey] = useState(firstOpen.key);
@@ -32,17 +83,7 @@ export function BookingCard({ t, refParam }: { t: Storefront; refParam: string |
 
   return (
     <View style={styles.card}>
-      <View style={styles.head}>
-        <View style={styles.headIcon}>
-          <Icon name="calendar" size={22} color={Brand.blue} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.title} accessibilityRole="header">
-            Book a Live Class or Tutoring Session
-          </Text>
-          <Text style={styles.muted}>{`Get personal help from ${t.name.split(' ').slice(0, 2).join(' ')}. Choose a time that works for you.`}</Text>
-        </View>
-      </View>
+      <Head t={t} sub="Choose a time that works for you." />
       <View style={styles.modes} accessibilityRole="tablist">
         {b.modes.map((m) => {
           const on = m.key === modeKey;

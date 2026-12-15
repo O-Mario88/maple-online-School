@@ -1,0 +1,104 @@
+import type { ApiNetPost } from './from-api';
+import { draftFor, liveRight, teachersToMeet } from './live-feed';
+
+const post = (id: number, extra: Partial<ApiNetPost>): ApiNetPost =>
+  ({
+    id,
+    kind: 'post',
+    scope: 'public',
+    status: 'published',
+    subject: '',
+    title: '',
+    body: '',
+    created_at: '2026-11-08T04:00:00Z',
+    due_at: null,
+    author: { id: 1, name: 'A', role: 'teacher', place: '', photo_url: null },
+    school: { id: 9, name: 'Riverside Secondary School', kind: 'secondary', verified: true },
+    level_name: '',
+    images: [],
+    resource: null,
+    answers_visible: 'open',
+    likes: 0,
+    helpfuls: 0,
+    comments: 0,
+    answers: 0,
+    liked: false,
+    helpful: false,
+    saved: false,
+    answered: false,
+    following: false,
+    ...extra,
+  }) as ApiNetPost;
+
+describe("a live feed's right column", () => {
+  const posts = [
+    post(1, { body: 'Robotics! #STEMEducation #SchoolInnovation' }),
+    post(2, { body: 'More #STEMEducation and #stemeducation' }),
+    post(3, { kind: 'event', title: 'Open Day – Riverside Secondary', due_at: '2026-11-12T07:00:00Z', body: 'Tour our campus.' }),
+    post(4, { kind: 'vacancy', title: 'Mathematics Teacher (Secondary)', body: 'Full-time · Kampala' }),
+  ];
+
+  it('counts hashtags across posts, most used first', () => {
+    const trending = liveRight('learner', posts).find((c) => c.kind === 'trending');
+    expect(trending).toEqual({ kind: 'trending', title: 'Trending in Education', tags: [{ tag: '#STEMEducation', posts: 2 }, { tag: '#SchoolInnovation', posts: 1 }] });
+    expect(liveRight('teacher', posts).find((c) => c.kind === 'trending')?.title).toBe('Popular in Teaching');
+  });
+
+  it('lists events with their dates, and teaching jobs for teachers', () => {
+    expect(liveRight('parent', posts).find((c) => c.kind === 'events')).toEqual({
+      kind: 'events',
+      title: 'Upcoming Events',
+      events: [{ month: 'NOV', day: '12', title: 'Open Day – Riverside Secondary', by: 'Riverside Secondary School' }],
+    });
+    expect(liveRight('teacher', posts).find((c) => c.kind === 'jobs')).toEqual({
+      kind: 'jobs',
+      title: 'Teaching Opportunities',
+      jobs: [{ title: 'Mathematics Teacher (Secondary)', school: 'Riverside Secondary School' }],
+    });
+    expect(liveRight('learner', posts).some((c) => c.kind === 'jobs')).toBe(false);
+  });
+
+  it('leaves out a card it has nothing for', () => {
+    expect(liveRight('learner', [])).toEqual([]);
+  });
+});
+
+describe('where a new post goes', () => {
+  it("sends a learner's post to their level at their school, a teacher's to the teachers, a school's to everyone", () => {
+    expect(draftFor('learner', { classes: [{ id: 1, institution: 4, class_level: 7 }], leads: [] })).toEqual({ kind: 'post', scope: 'school_level', school: 4, level: 7 });
+    const classes = [{ id: 1, institution: 4, class_level: 2 }, { id: 2, institution: 5, class_level: 9 }];
+    expect(draftFor('learner', { classes, leads: [] })).toMatchObject({ school: 5, level: 9 });
+    expect(draftFor('teacher', { classes: [], leads: [] })).toEqual({ kind: 'post', scope: 'teachers' });
+    expect(draftFor('school', { classes: [], leads: [4] })).toEqual({ kind: 'post', scope: 'public', as_school: 4 });
+    expect(draftFor('learner', { classes: [], leads: [] })).toBeNull();
+    expect(draftFor('parent', { classes: [], leads: [] })).toBeNull();
+  });
+});
+
+describe("a learner's people to connect with", () => {
+  it("are their own class teachers, once each, at their class's school", () => {
+    const classes = [
+      { id: 1, institution: 1, class_level: 12, teacher_name: 'Sarah N.' },
+      { id: 2, institution: 1, class_level: 12, teacher_name: 'Sarah N.' },
+      { id: 3, institution: 2, class_level: 13, teacher_name: 'Mr. Kato' },
+    ];
+    const schools = [
+      { institution_id: 1, institution_name: 'Kampala Hill School' },
+      { institution_id: 2, institution_name: 'Lakeview International School' },
+    ];
+    const card = teachersToMeet(classes, schools);
+    expect(card?.kind === 'people' && card.people.map((p) => [p.name, p.role, p.place])).toEqual([
+      ['Sarah N.', 'Teacher', 'Kampala Hill School'],
+      ['Mr. Kato', 'Teacher', 'Lakeview International School'],
+    ]);
+    expect(teachersToMeet([], schools)).toBeNull();
+  });
+});
+
+describe("an event's host", () => {
+  it("is Maple itself for Maple's own team's events", () => {
+    const webinar = post(1, { kind: 'event', title: 'Using Projects', due_at: '2026-11-18T13:00:00Z', school: null, author: { id: 2, name: 'Amina Kato', role: 'admin', place: '', photo_url: null } });
+    const card = liveRight('teacher', [webinar]).find((c) => c.kind === 'events');
+    expect(card?.kind === 'events' && card.events[0].by).toBe('Maple School Network');
+  });
+});

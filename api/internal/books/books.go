@@ -1,0 +1,206 @@
+// Package books keeps Maple's own books for Maple Command › Finance: what Maple itself spends and owes,
+// never a school's money. Only platform admins read or change them, and nothing here is cached.
+package books
+
+import (
+	"context"
+	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/archive"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/finance"
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/signup"
+)
+
+const (
+	adminRole    = "admin"
+	expensesPath = "/api/v1/command/expenses/"
+)
+
+// eat is East Africa Time, the day Maple's books are kept in.
+var eat = time.FixedZone("EAT", 3*60*60)
+
+type Handler struct {
+	pool        *pgxpool.Pool
+	requireUser func(http.Handler) http.Handler
+	now         func() time.Time
+	// providers collect payments made from Maple's payment links, by method (mtn_momo, airtel_money, card).
+	providers map[string]finance.Provider
+	archive   archive.Store
+	// mail sends invoice reminders; appURL is where the app is served, for the links in them.
+	mail   signup.Mailer
+	appURL string
+	// secretsKey seals integrations' credentials (WithSecretsKey).
+	secretsKey []byte
+	// efris issues URA's fiscal receipts for Maple's VAT sales (WithEFRIS); without it they wait.
+	efris EFRIS
+}
+
+// Option sets up an optional part of the handler.
+type Option func(*Handler)
+
+// WithPayments lets payers pay Maple's invoices from a payment link through these providers.
+func WithPayments(providers map[string]finance.Provider) Option {
+	return func(h *Handler) { h.providers = providers }
+}
+
+// WithMailer emails invoice reminders, with links into the app at appURL.
+func WithMailer(m signup.Mailer, appURL string) Option {
+	return func(h *Handler) { h.mail, h.appURL = m, strings.TrimSuffix(appURL, "/") }
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler, opts ...Option) *Handler {
+	h := &Handler{pool: pool, requireUser: requireUser, now: time.Now, providers: map[string]finance.Provider{}}
+	for _, o := range opts {
+		o(h)
+	}
+	return h
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	h.mountInvoiceLinks(r)
+	h.mountLearnerPasses(r)
+	h.mountAuditor(r)
+	h.mountSchoolInvoices(r)
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser, noStore, adminsOnly)
+		r.Get(expensesPath, h.expenses)
+		r.Post(expensesPath, h.record)
+		r.Post(expensesPath+"{ref}/approve/", h.approve)
+		r.Post(expensesPath+"{ref}/pay/", h.pay)
+		r.Post(expensesPath+"{ref}/reject/", h.reject)
+		r.Get(payrollPath, h.payroll)
+		r.Post(payrollPath+"staff/{ref}/salary/", h.salary)
+		r.Post(payrollPath+"runs/", h.newRun)
+		r.Post(payrollPath+"runs/{period}/submit/", h.submitRun)
+		r.Post(payrollPath+"runs/{period}/approve/", h.approveRun)
+		r.Post(payrollPath+"runs/{period}/pay/", h.payRun)
+		r.Post(payrollPath+"statutory/", h.statutory)
+		r.Post(payrollPath+"access/", h.access)
+		r.Post(payrollPath+"staff/{ref}/payslip/", h.sendPayslip)
+		r.Get(invoicesPath, h.invoices)
+		r.Post(invoicesPath, h.raise)
+		r.Post(invoicesPath+"{number}/issue/", h.issueInvoice)
+		r.Post(invoicesPath+"{number}/payments/", h.payInvoice)
+		r.Post(invoicesPath+"{number}/credits/", h.creditInvoice)
+		r.Post(invoicesPath+"{number}/remind/", h.remindInvoice)
+		r.Post(invoicesPath+"{number}/link/", h.linkInvoice)
+		r.Get(invoicesPath+"{number}/pdf/", h.invoicePDF)
+		r.Get(contractsPath, h.contracts)
+		r.Post(contractsPath, h.draftContract)
+		r.Post(contractsPath+"notices/", h.renewalNotices)
+		r.Post(contractsPath+"manager/", h.takeOnContracts)
+		r.Get(contractsPath+"pdf/", h.contractsPDF)
+		r.Post(contractsPath+"{number}/advance/", h.advanceContract)
+		r.Post(contractsPath+"{number}/renew/", h.renewContract)
+		r.Post(contractsPath+"{number}/discount/", h.discountContract)
+		r.Post(contractsPath+"{number}/end/", h.endContract)
+		r.Get(subscriptionsPath, h.subscriptions)
+		r.Post(subscriptionsPath, h.createSubscription)
+		r.Post(subscriptionsPath+"plans/", h.createPlan)
+		r.Post(subscriptionsPath+"reminders/", h.subscriptionReminders)
+		r.Post(subscriptionsPath+"retries/", h.retrySubscriptions)
+		r.Post(subscriptionsPath+"{id}/plan/", h.changePlan)
+		r.Post(subscriptionsPath+"{id}/cancel/", h.cancelSubscription)
+		r.Post(subscriptionsPath+"{id}/renew/", h.renewSubscription)
+		r.Post(subscriptionsPath+"{id}/retry/", h.retrySubscription)
+		r.Get(transactionsPath, h.transactions)
+		r.Post(transactionsPath, h.recordPayment)
+		r.Post(transactionsPath+"{id}/refund/", h.refundPayment)
+		r.Post(transactionsPath+"refunds/{rid}/approve/", h.approveRefund)
+		r.Post(transactionsPath+"refunds/{rid}/reject/", h.rejectRefund)
+		r.Post(transactionsPath+"{id}/retry/", h.retryTransaction)
+		r.Post(transactionsPath+"{id}/receipt/", h.emailReceipt)
+		r.Get(teacherPayablesPath, h.teacherPayables)
+		r.Post(teacherPayablesPath+"payouts/", h.payTeacherBatch)
+		r.Post(teacherPayablesPath+"payouts/awaiting/{cid}/confirm/", h.confirmTeacherBatch)
+		r.Post(teacherPayablesPath+"payouts/awaiting/{cid}/reject/", h.rejectTeacherBatch)
+		r.Post(teacherPayablesPath+"{id}/earnings/", h.recordTeacherEarning)
+		r.Post(teacherPayablesPath+"{id}/adjustments/", h.adjustTeacherEarnings)
+		r.Post(teacherPayablesPath+"{id}/payouts/", h.payTeacher)
+		r.Post(teacherPayablesPath+"{id}/disputes/", h.openTeacherDispute)
+		r.Post(teacherPayablesPath+"{id}/disputes/resolve/", h.resolveTeacherDispute)
+		r.Post(teacherPayablesPath+"{id}/hold/clear/", h.clearTeacherHold)
+		r.Post(teacherPayablesPath+"{id}/reserve/release/", h.releaseTeacherReserve)
+		r.Get(payoutsPath, h.payouts)
+		r.Post(payoutsPath+"approve/", h.approvePayouts)
+		r.Post(payoutsPath+"disburse/", h.scheduleDisbursement)
+		r.Post(payoutsPath+"retries/{txn}/", h.retryTransfer)
+		r.Post(payoutsPath+"disputes/{ref}/advance/", h.advanceDispute)
+		r.Post(payoutsPath+"{ref}/approve/", h.approvePayout)
+		r.Post(payoutsPath+"{ref}/hold/", h.holdPayout)
+		r.Post(payoutsPath+"{ref}/reject/", h.rejectPayout)
+		h.mountTreasury(r)
+		h.mountSettlements(r)
+		h.mountRevenue(r)
+		h.mountIntegrations(r)
+		h.mountAudit(r)
+		h.mountTaxProfiles(r)
+		h.mountWHT(r)
+		h.mountVideoBuyouts(r)
+		h.mountCorporateTax(r)
+		h.mountExpenseTax(r)
+		h.mountFixedAssets(r)
+		h.mountYearEnd(r)
+		h.mountAuditorGrants(r)
+		h.mountTaxObligations(r)
+		h.mountTax(r)
+	})
+}
+
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func adminsOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if identity.UserFrom(r.Context()).Role != adminRole {
+			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only Maple's admins keep Maple's books.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// today is the date in East Africa Time.
+func (h *Handler) today() time.Time {
+	y, m, d := h.now().In(eat).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
+// inTx runs fn in one transaction with the queries bound to it.
+func (h *Handler) inTx(ctx context.Context, fn func(q *dbgen.Queries) error) error {
+	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error { return fn(dbgen.New(tx)) })
+}
+
+// refused is a rule the request broke; it answers with its own status and code.
+type refused struct {
+	status int
+	code   string
+	detail string
+}
+
+func (e refused) Error() string { return e.detail }
+
+func fail(w http.ResponseWriter, what string, err error) {
+	var no refused
+	if errors.As(err, &no) {
+		httpx.WriteError(w, no.status, no.code, no.detail)
+		return
+	}
+	slog.Error("books: "+what, "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}

@@ -65,24 +65,19 @@ export function LessonSettingsPanel({ c, b, buttons = true }: { c: CourseBuilder
 }
 
 /** Downloadable notes for the lesson, edited as plain text. */
-export function NotesTab({ c, b }: { c: CourseBuilder; b: Builder }) {
-  const [notes, setNotes] = useState<Readonly<Record<string, string>>>({});
-  const id = b.current?.lesson.id ?? '';
-  const first = c.modules[0].lessons[0].id;
-  const value = notes[id] ?? (id === first ? c.notes : '');
+export function NotesTab({ b }: { b: Builder }) {
   return (
     <View style={styles.tab}>
       <Text style={styles.tabTitle}>Lesson notes</Text>
       <Text style={styles.tabSub}>Learners can read these in the lesson and download them as a PDF.</Text>
-      <TextInput style={styles.notes} value={value} onChangeText={(t) => setNotes((prev) => ({ ...prev, [id]: t }))} multiline placeholder="Write the notes for this lesson…" placeholderTextColor={MUTED} accessibilityLabel="Lesson notes" />
+      <TextInput style={styles.notes} value={b.notes} onChangeText={b.setNotes} multiline placeholder="Write the notes for this lesson…" placeholderTextColor={MUTED} accessibilityLabel="Lesson notes" />
     </View>
   );
 }
 
 /** The lesson's check questions with their answers. */
-export function QuizTab({ c, b }: { c: CourseBuilder; b: Builder }) {
-  const first = c.modules[0].lessons[0].id;
-  const questions = b.current?.lesson.id === first ? c.quiz : [];
+export function QuizTab({ b }: { b: Builder }) {
+  const questions = b.questions;
   return (
     <View style={styles.tab}>
       <Text style={styles.tabTitle}>{`Check Your Understanding · ${questions.length} questions`}</Text>

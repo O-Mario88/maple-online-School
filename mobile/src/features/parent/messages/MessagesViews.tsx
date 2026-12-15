@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { ParentDesk, ParentPhoneTop } from '@/features/portal/PortalFrame';
+import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
@@ -112,7 +112,6 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
   if (view === 'chat') {
     return (
       <View style={styles.phoneRoot}>
-        <ParentPhoneTop me={p.me} />
         <View style={styles.phoneChat}>
           <ChatPane t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text) => inbox.send(inbox.open, text)} onBack={() => setView('list')} />
         </View>
@@ -122,7 +121,6 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
   if (view === 'book') {
     return (
       <View style={styles.phoneRoot}>
-        <ParentPhoneTop me={p.me} />
         <ScrollView contentContainerStyle={styles.phoneScroll}>
           <Pressable style={styles.back} onPress={() => setView('list')} accessibilityRole="button" accessibilityLabel="Back to messages">
             <Icon name="arrowLeft" size={22} color={NAVY} />
@@ -138,7 +136,6 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
   }
   return (
     <View style={styles.phoneRoot}>
-      <ParentPhoneTop me={p.me} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Messages

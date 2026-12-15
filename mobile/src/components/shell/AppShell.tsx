@@ -2,6 +2,7 @@ import { type Href, router, useGlobalSearchParams, usePathname } from 'expo-rout
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, ShellContext } from '@/components/ui';
 import { Breakpoints, SidebarWidth, type Theme } from '@/constants/theme';
@@ -13,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { hidesAppBars, layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -22,8 +23,8 @@ import { commandTabs, isCommandRefPath } from '@/features/command/kit/CommandFra
 import { PortalTabBar, portalTabsFor } from '@/features/portal/PortalFrame';
 import { TeacherTabBar } from '@/features/teacher/frame/TeacherTabBar';
 
-import { DesignOverlays, OfflineStrip } from './DesignOverlays';
 import { LearnerHeader, LearnerSidebar, learnerSideWidth, useNavMode } from './LearnerChrome';
+import { SignedInPhoneTop } from './PhoneTop';
 import { type FrameRule, FrameRuleContext } from './PortalScreen';
 import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
@@ -58,6 +59,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const target = accessRedirect({ path, phase: access.access?.phase ?? null, lock, pricingSeen: access.pricingSeen });
   const locked = target !== null;
   const pricingPage = path === PRICING;
+  // School Network draws its own navy frame (rail and top bar) for every role on wide screens.
+  const networkPage = path === '/network' || path.startsWith('/network/');
   const ended = access.access?.phase === 'locked';
   const { markPricingSeen } = access;
   useEffect(() => {
@@ -70,21 +73,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   // home, Academics, Messages and Settings, every school-admin and Command page (and the school dashboard),
   // and the teacher pages that draw the teacher top bar in any mode.
   const own = pageFrame(portal, path);
-  const learnerFrame = own === 'learner';
   const parentFrame = own === 'parent';
   const schoolFrame = own === 'school';
   const teacherFrame = own === 'teacher';
   const design = mockData() != null;
-  // The host console and the learner classroom are full-screen live rooms in any mode: no app bars, sidebar or overlays.
-  // The book reader's Focus Reading Mode hides every bar too.
+  // No app bars, sidebar or overlays: the live rooms (host console and learner classroom) in design builds,
+  // and a library book while its reader holds the screen (the phone reader, Focus Reading Mode) in any build.
   const readerFocus = path.startsWith('/learn/library/') && focusOn;
-  const liveRoom =
-    design && !locked && (path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room' || readerFocus);
-  // The phone host console has a dark header: white status bar icons there, the theme's everywhere else.
-  // Set here from the route so leaving the console always puts them back.
-  // The Messages banner is dark too (every portal but the parent's, which keeps its own design).
-  const messagesBanner = path === '/messages' && !(design && portal === 'parent');
-  const darkHeader = !locked && !wide && ((design && (path === '/teach/host' || path.startsWith('/teach/live-host'))) || messagesBanner);
+  const hostConsole = path === '/teach/host' || path.startsWith('/teach/live-host');
+  const noBars = hidesAppBars({ path, design, locked, readerFocus: focusOn });
+  // Every signed-in phone page has the one top bar (Dec 2026), except the full-screen rooms: the live
+  // classroom, the host console and a book holding the screen, in any build.
+  const fullScreen = hostConsole || path === '/learn/live-room' || readerFocus;
+  const phoneTop = !wide && !fullScreen;
+  // The phone host console has a dark header: white status bar icons there, the theme's (over the white
+  // top bar) everywhere else. Set here from the route so leaving the console always puts them back.
+  const darkHeader = !locked && !wide && design && hostConsole;
+  // The top bar owns the notch, so the page under it lays out with no top inset of its own.
+  const insets = useSafeAreaInsets();
+  const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
@@ -103,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [design, phase, lockFor, pricingSeen, portal],
   );
   // The Pricing page draws its own frame (its design) on wide screens.
-  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || layout !== null || liveRoom || pricingPage);
+  const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
   // The learner's one header and sidebar, on every learner page except full-screen rooms and Pricing.
   const learnerChrome = wide && portal === 'learner' && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
@@ -116,9 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => ({ inShell: true, wide, contentWidth: centred ? pageWidth(beside) : undefined }),
     [wide, centred, beside],
   );
-  // The teacher references show neither the design overlays nor the shared tab bar: they have their own white one.
+  // The teacher references don't show the shared tab bar: they have their own white one.
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
-  const refScreen = ((learnerFrame || parentFrame || teacherFrame || schoolFrame) && designed) || layout !== null || liveRoom || pricingPage;
   // Design builds give parent mode (and the two school-admin references) the references' own phone tab bar.
   const portalTabs = designed ? (isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
 
@@ -127,12 +133,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <FrameRuleContext.Provider value={frameRule}>
         <StatusBar style={darkHeader ? 'light' : 'dark'} />
         {learnerChrome ? <LearnerHeader mode={mode} /> : null}
+        {phoneTop ? <SignedInPhoneTop /> : null}
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>
           {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
-            {/* The page and its floating button sit above the offline strip, never on it. */}
             {/* Wide screens show the free-month strip on top; phones above the tab bar, clear of the notch. */}
-            {wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
+            {wide && !noBars && !pricingPage ? <TrialStrip /> : null}
             {wide && !locked ? <AdBanner /> : null}
             <View style={styles.page}>
               {/* The navigator always stays mounted: swapping it out (for the role notice) rebuilt every open page. */}
@@ -140,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 style={styles.page}
                 importantForAccessibility={locked || forbidden ? 'no-hide-descendants' : 'auto'}
                 accessibilityElementsHidden={locked || forbidden}>
-                {children}
+                <SafeAreaInsetsContext.Provider value={phoneTop ? pageInsets : insets}>{children}</SafeAreaInsetsContext.Provider>
               </View>
               {locked ? <View style={styles.paywall} /> : null}
               {forbidden && !locked ? (
@@ -148,13 +154,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <NotForRole />
                 </View>
               ) : null}
-              {refScreen || locked ? null : <DesignOverlays />}
             </View>
-            {refScreen ? null : <OfflineStrip />}
             {!wide && !locked ? <AdBanner /> : null}
-            {!wide && !liveRoom && !pricingPage ? <TrialStrip /> : null}
+            {!wide && !noBars && !pricingPage ? <TrialStrip /> : null}
           </View>
-          {wide || liveRoom ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
+          {wide || noBars ? null : teacherRef ? <TeacherTabBar /> : portalTabs ? <PortalTabBar tabs={portalTabs} /> : <TabBar />}
         </View>
       </FrameRuleContext.Provider>
     </ShellContext.Provider>

@@ -9,7 +9,8 @@ import { ShellContext, useShell } from '@/components/ui';
 import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
 import { useMe } from '@/lib/auth/auth-context';
-import { isCompassSection } from '@/lib/careers/sections';
+import { isLiveSection } from '@/lib/careers/sections';
+import { useUnreadCount } from '@/lib/inbox/queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
 import { DESIGN_DATA, mockData } from '@/lib/mock';
 import { useCanOpen } from '@/lib/access/use-role';
@@ -20,6 +21,8 @@ import { useSwitcher } from '@/lib/switcher-context';
 import { openMenuPage } from '@/lib/menu-nav';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { Overlay } from '@/constants/palette';
+import { HIDDEN } from '@/lib/hidden';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
@@ -57,6 +60,7 @@ const TOP_RIGHT = 330;
 export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
   const me = useMe();
   const switcher = useSwitcher();
+  const unread = useUnreadCount().data ?? 0;
   const { width } = useWindowDimensions();
   const name = me.data?.full_name ?? 'Learner';
   const avatar = mockData()?.learner.learnerHome.avatar;
@@ -68,8 +72,7 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
         <Pressable
           style={[s.brand, top ? s.brandTop : { width: learnerSideWidth(width) }]}
           onPress={() => openMenuPage('/')}
-          accessibilityRole="link"
-          accessibilityLabel="Maple home">
+          accessibilityRole="link">
           {/* The name shows when there's room for it: the top bar, or a very wide window. */}
           <MapleLogo markStyle={s.leaf} markOnly={!(mode === 'topbar' || width >= Breakpoints.extraWide)} />
         </Pressable>
@@ -103,21 +106,22 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
           style={s.bell}
           onPress={() => openMenuPage('/inbox')}
           accessibilityRole="button"
-          accessibilityLabel="Notifications"
+          accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
           hitSlop={8}>
           <Icon name="bell" size={22} color={C.ink} />
-          <View style={s.bellDot} />
+          {unread > 0 ? <View style={s.bellDot} /> : null}
         </Pressable>
         <Pressable
           style={s.me}
           onPress={switcher?.open}
           disabled={!switcher}
           accessibilityRole="button"
-          accessibilityLabel={`${name}${switcher ? `, ${switcher.label}. Switch mode` : ''}`}>
+          accessibilityHint={switcher ? 'Opens the mode switcher' : undefined}
+          testID="signed-in-person">
           {avatar ? (
             <Image decorative source={avatar} style={s.avatar} contentFit="cover" />
           ) : (
-            <View style={[s.avatar, s.avatarBlank]}>
+            <View style={[s.avatar, s.avatarBlank]} {...HIDDEN}>
               <Text style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
             </View>
           )}
@@ -172,7 +176,7 @@ function useActiveChild(item: NavItem): string | undefined {
   const { tab } = useGlobalSearchParams<{ tab?: string }>();
   if (item.key !== 'careers') return undefined;
   if (path.startsWith('/universities')) return 'careers-programs';
-  return `careers-${isCompassSection(tab) ? tab : 'home'}`;
+  return `careers-${isLiveSection(tab) ? tab : 'home'}`;
 }
 
 function Children({ item, rail, onNavigate }: { item: NavItem; rail: boolean; onNavigate?: () => void }) {
@@ -292,26 +296,29 @@ function TopTabs() {
   const [open, setOpen] = useState(false);
   const moreOn = more.some((i) => i.key === active);
   return (
-    <View style={s.topTabs} accessibilityRole="tablist">
-      {tabs.map((i) => {
-        const on = i.key === active;
-        return (
-          <Pressable
-            key={i.key}
-            style={({ hovered }) => [s.topTab, on && s.topTabOn, hovered && !on && s.hover]}
-            onPress={() => openMenuPage(i.href as Href)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
-            accessibilityLabel={i.short ?? i.label}>
-            <Icon name={i.icon} size={20} color={on ? C.blue : C.ink} />
-            <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
-              {i.short ?? i.label}
-            </Text>
-            {on ? <View style={s.topLine} /> : null}
-          </Pressable>
-        );
-      })}
+    <View style={s.topTabs}>
+      {/* The tablist holds only the page tabs; More opens a menu, so it sits beside the list, not in it. */}
+      <View style={s.topTabList} accessibilityRole="tablist">
+        {tabs.map((i) => {
+          const on = i.key === active;
+          return (
+            <Pressable
+              key={i.key}
+              style={({ hovered }) => [s.topTab, on && s.topTabOn, hovered && !on && s.hover]}
+              onPress={() => openMenuPage(i.href as Href)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
+              accessibilityLabel={i.short ?? i.label}>
+              <Icon name={i.icon} size={20} color={on ? C.blue : C.ink} />
+              <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
+                {i.short ?? i.label}
+              </Text>
+              {on ? <View style={s.topLine} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
       <Pressable
         style={({ hovered }) => [s.topTab, moreOn && s.topTabOn, hovered && !moreOn && s.hover]}
         onPress={() => setOpen(true)}
@@ -465,6 +472,7 @@ const s = StyleSheet.create({
     borderColor: Maple.disabledBorder,
   },
   topTabs: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  topTabList: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   topTab: { width: TOP_TAB_W, height: 58, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
   topTabOn: { backgroundColor: C.soft },
   topTabText: { fontSize: 11, color: C.ink },
@@ -485,7 +493,7 @@ const s = StyleSheet.create({
     elevation: 6,
   },
   menuList: { paddingVertical: 8 },
-  drawerRoot: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(11,26,63,0.35)' },
+  drawerRoot: { flex: 1, flexDirection: 'row', backgroundColor: Overlay.tint0B1A3FA35 },
   drawer: { width: 290, backgroundColor: C.white },
   drawerHead: {
     flexDirection: 'row',

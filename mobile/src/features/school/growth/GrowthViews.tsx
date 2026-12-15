@@ -9,25 +9,50 @@ import { Bar, Btn, Card, CardHead, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, NAVY } from '@/features/portal/tokens';
 import { LineChart } from '@/features/school/kit/Charts';
 import { toast } from '@/lib/toast';
+import type { IconName } from '@/lib/icons';
 import type { MockData } from '@/mock';
+import type { DesignCampaign } from '../admissions/AdmissionsViews';
 
-import { AdminDesk, AdminPhone, SelectBox } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone, SelectBox } from '../kit/AdminKit';
 import { HubHeader, HubTabs, KpiCard, KpiRow, PrivacyNote } from '../kit/HubKit';
 import { conversionRate, ctr, reasonShares, stageShares } from './growth';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 type Admin = MockData['schoolAdmin'];
+type MockGrowth = Admin['schoolGrowth'];
+
+/** The page's data: the design's sample in a design build, the Go API's answer in a real one. */
+export interface GrowthData {
+  me: AdminMe;
+  schoolGrowth: Omit<MockGrowth, 'terms' | 'tabs' | 'tabIcons' | 'reasons' | 'kpis'> & {
+    terms: readonly string[];
+    tabs: readonly string[];
+    tabIcons: readonly IconName[];
+    kpis: readonly MockGrowth['kpis'][number][];
+    reasons: readonly { label: string; icon: IconName; count: number }[];
+  };
+  admissionsHub: { campaigns: readonly Pick<DesignCampaign, 'id' | 'title' | 'sub' | 'views' | 'interested' | 'applications' | 'photo'>[] };
+}
+
+/** On the Go API the term picker loads that term and Export Report saves the term's totals; a design build keeps its own copy. */
+export interface GrowthLive {
+  term: string;
+  setTerm: (term: string) => void;
+  exportReport: () => void;
+}
 
 const BRAND_BLUE = Maple.blue;
 const BANDS = [Maple.blueLine, Maple.blueLine, Maple.blueLine, Maple.blueLine, Maple.blueSelected, Maple.blueSelected];
 const PRIVACY = 'Totals only: Maple never shows you who viewed, liked, saved or was recommended your school. Groups under 10 people are merged or withheld.';
 const openProfile = () => router.push('/admin/school-profile' as Href);
 
-function useGrowth(a: Admin) {
+function useGrowth(a: GrowthData, live?: GrowthLive) {
   const g = a.schoolGrowth;
   const [tab, setTab] = useState(g.tabs[0]);
-  const [term, setTerm] = useState(g.terms[0]);
+  const [ownTerm, setOwnTerm] = useState(g.terms[0]);
+  const term = live?.term ?? ownTerm;
+  const setTerm = live?.setTerm ?? setOwnTerm;
   const funnel = stageShares(g.funnel);
   const impressions = g.funnel[0].count;
   const enrolled = g.funnel[g.funnel.length - 1].count;
@@ -42,7 +67,7 @@ function useGrowth(a: Admin) {
     ctr: ctr(g.kpis.find((k) => k.key === 'clicks')?.now ?? 0, impressions),
     reasons: reasonShares(g.reasons).map((r) => ({ ...r, icon: g.reasons.find((x) => x.label === r.label)?.icon ?? 'more' })),
     campaigns: a.admissionsHub.campaigns,
-    exportReport: () => toast(`School Growth report for ${term} exported: totals only, no visitor details.`),
+    exportReport: live?.exportReport ?? (() => toast(`School Growth report for ${term} exported: totals only, no visitor details.`)),
   };
 }
 type X = ReturnType<typeof useGrowth>;
@@ -270,8 +295,8 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
 }
 
 /** School Growth on the desktop: privacy-safe totals from the School Network. */
-export function GrowthDesk({ a }: { a: Admin }) {
-  const x = useGrowth(a);
+export function GrowthDesk({ a, live }: { a: GrowthData; live?: GrowthLive }) {
+  const x = useGrowth(a, live);
   return (
     <AdminDesk me={a.me} search="Search schools, learners, resources..." active="School Growth">
       <Page x={x} phone={false} />
@@ -280,8 +305,8 @@ export function GrowthDesk({ a }: { a: Admin }) {
 }
 
 /** School Growth on phones. */
-export function GrowthPhone({ a }: { a: Admin }) {
-  const x = useGrowth(a);
+export function GrowthPhone({ a, live }: { a: GrowthData; live?: GrowthLive }) {
+  const x = useGrowth(a, live);
   return (
     <AdminPhone me={a.me}>
       <Page x={x} phone />

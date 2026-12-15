@@ -1,4 +1,4 @@
-import { activeLabel, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -75,5 +75,25 @@ describe('activeLabel', () => {
 
   it('never tints Home for a sub-page, and is empty off the menu', () => {
     expect(activeLabel(nav, '/more')).toBe('');
+  });
+});
+
+describe('hidesAppBars', () => {
+  const page = (path: string, more: Partial<Parameters<typeof hidesAppBars>[0]> = {}) => hidesAppBars({ path, design: false, locked: false, readerFocus: false, ...more });
+
+  it('hides the bars while a library book holds the screen, in real builds too', () => {
+    expect(page('/learn/library/b1', { readerFocus: true })).toBe(true);
+    expect(page('/learn/library/b1')).toBe(false);
+  });
+
+  it('keeps the bars on other pages, and on a page the free month no longer covers', () => {
+    expect(page('/learn/progress', { readerFocus: true })).toBe(false);
+    expect(page('/learn/library/b1', { readerFocus: true, locked: true })).toBe(false);
+  });
+
+  it('keeps the live rooms full screen in design builds only', () => {
+    expect(page('/learn/live-room', { design: true })).toBe(true);
+    expect(page('/teach/live-host/42', { design: true })).toBe(true);
+    expect(page('/learn/live-room')).toBe(false);
   });
 });

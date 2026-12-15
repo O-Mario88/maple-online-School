@@ -2,25 +2,96 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { CheckDot, CmdSelect, CmdStat, CountTabs, Flag, KpiGrid, OutlineBtn, PageStrip, PersonCell, PhotoDot, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CheckDot, CmdSelect, CmdStat, CountTabs, Flag, Initials, KpiGrid, OutlineBtn, PageStrip, PersonCell, PhotoDot, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { type CaseAction, caseDecide, caseNeedsReason, type Risk } from '@/features/command/logic/trust';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
+import type { KpiData } from '@/mock/command-center/shared';
 import type { HubCase, HubTeacher } from '@/mock/command-center/trust';
 
-import { RiskPill, StatusPill, useReview } from './TrustParts';
+import { HubColumnsModal } from './TrustHubModals';
+import { QueueMenuModal } from './TrustQueueModals';
+import { RiskPill, type SendDecision, StatusPill, useReview } from './TrustParts';
 import { Maple } from '@/constants/maple';
 
-type T = CommandData['trust'];
+/** An application as the hub draws it; a live build's photos are addresses, and some applicants have none. */
+export type HubRow = Omit<HubTeacher, 'avatar'> & { avatar?: number | string };
+
+/** What the hub page draws: the tiles, the applications, the cases on each tab and the tab counts. */
+export interface TrustHubDesign {
+  hubStats: readonly KpiData[];
+  hubTeachers: readonly HubRow[];
+  hubCases: Readonly<Record<string, readonly HubCase[]>>;
+  hubTabs: readonly string[];
+  hubTabCounts: Readonly<Record<string, number>>;
+}
+type T = TrustHubDesign;
+
+export interface TrustHubData {
+  me: CmdMe;
+  ranges: readonly string[];
+  trust: TrustHubDesign;
+}
+
+/** What a live build knows about an application beyond its row. */
+export interface HubDetail {
+  /** When it was made (ISO). */
+  at: string;
+  /** Whether it was made on Maple, where a person checks the documents instead of the AI. */
+  maple: boolean;
+  /** How long after it was made the AI finished; null where the AI didn't review it. */
+  aiMinutes: number | null;
+  documents: readonly { title: string; file: string; stored: boolean }[];
+  assignedTo: string;
+  /** The audit trail, newest first, as sentences. */
+  trail: readonly string[];
+}
+
+/** What a live build knows about a case beyond its row. */
+export interface CaseDetail {
+  /** When it was reported (ISO). */
+  at: string;
+  /** The School Network post a Reported Content case is. */
+  postId: number | null;
+  trail: readonly string[];
+}
+
+/** A live build's controls: each goes to the API or saves what the hub says. */
+export interface TrustHubLive {
+  details: Readonly<Record<string, HubDetail>>;
+  caseDetails: Readonly<Record<string, CaseDetail>>;
+  decide: SendDecision<HubRow>;
+  decideCase: (c: HubCase, action: CaseAction, note?: string) => Promise<{ error?: string; said?: string }>;
+  assign: (ref: string) => Promise<string | undefined>;
+  note: (ref: string, note: string) => Promise<string | undefined>;
+  openDocument: (a: HubRow, index: number) => void;
+  exportTab: (tab: string, apps: readonly HubRow[], cases: readonly HubCase[]) => void;
+  refresh: () => void;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** A range's day ("Oct 1, 2026") as YYYY-MM-DD. */
+function isoDay(label: string): string {
+  const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(label.trim());
+  return m ? `${m[3]}-${pad(MONTHS.indexOf(m[1]) + 1)}-${pad(Number(m[2]))}` : '';
+}
+
+/** Whether something that happened at `at` (ISO) falls in the range ("Oct 1, 2026 – Oct 31, 2026"), by its Kampala day. */
+export function inRange(at: string | undefined, range: string): boolean {
+  const [from, to] = range.split(' – ').map(isoDay);
+  if (!at || !from || !to) return true;
+  const day = new Date(at).toLocaleDateString('en-CA', { timeZone: 'Africa/Kampala' });
+  return day >= from && day <= to;
+}
+
 const PER_PAGE = 10;
 const TEACHERS = 'Teacher Verification';
-/** The tab counts on the reference; they fall as cases are decided. */
-const BASE_COUNTS: Readonly<Record<string, number>> = { [TEACHERS]: 28, 'Subject Quality': 17, 'Copyright & IP': 9, 'Minor Safeguarding': 5, 'Reported Content': 7, Appeals: 4 };
 const TAB_TONE: Readonly<Record<string, Tone>> = { [TEACHERS]: 'blue', 'Subject Quality': 'red', 'Copyright & IP': 'red', 'Minor Safeguarding': 'red', 'Reported Content': 'red', Appeals: 'red' };
 const OPEN_TEACHER = ['ready', 'review', 'escalated', 'info'];
 const CLOSED_CASE = ['Resolved', 'Removed', 'Upheld', 'Overturned'];
@@ -48,8 +119,8 @@ const SORTS = ['Newest First', 'Oldest First', 'Highest Risk'];
 const STATUS_OF: Readonly<Record<string, string>> = { Pending: 'ready', 'Needs Review': 'review', 'Under Investigation': 'escalated', Blocked: 'blocked' };
 const RISK_ORDER: Readonly<Record<Risk, number>> = { High: 0, Medium: 1, Low: 2 };
 
-function useHub(t: T, by: string) {
-  const review = useReview<HubTeacher>(t.hubTeachers, by);
+function useHub(t: T, by: string, live?: TrustHubLive, range?: string) {
+  const review = useReview<HubRow>(t.hubTeachers, by, live?.decide);
   const [tab, setTab] = useState(TEACHERS);
   const [query, setQuery] = useState('');
   const [status, setStatus, statuses] = useChoice(['All Status', 'Pending', 'Needs Review', 'Under Investigation', 'Blocked']);
@@ -57,10 +128,15 @@ function useHub(t: T, by: string) {
   const [country, setCountry, countries] = useChoice(['All Countries', 'UG', 'KE', 'TZ', 'ZM']);
   const [sort, setSort] = useChoice(SORTS);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState(t.hubTeachers[3].id);
-  const [cases, setCases] = useState(t.hubCases);
+  const [openId, setOpenId] = useState(t.hubTeachers[3]?.id ?? t.hubTeachers[0]?.id ?? '');
+  const [localCases, setCases] = useState(t.hubCases);
+  const cases = live ? t.hubCases : localCases;
   const [openCase, setOpenCase] = useState<string>('');
   const [caseAsk, setCaseAsk] = useState<ReasonAsk | null>(null);
+  const [menuFor, setMenuFor] = useState<HubRow | null>(null);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [choosing, setChoosing] = useState(false);
+  const when = live ? range : undefined;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -69,35 +145,46 @@ function useHub(t: T, by: string) {
         (status === 'All Status' || a.status === STATUS_OF[status]) &&
         (risk === 'All Risk Levels' || a.risk === risk) &&
         (country === 'All Countries' || a.flag === country) &&
-        (!q || `${a.name} ${a.email} ${a.appId} ${a.subjects}`.toLowerCase().includes(q)),
+        (!q || `${a.name} ${a.email} ${a.appId} ${a.subjects}`.toLowerCase().includes(q)) &&
+        (!when || inRange(live?.details[a.id]?.at, when)),
     );
     if (sort === 'Oldest First') return [...list].reverse();
     if (sort === 'Highest Risk') return [...list].sort((x, y) => RISK_ORDER[x.risk] - RISK_ORDER[y.risk]);
     return list;
-  }, [review.apps, query, status, risk, country, sort]);
+  }, [review.apps, query, status, risk, country, sort, when, live]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = review.apps.find((a) => a.id === openId) ?? review.apps[0];
 
   const decidedTeachers = t.hubTeachers.filter((a) => OPEN_TEACHER.includes(a.status)).length - review.apps.filter((a) => OPEN_TEACHER.includes(a.status)).length;
-  const counts: Record<string, number> = { [TEACHERS]: Math.max(0, BASE_COUNTS[TEACHERS] - decidedTeachers) };
-  for (const [k, list] of Object.entries(cases)) {
+  const counts: Record<string, number> = live ? { ...t.hubTabCounts } : { [TEACHERS]: Math.max(0, t.hubTabCounts[TEACHERS] - decidedTeachers) };
+  for (const [k, list] of Object.entries(live ? {} : cases)) {
     const closedNow = list.filter((x) => CLOSED_CASE.includes(x.status)).length - (t.hubCases[k] ?? []).filter((x) => CLOSED_CASE.includes(x.status)).length;
-    counts[k] = Math.max(0, BASE_COUNTS[k] - closedNow);
+    counts[k] = Math.max(0, (t.hubTabCounts[k] ?? 0) - closedNow);
   }
 
-  const caseList = cases[tab] ?? [];
+  const caseList = (cases[tab] ?? []).filter((x) => !when || inRange(live?.caseDetails[x.id]?.at, when));
   const current = caseList.find((x) => x.id === openCase) ?? caseList[0];
   const applyCase = (c: HubCase, action: CaseAction, label: string, note?: string) => {
     const r = caseDecide(c, action, note);
     if (r.error) return toast(r.error);
+    if (live) {
+      void live.decideCase(c, action, note).then((s) => toast(s.error ?? s.said ?? `${c.id}: ${label}.`));
+      return;
+    }
     setCases((prev) => ({ ...prev, [tab]: (prev[tab] ?? []).map((x) => (x.id === c.id ? r.item : x)) }));
     toast(`${c.id}: ${label}. ${r.item.status === 'Under Investigation' ? 'The lead is paged now.' : 'The owner is notified.'}`);
   };
   const actCase = (c: HubCase, action: CaseAction, label: string) => {
     if (!caseNeedsReason(c, action)) return applyCase(c, action, label);
     setCaseAsk({ title: `${label}: ${c.id}`, body: `${c.title}. Explain the decision; the owner sees it and it goes in the audit log.`, confirm: label, tone: action === 'dismiss' || action === 'overturn' ? 'green' : 'red', onConfirm: (note) => applyCase(c, action, label, note) });
+  };
+  /** Closes the review in a live build: the next application shown opens in its place. */
+  const closeReview = () => {
+    const at = shown.findIndex((a) => a.id === open?.id);
+    const next = shown[(at + 1) % Math.max(1, shown.length)];
+    if (next) setOpenId(next.id);
   };
   const pickTab = (k: string) => {
     setTab(k);
@@ -107,6 +194,7 @@ function useHub(t: T, by: string) {
 
   return {
     ...review,
+    live,
     tab,
     setTab: pickTab,
     query,
@@ -119,6 +207,7 @@ function useHub(t: T, by: string) {
     shown,
     open,
     setOpenId,
+    closeReview,
     counts,
     caseList,
     current,
@@ -126,17 +215,56 @@ function useHub(t: T, by: string) {
     actCase,
     caseAsk,
     setCaseAsk,
+    menuFor,
+    setMenuFor,
+    hidden,
+    setHidden,
+    choosing,
+    setChoosing,
   };
 }
 type H = ReturnType<typeof useHub>;
 
 const RESULT_TEXT = { ok: Maple.successText, warn: Maple.warning, fail: Maple.error } as const;
 
+/** What the Documents tab says in a live build. */
+function LiveDocuments({ h, a }: { h: H; a: HubRow }) {
+  const detail = h.live?.details[a.id];
+  if (!detail?.maple) return <Text style={styles.small}>Maple keeps the AI’s results for these documents, not the files themselves.</Text>;
+  if (!detail.documents.length) return <Text style={styles.small}>No documents uploaded yet.</Text>;
+  return (
+    <View style={styles.history}>
+      {detail.documents.map((d, i) => (
+        <Pressable key={d.title} onPress={() => h.live?.openDocument(a, i)} accessibilityRole="link" accessibilityHint="Opens the document">
+          <Text style={styles.small}>{`${d.title}: ${d.file}`}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** What the Activity tab says: the audit trail, then when it came in and when the AI finished. */
+function activityLines(h: H, a: HubRow): readonly string[] {
+  const applied = `Applied ${a.date}, ${a.time}.`;
+  if (!h.live) return [...a.history.map((d) => `${d.action} by ${d.by}${d.note ? `: “${d.note}”` : ''}`), `${applied} AI review finished 3 minutes later.`];
+  const detail = h.live.details[a.id];
+  const minutes = detail?.aiMinutes;
+  const ai = minutes === null || minutes === undefined ? 'The AI hasn’t reviewed it: a person checks the documents.' : `AI review finished ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} later.`;
+  return [...(detail?.trail ?? []), `${applied} ${ai}`];
+}
+
+function backgroundCheck(h: H, a: HubRow): string {
+  const record = a.results.find((r) => r.label === 'Criminal Record Check')?.text;
+  if (h.live && record === undefined) return 'No background check has been run: a person checks applications made on Maple.';
+  return `${record ?? ''}. Sanctions and watchlists: ${a.results.find((r) => r.label === 'Sanctions & Watchlists')?.text}.`;
+}
+
 /** The review panel for one teacher application: AI results, the AI summary and four decisions. */
 function TeacherReview({ h, phone = false, onClose }: { h: H; phone?: boolean; onClose?: () => void }) {
   const a = h.open;
   const [tab, setTab] = useState('AI Analysis');
   const final = a.status === 'approved' || a.status === 'rejected' || a.status === 'blocked';
+  const view = (label: string, text: string) => (h.live ? toast(`${label}: ${text}. Maple keeps the AI’s finding, not the source record.`) : toast(`${label}: opening the source record and the AI's evidence.`));
   return (
     <Card style={styles.side}>
       <View style={styles.sideHead}>
@@ -148,7 +276,7 @@ function TeacherReview({ h, phone = false, onClose }: { h: H; phone?: boolean; o
         ) : null}
       </View>
       <View style={styles.who}>
-        <PhotoDot source={a.avatar} size={phone ? 58 : 66} />
+        {a.avatar !== undefined ? <PhotoDot source={a.avatar} size={phone ? 58 : 66} /> : <Initials name={a.name} size={phone ? 58 : 66} />}
         <View style={styles.flex}>
           <View style={styles.whoTop}>
             <Text style={styles.whoName}>{a.name}</Text>
@@ -186,7 +314,7 @@ function TeacherReview({ h, phone = false, onClose }: { h: H; phone?: boolean; o
                 <Text style={[styles.resultText, { color: r.state === 'ok' ? NAVY : RESULT_TEXT[r.state] }]} numberOfLines={2}>
                   {r.text}
                 </Text>
-                {r.view ? <OutlineBtn label="View" small onPress={() => toast(`${r.label}: opening the source record and the AI's evidence.`)} /> : null}
+                {r.view ? <OutlineBtn label="View" small spoken={`View ${r.label}`} onPress={() => view(r.label, r.text)} /> : null}
               </View>
             ))}
           </View>
@@ -199,14 +327,15 @@ function TeacherReview({ h, phone = false, onClose }: { h: H; phone?: boolean; o
           </View>
         </>
       ) : null}
-      {tab === 'Documents' ? <Text style={styles.small}>National ID, degree certificate, teaching licence and police clearance. Open each in the secure viewer; downloads are watermarked.</Text> : null}
-      {tab === 'Background Check' ? <Text style={styles.small}>{a.results.find((r) => r.label === 'Criminal Record Check')?.text ?? ''}. Sanctions and watchlists: {a.results.find((r) => r.label === 'Sanctions & Watchlists')?.text}.</Text> : null}
+      {tab === 'Documents' ? h.live ? <LiveDocuments h={h} a={a} /> : <Text style={styles.small}>National ID, degree certificate, teaching licence and police clearance. Open each in the secure viewer; downloads are watermarked.</Text> : null}
+      {tab === 'Background Check' ? <Text style={styles.small}>{backgroundCheck(h, a)}</Text> : null}
       {tab === 'Activity' ? (
         <View style={styles.history}>
-          {a.history.map((d, i) => (
-            <Text key={i} style={styles.small}>{`${d.action} by ${d.by}${d.note ? `: “${d.note}”` : ''}`}</Text>
+          {activityLines(h, a).map((line, i) => (
+            <Text key={i} style={styles.small}>
+              {line}
+            </Text>
           ))}
-          <Text style={styles.small}>{`Applied ${a.date}, ${a.time}. AI review finished 3 minutes later.`}</Text>
         </View>
       ) : null}
       <Text style={styles.section}>Review Decision</Text>
@@ -241,6 +370,7 @@ function CaseReview({ h }: { h: H }) {
   const c = h.current;
   if (!c) return null;
   const closed = CLOSED_CASE.includes(c.status);
+  const trail = h.live?.caseDetails[c.id]?.trail ?? [];
   return (
     <Card style={styles.side}>
       <Text style={styles.sideTitle}>{`${h.tab} Review`}</Text>
@@ -272,13 +402,23 @@ function CaseReview({ h }: { h: H }) {
           ))}
         </View>
       )}
+      {trail.length ? (
+        <View style={styles.history}>
+          {trail.map((line, i) => (
+            <Text key={i} style={styles.small}>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </Card>
   );
 }
 
-function teacherCols(h: H): readonly Column<HubTeacher>[] {
-  return [
-    { label: '#', width: 24, render: (a) => <Cell small>{a.n}</Cell> },
+function teacherCols(h: H): readonly Column<HubRow>[] {
+  const cols: Column<HubRow>[] = [
+    // A live hub numbers the rows it shows; its places in the whole list run past what the column holds.
+    { label: '#', width: 24, render: (a, i) => <Cell small>{h.live ? (h.page - 1) * PER_PAGE + i + 1 : a.n}</Cell> },
     { label: 'Teacher', flex: 2, render: (a) => <PersonCell avatar={a.avatar} name={a.name} sub={a.email} size={32} /> },
     {
       label: 'Country',
@@ -320,12 +460,13 @@ function teacherCols(h: H): readonly Column<HubTeacher>[] {
       width: 80,
       render: (a) => (
         <View style={styles.actions}>
-          <PrimaryBtn label="Review" onPress={() => h.setOpenId(a.id)} style={styles.reviewBtn} />
-          <OutlineBtn icon="more" small onPress={() => toast(`More for ${a.name}: assign, add internal note, view audit trail.`)} />
+          <PrimaryBtn label="Review" spoken={`Review ${a.name}`} onPress={() => h.setOpenId(a.id)} style={styles.reviewBtn} />
+          <OutlineBtn icon="more" small spoken={`More for ${a.name}`} onPress={() => (h.live ? h.setMenuFor(a) : toast(`More for ${a.name}: assign, add internal note, view audit trail.`))} />
         </View>
       ),
     },
   ];
+  return cols.filter((c) => !h.hidden.has(c.label));
 }
 
 function caseCols(h: H): readonly Column<HubCase>[] {
@@ -357,7 +498,7 @@ function caseCols(h: H): readonly Column<HubCase>[] {
     { label: 'AI Risk', width: 82, render: (c) => <RiskPill risk={c.risk} size={11} /> },
     { label: 'Reported', width: 92, render: (c) => <Cell small>{c.reported}</Cell> },
     { label: 'Status', width: 124, render: (c) => <Pill label={c.status} tone={CASE_TONE[c.status]} size={11} /> },
-    { label: 'Actions', width: 80, render: (c) => <PrimaryBtn label="Review" onPress={() => h.setOpenCase(c.id)} style={styles.reviewBtn} /> },
+    { label: 'Actions', width: 80, render: (c) => <PrimaryBtn label="Review" spoken={`Review ${c.id}`} onPress={() => h.setOpenCase(c.id)} style={styles.reviewBtn} /> },
   ];
 }
 
@@ -370,16 +511,37 @@ function Filters({ h }: { h: H }) {
       <CmdSelect value={f.risk} options={f.risks} onChange={f.setRisk} width={128} label="Risk" />
       <CmdSelect value={f.country} options={f.countries} onChange={f.setCountry} width={128} label="Country" />
       <CmdSelect value={f.sort} options={SORTS} onChange={f.setSort} width={120} label="Sort" />
-      <OutlineBtn label="Columns" icon="columns" small onPress={() => toast('Choose columns: email, qualification, subjects, risk, checks, dates.')} />
+      <OutlineBtn label="Columns" icon="columns" small onPress={() => (h.live ? h.setChoosing(true) : toast('Choose columns: email, qualification, subjects, risk, checks, dates.'))} />
     </View>
   );
 }
 
+/** A live build's dialogs: an application's menu and the Columns chooser. */
+function HubDialogs({ h }: { h: H }) {
+  if (!h.live) return null;
+  const live = h.live;
+  const app = h.menuFor;
+  const detail = app ? live.details[app.id] : undefined;
+  return (
+    <>
+      <QueueMenuModal
+        app={app}
+        assignedTo={detail?.assignedTo ?? ''}
+        trail={detail?.trail ?? []}
+        onAssign={(x) => live.assign(x.id)}
+        onNote={(x, note) => live.note(x.id, note)}
+        onClose={() => h.setMenuFor(null)}
+      />
+      <HubColumnsModal open={h.choosing} hidden={h.hidden} onApply={h.setHidden} onClose={() => h.setChoosing(false)} />
+    </>
+  );
+}
+
 /** Maple Command › Trust & Safety on the desktop reference. */
-export function TrustHubDesk({ c }: { c: CommandData }) {
+export function TrustHubDesk({ c, live }: { c: TrustHubData; live?: TrustHubLive }) {
   const t = c.trust;
-  const h = useHub(t, c.me.name);
   const [range, setRange] = useState(c.ranges[0]);
+  const h = useHub(t, c.me.name, live, range);
   const teachers = h.tab === TEACHERS;
   return (
     <CommandDesk me={c.me} search="Search teachers, schools, students, incidents, or reference IDs..." active="Trust & Safety">
@@ -391,8 +553,8 @@ export function TrustHubDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={252} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Trust & Safety cases')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Queues refreshed.')} />
+            <PrimaryBtn label="Export" chevron onPress={() => (live ? live.exportTab(h.tab, h.shown, h.caseList) : exportMenu('Trust & Safety cases'))} />
+            <OutlineBtn icon="sync" spoken="Refresh" onPress={() => (live ? live.refresh() : toast('Queues refreshed.'))} />
           </>
         }
       />
@@ -414,18 +576,19 @@ export function TrustHubDesk({ c }: { c: CommandData }) {
             <DataTable columns={caseCols(h)} rows={h.caseList} rowKey={(x) => x.id} compact onRowPress={(x) => h.setOpenCase(x.id)} activeKey={h.current?.id} />
           )}
         </Card>
-        <View style={styles.sideCol}>{teachers ? <TeacherReview h={h} onClose={() => toast('The panel stays open on desktop; pick another row to switch.')} /> : <CaseReview h={h} />}</View>
+        <View style={styles.sideCol}>{teachers ? <TeacherReview h={h} onClose={() => (live ? h.closeReview() : toast('The panel stays open on desktop; pick another row to switch.'))} /> : <CaseReview h={h} />}</View>
       </View>
       <ReasonModal ask={h.ask} onClose={() => h.setAsk(null)} />
       <ReasonModal ask={h.caseAsk} onClose={() => h.setCaseAsk(null)} />
+      <HubDialogs h={h} />
     </CommandDesk>
   );
 }
 
 /** The phone version: the six counts, the case tabs, a list and a full-screen review. */
-export function TrustHubPhone({ c }: { c: CommandData }) {
+export function TrustHubPhone({ c, live }: { c: TrustHubData; live?: TrustHubLive }) {
   const t = c.trust;
-  const h = useHub(t, c.me.name);
+  const h = useHub(t, c.me.name, live);
   const [view, setView] = useState<'list' | 'review'>('list');
   const teachers = h.tab === TEACHERS;
   if (view === 'review') {
@@ -456,7 +619,7 @@ export function TrustHubPhone({ c }: { c: CommandData }) {
                 setView('review');
               }}
               accessibilityRole="button"
-              accessibilityLabel={`${a.name}, ${a.risk} risk. Review`}>
+              accessibilityHint="Review">
               <View style={styles.cardTop}>
                 <PersonCell avatar={a.avatar} name={a.name} sub={`${a.qualification} • ${a.subjects.replace('\n', ', ')}`} flag={a.flag} size={42} />
               </View>
@@ -476,7 +639,7 @@ export function TrustHubPhone({ c }: { c: CommandData }) {
                 setView('review');
               }}
               accessibilityRole="button"
-              accessibilityLabel={`${x.title}, ${x.risk} risk, ${x.status}. Review`}>
+              accessibilityHint="Review">
               <Text style={styles.whoName}>{x.title}</Text>
               <Text style={styles.small}>{`${x.owner} • ${x.signal}`}</Text>
               <View style={styles.cardFoot}>

@@ -77,6 +77,14 @@ describe('suggestFreeSlots', () => {
     expect(slots[0]).toEqual({ day: 3, start: 8, label: 'Thu 29 · 8:00 AM' });
     expect(slots[1]).toEqual({ day: 3, start: 10, label: 'Thu 29 · 10:00 AM' });
   });
+
+  test('suggests nothing that has already started', () => {
+    const days = ['Mon 26', 'Tue 27', 'Wed 28', 'Thu 29', 'Fri 30', 'Sat 31', 'Sun 1'];
+    const slots = suggestFreeSlots(sampleEvents, days, 3, 1, 3, { day: 3, hour: 10.5 });
+    // 10:00 has started and 11:00 is taken.
+    expect(slots.map((x) => x.label)).toEqual(['Thu 29 · 12:00 PM', 'Thu 29 · 1:00 PM', 'Thu 29 · 2:00 PM']);
+    expect(suggestFreeSlots(sampleEvents, days, 0, 1, 3, { day: 3, hour: 10.5 })[0].label).toBe('Thu 29 · 12:00 PM');
+  });
 });
 
 

@@ -1,0 +1,437 @@
+[
+ {
+  "route": "/",
+  "url": "/",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/curriculum",
+  "url": "/curriculum",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/design-system",
+  "url": "/design-system",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/fees",
+  "url": "/fees",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/inbox",
+  "url": "/inbox",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/assignments",
+  "url": "/learn/assignments",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/assignments/[id]",
+  "url": "/learn/assignments/1",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/assignments/[id]",
+  "url": "/learn/assignments/2",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/assignments/[id]/feedback",
+  "url": "/learn/assignments/1/feedback",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/library",
+  "url": "/learn/library",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/live",
+  "url": "/learn/live",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/learn/schools",
+  "url": "/learn/schools",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/more",
+  "url": "/more",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/network",
+  "url": "/network",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/network/learning",
+  "url": "/network/learning",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/network/schools/[slug]",
+  "url": "/network/schools/greenhill",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/plans",
+  "url": "/plans",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/report/[id]",
+  "url": "/report/2",
+  "role": "STUDENT"
+ },
+ {
+  "route": "/",
+  "url": "/",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/curriculum",
+  "url": "/curriculum",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/inbox",
+  "url": "/inbox",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/learn/library",
+  "url": "/learn/library",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/learn/live",
+  "url": "/learn/live",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/learners/[id]",
+  "url": "/learners/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/marks/[id]",
+  "url": "/marks/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/messages",
+  "url": "/messages",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/messages/[id]",
+  "url": "/messages/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/messages/new",
+  "url": "/messages/new",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/more",
+  "url": "/more",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/network/questions/[id]",
+  "url": "/network/questions/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/network/teaching",
+  "url": "/network/teaching",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/new-assignment",
+  "url": "/new-assignment",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/plans",
+  "url": "/plans",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/register/[id]",
+  "url": "/register/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/report/[id]",
+  "url": "/report/2",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/teach/grading",
+  "url": "/teach/grading",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/teach/grading/[assignmentId]",
+  "url": "/teach/grading/1",
+  "role": "TEACHER"
+ },
+ {
+  "route": "/",
+  "url": "/",
+  "role": "PARENT"
+ },
+ {
+  "route": "/family/attendance",
+  "url": "/family/attendance",
+  "role": "PARENT"
+ },
+ {
+  "route": "/family/settings",
+  "url": "/family/settings",
+  "role": "PARENT"
+ },
+ {
+  "route": "/fees",
+  "url": "/fees",
+  "role": "PARENT"
+ },
+ {
+  "route": "/inbox",
+  "url": "/inbox",
+  "role": "PARENT"
+ },
+ {
+  "route": "/learn/library",
+  "url": "/learn/library",
+  "role": "PARENT"
+ },
+ {
+  "route": "/learn/live",
+  "url": "/learn/live",
+  "role": "PARENT"
+ },
+ {
+  "route": "/messages",
+  "url": "/messages",
+  "role": "PARENT"
+ },
+ {
+  "route": "/messages/[id]",
+  "url": "/messages/1",
+  "role": "PARENT"
+ },
+ {
+  "route": "/messages/new",
+  "url": "/messages/new",
+  "role": "PARENT"
+ },
+ {
+  "route": "/more",
+  "url": "/more",
+  "role": "PARENT"
+ },
+ {
+  "route": "/network",
+  "url": "/network",
+  "role": "PARENT"
+ },
+ {
+  "route": "/report/[id]",
+  "url": "/report/2",
+  "role": "PARENT"
+ },
+ {
+  "route": "/report/[id]",
+  "url": "/report/1",
+  "role": "PARENT"
+ },
+ {
+  "route": "/messages/[id]",
+  "url": "/messages/2",
+  "role": "PARENT"
+ },
+ {
+  "route": "/",
+  "url": "/",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/academics",
+  "url": "/admin/academics",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/attendance",
+  "url": "/admin/attendance",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/finance/fees",
+  "url": "/admin/finance/fees",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/finance/ledger",
+  "url": "/admin/finance/ledger",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/onboarding",
+  "url": "/admin/onboarding",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/report-cards",
+  "url": "/admin/report-cards",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/rosters",
+  "url": "/admin/rosters",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/admin/timetable",
+  "url": "/admin/timetable",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/curriculum",
+  "url": "/curriculum",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/fees",
+  "url": "/fees",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/inbox",
+  "url": "/inbox",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/learn/library",
+  "url": "/learn/library",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/learn/live",
+  "url": "/learn/live",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/marks/[id]",
+  "url": "/marks/1",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/messages",
+  "url": "/messages",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/messages/[id]",
+  "url": "/messages/1",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/messages/new",
+  "url": "/messages/new",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/more",
+  "url": "/more",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/network/school",
+  "url": "/network/school",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/plans",
+  "url": "/plans",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/register/[id]",
+  "url": "/register/1",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/report/[id]",
+  "url": "/report/2",
+  "role": "INSTITUTION"
+ },
+ {
+  "route": "/",
+  "url": "/",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/curriculum",
+  "url": "/curriculum",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/inbox",
+  "url": "/inbox",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/learn/library",
+  "url": "/learn/library",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/learn/live",
+  "url": "/learn/live",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/more",
+  "url": "/more",
+  "role": "ADMIN"
+ },
+ {
+  "route": "/activate",
+  "url": "/activate",
+  "role": "NONE"
+ },
+ {
+  "route": "/curriculums",
+  "url": "/curriculums",
+  "role": "NONE"
+ },
+ {
+  "route": "/forgot-password",
+  "url": "/forgot-password",
+  "role": "NONE"
+ },
+ {
+  "route": "/reset-password",
+  "url": "/reset-password",
+  "role": "NONE"
+ },
+ {
+  "route": "/sign-in",
+  "url": "/sign-in",
+  "role": "NONE"
+ },
+ {
+  "route": "/sign-up",
+  "url": "/sign-up",
+  "role": "NONE"
+ }
+]

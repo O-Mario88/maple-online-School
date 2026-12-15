@@ -1,4 +1,5 @@
 /** Sample data for the course builder reference: O-Level Mathematics, editing lesson 1.1. */
+import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
 
@@ -50,7 +51,7 @@ export const courseBuilder = {
     subject: 'Mathematics',
     /** The reference's headline count; it grows as lessons are added. */
     lessons: 32,
-    thumb: p.thumb,
+    thumb: p.thumb as Picture,
   },
   nav: [
     { key: 'setup', label: 'Subject Setup', icon: 'settings' },
@@ -79,7 +80,7 @@ export const courseBuilder = {
       lessons: lessons(3, ['Coordinates', 'Straight-Line Graphs', 'Quadratic Graphs', 'Angles and Polygons', 'Triangles', 'Circle Theorems', 'Pythagoras', 'Trigonometry', 'Transformations', 'Module Quiz']),
     },
   ] as BuilderModule[],
-  video: { frame: p.video, length: 755 },
+  video: { frame: p.video as Picture, length: 755 },
   marks: [
     { at: 0, label: 'Introduction', icon: 'playFill', color: Maple.blue },
     { at: 80, label: 'Learning objectives', icon: 'flag', color: Maple.error },
@@ -100,7 +101,7 @@ export const courseBuilder = {
     { kind: 'drive', label: 'Google Drive', icon: p.blocks.drive },
     { kind: 'link', label: 'Web Link', icon: p.blocks.link },
     { kind: 'discussion', label: 'Discussion\nPrompt', icon: p.blocks.discussion },
-  ] as { kind: BlockKind; label: string; icon: number }[],
+  ] as { kind: BlockKind; label: string; icon: Picture }[],
   /** What a newly added block of each kind starts as. */
   newBlock: {
     video: { prefix: 'Video', title: 'New video', meta: 'Upload pending' },

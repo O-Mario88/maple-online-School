@@ -1,24 +1,36 @@
 /**
  * What the Messages page shows: folders, search, and the dates beside conversations and messages.
- * Unread and starred are kept on this device for now (the API has neither yet).
+ * Combines persisted server state (category, starred, archived, last_read_at) with optimistic local marks.
  */
-import type { Thread, ThreadSummary } from './queries';
+import type { MessageCategory, Thread, ThreadSummary } from './queries';
 
 export type Folder = 'all' | 'unread' | 'starred' | 'academic' | 'admissions' | 'events' | 'announcements' | 'archived';
 
-/** The folder rail, in the design's order. The topic folders fill once conversations carry a topic. */
+/** The folder rail, in the design's order. */
 export const FOLDERS: readonly { key: Folder; label: string }[] = [
   { key: 'all', label: 'All Messages' },
   { key: 'unread', label: 'Unread' },
   { key: 'starred', label: 'Starred' },
   { key: 'academic', label: 'Academic' },
-  { key: 'admissions', label: 'Admissions' },
   { key: 'events', label: 'Events' },
   { key: 'announcements', label: 'Announcements' },
+  { key: 'admissions', label: 'Admissions' },
   { key: 'archived', label: 'Archived' },
 ];
 
-/** When each conversation was last opened here, and which ones are starred. */
+export const CATEGORY_OPTIONS: readonly { key: MessageCategory; label: string }[] = [
+  { key: 'academic', label: 'Academic' },
+  { key: 'events', label: 'Events' },
+  { key: 'announcements', label: 'Announcements' },
+  { key: 'admissions', label: 'Admissions' },
+];
+
+export function categoryLabel(category?: string): string {
+  const found = CATEGORY_OPTIONS.find((c) => c.key === category);
+  return found ? found.label : 'Academic';
+}
+
+/** When each conversation was last opened here, and which ones are starred locally. */
 export interface Marks {
   readonly seen: Readonly<Record<number, string>>;
   readonly starred: readonly number[];
@@ -35,29 +47,42 @@ export function toggleStar(marks: Marks, id: number): Marks {
   return { ...marks, starred: on ? marks.starred.filter((s) => s !== id) : [...marks.starred, id] };
 }
 
+export function isStarred(t: ThreadSummary, marks: Marks): boolean {
+  if (typeof t.starred === 'boolean') return t.starred;
+  return marks.starred.includes(t.id);
+}
+
 function isUnread(t: ThreadSummary, marks: Marks, me: string): boolean {
+  if (t.archived) return false;
   if (!t.last_author || t.last_author === me) return false;
-  const seen = marks.seen[t.id];
-  return !seen || new Date(seen).getTime() < new Date(t.last_message_at).getTime();
+  const lastMs = new Date(t.last_message_at).getTime();
+  const localSeen = marks.seen[t.id];
+  if (localSeen && new Date(localSeen).getTime() >= lastMs) return false;
+  if (typeof t.unread === 'boolean') return t.unread;
+  if (t.last_read_at) return new Date(t.last_read_at).getTime() < lastMs;
+  return !localSeen || new Date(localSeen).getTime() < lastMs;
 }
 
 export function inFolder(t: ThreadSummary, folder: Folder, marks: Marks, me: string): boolean {
+  if (folder === 'archived') return Boolean(t.archived);
+  if (t.archived) return false;
   if (folder === 'all') return true;
   if (folder === 'unread') return isUnread(t, marks, me);
-  if (folder === 'starred') return marks.starred.includes(t.id);
-  // Topics and the archive need fields the API doesn't send yet.
-  return false;
+  if (folder === 'starred') return isStarred(t, marks);
+  return t.category === folder;
 }
 
 export function folderCount(threads: readonly ThreadSummary[], folder: Folder, marks: Marks, me: string): number {
   return threads.filter((t) => inFolder(t, folder, marks, me)).length;
 }
 
-/** A search over the subject, the learner, the staff member and the last message. */
+/** A search over the subject, the learner, the class, the staff member and the last message. */
 export function matches(t: ThreadSummary, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [t.subject, t.student.name, t.staff.name, t.last_body, t.last_author].some((s) => s.toLowerCase().includes(q));
+  return [t.subject, t.student.name, t.staff.name, t.class_name ?? '', t.last_body, t.last_author].some((s) =>
+    s.toLowerCase().includes(q),
+  );
 }
 
 const CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });

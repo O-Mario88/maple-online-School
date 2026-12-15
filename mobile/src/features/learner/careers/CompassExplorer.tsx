@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Icon } from '@/components/icon';
 import { L } from '@/features/learner/frame/LightFrame';
 import { Picker } from '@/features/learner/lessons/LessonParts';
+import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import type { IconName } from '@/lib/icons';
 import type { Career } from '@/mock/career-compass';
 
@@ -14,7 +15,7 @@ import { Bullets, cs, BRAND_SOFT, BRAND_BLUE, Sheet } from './CareerParts';
 import { CareerListRow, PathwayBanner } from './CompassCards';
 import type { Compass } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const SORTS: readonly { value: CareerSort; label: string }[] = [
   { value: 'relevant', label: 'Most Relevant' },
@@ -193,7 +194,7 @@ function Hero({ x }: { x: Compass }) {
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={s.heroPhoto} pointerEvents="none">
         <Image decorative source={x.cc.photos.directoryHero} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.5)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA50, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={s.heroText}>
         <View style={s.kicker}>
@@ -240,7 +241,7 @@ function SideCard({ title, icon, sub, children }: { title: string; icon: IconNam
 
 function RightColumn({ x }: { x: Compass }) {
   const f = x.featured;
-  const tools: readonly { label: string; icon: IconName; go: () => void }[] = [
+  const all: readonly { label: string; icon: IconName; go: () => void; section?: CompassSection }[] = [
     {
       label: 'Interest Assessment',
       icon: 'clipboard',
@@ -250,9 +251,10 @@ function RightColumn({ x }: { x: Compass }) {
       },
     },
     { label: 'Education Pathways', icon: 'cap', go: x.openPlan },
-    { label: 'Find Programs', icon: 'building', go: () => x.setTab('programs') },
-    { label: 'Talk to a Counselor', icon: 'headset', go: () => x.setTab('counselor') },
+    { label: 'Find Programs', icon: 'building', go: () => x.setTab('programs'), section: 'programs' },
+    { label: 'Talk to a Counselor', icon: 'headset', go: () => x.setTab('counselor'), section: 'counselor' },
   ];
+  const tools = all.filter((t) => !t.section || isLiveSection(t.section));
   return (
     <View style={s.rightCol}>
       <SideCard title="Featured Career" icon="sparkle">

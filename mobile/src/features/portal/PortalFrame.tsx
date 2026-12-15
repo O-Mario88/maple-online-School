@@ -9,7 +9,6 @@ import { RefScale } from '@/features/public/home/RefScale';
 import { useCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
-import { toast } from '@/lib/toast';
 import type { NavItem, PortalChild } from '@/mock/portal';
 import { openMenuPage } from '@/lib/menu-nav';
 import { isSchoolRefPath } from '@/lib/portal-frame';
@@ -17,9 +16,11 @@ import { isSchoolRefPath } from '@/lib/portal-frame';
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
 import { Maple } from '@/constants/maple';
-import { isNarrowPhone } from '@/lib/layout';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { Overlay } from '@/constants/palette';
+import { isServed } from '@/lib/served';
+import { HIDDEN } from '@/lib/hidden';
 
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
@@ -29,7 +30,7 @@ export const PORTAL_TOP_HEIGHT = 86;
 export function Logo({ size = 'desk', markOnly = false }: { size?: 'desk' | 'phone'; markOnly?: boolean }) {
   const phone = size === 'phone';
   return (
-    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
       <MapleLogo markStyle={phone ? styles.leafPhone : styles.leaf} markOnly={markOnly} />
     </Pressable>
   );
@@ -107,8 +108,8 @@ export function SearchField({ placeholder, style }: { placeholder: string; style
 export function MeChip({ name, role, avatar, initial }: { name: string; role: string; avatar?: number; initial?: string }) {
   const switcher = useSwitcher();
   return (
-    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${name}, ${role}. Switch mode`}>
-      {avatar ? <Image decorative source={avatar} style={styles.meAvatar} contentFit="cover" /> : <Initial letter={initial ?? name[0]} size={46} />}
+    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
+      {avatar ? <Image decorative source={avatar} style={styles.meAvatar} contentFit="cover" /> : <View {...HIDDEN}><Initial letter={initial ?? name[0]} size={46} /></View>}
       <View>
         <Text style={styles.meName}>{name}</Text>
         <Text style={styles.meRole}>{role}</Text>
@@ -171,11 +172,12 @@ export function ChildPills({ list, compact = false }: { list: readonly PortalChi
           </Pressable>
         );
       })}
-      <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
-        <Icon name="plus" size={20} color={BLUE} />
-        <Text style={styles.addChildText}>Add Child</Text>
-        <Icon name="chevronDown" size={14} color={BLUE} />
-      </Pressable>
+      {isServed('/claim-child') ? (
+        <Pressable style={styles.addChild} onPress={() => router.push('/claim-child')} accessibilityRole="button" accessibilityLabel="Add Child">
+          <Icon name="plus" size={20} color={BLUE} />
+          <Text style={styles.addChildText}>Add Child</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -256,7 +258,7 @@ export function SchoolTopBar({
       </View>
       <SearchField placeholder={search} style={styles.schoolSearch} />
       <View style={styles.flex} />
-      {help ? (
+      {help && isServed('/help') ? (
         <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
           <Icon name="help" size={28} color={NAVY} />
         </Pressable>
@@ -295,59 +297,6 @@ export function SchoolDesk({
   );
 }
 
-/** The phone header: logo on the left; alerts or help and the account photo on the right. */
-export function PhoneTop({ right }: { right: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  return (
-    <View style={[styles.phoneTop, { paddingTop: insets.top + 10 }]}>
-      <Logo size="phone" markOnly={isNarrowPhone(width)} />
-      <View style={styles.flex} />
-      {right}
-    </View>
-  );
-}
-
-/** The parent phone header: bell and Mary's photo, which opens the mode switcher. */
-export function ParentPhoneTop({ me }: { me: { avatar: number; notifications: number; name: string } }) {
-  const switcher = useSwitcher();
-  return (
-    <PhoneTop
-      right={
-        <>
-          <Bell count={me.notifications} size={27} />
-          <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}. Switch mode`}>
-            <Image decorative source={me.avatar} style={styles.phoneAvatar} contentFit="cover" />
-          </Pressable>
-        </>
-      }
-    />
-  );
-}
-
-/** The school-admin phone header: help or alerts, and the admin's initial. */
-export function SchoolPhoneTop({ initial, notifications, help = false }: { initial: string; notifications: number; help?: boolean }) {
-  const switcher = useSwitcher();
-  return (
-    <PhoneTop
-      right={
-        <>
-          {help ? (
-            <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
-              <Icon name="help" size={30} color={NAVY} />
-            </Pressable>
-          ) : (
-            <Bell count={notifications} size={27} />
-          )}
-          <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel="Switch mode">
-            <Initial letter={initial} size={50} />
-          </Pressable>
-        </>
-      }
-    />
-  );
-}
-
 /** The parent phone pages' child switcher: a sideways row of child cards. */
 export function ChildCards({ list }: { list: readonly PortalChild[] }) {
   const [current, setCurrent] = useCurrentChild();
@@ -371,9 +320,6 @@ export function ChildCards({ list }: { list: readonly PortalChild[] }) {
           </Pressable>
         );
       })}
-      <Pressable style={styles.cardMore} onPress={() => toast('Swipe to see all your children, or add one from Settings.')} accessibilityRole="button" accessibilityLabel="More children">
-        <Icon name="chevronRight" size={18} color={BODY} />
-      </Pressable>
     </ScrollView>
   );
 }
@@ -388,7 +334,7 @@ export interface PortalTab {
 const PARENT_TABS: readonly PortalTab[] = [
   { label: 'Home', icon: 'home', href: '/' },
   { label: 'Academics', icon: 'book', href: '/family/academics' },
-  { label: 'Messages', icon: 'chat', href: '/messages', badge: 3 },
+  { label: 'Messages', icon: 'chat', href: '/messages' },
   { label: 'Calendar', icon: 'calendar', href: '/family/attendance' },
   { label: 'More', icon: 'more', href: '/more' },
 ];
@@ -452,7 +398,12 @@ export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
           <Pressable key={t.label} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.label}, ${t.badge} unread` : t.label}>
             <View>
               <Icon name={t.icon} size={26} color={color} />
-              {t.badge ? <CountBadge count={t.badge} size={19} style={styles.tabBadge} /> : null}
+              {t.badge ? (
+                // The tab's name already says how many are unread, so the badge's number isn't read twice.
+                <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.tabBadgeAt}>
+                  <CountBadge count={t.badge} size={19} style={styles.tabBadge} />
+                </View>
+              ) : null}
             </View>
             <Text style={[styles.tabLabel, { color }, on && styles.tabLabelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t.label}
@@ -482,7 +433,7 @@ const styles = StyleSheet.create({
     gap: 18,
     height: PORTAL_TOP_HEIGHT,
     paddingHorizontal: 28,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    backgroundColor: Overlay.whiteA92,
     borderBottomWidth: 1,
     borderColor: LINE,
   },
@@ -491,7 +442,7 @@ const styles = StyleSheet.create({
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
   body: { flexDirection: 'row', flex: 1 },
-  side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: 'rgba(255,255,255,0.55)' },
+  side: { width: 214, paddingTop: 24, paddingHorizontal: 14, gap: 4, borderRightWidth: 1, borderColor: LINE, backgroundColor: Overlay.whiteA55 },
   sideHeading: { marginBottom: 6, marginLeft: 14, fontSize: 17, fontWeight: '800', color: NAVY },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, paddingHorizontal: 14, borderRadius: 12 },
   sideItemOn: { backgroundColor: SELECT },
@@ -517,8 +468,6 @@ const styles = StyleSheet.create({
   addChild: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: 14, backgroundColor: Maple.blueSelected },
   addChildText: { fontSize: 15, fontWeight: '600', color: BLUE },
   // A 14px gap lets logo, bell and photo fit a 320px phone (20px pushed the photo 7px off screen).
-  phoneTop: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingBottom: 12, backgroundColor: WHITE },
-  phoneAvatar: { width: 54, height: 54, borderRadius: 27 },
   cards: { gap: 8, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 8, width: 110, height: 60, paddingHorizontal: 7, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   cardOn: { backgroundColor: SELECT, borderColor: Maple.blueLine, borderWidth: 1.5 },
@@ -530,5 +479,6 @@ const styles = StyleSheet.create({
   tabItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
   tabLabel: { fontSize: 12 },
   tabLabelOn: { fontWeight: '600' },
-  tabBadge: { position: 'absolute', top: -6, right: -12, borderWidth: 1.5, borderColor: WHITE },
+  tabBadgeAt: { position: 'absolute', top: -6, right: -12 },
+  tabBadge: { borderWidth: 1.5, borderColor: WHITE },
 });

@@ -40,10 +40,6 @@ export const learnerPlan = {
     { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'Human physiology' },
     { name: 'English', icon: 'book' as IconName, tint: '#DB2777', progress: 0.62, next: 'Essay writing & comprehension' },
   ],
-  advisor: {
-    robot: photos.studio.robot,
-    text: 'You’re doing well in Biology! To improve faster, spend more time on problem-solving in Physics and Chemistry.',
-  },
   /** Video lessons picked for this learner (ids on the Video Lessons page). */
   recommended: ['vl-m4', 'vl-c1', 'vl-p1', 'vl-m6'],
   /** The study schedule: what each day of the week holds. */

@@ -3,6 +3,7 @@ package livesessions
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -11,8 +12,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
 )
 
 const (
@@ -27,6 +30,9 @@ type Store interface {
 	Viewer(ctx context.Context, userID int64, role string) (Viewer, error)
 	ListSessions(ctx context.Context, v Viewer, status *string, page httpx.Page) ([]Session, int64, error)
 	Session(ctx context.Context, v Viewer, id int64) (Session, error)
+	MeetingLink(ctx context.Context, sessionID int64) (string, error)
+	// RecordJoin puts a learner on the session's register the first time they join its room.
+	RecordJoin(ctx context.Context, sessionID, studentID int64) error
 	Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error)
 	CreateSession(ctx context.Context, lesson LessonRef, d Draft) (int64, error)
 	UpdateSession(ctx context.Context, sess Session, d Draft) error
@@ -39,29 +45,79 @@ type Store interface {
 	Enrolled(ctx context.Context, classID, studentID int64) (bool, error)
 	CreateRecovery(ctx context.Context, sess Session, studentID int64, summary string, recording *string) (Recovery, error)
 	UpdateRecovery(ctx context.Context, rec Recovery, sess Session) (Recovery, error)
+	// HostConsole loads what the host console shows for a session the viewer runs.
+	HostConsole(ctx context.Context, sess Session) (HostConsole, error)
+	// SetMeeting stores a meeting Maple made (its join link, provider and the provider's id) as the room link.
+	SetMeeting(ctx context.Context, sessionID int64, link, provider, eventID string) error
+	// TeamsToSync lists Teams classes that have ended and whose register hasn't been filled from Teams yet.
+	TeamsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
+	// RecordTeamsAttendance fills the class's register from its attendance and marks it done.
+	RecordTeamsAttendance(ctx context.Context, class TeamsClass, people []msteams.Attendee) error
+	// GiveUpTeamsAttendance marks a class done without a report.
+	GiveUpTeamsAttendance(ctx context.Context, sessionID int64) error
+	// TeamsRecordingsToSync lists Teams classes that have ended and whose recordings haven't been saved yet.
+	TeamsRecordingsToSync(ctx context.Context, now time.Time) ([]TeamsClass, error)
+	// SaveTeamsRecordings saves stored recordings as the lesson's recorded lessons and marks the class done.
+	SaveTeamsRecordings(ctx context.Context, c TeamsClass, saved []SavedRecording) error
+	// AttendanceSummary counts the live classes the viewer may see by day, week or month.
+	AttendanceSummary(ctx context.Context, v Viewer, period string, n int, now time.Time) (AttendanceSummary, error)
 }
 
 // Handler serves live sessions, reminders and missed-session recovery.
 type Handler struct {
 	store       Store
+	allowance   Allowance
 	requireUser func(http.Handler) http.Handler
+	teams       Meetings
+	recordings  string // the folder Teams classes' recordings are kept in
 }
 
-func NewHandler(store Store, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{store: store, requireUser: requireUser}
+// Meetings makes a live session's online meeting (msteams.Client for Microsoft Teams).
+type Meetings interface {
+	Enabled() bool
+	CreateMeeting(ctx context.Context, subject string, start, end time.Time) (msteams.Meeting, error)
+	Attendance(ctx context.Context, meetingID string) ([]msteams.Attendee, error)
+	Recordings(ctx context.Context, meetingID string) ([]msteams.Recording, error)
+	DownloadRecording(ctx context.Context, meetingID, recordingID string, w io.Writer, max int64) (int64, error)
+}
+
+// Option configures a Handler.
+type Option func(*Handler)
+
+// WithTeams lets teachers have Maple make each session's Microsoft Teams meeting.
+func WithTeams(m Meetings) Option { return func(h *Handler) { h.teams = m } }
+
+// Allowance decides whether a learner may join one more live class (access.LiveAllowance: after the
+// free month, two a week unless their plan or their school's has live classes).
+type Allowance interface {
+	AdmitLive(ctx context.Context, learner int64, class access.LiveClass) (bool, error)
+}
+
+func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler) http.Handler, opts ...Option) *Handler {
+	h := &Handler{store: store, allowance: allowance, requireUser: requireUser}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
 
 // Mount registers the routes. Other methods under /api/v1/live-sessions/
 // get 405.
 func (h *Handler) Mount(r chi.Router) {
+	// A stored recording's link is its own key, so players without Maple's sign-in can stream it.
+	r.Get(recordingsPath+"{file}", h.playRecording)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(sessionsPrefix, h.listSessions)
 		r.Post(sessionsPrefix, h.createSession)
 		r.Post(sessionsPrefix+"provision-webinar/", h.provisionWebinar)
+		r.Get(sessionsPrefix+"attendance-summary/", h.attendanceSummary)
 		r.Post(prefix+"provision-webinar/", h.provisionWebinar)
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
+		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
+		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
+		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)
@@ -136,6 +192,51 @@ func (h *Handler) getSession(w http.ResponseWriter, r *http.Request) {
 	if s, ok := h.visibleSession(w, r, v, pathID(r)); ok {
 		httpx.WriteJSON(w, http.StatusOK, s)
 	}
+}
+
+func (h *Handler) joinSession(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	s, ok := h.visibleSession(w, r, v, pathID(r))
+	if !ok {
+		return
+	}
+	if !v.canJoin(s.school, s.teacher) {
+		forbidden(w, "Only enrolled learners and the class's teachers can join the live room.")
+		return
+	}
+	link, err := h.store.MeetingLink(r.Context(), s.ID)
+	if err != nil {
+		serverError(w, "load meeting link", err)
+		return
+	}
+	problem := joinProblem(s, time.Now())
+	if problem == "" && link == "" {
+		problem = "This session has no room link yet."
+	}
+	if problem != "" {
+		httpx.WriteError(w, http.StatusConflict, "not_open", problem)
+		return
+	}
+	if v.Role == "student" {
+		admitted, err := h.allowance.AdmitLive(r.Context(), v.UserID, access.SessionClass(s.ID))
+		if err != nil {
+			serverError(w, "check live allowance", err)
+			return
+		}
+		if !admitted {
+			httpx.WriteError(w, http.StatusForbidden, "live_limit", access.LiveLimitMessage)
+			return
+		}
+		if err := h.store.RecordJoin(r.Context(), s.ID, v.UserID); err != nil {
+			serverError(w, "record the join", err)
+			return
+		}
+	}
+	slog.Info("livesessions: join", "session", s.ID, "user", v.UserID, "role", v.Role)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"meeting_link": link})
 }
 
 func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {

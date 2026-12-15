@@ -7,6 +7,8 @@
 --   * Maple administrators, for platform-wide items (to moderate them);
 --   * everyone else, once published: platform-wide items, their schools'
 --     items, and items shared with a class they teach, lead or attend.
+--   * a teacher's guide carries the answers, so learners and parents never
+--     see one (docs/curriculum-ncdc.md, N6b).
 
 -- name: MemberSchoolIDs :many
 SELECT DISTINCT institution_id
@@ -36,24 +38,29 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
   AND (sqlc.narg(subject_id)::bigint IS NULL OR i.subject_id = sqlc.narg(subject_id))
   AND (sqlc.narg(topic_id)::bigint IS NULL OR i.topic_id = sqlc.narg(topic_id))
   AND (sqlc.narg(class_level_id)::bigint IS NULL OR i.class_level_id = sqlc.narg(class_level_id))
   AND (sqlc.narg(status)::text IS NULL OR i.publication_status = sqlc.narg(status))
-  AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id));
+  AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]));
 
 -- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
        OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
        OR (sqlc.arg(is_admin)::boolean AND i.visibility_scope = 'global')
@@ -64,6 +71,8 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
   AND i.archived_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (sqlc.narg(search)::text IS NULL OR i.title ILIKE sqlc.narg(search) OR i.description ILIKE sqlc.narg(search))
   AND (sqlc.narg(content_type)::text IS NULL OR i.content_type = sqlc.narg(content_type))
   AND (sqlc.narg(subject_id)::bigint IS NULL OR i.subject_id = sqlc.narg(subject_id))
@@ -71,20 +80,26 @@ WHERE (i.uploaded_by_id = sqlc.arg(viewer_id)
   AND (sqlc.narg(class_level_id)::bigint IS NULL OR i.class_level_id = sqlc.narg(class_level_id))
   AND (sqlc.narg(status)::text IS NULL OR i.publication_status = sqlc.narg(status))
   AND (NOT sqlc.arg(mine_only)::boolean OR i.uploaded_by_id = sqlc.arg(viewer_id))
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR i.id = ANY(sqlc.narg(ids)::uuid[]))
 ORDER BY i.is_featured DESC, i.published_at DESC NULLS LAST, i.created_at DESC, i.id
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
 
 -- name: GetLibraryItem :one
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = sqlc.arg(id) AND i.archived_at IS NULL
+  -- Only PDFs open in the reader: a teacher's Word, slide or video file stays in their Resource Library.
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND (sqlc.arg(sees_guides)::boolean OR i.content_type <> 'teacher_guide')
   AND (i.uploaded_by_id = sqlc.arg(viewer_id)
        OR i.owner_institution_id = ANY(sqlc.arg(leader_schools)::bigint[])
        OR (sqlc.arg(is_admin)::boolean AND i.visibility_scope = 'global')
@@ -158,13 +173,27 @@ ON CONFLICT (student_id, content_item_id) DO UPDATE SET
 RETURNING view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
           first_accessed, last_accessed, completed_at;
 
+-- name: LearnerItemProgress :one
+-- One learner's progress on one item; no row when they never opened it.
+SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
+       first_accessed, last_accessed, completed_at
+FROM resources_contentengagement
+WHERE student_id = sqlc.arg(student_id) AND content_item_id = sqlc.arg(item_id);
+
 -- name: ContinueLearning :many
--- Items the student started and hasn't finished, most recent first.
+-- Items the student started, hasn't finished and can still see, most recent first.
 SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_accessed,
-       i.title, i.content_type, i.external_url, i.file, i.duration_seconds
+       i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
-WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = sqlc.arg(student_id) AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
+  AND (i.uploaded_by_id = sqlc.arg(student_id)
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY(sqlc.arg(member_schools)::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY(sqlc.arg(class_ids)::bigint[]))))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20;
 
@@ -208,7 +237,7 @@ WHERE content_item_id = sqlc.arg(item_id) AND target_class_id = sqlc.arg(class_i
 
 -- name: ClassReadingList :many
 -- Items shared with a class, with how many of its students have finished.
-SELECT i.id, i.title, i.content_type, i.external_url, i.file,
+SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
        count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
@@ -217,16 +246,126 @@ JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NU
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE r.target_class_id = $1
-GROUP BY i.id, i.title, i.content_type, i.external_url, i.file
+GROUP BY i.id, i.title, i.content_type, i.external_url
 ORDER BY min(a.due_date) NULLS LAST, i.title;
 
 -- name: AssignedReading :many
 -- Active reading assigned to these learners, with each one's progress.
 SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
-       i.id AS item_id, i.title, i.content_type, i.external_url, i.file,
+       i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
-JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
+JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE a.is_active AND a.student_id = ANY(sqlc.arg(learner_ids)::bigint[])
 ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title;
+
+-- ---- files Maple holds ------------------------------------------------------------
+
+-- name: SaveLibraryFile :exec
+-- An item's file, replacing the one it had.
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
+VALUES (sqlc.arg(item_id), sqlc.arg(content_type), sqlc.arg(size_bytes), sqlc.arg(sha256), sqlc.arg(storage_key), sqlc.arg(uploaded_by))
+ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now();
+
+-- name: LibraryFile :one
+-- The file of an item that is still in the library.
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1;
+
+-- ---- a reader's notes and bookmarks ----------------------------------------------
+
+-- name: LibraryNotes :many
+-- One person's notes in one book, by page then when they were written.
+SELECT id, page, body, created_at, updated_at FROM library_notes
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page, created_at
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryNote :one
+-- A new note, unless the person already has the most a book may hold.
+INSERT INTO library_notes (item_id, user_id, page, body)
+SELECT sqlc.arg(item_id)::uuid, sqlc.arg(user_id)::bigint, sqlc.arg(page)::int, sqlc.arg(body)::text
+WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = sqlc.arg(user_id)::bigint AND n.item_id = sqlc.arg(item_id)::uuid) < sqlc.arg(max_notes)::bigint
+RETURNING id, page, body, created_at, updated_at;
+
+-- name: EditLibraryNote :one
+-- A person's own note with new words, in a book still in the library.
+UPDATE library_notes n SET body = sqlc.arg(body), updated_at = now()
+FROM resources_contentitem i
+WHERE n.id = sqlc.arg(id) AND n.user_id = sqlc.arg(user_id) AND i.id = n.item_id AND i.archived_at IS NULL
+RETURNING n.id, n.page, n.body, n.created_at, n.updated_at;
+
+-- name: DeleteLibraryNote :execrows
+DELETE FROM library_notes WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
+
+-- name: LibraryBookmarks :many
+SELECT page, created_at FROM library_bookmarks
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryBookmark :one
+-- A bookmarked page; bookmarking it again keeps the first.
+INSERT INTO library_bookmarks (item_id, user_id, page) VALUES (sqlc.arg(item_id), sqlc.arg(user_id), sqlc.arg(page))
+ON CONFLICT (user_id, item_id, page) DO UPDATE SET page = EXCLUDED.page
+RETURNING page, created_at;
+
+-- name: DeleteLibraryBookmark :exec
+DELETE FROM library_bookmarks WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id) AND page = sqlc.arg(page);
+
+-- name: LibraryHighlights :many
+-- One person's highlights in one book, by page then when they were made.
+SELECT id, page, quote, color, rects, created_at FROM library_highlights
+WHERE user_id = sqlc.arg(user_id) AND item_id = sqlc.arg(item_id)
+ORDER BY page, created_at
+LIMIT sqlc.arg(max_rows);
+
+-- name: AddLibraryHighlight :one
+-- A new highlight, unless the person already has the most a book may hold.
+INSERT INTO library_highlights (item_id, user_id, page, quote, color, rects)
+SELECT sqlc.arg(item_id)::uuid, sqlc.arg(user_id)::bigint, sqlc.arg(page)::int, sqlc.arg(quote)::text, sqlc.arg(color)::text, sqlc.arg(rects)::jsonb
+WHERE (SELECT count(*) FROM library_highlights h WHERE h.user_id = sqlc.arg(user_id)::bigint AND h.item_id = sqlc.arg(item_id)::uuid) < sqlc.arg(max_highlights)::bigint
+RETURNING id, page, quote, color, rects, created_at;
+
+-- name: DeleteLibraryHighlight :execrows
+DELETE FROM library_highlights WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
+
+-- name: CurriculumRelatedItems :many
+-- Other catalogue items that share an outcome or a topic with an item (docs/curriculum-cbc.md phase 4): where each
+-- sits is its curriculum review mappings or, for an item no reviewer has mapped, the catalogue's one topic. Most
+-- shared outcomes first, then most shared topics; misclassified and archived items are left out. Who may see them
+-- is the caller's to decide.
+WITH mine AS (
+    SELECT m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id = sqlc.arg(item_id)::uuid AND m.topic_id IS NOT NULL
+    UNION
+    SELECT i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id = sqlc.arg(item_id)::uuid AND i.topic_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+), theirs AS (
+    SELECT m.content_item_id AS item_id, m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id IS NOT NULL AND m.content_item_id <> sqlc.arg(item_id)::uuid
+      AND (m.topic_id IN (SELECT topic_id FROM mine) OR mc.competency_id IN (SELECT competency_id FROM mine))
+    UNION ALL
+    SELECT i.id, i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id <> sqlc.arg(item_id)::uuid AND i.topic_id IN (SELECT topic_id FROM mine)
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+)
+SELECT t.item_id::text AS item_id,
+       count(DISTINCT t.competency_id) FILTER (WHERE t.competency_id IN (SELECT competency_id FROM mine))::bigint AS outcomes,
+       count(DISTINCT t.topic_id) FILTER (WHERE t.topic_id IN (SELECT topic_id FROM mine))::bigint AS topics
+FROM theirs t
+LEFT JOIN resource_alignments a ON a.content_item_id = t.item_id
+WHERE COALESCE(a.status, 'unverified') NOT IN ('misclassified', 'archived')
+GROUP BY t.item_id
+ORDER BY outcomes DESC, topics DESC, t.item_id
+LIMIT sqlc.arg(page_limit);

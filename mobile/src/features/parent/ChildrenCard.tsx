@@ -6,6 +6,7 @@ import type { Me } from '@/lib/api/client';
 import { linkStatus, relationshipLabel } from '@/lib/family/links';
 import { useFamilyLinks } from '@/lib/family/queries';
 import { humanize } from '@/lib/home';
+import { isServed } from '@/lib/served';
 
 /** A parent's children across all Maple-powered schools: toggle between profiles or claim via QR / platform login. */
 export function ChildrenCard({ user }: { user: Me }) {
@@ -53,7 +54,7 @@ export function ChildrenCard({ user }: { user: Me }) {
           />
         );
       })}
-      <Button label="Add Child via QR Code or Claim Code" variant="secondary" icon="qr" onPress={() => router.push('/claim-child')} />
+      {isServed('/claim-child') ? <Button label="Add Child via QR Code or Claim Code" variant="secondary" icon="qr" onPress={() => router.push('/claim-child')} /> : null}
     </Card>
   );
 }

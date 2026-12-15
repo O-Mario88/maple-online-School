@@ -1,11 +1,11 @@
 import { Image } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { AnnotatedStrip, AnnotatedViewer, VideoFeedback } from '@/features/learner/feedback/FeedbackMedia';
 import { raceSummary } from '@/features/learner/cbc/CbcParts';
@@ -19,11 +19,10 @@ import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** The feedback reference's page (x 18–1170 at 1536 wide); the desktop layout uses its pixels. */
 const FB_REF_WIDTH = 1152;
-const MAX_DESK_WIDTH = 1400;
 const TOAST_MS = 2600;
 const DESK_TABS = ['Overview', 'Detailed Feedback', 'Annotated Work', 'Voice/Video Feedback', 'Remedial Practice'] as const;
 const PHONE_TABS = ['Overview', 'Feedback', 'Annotated Work'] as const;
@@ -137,7 +136,6 @@ function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
   const t = raceSummary(f.race);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Crumbs items={f.phoneCrumbs} phone />
         <View style={styles.titleRowP}>
@@ -228,7 +226,7 @@ function FeedbackView({ f, avatar }: { f: Feedback; avatar: number }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={FB_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} refWidth={FB_REF_WIDTH}>
             <Desktop f={f} a={a} />
           </RefScale>
         </PageScroll>
@@ -309,5 +307,5 @@ const styles = StyleSheet.create({
   btnPurple: { flex: 1, borderWidth: 1.5, borderColor: BRAND_BLUE, backgroundColor: Maple.surface },
   btnLineText: { fontSize: 13.5, fontWeight: '500' },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
 });

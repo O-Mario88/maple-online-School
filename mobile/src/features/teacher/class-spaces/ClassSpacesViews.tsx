@@ -5,7 +5,6 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherSideNav,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
@@ -665,7 +664,6 @@ export function ClassSpacesDesk({ c, me, phone = false }: { c: ClassSpacesManage
 export function ClassSpacesPhone({ c, me }: { c: ClassSpacesManager; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <ClassSpacesDesk c={c} me={me} phone />
     </ScrollView>
   );

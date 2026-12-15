@@ -57,7 +57,7 @@ export const planCards: readonly PlanCard[] = [
 
 type Cell = boolean | string;
 /** The full comparison: every plan is a complete school; higher plans add capacity, automation and analytics. */
-export const comparison: readonly { title: string; rows: readonly (readonly [string, Cell, Cell, Cell])[] }[] = [
+export const comparison: readonly { title: string; rows: readonly (readonly [string, ...Cell[]])[] }[] = [
   { title: 'Digital School & Academic Management', rows: [['Academic years, terms, classes and subjects', true, true, true], ['Admissions and enrolment', true, true, true], ['Attendance and timetables', true, true, true], ['Multi-campus administration', false, false, true]] },
   { title: 'Classrooms and Learning', rows: [['Digital classrooms and courses', true, true, true], ['Recorded video lessons', true, true, true], ['Teacher-owned and school-owned content', true, true, true]] },
   { title: 'Live Classes & Tutoring', rows: [['Live classes', 'Starter', 'Expanded', 'Highest'], ['Live sessions per term', '40', '100', '250'], ['Tutoring scheduling and management', true, true, true]] },

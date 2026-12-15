@@ -11,8 +11,9 @@ import { ToastHost } from '@/components/ui/ToastHost';
 import { mapleNavTheme } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth/auth-context';
 import { INTER_FAMILY } from '@/lib/fonts/inter';
-import { goesHomeOnSignIn, signedOutLanding } from '@/lib/landing';
-import { DESIGN_DATA } from '@/lib/mock';
+import { drawsWhileRestoring, goesHomeOnSignIn, opensSignIn, sessionOf, signedOutLanding } from '@/lib/landing';
+import { DESIGN_DATA, DESIGN_FROM_DATABASE } from '@/lib/mock';
+import { DesignPagesGate } from '@/components/shell/DesignPagesGate';
 import { Maple } from '@/constants/maple';
 
 // Signed-out visitors who open a signed-in address (such as /) land on the public
@@ -36,7 +37,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(INTER_FAMILY);
   if (!fontsLoaded && !fontError && Platform.OS !== 'web') return null;
 
-  return (
+  const app = (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider value={NAV_THEME}>
@@ -53,12 +54,15 @@ export default function RootLayout() {
       </AuthProvider>
     </QueryClientProvider>
   );
+  // On the local design database every sample page draws from the database: wait until it has loaded.
+  return DESIGN_FROM_DATABASE ? <DesignPagesGate>{app}</DesignPagesGate> : app;
 }
 
 function RootNavigator() {
-  const { status, guest } = useAuth();
+  const { status, guest, demo } = useAuth();
+  const current = sessionOf(status, demo);
   const path = usePathname();
-  const previous = useRef(status);
+  const previous = useRef(current);
   // Set when someone has just signed in: signing in closes the sign-in page and the app falls back to
   // its anchor (on the web, the homepage), so the dashboard opens once that fall-back has happened.
   const goHome = useRef(false);
@@ -67,9 +71,9 @@ function RootNavigator() {
     if (status !== 'restoring') {
       SplashScreen.hideAsync();
     }
-    if (goesHomeOnSignIn(previous.current, status)) goHome.current = true;
-    previous.current = status;
-  }, [status]);
+    if (goesHomeOnSignIn(previous.current, current)) goHome.current = true;
+    previous.current = current;
+  }, [status, current]);
 
   useEffect(() => {
     if (!goHome.current || status !== 'signedIn' || path === '/sign-in' || path === '/sign-up') return;
@@ -77,8 +81,10 @@ function RootNavigator() {
     if (path !== '/') router.replace('/');
   }, [path, status]);
 
-  if (status === 'restoring') {
-    return null; // The splash screen stays up while the saved session is checked.
+  // The splash screen stays up while the saved session is checked. Pages anyone can open draw at once,
+  // so the web server sends them with their content; signed-in pages wait for the session.
+  if (status === 'restoring' && !drawsWhileRestoring(path)) {
+    return null;
   }
 
   const signedIn = status === 'signedIn';
@@ -94,7 +100,8 @@ function RootNavigator() {
         {/* A counseling call takes the whole screen too. */}
         <Stack.Screen name="counseling/[session]" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      {/* Open to visitors, including the design sample's demo learner, so Sign in and Get started reach them. */}
+      <Stack.Protected guard={opensSignIn(current)}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="forgot-password" />
@@ -102,7 +109,7 @@ function RootNavigator() {
       {/* Opened from emailed links, whether or not someone is signed in. */}
       <Stack.Screen name="activate" />
       <Stack.Screen name="reset-password" />
-      {/* Public pages (PUBLIC_PREVIEWS in lib/navigation): open to everyone. */}
+      {/* Public pages (PUBLIC_PREVIEWS in lib/public-previews): open to everyone. */}
       <Stack.Screen name="welcome" />
       <Stack.Screen name="courses/[slug]" />
       <Stack.Screen name="universities/index" />
@@ -130,6 +137,7 @@ function RootNavigator() {
       <Stack.Screen name="pricing" />
       <Stack.Screen name="curriculums" />
       <Stack.Screen name="teachers" />
+      <Stack.Screen name="teachers/apply" />
       <Stack.Screen name="about" />
       <Stack.Screen name="terms" />
       <Stack.Screen name="privacy" />

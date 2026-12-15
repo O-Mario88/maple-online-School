@@ -5,21 +5,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { type Home } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
 import { ProjectList, StatCards } from '@/features/learner/projects/ProjectList';
 import { type Page, type ProjectsState, useProjects } from '@/features/learner/projects/useProjects';
 import { HomeCanvas } from '@/features/learner/home/HomeFrame';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { LiveProjects } from '@/features/learner/LiveLearnerScreens';
 import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The Projects reference is a full 1536-wide page, sidebar included; the desktop layout uses its pixels. */
 const PROJ_REF_WIDTH = 1536;
+/** Where the reference's content starts and ends inside its margins; trimmed so it lines up with the top bar. */
+const PROJ_TRIM = { left: 30, right: 17 } as const;
 const INK = Maple.navy;
 const NAVY = Maple.blueHover;
 const BODY = Maple.body;
@@ -142,7 +144,6 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
   const [detail, setDetail] = useState(false);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={h.avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         {detail ? (
           <>
@@ -183,7 +184,7 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
 /** Inventory: the learner's NCDC projects: list, detail, RACE assessment and competency identifiers. */
 export default function ProjectsScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen title="Projects">{() => null}</PreviewScreen>;
+  if (!mock) return <LiveProjects />;
   return <ProjectsView page={mock.learner.projectsPage} h={mock.learner.learnerHome} />;
 }
 
@@ -195,7 +196,7 @@ function ProjectsView({ page, h }: { page: Page; h: Home }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg}>
-          <HomeCanvas refWidth={PROJ_REF_WIDTH}>
+          <HomeCanvas refWidth={PROJ_REF_WIDTH} trim={PROJ_TRIM}>
             <Desktop page={page} h={h} s={s} onNew={() => setNewOpen(true)} />
           </HomeCanvas>
         </PageScroll>
@@ -237,14 +238,14 @@ const styles = StyleSheet.create({
   showPanel: { position: 'absolute', left: 1160, top: 138, width: 370, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: Maple.surface },
   showPanelText: { fontSize: 12.5, fontWeight: '600', color: BLUE },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY },
   subP: { marginTop: 2, fontSize: 12, color: BODY },
   newBtnP: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: Maple.blue },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cardP: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 440, padding: 20, gap: 12, borderRadius: 14, backgroundColor: Maple.surface },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },
   sheetSub: { marginTop: -6, fontSize: 12.5, color: BODY },

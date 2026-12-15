@@ -1,34 +1,89 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SchoolDesk, SchoolPhoneTop } from '@/features/portal/PortalFrame';
+import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { SchoolAdmin } from '@/mock/portal';
 
-import { BasicInfo, Branding, CurriculumCard, ImportCard, PlanCard, Preview, type Profile, Stepper } from './OnboardingParts';
+import { firstOpen } from './onboarding-data';
+import { BasicInfo, Branding, CurriculumCard, ImportCard, type PictureKind, PlanCard, Preview, type Profile, Stepper } from './OnboardingParts';
 import { Maple } from '@/constants/maple';
 
 type Onboarding = SchoolAdmin['onboarding'];
 
-/** The wizard's state: the profile being edited, the current step and the finished ones. */
-function useWizard(o: Onboarding) {
+/** What the wizard records, as one step saves it. */
+export interface WizardState {
+  profile: Profile;
+  curriculum: string;
+  plan: string;
+}
+
+/**
+ * A real school's wizard: the steps it has finished, its choices so far, and what each control does on the API.
+ * Without it the wizard runs on the sample and keeps its answers on the page.
+ */
+export interface OnboardingLive {
+  done: readonly number[];
+  curriculum: string | null;
+  plan: string | null;
+  /** Saves a step; true moves the wizard on. */
+  save: (step: number, state: WizardState) => Promise<boolean>;
+  /** Uploads a new logo or banner and answers how to show it, or null when none was chosen. */
+  changePicture: (kind: PictureKind) => Promise<Profile['crest'] | null>;
+  chooseFile: (tab: string) => void;
+  downloadTemplate: (tab: string) => void;
+  claimSpaces: () => void;
+}
+
+const firstPlan = (o: Onboarding, ...keys: (string | null | undefined)[]) =>
+  keys.map((k) => o.plans.find((p) => p.key === k)?.key).find(Boolean) ?? o.plans.find((p) => p.recommended)?.key ?? o.plans[0]?.key ?? '';
+
+/** The wizard's state: the profile being edited, the choices, the current step and the finished ones. */
+function useWizard(o: Onboarding, live?: OnboardingLive, initialPlan?: string) {
   const [profile, setProfile] = useState<Profile>(o.profile);
-  const [current, setCurrent] = useState(0);
-  const [done, setDone] = useState<readonly number[]>([]);
+  const [current, setCurrent] = useState(() => (live ? firstOpen(live.done) : 0));
+  const [localDone, setLocalDone] = useState<readonly number[]>([]);
+  const [curriculum, setCurriculum] = useState(live?.curriculum ?? 'uneb');
+  const [plan, setPlan] = useState(() => firstPlan(o, initialPlan, live?.plan));
+  const busy = useRef(false);
+  const done = live ? live.done : localDone;
   const set = (patch: Partial<Profile>) => setProfile((prev) => ({ ...prev, ...patch }));
-  const finish = (i: number) => {
-    setDone((prev) => (prev.includes(i) ? prev : [...prev, i]));
+  const finish = async (i: number, choice: Partial<WizardState> = {}): Promise<number | null> => {
+    if (live) {
+      if (busy.current) return null;
+      busy.current = true;
+      const saved = await live.save(i, { profile, curriculum, plan, ...choice }).finally(() => {
+        busy.current = false;
+      });
+      if (!saved) return null;
+    } else {
+      setLocalDone((prev) => (prev.includes(i) ? prev : [...prev, i]));
+    }
     const next = Math.min(i + 1, o.steps.length - 1);
     setCurrent(next);
-    toast(i === o.steps.length - 1 ? 'All set. Your school is live on Maple.' : `Saved. Next: ${o.steps[next].title}.`);
+    if (!live) toast(i === o.steps.length - 1 ? 'All set. Your school is live on Maple.' : `Saved. Next: ${o.steps[next].title}.`);
     return next;
   };
-  return { profile, set, current, setCurrent, done, finish };
+  const pickCurriculum = (key: string, save: boolean) => {
+    setCurriculum(key);
+    if (save && live) void finish(1, { curriculum: key });
+  };
+  const pickPlan = (key: string, save: boolean) => {
+    setPlan(key);
+    if (save && live) void finish(3, { plan: key });
+  };
+  const changePicture = live
+    ? (kind: PictureKind) =>
+        void live.changePicture(kind).then((shown) => {
+          if (shown) set(kind === 'logo' ? { crest: shown } : { banner: shown });
+        })
+    : undefined;
+  return { profile, set, current, setCurrent, done, finish, curriculum, pickCurriculum, plan, pickPlan, changePicture };
 }
 
 function BackTitle({ title, onBack, size }: { title: string; onBack: () => void; size: number }) {
@@ -49,8 +104,8 @@ function BackTitle({ title, onBack, size }: { title: string; onBack: () => void;
 /** Back from the wizard: to where the admin came from, or the dashboard when they opened it directly. */
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-export function OnboardingDesk({ o, plan }: { o: Onboarding; plan?: string }) {
-  const w = useWizard(o);
+export function OnboardingDesk({ o, plan, live }: { o: Onboarding; plan?: string; live?: OnboardingLive }) {
+  const w = useWizard(o, live, plan);
   return (
     <SchoolDesk search="Search for anything..." me={o.me} help nav={o.nav} active="Onboarding">
       <View style={styles.headRow}>
@@ -69,20 +124,20 @@ export function OnboardingDesk({ o, plan }: { o: Onboarding; plan?: string }) {
         <Text style={styles.stepSub}>Tell us about your school and customize how it appears on Maple.</Text>
         <View style={styles.row}>
           <BasicInfo p={w.profile} set={w.set} style={styles.colBasic} />
-          <Branding p={w.profile} set={w.set} style={styles.colBrand} />
+          <Branding p={w.profile} set={w.set} style={styles.colBrand} onPicture={w.changePicture} />
           <Preview p={w.profile} style={styles.colPreview} />
         </View>
-        <Btn label="Save & Continue" iconRight="arrowRight" onPress={() => w.finish(0)} height={54} style={styles.save} />
+        <Btn label="Save & Continue" iconRight="arrowRight" onPress={() => void w.finish(0)} height={54} style={styles.save} />
       </Card>
       <View style={styles.row}>
         <View style={styles.flex}>
-          <CurriculumCard o={o} />
+          <CurriculumCard o={o} pick={w.curriculum} onPick={(key) => w.pickCurriculum(key, true)} />
         </View>
         <View style={styles.flex}>
-          <ImportCard o={o} />
+          <ImportCard o={o} onChoose={live?.chooseFile} onTemplate={live?.downloadTemplate} />
         </View>
         <View style={styles.flex}>
-          <PlanCard o={o} initial={plan} />
+          <PlanCard o={o} plan={w.plan} onPlan={(key) => w.pickPlan(key, true)} onClaim={live?.claimSpaces} />
         </View>
       </View>
     </SchoolDesk>
@@ -90,7 +145,7 @@ export function OnboardingDesk({ o, plan }: { o: Onboarding; plan?: string }) {
 }
 
 /** One step on its own phone screen, with Save & Continue at the bottom. */
-function PhoneStep({ o, w, index, onBack, onNext, plan }: { o: Onboarding; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; plan?: string }) {
+function PhoneStep({ o, w, index, onBack, onNext, live }: { o: Onboarding; w: ReturnType<typeof useWizard>; index: number; onBack: () => void; onNext: (next: number) => void; live?: OnboardingLive }) {
   const s = o.steps[index];
   return (
     <ScrollView contentContainerStyle={styles.phoneScroll}>
@@ -103,34 +158,32 @@ function PhoneStep({ o, w, index, onBack, onNext, plan }: { o: Onboarding; w: Re
         {index === 0 ? (
           <>
             <BasicInfo p={w.profile} set={w.set} />
-            <Branding p={w.profile} set={w.set} phone />
+            <Branding p={w.profile} set={w.set} phone onPicture={w.changePicture} />
             <Preview p={w.profile} />
           </>
         ) : null}
-        {index === 1 ? <CurriculumCard o={o} phone /> : null}
-        {index === 2 ? <ImportCard o={o} /> : null}
-        {index === 3 ? <PlanCard o={o} initial={plan} /> : null}
-        <Btn label={index === 3 ? 'Activate & Finish' : 'Save & Continue'} iconRight="arrowRight" onPress={() => onNext(w.finish(index))} height={56} textStyle={styles.continueText} />
+        {index === 1 ? <CurriculumCard o={o} pick={w.curriculum} onPick={(key) => w.pickCurriculum(key, false)} phone /> : null}
+        {index === 2 ? <ImportCard o={o} onChoose={live?.chooseFile} onTemplate={live?.downloadTemplate} /> : null}
+        {index === 3 ? <PlanCard o={o} plan={w.plan} onPlan={(key) => w.pickPlan(key, false)} onClaim={live?.claimSpaces} /> : null}
+        <Btn label={index === 3 ? 'Activate & Finish' : 'Save & Continue'} iconRight="arrowRight" onPress={() => void w.finish(index).then((next) => next !== null && onNext(next))} height={56} textStyle={styles.continueText} />
       </View>
     </ScrollView>
   );
 }
 
 /** The phone reference: the four steps as a checklist, the time it takes, and Continue. */
-export function OnboardingPhone({ o, plan }: { o: Onboarding; plan?: string }) {
-  const w = useWizard(o);
+export function OnboardingPhone({ o, plan, live }: { o: Onboarding; plan?: string; live?: OnboardingLive }) {
+  const w = useWizard(o, live, plan);
   const [open, setOpen] = useState<number | null>(null);
   if (open !== null) {
     return (
       <View style={styles.phoneRoot}>
-        <SchoolPhoneTop initial={o.me.initial} notifications={o.me.notifications} help />
-        <PhoneStep o={o} w={w} index={open} plan={plan} onBack={() => setOpen(null)} onNext={(next) => setOpen(w.done.length >= 3 && open === 3 ? null : next)} />
+        <PhoneStep o={o} w={w} index={open} live={live} onBack={() => setOpen(null)} onNext={(next) => setOpen(w.done.length >= 3 && open === 3 ? null : next)} />
       </View>
     );
   }
   return (
     <View style={styles.phoneRoot}>
-      <SchoolPhoneTop initial={o.me.initial} notifications={o.me.notifications} help />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <View style={styles.phonePad}>
           <BackTitle title="School Onboarding" onBack={leave} size={27} />

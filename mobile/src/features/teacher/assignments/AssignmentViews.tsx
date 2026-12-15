@@ -6,7 +6,6 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherSideNav,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
@@ -665,7 +664,6 @@ export function AssignmentDesk({ a, me, phone = false }: { a: AssignmentBuilder;
 export function AssignmentPhone({ a, me }: { a: AssignmentBuilder; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <AssignmentDesk a={a} me={me} phone />
     </ScrollView>
   );

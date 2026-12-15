@@ -46,6 +46,11 @@ describe('the Video Lessons page', () => {
     expect(filterLessons(LIST, { tab: 'all', subject: 'Mathematics', topic: 'Quadratics', sort: 'order', saved: none }).map((x) => x.id)).toEqual(['a', 'c', 'b']);
   });
 
+  test('lesson order keeps each level together, so two classes of a subject don’t interleave', () => {
+    const mixed = [v({ id: 's3-1', level: 'S3', n: 1 }), v({ id: 'p7-2', level: 'P7', n: 2 }), v({ id: 'p7-1', level: 'P7', n: 1 }), v({ id: 's3-2', level: 'S3', n: 2 })];
+    expect(filterLessons(mixed, { tab: 'all', sort: 'order', saved: none }).map((x) => x.id)).toEqual(['p7-1', 'p7-2', 's3-1', 's3-2']);
+  });
+
   test('the tabs: my subjects, downloaded, watch later and completed', () => {
     const saved = { downloaded: ['c'], later: ['b', 'e'] };
     expect(filterLessons(LIST, { tab: 'mine', sort: 'latest', saved }).map((x) => x.id)).not.toContain('d');

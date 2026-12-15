@@ -1,6 +1,6 @@
-import { InfoPage } from '@/features/public/info/InfoPage';
+import { AboutScreen } from '@/features/public/about/AboutScreen';
 
 /** The public About page. */
-export default function AboutScreen() {
-  return <InfoPage page="about" />;
+export default function About() {
+  return <AboutScreen />;
 }

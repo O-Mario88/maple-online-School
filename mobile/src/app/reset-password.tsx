@@ -23,13 +23,18 @@ export default function ResetPasswordScreen() {
     setProblem(message);
     if (message || !token) return;
     setBusy(true);
-    const { error } = await api.POST('/api/v1/auth/reset-password/', { body: { token, password } });
-    setBusy(false);
-    if (error) {
-      setProblem((error as { detail?: string }).detail ?? 'Could not change the password.');
-      return;
+    try {
+      const { error, response } = await api.POST('/api/v1/auth/reset-password/', { body: { token, password } });
+      if (error || !response?.ok) {
+        setProblem((error as { detail?: string } | undefined)?.detail ?? 'Could not change the password.');
+        return;
+      }
+      setDone(true);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Could not change the password.');
+    } finally {
+      setBusy(false);
     }
-    setDone(true);
   }
 
   if (done) {

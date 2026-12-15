@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { L, LightFrame } from '@/features/learner/frame/LightFrame';
 import { toast } from '@/lib/toast';
@@ -248,7 +247,6 @@ export function ApplyPhone({ net, school, avatar, actions }: Props) {
   const fav = useSaved(net, school.id, actions);
   return (
     <View style={s.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <ScrollView contentContainerStyle={s.phone} keyboardShouldPersistTaps="handled">
         <Pressable style={s.backLink} onPress={a.backToProfile} accessibilityRole="link">
           <Icon name="arrowLeft" size={18} color={BRAND_BLUE} />

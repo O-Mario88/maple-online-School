@@ -1,4 +1,5 @@
-// Package family lets a school confirm which adults belong to a learner.
+// Package family lets a school confirm which adults belong to a learner, either by approving a
+// parent's link or by issuing a claim code the parent links with (claimcodes.go).
 // A parent's link to a child grants access to the child's records, so only
 // admissions staff (leaders and the registrar) at the child's school may
 // approve or decline it, and every decision is recorded.
@@ -62,6 +63,9 @@ type Store interface {
 	Viewer(ctx context.Context, userID int64) (Viewer, error)
 	Links(ctx context.Context, v Viewer, status *string, page httpx.Page) ([]Link, int64, error)
 	Decide(ctx context.Context, v Viewer, linkID int64, decision string) (Link, error)
+	IssueClaimCode(ctx context.Context, v Viewer, student int64) (IssuedCode, error)
+	CheckClaimCode(ctx context.Context, code string) (ClaimPreview, error)
+	ClaimChild(ctx context.Context, parent int64, code string) (Link, error)
 }
 
 // ---- store -------------------------------------------------------------------
@@ -233,6 +237,10 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(linksPrefix, h.list)
 		r.Post(linksPrefix+"{id}/approve/", h.decide("approved"))
 		r.Post(linksPrefix+"{id}/decline/", h.decide("declined"))
+		r.Post(claimPrefix, h.issueCode)
+		guessing := httpx.RateLimit(claimAttempts, claimWindow)
+		r.With(guessing).Post(claimPrefix+"check/", h.checkCode)
+		r.With(guessing).Post(claimPrefix+"claim/", h.claimChild)
 	})
 	r.HandleFunc("/api/v1/family/*", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed", "This action isn't available.")

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** Styles for ParentHomeViews (kept apart so the view file stays readable). */
 export const PARENT_HOME_REF_WIDTH = 1280;
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: Overlay.whiteA12,
     overflow: 'hidden',
   },
   promoArt: {
@@ -270,7 +270,7 @@ export const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.75)',
+    backgroundColor: Overlay.whiteA75,
     borderWidth: 1,
     borderColor: Maple.blueSelected,
   },
@@ -304,7 +304,7 @@ export const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: Overlay.whiteA85,
     borderWidth: 1,
     borderColor: Maple.blueLine,
   },

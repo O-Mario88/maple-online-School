@@ -8,9 +8,6 @@ export type ReadingRow = components['schemas']['ReadingRow'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Where uploaded files are served from. */
-export const MEDIA_URL = process.env.EXPO_PUBLIC_MEDIA_URL ?? 'http://localhost:8000';
-
 const TYPE_LABEL: Readonly<Record<string, string>> = {
   notes: 'Notes',
   textbook: 'Textbook',
@@ -31,11 +28,24 @@ const WHERE: Readonly<Record<string, string>> = {
   global: 'Maple library',
 };
 
-/** The address to open: the link, or an uploaded file. */
-export function itemHref(item: Pick<LibraryItem, 'external_url' | 'file_url'>, mediaBase: string): string | null {
-  if (item.external_url) return item.external_url;
-  if (item.file_url) return mediaBase.replace(/\/+$/, '') + item.file_url;
-  return null;
+/** A path the API serves, on the API; a whole address (with its scheme, as a design build's samples give) as it is. */
+export function apiAddress(path: string, apiBase: string): string {
+  return /^[a-z][a-z0-9+.-]*:/i.test(path) ? path : apiBase.replace(/\/+$/, '') + path;
+}
+
+/** Resolves an uploaded thumbnail/cover URL from the API into an Image source, or null when absent. */
+export function coverSource(cover: string | null | undefined, apiBase: string): { uri: string } | null {
+  if (!cover || !cover.trim()) return null;
+  return { uri: apiAddress(cover.trim(), apiBase) };
+}
+
+/**
+ * The address to open: the file Maple holds, by the short-lived signed link the API handed out with the item
+ * (relative to the API), or else the item's web address.
+ */
+export function itemHref(item: Pick<LibraryItem, 'external_url' | 'file_url'>, apiBase: string): string | null {
+  if (item.file_url) return apiAddress(item.file_url, apiBase);
+  return item.external_url || null;
 }
 
 /** What kind of item it is, in words ("Past paper"); anything unknown is a "Resource". */

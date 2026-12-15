@@ -5,6 +5,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { guestEnabled } from '@/lib/access/guest';
 import { api, type Me, onSignedOut, session } from '@/lib/api/client';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
+import { startingSession } from '@/lib/landing';
+import type { TokenPair } from './session';
 
 type AuthStatus = 'restoring' | 'signedOut' | 'signedIn';
 
@@ -16,7 +18,11 @@ interface AuthValue {
   browseFree: (() => void) | null;
   /** Signed in during this visit after browsing free: their free month starts today. */
   joinedFromGuest: boolean;
+  /** The design sample signed this visitor in as its demo learner; nobody signed in themselves. */
+  demo: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Signs in with the tokens a quick sign-in handed over: a phone approving this computer, or a school badge. */
+  signInWithTokens: (pair: TokenPair) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -51,22 +57,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guest, setGuest] = useState(rememberedGuest);
   useEffect(() => rememberGuest(guest), [guest]);
   const [joinedFromGuest, setJoinedFromGuest] = useState(false);
+  const [demo, setDemo] = useState(false);
 
   useEffect(() => {
     let active = true;
     session.restore().then(async (ok) => {
-      if (!ok) {
-        const mock = mockApi();
-        if (mock) {
-          await session.signIn(mock.shared.getActiveDemoAccount().email, 'demo1234');
-          if (active) setStatus('signedIn');
-          return;
-        }
-      }
-      if (active) setStatus(ok ? 'signedIn' : 'signedOut');
+      const mock = mockApi();
+      const start = startingSession(ok, mock !== null);
+      if (mock && start.signInDemo) await session.signIn(mock.shared.getActiveDemoAccount().email, 'demo1234');
+      if (!active) return;
+      setDemo(start.session === 'demo');
+      setStatus(start.session === 'signedOut' ? 'signedOut' : 'signedIn');
     });
     const unsubscribe = onSignedOut(() => {
       queryClient.clear();
+      setDemo(false);
       setStatus('signedOut');
     });
     return () => {
@@ -75,26 +80,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
   }, [queryClient]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    await session.signIn(email.trim(), password);
+  const signedIn = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['me'] });
     setJoinedFromGuest(guest);
     setGuest(false);
+    setDemo(false);
     setStatus('signedIn');
   }, [queryClient, guest]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    await session.signIn(email.trim(), password);
+    await signedIn();
+  }, [signedIn]);
+
+  const signInWithTokens = useCallback(async (pair: TokenPair) => {
+    await session.adopt(pair);
+    await signedIn();
+  }, [signedIn]);
 
   const signOut = useCallback(async () => {
     await session.signOut();
     queryClient.clear();
     setGuest(false);
     setJoinedFromGuest(false);
+    setDemo(false);
     setStatus('signedOut');
   }, [queryClient]);
 
   const browseFree = useMemo(() => (guestEnabled(DESIGN_DATA) ? () => setGuest(true) : null), []);
   const value = useMemo(
-    () => ({ status, guest: guest && status === 'signedOut', browseFree, joinedFromGuest, signIn, signOut }),
-    [status, guest, browseFree, joinedFromGuest, signIn, signOut],
+    () => ({ status, guest: guest && status === 'signedOut', browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut }),
+    [status, guest, browseFree, joinedFromGuest, demo, signIn, signInWithTokens, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -4,24 +4,27 @@ import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Bell, DeskHost, PhoneTop } from '@/features/portal/PortalFrame';
+import { Bell, DeskHost } from '@/features/portal/PortalFrame';
 import type { PortalTab } from '@/features/portal/PortalFrame';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
 import { toast } from '@/lib/toast';
 import { openMenuPage } from '@/lib/menu-nav';
+import { DESIGN_DATA } from '@/lib/mock';
 
 import { SIDEBAR, SIDEBAR_ACTIVE, SIDEBAR_TEXT } from './tokens';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 
 export interface CmdMe {
   name: string;
   role: string;
-  avatar: number;
+  /** Their picture; real builds have none for now, so the chip shows their initials in its place. */
+  avatar?: number;
   notifications: number;
 }
 
@@ -39,7 +42,12 @@ export interface NavGroup {
 }
 
 /** The Maple Command sidebar, shared by every page. Items without a page of their own open the closest one. */
-export const CMD_NAV: readonly NavGroup[] = [
+/** A count from the design's sample: shown in design builds, never in a real build, which has no such figure yet. */
+const sample = (n: number, design: boolean) => (design ? n : undefined);
+
+/** The Maple Command sidebar; design builds show the sample's Trust & Safety counts. */
+export function cmdNav(design: boolean): readonly NavGroup[] {
+  return [
   { label: 'Overview', icon: 'home', href: '/command/overview' },
   { label: 'Users & Growth', icon: 'people', href: '/command/overview' },
   { label: 'Institutions', icon: 'building', href: '/command/institutions' },
@@ -96,10 +104,10 @@ export const CMD_NAV: readonly NavGroup[] = [
     icon: 'verified',
     href: '/command/trust',
     children: [
-      { label: 'Verification Queue', href: '/command/trust-queue', count: 47 },
-      { label: 'Flagged Content', href: '/command/trust', count: 12 },
-      { label: 'Safeguarding Alerts', href: '/command/trust', count: 5 },
-      { label: 'Appeals', href: '/command/trust', count: 3 },
+      { label: 'Verification Queue', href: '/command/trust-queue', count: sample(47, design) },
+      { label: 'Flagged Content', href: '/command/trust', count: sample(12, design) },
+      { label: 'Safeguarding Alerts', href: '/command/trust', count: sample(5, design) },
+      { label: 'Appeals', href: '/command/trust', count: sample(3, design) },
       { label: 'Policy Rules' },
       { label: 'Audit Log', href: '/command/security/audit-logs' },
     ],
@@ -115,7 +123,10 @@ export const CMD_NAV: readonly NavGroup[] = [
       { label: 'Notification Logs' },
     ],
   },
-];
+  ];
+}
+
+export const CMD_NAV: readonly NavGroup[] = cmdNav(DESIGN_DATA);
 
 const go = (href: string | undefined, label: string) => (href ? openMenuPage(href as never) : toast(`${label} opens here in the next release.`));
 
@@ -146,8 +157,7 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
                 style={({ hovered }) => [styles.child, here && styles.childOn, hovered && !here && styles.itemHover]}
                 onPress={() => go(c.href, c.label)}
                 accessibilityRole="menuitem"
-                accessibilityState={{ selected: here }}
-                accessibilityLabel={c.count ? `${c.label}, ${c.count}` : c.label}>
+                accessibilityState={{ selected: here }}>
                 <Text style={styles.bullet}>•</Text>
                 <Text style={[styles.childText, here && styles.itemTextOn]} numberOfLines={1}>
                   {c.label}
@@ -168,11 +178,11 @@ function SideGroup({ g, active, sub }: { g: NavGroup; active: string; sub?: stri
 /** The dark command sidebar: logo, sections, health and settings, and the platform status card. */
 function CommandSide({ active, sub, nav, home, platform, footer }: { active: string; sub?: string; nav: readonly NavGroup[]; home: string; platform: boolean; footer?: ReactNode }) {
   return (
-    <View style={styles.side} accessibilityRole="menu">
-      <Pressable style={styles.logo} onPress={() => router.push(home as never)} accessibilityRole="link" accessibilityLabel="Maple home">
+    <View style={styles.side} role="navigation">
+      <Pressable style={styles.logo} onPress={() => router.push(home as never)} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} onDark />
       </Pressable>
-      <View style={styles.items}>
+      <View style={styles.items} role="menu">
         {nav.map((g) => (
           <SideGroup key={g.label} g={g} active={active} sub={sub} />
         ))}
@@ -180,14 +190,10 @@ function CommandSide({ active, sub, nav, home, platform, footer }: { active: str
       {platform ? (
         <>
           <View style={styles.sideRule} />
-          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => router.push('/command/ops' as never)} accessibilityRole="menuitem" accessibilityLabel="System Health: healthy">
+          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => router.push('/command/ops' as never)} accessibilityRole="link" accessibilityLabel="System Health: healthy">
             <Icon name="pulse" size={19} color={WHITE} />
             <Text style={styles.itemText}>System Health</Text>
             <View style={styles.healthDot} />
-          </Pressable>
-          <Pressable style={({ hovered }) => [styles.item, hovered && styles.itemHover]} onPress={() => toast('Platform settings: plans, regions, feature flags and admin roles.')} accessibilityRole="menuitem" accessibilityLabel="Settings">
-            <Icon name="settings" size={19} color={WHITE} />
-            <Text style={styles.itemText}>Settings</Text>
           </Pressable>
         </>
       ) : null}
@@ -217,11 +223,29 @@ export function LivePill({ small = false }: { small?: boolean }) {
 }
 
 /** The admin at the top right; opens the mode switcher. */
+/** "Mary Nakato" as "MN". */
+export function initialsOf(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '?'
+  );
+}
+
 function CmdMeChip({ me }: { me: CmdMe }) {
   const switcher = useSwitcher();
   return (
-    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}, ${me.role}. Switch mode`}>
-      <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+    <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
+      {me.avatar !== undefined ? (
+        <Image decorative source={me.avatar} style={styles.meAvatar} contentFit="cover" />
+      ) : (
+        <View style={[styles.meAvatar, styles.meInitials]}>
+          <Text style={styles.meInitialsText}>{initialsOf(me.name)}</Text>
+        </View>
+      )}
       <View>
         <Text style={styles.meName}>{me.name}</Text>
         <Text style={styles.meRole}>{me.role}</Text>
@@ -234,9 +258,6 @@ function CmdMeChip({ me }: { me: CmdMe }) {
 function CommandTopBar({ search, me }: { search: string; me: CmdMe }) {
   return (
     <View style={styles.top}>
-      <Pressable onPress={() => toast('Command settings: alert routing, dashboards and admin roles.')} accessibilityRole="button" accessibilityLabel="Command settings" hitSlop={8}>
-        <Icon name="settings" size={22} color={BLUE} />
-      </Pressable>
       <View style={styles.search}>
         <Icon name="search" size={18} color={BODY} />
         <TextInput style={styles.searchInput} placeholder={search} placeholderTextColor={MUTED} accessibilityLabel="Search Maple Command" />
@@ -265,6 +286,7 @@ export function CommandDesk({
   top,
   footer,
   width,
+  folded = false,
 }: {
   me: CmdMe;
   search: string;
@@ -279,11 +301,13 @@ export function CommandDesk({
   footer?: ReactNode;
   /** Lay the page out at this reference width and scale it to the window (the finance references are 1672 wide). */
   width?: number;
+  /** Hides the sidebar, for a top bar whose menu button folds it away. */
+  folded?: boolean;
 }) {
   return (
     <DeskHost minWidth={width}>
       <View style={styles.desk}>
-        <CommandSide active={active} sub={sub} nav={nav} home={home} platform={nav === CMD_NAV} footer={footer} />
+        {folded ? null : <CommandSide active={active} sub={sub} nav={nav} home={home} platform={nav === CMD_NAV} footer={footer} />}
         <View style={styles.column}>
           {top ?? <CommandTopBar search={search} me={me} />}
           <View style={styles.main}>{children}</View>
@@ -324,19 +348,8 @@ export function CmdHead({ icon, title, subtitle, section, right, root = 'Maple C
 
 /** A Maple Command phone page: header, scrolling body and an optional fixed footer. */
 export function CommandPhone({ me, children, footer }: { me: CmdMe; children: ReactNode; footer?: ReactNode }) {
-  const switcher = useSwitcher();
   return (
     <View style={styles.phoneRoot}>
-      <PhoneTop
-        right={
-          <>
-            <Bell count={me.notifications} size={26} />
-            <Pressable onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}. Switch mode`}>
-              <Image decorative source={me.avatar} style={styles.phoneAvatar} contentFit="cover" />
-            </Pressable>
-          </>
-        }
-      />
       <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
@@ -348,9 +361,9 @@ export function CommandPhone({ me, children, footer }: { me: CmdMe; children: Re
 export { isCommandRefPath } from '@/lib/portal-frame';
 
 /** The command phone tab bar: Overview, Trust, this page's section, Finance or Security, and More. */
-export function commandTabs(path: string): readonly PortalTab[] {
+export function commandTabs(path: string, design = DESIGN_DATA): readonly PortalTab[] {
   const overview: PortalTab = { label: 'Overview', icon: 'home', href: '/command/overview' };
-  const trust: PortalTab = { label: 'Trust', icon: 'verified', href: path.startsWith('/command/trust') ? path : '/command/trust-queue', badge: 47 };
+  const trust: PortalTab = { label: 'Trust', icon: 'verified', href: path.startsWith('/command/trust') ? path : '/command/trust-queue', badge: sample(47, design) };
   const schools: PortalTab = { label: 'Schools', icon: 'building', href: '/command/institutions' };
   const finance: PortalTab = { label: 'Finance', icon: 'wallet', href: path.startsWith('/command/finance') ? path : '/command/finance/revenue' };
   const security: PortalTab = { label: 'Security', icon: 'shield', href: path.startsWith('/command/security') ? path : '/command/security' };
@@ -373,20 +386,20 @@ const styles = StyleSheet.create({
   items: { gap: 1 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 37, paddingHorizontal: 9, borderRadius: 9 },
   itemOn: { backgroundColor: SIDEBAR_ACTIVE },
-  itemHover: { backgroundColor: 'rgba(255,255,255,0.07)' },
+  itemHover: { backgroundColor: Overlay.whiteA7 },
   itemText: { flex: 1, minWidth: 0, fontSize: 14, color: WHITE },
   itemTextOn: { fontWeight: '700', color: WHITE },
   child: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 31, marginTop: 2, marginLeft: 4, paddingHorizontal: 8, borderRadius: 8 },
   childOn: { backgroundColor: SIDEBAR_ACTIVE },
   childText: { flex: 1, minWidth: 0, fontSize: 12.5, color: SIDEBAR_TEXT },
   bullet: { fontSize: 13, color: SIDEBAR_TEXT },
-  count: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center' },
+  count: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, backgroundColor: Overlay.whiteA18, alignItems: 'center' },
   countOn: { backgroundColor: WHITE },
   countText: { fontSize: 11.5, fontWeight: '700', color: WHITE },
   countTextOn: { color: NAVY },
-  sideRule: { height: 1, marginVertical: 12, backgroundColor: 'rgba(255,255,255,0.12)' },
+  sideRule: { height: 1, marginVertical: 12, backgroundColor: Overlay.whiteA12 },
   healthDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: Maple.success },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 'auto', padding: 11, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 'auto', padding: 11, borderRadius: 12, backgroundColor: Overlay.whiteA7, borderWidth: 1, borderColor: Overlay.whiteA10 },
   statusIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.successText },
   statusTitle: { fontSize: 13, fontWeight: '700', color: WHITE },
   statusBody: { marginTop: 2, fontSize: 11.5, color: SIDEBAR_TEXT },
@@ -402,6 +415,8 @@ const styles = StyleSheet.create({
   liveTextSmall: { fontSize: 13 },
   me: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, borderLeftWidth: 1, borderColor: LINE },
   meAvatar: { width: 44, height: 44, borderRadius: 22 },
+  meInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  meInitialsText: { fontSize: 15, fontWeight: '800', color: NAVY },
   meName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   meRole: { marginTop: 1, fontSize: 12.5, color: BODY },
   main: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 30, gap: 14 },
@@ -415,5 +430,4 @@ const styles = StyleSheet.create({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { padding: 16, paddingBottom: 30, gap: 14 },
-  phoneAvatar: { width: 42, height: 42, borderRadius: 21 },
 });

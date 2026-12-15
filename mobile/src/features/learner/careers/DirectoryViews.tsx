@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -15,7 +15,7 @@ import { type Dir, useDirectory } from './useDirectory';
 import type { CC } from './useCompass';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const CHECKS = ['Verified Institutions', 'Accredited Programs', 'Entry Requirements', 'Scholarships', 'Open Days & Events'];
 const LEVEL_INFO: Readonly<Record<string, { sub: string; icon: 'people' | 'building' | 'doc' | 'award'; tint: string }>> = {
@@ -34,14 +34,14 @@ const any = (label: string, values: readonly string[]) => [{ value: 'all', label
 const million = (n: number) => `${n / 1_000_000}M`;
 const profileHref = (id: string, programs = false) => (programs ? `/universities/${id}?view=programs` : `/universities/${id}`) as Href;
 
-function Hero({ phone, photo }: { phone: boolean; photo: number }) {
+function Hero({ phone, photo }: { phone: boolean; photo: Picture }) {
   return (
     <View style={[s.hero, phone && s.heroP]}>
       <LinearGradient colors={[Maple.blueSoft, Maple.surface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {!phone ? (
         <View style={s.heroPhoto} pointerEvents="none">
           <Image decorative source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={[Maple.blueSoft, 'rgba(247,244,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[Maple.blueSoft, Overlay.tintF6F8FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: 0.5, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </View>
       ) : null}
       <View style={[s.heroHead, !phone && s.heroHeadD]}>
@@ -181,9 +181,11 @@ function InstitutionCard({ u, d, phone }: { u: University; d: Dir; phone: boolea
   return (
     <View style={[s.card, phone ? s.cardP : s.cardD]}>
       <Image decorative source={u.photo} style={s.cardPhoto} contentFit="cover" />
-      <Pressable style={s.heart} onPress={() => d.toggleInstitution(u.id)} hitSlop={8} accessibilityRole="button" accessibilityState={{ selected: saved }} accessibilityLabel={saved ? `Remove ${u.name} from saved` : `Save ${u.name}`}>
-        <Icon name={saved ? 'heartFill' : 'heart'} size={17} color={saved ? Palette.pink500b : BRAND_BLUE} />
-      </Pressable>
+      {d.canSave ? (
+        <Pressable style={s.heart} onPress={() => d.toggleInstitution(u.id)} hitSlop={8} accessibilityRole="button" accessibilityState={{ selected: saved }} accessibilityLabel={saved ? `Remove ${u.name} from saved` : `Save ${u.name}`}>
+          <Icon name={saved ? 'heartFill' : 'heart'} size={17} color={saved ? Palette.pink500b : BRAND_BLUE} />
+        </Pressable>
+      ) : null}
       <View style={s.crestBox}>
         <Image decorative source={u.crest} style={s.crest} contentFit="contain" />
       </View>
@@ -344,7 +346,7 @@ function Results({ d, phone }: { d: Dir; phone: boolean }) {
         <View style={s.sideCard}>
           <Text style={s.sideTitle}>{`${d.matchingPrograms.length} matching programs`}</Text>
           {d.matchingPrograms.map((p) => (
-            <ProgramRow key={p.id} p={p} u={d.uni(p.universityId)} status={d.status(p)} fit={d.fit(p)} saved={d.saves.programs.includes(p.id)} onSave={() => d.toggleProgram(p.id)} onOpen={() => d.openProgram(p.id)} />
+            <ProgramRow key={p.id} p={p} u={d.uni(p.universityId)} status={d.status(p)} fit={d.fit(p)} saved={d.saves.programs.includes(p.id)} onSave={d.saveProgram(p.id)} onOpen={() => d.openProgram(p.id)} />
           ))}
         </View>
       ) : null}
@@ -353,8 +355,8 @@ function Results({ d, phone }: { d: Dir; phone: boolean }) {
 }
 
 /** The University & Programs Directory (its reference): free for everyone, in Career Compass and on its public page. */
-export function DirectoryView({ cc, phone, onCareerPaths }: { cc: CC; phone: boolean; onCareerPaths: () => void }) {
-  const d = useDirectory(cc);
+export function DirectoryView({ cc, phone, onCareerPaths, canSave = true }: { cc: CC; phone: boolean; onCareerPaths: () => void; canSave?: boolean }) {
+  const d = useDirectory(cc, canSave);
   const p = d.program;
   const sheet = p ? (
     <ProgramSheet
@@ -364,7 +366,7 @@ export function DirectoryView({ cc, phone, onCareerPaths }: { cc: CC; phone: boo
       fit={d.fit(p)}
       scholarships={d.scholarshipsFor(p)}
       saved={d.saves.programs.includes(p.id)}
-      onSave={() => d.toggleProgram(p.id)}
+      onSave={d.saveProgram(p.id)}
       onUniversity={() => {
         d.openProgram(null);
         router.push(profileHref(p.universityId));

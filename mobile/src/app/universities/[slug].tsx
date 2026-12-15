@@ -2,20 +2,32 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { UniversityProfile } from '@/features/learner/careers/UniversityProfile';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { DirectoryFrame } from '@/features/public/universities/DirectoryFrame';
+import type { CC } from '@/features/learner/careers/useCompass';
+import { DirectoryFrame, LiveDirectory } from '@/features/public/universities/DirectoryFrame';
 import { mockData } from '@/lib/mock';
+
+const nameIn = (cc: CC, id: string) => cc.universities.find((u) => u.id === id)?.name ?? 'Institution';
+const titleOf = (name: string) => `${name} | Maple Universities & Programs`;
+const descriptionOf = (name: string) => `Programs, accreditation, entry requirements and open days at ${name}.`;
 
 /** One institution's profile (`/universities/:slug`), free for everyone; `?view=programs` opens its programs. */
 export default function UniversityScreen() {
   const mock = useMemo(() => mockData(), []);
   const { slug, view } = useLocalSearchParams<{ slug: string; view?: string }>();
-  if (!mock) return <PreviewScreen title="University profile">{() => null}</PreviewScreen>;
+  const id = String(slug);
+  const start = typeof view === 'string' ? view : undefined;
+  // A real build draws the institution Maple published. Saves aren't kept anywhere yet, so none is offered.
+  if (!mock)
+    return (
+      <LiveDirectory title={(cc) => titleOf(nameIn(cc, id))} description="Programs, accreditation, entry requirements and open days.">
+        {(cc, phone) => <UniversityProfile cc={cc} id={id} phone={phone} start={start} canSave={false} />}
+      </LiveDirectory>
+    );
   const cc = mock.learner.careerCompass;
-  const name = cc.universities.find((u) => u.id === slug)?.name ?? 'Institution';
+  const name = nameIn(cc, id);
   return (
-    <DirectoryFrame title={`${name} | Maple Universities & Programs`} description={`Programs, accreditation, entry requirements and open days at ${name}.`} avatar={mock.learner.learnerHome.avatar}>
-      {(phone) => <UniversityProfile cc={cc} id={String(slug)} phone={phone} start={typeof view === 'string' ? view : undefined} />}
+    <DirectoryFrame title={titleOf(name)} description={descriptionOf(name)}>
+      {(phone) => <UniversityProfile cc={cc} id={id} phone={phone} start={start} />}
     </DirectoryFrame>
   );
 }

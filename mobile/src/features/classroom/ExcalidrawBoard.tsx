@@ -14,7 +14,7 @@ import {
 } from '@/lib/excalidraw-livekit';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const EXTRA_WORKED_STEPS = [
   '5/6 − 1/4 = 10/12 − 3/12 = 7/12',
@@ -568,7 +568,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+    backgroundColor: Overlay.tint0F172AA78,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 3,

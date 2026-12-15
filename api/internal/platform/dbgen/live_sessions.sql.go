@@ -467,6 +467,17 @@ func (q *Queries) ListVisibleLiveSessions(ctx context.Context, arg ListVisibleLi
 	return items, nil
 }
 
+const liveSessionMeetingLink = `-- name: LiveSessionMeetingLink :one
+SELECT meeting_link FROM live_sessions_livesession WHERE id = $1
+`
+
+func (q *Queries) LiveSessionMeetingLink(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRow(ctx, liveSessionMeetingLink, id)
+	var meeting_link string
+	err := row.Scan(&meeting_link)
+	return meeting_link, err
+}
+
 const recoveryAssignments = `-- name: RecoveryAssignments :many
 SELECT id, title, file_type, file_url, recovery_id FROM live_sessions_recoveryassignment
 WHERE recovery_id = ANY($1::bigint[]) ORDER BY id

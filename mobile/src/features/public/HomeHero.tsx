@@ -15,7 +15,7 @@ export function HomeHeroDesktop({ landing }: { landing: Landing }) {
   return (
     <View style={styles.desk}>
       <LinearGradient colors={HERO_SKY} style={StyleSheet.absoluteFill} />
-      <HeroPhotoDesktop landing={landing} left={620} height={HERO_HEIGHT} />
+      <HeroPhotoDesktop landing={landing} />
       <View style={styles.copy}>
         <HeroCopy landing={landing} />
       </View>

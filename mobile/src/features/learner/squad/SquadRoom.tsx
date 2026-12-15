@@ -1,21 +1,21 @@
 import { router } from 'expo-router';
+import { pageContentWidth } from '@/lib/layout';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { RefScale } from '@/features/public/home/RefScale';
 
 import { CardHead, GoalCard, Hero, Leaderboard, Members, Resources, Sessions, Settings, StreakCard, Tabs, Tasks } from './SquadCards';
 import { SquadChat } from './SquadChat';
 import { type Dialog, SquadDialogs, SquadSide } from './SquadSide';
 import { type Room, type Squad, type SquadState, useSquad } from './useSquad';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** The squad reference's desktop panel (x 16–1172 of 1536), laid out in its pixels. */
 const SQUAD_REF_WIDTH = 1156;
-const MAX_DESK_WIDTH = 1400;
 const BODY = Maple.body;
 
 function ChatCard({ room, s, phone = false }: { room: Room; s: SquadState; phone?: boolean }) {
@@ -120,7 +120,6 @@ export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; a
   if (!wide)
     return (
       <View style={styles.phoneRoot}>
-        <LearnerPhoneTop avatar={avatar} />
         <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">
           <Hero room={room} s={s} phone />
           <Tabs s={s} phone />
@@ -137,7 +136,7 @@ export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; a
   return (
     <View style={styles.flex}>
       <ScrollView style={styles.deskBg} contentContainerStyle={styles.deskWrap} keyboardShouldPersistTaps="handled">
-        <RefScale width={Math.min(width - 32, MAX_DESK_WIDTH)} refWidth={SQUAD_REF_WIDTH}>
+        <RefScale width={pageContentWidth(width)} refWidth={SQUAD_REF_WIDTH}>
           <View style={styles.canvas}>
             <View style={styles.left}>
               <SquadSide room={room} s={s} onDialog={setDialog} />
@@ -187,11 +186,11 @@ const styles = StyleSheet.create({
   chatCard: { minHeight: 540, gap: 6, padding: 14 },
   chatCardP: { minHeight: 0 },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   otherSquads: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   otherText: { fontSize: 12.5, fontWeight: '500', color: Maple.blue },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: Maple.surface },
   missingTitle: { fontSize: 17, fontWeight: '700', color: Maple.navy },
 });

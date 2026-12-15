@@ -26,6 +26,7 @@ const (
 	defaultSeats   = 100
 	googleMeet     = "google_meet"
 	zoom           = "zoom"
+	microsoftTeams = "microsoft_teams"
 )
 
 var (
@@ -94,6 +95,7 @@ type Recovery struct {
 // Viewer is the signed-in person and the schools and learners they relate to.
 type Viewer struct {
 	UserID   int64
+	Role     string
 	Leaders  []int64
 	Teachers []int64
 	Learners []int64
@@ -103,6 +105,43 @@ type Viewer struct {
 // a leader of its school.
 func (v Viewer) runs(school, teacher int64) bool {
 	return slices.Contains(v.Leaders, school) || (teacher == v.UserID && slices.Contains(v.Teachers, school))
+}
+
+// canJoin reports whether the viewer may join a session's room: an enrolled learner (only they see the
+// session at all), the class's teacher, or staff at the school. Parents see the schedule without the
+// room link (D1).
+func (v Viewer) canJoin(school, teacher int64) bool {
+	return v.Role == "student" || v.runs(school, teacher) || slices.Contains(v.Teachers, school)
+}
+
+// linkFor keeps a session's room link only for the people who run it (who set it); everyone else gets
+// it by joining, inside the session's window (T-03).
+func linkFor(v Viewer, s Session) Session {
+	if !v.runs(s.school, s.teacher) {
+		s.MeetingLink = ""
+	}
+	return s
+}
+
+// joinEarly is how long before its start a session's room opens; the app's own window matches it.
+const joinEarly = 15 * time.Minute
+
+// joinProblem says why a session's room isn't open at now, or "" when it is: from joinEarly before
+// the start until the end.
+func joinProblem(s Session, now time.Time) string {
+	switch {
+	case s.Status == "cancelled":
+		return "This session was cancelled."
+	case s.Status == "completed":
+		return "This session has ended."
+	case s.ScheduledStart == nil:
+		return "This session has no start time yet."
+	case now.Before(s.ScheduledStart.Add(-joinEarly)):
+		return "The room opens 15 minutes before the start."
+	case !now.Before(s.ScheduledStart.Add(time.Duration(s.DurationMinutes) * time.Minute)):
+		return "This session has ended."
+	}
+	return ""
 }
 
 // SessionInput is a create or PATCH body.
@@ -167,15 +206,17 @@ func (in SessionInput) merge(d Draft) (Draft, string) {
 	if in.Status != nil {
 		d.Status = *in.Status
 	}
-	return d.check()
+	return d.check(in.MeetingLink != nil || in.Provider != nil)
 }
 
-func (d Draft) check() (Draft, string) {
+// check validates a draft. The room link is checked only when it (or its provider) changes, so a session whose
+// stored link Maple no longer accepts can still be ended or moved.
+func (d Draft) check(linkChanged bool) (Draft, string) {
 	switch {
-	case d.Provider != googleMeet && d.Provider != zoom:
-		return d, "provider must be google_meet or zoom."
-	case !meetingLinkFor(d.Provider, d.MeetingLink):
-		return d, "Use a Google Meet (https://meet.google.com/...) or Zoom (https://...zoom.us/...) link that matches the provider."
+	case d.Provider != googleMeet && d.Provider != zoom && d.Provider != microsoftTeams:
+		return d, "provider must be google_meet, zoom or microsoft_teams."
+	case (linkChanged || d.MeetingLink == "") && !meetingLinkFor(d.Provider, d.MeetingLink):
+		return d, "Use a Google Meet (https://meet.google.com/...), Zoom (https://...zoom.us/...) or Microsoft Teams (https://teams.microsoft.com/...) link that matches the provider."
 	case d.ReplayURL != nil && !webURL(*d.ReplayURL):
 		return d, "The replay link must start with https://."
 	case d.DurationMinutes < minDuration || d.DurationMinutes > maxDuration:
@@ -195,6 +236,9 @@ func (d Draft) check() (Draft, string) {
 	return d, ""
 }
 
+// teamsHosts are where Microsoft Teams meeting links live: work and school, personal, and the newer cloud domain.
+var teamsHosts = []string{"teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"}
+
 // meetingLinkFor keeps students on the real meeting service for the provider.
 func meetingLinkFor(provider, link string) bool {
 	u, err := url.Parse(link)
@@ -207,6 +251,8 @@ func meetingLinkFor(provider, link string) bool {
 		return host == "meet.google.com"
 	case zoom:
 		return host == "zoom.us" || strings.HasSuffix(host, ".zoom.us")
+	case microsoftTeams:
+		return slices.Contains(teamsHosts, host)
 	}
 	return false
 }

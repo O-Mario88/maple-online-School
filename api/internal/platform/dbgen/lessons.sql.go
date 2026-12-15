@@ -131,7 +131,7 @@ func (q *Queries) CreateLessonNote(ctx context.Context, arg CreateLessonNotePara
 const createLessonRecording = `-- name: CreateLessonRecording :one
 INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
 VALUES ($1, $2, now(), $3)
-RETURNING id, url, duration, created_at, lesson_id
+RETURNING id, url, duration, created_at, lesson_id, poster_key
 `
 
 type CreateLessonRecordingParams struct {
@@ -149,6 +149,7 @@ func (q *Queries) CreateLessonRecording(ctx context.Context, arg CreateLessonRec
 		&i.Duration,
 		&i.CreatedAt,
 		&i.LessonID,
+		&i.PosterKey,
 	)
 	return i, err
 }
@@ -225,7 +226,7 @@ func (q *Queries) GetLessonNote(ctx context.Context, id int64) (LessonsLessonnot
 }
 
 const getLessonRecording = `-- name: GetLessonRecording :one
-SELECT id, url, duration, created_at, lesson_id FROM lessons_lessonrecording WHERE id = $1
+SELECT id, url, duration, created_at, lesson_id, poster_key FROM lessons_lessonrecording WHERE id = $1
 `
 
 func (q *Queries) GetLessonRecording(ctx context.Context, id int64) (LessonsLessonrecording, error) {
@@ -237,6 +238,7 @@ func (q *Queries) GetLessonRecording(ctx context.Context, id int64) (LessonsLess
 		&i.Duration,
 		&i.CreatedAt,
 		&i.LessonID,
+		&i.PosterKey,
 	)
 	return i, err
 }
@@ -460,7 +462,7 @@ func (q *Queries) ListLessonNotes(ctx context.Context, lessonIds []int64) ([]Les
 }
 
 const listLessonRecordings = `-- name: ListLessonRecordings :many
-SELECT id, url, duration, created_at, lesson_id
+SELECT id, url, duration, created_at, lesson_id, poster_key
 FROM lessons_lessonrecording WHERE lesson_id = ANY($1::bigint[])
 ORDER BY created_at, id
 `
@@ -480,6 +482,7 @@ func (q *Queries) ListLessonRecordings(ctx context.Context, lessonIds []int64) (
 			&i.Duration,
 			&i.CreatedAt,
 			&i.LessonID,
+			&i.PosterKey,
 		); err != nil {
 			return nil, err
 		}

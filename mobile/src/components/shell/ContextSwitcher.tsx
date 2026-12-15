@@ -13,6 +13,7 @@ import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
 import { type Mode, modesFrom } from '@/lib/switcher-modes';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 interface Account {
   key?: 'student' | 'teacher' | 'parent' | 'institution' | 'admin';
@@ -195,7 +196,7 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11, 20, 36, 0.4)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: Overlay.tint0B1424A40 },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: { backgroundColor: Maple.surface },
   sheetWide: { width: 580, maxHeight: '96%', paddingHorizontal: 22, paddingTop: 20, paddingBottom: 20, borderRadius: 14 },

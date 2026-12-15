@@ -1,5 +1,6 @@
 /** Public web fixtures (design builds only; never bundled in deployment). */
 
+import type { Picture } from '@/components/picture';
 import type { CatalogueItem } from '@/lib/catalogue';
 import type { ShortClip } from '@/lib/shorts';
 
@@ -11,6 +12,8 @@ export type LiveStatus = 'live' | 'soon';
 export const landing = {
   eyebrow: 'Learning without borders',
   heroPhoto: photos.homeHero,
+  // The design's photo also carries printed cards (stats, story button, sticky note) that our own cards cover.
+  heroFrame: { w: 916, h: 513, left: 620, phoneX: 150, phoneW: 528 },
   headline: { lead: 'A global online school', pre: 'for a ', accent: 'brighter future.' },
   sub: 'World-class education. Live classes, self-paced subjects, certified teachers and recognized curriculums — anytime, anywhere in the world.',
   curricula: [
@@ -34,6 +37,7 @@ export const landing = {
     { value: '150+', label: 'Countries', icon: 'globe' as const, color: Maple.blue },
   ],
   stickyNote: photos.homeSticky,
+  story: true,
   liveClasses: [
     { id: 'lc1', photo: photos.homeLive[0], face: photos.homeTeachers[0], subject: 'Mathematics Revision', board: 'IGCSE', level: 'Year 10', teacher: 'Mr. Daniel Okello', learners: 128, status: 'live' as LiveStatus, startsIn: '' },
     { id: 'lc2', photo: photos.homeLive[1], face: photos.homeTeachers[1], subject: 'English Literature', board: 'A Level', level: 'Cambridge', teacher: 'Ms. Sarah Kim', learners: 94, status: 'live' as LiveStatus, startsIn: '' },
@@ -52,6 +56,19 @@ export const landing = {
       { text: 'Which set of sides makes a right triangle?', options: ['2, 3, 4', '5, 12, 13', '4, 5, 6', '6, 7, 8'], answer: 1 },
     ],
     trophy: photos.homeTrophy,
+    firstPicked: true,
+    copy: {
+      heading: 'Experience a real lesson\nin just 3 questions.',
+      intro: 'See how Maple works. Watch a short lesson and answer 3 questions to get instant feedback and personalized recommendations.',
+      points: [
+        { label: 'Real lesson content', icon: 'play' as const, color: '#3E7A97' },
+        { label: 'Instant feedback', icon: 'check' as const, color: '#3E7A97' },
+        { label: 'Personalized next steps', icon: 'check' as const, color: Maple.successText },
+      ],
+      perfect: 'Perfect. You are ready for the next topic.',
+      partial: 'Good start. Maple will plan what to practise next.',
+      finish: 'Save my results',
+    },
     results: ['See your score', 'Identify your strengths', 'Get recommended subjects', 'Continue learning with a free account'],
   },
 };
@@ -149,7 +166,6 @@ export const consent = {
     { label: 'Join live classes with video off by default', on: true },
     { label: 'Message teachers (you can read every message)', on: true },
     { label: 'Appear on class leaderboards', on: false },
-    { label: 'Use the AI study helper', on: true },
   ],
 };
 
@@ -248,13 +264,15 @@ export const coursePage = {
 const c = (item: CatalogueEntry): CatalogueEntry => item;
 
 export type CatalogueEntry = CatalogueItem & {
-  photo?: number;
-  face?: number;
+  photo?: Picture;
+  face?: Picture;
   meta: string;
   badge: string;
   hours: string;
   wasUGX?: number;
   startsIn?: string;
+  /** False when the item has no course page yet (real builds); its card doesn't open. */
+  hasPage?: boolean;
   tint: string;
   icon: 'chart' | 'book' | 'sparkle' | 'star' | 'globe' | 'live';
 };
@@ -469,6 +487,7 @@ export const liveSession = {
       { value: '4.9', label: '(1,240 reviews)', icon: 'star' as const, color: Maple.warning },
     ],
     bio: 'Ms. Sarah is a passionate Mathematics teacher with over 10 years of experience helping learners excel in UNEB examinations. Her teaching is practical, engaging and focused on real exam success.',
+    rating: { value: '4.9', reviews: '1,240' },
   },
   more: [
     { title: 'English P7 Revision Bootcamp', when: 'Sat, Nov 14 • 10:00 AM', priceUGX: 40000, seats: 88, status: 'live' as LiveStatus, photo: photos.liveMore[0] },
@@ -497,6 +516,8 @@ export interface PastPaperEntry {
     marks: number;
     parts: readonly { label: string; text: string }[];
     figure: number | null;
+    /** What the figure shows, for screen readers. */
+    figureLabel: string;
     expected: readonly { part: string; value: number; marks: number }[];
     solution: readonly string[];
     hint: string;
@@ -507,22 +528,9 @@ export interface PastPaperEntry {
 const paper = (p: PastPaperEntry): PastPaperEntry => p;
 
 export const pastPaperPages = {
-  boards: [
-    { label: 'UNEB (Uganda)', href: '/past-papers/uneb-uce/mathematics/2025' },
-    { label: 'KCSE (Kenya)', href: '/past-papers/kcse/mathematics/2024' },
-    { label: 'WAEC (West Africa)', href: '/past-papers/waec/mathematics/2024' },
-    { label: 'IGCSE (Cambridge)', href: '/past-papers/igcse/mathematics/2024' },
-    { label: "A' Level (UACE)", href: '/past-papers/uneb-uace/mathematics/2024' },
-    { label: 'Primary Leaving (PLE)', href: '/past-papers/uneb-ple/mathematics/2025' },
-  ],
-  subjects: ['Mathematics', 'English', 'Biology', 'Chemistry', 'Physics', 'Geography', 'History', 'Business Studies', 'ICT', 'Literature'],
+  sub: 'Real exam. Real experience. Real results.',
   benefits: ['Interactive questions (both papers)', 'Auto-marking and detailed solutions', 'Save your progress and revision history', 'Download PDF and marking scheme', 'Exam analysis and topic breakdown', 'Related video lessons for each topic'],
   heroPhoto: photos.paperHero,
-  videos: [
-    { title: "Pythagoras' Theorem Explained", length: '12:34', meta: 'Mathematics · S4', photo: photos.paperVideos[0] },
-    { title: 'Right-Angled Triangles Past Paper Practice', length: '18:21', meta: 'Mathematics · S4', photo: photos.paperVideos[1] },
-    { title: 'Geometry Revision (Full Topic)', length: '45:12', meta: 'Mathematics · S4', photo: photos.paperVideos[2] },
-  ],
   papers: [
     paper({
       board: 'uneb-uce', subject: 'mathematics', year: '2025', title: 'UNEB UCE Mathematics 2025', boardName: 'Uganda National Examinations Board', exam: 'UCE (S4)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'UCE (S4)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 17, files: 'Paper 1, Paper 2, Marking Scheme',
@@ -533,6 +541,7 @@ export const pastPaperPages = {
           { label: '(b)', text: 'Use your answer in (a) to find the area of triangle ABC.' },
         ],
         figure: photos.paperQ1Figure,
+        figureLabel: 'Right-angled triangle ABC with AB = 6 cm, BC = 8 cm and the right angle at B',
         expected: [{ part: '(a)', value: 10, marks: 5 }, { part: '(b)', value: 24, marks: 5 }],
         solution: ['(a) AC² = AB² + BC² = 6² + 8² = 36 + 64 = 100, so AC = 10 cm.', '(b) Area = ½ × base × height = ½ × 8 × 6 = 24 cm².'],
         hint: 'Angle B is a right angle, so Pythagoras applies: AC² = AB² + BC².',
@@ -541,35 +550,31 @@ export const pastPaperPages = {
     }),
     paper({
       board: 'uneb-ple', subject: 'mathematics', year: '2025', title: 'UNEB PLE Mathematics 2025', boardName: 'Uganda National Examinations Board', exam: 'PLE (P7)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'PLE (P7)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 32, files: 'Question paper, Marking guide',
-      q1: { marks: 2, parts: [{ label: '', text: 'Work out: 3/4 + 2/3. Give your answer as a mixed number.' }], figure: null, expected: [{ part: 'Answer', value: 1, marks: 1 }, { part: 'Fraction part', value: 5, marks: 1 }], solution: ['3/4 + 2/3 = 9/12 + 8/12 = 17/12 = 1 5/12.'], hint: 'Find a common denominator first: 12 works for 4 and 3.' },
+      q1: { marks: 2, parts: [{ label: '', text: 'Work out: 3/4 + 2/3. Give your answer as a mixed number.' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: 1, marks: 1 }, { part: 'Fraction part', value: 5, marks: 1 }], solution: ['3/4 + 2/3 = 9/12 + 8/12 = 17/12 = 1 5/12.'], hint: 'Find a common denominator first: 12 works for 4 and 3.' },
       formulae: ['Area of a rectangle = length × width', 'Perimeter = sum of all sides', 'Simple interest = P × R × T ÷ 100'],
     }),
     paper({
       board: 'uneb-uace', subject: 'mathematics', year: '2024', title: 'UNEB UACE Mathematics 2024', boardName: 'Uganda National Examinations Board', exam: 'UACE (S6)', subjectName: 'Mathematics', crest: photos.paperCrest, flag: '🇺🇬', level: 'UACE (S6)', totalMarks: 120, duration: '3 hours', questions: 16, files: 'Paper 1, Paper 2, Marking Scheme',
-      q1: { marks: 5, parts: [{ label: '', text: 'Solve the equation 2x² − 7x + 3 = 0.' }], figure: null, expected: [{ part: 'x = 3', value: 3, marks: 3 }, { part: 'x = ½', value: 0.5, marks: 2 }], solution: ['(2x − 1)(x − 3) = 0, so x = ½ or x = 3.'], hint: 'Factorise: look for two numbers that multiply to 6 and add to −7.' },
+      q1: { marks: 5, parts: [{ label: '', text: 'Solve the equation 2x² − 7x + 3 = 0.' }], figure: null, figureLabel: '', expected: [{ part: 'x = 3', value: 3, marks: 3 }, { part: 'x = ½', value: 0.5, marks: 2 }], solution: ['(2x − 1)(x − 3) = 0, so x = ½ or x = 3.'], hint: 'Factorise: look for two numbers that multiply to 6 and add to −7.' },
       formulae: ['x = (−b ± √(b² − 4ac)) ÷ 2a', 'd/dx(xⁿ) = nxⁿ⁻¹', '∫xⁿ dx = xⁿ⁺¹ ÷ (n + 1) + C'],
     }),
     paper({
       board: 'kcse', subject: 'mathematics', year: '2024', title: 'KCSE Mathematics 2024', boardName: 'Kenya National Examinations Council', exam: 'KCSE (Form 4)', subjectName: 'Mathematics', crest: null, flag: '🇰🇪', level: 'KCSE (Form 4)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 24, files: 'Paper 1, Paper 2, Marking Scheme',
-      q1: { marks: 3, parts: [{ label: '', text: 'Evaluate (−12 ÷ 3 + 8 × 2) ÷ (6 − 2 × 5).' }], figure: null, expected: [{ part: 'Answer', value: -3, marks: 3 }], solution: ['Top: −4 + 16 = 12. Bottom: 6 − 10 = −4. So 12 ÷ −4 = −3.'], hint: 'Work out the top and the bottom separately, using BODMAS.' },
+      q1: { marks: 3, parts: [{ label: '', text: 'Evaluate (−12 ÷ 3 + 8 × 2) ÷ (6 − 2 × 5).' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: -3, marks: 3 }], solution: ['Top: −4 + 16 = 12. Bottom: 6 − 10 = −4. So 12 ÷ −4 = −3.'], hint: 'Work out the top and the bottom separately, using BODMAS.' },
       formulae: ['Area of a trapezium = ½(a + b)h', 'Volume of a cylinder = πr²h', 'Compound interest: A = P(1 + r/100)ⁿ'],
     }),
     paper({
       board: 'waec', subject: 'mathematics', year: '2024', title: 'WAEC Mathematics 2024', boardName: 'West African Examinations Council', exam: 'WASSCE (SS3)', subjectName: 'Mathematics', crest: null, flag: '🌍', level: 'WASSCE (SS3)', totalMarks: 100, duration: '2 hours 30 minutes', questions: 13, files: 'Objective, Theory, Marking Scheme',
-      q1: { marks: 4, parts: [{ label: '', text: 'Simplify 2⁵ × 2³ ÷ 2⁴.' }], figure: null, expected: [{ part: 'Answer', value: 16, marks: 4 }], solution: ['2⁵⁺³⁻⁴ = 2⁴ = 16.'], hint: 'When multiplying powers of the same base, add the indices; when dividing, subtract.' },
+      q1: { marks: 4, parts: [{ label: '', text: 'Simplify 2⁵ × 2³ ÷ 2⁴.' }], figure: null, figureLabel: '', expected: [{ part: 'Answer', value: 16, marks: 4 }], solution: ['2⁵⁺³⁻⁴ = 2⁴ = 16.'], hint: 'When multiplying powers of the same base, add the indices; when dividing, subtract.' },
       formulae: ['aᵐ × aⁿ = aᵐ⁺ⁿ', 'aᵐ ÷ aⁿ = aᵐ⁻ⁿ', 'Sum of angles in a triangle = 180°'],
     }),
     paper({
       board: 'igcse', subject: 'mathematics', year: '2024', title: 'Cambridge IGCSE Mathematics 2024', boardName: 'Cambridge Assessment International Education', exam: 'IGCSE (Extended)', subjectName: 'Mathematics', crest: null, flag: '🇬🇧', level: 'IGCSE (Extended)', totalMarks: 130, duration: '2 hours', questions: 22, files: 'Paper 2, Paper 4, Mark Scheme',
-      q1: { marks: 2, parts: [{ label: '', text: 'Write 0.000 4507 in standard form.' }], figure: null, expected: [{ part: 'Number', value: 4.507, marks: 1 }, { part: 'Power', value: -4, marks: 1 }], solution: ['0.000 4507 = 4.507 × 10⁻⁴.'], hint: 'Move the decimal point until there is one non-zero digit before it, and count the moves.' },
+      q1: { marks: 2, parts: [{ label: '', text: 'Write 0.000 4507 in standard form.' }], figure: null, figureLabel: '', expected: [{ part: 'Number', value: 4.507, marks: 1 }, { part: 'Power', value: -4, marks: 1 }], solution: ['0.000 4507 = 4.507 × 10⁻⁴.'], hint: 'Move the decimal point until there is one non-zero digit before it, and count the moves.' },
       formulae: ['Standard form: a × 10ⁿ, where 1 ≤ a < 10', 'Speed = distance ÷ time', 'sin θ = opposite ÷ hypotenuse'],
     }),
   ] as readonly PastPaperEntry[],
 };
-
-type Week = { week: number; topic: string; objectives: string; resources: string };
-
-const weeks = (rows: readonly [string, string, string][]): Week[] => rows.map(([topic, objectives, resources], i) => ({ week: i + 1, topic, objectives, resources }));
 
 /** Young learners sign in by showing their school QR badge, then a 4-digit PIN. */
 export const qrLogin = { art: photos.qrLogin, pinLength: 4, classCodeLength: 6 };
@@ -581,6 +586,11 @@ export const guardianConsent = {
   dialCode: '+256',
   defaultMessage: "Hi! I'm creating my Maple account for online learning. Please approve it so I can start learning.",
   expiresDays: 7,
+  promises: [
+    { icon: 'shield' as const, title: 'We keep learners safe', body: 'Parental consent helps us create a secure and age-appropriate experience.' },
+    { icon: 'people' as const, title: 'You’re in control', body: 'Parents can manage permissions and privacy settings anytime.' },
+    { icon: 'lock' as const, title: 'Trusted by schools', body: 'Used by thousands of families and schools across Uganda and beyond.' },
+  ],
 };
 
 /** The 3-step onboarding wizard (persona, country and curriculum, grade and subjects). */
@@ -616,88 +626,8 @@ export const onboardingWizard = {
 export const signInArt = photos.signIn;
 export const signUpArt = photos.signUp;
 
-export const schoolsPage = {
-  heroPhoto: photos.schoolsHero,
-  heroPhotoPhone: photos.schoolsHeroPhone,
-  promises: ['UNEB, KCSE, WAEC, IGCSE and more', 'Supports in-class and after-school learning', 'Trusted by schools across Africa and beyond'],
-  results: [
-    { value: '+32%', label: 'Average exam improvement', icon: 'chart' as const, tint: Maple.successText },
-    { value: '94%', label: 'Student engagement', icon: 'people' as const, tint: Maple.blue },
-    { value: '40%', label: 'Higher pass rates', icon: 'school' as const, tint: Maple.blue },
-    { value: '92%', label: 'Teacher satisfaction', icon: 'heart' as const, tint: Maple.error },
-  ],
-  trusted: [
-    { name: 'UNEB', place: 'Uganda', crest: photos.crests.uneb },
-    { name: 'KCSE', place: 'Kenya', crest: photos.crests.kcse },
-    { name: 'WAEC', place: 'West Africa', crest: photos.crests.waec },
-    { name: 'IGCSE', place: 'Cambridge', crest: photos.crests.igcse },
-    { name: 'IB', place: 'International', crest: photos.crests.ib },
-    { name: 'Common Core', place: 'USA', crest: photos.crests.commonCore },
-    { name: 'AISU', place: 'International School', crest: photos.crests.aisu },
-    { name: 'Greenhill', place: 'Academy', crest: photos.crests.greenhill },
-  ],
-  features: [
-    { title: 'Live Classes', detail: 'Expert teachers for every subject', icon: 'live' as const, tint: Maple.blue },
-    { title: 'Past Papers', detail: 'Interactive practice with solutions', icon: 'book' as const, tint: Maple.error },
-    { title: 'Curriculum Support', detail: 'Ready-to-use schemes and lesson plans', icon: 'map' as const, tint: Maple.blue },
-    { title: 'Progress Tracking', detail: 'Real-time analytics for students and classes', icon: 'chart' as const, tint: Maple.successText },
-    { title: 'Teacher Development', detail: 'Training and resources for your staff', icon: 'person' as const, tint: Maple.warning },
-    { title: 'Flexible Integration', detail: 'Works alongside your school systems', icon: 'grid' as const, tint: Maple.blue },
-  ],
-  roi: {
-    curricula: ['UNEB (Uganda)', 'KCSE (Kenya)', 'WAEC (West Africa)', 'IGCSE (Cambridge)', 'IB (International)'],
-    subjects: ['Mathematics', 'English', 'Sciences', 'Social Studies', 'ICT', 'Languages'],
-    defaultSubjects: ['Mathematics', 'English', 'Sciences'],
-  },
-  setupSteps: [
-    { title: 'Create school account', detail: 'Basic school details' },
-    { title: 'Choose curriculum', detail: 'Select subjects and classes' },
-    { title: 'Add students (or import)', detail: 'Quick upload or manual entry' },
-    { title: 'Start learning', detail: 'Access classes, past papers and more' },
-  ],
-  templates: {
-    boards: ['UNEB', 'KCSE', 'WAEC', 'IGCSE', 'IB'],
-    levels: {
-      UNEB: ['Primary (P1–P7)', 'Lower Secondary (S1–S3)', 'Upper Secondary (S4–S6)', 'A Level / High School', 'International (IGCSE/IB)'],
-      KCSE: ['Lower Primary (Grade 1–3)', 'Upper Primary (Grade 4–6)', 'Junior School (Grade 7–9)', 'Form 3–4 (KCSE)'],
-      WAEC: ['Junior Secondary (JSS1–3)', 'Senior Secondary (SS1–3)'],
-      IGCSE: ['Lower Secondary (Year 7–9)', 'IGCSE (Year 10–11)', 'A Level (Year 12–13)'],
-      IB: ['Primary Years (PYP)', 'Middle Years (MYP)', 'Diploma (DP)'],
-    } as Record<string, readonly string[]>,
-    samples: {
-      UNEB: { title: 'Primary 7 – Mathematics', term: 'Term 1 Scheme of Work (Sample)', rows: weeks([
-        ['Number Systems', 'Understand place value, ordering and rounding', 'Lesson Plan | Slides | Worksheet'],
-        ['Fractions', 'Add, subtract, multiply and divide fractions', 'Lesson Plan | Practice | Assessment'],
-        ['Decimals', 'Convert between fractions and decimals', 'Lesson Plan | Examples | Worksheet'],
-        ['Percentages', 'Solve real-life problems using percentages', 'Lesson Plan | Practice | Quiz'],
-      ]) },
-      KCSE: { title: 'Form 3 – Mathematics', term: 'Term 1 Scheme of Work (Sample)', rows: weeks([
-        ['Quadratic Expressions', 'Expand and factorise quadratic expressions', 'Lesson Plan | Slides | Worksheet'],
-        ['Approximations and Errors', 'Estimate and find absolute and relative error', 'Lesson Plan | Practice | Quiz'],
-        ['Trigonometry (2)', 'Use the sine and cosine rules', 'Lesson Plan | Examples | Assessment'],
-        ['Surds', 'Simplify and rationalise surds', 'Lesson Plan | Practice | Worksheet'],
-      ]) },
-      WAEC: { title: 'SS2 – Mathematics', term: 'First Term Scheme of Work (Sample)', rows: weeks([
-        ['Logarithms', 'Use laws of logarithms to simplify expressions', 'Lesson Plan | Slides | Worksheet'],
-        ['Approximation', 'Round to significant figures and decimal places', 'Lesson Plan | Practice | Quiz'],
-        ['Sequences and Series', 'Find terms and sums of arithmetic progressions', 'Lesson Plan | Examples | Worksheet'],
-        ['Quadratic Equations', 'Solve by factorisation and formula', 'Lesson Plan | Practice | Assessment'],
-      ]) },
-      IGCSE: { title: 'Year 10 – Mathematics (Extended)', term: 'Autumn Term Scheme of Work (Sample)', rows: weeks([
-        ['Number', 'Standard form, bounds and percentages', 'Lesson Plan | Slides | Worksheet'],
-        ['Algebra', 'Indices, expanding and factorising', 'Lesson Plan | Practice | Quiz'],
-        ['Graphs', 'Linear and quadratic graphs', 'Lesson Plan | Examples | Worksheet'],
-        ['Geometry', 'Angle properties and similarity', 'Lesson Plan | Practice | Assessment'],
-      ]) },
-      IB: { title: 'MYP Year 4 – Mathematics', term: 'Unit 1 Planner (Sample)', rows: weeks([
-        ['Patterns and Sequences', 'Investigate and generalise number patterns', 'Unit Planner | Slides | Task'],
-        ['Linear Relationships', 'Model real situations with linear functions', 'Unit Planner | Practice | Quiz'],
-        ['Measurement', 'Solve problems with area and volume', 'Unit Planner | Examples | Task'],
-        ['Statistics', 'Collect, display and interpret data', 'Unit Planner | Practice | Assessment'],
-      ]) },
-    } as Record<string, { title: string; term: string; rows: Week[] }>,
-  },
-};
+export { schoolsPage } from './schools-page';
+export { schoolResultsCohort, schoolResultsWords } from './school-results';
 
 /** A sample signed digest link (valid until Sun 16 Nov 2026, 11:59 PM EAT) and an expired one, for design builds. */
 export const SAMPLE_DIGEST_TOKEN = 'eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature';
@@ -769,4 +699,7 @@ export const invoicePage = {
     { title: 'Need Help?', detail: 'Chat on WhatsApp', icon: 'chat' as const },
   ],
 };
-export { infoPages, pricingPlans } from './public-info';
+export { infoPages } from './public-info';
+export { pricingPage } from './pricing';
+export { aboutPage } from './about';
+export { teachersPage } from './teachers';

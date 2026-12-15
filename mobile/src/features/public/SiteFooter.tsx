@@ -11,10 +11,15 @@ import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { Button } from '@/components/ui/primitives';
 import { Maple, TypeScale } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
-import { FOOTER_COLUMNS, type FooterLink, LEGAL_LINKS, validEmail } from '@/lib/public-footer';
+import { FOOTER_COLUMNS, type FooterLink, LEGAL_LINKS as ALL_LEGAL_LINKS, validEmail } from '@/lib/public-footer';
+import { isServed } from '@/lib/served';
 
 import { HAS_SOCIAL, SocialLinks } from './SocialLinks';
 import { StoreButtons } from './StoreButtons';
+
+// Only links to pages a real build serves (T-06); a column left with none is dropped.
+const LEGAL_LINKS = ALL_LEGAL_LINKS.filter((l) => isServed(l.href));
+const COLUMNS = FOOTER_COLUMNS.map((c) => ({ ...c, links: c.links.filter((l) => isServed(l.href)) })).filter((c) => c.links.length > 0);
 
 /** One row, as the design: brand, the four columns, a rule and Stay in the Loop. */
 const XL = 1600;
@@ -25,7 +30,7 @@ const LG = 900;
 /** Below this everything stacks; below LG the columns go two to a row. */
 const MD = 600;
 const MAX_WIDTH = 1440;
-const PROMISE = 'A world-class online school empowering learners everywhere with flexible, personalized, and high-quality education.';
+const PROMISE = 'An online school empowering learners everywhere with flexible, personalized, and high-quality education.';
 const BADGES: readonly { icon: IconName; label: string }[] = [
   { icon: 'shield', label: 'Secure' },
   { icon: 'globe', label: 'Global' },
@@ -37,9 +42,24 @@ type Size = 'xl' | 'desk' | 'lg' | 'md' | 'sm';
  * The website's footer, on every page in a browser. The iOS and Android apps have their own
  * navigation and show no footer.
  */
-export function SiteFooter() {
+export function SiteFooter({ compact = false }: { compact?: boolean }) {
   if (Platform.OS !== 'web') return null;
+  if (compact) return <CompactFooter />;
   return <Footer />;
+}
+
+function CompactFooter() {
+  const year = new Date().getFullYear();
+  return (
+    <View style={styles.compactBar} accessibilityRole="contentinfo">
+      <Text style={styles.compactText}>© {year} Maple Global Online School</Text>
+      {LEGAL_LINKS.map((l) => (
+        <Pressable key={l.label} onPress={() => router.push(l.href)} accessibilityRole="link" hitSlop={4}>
+          {({ hovered }: { hovered?: boolean }) => <Text style={[styles.compactLink, hovered && styles.underline]}>{l.label}</Text>}
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 function sizeFor(width: number): Size {
@@ -56,7 +76,7 @@ function Footer() {
   const year = new Date().getFullYear();
   const columns = (
     <View style={[styles.columns, narrow && styles.columnsWrap]}>
-      {FOOTER_COLUMNS.map((c) => (
+      {COLUMNS.map((c) => (
         <View key={c.title} style={[styles.column, narrow && styles.columnHalf]}>
           <Text style={styles.heading} accessibilityRole="header">
             {c.title}
@@ -148,7 +168,7 @@ function LinkRow({ link }: { link: FooterLink }) {
 function Brand() {
   return (
     <View style={styles.brand}>
-      <Pressable style={styles.logo} onPress={() => router.push('/welcome')} accessibilityRole="link" accessibilityLabel="Maple Online School, home">
+      <Pressable style={styles.logo} onPress={() => router.push('/welcome')} accessibilityRole="link">
         <MapleLogo size={44} onDark />
       </Pressable>
       <Text style={styles.promise}>{PROMISE}</Text>
@@ -292,4 +312,7 @@ const styles = StyleSheet.create({
   barEnd: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   lang: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   langText: { ...TypeScale.meta, color: Maple.white },
+  compactBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 14, borderTopWidth: 1, borderTopColor: Maple.border },
+  compactText: { ...TypeScale.meta, color: Maple.secondary },
+  compactLink: { ...TypeScale.meta, color: Maple.body },
 });

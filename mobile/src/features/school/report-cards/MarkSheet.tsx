@@ -1,0 +1,93 @@
+/**
+ * School admin › Report Cards' mark sheet in real builds, opened from a learner's row: enter or change their mark (out of
+ * 100) and comment in the subject, or moderate a mark already in with the reason kept on record. The Go API decides
+ * who may do which, and the sheet says what happened in its words.
+ */
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Button, ErrorText } from '@/components/ui';
+import { Sheet } from '@/components/ui/Sheet';
+import { TypeScale } from '@/constants/maple';
+import { BODY } from '@/features/portal/tokens';
+import { Input } from '@/features/shared/DesignForm';
+import type { components } from '@/lib/api/schema';
+import { toast } from '@/lib/toast';
+
+import type { ReportCardsActions, Where } from './report-cards-api';
+
+type Learner = components['schemas']['SchoolReportCardsPage']['learners'][number];
+
+const MAX_MARK = 100;
+
+/** A mark as typed: a number from 0 to 100, or why not. */
+export function markOf(text: string): { mark: number } | { error: string } {
+  const t = text.trim();
+  const mark = Number(t);
+  if (!t || !Number.isFinite(mark) || mark < 0 || mark > MAX_MARK) return { error: 'Enter a mark from 0 to 100.' };
+  return { mark };
+}
+
+interface MarkSheetProps {
+  learner: Learner;
+  subject: string;
+  where: Where;
+  canMark: boolean;
+  act: ReportCardsActions;
+  onClose: () => void;
+}
+
+export function MarkSheet({ learner, subject, where, canMark, act, onClose }: MarkSheetProps) {
+  const [text, setText] = useState(learner.mark === null ? '' : String(learner.mark));
+  const [comment, setComment] = useState(learner.comment);
+  const [reason, setReason] = useState('');
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState<'save' | 'moderate' | null>(null);
+  const locked = learner.published;
+  const hasMark = learner.mark !== null && !locked;
+  const marks = canMark && !locked;
+
+  const send = async (kind: 'save' | 'moderate') => {
+    const typed = markOf(text);
+    if ('error' in typed) return setProblem(typed.error);
+    if (kind === 'moderate' && !reason.trim()) return setProblem('Give the reason for the change; it is kept on record.');
+    setBusy(kind);
+    const r =
+      kind === 'save'
+        ? await act.saveMark(where, { student: learner.id, mark: typed.mark, comment: comment.trim() || undefined })
+        : await act.moderate(where, { student: learner.id, mark: typed.mark, reason: reason.trim() });
+    setBusy(null);
+    if (r.error) return setProblem(r.error);
+    toast(kind === 'save' ? `${learner.name}’s ${subject} mark is ${typed.mark}.` : `${learner.name}’s ${subject} mark moderated to ${typed.mark}. The reason is on record.`);
+    onClose();
+  };
+
+  return (
+    <Sheet visible title={`${learner.name} · ${subject}`} onClose={onClose}>
+      <View style={styles.sheet}>
+        <Text style={styles.note}>
+          {locked
+            ? `${learner.name}’s report card for the term is published, so the marks are locked.`
+            : learner.status === 'needs_review'
+            ? 'Below the pass mark of 50. Moderate it with a reason, or ask the subject teacher to re-check.'
+            : hasMark
+              ? 'Change the mark, or moderate it with a reason kept on record.'
+              : marks
+                ? 'Out of 100.'
+                : 'No mark yet. The class teacher or the subject’s teacher enters it; once it is in, you can moderate it here.'}
+        </Text>
+        {marks || hasMark ? <Input label="Mark (100)" value={text} onChangeText={setText} keyboardType="numeric" placeholder="0–100" /> : null}
+        {marks ? <Input label="Comment" value={comment} onChangeText={setComment} placeholder="Consistent and strong" /> : null}
+        {hasMark ? <Input label="Reason for moderating" value={reason} onChangeText={setReason} placeholder="Re-marked paper 2" /> : null}
+        {problem ? <ErrorText message={problem} /> : null}
+        {marks ? <Button label="Save mark" icon="check" busy={busy === 'save'} onPress={() => void send('save')} /> : null}
+        {hasMark ? <Button label="Moderate" icon="edit" variant={marks ? 'secondary' : 'primary'} busy={busy === 'moderate'} onPress={() => void send('moderate')} /> : null}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { gap: 12 },
+  note: { ...TypeScale.meta, color: BODY },
+});

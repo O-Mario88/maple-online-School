@@ -10,7 +10,7 @@ import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } fr
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export interface Kpi {
   label: string;
@@ -149,8 +149,7 @@ export function CountTabs({ tabs, active, onChange, size = 13.5, style, dense = 
             style={[styles.tab, dense && styles.tabDense, on && styles.tabOn]}
             onPress={() => onChange(t.label)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={t.count !== undefined ? `${t.label}, ${t.count}` : t.label}>
+            accessibilityState={{ selected: on }}>
             <Text style={[styles.tabText, { fontSize: size }, on && styles.tabTextOn]} numberOfLines={1}>
               {t.label}
             </Text>
@@ -177,9 +176,9 @@ export function DetailRow({ label, value, children, valueColor }: { label: strin
 }
 
 /** A plain white outlined control: date range, refresh, columns, filters. */
-export function OutlineBtn({ label, icon, onPress, chevron = false, style, small = false }: { label?: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; small?: boolean }) {
+export function OutlineBtn({ label, icon, onPress, chevron = false, style, small = false, spoken }: { label?: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; /** What a screen reader says, when the label alone is ambiguous ("Review" → "Review Ruth Kato"). */ spoken?: string }) {
   return (
-    <Pressable style={({ hovered }) => [styles.outline, small && styles.outlineSmall, !label && styles.outlineSquare, hovered && styles.outlineHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? icon}>
+    <Pressable style={({ hovered }) => [styles.outline, small && styles.outlineSmall, !label && styles.outlineSquare, hovered && styles.outlineHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label ?? icon}>
       {icon ? <Icon name={icon} size={small ? 15 : 18} color={label ? BLUE : NAVY} /> : null}
       {label ? (
         <Text style={[styles.outlineText, small && styles.outlineTextSmall]} numberOfLines={2}>
@@ -192,10 +191,10 @@ export function OutlineBtn({ label, icon, onPress, chevron = false, style, small
 }
 
 /** The blue primary button with an optional menu chevron ("Export ▾", "+ Add School ▾"). */
-export function PrimaryBtn({ label, icon, onPress, chevron = false, style, tone }: { label: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; tone?: Tone }) {
+export function PrimaryBtn({ label, icon, onPress, chevron = false, style, tone, spoken }: { label: string; icon?: IconName; onPress: () => void; chevron?: boolean; style?: StyleProp<ViewStyle>; tone?: Tone; /** What a screen reader says, when the label alone is ambiguous ("Review" → "Review Ruth Kato"). */ spoken?: string }) {
   const bg = tone ? TONES[tone].solid : BLUE;
   return (
-    <Pressable style={({ hovered }) => [styles.primary, { backgroundColor: bg }, hovered && styles.primaryHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable style={({ hovered }) => [styles.primary, { backgroundColor: bg }, hovered && styles.primaryHover, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label}>
       {icon ? <Icon name={icon} size={17} color={WHITE} /> : null}
       <Text style={styles.primaryText} numberOfLines={2}>
         {label}
@@ -265,7 +264,7 @@ export function Flag({ code, size = 18 }: { code: string; size?: number }) {
   const f = FLAGS[code] ?? FLAGS.XX;
   const n = f.stripes.length;
   return (
-    <View style={[styles.flag, { width: size, height: size, borderRadius: size / 2 }]} accessible accessibilityLabel={`Flag: ${code}`}>
+    <View style={[styles.flag, { width: size, height: size, borderRadius: size / 2 }]} accessible accessibilityRole="image" accessibilityLabel={`Flag: ${code}`}>
       <Svg width={size} height={size}>
         {f.stripes.map((c, i) =>
           f.vertical ? <Rect key={i} x={(size / n) * i} y={0} width={size / n + 0.5} height={size} fill={c} /> : <Rect key={i} x={0} y={(size / n) * i} width={size} height={size / n + 0.5} fill={c} />,
@@ -316,7 +315,7 @@ const CHECK: Readonly<Record<CheckState, { color: string; icon: IconName }>> = {
 export function CheckDot({ state, size = 16 }: { state: CheckState; size?: number }) {
   const c = CHECK[state];
   return (
-    <View style={[styles.checkDot, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.color }]} accessible accessibilityLabel={state === 'ok' ? 'Passed' : state === 'warn' ? 'Needs a look' : 'Failed'}>
+    <View style={[styles.checkDot, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.color }]} accessible accessibilityRole="image" accessibilityLabel={state === 'ok' ? 'Passed' : state === 'warn' ? 'Needs a look' : 'Failed'}>
       <Icon name={c.icon} size={size * 0.62} color={WHITE} />
     </View>
   );
@@ -388,10 +387,10 @@ export function PageStrip({ label, page, pages, onPage }: { label: string; page:
 }
 
 /** A two-line person cell: photo, name, and a second line (email or country). */
-export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: number; name: string; sub?: string; flag?: string; size?: number }) {
+export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: number | string | null; name: string; sub?: string; flag?: string; size?: number }) {
   return (
     <View style={styles.person}>
-      {avatar !== undefined ? <PhotoDot source={avatar} size={size} /> : <Initials name={name} size={size} />}
+      {avatar !== undefined && avatar !== null ? <PhotoDot source={avatar} size={size} /> : <Initials name={name} size={size} />}
       <View style={styles.flex}>
         <Text style={styles.personName} numberOfLines={2}>
           {name}
@@ -409,8 +408,9 @@ export function PersonCell({ avatar, name, sub, flag, size = 32 }: { avatar?: nu
   );
 }
 
-export function PhotoDot({ source, size = 32 }: { source: number; size?: number }) {
-  return <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
+/** A round photo: a bundled picture, or a link to one (a profile photo). */
+export function PhotoDot({ source, size = 32 }: { source: number | string; size?: number }) {
+  return <Image decorative source={typeof source === 'string' ? { uri: source } : source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
 /** Initials in a blue circle, for people without a photo. */
@@ -494,8 +494,8 @@ const styles = StyleSheet.create({
   primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 9 },
   primaryHover: { opacity: 0.92 },
   primaryText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: WHITE, textAlign: 'center' },
-  primaryRule: { width: 1, height: 18, marginHorizontal: 2, backgroundColor: 'rgba(255,255,255,0.4)' },
-  flag: { overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.12)' },
+  primaryRule: { width: 1, height: 18, marginHorizontal: 2, backgroundColor: Overlay.whiteA40 },
+  flag: { overflow: 'hidden', borderWidth: 0.5, borderColor: Overlay.blackA12 },
   ringText: { fontWeight: '700', color: NAVY },
   checkDot: { alignItems: 'center', justifyContent: 'center' },
   checkLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },

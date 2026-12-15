@@ -24,10 +24,41 @@ export interface SpeedGraderCriterion {
   color: string;
 }
 
+/** One question of a learner's answer sheet: the question, their working, their answer and the check's note. */
+export interface SpeedGraderStep {
+  question: string;
+  working: string;
+  answer: string;
+  highlight: string;
+}
+
 export const speedGrader = {
   assignmentId: 'quadratic-problem-set-2',
   title: 'Quadratic Equations – Problem Set 2',
   dueLabel: 'Due: 31 Oct 2026, 11:59 PM',
+  dueAt: '2026-10-31T23:59:00Z',
+  prompt: 'Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.',
+  /** Every learner's answer sheet in the sample shows these worked steps. */
+  steps: [
+    {
+      question: 'Q1. Solve x² − 5x + 6 = 0 by factorisation.',
+      working: 'Find factors of +6 that sum to −5: (−2) and (−3).\n(x − 2)(x − 3) = 0',
+      answer: 'x = 2 or x = 3',
+      highlight: 'Correct factor pair and roots.',
+    },
+    {
+      question: 'Q2. Solve 2x² + 3x − 2 = 0.',
+      working: 'Split middle term: 2x² + 4x − x − 2 = 0\n2x(x + 2) − 1(x + 2) = 0 ⇒ (2x − 1)(x + 2) = 0',
+      answer: 'x = 0.5 or x = −2',
+      highlight: 'Clear grouping method.',
+    },
+    {
+      question: 'Q3. Solve x² + 4x − 12 = 0 using the quadratic formula.',
+      working: 'a = 1, b = 4, c = −12\nDiscriminant: b² − 4ac = 16 − 4(1)(12) = −32',
+      answer: 'No real roots',
+      highlight: 'Check sign of c = −12 in 4ac (should be +48, discriminant = 64).',
+    },
+  ] as SpeedGraderStep[],
   totalSubmissions: 28,
   toGradeCount: 14,
   gradedCount: 10,

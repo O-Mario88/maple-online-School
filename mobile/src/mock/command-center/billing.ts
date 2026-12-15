@@ -3,6 +3,7 @@
  * Statuses are not stored: the pages work them out from due dates and payments.
  */
 import type { Invoice, InvoiceLine } from '@/features/command/logic/invoices';
+import { dayLabel } from '@/lib/day-label';
 import type { Filing, TaxTxn } from '@/features/command/logic/tax';
 
 import type { KpiData } from './shared';
@@ -20,7 +21,7 @@ export interface InvoiceRow extends Invoice {
   recurring: boolean;
 }
 
-const D = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const D = dayLabel;
 export const dateLabel = D;
 
 const line = (description: string, qty: number, unitPrice: number): InvoiceLine => ({ description, qty, unitPrice });
@@ -129,6 +130,9 @@ export const catalogue: readonly { item: string; price: number; for: Invoice['ty
   { item: 'Live Class Package (1 month)', price: 300_000, for: 'Student' },
   { item: 'One-to-one Tutoring (5 hours)', price: 175_000, for: 'Student' },
 ];
+
+/** Units of each currency an invoice can be raised in, to one shilling (illustrative). */
+export const fxRates = { UGX: 1, KES: 0.0348, USD: 0.00027 };
 
 export const institutionCustomers = ['Green Valley Academy', 'Bright Future School', "St. Mark's College", 'Hope International', 'Sunrise Schools', 'Cornerstone Academy'];
 export const learnerCustomers: readonly { name: string; age: number; guardian?: string }[] = [

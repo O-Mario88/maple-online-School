@@ -24,10 +24,11 @@ interface MethodInfo {
   tint: string;
 }
 
-// The reference's sign-in methods. Only email works today; the rest say "coming soon" until their server side exists.
+// The reference's sign-in methods, shown only in sample builds. Email and password is the only one the API
+// has, so a real build opens straight on that form (T-07, SP-011); a method joins it once its server side exists.
 const PRIMARY: readonly MethodInfo[] = [
-  { key: 'whatsapp', title: 'Continue with WhatsApp', detail: 'Get a magic link on WhatsApp', icon: 'chat', tint: Maple.success },
-  { key: 'email', title: 'Continue with Email', detail: 'Get a magic link in your email', icon: 'mail', tint: Maple.blue },
+  { key: 'whatsapp', title: 'Continue with WhatsApp', detail: 'Sign in with your WhatsApp number', icon: 'chat', tint: Maple.success },
+  { key: 'email', title: 'Continue with Email', detail: 'Sign in with your email and password', icon: 'mail', tint: Maple.blue },
   { key: 'phonePin', title: 'Continue with Phone + PIN', detail: 'Enter your phone number and receive a PIN', icon: 'phone', tint: Maple.blue },
 ];
 const OTHERS: readonly MethodInfo[] = [
@@ -62,7 +63,7 @@ function Row({ m, art, phone, tall, onPress }: { m: MethodInfo; art?: Art; phone
 }
 
 /** Email and password: the way to sign in that works today. */
-function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
+function EmailForm({ onBack, phone }: { onBack?: () => void; phone: boolean }) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,9 +90,11 @@ function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
       <ErrorText message={error} />
       <Button label="Sign in" onPress={submit} disabled={!canSubmit} busy={busy} />
       <View style={styles.formLinks}>
-        <Pressable onPress={onBack} accessibilityRole="button">
-          <Text style={[styles.link, phone && styles.linkP]}>← Other ways to sign in</Text>
-        </Pressable>
+        {onBack ? (
+          <Pressable onPress={onBack} accessibilityRole="button">
+            <Text style={[styles.link, phone && styles.linkP]}>← Other ways to sign in</Text>
+          </Pressable>
+        ) : null}
         <Link href="/forgot-password" style={[styles.link, phone && styles.linkP]} accessibilityRole="link">
           Forgot password?
         </Link>
@@ -104,7 +107,7 @@ function EmailForm({ onBack, phone }: { onBack: () => void; phone: boolean }) {
 export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const { signIn } = useAuth();
   const startFree = useStartFree();
-  const [mode, setMode] = useState<'pick' | 'email'>('pick');
+  const [mode, setMode] = useState<'pick' | 'email'>(MOCK_DATA ? 'pick' : 'email');
   const [soon, setSoon] = useState<string | null>(null);
   const p = phone;
   const choose = (m: MethodInfo) => {
@@ -138,11 +141,11 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         Let’s get you in
       </Text>
       <Text style={[styles.sub, p && styles.subP]}>
-        {mode === 'email' ? 'Sign in with your email and password. Magic links are coming soon.' : 'Choose the easiest and most secure way to access your Maple account.'}
+        {mode === 'email' ? 'Sign in with your email and password.' : 'Choose the easiest and most secure way to access your Maple account.'}
       </Text>
 
       {mode === 'email' ? (
-        <EmailForm onBack={() => setMode('pick')} phone={p} />
+        <EmailForm onBack={MOCK_DATA ? () => setMode('pick') : undefined} phone={p} />
       ) : (
         <>
           <View style={[styles.list, p && styles.listP]}>
@@ -177,7 +180,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Icon name="shield" size={p ? 24 : 30} color={Brand.blue} />
         <View style={styles.flex}>
           <Text style={[styles.secureTitle, p && styles.secureTitleP]}>Secure & Private</Text>
-          <Text style={[styles.secureText, p && styles.secureTextP]}>We use industry-standard encryption to keep your data safe. No passwords required.</Text>
+          <Text style={[styles.secureText, p && styles.secureTextP]}>We use industry-standard encryption to keep your account and data safe.</Text>
         </View>
       </View>
       {MOCK_DATA ? (
@@ -214,7 +217,7 @@ export function SignInCard({ art, phone = false }: { art?: Art; phone?: boolean 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { width: 552, minHeight: 877, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
+  card: { width: 547, minHeight: 903, paddingHorizontal: 35, paddingTop: 22, paddingBottom: 30, borderRadius: 14, backgroundColor: Brand.surface, shadowColor: Palette.blue950j, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 } },
   cardP: { width: '100%', height: 'auto', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 16, borderRadius: 14 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.disabledSurface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 14 },

@@ -13,13 +13,13 @@ import { LiveBooking, register, type Session } from './LiveBooking';
 import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const TABS = ['Overview', 'Syllabus', 'Teacher', 'Reviews'] as const;
 type Tab = (typeof TABS)[number];
 const REGISTER_BAR = 76;
 
-function TopBar() {
+function TopBar({ canSave }: { canSave: boolean }) {
   const [saved, setSaved] = useState(false);
   return (
     <View style={styles.top}>
@@ -30,9 +30,11 @@ function TopBar() {
         <MapleLogo markStyle={styles.leaf} />
       </View>
       <View style={styles.topActions}>
-        <Pressable onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'} hitSlop={8}>
-          <Icon name="heart" size={21} color={saved ? Palette.red400c : Brand.ink} />
-        </Pressable>
+        {canSave ? (
+          <Pressable onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'} hitSlop={8}>
+            <Icon name="heart" size={21} color={saved ? Palette.red400c : Brand.ink} />
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => sharePage('Join this live class on Maple Global Online School.')} accessibilityRole="button" accessibilityLabel="Share" hitSlop={8}>
           <Icon name="share" size={20} color={Brand.ink} />
         </Pressable>
@@ -42,7 +44,7 @@ function TopBar() {
 }
 
 /** The live class page on phones, as the reference's phone screen draws it. */
-export function LivePhone({ s }: { s: Session }) {
+export function LivePhone({ s, onRegister = register }: { s: Session; onRegister?: () => void }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('Overview');
   const [expanded, setExpanded] = useState(false);
@@ -53,20 +55,26 @@ export function LivePhone({ s }: { s: Session }) {
     { icon: 'person' as const, lines: [`${s.level.title} • ${s.level.detail}`] },
   ];
   const t = s.teacher;
+  // The Reviews tab shows the teacher's rating, so it's left out until they have one.
+  const tabs = TABS.filter((x) => x !== 'Reviews' || t.rating);
 
   return (
     <View style={styles.flex}>
-      <TopBar />
+      <TopBar canSave={s.canSave !== false} />
       <ScrollView contentContainerStyle={{ paddingBottom: REGISTER_BAR + insets.bottom + 16 }}>
         <View style={styles.hero}>
           <Image source={s.photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessibilityLabel="The teacher at a whiteboard of key exam strategies" />
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{`(•) ${s.badge.toUpperCase()}`}</Text>
           </View>
-          <Pressable style={styles.play} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel="Play the introduction">
-            <Text style={styles.playIcon}>▶</Text>
-          </Pressable>
-          <VideoSheet visible={playing} poster={s.photo} title={`${s.title.lead} ${s.title.accent}: introduction`} onClose={() => setPlaying(false)} />
+          {s.hasIntro === false ? null : (
+            <>
+              <Pressable style={styles.play} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel="Play the introduction">
+                <Text style={styles.playIcon}>▶</Text>
+              </Pressable>
+              <VideoSheet visible={playing} poster={s.photo} title={`${s.title.lead} ${s.title.accent}: introduction`} onClose={() => setPlaying(false)} />
+            </>
+          )}
         </View>
 
         <View style={styles.pad}>
@@ -88,11 +96,11 @@ export function LivePhone({ s }: { s: Session }) {
         </View>
 
         <View style={[styles.box, styles.bookingBox]}>
-          <LiveBooking s={s} phone />
+          <LiveBooking s={s} phone onRegister={onRegister} />
         </View>
 
         <View style={styles.tabs} accessibilityRole="tablist">
-          {TABS.map((x) => {
+          {tabs.map((x) => {
             const on = x === tab;
             return (
               <Pressable key={x} style={styles.tab} onPress={() => setTab(x)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
@@ -114,10 +122,10 @@ export function LivePhone({ s }: { s: Session }) {
           ) : null}
           {tab === 'Syllabus' ? <LearnList s={s} phone /> : null}
           {tab === 'Teacher' ? <TeacherCard s={s} phone /> : null}
-          {tab === 'Reviews' ? (
+          {tab === 'Reviews' && t.rating ? (
             <View>
-              <Text style={styles.reviewScore}>{`★ ${t.stats[2].value}`}</Text>
-              <Text style={styles.infoText}>{`Average rating from ${t.stats[2].label.replace(/[()]/g, '')} of ${t.name}'s classes.`}</Text>
+              <Text style={styles.reviewScore}>{`★ ${t.rating.value}`}</Text>
+              <Text style={styles.infoText}>{`Average rating from ${t.rating.reviews} reviews of ${t.name}'s classes.`}</Text>
             </View>
           ) : null}
         </View>
@@ -128,7 +136,7 @@ export function LivePhone({ s }: { s: Session }) {
       </ScrollView>
 
       <View style={[styles.registerBar, { paddingBottom: insets.bottom + 10 }]}>
-        <Pressable style={styles.registerBtn} onPress={register} accessibilityRole="button">
+        <Pressable style={styles.registerBtn} onPress={onRegister} accessibilityRole="button">
           <Icon name="cart" size={18} color={Brand.surface} />
           <Text style={styles.registerText}>Register Now</Text>
         </Pressable>
@@ -148,7 +156,7 @@ const styles = StyleSheet.create({
   hero: { height: 196, marginHorizontal: 10, marginTop: 4, borderRadius: 14, overflow: 'hidden', backgroundColor: Palette.blue950e },
   badge: { position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: Maple.error },
   badgeText: { fontSize: 10.5, fontWeight: '700', color: Brand.surface },
-  play: { position: 'absolute', alignSelf: 'center', top: 72, width: 52, height: 52, borderRadius: 26, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
+  play: { position: 'absolute', alignSelf: 'center', top: 72, width: 52, height: 52, borderRadius: 26, borderWidth: 5, borderColor: Overlay.whiteA45, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 18, color: Brand.surface, marginLeft: 3 },
   pad: { paddingHorizontal: 16 },
   title: { marginTop: 16, fontSize: 22, lineHeight: 27, fontWeight: '700', color: Brand.ink, letterSpacing: -0.3 },

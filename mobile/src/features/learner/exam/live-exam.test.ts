@@ -1,0 +1,101 @@
+/** A practice paper from the API becomes the exam simulator's exam; what Maple keeps no record of stays out. */
+import type { components } from '@/lib/api/schema';
+
+import { examFromPaper, paperToOpen } from './live-exam';
+
+type ApiPaper = components['schemas']['PracticePaper'];
+
+const question = (n: number, figure: string | null = null): ApiPaper['questions'][number] => ({
+  n,
+  text: `Question ${n}: find AC.`,
+  figure_url: figure,
+  figure_label: figure ? 'Right-angled triangle ABC' : '',
+  options: ['7 cm', '8 cm', '10 cm', '12 cm'],
+  answer: 2,
+  domain: n % 2 ? 'knowledge' : 'skills',
+  summary: 'The length of AC is 10 cm.',
+  steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
+  scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
+  topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+});
+
+const PAPER: ApiPaper = {
+  id: 7,
+  board: 'uneb-uce',
+  subject: 'mathematics',
+  year: 2023,
+  paper: 'Paper 1',
+  exam: 'UCE',
+  subject_name: 'Mathematics',
+  subject_short: 'Math',
+  title: 'UCE Mathematics - 2023 Paper 1',
+  short_title: 'UCE Math - 2023 Paper 1',
+  section: 'Section A',
+  sub: 'Practise the objective section.',
+  minutes: 90,
+  questions: [question(1), question(2, '/api/v1/site/assets/practice/triangle.png'), question(3)],
+};
+
+describe('examFromPaper', () => {
+  const exam = examFromPaper(PAPER, 'https://api.maple.test');
+
+  it('names the paper the way the design does, on desktop and phone', () => {
+    expect(exam.id).toBe('7');
+    expect(exam.title).toBe('UCE Mathematics - 2023 Paper 1');
+    expect(exam.phoneTitle).toBe('UCE Math - 2023 Paper 1');
+    expect(exam.crumbs).toEqual(['Past Papers', 'UCE Mathematics', '2023 Paper 1', 'Section A']);
+    expect(exam.phoneCrumbs).toEqual(['Past Papers', 'UCE Math 2023']);
+    expect(exam.sub).toBe('Practise the objective section.');
+  });
+
+  it('gives the paper its time allowed and its one section, starting fresh on question 1', () => {
+    expect(exam.secondsLeft).toBe(90 * 60);
+    expect(exam.sections).toEqual([{ key: 'Section A', title: 'Section A', sub: '3 questions • 1 mark each' }]);
+    expect(exam.start).toEqual({ current: 1, answers: {}, flagged: [] });
+  });
+
+  it('keeps each question with its options, key, working, scheme and topic', () => {
+    expect(exam.questions.map((q) => q.n)).toEqual([1, 2, 3]);
+    const q2 = exam.questions[1];
+    expect(q2).toMatchObject({ text: 'Question 2: find AC.', answer: 2, domain: 'skills', summary: 'The length of AC is 10 cm.' });
+    expect(q2.options).toEqual(['7 cm', '8 cm', '10 cm', '12 cm']);
+    expect(q2.steps[0].math).toBe('AC² = AB² + BC²');
+    expect(q2.scheme.notes).toEqual(['Units required.']);
+    expect(q2.topic.title).toBe('Pythagoras’ Theorem');
+  });
+
+  it('serves a figure from the API with what it shows, and leaves questions without one bare', () => {
+    expect(exam.questions[1].figure).toEqual({ uri: 'https://api.maple.test/api/v1/site/assets/practice/triangle.png' });
+    expect(exam.questions[1].figureLabel).toBe('Right-angled triangle ABC');
+    expect(exam.questions[0].figure).toBeNull();
+  });
+
+  it('has no teacher walkthrough, since Maple keeps none', () => {
+    expect(exam.teacher).toBeUndefined();
+    expect(exam.video).toBeUndefined();
+    expect(exam.questions.every((q) => q.walkthrough === undefined)).toBe(true);
+  });
+
+  it('counts a single question as one', () => {
+    expect(examFromPaper({ ...PAPER, questions: [question(1)] }, '').sections[0].sub).toBe('1 question • 1 mark each');
+  });
+});
+
+describe('paperToOpen', () => {
+  const list = [{ id: 9 }, { id: 4 }];
+
+  it('opens the paper the address names', () => {
+    expect(paperToOpen('4', list)).toBe(4);
+    expect(paperToOpen(['12'], list)).toBe(12);
+  });
+
+  it('opens the newest paper when the address names none, or names something that is not a paper', () => {
+    expect(paperToOpen(undefined, list)).toBe(9);
+    expect(paperToOpen('uce-math-2023-p1', list)).toBe(9);
+    expect(paperToOpen('0', list)).toBe(9);
+  });
+
+  it('opens nothing when there are no papers', () => {
+    expect(paperToOpen(undefined, [])).toBeNull();
+  });
+});

@@ -8,6 +8,8 @@ const CI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: './e2e',
+  // e2e/real runs on the deployment build with its own config (playwright.real.config.ts).
+  testIgnore: ['real/**'],
   // The dev server builds each page the first time it opens, so a first visit can take a while.
   timeout: 180_000,
   expect: { timeout: 45_000 },

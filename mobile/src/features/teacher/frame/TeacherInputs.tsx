@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
@@ -78,37 +78,53 @@ export interface MenuItem {
   turn?: number;
 }
 
-/** A "⋮" (or any) button that opens a short list of actions below it. */
+/**
+ * A "⋮" (or any) button that opens a short list of actions below it. The list is drawn in a layer of its own,
+ * placed under the button, so the rows that follow the button can't cover it; a tap outside closes it.
+ */
 export function PopMenu({ items, label, icon = 'more', children, width = 190 }: { items: readonly MenuItem[]; label: string; icon?: IconName; children?: React.ReactNode; width?: number }) {
-  const [open, setOpen] = useState(false);
+  const anchor = useRef<ComponentRef<typeof View>>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const close = () => setAt(null);
+  const toggle = () => {
+    if (at) return close();
+    anchor.current?.measureInWindow((x, y, w, h) => setAt({ top: y + h + MENU_GAP, left: Math.max(MENU_GAP, x + w - width) }));
+  };
   return (
-    <View style={open ? styles.raised : null}>
-      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} hitSlop={8}>
+    <View ref={anchor} collapsable={false}>
+      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: at !== null }} hitSlop={8}>
         {children ?? <Icon name={icon} size={15} color={BODY} />}
       </Pressable>
-      {open ? (
-        <View style={[styles.menu, { width }]}>
-          {items.map((m) => (
-            <Pressable
-              key={m.label}
-              style={[styles.menuRow, m.disabled && styles.disabled]}
-              disabled={m.disabled}
-              onPress={() => {
-                setOpen(false);
-                m.onPress();
-              }}
-              accessibilityRole="menuitem">
-              <View style={m.turn ? { transform: [{ rotate: `${m.turn}deg` }] } : null}>
-                <Icon name={m.icon} size={14} color={m.danger ? RED : INK} />
-              </View>
-              <Text style={[styles.menuText, m.danger && styles.danger]}>{m.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <Modal visible={at !== null} transparent animationType="none" onRequestClose={close}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close the menu" />
+        {at ? (
+          <ScrollView style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
+            {items.map((m) => (
+              <Pressable
+                key={m.label}
+                style={[styles.menuRow, m.disabled && styles.disabled]}
+                disabled={m.disabled}
+                onPress={() => {
+                  close();
+                  m.onPress();
+                }}
+                accessibilityRole="menuitem">
+                <View style={m.turn ? { transform: [{ rotate: `${m.turn}deg` }] } : null}>
+                  <Icon name={m.icon} size={14} color={m.danger ? RED : INK} />
+                </View>
+                <Text style={[styles.menuText, m.danger && styles.danger]}>{m.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+      </Modal>
     </View>
   );
 }
+
+const MENU_GAP = 4;
+/** A long list scrolls inside the menu. */
+const MENU_MAX_HEIGHT = 340;
 
 const styles = StyleSheet.create({
   field: { gap: 4 },
@@ -127,7 +143,7 @@ const styles = StyleSheet.create({
   trackOn: { backgroundColor: BLUE },
   knob: { width: 12, height: 12, borderRadius: 6, backgroundColor: Maple.surface },
   knobOn: { alignSelf: 'flex-end' },
-  menu: { position: 'absolute', top: 22, right: 0, paddingVertical: 4, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  menu: { position: 'absolute', maxHeight: MENU_MAX_HEIGHT, paddingVertical: 4, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 8 },
   menuText: { fontSize: 12.5, color: INK },
   danger: { color: RED },

@@ -3,14 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { CYCLES, type Cycle, planPrice } from '@/lib/billing';
-import { formatMoney } from '@/lib/finance/fees';
-import type { MockData } from '@/mock';
 import type { InfoBlock } from '@/mock/public-info';
 
 import { Brand } from '../palette';
-
-type Plans = MockData['publicPages']['pricingPlans'];
 
 const go = (href: string) => router.push(href as Href);
 
@@ -21,45 +16,6 @@ function Heading({ title, sub }: { title: string; sub?: string }) {
         {title}
       </Text>
       {sub ? <Text style={styles.body}>{sub}</Text> : null}
-    </View>
-  );
-}
-
-/** The study passes with a Monthly / Term / Annual switch; prices come from the billing rules. */
-function PlanCards({ plans, wide }: { plans: Plans; wide: boolean }) {
-  const [cycle, setCycle] = useState<Cycle>('monthly');
-  return (
-    <View style={styles.gap}>
-      <View style={styles.cycles} accessibilityRole="tablist">
-        {(Object.keys(CYCLES) as Cycle[]).map((c) => (
-          <Pressable key={c} style={[styles.cycle, c === cycle && styles.cycleOn]} onPress={() => setCycle(c)} accessibilityRole="tab" accessibilityState={{ selected: c === cycle }}>
-            <Text style={[styles.cycleText, c === cycle && styles.cycleTextOn]}>{CYCLES[c].saving ? `${CYCLES[c].label} · save ${CYCLES[c].saving}%` : CYCLES[c].label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={[styles.row, !wide && styles.column]}>
-        {plans.map((p) => {
-          const price = planPrice(p.monthly, cycle);
-          return (
-            <View key={p.id} style={[styles.card, wide && styles.flex, p.popular && styles.popular]}>
-              {p.popular ? <Text style={styles.badge}>Most popular</Text> : null}
-              <Text style={styles.h3}>{p.name}</Text>
-              <Text style={styles.price}>{formatMoney(price.total, 'UGX')}</Text>
-              <Text style={styles.muted}>{CYCLES[cycle].unit}</Text>
-              <Text style={styles.body}>{p.blurb}</Text>
-              {p.features.map((f) => (
-                <View key={f.label} style={styles.feature}>
-                  <Icon name={f.on ? 'check' : 'minus'} size={15} color={f.on ? Brand.green : Brand.muted} />
-                  <Text style={[styles.body, !f.on && styles.off]}>{f.label}</Text>
-                </View>
-              ))}
-              <Pressable style={[styles.button, p.popular ? styles.primary : styles.outline]} onPress={() => go('/sign-up')} accessibilityRole="button" accessibilityLabel={p.monthly ? `Choose ${p.name}` : 'Start free'}>
-                <Text style={[styles.buttonText, p.popular && styles.primaryText]}>{p.monthly ? `Choose ${p.name}` : 'Start free'}</Text>
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
     </View>
   );
 }
@@ -85,15 +41,8 @@ function Faq({ items }: { items: readonly { q: string; a: string }[] }) {
 }
 
 /** One section of an information page. */
-export function InfoSection({ block, wide, plans }: { block: InfoBlock; wide: boolean; plans: Plans }) {
+export function InfoSection({ block, wide }: { block: InfoBlock; wide: boolean }) {
   switch (block.kind) {
-    case 'plans':
-      return (
-        <View style={styles.gap}>
-          <Heading title={block.title} sub={block.sub} />
-          <PlanCards plans={plans} wide={wide} />
-        </View>
-      );
     case 'cards':
       return (
         <View style={styles.gap}>

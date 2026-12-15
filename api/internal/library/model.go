@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var (
@@ -40,7 +41,10 @@ const (
 	maxLanguage    = 10
 	maxReason      = 2_000
 	maxActive      = 24 * 60 * 60
-	platformAdmin  = "admin"
+	// maxSupplementary and maxOutcomes bound an item's place on the curriculum (6c).
+	maxSupplementary = 120
+	maxOutcomes      = 20
+	platformAdmin    = "admin"
 )
 
 var scopes = []string{Private, Class, Institution, Global}
@@ -79,7 +83,39 @@ type Item struct {
 	UploaderName      string     `json:"uploader_name"`
 	SubjectName       string     `json:"subject_name"`
 	TopicName         string     `json:"topic_name"`
+	// ClassLevelName is the class level's short name ("P6", "S2"), empty for an item for every level.
+	ClassLevelName string `json:"class_level_name"`
+	// Cover is where the item's cover picture is served, or nil when it has none.
+	Cover *string `json:"cover"`
+	// SupplementaryTopic names a topic its author added when no official topic fits; empty with an official topic.
+	SupplementaryTopic string `json:"supplementary_topic"`
+	// CurriculumVersion is the version of the class's level the item was placed against, empty when unplaced.
+	CurriculumVersion string    `json:"curriculum_version"`
+	Outcomes          []Outcome `json:"outcomes"`
+	// ReviewStatus is draft, submitted, changes_requested, approved or published (docs/curriculum-cbc.md 6c).
+	ReviewStatus string `json:"review_status"`
+	// Approved: an authorised reviewer approved the item as it now stands.
+	Approved bool `json:"approved"`
+	// Review is the latest decision, for the item's author, its school's leaders and administrators only.
+	Review *Review `json:"review"`
+	// Parts are the parts a Maple book chapter's author confirmed it holds; empty for every other item.
+	Parts []string `json:"parts"`
+	// CompanionBook is the Maple learner's book a teacher's guide goes with, or nil.
+	CompanionBook *string `json:"companion_book"`
+	// ReviewStage is the stage a Maple book waits at or last passed (N6c); nil for every other item.
+	ReviewStage *string `json:"review_stage"`
+	// StageReviews are a Maple book's staged decisions, oldest first, for those its review is for.
+	StageReviews []Review `json:"stage_reviews"`
+	stageHistory []stagedReview
+	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
+	hasFile bool
 }
+
+// A learner who never opened an item has not started it.
+const (
+	notStarted        = "not_started"
+	notStartedPercent = "0.00"
+)
 
 // Progress is one learner's progress on one item.
 type Progress struct {
@@ -105,6 +141,7 @@ type Continue struct {
 	CompletionPercentage string     `json:"completion_percentage"`
 	LastPosition         int32      `json:"last_position"`
 	LastAccessed         *time.Time `json:"last_accessed"`
+	hasFile              bool
 }
 
 // Viewer is the signed-in person and the schools and classes they relate to.
@@ -116,7 +153,11 @@ type Viewer struct {
 	Leaders  []int64
 	Learners []int64
 	Classes  []int64
+	// Reviewers: schools whose library the viewer reviews (roles.LibraryReviewers).
+	Reviewers []int64
 }
+
+func (v Viewer) reviewsFor(school int64) bool { return slices.Contains(v.Reviewers, school) }
 
 func (v Viewer) isAdmin() bool { return v.Role == platformAdmin }
 
@@ -130,6 +171,8 @@ type Filter struct {
 	Search, ContentType, Status *string
 	Subject, Topic, ClassLevel  *int64
 	MineOnly                    bool
+	// IDs, when not nil, keeps only these items (an id that isn't a UUID matches nothing).
+	IDs []string
 }
 
 // field is a JSON value that may be absent, null, or set, so PATCH can clear it.
@@ -171,6 +214,13 @@ type Input struct {
 	Subject          field[int64] `json:"subject"`
 	Topic            field[int64] `json:"topic"`
 	ClassLevel       field[int64] `json:"class_level"`
+	// SupplementaryTopic and Outcomes place the item on the curriculum (6c); Outcomes, when sent, replaces them.
+	SupplementaryTopic *string  `json:"supplementary_topic"`
+	Outcomes           *[]int64 `json:"outcomes"`
+	// Parts are the parts a Maple book chapter's author confirms it holds (N6b); when sent they replace them.
+	Parts *[]string `json:"parts"`
+	// CompanionBook is the Maple learner's book a teacher's guide goes with.
+	CompanionBook field[string] `json:"companion_book"`
 }
 
 // Draft is the full set of item fields Go writes.
@@ -178,6 +228,12 @@ type Draft struct {
 	Title, Description, ContentType, ExternalURL, Language, Scope string
 	OwnerType, Status, Moderation, RejectionReason                string
 	OwnerInstitution, Subject, Topic, ClassLevel                  *int64
+	Supplementary                                                 string
+	Outcomes                                                      []int64
+	Parts                                                         []string
+	Companion                                                     *string
+	// Version is the curriculum version the placement is checked against; the store sets it.
+	Version *int64
 }
 
 func newDraft() Draft {
@@ -189,7 +245,8 @@ func draftOf(i Item) Draft {
 		Title: i.Title, Description: i.Description, ContentType: i.ContentType, ExternalURL: i.ExternalURL,
 		Language: i.Language, Scope: i.VisibilityScope, OwnerType: i.OwnerType, Status: i.PublicationStatus,
 		Moderation: i.ModerationStatus, RejectionReason: i.RejectionReason, OwnerInstitution: i.OwnerInstitution,
-		Subject: i.Subject, Topic: i.Topic, ClassLevel: i.ClassLevel,
+		Subject: i.Subject, Topic: i.Topic, ClassLevel: i.ClassLevel, Supplementary: i.SupplementaryTopic,
+		Outcomes: outcomeIDs(i.Outcomes), Parts: slices.Clone(i.Parts), Companion: i.CompanionBook,
 	}
 }
 
@@ -209,6 +266,17 @@ func (in Input) merge(d Draft) Draft {
 	in.Subject.apply(&d.Subject)
 	in.Topic.apply(&d.Topic)
 	in.ClassLevel.apply(&d.ClassLevel)
+	set(&d.Supplementary, in.SupplementaryTopic)
+	if in.Outcomes != nil {
+		d.Outcomes = slices.Clone(*in.Outcomes)
+	}
+	if in.Parts != nil {
+		d.Parts = slices.Clone(*in.Parts)
+	}
+	in.CompanionBook.apply(&d.Companion)
+	if d.ContentType != teachersGuide && !in.CompanionBook.Set {
+		d.Companion = nil // an item that stops being a guide stops naming a learner's book
+	}
 	return d
 }
 
@@ -221,14 +289,42 @@ func (d Draft) check() string {
 		return "The description is too long."
 	case !slices.Contains(contentTypes, d.ContentType):
 		return "Choose a content type, such as notes, video, textbook or mock_exam."
-	case !webURL(d.ExternalURL):
-		return "Add a web address starting with http:// or https://. File uploads come later."
+	case d.ExternalURL != "" && !webURL(d.ExternalURL):
+		return "A web address has to start with http:// or https://. To open a PDF instead, leave it empty and upload the file."
 	case d.Language == "" || len(d.Language) > maxLanguage:
 		return "language must be a short code such as en."
 	case !slices.Contains(scopes, d.Scope):
 		return "visibility_scope must be private, class, institution or global."
 	case d.Scope == Institution && d.OwnerInstitution == nil:
 		return "Choose the school whose library this belongs to (owner_institution)."
+	}
+	return ""
+}
+
+// placed: the item has a class, a subject and an official or supplementary topic.
+func (d Draft) placed() bool {
+	return d.ClassLevel != nil && d.Subject != nil && (d.Topic != nil || d.Supplementary != "")
+}
+
+// checkPlacement checks what can be checked without the curriculum (§44): an item for a school's library or all of
+// Maple is placed, with an official topic or a supplementary one, and outcomes only from an official topic.
+func (d Draft) checkPlacement() string {
+	beyondAuthor := d.Scope == Institution || d.Scope == Global
+	switch {
+	case utf8.RuneCountInString(d.Supplementary) > maxSupplementary:
+		return "Keep the supplementary topic to 120 characters."
+	case d.Topic != nil && d.Supplementary != "":
+		return "Choose either an official topic or a supplementary topic, not both."
+	case len(d.Outcomes) > 0 && d.Topic == nil:
+		return "Choose the learning outcomes from an official topic; a supplementary topic has none."
+	case len(d.Outcomes) > maxOutcomes:
+		return "Choose up to 20 learning outcomes."
+	case beyondAuthor && (d.ClassLevel == nil || d.Subject == nil):
+		return "Place it on the curriculum: choose its class and subject, then one of the class's topics or a supplementary topic."
+	case beyondAuthor && !d.placed():
+		return "Choose one of the class's topics in the subject, or name a supplementary topic."
+	case (d.Topic != nil || d.Supplementary != "") && (d.ClassLevel == nil || d.Subject == nil):
+		return "Choose the class and subject the topic belongs to."
 	}
 	return ""
 }
@@ -244,10 +340,10 @@ func (d Draft) allowed(v Viewer) string {
 	return ""
 }
 
-// settle sets who owns the item and whether it needs review. Platform-wide
-// items from anyone but an administrator wait for review, including after
-// an edit.
-func (d Draft) settle(v Viewer) Draft {
+// settle sets who owns the item and whether it needs review (6c). Platform-wide items from anyone but an
+// administrator wait for Maple's review, and a school item waits for its school's review when the school reviews its
+// library and its author is not one of the school's reviewers; both again after an edit.
+func (d Draft) settle(v Viewer, schoolReviews bool) Draft {
 	switch {
 	case v.isAdmin():
 		d.OwnerType = "platform_admin"
@@ -257,11 +353,11 @@ func (d Draft) settle(v Viewer) Draft {
 		d.OwnerType = "teacher"
 	}
 	d.Status, d.Moderation, d.RejectionReason = Published, "", ""
-	if d.Scope == Global {
+	switch {
+	case d.Scope == Global && v.isAdmin() && !d.needsParts():
+		d.Moderation = "approved" // an administrator's own Maple book is reviewed in stages by others (N6c)
+	case d.Scope == Global, d.Scope == Institution && schoolReviews && !v.reviewsFor(*d.OwnerInstitution):
 		d.Status, d.Moderation = UnderReview, "pending"
-		if v.isAdmin() {
-			d.Status, d.Moderation = Published, "approved"
-		}
 	}
 	return d
 }

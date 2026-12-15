@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { toast } from '@/lib/toast';
-import type { HostStudentTile, TeacherHost } from '@/mock/teacher-host';
+import type { HostPage, HostStudentTile } from './host-frame';
 
 import { FitWidth } from './FitWidth';
 import { InkLayer, type InkTool, useInk } from './InkLayer';
@@ -15,7 +15,7 @@ const COLORS = [Maple.navy, Maple.error, Maple.blue, Maple.success] as const;
 type DrawTool = InkTool;
 
 interface Props {
-  h: TeacherHost;
+  h: HostPage;
   studentsMutedAll: boolean;
   onToggleStudentMute: (id: string) => void;
   mutedIds: Record<string, boolean>;
@@ -23,6 +23,8 @@ interface Props {
   phone?: boolean;
   /** Passed to the ink layer: true while a stroke is being drawn. */
   onStroke?: (drawing: boolean) => void;
+  /** Real builds: opens the session's class room, drawn where the teacher's video would be. */
+  onOpenRoom?: () => void;
 }
 
 /** The board's width before it is scaled down to a phone. */
@@ -39,14 +41,15 @@ function BoardFrame({ phone, children }: { phone: boolean; children: ReactNode }
   return phone ? <FitWidth refWidth={PHONE_BOARD_WIDTH} refHeight={PHONE_BOARD_HEIGHT}>{children}</FitWidth> : <>{children}</>;
 }
 
-export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mutedIds, phone = false, onStroke }: Props) {
+export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mutedIds, phone = false, onStroke, onOpenRoom }: Props) {
   const [activeTool, setActiveTool] = useState<DrawTool>('select');
   const [activeColor, setActiveColor] = useState<string>(COLORS[0]);
   const [zoom, setZoom] = useState(100);
-  const [pdfPage, setPdfPage] = useState(h.pdf.page);
+  const [pdfPage, setPdfPage] = useState(h.pdf?.page ?? 1);
   const ink = useInk();
   // On phones the board starts on its own; Expand brings the PDF back.
-  const [focus, setFocus] = useState(phone);
+  const [focus, setFocus] = useState(phone || !h.pdf);
+  const pdf = h.pdf;
 
   const row1 = h.studentTiles.slice(0, 4);
   const row2 = h.studentTiles.slice(4, 8);
@@ -190,9 +193,11 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
             <Icon name="chevronDown" size={10} color={Maple.secondary} />
           </Pressable>
 
+          {pdf ? (
           <Pressable style={[s.expandBtn, focus && s.toolBtnOn]} onPress={() => setFocus((f) => !f)} accessibilityRole="button" accessibilityLabel={focus ? 'Show the PDF again' : 'Make the board fill the stage'}>
             <Icon name="expand" size={12} color={Maple.body} />
           </Pressable>
+          ) : null}
         </View>
 
         {/* Split Whiteboard + PDF Stage */}
@@ -200,6 +205,9 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
         <View style={phone ? s.stageBodyPhone : s.stageBody}>
           {/* Left: Interactive Vector Whiteboard */}
           <View style={s.whiteboardPane}>
+            {/* The sample's board: its handwritten steps, graph and note. A real board starts blank. */}
+            {pdf ? (
+            <>
             {/* Left column of handwritten steps */}
             <View style={s.wbLeftCol}>
               <Text style={s.wbTitle}>Solve by factorization :</Text>
@@ -293,10 +301,13 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
               </View>
 
             </View>
+            </>
+            ) : null}
             <InkLayer tool={activeTool} color={activeColor} ink={ink} onStroke={onStroke} />
           </View>
 
           {/* Right: Synchronized PDF Stage */}
+          {pdf ? (
           <View style={[s.pdfPane, focus && s.hidden]}>
             {/* PDF Header */}
             <View style={s.pdfHeader}>
@@ -304,10 +315,10 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
                 <Text style={s.pdfBadgeText}>PDF</Text>
               </View>
               <Text style={s.pdfFilename} numberOfLines={1}>
-                {h.pdf.filename}
+                {pdf.filename}
               </Text>
               <Text style={s.pdfPageCount}>
-                {pdfPage} / {h.pdf.totalPages}
+                {pdfPage} / {pdf.totalPages}
               </Text>
               <View style={s.pdfNavBtns}>
                 <Pressable
@@ -317,7 +328,7 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
                 </Pressable>
                 <Pressable
                   style={s.pdfNavBtn}
-                  onPress={() => setPdfPage((p) => Math.min(h.pdf.totalPages, p + 1))}>
+                  onPress={() => setPdfPage((p) => Math.min(pdf.totalPages, p + 1))}>
                   <Icon name="chevronRight" size={10} color={Maple.body} />
                 </Pressable>
               </View>
@@ -325,13 +336,13 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
 
             {/* PDF Slide Card */}
             <View style={s.pdfSlideCard}>
-              <Text style={s.pdfHeading}>{h.pdf.heading}</Text>
-              <Text style={s.pdfPrompt}>{h.pdf.prompt}</Text>
-              <Text style={s.pdfEquation}>{h.pdf.equation}</Text>
+              <Text style={s.pdfHeading}>{pdf.heading}</Text>
+              <Text style={s.pdfPrompt}>{pdf.prompt}</Text>
+              <Text style={s.pdfEquation}>{pdf.equation}</Text>
 
               <View style={s.pdfStepsBox}>
                 <Text style={s.pdfStepsTitle}>Key Steps:</Text>
-                {h.pdf.steps.map((step, idx) => (
+                {pdf.steps.map((step, idx) => (
                   <View key={step} style={s.pdfStepRow}>
                     <Text style={s.pdfStepNum}>{idx + 1}.</Text>
                     <Text style={s.pdfStepText}>{step}</Text>
@@ -350,11 +361,12 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
               </Pressable>
               <Pressable
                 style={s.pdfFooterBtn}
-                onPress={() => setPdfPage((p) => Math.min(h.pdf.totalPages, p + 1))}>
+                onPress={() => setPdfPage((p) => Math.min(pdf.totalPages, p + 1))}>
                 <Icon name="arrowRight" size={12} color={Maple.body} />
               </Pressable>
             </View>
           </View>
+          ) : null}
         </View>
         </BoardFrame>
       </View>
@@ -362,7 +374,7 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
       {phone ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.phoneStrip}>
           <View style={[s.teacherTile, s.phoneTeacherTile]}>
-            <Image decorative source={h.teacherVideo} style={s.tileImg} contentFit="cover" />
+            <TeacherPicture source={h.teacherVideo} onOpenRoom={onOpenRoom} />
             <View style={s.teacherTileBar}>
               <View style={s.micBadgeGreen}>
                 <Icon name="mic" size={10} color={Maple.surface} />
@@ -379,12 +391,14 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
               />
             </View>
           ))}
+          {h.othersCount > 0 ? (
           <View style={[s.othersTile, s.phoneStudentTile]}>
             <View style={s.othersIconCircle}>
               <Icon name="people" size={15} color={Maple.border} />
             </View>
             <Text style={s.othersText}>+{h.othersCount} others</Text>
           </View>
+          ) : null}
         </ScrollView>
       ) : (
         <>
@@ -392,7 +406,7 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
           <View style={s.videoStrip}>
             {/* Left: Large Teacher Tile */}
             <View style={s.teacherTile}>
-              <Image decorative source={h.teacherVideo} style={s.tileImg} contentFit="cover" />
+              <TeacherPicture source={h.teacherVideo} onOpenRoom={onOpenRoom} />
               <View style={s.tileTopMenu}>
                 <Text style={s.tileDots}>⋮</Text>
               </View>
@@ -430,18 +444,33 @@ export function WhiteboardStage({ h, studentsMutedAll, onToggleStudentMute, mute
                     onPress={() => onToggleStudentMute(st.id)}
                   />
                 ))}
+                {h.othersCount > 0 ? (
                 <View style={s.othersTile}>
                   <View style={s.othersIconCircle}>
                     <Icon name="people" size={15} color={Maple.border} />
                   </View>
                   <Text style={s.othersText}>+{h.othersCount} others</Text>
                 </View>
+                ) : null}
               </View>
             </View>
           </View>
         </>
       )}
     </View>
+  );
+}
+
+/** The teacher's video; in real builds, until live classes are connected, a button that opens the class room. */
+function TeacherPicture({ source, onOpenRoom }: { source: HostPage['teacherVideo']; onOpenRoom?: () => void }) {
+  if (source) return <Image decorative source={source} style={s.tileImg} contentFit="cover" />;
+  return (
+    <Pressable style={s.othersTile} onPress={onOpenRoom} accessibilityRole="button" accessibilityLabel="Open the class room">
+      <View style={s.othersIconCircle}>
+        <Icon name="video" size={15} color={Maple.border} />
+      </View>
+      <Text style={s.othersText}>Open the class room</Text>
+    </Pressable>
   );
 }
 

@@ -17,6 +17,7 @@ import { PageHead, useChoice } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import type { Cohort } from '@/mock/command-center/overview';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 type O = CommandData['overview'];
 const fmtK = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}K` : `${n}`);
@@ -437,7 +438,7 @@ const styles = StyleSheet.create({
   liveBadge: { position: 'absolute', top: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: Maple.error },
   liveBadgeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: WHITE },
   liveBadgeText: { fontSize: 9.5, fontWeight: '800', color: WHITE },
-  studentsBadge: { position: 'absolute', bottom: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: 'rgba(15,23,42,0.55)' },
+  studentsBadge: { position: 'absolute', bottom: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: Overlay.tint0F172AA55 },
   studentsText: { fontSize: 11, fontWeight: '700', color: WHITE },
   classTitle: { fontSize: 12.5, fontWeight: '700', color: NAVY },
   classTeacher: { fontSize: 11.5, color: BODY },

@@ -1,0 +1,64 @@
+/**
+ * The design build's sample API answers marks and messages in the real API's shape: a learner's subject marks are
+ * graded by the API's own scale (api/internal/reports/bands.go), a class's marks are that class's learners, and a
+ * conversation carries its category, folders and read state, which a change keeps for the visit.
+ */
+import type { ThreadSummary } from '@/lib/messages/queries';
+import type { SubjectMark } from '@/lib/reports/queries';
+
+import { mockApiFetch } from './shared';
+
+/** The API's lower-secondary scale, highest first. */
+const BANDS: readonly [number, string, string][] = [
+  [90, 'A*', 'Outstanding'],
+  [80, 'A', 'Excellent'],
+  [70, 'B', 'Very Good'],
+  [60, 'C', 'Good'],
+  [50, 'D', 'Moderate'],
+  [40, 'E', 'Basic'],
+  [30, 'F', 'Below Average'],
+  [0, 'G', 'Ungraded'],
+];
+
+const band = (total: number) => BANDS.find(([min]) => total >= min) ?? BANDS[BANDS.length - 1];
+
+async function list<T>(path: string): Promise<T[]> {
+  const res = await mockApiFetch(path);
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { results: T[] }).results;
+}
+
+describe('the sample API', () => {
+  it('grades the learner’s subject marks by the API’s scale', async () => {
+    const marks = await list<SubjectMark>('/api/v1/grading/subjects/');
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) {
+      const total = Number(m.formative_score) + Number(m.summative_score);
+      expect(Number(m.total_score)).toBe(total);
+      const [, grade, descriptor] = band(total);
+      expect([m.class_title, m.grade_letter, m.descriptor]).toEqual([m.class_title, grade, descriptor]);
+    }
+  });
+
+  it('answers a class’s marks with that class’s learners', async () => {
+    const marks = await list<SubjectMark>('/api/v1/grading/subjects/?class=1');
+    expect(marks.length).toBeGreaterThan(1);
+    expect(marks.every((m) => m.assigned_class === 1)).toBe(true);
+    expect(new Set(marks.map((m) => m.student)).size).toBe(marks.length);
+  });
+
+  it('gives each conversation its category and folders, and keeps a change for the visit', async () => {
+    const threads = await list<ThreadSummary>('/api/v1/messages/threads/');
+    expect(threads.every((t) => typeof t.category === 'string' && typeof t.starred === 'boolean' && typeof t.archived === 'boolean')).toBe(true);
+    const first = threads[0];
+    const res = await mockApiFetch(`/api/v1/messages/threads/${first.id}/state/`, { method: 'PATCH', body: JSON.stringify({ starred: !first.starred }) });
+    expect(res.status).toBe(200);
+    const again = (await list<ThreadSummary>('/api/v1/messages/threads/')).find((t) => t.id === first.id);
+    expect(again?.starred).toBe(!first.starred);
+  });
+
+  it('names classes the way Maple does', async () => {
+    const threads = await list<ThreadSummary>('/api/v1/messages/threads/');
+    expect(threads.some((t) => /Form \d/.test(t.class_name ?? ''))).toBe(false);
+  });
+});

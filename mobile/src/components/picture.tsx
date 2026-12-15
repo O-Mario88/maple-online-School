@@ -1,21 +1,34 @@
 /**
- * Maple's Image: expo-image with one rule on top. Interface icons are never
+ * Maple's Image: expo-image (a plain <img> on the web, components/image-view.web.tsx) with one rule on top. Interface icons are never
  * raster. When a page passes one of the icon crops from the reference
  * screenshots (listed in mock/icon-art.ts), it is drawn as a crisp Lucide
  * vector in a soft tile of the same size; photographs, covers and logos pass
- * straight through to expo-image.
+ * straight through to the image element.
  */
-import { Image as ExpoImage, type ImageProps } from 'expo-image';
+import type { ImageProps } from 'expo-image';
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image as NativeImage, type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { ImageView } from '@/components/image-view';
 import { Maple } from '@/constants/maple';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Palette } from '@/constants/palette';
 
-type Tone = 'blue' | 'green' | 'amber' | 'red' | 'teal' | 'slate';
+export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'teal' | 'slate';
+
+/** A vector icon in a soft tile, passed where a page would otherwise pass an image. */
+export interface IconArt {
+  readonly art: { readonly icon: IconName; readonly tone: Tone };
+}
+
+export const iconArt = (icon: IconName, tone: Tone): IconArt => ({ art: { icon, tone } });
+
+const isIconArt = (source: unknown): source is IconArt => typeof source === 'object' && source !== null && 'art' in source;
+
+/** What a page can show in an image's place: a photo or bundled file, or an icon tile. */
+export type Picture = ImageProps['source'] | IconArt;
 
 const TONES: Readonly<Record<Tone, { fg: string; bg: string }>> = {
   blue: { fg: Maple.blue, bg: Maple.blueSoft },
@@ -26,14 +39,30 @@ const TONES: Readonly<Record<Tone, { fg: string; bg: string }>> = {
   slate: { fg: Maple.secondary, bg: Palette.blue100 },
 };
 
+/** A tone's glyph and tile colours, for a tinted surface that sits with these tiles (a count chip, say). */
+export const toneColors = (tone: Tone): { fg: string; bg: string } => TONES[tone];
+
 /** The icon glyph fills about this much of its tile. */
 const GLYPH_RATIO = 0.55;
 const FALLBACK_SIZE = 24;
 
 /** Bundled assets are numbers on phones and {uri, width, height} objects on the web; both are stable per asset. */
-function artFor(source: ImageProps['source']) {
+function artFor(source: Picture) {
+  if (isIconArt(source)) return source.art;
   if (source === null || source === undefined || typeof source === 'string') return undefined;
   return mockData()?.iconArt.get(source);
+}
+
+/**
+ * A picture's whole address, for an API answer that names it (a design build's sample covers): a bundled asset's
+ * address on this device, or an { uri } as it is, made whole against the page on the web. None for icon art.
+ */
+export function pictureAddress(source: unknown): string | null {
+  let uri: string | null = null;
+  if (typeof source === 'number') uri = NativeImage.resolveAssetSource(source)?.uri ?? null;
+  else if (source && typeof source === 'object' && 'uri' in source && typeof source.uri === 'string') uri = source.uri;
+  if (!uri || /^[a-z][a-z0-9+.-]*:/i.test(uri)) return uri;
+  return typeof window !== 'undefined' && window.location?.origin ? new URL(uri, window.location.origin).href : uri;
 }
 
 /**
@@ -42,7 +71,7 @@ function artFor(source: ImageProps['source']) {
  * it (an empty alt on the web). Anything else gets an `accessibilityLabel`, read out and used as alt.
  */
 type Described = { accessibilityLabel: string; decorative?: false } | { decorative: true; accessibilityLabel?: undefined };
-export type MapleImageProps = Omit<ImageProps, 'accessibilityLabel' | 'alt' | 'accessible'> & Described;
+export type MapleImageProps = Omit<ImageProps, 'accessibilityLabel' | 'alt' | 'accessible' | 'source'> & { source?: Picture } & Described;
 
 /**
  * Screen readers skip a decorative image: an empty alt on the web, hidden on iOS and Android.
@@ -54,7 +83,8 @@ export function Image({ decorative = false, ...props }: MapleImageProps) {
   const art = artFor(props.source);
   const label = decorative ? undefined : props.accessibilityLabel;
   if (art) return <IconTile icon={art.icon} tone={art.tone} style={props.style as ViewStyle} label={label} />;
-  return <ExpoImage {...props} {...(decorative ? DECORATIVE : { alt: label, accessible: true })} />;
+  const source = props.source as ImageProps['source'];
+  return <ImageView {...props} source={source} {...(decorative ? DECORATIVE : { alt: label, accessible: true })} />;
 }
 
 interface IconTileProps {

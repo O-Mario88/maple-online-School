@@ -5,8 +5,9 @@
  * Items marked `preview` are design screens built on mock data; they only
  * appear in builds with EXPO_PUBLIC_MOCK_DATA=true (see lib/mock.ts).
  */
-import { COMPASS_SECTIONS, compassHref } from './careers/sections';
+import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
+import { PUBLIC_PREVIEWS } from './public-previews';
 
 export const PORTALS = ['learner', 'teacher', 'parent', 'school', 'command'] as const;
 export type Portal = (typeof PORTALS)[number];
@@ -74,8 +75,8 @@ const p = (key: string, label: string, href: string, icon: IconName): NavItem =>
 const home = item('home', 'Home', '/', 'home');
 // Lessons and live classes live on the Classes page for everyone; staff plan and publish there.
 const lessons: NavItem = { ...item('lessons', 'Lessons', '/learn/live', 'play'), also: ['/learn/live'] };
-// One Library page for everyone; staff add and share items there.
-const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library'] };
+// One Library page for everyone; staff add and share items there. Past Papers sits under the Library crumbs.
+const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers'] };
 const curriculum = item('curriculum', 'Curriculum', '/curriculum', 'map');
 const fees = item('fees', 'Fees', '/fees', 'wallet');
 const school = item('school', 'Set-up', '/admin/onboarding', 'school');
@@ -87,37 +88,39 @@ const pricing = p('pricing', 'Pricing', '/plans', 'wallet');
 
 const inGroup = (group: string, items: readonly NavItem[]): NavItem[] => items.map((i) => ({ ...i, group }));
 const tab = (n: number, i: NavItem): NavItem => ({ ...i, tab: n });
-const compassSections: readonly NavItem[] = COMPASS_SECTIONS.map((sec) => p(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
+const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => p(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),
-  // and on phones the four numbered tabs plus More.
+  // and on phones the four numbered tabs plus More (the Dec 2026 home design: Home, Subjects, Classes, Library).
   learner: [
     tab(1, home),
     p('plan', 'My Plan', '/learn/plan', 'target'),
-    p('subjects', 'Subjects', '/learn/course', 'book'),
+    // The Subject Library: every subject of the learner's class, on the API in every build. A class's course
+    // page opens from it, so it lights Subjects too.
+    tab(2, { ...item('subjects', 'Subjects', '/learn/subjects', 'book'), also: ['/learn/course'] }),
     { ...p('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
-    tab(4, { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' }),
-    p('progress', 'Progress', '/learn/progress', 'chart'),
-    library,
-    { ...p('schools', 'School Network', '/learn/schools', 'building'), short: 'Schools', also: ['/learn/apply'] },
+    { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
+    item('progress', 'Progress', '/learn/progress', 'chart'),
+    tab(4, library),
+    // School Network: the shared network, on the API in every build (school discovery is inside it).
+    { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
     { ...p('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
     ...inGroup('More', [
-      tab(2, p('explore', 'Explore', '/learn/explore', 'search')),
+      p('explore', 'Explore', '/learn/explore', 'search'),
       p('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
       p('exam', 'Exam Practice', '/learn/paper', 'timer'),
       p('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
       p('passport', 'Achievements', '/learn/passport', 'trophy'),
       p('squad', 'Study Squads', '/learn/squads', 'people'),
-      p('projects', 'Projects', '/learn/projects', 'folder'),
+      item('projects', 'Projects', '/learn/projects', 'folder'),
       p('account', 'My Account', '/learn/account', 'person'),
       p('billing', 'Billing', '/learn/billing', 'wallet'),
       pricing,
       fees,
       curriculum,
-      p('offline', 'Offline', '/learn/offline', 'cloud'),
     ]),
   ],
   teacher: [
@@ -175,7 +178,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     p('subscription', 'Subscription & billing', '/admin/subscription', 'receipt'),
     p('admissions', 'Admissions', '/admin/admissions', 'clipboard'),
     p('school-growth', 'School growth', '/admin/growth', 'pulse'),
-    p('community', 'School community', '/admin/community', 'people'),
+    // School Community merged into School Network (docs/school-network.md): the school's dashboard there.
+    p('community', 'School Network', '/network/school', 'globe'),
     p('school-profile', 'School profile', '/admin/school-profile', 'building'),
   ],
   command: [
@@ -204,6 +208,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     p('pf-profitability', 'Profitability', '/command/finance/profitability', 'chart'),
     p('pf-integrations', 'Integrations', '/command/finance/integrations', 'link'),
     { ...curriculum, designHref: '/command/curricula' },
+    // Phase 3 of docs/curriculum-cbc.md: on the API in every build, for platform admins.
+    { ...item('alignment', 'Curriculum review', '/command/alignment', 'check'), short: 'Review' },
     library,
     p('ops', 'Operations', '/command/ops', 'live'),
     p('security', 'Security', '/command/security', 'alert'),
@@ -239,43 +245,11 @@ export function activeKey(items: readonly NavItem[], pathname: string): string |
   return items.find((i) => i.href !== '/' && [i.href, ...(i.also ?? [])].some(under))?.key;
 }
 
-/**
- * Public pages anyone can open without signing in. Design builds show them
- * on sample data; deployment builds say "Coming soon" until the API serves them.
- */
-export const PUBLIC_PREVIEWS = [
-  { href: '/welcome', label: 'Home page', icon: 'sparkle' },
-  { href: '/explore', label: 'Catalogue', icon: 'search' },
-  { href: '/schools', label: 'For schools', icon: 'school' },
-  { href: '/shorts', label: 'Maple Shorts', icon: 'play' },
-  { href: '/@sarah-kimani', route: '[handle]', label: 'Teacher storefront', icon: 'person' },
-  { href: '/live/p7-maths-revision-bootcamp', route: 'live/[slug]', label: 'Live bootcamp', icon: 'live' },
-  { href: '/past-papers/uneb-uce/mathematics/2025', route: 'past-papers/[board]/[subject]/[year]', label: 'Past paper (free question)', icon: 'book' },
-  { href: '/courses/complete-mathematics-primary-7', route: 'courses/[slug]', label: 'Subject page', icon: 'book' },
-  { href: '/event', label: 'Live event', icon: 'live' },
-  { href: '/digest', label: 'Weekly digest', icon: 'chat' },
-  { href: '/p/digest/eyJjaGlsZCI6ImFpc2hhLW5hbXV0ZWJpIiwid2VlayI6IjIwMjYtMTEtMDIiLCJleHAiOjE3OTQ4NjI3NDAwMDB9.demo-signature', route: 'p/digest/[token]', label: 'Parent Sunday digest', icon: 'chat' },
-  { href: '/pay', label: 'Fee payment link', icon: 'wallet' },
-  { href: '/pay/eyJpbnZvaWNlIjoiSU5WLTIwMjYtMDAwNDU4IiwiZXhwIjoxNzk0ODYyNzQwMDAwfQ.demo-signature', route: 'pay/[token]', label: 'One-tap checkout', icon: 'wallet' },
-  { href: '/verify', label: 'Certificate check', icon: 'check' },
-  { href: '/help', label: 'Help and status', icon: 'flag' },
-  { href: '/get-started', label: 'Get-started wizard', icon: 'sparkle' },
-  { href: '/qr-sign-in', label: 'Sign in with a QR code', icon: 'qr' },
-  { href: '/qr-login', label: 'Classroom QR badge login', icon: 'qr' },
-  { href: '/consent', label: 'Parent consent', icon: 'hand' },
-  { href: '/guardian-consent', label: 'Ask a guardian (age gate)', icon: 'people' },
-  { href: '/claim-child', label: 'Link your child', icon: 'people' },
-  { href: '/pricing', label: 'Pricing', icon: 'wallet' },
-  { href: '/curriculums', label: 'Curriculums', icon: 'map' },
-  { href: '/teachers', label: 'For teachers', icon: 'cap' },
-  { href: '/about', label: 'About Maple', icon: 'sparkle' },
-  { href: '/terms', label: 'Terms of Service', icon: 'clipboard' },
-  { href: '/privacy', label: 'Privacy Policy', icon: 'lock' },
-] as const satisfies readonly { href: string; route?: string; label: string; icon: IconName }[];
+/** The public pages (lib/public-previews, kept apart so the home page loads it without this file). */
+export { PUBLIC_PREVIEWS };
 
 /** Screens that open over any portal: reached from buttons, not a menu. */
 export const SHARED_PREVIEWS = [
-  { href: '/copilot', label: 'Ask Maple', icon: 'sparkle' },
   { href: '/report-concern', label: 'Report a concern', icon: 'flag' },
   { href: '/checkout', label: 'Checkout', icon: 'wallet' },
 ] as const satisfies readonly { href: string; label: string; icon: IconName }[];

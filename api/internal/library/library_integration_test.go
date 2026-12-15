@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strconv"
@@ -9,8 +10,18 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
+
+// testKey signs file links in tests.
+var testKey = []byte("library-test-key")
+
+func decode(raw string) map[string]any {
+	var out map[string]any
+	_ = json.Unmarshal([]byte(raw), &out)
+	return out
+}
 
 const (
 	itemsURL    = "/api/v1/library/items/"
@@ -22,12 +33,14 @@ type shelf struct {
 	w                                         *testkit.World
 	school, teacher, colleague, head, student int64
 	outsider, admin                           int64
+	// s1 and biology place items on the curriculum (6c): S1 takes Biology in the seeded curriculum.
+	s1, biology int64
 }
 
 func newShelf(t *testing.T) shelf {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser).Mount(r)
+	NewHandler(NewPostgresStore(w.Pool), w.Auth.RequireUser, Files{Blobs: media.DiskBlobs{Dir: t.TempDir()}, Links: FileSigner(testKey)}).Mount(r)
 	w.Router = r
 	s := shelf{w: w, school: w.School("Library School")}
 	s.teacher = w.Person("teacher", "subject_teacher", s.school)
@@ -36,6 +49,14 @@ func newShelf(t *testing.T) shelf {
 	s.student = w.Person("student", "student", s.school)
 	s.outsider = w.Person("teacher", "subject_teacher", w.School("Other School"))
 	s.admin = w.Person("admin", "", 0)
+	ctx := context.Background()
+	if err := w.Pool.QueryRow(ctx, `SELECT cl.id, s.id FROM curriculum_classlevel cl
+		JOIN curriculum_educationlevel el ON el.id = cl.level_id JOIN curriculum_curriculumtrack tr ON tr.id = el.track_id
+		JOIN curriculum_country c ON c.id = tr.country_id
+		JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id JOIN curriculum_subject s ON s.id = sc.subject_id
+		WHERE c.code = 'UG' AND tr.name = 'NCDC' AND cl.name = 'S1' AND s.code = 'BIO'`).Scan(&s.s1, &s.biology); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
 		ctx := context.Background()
 		people := []int64{s.teacher, s.colleague, s.head, s.student, s.outsider, s.admin}
@@ -55,11 +76,26 @@ func newShelf(t *testing.T) shelf {
 
 func (s shelf) add(t *testing.T, user int64, body map[string]any) map[string]any {
 	t.Helper()
+	body = s.placed(body)
 	code, res := s.w.Call(user, http.MethodPost, itemsURL, body)
 	if code != http.StatusCreated {
 		t.Fatalf("add %v: %d %v", body, code, res)
 	}
 	return res
+}
+
+// placed gives an item for a school's library or all of Maple a place on the curriculum when the test gives none:
+// S1 Biology under a supplementary topic.
+func (s shelf) placed(body map[string]any) map[string]any {
+	scope, _ := body["visibility_scope"].(string)
+	if _, has := body["class_level"]; has || (scope != Institution && scope != Global) {
+		return body
+	}
+	out := map[string]any{"class_level": s.s1, "subject": s.biology, "supplementary_topic": "Reading around the subject"}
+	for k, v := range body {
+		out[k] = v
+	}
+	return out
 }
 
 func ids(page map[string]any) []string {
@@ -109,7 +145,7 @@ func TestWhoSeesWhichLibraryItem(t *testing.T) {
 	if code, _ := s.w.Call(s.teacher, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve"}); code != http.StatusForbidden {
 		t.Errorf("only administrators moderate: %d", code)
 	}
-	if code, res := s.w.Call(s.admin, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve"}); code != http.StatusOK || res["publication_status"] != "published" {
+	if code, res := s.w.Call(s.admin, http.MethodPost, itemsURL+global+"/moderate/", map[string]any{"decision": "approve", "checks": allChecks}); code != http.StatusOK || res["publication_status"] != "published" {
 		t.Fatalf("approve: %d %v", code, res)
 	}
 	check("another school after approval", s.outsider, []string{global}, nil)
@@ -136,7 +172,6 @@ func TestLibraryWriteRules(t *testing.T) {
 		{"no title", s.teacher, map[string]any{"title": " ", "content_type": "notes", "external_url": "https://a.org"}, http.StatusBadRequest},
 		{"unknown type", s.teacher, map[string]any{"title": "x", "content_type": "meme", "external_url": "https://a.org"}, http.StatusBadRequest},
 		{"unsafe link", s.teacher, map[string]any{"title": "x", "content_type": "notes", "external_url": "javascript:alert(1)"}, http.StatusBadRequest},
-		{"no link", s.teacher, map[string]any{"title": "x", "content_type": "notes"}, http.StatusBadRequest},
 		{"another school's library", s.outsider, map[string]any{"title": "x", "content_type": "notes", "external_url": "https://a.org", "visibility_scope": "institution", "owner_institution": s.school}, http.StatusForbidden},
 	}
 	for _, r := range refused {
@@ -266,3 +301,150 @@ func TestClassReadingLists(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func TestItemsNameTheirClassLevel(t *testing.T) {
+	s := newShelf(t)
+	var p6 int64
+	if err := s.w.Pool.QueryRow(context.Background(), `SELECT id FROM curriculum_classlevel WHERE name = 'P6' LIMIT 1`).Scan(&p6); err != nil {
+		t.Skipf("no P6 class level in this database: %v", err)
+	}
+	item := s.add(t, s.teacher, map[string]any{"title": "Fractions for P6", "content_type": "notes", "external_url": "https://example.org/f", "class_level": p6})
+	if item["class_level_name"] != "P6" {
+		t.Errorf("a new item names its class level: %v", item["class_level_name"])
+	}
+	_, page := s.w.Call(s.teacher, http.MethodGet, itemsURL+"?q=fractions", nil)
+	results, _ := page["results"].([]any)
+	if len(results) == 0 || results[0].(map[string]any)["class_level_name"] != "P6" {
+		t.Errorf("the list names each item's class level: %v", results)
+	}
+	general := s.add(t, s.teacher, map[string]any{"title": "Study tips", "content_type": "notes", "external_url": "https://example.org/t"})
+	if general["class_level_name"] != "" {
+		t.Errorf("an item for every level has an empty class level name: %v", general["class_level_name"])
+	}
+}
+
+const studyNextURL = "/api/v1/library/study-next/"
+
+// weakTopic gives the shelf's learner two marked tests on one topic (30% and 40%) and puts a vetted and an
+// unvetted library item on that topic.
+func (s shelf) weakTopic(t *testing.T) {
+	ctx := context.Background()
+	var subject, topic int64
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, "Study Maths "+strconv.FormatInt(s.school, 10)).Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.w.Pool.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id)
+		VALUES ('Fractions', 1, (SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1), $1) RETURNING id`, subject).Scan(&topic); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = s.w.Pool.Exec(ctx, `UPDATE assessments_assessment SET topic_id = NULL WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, topic)
+		_, _ = s.w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
+	})
+	for _, mark := range []int{30, 40} {
+		var test, sub int64
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, topic_id, created_by_id)
+			VALUES ('quiz', 'teacher', 100, now() - interval '5 days', '', true, 'Fractions check', $1, $2) RETURNING id`, topic, s.teacher).Scan(&test); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.w.Pool.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
+			VALUES ('graded', now() - interval '5 days', '{}', $1, $2, $3) RETURNING id`, mark, test, s.student).Scan(&sub); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES ($1, '', now() - interval '4 days', $2)`, mark, sub); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, it := range []struct{ title, moderation string }{{"Fractions practice set", "approved"}, {"Unvetted fractions notes", "pending"}} {
+		if _, err := s.w.Pool.Exec(ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope,
+			publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version,
+			is_featured, created_at, updated_at, uploaded_by_id, topic_id, subject_id, published_at)
+			VALUES (gen_random_uuid(), $1, '', 'worksheet', 'platform', 'primary', 'global', 'published', $2, '', '', '', '', 'none', 'en', 1, false,
+			        now(), now(), $3, $4, $5, now())`, it.title, it.moderation, s.teacher, topic, subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLearnersSeeStudyMaterialForTheirWeakestTopics(t *testing.T) {
+	s := newShelf(t)
+	code, body := s.w.Call(s.student, http.MethodGet, studyNextURL, nil)
+	if code != http.StatusOK || len(body["results"].([]any)) != 0 {
+		t.Fatalf("nothing marked yet, nothing suggested: %d %v", code, body)
+	}
+
+	s.weakTopic(t)
+	code, body = s.w.Call(s.student, http.MethodGet, studyNextURL, nil)
+	if code != http.StatusOK {
+		t.Fatalf("%d %v", code, body)
+	}
+	results := body["results"].([]any)
+	if len(results) != 1 {
+		t.Fatalf("one weak topic: %v", results)
+	}
+	topic := results[0].(map[string]any)
+	items := topic["items"].([]any)
+	if topic["topic"] != "Fractions" || len(items) != 1 || items[0].(map[string]any)["title"] != "Fractions practice set" {
+		t.Errorf("the vetted item for the weak topic, nothing unvetted: %v", topic)
+	}
+	for _, key := range []string{"average", "risk", "score", "tier"} {
+		if _, shown := topic[key]; shown {
+			t.Errorf("a learner is shown what to study, not marks or risk (%s): %v", key, topic)
+		}
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, studyNextURL, nil); code != http.StatusForbidden {
+		t.Errorf("study suggestions are a learner's own: want 403, got %d", code)
+	}
+}
+
+func TestALearnersProgressOnOneItem(t *testing.T) {
+	s := newShelf(t)
+	item := idOf(s.add(t, s.teacher, map[string]any{"title": "Our Environment", "content_type": "textbook", "external_url": "https://v.org/env", "visibility_scope": "institution", "owner_institution": s.school}))
+	hidden := idOf(s.add(t, s.outsider, map[string]any{"title": "Elsewhere", "content_type": "notes", "external_url": "https://v.org/2"}))
+	url := func(id string) string { return itemsURL + id + "/progress/" }
+
+	code, res := s.w.Call(s.student, http.MethodGet, url(item), nil)
+	if code != http.StatusOK || res["status"] != "not_started" || res["completion_percentage"] != "0.00" || res["view_count"] != float64(0) || res["last_accessed"] != nil {
+		t.Fatalf("an item never opened: %d %v", code, res)
+	}
+	if code, res := s.w.Call(s.student, http.MethodPost, progressURL, map[string]any{"item": item, "completion": 68, "position": 12, "new_visit": true}); code != http.StatusOK {
+		t.Fatalf("save progress: %d %v", code, res)
+	}
+	code, res = s.w.Call(s.student, http.MethodGet, url(item), nil)
+	if code != http.StatusOK || res["status"] != "in_progress" || res["completion_percentage"] != "68.00" || res["last_position"] != float64(12) || res["last_accessed"] == nil || res["is_completed"] != false {
+		t.Errorf("the learner's saved progress: %d %v", code, res)
+	}
+	if code, _ := s.w.Call(s.student, http.MethodGet, url(hidden), nil); code != http.StatusNotFound {
+		t.Errorf("progress on an item the learner can't see: %d", code)
+	}
+	if code, _ := s.w.Call(s.teacher, http.MethodGet, url(item), nil); code != http.StatusForbidden {
+		t.Errorf("progress is a learner's: %d", code)
+	}
+}
+
+func TestItemsCarryTheirCover(t *testing.T) {
+	s := newShelf(t)
+	plain := idOf(s.add(t, s.teacher, map[string]any{"title": "No cover", "content_type": "notes", "external_url": "https://v.org/a", "visibility_scope": "institution", "owner_institution": s.school}))
+	covered := idOf(s.add(t, s.teacher, map[string]any{"title": "With cover", "content_type": "textbook", "external_url": "https://v.org/b", "visibility_scope": "institution", "owner_institution": s.school}))
+	if _, err := s.w.Pool.Exec(context.Background(), `UPDATE resources_contentitem SET thumbnail = 'library/our-environment.png' WHERE id = $1`, covered); err != nil {
+		t.Fatal(err)
+	}
+	_, got := s.w.Call(s.student, http.MethodGet, itemsURL+covered+"/", nil)
+	if got["cover"] != "/api/v1/site/assets/library/our-environment.png" {
+		t.Errorf("an item's cover is served as a site picture: %v", got["cover"])
+	}
+	_, got = s.w.Call(s.student, http.MethodGet, itemsURL+plain+"/", nil)
+	if v, ok := got["cover"]; !ok || v != nil {
+		t.Errorf("an item without a cover has a null cover: %v", got)
+	}
+	_, page := s.w.Call(s.student, http.MethodGet, itemsURL, nil)
+	results, _ := page["results"].([]any)
+	for _, r := range results {
+		if m := r.(map[string]any); m["id"] == covered && m["cover"] != "/api/v1/site/assets/library/our-environment.png" {
+			t.Errorf("the list carries the cover too: %v", m)
+		}
+	}
+}

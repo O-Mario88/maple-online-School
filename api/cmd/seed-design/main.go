@@ -43,6 +43,8 @@ func run() error {
 	dataPath := flag.String("data", filepath.Join("..", ".local", "design-data.json"), "the export from `npm run design:export`")
 	dbURL := flag.String("db", envOr("DESIGN_DATABASE_URL", defaultDB), "the local design database (its name must end in _design)")
 	accountsOut := flag.String("accounts", filepath.Join("..", ".local", "design-accounts.env"), "where to write the sign-in emails")
+	pagesPath := flag.String("pages", filepath.Join("..", ".local", "design-pages.json"), "every sample page, from `npm run design:export`")
+	appRoot := flag.String("app", filepath.Join("..", "mobile"), "the app folder the sample images are in")
 	flag.Parse()
 
 	name, err := checkTarget(*dbURL, os.Getenv("APP_ENV"))
@@ -76,15 +78,409 @@ func run() error {
 		return fmt.Errorf("migrate %s: %w", name, err)
 	}
 
+	// Every sample page, for the steps that store one.
+	exported, err := loadPages(*pagesPath)
+	if err != nil {
+		return err
+	}
 	s := newSeeder(ctx, pool, data, hash)
+	s.pages = exported
 	for _, step := range s.steps() {
 		if err := step.run(); err != nil {
 			return fmt.Errorf("%s: %w", step.name, err)
 		}
 	}
+	pages, images, err := seedPages(ctx, pool, *pagesPath, *appRoot)
+	if err != nil {
+		return fmt.Errorf("sample pages: %w", err)
+	}
+	// The homepage is real site content now: the API serves it, so the app draws it from the API.
+	homeClasses, err := seedHome(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("homepage: %w", err)
+	}
+	fmt.Printf("Stored the homepage as site content, with %d live classes.\n", homeClasses)
+	catalogueItems, err := seedCatalogue(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("catalogue: %w", err)
+	}
+	fmt.Printf("Stored the Explore catalogue: %d items.\n", catalogueItems)
+	handle, err := seedStorefront(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher storefront: %w", err)
+	}
+	fmt.Printf("Stored the teacher storefront /@%s.\n", handle)
+	course, err := seedCourse(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("course page: %w", err)
+	}
+	fmt.Printf("Stored the course page /courses/%s.\n", course)
+	live, err := seedLive(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("live class page: %w", err)
+	}
+	fmt.Printf("Stored the live class page /live/%s.\n", live)
+	claim, err := seedClaim(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("parent claim code: %w", err)
+	}
+	fmt.Printf("Stored an open parent claim code, %s.\n", claim)
+	class, err := seedSetup(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("set-up wizard: %w", err)
+	}
+	fmt.Printf("Stored the design learner's set-up (%s).\n", class)
+	answers, err := seedHelp(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("help centre: %w", err)
+	}
+	fmt.Printf("Stored the help centre: %d answers.\n", answers)
+	partners, err := seedAbout(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("about page: %w", err)
+	}
+	fmt.Printf("Stored the about page, with %d partners.\n", partners)
+	steps, err := seedTeachers(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("teachers page: %w", err)
+	}
+	fmt.Printf("Stored the teachers page, with %d steps.\n", steps)
+	passes, err := seedPricing(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("pricing page: %w", err)
+	}
+	fmt.Printf("Stored the pricing page: the free card and %d passes.\n", passes)
+	billingPasses, err := seedBilling(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("billing page: %w", err)
+	}
+	fmt.Printf("Stored the billing page's words for %d passes.\n", billingPasses)
+	billingRecs, err := seedBillingRecords(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the design learner's billing: %w", err)
+	}
+	fmt.Printf("Stored the design learner's %d payment methods, %d Study Credits top-ups and UGX %d brought forward.\n",
+		len(billingRecs.Methods), len(billingRecs.TopUps), billingRecs.BroughtForward)
+	schoolPlans, err := seedSchoolsPricing(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("schools pricing page: %w", err)
+	}
+	fmt.Printf("Stored the schools' plans and pricing page: %d plans.\n", schoolPlans)
+	papers, err := seedPastPapers(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("past papers: %w", err)
+	}
+	fmt.Printf("Stored the past paper pages: %d papers.\n", papers)
+	examQuestions, err := seedPractice(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("practice paper: %w", err)
+	}
+	fmt.Printf("Stored the exam simulator's practice paper: %d questions.\n", examQuestions)
+	studyTime, err := seedAccount(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("learner account: %w", err)
+	}
+	fmt.Printf("Stored the design learner's account (studies %s).\n", studyTime)
+	careers, err := seedCompass(ctx, pool, exported, *appRoot, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("Career Compass: %w", err)
+	}
+	fmt.Printf("Stored Career Compass: %d careers, and the design learner's saves.\n", careers)
+	certificate, err := seedCertificate(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("certificate: %w", err)
+	}
+	fmt.Printf("Stored the sample certificate %s as the design learner's.\n", certificate)
+	digestWeek, err := seedDigest(ctx, pool, exported, *appRoot, s.accountEmails["parent"], s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("digest link: %w", err)
+	}
+	fmt.Printf("Stored the design parent's digest link for the week of %s.\n", digestWeek.Format("2 Jan 2006"))
+	payInvoice, err := seedPayLink(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("pay link: %w", err)
+	}
+	fmt.Printf("Stored the design pay link for invoice %s.\n", payInvoice)
+	consentChild, err := seedConsent(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("guardian consent link: %w", err)
+	}
+	fmt.Printf("Stored the design guardian consent link for %s.\n", consentChild)
+	if err := seedQuickSignIn(ctx, pool, exported, *appRoot); err != nil {
+		return fmt.Errorf("badge login pictures: %w", err)
+	}
+	fmt.Println("Stored the badge login page's pictures.")
+	counsellors, err := seedCounselling(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("career counselling: %w", err)
+	}
+	fmt.Printf("Stored %d career counsellors, their times and the design learner's session.\n", counsellors)
+	shortClips, err := seedShorts(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("maple shorts: %w", err)
+	}
+	fmt.Printf("Stored Maple Shorts, with %d clips and their pictures.\n", shortClips)
+	bills, err := seedBooks(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's expenses: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's own bills and their approvals.\n", bills)
+	if err := seedExpensePlans(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's expense plans: %w", err)
+	}
+	fmt.Println("Stored Maple's budgets, recurring bills, cost centres and the Expenses page's figures.")
+	payrollStaff, err := seedPayroll(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's payroll: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's own staff, their pay and the sample payroll runs.\n", payrollStaff)
+	if err := seedPayrollPlans(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's payroll plans: %w", err)
+	}
+	fmt.Println("Stored the year-end bonus run, the payroll calendar, staff emails and the Payroll page's figures.")
+	invoices, err := seedInvoices(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's invoices: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's own invoices, with their payments.\n", invoices)
+	schoolInvoices, err := seedSchoolInvoices(ctx, pool, exported)
+	if err != nil {
+		return fmt.Errorf("the school's invoices from maple: %w", err)
+	}
+	fmt.Printf("Stored %d of Kampala Hill School's termly invoices from Maple.\n", schoolInvoices)
+	if err := seedInvoiceExtras(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's customers, price list and invoice figures: %w", err)
+	}
+	fmt.Println("Stored Maple's customers, price list, exchange rates and the Invoices page's figures.")
+	contracts, err := seedContracts(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's contracts: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's contracts with schools.\n", contracts)
+	if err := seedContractPlans(ctx, pool, exported, time.Now()); err != nil {
+		return fmt.Errorf("maple's contract figures: %w", err)
+	}
+	fmt.Println("Stored the schools' billing contacts and the Contracts page's figures.")
+	subscribers, err := seedSubscriptionPlans(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's subscriptions: %w", err)
+	}
+	fmt.Printf("Stored %d subscriptions, Maple's per-school plans and the Subscriptions page's figures.\n", subscribers)
+	payments, err := seedTransactionPlans(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("maple's payments: %w", err)
+	}
+	fmt.Printf("Stored %d of Maple's payments and the Transactions page's figures.\n", payments)
+	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learner course: %w", err)
+	}
+	fmt.Printf("Stored the design learner's course %s.\n", learnerCourse)
+	schemes, err := seedSchools(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("schools page: %w", err)
+	}
+	fmt.Printf("Stored the schools page: %d sample schemes of work.\n", schemes)
+	cohort, err := seedSchoolResults(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("schools results cohort: %w", err)
+	}
+	fmt.Printf("Stored the schools results cohort: %d learners with their marks and registers.\n", cohort)
+	streak, err := seedLearnerHome(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learner home: %w", err)
+	}
+	fmt.Printf("Stored the design learner's home (a streak of %d days).\n", streak)
+	videos, err := seedVideoLessons(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("video lessons: %w", err)
+	}
+	fmt.Printf("Stored the design learner's %d video lessons.\n", videos)
+	book, err := seedBookReader(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("book reader: %w", err)
+	}
+	fmt.Printf("Stored the design learner's place in %s.\n", book)
+	flagged, err := seedTeacherHome(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher home: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's home (%d flagged learners).\n", flagged)
+	calEvents, err := seedTeacherCalendar(ctx, pool, exported, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher calendar: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's calendar (%d weekly events).\n", calEvents)
+	learners, err := seedTeacherLearners(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher learners: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's mastery heatmap (%d learners in primary cohort).\n", learners)
+	// After the teacher's learners: the register finds them by name.
+	onRegister, err := s.seedClassRegister(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("the class register: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's class register (%d learners, the recording's chapters and the teacher's changes).\n", onRegister)
+	// After the register: the storefront's reviews are by two of its learners.
+	editor, err := s.seedStorefrontEditor(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("the teacher's storefront: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's storefront @%s (%d reviews with words; %d learners and %d reviews in all with those brought forward).\n",
+		editor.handle, len(editor.reviews), editor.students, editor.reviewCount)
+	classSpaces, err := seedTeacherClassSpaces(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher class spaces: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's class spaces (%d spaces).\n", classSpaces)
+	verificationDocs, err := seedTeacherVerification(ctx, pool, exported, mediaBlobs(), s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher verification: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's verification (a draft application with %d sample documents).\n", verificationDocs)
+	libraryFiles, err := s.seedTeacherLibrary(exported, *appRoot, s.accountEmails["teacher"], hash)
+	if err != nil {
+		return fmt.Errorf("teacher resource library: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's Resource Library (%d files, its folders, sharing and collections).\n", libraryFiles)
+	courseLessons, err := s.seedTeacherCourse(exported, *appRoot, s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher course editor: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's O-Level Mathematics draft for the Course editor (%d lessons, lesson 1.1's content, files and cover).\n", courseLessons)
+	// After the school's plan (the subscription plans): the Settings page's plan card lists what its version offers.
+	settingsPeople, bursarLocked, err := s.seedSchoolSettings(exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("school settings: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Settings (%d people with their positions, the Bursar's switches, the activity log and system settings).\n", settingsPeople)
+	if len(bursarLocked) > 0 {
+		fmt.Printf("  The sample lets the Bursar %s; Maple's policy doesn't, so those show locked off.\n", strings.Join(bursarLocked, " and "))
+	}
+	// After the school plans are on sale: step four lists each plan's card.
+	onboardingAdmin, err := s.seedOnboarding(exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("school onboarding: %w", err)
+	}
+	fmt.Printf("Stored the School Onboarding sample: Green Valley Primary School, set up by %s, on step one, and the plan cards.\n", onboardingAdmin)
+	// After the school's plan: its storage is the plan's. The school's head uploaded the sample's files; Maple's
+	// admin published its public ones.
+	libraryResources, err := s.seedSchoolLibrary(exported, *appRoot, s.accountEmails["institution"], s.accountEmails["admin"])
+	if err != nil {
+		return fmt.Errorf("school library: %w", err)
+	}
+	fmt.Printf("Stored Kampala Hill School's Library (%d resources, its folders and departments, the counts brought forward) and Maple's public resources.\n", libraryResources)
+	if err := s.seedSchoolTimetable(exported, *appRoot); err != nil {
+		return fmt.Errorf("school timetable: %w", err)
+	}
+	fmt.Println("Stored Kampala Hill School's Timetable: the school day, Primary 4A's periods per week, Primary 5B's double-booked lesson and the substitutes' Primary 4B lessons.")
+	// After the timetable: a mark is entered by the subject's teacher on Primary 4A's timetable.
+	if err := s.seedSchoolReportCards(exported, *appRoot); err != nil {
+		return fmt.Errorf("school report cards: %w", err)
+	}
+	fmt.Println("Stored Kampala Hill School's Report Cards: Primary 4A's Mathematics marks, Daniel Okello's other subjects, the admission numbers, the signatures and the seal.")
+	gradingSubs, err := seedTeacherGrading(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], hash, time.Now())
+	if err != nil {
+		return fmt.Errorf("teacher grading: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's Speed-Grader queue (%d submissions).\n", gradingSubs)
+	earningRows, err := seedTeacherEarnings(ctx, pool, exported, s.accountEmails["teacher"])
+	if err != nil {
+		return fmt.Errorf("teacher earnings: %w", err)
+	}
+	fmt.Printf("Stored the design teacher's earnings ledger (%d records).\n", earningRows)
+	// After the teachers' own earnings: the register counts every teacher's records before it brings the rest forward.
+	payables, err := seedTeacherPayables(ctx, pool, exported, *appRoot, s.accountEmails["teacher"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the teacher payables register: %w", err)
+	}
+	fmt.Printf("Stored %d teachers on the payables register, the payout batches and the register's figures.\n", payables)
+	payoutRequests, err := seedPayouts(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("the payouts: %w", err)
+	}
+	fmt.Printf("Stored %d payouts waiting for approval, the transfers, retries and disputes, and the payouts figures.\n", payoutRequests)
+	settlementBatches, err := seedSettlements(ctx, pool, s.accountEmails["admin"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the settlements: %w", err)
+	}
+	fmt.Printf("Stored %d provider settlement batches with their receipts, refunds and bank deposits in the ledger.\n", settlementBatches)
+	revenueBatches, err := seedRevenue(ctx, pool, s.accountEmails["admin"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the revenue ledger: %w", err)
+	}
+	fmt.Printf("Stored the Revenue page's %d October batches, split into teacher escrow and Maple's commission, and its months before.\n", revenueBatches)
+	connections, err := seedIntegrations(ctx, pool, s.accountEmails["admin"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the integrations: %w", err)
+	}
+	fmt.Printf("Stored the %d financial integrations with today's deliveries, thirty days of webhook health, the exceptions and the sync log.\n", connections)
+	taxSales, err := seedTax(ctx, pool, s.accountEmails["admin"])
+	if err != nil {
+		return fmt.Errorf("tax and compliance: %w", err)
+	}
+	fmt.Printf("Stored Maple's VAT registration, %d October VAT sales with their eFRIS receipts, October's VAT return and the months brought forward.\n", taxSales)
+	schoolsInPipeline, err := seedInstitutions(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("the school pipeline: %w", err)
+	}
+	fmt.Printf("Stored %d schools in the onboarding pipeline, their owners, the tenant quota and the pipeline's figures.\n", schoolsInPipeline)
+	frameworks, err := seedCurricula(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("the curricula: %w", err)
+	}
+	fmt.Printf("Stored %d curriculum frameworks, their crests, UNEB's subjects and versions and the page's figures.\n", frameworks)
+	screened, err := seedTrustQueue(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("the verification queue: %w", err)
+	}
+	fmt.Printf("Stored %d screened teacher applications, their documents and faces and the queue's change since last month.\n", screened)
+	hubRecords, err := seedTrustHub(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("trust and safety: %w", err)
+	}
+	fmt.Printf("Stored %d Trust & Safety applications and cases, their faces and the hub's figures.\n", hubRecords)
+	rosterRows, err := seedRosterImports(ctx, pool, exported, s.accountEmails["institution"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the roster manager: %w", err)
+	}
+	fmt.Printf("Stored the Roster Manager's open import with %d rows shown, its counts brought forward and the school's finished imports.\n", rosterRows)
+	inquiries, err := seedAdmissions(ctx, pool, exported, *appRoot)
+	if err != nil {
+		return fmt.Errorf("admissions: %w", err)
+	}
+	if err := s.seedJournalsLastTerm(); err != nil {
+		return fmt.Errorf("journal entries last term: %w", err)
+	}
+	if err := s.seedAccountingOverview(); err != nil {
+		return fmt.Errorf("the accounting overview: %w", err)
+	}
+	fmt.Printf("Stored %d admissions inquiries with their families' consent, the campaigns and the term's figures brought forward.\n", inquiries)
+	feeFigures, err := seedFeesFigures(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("fees and finance: %w", err)
+	}
+	fmt.Printf("Stored %d Fees & Finance figures brought forward for the open term, so it adds up to the design's.\n", feeFigures)
+	growthFigures, err := seedGrowth(ctx, pool, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("school growth: %w", err)
+	}
+	fmt.Printf("Stored the school's network profile and %d School Growth figures brought forward, so it adds up to the design's.\n", growthFigures)
+	attendanceFigures, err := seedAttendancePage(ctx, s, exported, *appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("attendance: %w", err)
+	}
+	fmt.Printf("Stored the day's gate scans, staff leave and attendance alerts, and %d Attendance figures brought forward.\n", attendanceFigures)
+	planFigures, err := seedSchoolPlanFigures(ctx, pool, exported, time.Now())
+	if err != nil {
+		return fmt.Errorf("subscription and billing: %w", err)
+	}
+	fmt.Printf("Stored %d Subscription & Billing figures brought forward, so it adds up to the design's.\n", planFigures)
 	if err := writeAccounts(*accountsOut, s, password, generated); err != nil {
 		return err
 	}
+	fmt.Printf("Stored %d sample page groups and %d images.\n", pages, images)
 	fmt.Printf("Seeded %s: %d people, %d classes. Sign-in emails are in %s.\n", name, len(s.users), len(s.classes)+len(s.designClasses), *accountsOut)
 	return nil
 }

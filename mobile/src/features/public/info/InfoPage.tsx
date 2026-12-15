@@ -11,8 +11,8 @@ import type { MockData } from '@/mock';
 
 import { HomeNav } from '../HomeNav';
 import { Brand } from '../palette';
-import { PhoneBar } from '../PhoneBar';
 import { InfoSection } from './InfoBlocks';
+import { LIVE_INFO_PAGES } from './legalContent';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -23,19 +23,21 @@ const COLUMN = 1120;
 
 const go = (href: string) => router.push(href as Href);
 
-/** A public information page (Pricing, Curriculums, For Teachers, About, Terms, Privacy): hero, sections and the site footer. */
+/** A public information page (Terms, Privacy): hero, sections and the site footer. */
 export function InfoPage({ page }: { page: PageKey }) {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const wide = width >= DESKTOP_MIN;
 
-  if (!mock) return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
-  const p = mock.publicPages.infoPages[page];
+  const p = (page === 'terms' || page === 'privacy')
+    ? LIVE_INFO_PAGES[page]
+    : (mock?.publicPages.infoPages[page] ?? LIVE_INFO_PAGES[page]);
+  if (!p) return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
 
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        {wide ? <HomeNav wide active={p.nav} /> : <PhoneBar />}
+        <HomeNav active={p.nav} />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.content}>
           <View style={[styles.column, { width: Math.min(width, COLUMN) }, !wide && styles.columnPhone]}>
             <View style={[styles.hero, !wide && styles.heroPhone]}>
@@ -63,7 +65,7 @@ export function InfoPage({ page }: { page: PageKey }) {
               ) : null}
             </View>
             {p.blocks.map((b, i) => (
-              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} plans={mock.publicPages.pricingPlans} />
+              <InfoSection key={`${b.kind}-${i}`} block={b} wide={wide} />
             ))}
           </View>
         </PageScroll>

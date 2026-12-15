@@ -19,6 +19,9 @@ type User struct {
 	PasswordHash  string
 	IsActive      bool
 	EmailVerified bool
+	// GuardianStatus is "pending" for a learner under 18 whose parent or guardian hasn't agreed yet, else
+	// "not_required" or "approved".
+	GuardianStatus string
 }
 
 // Membership is a user's role inside one school.
@@ -38,13 +41,15 @@ type Child struct {
 
 // Me is the body of GET /api/v1/auth/me/.
 type Me struct {
-	ID          int64        `json:"id"`
-	Email       string       `json:"email"`
-	FullName    string       `json:"full_name"`
-	Role        string       `json:"role"`
-	CountryCode string       `json:"country_code"`
-	Memberships []Membership `json:"memberships"`
-	Children    []Child      `json:"children"`
+	ID          int64  `json:"id"`
+	Email       string `json:"email"`
+	FullName    string `json:"full_name"`
+	Role        string `json:"role"`
+	CountryCode string `json:"country_code"`
+	// GuardianStatus is "pending" while a learner under 18 waits for a guardian (the app asks one).
+	GuardianStatus string       `json:"guardian_status"`
+	Memberships    []Membership `json:"memberships"`
+	Children       []Child      `json:"children"`
 }
 
 // UserReader looks up accounts.

@@ -11,6 +11,123 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addLibraryBookmark = `-- name: AddLibraryBookmark :one
+INSERT INTO library_bookmarks (item_id, user_id, page) VALUES ($1, $2, $3)
+ON CONFLICT (user_id, item_id, page) DO UPDATE SET page = EXCLUDED.page
+RETURNING page, created_at
+`
+
+type AddLibraryBookmarkParams struct {
+	ItemID pgtype.UUID
+	UserID int64
+	Page   int32
+}
+
+type AddLibraryBookmarkRow struct {
+	Page      int32
+	CreatedAt pgtype.Timestamptz
+}
+
+// A bookmarked page; bookmarking it again keeps the first.
+func (q *Queries) AddLibraryBookmark(ctx context.Context, arg AddLibraryBookmarkParams) (AddLibraryBookmarkRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryBookmark, arg.ItemID, arg.UserID, arg.Page)
+	var i AddLibraryBookmarkRow
+	err := row.Scan(&i.Page, &i.CreatedAt)
+	return i, err
+}
+
+const addLibraryHighlight = `-- name: AddLibraryHighlight :one
+INSERT INTO library_highlights (item_id, user_id, page, quote, color, rects)
+SELECT $1::uuid, $2::bigint, $3::int, $4::text, $5::text, $6::jsonb
+WHERE (SELECT count(*) FROM library_highlights h WHERE h.user_id = $2::bigint AND h.item_id = $1::uuid) < $7::bigint
+RETURNING id, page, quote, color, rects, created_at
+`
+
+type AddLibraryHighlightParams struct {
+	ItemID        pgtype.UUID
+	UserID        int64
+	Page          int32
+	Quote         string
+	Color         string
+	Rects         []byte
+	MaxHighlights int64
+}
+
+type AddLibraryHighlightRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Quote     string
+	Color     string
+	Rects     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+// A new highlight, unless the person already has the most a book may hold.
+func (q *Queries) AddLibraryHighlight(ctx context.Context, arg AddLibraryHighlightParams) (AddLibraryHighlightRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryHighlight,
+		arg.ItemID,
+		arg.UserID,
+		arg.Page,
+		arg.Quote,
+		arg.Color,
+		arg.Rects,
+		arg.MaxHighlights,
+	)
+	var i AddLibraryHighlightRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Quote,
+		&i.Color,
+		&i.Rects,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const addLibraryNote = `-- name: AddLibraryNote :one
+INSERT INTO library_notes (item_id, user_id, page, body)
+SELECT $1::uuid, $2::bigint, $3::int, $4::text
+WHERE (SELECT count(*) FROM library_notes n WHERE n.user_id = $2::bigint AND n.item_id = $1::uuid) < $5::bigint
+RETURNING id, page, body, created_at, updated_at
+`
+
+type AddLibraryNoteParams struct {
+	ItemID   pgtype.UUID
+	UserID   int64
+	Page     int32
+	Body     string
+	MaxNotes int64
+}
+
+type AddLibraryNoteRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// A new note, unless the person already has the most a book may hold.
+func (q *Queries) AddLibraryNote(ctx context.Context, arg AddLibraryNoteParams) (AddLibraryNoteRow, error) {
+	row := q.db.QueryRow(ctx, addLibraryNote,
+		arg.ItemID,
+		arg.UserID,
+		arg.Page,
+		arg.Body,
+		arg.MaxNotes,
+	)
+	var i AddLibraryNoteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const archiveLibraryItem = `-- name: ArchiveLibraryItem :exec
 UPDATE resources_contentitem SET archived_at = now(), publication_status = 'archived', updated_at = now()
 WHERE id = $1
@@ -62,10 +179,10 @@ func (q *Queries) AssignItemToClass(ctx context.Context, arg AssignItemToClassPa
 
 const assignedReading = `-- name: AssignedReading :many
 SELECT a.id, a.student_id, a.assignment_type, a.note, a.due_date, a.target_class_id,
-       i.id AS item_id, i.title, i.content_type, i.external_url, i.file,
+       i.id AS item_id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        COALESCE(e.completion_percentage, 0)::numeric AS completion, COALESCE(e.is_completed, false)::boolean AS is_completed
 FROM resources_contentassignment a
-JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL
+JOIN resources_contentitem i ON i.id = a.content_item_id AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE a.is_active AND a.student_id = ANY($1::bigint[])
 ORDER BY COALESCE(e.is_completed, false), a.due_date NULLS LAST, i.title
@@ -82,7 +199,7 @@ type AssignedReadingRow struct {
 	Title          string
 	ContentType    string
 	ExternalUrl    string
-	File           pgtype.Text
+	HasFile        bool
 	Completion     pgtype.Numeric
 	IsCompleted    bool
 }
@@ -108,7 +225,7 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.Completion,
 			&i.IsCompleted,
 		); err != nil {
@@ -123,7 +240,7 @@ func (q *Queries) AssignedReading(ctx context.Context, learnerIds []int64) ([]As
 }
 
 const classReadingList = `-- name: ClassReadingList :many
-SELECT i.id, i.title, i.content_type, i.external_url, i.file,
+SELECT i.id, i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file,
        min(a.due_date)::timestamptz AS due_date, COALESCE(bool_or(a.assignment_type = 'required'), false)::boolean AS required,
        count(DISTINCT a.student_id) AS assigned,
        count(DISTINCT e.student_id) FILTER (WHERE e.is_completed) AS completed
@@ -132,7 +249,7 @@ JOIN resources_contentitem i ON i.id = r.content_item_id AND i.archived_at IS NU
 LEFT JOIN resources_contentassignment a ON a.content_item_id = i.id AND a.target_class_id = r.target_class_id AND a.is_active
 LEFT JOIN resources_contentengagement e ON e.content_item_id = i.id AND e.student_id = a.student_id
 WHERE r.target_class_id = $1
-GROUP BY i.id, i.title, i.content_type, i.external_url, i.file
+GROUP BY i.id, i.title, i.content_type, i.external_url
 ORDER BY min(a.due_date) NULLS LAST, i.title
 `
 
@@ -141,7 +258,7 @@ type ClassReadingListRow struct {
 	Title       string
 	ContentType string
 	ExternalUrl string
-	File        pgtype.Text
+	HasFile     bool
 	DueDate     pgtype.Timestamptz
 	Required    bool
 	Assigned    int64
@@ -163,7 +280,7 @@ func (q *Queries) ClassReadingList(ctx context.Context, targetClassID pgtype.Int
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.DueDate,
 			&i.Required,
 			&i.Assigned,
@@ -181,13 +298,26 @@ func (q *Queries) ClassReadingList(ctx context.Context, targetClassID pgtype.Int
 
 const continueLearning = `-- name: ContinueLearning :many
 SELECT e.content_item_id, e.completion_percentage, e.last_position, e.last_accessed,
-       i.title, i.content_type, i.external_url, i.file, i.duration_seconds
+       i.title, i.content_type, i.external_url, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.duration_seconds
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
-WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL
+WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
+  AND (i.uploaded_by_id = $1
+       OR (i.publication_status = 'published' AND (
+             i.visibility_scope = 'global'
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($2::bigint[]))
+             OR (i.visibility_scope = 'class' AND EXISTS (
+                   SELECT 1 FROM resources_contentvisibilityrule r
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($3::bigint[]))))))
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 20
 `
+
+type ContinueLearningParams struct {
+	StudentID     int64
+	MemberSchools []int64
+	ClassIds      []int64
+}
 
 type ContinueLearningRow struct {
 	ContentItemID        pgtype.UUID
@@ -197,13 +327,13 @@ type ContinueLearningRow struct {
 	Title                string
 	ContentType          string
 	ExternalUrl          string
-	File                 pgtype.Text
+	HasFile              bool
 	DurationSeconds      pgtype.Int4
 }
 
-// Items the student started and hasn't finished, most recent first.
-func (q *Queries) ContinueLearning(ctx context.Context, studentID int64) ([]ContinueLearningRow, error) {
-	rows, err := q.db.Query(ctx, continueLearning, studentID)
+// Items the student started, hasn't finished and can still see, most recent first.
+func (q *Queries) ContinueLearning(ctx context.Context, arg ContinueLearningParams) ([]ContinueLearningRow, error) {
+	rows, err := q.db.Query(ctx, continueLearning, arg.StudentID, arg.MemberSchools, arg.ClassIds)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +349,7 @@ func (q *Queries) ContinueLearning(ctx context.Context, studentID int64) ([]Cont
 			&i.Title,
 			&i.ContentType,
 			&i.ExternalUrl,
-			&i.File,
+			&i.HasFile,
 			&i.DurationSeconds,
 		); err != nil {
 			return nil, err
@@ -245,13 +375,16 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
-  AND ($6::text IS NULL OR i.title ILIKE $6 OR i.description ILIKE $6)
-  AND ($7::text IS NULL OR i.content_type = $7)
-  AND ($8::bigint IS NULL OR i.subject_id = $8)
-  AND ($9::bigint IS NULL OR i.topic_id = $9)
-  AND ($10::bigint IS NULL OR i.class_level_id = $10)
-  AND ($11::text IS NULL OR i.publication_status = $11)
-  AND (NOT $12::boolean OR i.uploaded_by_id = $1)
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND ($6::boolean OR i.content_type <> 'teacher_guide')
+  AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
+  AND ($8::text IS NULL OR i.content_type = $8)
+  AND ($9::bigint IS NULL OR i.subject_id = $9)
+  AND ($10::bigint IS NULL OR i.topic_id = $10)
+  AND ($11::bigint IS NULL OR i.class_level_id = $11)
+  AND ($12::text IS NULL OR i.publication_status = $12)
+  AND (NOT $13::boolean OR i.uploaded_by_id = $1)
+  AND ($14::uuid[] IS NULL OR i.id = ANY($14::uuid[]))
 `
 
 type CountLibraryItemsParams struct {
@@ -260,6 +393,7 @@ type CountLibraryItemsParams struct {
 	IsAdmin       bool
 	MemberSchools []int64
 	ClassIds      []int64
+	SeesGuides    bool
 	Search        pgtype.Text
 	ContentType   pgtype.Text
 	SubjectID     pgtype.Int8
@@ -267,6 +401,7 @@ type CountLibraryItemsParams struct {
 	ClassLevelID  pgtype.Int8
 	Status        pgtype.Text
 	MineOnly      bool
+	Ids           []pgtype.UUID
 }
 
 func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsParams) (int64, error) {
@@ -276,6 +411,7 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 		arg.IsAdmin,
 		arg.MemberSchools,
 		arg.ClassIds,
+		arg.SeesGuides,
 		arg.Search,
 		arg.ContentType,
 		arg.SubjectID,
@@ -283,6 +419,7 @@ func (q *Queries) CountLibraryItems(ctx context.Context, arg CountLibraryItemsPa
 		arg.ClassLevelID,
 		arg.Status,
 		arg.MineOnly,
+		arg.Ids,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -344,6 +481,75 @@ func (q *Queries) CreateLibraryItem(ctx context.Context, arg CreateLibraryItemPa
 	return id, err
 }
 
+const curriculumRelatedItems = `-- name: CurriculumRelatedItems :many
+WITH mine AS (
+    SELECT m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id = $2::uuid AND m.topic_id IS NOT NULL
+    UNION
+    SELECT i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id = $2::uuid AND i.topic_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+), theirs AS (
+    SELECT m.content_item_id AS item_id, m.topic_id, mc.competency_id
+    FROM resource_curriculum_mappings m
+    LEFT JOIN resource_mapping_competencies mc ON mc.mapping_id = m.id
+    WHERE m.content_item_id IS NOT NULL AND m.content_item_id <> $2::uuid
+      AND (m.topic_id IN (SELECT topic_id FROM mine) OR mc.competency_id IN (SELECT competency_id FROM mine))
+    UNION ALL
+    SELECT i.id, i.topic_id, NULL::bigint
+    FROM resources_contentitem i
+    WHERE i.id <> $2::uuid AND i.topic_id IN (SELECT topic_id FROM mine)
+      AND NOT EXISTS (SELECT 1 FROM resource_curriculum_mappings m WHERE m.content_item_id = i.id)
+)
+SELECT t.item_id::text AS item_id,
+       count(DISTINCT t.competency_id) FILTER (WHERE t.competency_id IN (SELECT competency_id FROM mine))::bigint AS outcomes,
+       count(DISTINCT t.topic_id) FILTER (WHERE t.topic_id IN (SELECT topic_id FROM mine))::bigint AS topics
+FROM theirs t
+LEFT JOIN resource_alignments a ON a.content_item_id = t.item_id
+WHERE COALESCE(a.status, 'unverified') NOT IN ('misclassified', 'archived')
+GROUP BY t.item_id
+ORDER BY outcomes DESC, topics DESC, t.item_id
+LIMIT $1
+`
+
+type CurriculumRelatedItemsParams struct {
+	PageLimit int32
+	ItemID    pgtype.UUID
+}
+
+type CurriculumRelatedItemsRow struct {
+	ItemID   string
+	Outcomes int64
+	Topics   int64
+}
+
+// Other catalogue items that share an outcome or a topic with an item (docs/curriculum-cbc.md phase 4): where each
+// sits is its curriculum review mappings or, for an item no reviewer has mapped, the catalogue's one topic. Most
+// shared outcomes first, then most shared topics; misclassified and archived items are left out. Who may see them
+// is the caller's to decide.
+func (q *Queries) CurriculumRelatedItems(ctx context.Context, arg CurriculumRelatedItemsParams) ([]CurriculumRelatedItemsRow, error) {
+	rows, err := q.db.Query(ctx, curriculumRelatedItems, arg.PageLimit, arg.ItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CurriculumRelatedItemsRow{}
+	for rows.Next() {
+		var i CurriculumRelatedItemsRow
+		if err := rows.Scan(&i.ItemID, &i.Outcomes, &i.Topics); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deactivateClassAssignments = `-- name: DeactivateClassAssignments :exec
 UPDATE resources_contentassignment SET is_active = false, updated_at = now()
 WHERE content_item_id = $1 AND target_class_id = $2
@@ -359,30 +565,120 @@ func (q *Queries) DeactivateClassAssignments(ctx context.Context, arg Deactivate
 	return err
 }
 
+const deleteLibraryBookmark = `-- name: DeleteLibraryBookmark :exec
+DELETE FROM library_bookmarks WHERE user_id = $1 AND item_id = $2 AND page = $3
+`
+
+type DeleteLibraryBookmarkParams struct {
+	UserID int64
+	ItemID pgtype.UUID
+	Page   int32
+}
+
+func (q *Queries) DeleteLibraryBookmark(ctx context.Context, arg DeleteLibraryBookmarkParams) error {
+	_, err := q.db.Exec(ctx, deleteLibraryBookmark, arg.UserID, arg.ItemID, arg.Page)
+	return err
+}
+
+const deleteLibraryHighlight = `-- name: DeleteLibraryHighlight :execrows
+DELETE FROM library_highlights WHERE id = $1 AND user_id = $2
+`
+
+type DeleteLibraryHighlightParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+func (q *Queries) DeleteLibraryHighlight(ctx context.Context, arg DeleteLibraryHighlightParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLibraryHighlight, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteLibraryNote = `-- name: DeleteLibraryNote :execrows
+DELETE FROM library_notes WHERE id = $1 AND user_id = $2
+`
+
+type DeleteLibraryNoteParams struct {
+	ID     pgtype.UUID
+	UserID int64
+}
+
+func (q *Queries) DeleteLibraryNote(ctx context.Context, arg DeleteLibraryNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLibraryNote, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const editLibraryNote = `-- name: EditLibraryNote :one
+UPDATE library_notes n SET body = $1, updated_at = now()
+FROM resources_contentitem i
+WHERE n.id = $2 AND n.user_id = $3 AND i.id = n.item_id AND i.archived_at IS NULL
+RETURNING n.id, n.page, n.body, n.created_at, n.updated_at
+`
+
+type EditLibraryNoteParams struct {
+	Body   string
+	ID     pgtype.UUID
+	UserID int64
+}
+
+type EditLibraryNoteRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// A person's own note with new words, in a book still in the library.
+func (q *Queries) EditLibraryNote(ctx context.Context, arg EditLibraryNoteParams) (EditLibraryNoteRow, error) {
+	row := q.db.QueryRow(ctx, editLibraryNote, arg.Body, arg.ID, arg.UserID)
+	var i EditLibraryNoteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Page,
+		&i.Body,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getLibraryItem = `-- name: GetLibraryItem :one
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE i.id = $1 AND i.archived_at IS NULL
-  AND (i.uploaded_by_id = $2
-       OR i.owner_institution_id = ANY($3::bigint[])
-       OR ($4::boolean AND i.visibility_scope = 'global')
+  -- Only PDFs open in the reader: a teacher's Word, slide or video file stays in their Resource Library.
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND ($2::boolean OR i.content_type <> 'teacher_guide')
+  AND (i.uploaded_by_id = $3
+       OR i.owner_institution_id = ANY($4::bigint[])
+       OR ($5::boolean AND i.visibility_scope = 'global')
        OR (i.publication_status = 'published' AND (
              i.visibility_scope = 'global'
-             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($5::bigint[]))
+             OR (i.visibility_scope = 'institution' AND i.owner_institution_id = ANY($6::bigint[]))
              OR (i.visibility_scope = 'class' AND EXISTS (
                    SELECT 1 FROM resources_contentvisibilityrule r
-                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($6::bigint[]))))))
+                   WHERE r.content_item_id = i.id AND r.target_class_id = ANY($7::bigint[]))))))
 `
 
 type GetLibraryItemParams struct {
 	ID            pgtype.UUID
+	SeesGuides    bool
 	ViewerID      int64
 	LeaderSchools []int64
 	IsAdmin       bool
@@ -400,7 +696,7 @@ type GetLibraryItemRow struct {
 	PublicationStatus  string
 	ModerationStatus   string
 	RejectionReason    string
-	File               pgtype.Text
+	HasFile            bool
 	ExternalUrl        string
 	DurationSeconds    pgtype.Int4
 	Language           string
@@ -416,11 +712,14 @@ type GetLibraryItemRow struct {
 	UploaderName       string
 	SubjectName        string
 	TopicName          string
+	ClassLevelName     string
+	Thumbnail          string
 }
 
 func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) (GetLibraryItemRow, error) {
 	row := q.db.QueryRow(ctx, getLibraryItem,
 		arg.ID,
+		arg.SeesGuides,
 		arg.ViewerID,
 		arg.LeaderSchools,
 		arg.IsAdmin,
@@ -438,7 +737,7 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 		&i.PublicationStatus,
 		&i.ModerationStatus,
 		&i.RejectionReason,
-		&i.File,
+		&i.HasFile,
 		&i.ExternalUrl,
 		&i.DurationSeconds,
 		&i.Language,
@@ -454,8 +753,90 @@ func (q *Queries) GetLibraryItem(ctx context.Context, arg GetLibraryItemParams) 
 		&i.UploaderName,
 		&i.SubjectName,
 		&i.TopicName,
+		&i.ClassLevelName,
+		&i.Thumbnail,
 	)
 	return i, err
+}
+
+const learnerItemProgress = `-- name: LearnerItemProgress :one
+SELECT view_count, active_time_seconds, completion_percentage, last_position, is_completed, status,
+       first_accessed, last_accessed, completed_at
+FROM resources_contentengagement
+WHERE student_id = $1 AND content_item_id = $2
+`
+
+type LearnerItemProgressParams struct {
+	StudentID int64
+	ItemID    pgtype.UUID
+}
+
+type LearnerItemProgressRow struct {
+	ViewCount            int32
+	ActiveTimeSeconds    int32
+	CompletionPercentage pgtype.Numeric
+	LastPosition         int32
+	IsCompleted          bool
+	Status               string
+	FirstAccessed        pgtype.Timestamptz
+	LastAccessed         pgtype.Timestamptz
+	CompletedAt          pgtype.Timestamptz
+}
+
+// One learner's progress on one item; no row when they never opened it.
+func (q *Queries) LearnerItemProgress(ctx context.Context, arg LearnerItemProgressParams) (LearnerItemProgressRow, error) {
+	row := q.db.QueryRow(ctx, learnerItemProgress, arg.StudentID, arg.ItemID)
+	var i LearnerItemProgressRow
+	err := row.Scan(
+		&i.ViewCount,
+		&i.ActiveTimeSeconds,
+		&i.CompletionPercentage,
+		&i.LastPosition,
+		&i.IsCompleted,
+		&i.Status,
+		&i.FirstAccessed,
+		&i.LastAccessed,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
+const libraryBookmarks = `-- name: LibraryBookmarks :many
+SELECT page, created_at FROM library_bookmarks
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page
+LIMIT $3
+`
+
+type LibraryBookmarksParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryBookmarksRow struct {
+	Page      int32
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) LibraryBookmarks(ctx context.Context, arg LibraryBookmarksParams) ([]LibraryBookmarksRow, error) {
+	rows, err := q.db.Query(ctx, libraryBookmarks, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryBookmarksRow{}
+	for rows.Next() {
+		var i LibraryBookmarksRow
+		if err := rows.Scan(&i.Page, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const libraryClassOwner = `-- name: LibraryClassOwner :one
@@ -477,16 +858,144 @@ func (q *Queries) LibraryClassOwner(ctx context.Context, id int64) (LibraryClass
 	return i, err
 }
 
+const libraryFile = `-- name: LibraryFile :one
+SELECT f.content_type, f.size_bytes, f.sha256, f.storage_key
+FROM library_files f JOIN resources_contentitem i ON i.id = f.item_id AND i.archived_at IS NULL
+WHERE f.item_id = $1
+`
+
+type LibraryFileRow struct {
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+}
+
+// The file of an item that is still in the library.
+func (q *Queries) LibraryFile(ctx context.Context, itemID pgtype.UUID) (LibraryFileRow, error) {
+	row := q.db.QueryRow(ctx, libraryFile, itemID)
+	var i LibraryFileRow
+	err := row.Scan(
+		&i.ContentType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.StorageKey,
+	)
+	return i, err
+}
+
+const libraryHighlights = `-- name: LibraryHighlights :many
+SELECT id, page, quote, color, rects, created_at FROM library_highlights
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page, created_at
+LIMIT $3
+`
+
+type LibraryHighlightsParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryHighlightsRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Quote     string
+	Color     string
+	Rects     []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+// One person's highlights in one book, by page then when they were made.
+func (q *Queries) LibraryHighlights(ctx context.Context, arg LibraryHighlightsParams) ([]LibraryHighlightsRow, error) {
+	rows, err := q.db.Query(ctx, libraryHighlights, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryHighlightsRow{}
+	for rows.Next() {
+		var i LibraryHighlightsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Page,
+			&i.Quote,
+			&i.Color,
+			&i.Rects,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const libraryNotes = `-- name: LibraryNotes :many
+
+SELECT id, page, body, created_at, updated_at FROM library_notes
+WHERE user_id = $1 AND item_id = $2
+ORDER BY page, created_at
+LIMIT $3
+`
+
+type LibraryNotesParams struct {
+	UserID  int64
+	ItemID  pgtype.UUID
+	MaxRows int32
+}
+
+type LibraryNotesRow struct {
+	ID        pgtype.UUID
+	Page      int32
+	Body      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+// ---- a reader's notes and bookmarks ----------------------------------------------
+// One person's notes in one book, by page then when they were written.
+func (q *Queries) LibraryNotes(ctx context.Context, arg LibraryNotesParams) ([]LibraryNotesRow, error) {
+	rows, err := q.db.Query(ctx, libraryNotes, arg.UserID, arg.ItemID, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LibraryNotesRow{}
+	for rows.Next() {
+		var i LibraryNotesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Page,
+			&i.Body,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLibraryItems = `-- name: ListLibraryItems :many
 SELECT i.id, i.title, i.description, i.content_type, i.owner_type, i.visibility_scope, i.publication_status,
-       i.moderation_status, i.rejection_reason, i.file, i.external_url, i.duration_seconds, i.language,
+       i.moderation_status, i.rejection_reason, EXISTS (SELECT 1 FROM library_files lf WHERE lf.item_id = i.id) AS has_file, i.external_url, i.duration_seconds, i.language,
        i.is_featured, i.created_at, i.updated_at, i.published_at, i.class_level_id, i.owner_institution_id,
        i.subject_id, i.topic_id, i.uploaded_by_id, u.full_name AS uploader_name,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(t.name, '')::text AS topic_name,
+       COALESCE(cl.name, '')::text AS class_level_name, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentitem i
 JOIN accounts_user u ON u.id = i.uploaded_by_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN curriculum_classlevel cl ON cl.id = i.class_level_id
 WHERE (i.uploaded_by_id = $1
        OR i.owner_institution_id = ANY($2::bigint[])
        OR ($3::boolean AND i.visibility_scope = 'global')
@@ -497,15 +1006,18 @@ WHERE (i.uploaded_by_id = $1
                    SELECT 1 FROM resources_contentvisibilityrule r
                    WHERE r.content_item_id = i.id AND r.target_class_id = ANY($5::bigint[]))))))
   AND i.archived_at IS NULL
-  AND ($6::text IS NULL OR i.title ILIKE $6 OR i.description ILIKE $6)
-  AND ($7::text IS NULL OR i.content_type = $7)
-  AND ($8::bigint IS NULL OR i.subject_id = $8)
-  AND ($9::bigint IS NULL OR i.topic_id = $9)
-  AND ($10::bigint IS NULL OR i.class_level_id = $10)
-  AND ($11::text IS NULL OR i.publication_status = $11)
-  AND (NOT $12::boolean OR i.uploaded_by_id = $1)
+  AND NOT EXISTS (SELECT 1 FROM library_files nf WHERE nf.item_id = i.id AND nf.content_type <> 'application/pdf')
+  AND ($6::boolean OR i.content_type <> 'teacher_guide')
+  AND ($7::text IS NULL OR i.title ILIKE $7 OR i.description ILIKE $7)
+  AND ($8::text IS NULL OR i.content_type = $8)
+  AND ($9::bigint IS NULL OR i.subject_id = $9)
+  AND ($10::bigint IS NULL OR i.topic_id = $10)
+  AND ($11::bigint IS NULL OR i.class_level_id = $11)
+  AND ($12::text IS NULL OR i.publication_status = $12)
+  AND (NOT $13::boolean OR i.uploaded_by_id = $1)
+  AND ($14::uuid[] IS NULL OR i.id = ANY($14::uuid[]))
 ORDER BY i.is_featured DESC, i.published_at DESC NULLS LAST, i.created_at DESC, i.id
-LIMIT $14 OFFSET $13
+LIMIT $16 OFFSET $15
 `
 
 type ListLibraryItemsParams struct {
@@ -514,6 +1026,7 @@ type ListLibraryItemsParams struct {
 	IsAdmin       bool
 	MemberSchools []int64
 	ClassIds      []int64
+	SeesGuides    bool
 	Search        pgtype.Text
 	ContentType   pgtype.Text
 	SubjectID     pgtype.Int8
@@ -521,6 +1034,7 @@ type ListLibraryItemsParams struct {
 	ClassLevelID  pgtype.Int8
 	Status        pgtype.Text
 	MineOnly      bool
+	Ids           []pgtype.UUID
 	PageOffset    int32
 	PageLimit     int32
 }
@@ -535,7 +1049,7 @@ type ListLibraryItemsRow struct {
 	PublicationStatus  string
 	ModerationStatus   string
 	RejectionReason    string
-	File               pgtype.Text
+	HasFile            bool
 	ExternalUrl        string
 	DurationSeconds    pgtype.Int4
 	Language           string
@@ -551,6 +1065,8 @@ type ListLibraryItemsRow struct {
 	UploaderName       string
 	SubjectName        string
 	TopicName          string
+	ClassLevelName     string
+	Thumbnail          string
 }
 
 func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsParams) ([]ListLibraryItemsRow, error) {
@@ -560,6 +1076,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 		arg.IsAdmin,
 		arg.MemberSchools,
 		arg.ClassIds,
+		arg.SeesGuides,
 		arg.Search,
 		arg.ContentType,
 		arg.SubjectID,
@@ -567,6 +1084,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 		arg.ClassLevelID,
 		arg.Status,
 		arg.MineOnly,
+		arg.Ids,
 		arg.PageOffset,
 		arg.PageLimit,
 	)
@@ -587,7 +1105,7 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 			&i.PublicationStatus,
 			&i.ModerationStatus,
 			&i.RejectionReason,
-			&i.File,
+			&i.HasFile,
 			&i.ExternalUrl,
 			&i.DurationSeconds,
 			&i.Language,
@@ -603,6 +1121,8 @@ func (q *Queries) ListLibraryItems(ctx context.Context, arg ListLibraryItemsPara
 			&i.UploaderName,
 			&i.SubjectName,
 			&i.TopicName,
+			&i.ClassLevelName,
+			&i.Thumbnail,
 		); err != nil {
 			return nil, err
 		}
@@ -657,6 +1177,8 @@ WHERE user_id = $1 AND status = 'active'
 //   - Maple administrators, for platform-wide items (to moderate them);
 //   - everyone else, once published: platform-wide items, their schools'
 //     items, and items shared with a class they teach, lead or attend.
+//   - a teacher's guide carries the answers, so learners and parents never
+//     see one (docs/curriculum-ncdc.md, N6b).
 func (q *Queries) MemberSchoolIDs(ctx context.Context, userID int64) ([]int64, error) {
 	rows, err := q.db.Query(ctx, memberSchoolIDs, userID)
 	if err != nil {
@@ -685,6 +1207,37 @@ WHERE id = $1 AND visibility_scope = 'private'
 // A teacher's private item becomes visible to the classes it is shared with.
 func (q *Queries) PromoteItemToClass(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, promoteItemToClass, id)
+	return err
+}
+
+const saveLibraryFile = `-- name: SaveLibraryFile :exec
+
+INSERT INTO library_files (item_id, content_type, size_bytes, sha256, storage_key, uploaded_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (item_id) DO UPDATE SET content_type = EXCLUDED.content_type, size_bytes = EXCLUDED.size_bytes,
+    sha256 = EXCLUDED.sha256, storage_key = EXCLUDED.storage_key, uploaded_by = EXCLUDED.uploaded_by, created_at = now()
+`
+
+type SaveLibraryFileParams struct {
+	ItemID      pgtype.UUID
+	ContentType string
+	SizeBytes   int32
+	Sha256      string
+	StorageKey  string
+	UploadedBy  int64
+}
+
+// ---- files Maple holds ------------------------------------------------------------
+// An item's file, replacing the one it had.
+func (q *Queries) SaveLibraryFile(ctx context.Context, arg SaveLibraryFileParams) error {
+	_, err := q.db.Exec(ctx, saveLibraryFile,
+		arg.ItemID,
+		arg.ContentType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.StorageKey,
+		arg.UploadedBy,
+	)
 	return err
 }
 

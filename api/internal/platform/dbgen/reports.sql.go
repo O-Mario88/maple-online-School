@@ -39,6 +39,29 @@ func (q *Queries) ClassBasics(ctx context.Context, id int64) (ClassBasicsRow, er
 	return i, err
 }
 
+const classCurriculumSubject = `-- name: ClassCurriculumSubject :one
+SELECT c.class_level_id, COALESCE(isub.subject_id, 0)::bigint AS subject_id, COALESCE(s.name, '')::text AS subject_name
+FROM classes_class c
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = isub.subject_id
+WHERE c.id = $1
+`
+
+type ClassCurriculumSubjectRow struct {
+	ClassLevelID int64
+	SubjectID    int64
+	SubjectName  string
+}
+
+// A class's class level and curriculum subject, for its learners' construct records (N5d); 0 for a class without a
+// school subject.
+func (q *Queries) ClassCurriculumSubject(ctx context.Context, id int64) (ClassCurriculumSubjectRow, error) {
+	row := q.db.QueryRow(ctx, classCurriculumSubject, id)
+	var i ClassCurriculumSubjectRow
+	err := row.Scan(&i.ClassLevelID, &i.SubjectID, &i.SubjectName)
+	return i, err
+}
+
 const countReports = `-- name: CountReports :one
 SELECT count(*)
 FROM grading_reportcard r
@@ -458,7 +481,7 @@ const upsertSubjectGrade = `-- name: UpsertSubjectGrade :exec
 INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
   total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
-ON CONFLICT (student_id, assigned_class_id, term_id) DO UPDATE
+ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
       descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,

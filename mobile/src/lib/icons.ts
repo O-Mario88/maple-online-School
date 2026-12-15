@@ -24,6 +24,7 @@ export const ICON_NAMES = [
   'chevronRight',
   'chevronLeft',
   'chevronDown',
+  'chevronUp',
   'swap',
   'logout',
   'sparkle',
@@ -117,6 +118,7 @@ export const ICON_NAMES = [
   'pin',
   'waveform',
   'inPerson',
+  'user',
   'userPlus',
   'cloudUpload',
   'database',
@@ -150,6 +152,17 @@ export const ICON_NAMES = [
   'award',
   'pointer',
   'sealCheck',
+  'flame',
+  'highlighter',
+  'panelLeftClose',
+  'panelLeftOpen',
+  'panelRightClose',
+  'panelRightOpen',
+  'appearance',
+  'textSize',
+  'dictionary',
+  'shrink',
+  'saveOffline',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

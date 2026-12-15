@@ -35,20 +35,23 @@ type Question struct {
 }
 
 type Assessment struct {
-	ID           int64      `json:"id"`
-	Title        string     `json:"title"`
-	Instructions string     `json:"instructions"`
-	Type         string     `json:"type"`
-	Source       string     `json:"source"`
-	MaxScore     string     `json:"max_score"`
-	IsPublished  bool       `json:"is_published"`
-	CreatedAt    time.Time  `json:"created_at"`
-	CreatedBy    *int64     `json:"created_by"`
-	TargetGroup  *int64     `json:"target_group"`
-	Term         *int64     `json:"term"`
-	Topic        *int64     `json:"topic"`
-	Window       *int64     `json:"window"`
-	Questions    []Question `json:"questions"`
+	ID           int64     `json:"id"`
+	Title        string    `json:"title"`
+	Instructions string    `json:"instructions"`
+	Type         string    `json:"type"`
+	Source       string    `json:"source"`
+	MaxScore     string    `json:"max_score"`
+	IsPublished  bool      `json:"is_published"`
+	CreatedAt    time.Time `json:"created_at"`
+	CreatedBy    *int64    `json:"created_by"`
+	TargetGroup  *int64    `json:"target_group"`
+	Term         *int64    `json:"term"`
+	Topic        *int64    `json:"topic"`
+	Window       *int64    `json:"window"`
+	// DueAt is when the work is due; null for open-ended work.
+	DueAt         *time.Time      `json:"due_at"`
+	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
+	Questions     []Question      `json:"questions"`
 }
 
 type Submission struct {
@@ -80,12 +83,14 @@ type Grade struct {
 
 // NewAssessment is what a teacher sends to create an assignment.
 type NewAssessment struct {
-	Title        string
-	Instructions string
-	Type         string
-	MaxScore     float64
-	IsPublished  bool
-	CreatedBy    int64
+	Title         string
+	Instructions  string
+	Type          string
+	MaxScore      float64
+	IsPublished   bool
+	CreatedBy     int64
+	DueAt         *time.Time
+	BuilderConfig json.RawMessage
 }
 
 // ---- decimals ---------------------------------------------------------------

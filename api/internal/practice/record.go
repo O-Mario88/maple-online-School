@@ -1,0 +1,267 @@
+package practice
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+)
+
+// A learner's own record on Past Papers: the papers they saved and the attempts they made, which the
+// server marks from its own answers. Each learner sees only their own.
+
+const pathRecord = "/api/v1/learner/practice-record/"
+
+const (
+	// historyRows is how many attempts the record lists, newest first.
+	historyRows = 50
+	// progressPapers is how many submitted papers the progress figure averages.
+	progressPapers = 5
+)
+
+// attemptsPerHour caps how many attempts one learner may store in an hour; a variable so tests can lower it.
+var attemptsPerHour int64 = 60
+
+// Attempt is one marked attempt at a paper.
+type Attempt struct {
+	ID        int64     `json:"id"`
+	PaperID   int64     `json:"paper_id"`
+	Title     string    `json:"title"`
+	Answered  int       `json:"answered"`
+	Correct   int       `json:"correct"`
+	Total     int       `json:"total"`
+	Percent   int       `json:"percent"`
+	Completed bool      `json:"completed"`
+	At        time.Time `json:"at"`
+}
+
+// Record is GET /api/v1/learner/practice-record/.
+type Record struct {
+	Saved    int64     `json:"saved"`
+	Sessions int64     `json:"sessions"`
+	Attempts []Attempt `json:"attempts"`
+	Progress Progress  `json:"progress"`
+}
+
+// Progress is the average score of the learner's latest submitted papers; Percent is null before any.
+type Progress struct {
+	Papers  int  `json:"papers"`
+	Percent *int `json:"percent"`
+}
+
+type attemptIn struct {
+	Answers   map[string]int `json:"answers"`
+	Completed bool           `json:"completed"`
+}
+
+func (h *Handler) mountRecord(r chi.Router) {
+	r.Get(pathRecord, h.record)
+	r.Put(pathPapers+"{id}/save/", h.save)
+	r.Delete(pathPapers+"{id}/save/", h.unsave)
+	r.Post(pathPapers+"{id}/attempts/", h.attempt)
+}
+
+// percent is correct out of total, rounded to the nearest whole number.
+func percent(correct, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	return (correct*100 + total/2) / total
+}
+
+// offered reads the published paper the address names, answering 404 when there is none.
+func (h *Handler) offered(w http.ResponseWriter, r *http.Request) (Paper, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		notFound(w)
+		return Paper{}, false
+	}
+	paper, err := load(r.Context(), dbgen.New(h.pool), id)
+	switch {
+	case errors.Is(err, errNotFound):
+		notFound(w)
+		return Paper{}, false
+	case err != nil:
+		serverError(w, err)
+		return Paper{}, false
+	}
+	return paper, true
+}
+
+func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
+	paper, ok := h.offered(w, r)
+	if !ok {
+		return
+	}
+	user := identity.UserFrom(r.Context()).ID
+	if err := dbgen.New(h.pool).SavePracticePaper(r.Context(), dbgen.SavePracticePaperParams{UserID: user, PaperID: paper.ID}); err != nil {
+		serverError(w, fmt.Errorf("save practice paper %d: %w", paper.ID, err))
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"paper_id": paper.ID, "saved": true})
+}
+
+func (h *Handler) unsave(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		notFound(w)
+		return
+	}
+	user := identity.UserFrom(r.Context()).ID
+	if err := dbgen.New(h.pool).UnsavePracticePaper(r.Context(), dbgen.UnsavePracticePaperParams{UserID: user, PaperID: id}); err != nil {
+		serverError(w, fmt.Errorf("unsave practice paper %d: %w", id, err))
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// mark checks the answers against the paper and counts them. Every answer must name one of the paper's
+// questions and one of its options.
+func mark(paper Paper, answers map[string]int) (answered, correct int, err error) {
+	byN := make(map[int]Question, len(paper.Questions))
+	for _, q := range paper.Questions {
+		byN[q.N] = q
+	}
+	for key, option := range answers {
+		n, convErr := strconv.Atoi(key)
+		q, found := byN[n]
+		if convErr != nil || !found {
+			return 0, 0, fmt.Errorf("question %q is not on this paper", key)
+		}
+		if option < 0 || option >= len(q.Options) {
+			return 0, 0, fmt.Errorf("question %d has no option %d", n, option)
+		}
+		answered++
+		if option == q.Answer {
+			correct++
+		}
+	}
+	return answered, correct, nil
+}
+
+func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
+	paper, ok := h.offered(w, r)
+	if !ok {
+		return
+	}
+	var in attemptIn
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	answered, correct, err := mark(paper, in.Answers)
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	if answered == 0 && !in.Completed {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "There is nothing to keep until a question is answered.")
+		return
+	}
+	user := identity.UserFrom(r.Context()).ID
+	saved, err := h.store(r, user, paper, in, answered, correct)
+	switch {
+	case errors.Is(err, errTooMany):
+		httpx.WriteError(w, http.StatusTooManyRequests, "throttled", "Too many attempts. Try again shortly.")
+	case err != nil:
+		serverError(w, err)
+	default:
+		httpx.WriteJSON(w, http.StatusCreated, saved)
+	}
+}
+
+var errTooMany = errors.New("too many practice attempts")
+
+// store keeps the attempt, replacing the learner's unfinished attempt at the paper, if any.
+func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, answered, correct int) (Attempt, error) {
+	ctx := r.Context()
+	answers := []byte("{}")
+	if len(in.Answers) > 0 {
+		encoded, err := json.Marshal(in.Answers)
+		if err != nil {
+			return Attempt{}, fmt.Errorf("encode the answers: %w", err)
+		}
+		answers = encoded
+	}
+	total := len(paper.Questions)
+	var row dbgen.InsertPracticeAttemptRow
+	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		recent, err := q.RecentPracticeAttemptCount(ctx, user)
+		if err != nil {
+			return fmt.Errorf("count recent attempts: %w", err)
+		}
+		if recent >= attemptsPerHour {
+			return errTooMany
+		}
+		if err := q.DropUnfinishedPracticeAttempt(ctx, dbgen.DropUnfinishedPracticeAttemptParams{UserID: user, PaperID: paper.ID}); err != nil {
+			return fmt.Errorf("drop the unfinished attempt: %w", err)
+		}
+		row, err = q.InsertPracticeAttempt(ctx, dbgen.InsertPracticeAttemptParams{
+			UserID: user, PaperID: paper.ID, Answers: answers, Answered: int32(answered), Correct: int32(correct),
+			Total: int32(total), Completed: in.Completed,
+		})
+		if err != nil {
+			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return Attempt{}, err
+	}
+	return Attempt{
+		ID: row.ID, PaperID: paper.ID, Title: Title(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Answered: answered,
+		Correct: correct, Total: total, Percent: percent(correct, total), Completed: in.Completed, At: row.CreatedAt.Time,
+	}, nil
+}
+
+func (h *Handler) record(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user := identity.UserFrom(ctx).ID
+	q := dbgen.New(h.pool)
+	counts, err := q.PracticeRecordCounts(ctx, user)
+	if err != nil {
+		serverError(w, fmt.Errorf("count the practice record: %w", err))
+		return
+	}
+	rows, err := q.PracticeAttempts(ctx, dbgen.PracticeAttemptsParams{UserID: user, MaxRows: historyRows})
+	if err != nil {
+		serverError(w, fmt.Errorf("read the practice attempts: %w", err))
+		return
+	}
+	scores, err := q.RecentSubmittedPracticeScores(ctx, dbgen.RecentSubmittedPracticeScoresParams{UserID: user, MaxRows: progressPapers})
+	if err != nil {
+		serverError(w, fmt.Errorf("read the latest scores: %w", err))
+		return
+	}
+	attempts := make([]Attempt, 0, len(rows))
+	for _, a := range rows {
+		attempts = append(attempts, Attempt{
+			ID: a.ID, PaperID: a.PaperID, Title: Title(a.Exam, a.SubjectName, int(a.Year), a.Paper), Answered: int(a.Answered),
+			Correct: int(a.Correct), Total: int(a.Total), Percent: percent(int(a.Correct), int(a.Total)), Completed: a.Completed, At: a.CreatedAt.Time,
+		})
+	}
+	httpx.WriteJSON(w, http.StatusOK, Record{Saved: counts.Saved, Sessions: counts.Sessions, Attempts: attempts, Progress: progressOf(scores)})
+}
+
+// progressOf averages the scores' percentages, rounded to the nearest whole number.
+func progressOf(scores []dbgen.RecentSubmittedPracticeScoresRow) Progress {
+	if len(scores) == 0 {
+		return Progress{}
+	}
+	sum := 0
+	for _, s := range scores {
+		sum += percent(int(s.Correct), int(s.Total))
+	}
+	avg := (sum + len(scores)/2) / len(scores)
+	return Progress{Papers: len(scores), Percent: &avg}
+}

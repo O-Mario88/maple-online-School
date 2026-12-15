@@ -1,12 +1,12 @@
 -- name: UserByEmail :one
 -- Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status
 FROM accounts_user
 WHERE lower(email) = lower(sqlc.arg(email))
 LIMIT 1;
 
 -- name: UserByID :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status
 FROM accounts_user
 WHERE id = $1;
 

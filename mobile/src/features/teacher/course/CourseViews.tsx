@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { type SideItem, type TeacherMe, TeacherPhoneTop, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
+import { type SideItem, type TeacherMe, TeacherSideNav, TeacherTopBar, useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, CANVAS, INK, IconTile, LINE, MUTED, Panel, RED } from '@/features/teacher/frame/TeacherParts';
 import type { IconName } from '@/lib/icons';
@@ -40,7 +40,7 @@ function SquareBtn({ icon, label, onPress, disabled }: { icon: IconName; label: 
 /** The selected lesson: title, actions, tabs and the tab's content. Keyed by lesson so the player starts over. */
 function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
   const go = useTeacherGo();
-  const player = usePlayer(c.video.length);
+  const player = usePlayer(b.video.length);
   const cur = b.current;
   if (!cur) return null;
   const at = b.order.indexOf(cur.lesson.id);
@@ -86,7 +86,7 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
               <Icon name="video" size={13} color={INK} />
               <Text style={styles.sectionTitle}>Video Lesson</Text>
             </View>
-            <VideoPlayer frame={c.video.frame} b={b} player={player} />
+            <VideoPlayer frame={b.video.frame} b={b} player={player} />
           </View>
           <View style={styles.flex}>
             <Timestamps b={b} player={player} />
@@ -115,8 +115,8 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
           </View>
         </View>
       ) : null}
-      {b.tab === 'notes' ? <NotesTab c={c} b={b} /> : null}
-      {b.tab === 'quiz' ? <QuizTab c={c} b={b} /> : null}
+      {b.tab === 'notes' ? <NotesTab b={b} /> : null}
+      {b.tab === 'quiz' ? <QuizTab b={b} /> : null}
       {b.tab === 'settings' ? (
         <View style={styles.settingsTab}>
           <LessonSettingsPanel c={c} b={b} />
@@ -126,8 +126,9 @@ function LessonEditor({ c, b }: { c: CourseBuilder; b: Builder }) {
   );
 }
 
-export function CourseDesk({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
-  const b = useCourseBuilder(c);
+export function CourseDesk({ c, me, live }: { c: CourseBuilder; me: TeacherMe; live?: Builder }) {
+  const sample = useCourseBuilder(c);
+  const b = live ?? sample;
   const items: SideItem[] = c.nav.map((n) => ({ label: n.label, icon: n.icon, go: '/teach/course-editor' }));
   const active = c.nav.find((n) => n.key === b.section)?.label ?? 'Content Builder';
   const onItem = (item: SideItem) => {
@@ -174,9 +175,10 @@ function Fold({ title, open, onToggle, icon, children }: { title: string; open: 
   );
 }
 
-export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
-  const b = useCourseBuilder(c);
-  const player = usePlayer(c.video.length);
+export function CoursePhone({ c, me, live }: { c: CourseBuilder; me: TeacherMe; live?: Builder }) {
+  const sample = useCourseBuilder(c);
+  const b = live ?? sample;
+  const player = usePlayer(b.video.length);
   const [tab, setTab] = useState<PhoneTab>('content');
   const [palette, setPalette] = useState(false);
   const [fold, setFold] = useState<string | null>(null);
@@ -192,7 +194,7 @@ export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
   };
   const resources = (
     <View>
-      {c.sections.resources.map((r) => (
+      {b.resources.map((r) => (
         <View key={r.title} style={styles.resource}>
           <IconTile icon={r.icon} color={BLUE} size={28} soft />
           <View style={styles.flex}>
@@ -205,7 +207,6 @@ export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
   );
   return (
     <View style={styles.phoneRoot}>
-      <TeacherPhoneTop me={me} />
       <ScrollView contentContainerStyle={styles.phone}>
         <CourseHeaderPhone c={c} b={b} />
         <View style={styles.pTabs} accessibilityRole="tablist">
@@ -221,7 +222,7 @@ export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
         </View>
         {tab === 'content' ? (
           <>
-            <VideoPlayer frame={c.video.frame} b={b} player={player} compact />
+            <VideoPlayer frame={b.video.frame} b={b} player={player} compact />
             <View style={styles.pHead}>
               <Text style={styles.pHeadTitle}>Lesson Content</Text>
               <Pressable onPress={() => toggle('settings')} accessibilityRole="button" accessibilityLabel="Edit lesson" hitSlop={8}>
@@ -245,7 +246,7 @@ export function CoursePhone({ c, me }: { c: CourseBuilder; me: TeacherMe }) {
               <Fold title="Lesson Settings" icon="settings" open={fold === 'settings'} onToggle={() => toggle('settings')}>
                 <LessonSettingsPanel c={c} b={b} buttons={false} />
               </Fold>
-              <Fold title={`Resources (${c.sections.resources.length})`} icon="notes" open={fold === 'resources'} onToggle={() => toggle('resources')}>
+              <Fold title={`Resources (${b.resources.length})`} icon="notes" open={fold === 'resources'} onToggle={() => toggle('resources')}>
                 {resources}
               </Fold>
             </View>

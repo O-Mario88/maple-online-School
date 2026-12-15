@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Radius, type Theme } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { Overlay } from '@/constants/palette';
 
 /** A small lock mark for a card that won't open, or a Free mark for one that always does. */
 export function LockMark({ locked, free }: { locked: boolean; free: boolean }) {
@@ -33,7 +34,7 @@ function makeStyles(t: Theme) {
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: Radius.pill,
-      backgroundColor: 'rgba(255,255,255,0.92)',
+      backgroundColor: Overlay.whiteA92,
     },
     markFree: { backgroundColor: t.successSoft },
     markText: { fontSize: 11, fontWeight: '700', color: t.text },

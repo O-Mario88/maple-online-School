@@ -1,8 +1,9 @@
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { toast } from '@/lib/toast';
 import { todayISO } from '@/lib/today';
+import type { components } from '@/lib/api/schema';
 import type { MockData } from '@/mock';
 import type { Program } from '@/mock/career-compass';
 
@@ -10,11 +11,21 @@ import { type Answers, areaMatches, type CareerSort, matchCareers, matchStrength
 import { bookSession, canContinue, cancelSession, compassProgress, type InterestStep, type Slot, upcoming } from './compass';
 import { paginate } from './directory';
 import { careerProfile, type Preferences, withPreferences } from './profile';
-import { type CompassSection, isCompassSection } from '@/lib/careers/sections';
+import { type CompassSection, isLiveSection } from '@/lib/careers/sections';
 import { addCareerStep } from './CareerPath';
+import { mineOf } from './compass-data';
+import type { CounsellingActions } from './counselling-api';
 import { seedCounseling, seedSaves, setCounseling, toggleAction, toggleCareer, toggleProgram, useCareerSaves, useCounseling } from './saved';
 
 export type CC = MockData['learner']['careerCompass'];
+
+/** A real build keeps the learner's Career Compass: whose it is, and how to save it. */
+export interface CompassKeeper {
+  owner: string;
+  save: (mine: components['schemas']['CompassMine']) => void;
+  /** Counselling on the API: the sessions come from `cc.counseling`, and booking, moving and cancelling go here. */
+  counselling?: CounsellingActions;
+}
 const ANY = 'all';
 const STEPS: readonly InterestStep[] = ['interests', 'work', 'skills', 'preferences', 'results'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -24,9 +35,9 @@ const nowLocal = () => {
 };
 
 /** Everything the Premium Career Compass needs. Interests, saves, plans and counseling stay private to the learner. */
-export function useCompass(cc: CC, urlTab?: string) {
+export function useCompass(cc: CC, urlTab?: string, keeper?: CompassKeeper) {
   // The section lives in the address (?tab=), so the sidebar, phone tabs and links all open it.
-  const tab: CompassSection = isCompassSection(urlTab) ? urlTab : 'home';
+  const tab: CompassSection = isLiveSection(urlTab) ? urlTab : 'home';
   const setTab = (key: CompassSection) => router.setParams({ tab: key === 'home' ? undefined : key });
   const [answers, setAnswers] = useState<Answers>(cc.answers);
   const [prefs, setPrefs] = useState<Preferences>(cc.preferences);
@@ -54,12 +65,17 @@ export function useCompass(cc: CC, urlTab?: string) {
   const [goalId, setGoalId] = useState<string | null>(null);
   const [field, setField] = useState(ANY);
   const [award, setAward] = useState(ANY);
-  const [topic, setTopic] = useState<string>(cc.counseling.topics[0]);
-  seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations });
-  seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
+  const [topic, setTopic] = useState<string>(cc.counseling.topics[0] ?? '');
+  // The interest activity's answers are kept when the learner finishes it, not while they pick.
+  const [kept, setKept] = useState<{ answers: Answers; preferences: Preferences }>({ answers: cc.answers, preferences: cc.preferences });
+  seedSaves({ ...cc.saved, actions: cc.actions, events: cc.registrations }, keeper?.owner);
+  const served = keeper?.counselling;
+  if (!served) seedCounseling({ credits: cc.counseling.credits, sessions: cc.counseling.booked });
   const saves = useCareerSaves();
-  const counseling = useCounseling();
+  const stored = useCounseling();
+  const counseling = served ? { credits: cc.counseling.credits, sessions: cc.counseling.booked } : stored;
   const today = todayISO();
+  useKeep(keeper, { ...kept, viewed, saves });
 
   const matches = matchCareers(cc.careers, scored);
   const found = sortCareers(searchCareers(cc.careers, { query, area: area ?? undefined, ...picks }), scored, sort);
@@ -71,6 +87,7 @@ export function useCompass(cc: CC, urlTab?: string) {
   const next = () => {
     if (!step || !canContinue(step, answers, prefs)) return;
     if (step === 'results') {
+      setKept({ answers, preferences: prefs });
       setAssessed(true);
       setStep(null);
       setView('results');
@@ -90,7 +107,7 @@ export function useCompass(cc: CC, urlTab?: string) {
     applying: saves.actions.some((a) => a.done && a.text.startsWith('Apply')),
     roadmapSteps: saves.actions.length,
     sessions: counseling.sessions.length,
-  });
+  }, { counseling: isLiveSection('counselor'), programs: isLiveSection('programs') });
   const uni = (id: string) => cc.universities.find((u) => u.id === id);
   const status = (p: Program) => programStatus(p.accreditation, today);
   const fit = (p: Program) => subjectFit(p.essentials, cc.learner.subjects);
@@ -114,6 +131,7 @@ export function useCompass(cc: CC, urlTab?: string) {
   // Career steps live in My Plan's Career Path, not a separate roadmap.
   const plan = (text: string, due: string) => addCareerStep(saves.actions, text, due);
   const book = (slot: Slot, about: string = topic) => {
+    if (served) return counseling.credits > 0 ? served.book(slot.id, about) : toast('You already have a session coming. You can book another after it.');
     const r = bookSession(counseling, slot, about);
     if (!r.ok) return toast(r.reason === 'taken' ? 'That time was just taken. Pick another.' : 'No included sessions left. You can book a paid session.');
     setCounseling(r.next);
@@ -122,6 +140,7 @@ export function useCompass(cc: CC, urlTab?: string) {
   /** Moves a session to another time: free a day or more ahead, otherwise it uses a new session. */
   const reschedule = (id: string, slot: Slot) => {
     const old = counseling.sessions.find((b) => b.id === id);
+    if (served) return served.book(slot.id, old?.topic ?? topic, id);
     const freed = cancelSession(counseling, id, nowLocal());
     const r = bookSession(freed.next, slot, old?.topic ?? topic);
     if (!r.ok) return toast(r.reason === 'taken' ? 'That time was just taken. Pick another.' : 'Less than a day’s notice and no sessions left, so this can’t be moved.');
@@ -129,6 +148,7 @@ export function useCompass(cc: CC, urlTab?: string) {
     toast(freed.refunded ? 'Session moved.' : 'Session moved. With less than a day’s notice, it used another session.');
   };
   const cancel = (id: string) => {
+    if (served) return served.cancel(id);
     const r = cancelSession(counseling, id, nowLocal());
     setCounseling(r.next);
     toast(r.refunded ? 'Session cancelled. Your session credit is back.' : 'Session cancelled. Less than a day’s notice, so the credit is used.');
@@ -234,8 +254,24 @@ export function useCompass(cc: CC, urlTab?: string) {
     book,
     reschedule,
     cancel,
+    /** Counselling comes from the API: no price, ratings or bought sessions to show. */
+    served: !!served,
     now: nowLocal(),
     today,
   };
 }
 export type Compass = ReturnType<typeof useCompass>;
+
+/** Saves the learner's Career Compass whenever what they keep changes, never just for opening it. */
+function useKeep(keeper: CompassKeeper | undefined, now: Parameters<typeof mineOf>[0]) {
+  const mine = mineOf(now);
+  const body = JSON.stringify(mine);
+  const last = useRef(body);
+  useEffect(() => {
+    if (!keeper || body === last.current) return;
+    last.current = body;
+    keeper.save(mine);
+    // `mine` is `body` parsed; `body` alone says when it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keeper, body]);
+}

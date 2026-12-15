@@ -8,10 +8,12 @@ import { Brand, HERO_GRADIENT } from '../palette';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
+import type { ShortPhoto } from './shorts-data';
+
 const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursive', default: undefined });
 
 /** "Maple Shorts: quick learning, real results" with the four promises. */
-export function ShortsHero({ promises, wide, photo }: { promises: readonly string[]; wide: boolean; photo?: number }) {
+export function ShortsHero({ promises, wide, photo }: { promises: readonly string[]; wide: boolean; photo?: ShortPhoto }) {
   return (
     <LinearGradient colors={HERO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
       <View style={[styles.copy, wide && styles.copyWide]}>

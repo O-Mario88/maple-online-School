@@ -1,8 +1,11 @@
 import type { IconName } from '@/lib/icons';
 import type { AdminTable, NavItem, SubjectTone } from '@/mock/portal';
 
+/** A table on the page; rowMenu is false for one whose rows open nothing, so they draw no options menu. */
+export type AcademicsTable = AdminTable & { rowMenu?: boolean };
+
 /** A configuration table's layout: its title, buttons and columns. Rows come from sample or real data. */
-export type AdminTableShape = Omit<AdminTable, 'rows'>;
+export type AdminTableShape = Omit<AcademicsTable, 'rows'>;
 
 /** The Academics page's own sidebar. */
 export const ACADEMICS_NAV = [
@@ -200,6 +203,133 @@ export const ACADEMICS_TABLES = [
   },
 ] as readonly AdminTableShape[];
 
+/**
+ * The co-curricular programme (docs/curriculum-ncdc.md section 14, N8a): the school's clubs, games, debates, community
+ * work and field visits in the time after lessons, as NCDC's 2024 guideline sets it out. Real builds add it to the page
+ * for the school's headteacher, deputy and director of studies; the design sample keeps its seven parts.
+ */
+export const CO_CURRICULAR_SECTION = {
+  key: 'cocurricular',
+  label: 'Co-curricular Programme',
+  body: 'Clubs, games, debates and community work after lessons',
+  icon: 'flag',
+  tone: 'green',
+  countLabel: 'Activities',
+} as const satisfies (typeof ACADEMICS_SECTIONS)[number];
+
+export const CO_CURRICULAR_TAB = { label: 'Co-curricular', icon: 'flag' } as const satisfies (typeof ACADEMICS_TABS)[number];
+
+export const CO_CURRICULAR_TABLE: AdminTableShape = {
+  key: 'cocurricular',
+  title: 'Co-curricular Programme',
+  subtitle: 'Activities after lessons, their patrons, the classes they are open to and when they meet.',
+  icon: 'flag',
+  tone: 'green',
+  actions: ['Manage Programme'],
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Activity', flex: 1.8 },
+    { label: 'Kind', flex: 1.8 },
+    { label: 'Classes', flex: 1.1 },
+    { label: 'Meets', flex: 1.7 },
+    { label: 'Patrons', flex: 1.6 },
+    { label: 'Members', flex: 0.9 },
+  ],
+};
+
+/**
+ * Guidance and counselling (docs/curriculum-ncdc.md section 14, N8c): who counsels at the school and their follow-ups
+ * due. Real builds add it for the headteacher, deputy and director of studies, who see counts and due follow-ups only,
+ * never what was said or with whom.
+ */
+export const COUNSELLING_SECTION = {
+  key: 'counselling',
+  label: 'Guidance & Counselling',
+  body: 'Who counsels, sessions held and follow-ups due',
+  icon: 'heart',
+  tone: 'blue',
+  countLabel: 'Sessions',
+} as const satisfies (typeof ACADEMICS_SECTIONS)[number];
+
+export const COUNSELLING_TAB = { label: 'Counselling', icon: 'heart' } as const satisfies (typeof ACADEMICS_TABS)[number];
+
+export const COUNSELLING_TABLE: AdminTableShape = {
+  key: 'counselling',
+  title: 'Guidance & Counselling',
+  subtitle: 'Who counsels, and their follow-ups due this week. What is said in a session stays with its counsellor.',
+  icon: 'heart',
+  tone: 'blue',
+  actions: ['Manage Counselling'],
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Counsellor', flex: 2 },
+    { label: 'Counsels as', flex: 1.8 },
+    { label: 'Follow-ups due', flex: 1.2 },
+  ],
+};
+
+/**
+ * Curriculum delivery (docs/curriculum-cbc.md, 7e): how each class, and each subject across the school's classes, is
+ * being taught, resourced, planned and assessed, and how much of the work set has been handed in. Real builds add it
+ * for every leader of the school; a class row's menu opens that class topic by topic, with its next steps.
+ */
+export const DELIVERY_SECTION = {
+  key: 'delivery',
+  label: 'Curriculum Delivery',
+  body: 'Topics taught, assessment and hand-ins by class and subject',
+  icon: 'target',
+  tone: 'blue',
+  countLabel: 'Classes',
+} as const satisfies (typeof ACADEMICS_SECTIONS)[number];
+
+export const DELIVERY_TAB = { label: 'Delivery', icon: 'target' } as const satisfies (typeof ACADEMICS_TABS)[number];
+
+export const DELIVERY_CLASS_TABLE: AdminTableShape = {
+  key: 'delivery',
+  title: 'Curriculum Delivery by Class',
+  subtitle: 'Topics taught and resourced, the term’s scheme of work, outcomes assessed and work handed in. Open a class for its topics and next steps.',
+  icon: 'target',
+  tone: 'blue',
+  actions: [],
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Class', flex: 1.5 },
+    { label: 'Class Teacher', flex: 1.5 },
+    { label: 'Taught', flex: 1 },
+    { label: 'Resourced', flex: 1 },
+    { label: 'Scheme', flex: 1.2 },
+    { label: 'Outcomes', flex: 1 },
+    { label: 'Assessed', flex: 0.9 },
+    { label: 'Handed In', flex: 0.9 },
+    { label: 'Outstanding', flex: 1 },
+    { label: 'To Support', flex: 0.9 },
+  ],
+};
+
+export const DELIVERY_SUBJECT_TABLE: AdminTableShape = {
+  key: 'delivery-subjects',
+  title: 'Curriculum Delivery by Subject',
+  subtitle: 'Each subject across the classes that take it: Activities of Integration, projects and practicals handed in, each apart.',
+  icon: 'target',
+  tone: 'blue',
+  actions: [],
+  rowMenu: false,
+  columns: [
+    { label: '#', flex: 0.4 },
+    { label: 'Subject', flex: 1.7 },
+    { label: 'Classes', flex: 0.8 },
+    { label: 'Taught', flex: 1 },
+    { label: 'Resourced', flex: 1 },
+    { label: 'Schemes', flex: 1.2 },
+    { label: 'Outcomes', flex: 1 },
+    { label: 'Assessed', flex: 0.9 },
+    { label: 'AoI', flex: 0.7 },
+    { label: 'Projects', flex: 0.8 },
+    { label: 'Practicals', flex: 0.9 },
+    { label: 'To Support', flex: 0.9 },
+  ],
+};
+
 /** Everything the Academics design draws, from sample data (design builds) or the API (real builds). */
 export interface AcademicsPage {
   me: { name: string; role: string; avatar?: number; initial: string; notifications: number };
@@ -211,11 +341,11 @@ export interface AcademicsPage {
   sections: readonly ((typeof ACADEMICS_SECTIONS)[number] & { count: number })[];
   tabs: typeof ACADEMICS_TABS;
   quickActions: typeof ACADEMICS_QUICK_ACTIONS;
-  tables: readonly AdminTable[];
+  tables: readonly AcademicsTable[];
 }
 
-/** What a real build opens for an Academics button. */
-export type AcademicsTarget = 'term' | 'grade' | 'curriculum';
+/** What a real build opens for an Academics button: a form, the school's subject matrix, its co-curricular programme, its counselling or the curriculum page. */
+export type AcademicsTarget = 'term' | 'grade' | 'matrix' | 'curriculum' | 'programme' | 'counselling';
 
 const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'Add Term': 'term',
@@ -224,7 +354,9 @@ const ACADEMICS_TARGETS: Readonly<Record<string, AcademicsTarget>> = {
   'New Academic Year': 'term',
   'Add Grade': 'grade',
   'Add Subject': 'curriculum',
-  'Manage Matrix': 'curriculum',
+  'Manage Matrix': 'matrix',
+  'Manage Programme': 'programme',
+  'Manage Counselling': 'counselling',
 };
 
 /** The form an Academics button opens, or null when the API has no form for it yet (shown disabled). */

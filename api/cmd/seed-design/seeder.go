@@ -33,13 +33,15 @@ type seeder struct {
 	terms         map[int64]int64   // school id -> its current term
 	classes       map[int64]int64   // fake API class id -> id
 	classSchool   map[int64]int64   // class id -> school id
-	designClasses map[string]int64  // "Primary 1A" -> id
-	levels        map[string]int64  // "P1" -> curriculum class level id
+	designClasses map[string]int64  // "Primary 4A" -> id
+	levels        map[string]int64  // "P4" -> curriculum class level id
 	subjects      map[string]int64  // subject name -> curriculum subject id
 	fakeStudents  map[int64]string  // fake API learner id -> canonical name
+	ledgerStudent string            // the Student Ledger design's learner, who pays as that design shows
 	lessons       map[int64]int64   // fake API lesson id -> id
 	assessments   map[int64]int64
 	submissions   map[int64]int64
+	pages         pagesExport // every sample page, for the steps that store one
 }
 
 type step struct {
@@ -71,10 +73,15 @@ func (s *seeder) steps() []step {
 		{"lessons and live classes", s.seedLessons},
 		{"assignments and grades", s.seedAssessments},
 		{"marks and report cards", s.seedMarks},
+		{"report card totals", s.seedCardTotals},
 		{"fees, invoices and payments", s.seedFinance},
 		{"library", s.seedLibrary},
 		{"messages", s.seedMessages},
 		{"notifications", s.seedNotices},
+		{"school network", s.seedNetwork},
+		{"school network posts", s.seedNetworkFeed},
+		{"plans and free months", s.seedAccess},
+		{"live classes hub", s.seedHub},
 	}
 }
 
@@ -118,8 +125,8 @@ func (s *seeder) person(name, role, email string) (int64, error) {
 	}
 	id, err := s.scalar(`
 		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-		VALUES ($1, false, $2, $3, 'UG', $4, false, true, $5, now(), true)
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ($1, false, $2, $3, 'UG', $4, false, true, $5, now(), true, now())
 		RETURNING id`, s.password, email, name, role, role == "admin")
 	if err != nil {
 		return 0, fmt.Errorf("create %s: %w", name, err)

@@ -1,13 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { useGlobalSearchParams } from 'expo-router';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { api } from '@/lib/api/client';
+import { useAuth, useMe } from '@/lib/auth/auth-context';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
 import type { PayPlan } from '@/mock/access';
 
 import { type Payer, payerFor, resourceFor } from './areas';
-import { freeAllows, type FreeUse, monthOf, noFreeUse, recordFree } from './free';
+import { freeAllows, type FreeUse, noFreeUse, recordFree } from './free';
+import { accessFromApi } from './from-api';
 import { guestLock } from './guest';
 import { type Access, accessOn, dayLabel, type Feature, featureOpen, type LockReason, lockReason, localToday, planOverride, type Resource, samplePlan, type Tier, trialEnd, trialOverride } from './trial';
 
@@ -23,19 +26,21 @@ interface AccessValue {
   payer: Payer | null;
   /** Null when nothing is gated: a mode with no plan, or a build without the sample plans (until the API serves them). */
   access: Access | null;
+  /** True while the signed-in user's plan standing is still loading from /api/v1/access/. */
+  pending?: boolean;
   plans: readonly PayPlan[];
   payWith: string;
   /** Pay for a plan: everything Maple's opens again for a month. */
   pay: (planId: string) => string;
   /** Why this page won't open, or null. */
   lockFor: (path: string, courseId?: string) => Lock | null;
-  /** Whether the free plan opens this page this month (every library book; 5 lessons, 1 live class and 10 past papers a month). */
+  /** Whether the free plan opens this page now (every library book; 5 lessons and 10 past papers a month, 2 live classes a week). */
   freeFor: (path: string, id?: string) => boolean;
   /** Whether this page opens only because of the free allowance, so opening it uses some up. */
   usesFree: (path: string, id?: string) => boolean;
-  /** Count an opened page against this month's free allowance. */
+  /** Count an opened page against the free allowance. */
   recordFreeOpen: (path: string, id?: string) => void;
-  /** What has been opened on the free plan this month. */
+  /** What has been opened on the free plan this week and month. */
   freeUse: FreeUse;
   /** Whether a feature inside a page is open on this person's plan (step-by-step solutions, video explainers, the private tutor). */
   hasFeature: (feature: Feature) => boolean;
@@ -66,18 +71,23 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const today = localToday();
   const payer = guest ? null : payerFor(portal);
   const sample = mock?.shared.access;
+  const live = useLiveAccess(!mock && !guest ? payer : null);
 
   const access = useMemo(() => {
-    if (!payer || !sample) return null;
+    // A real account stands where the API says: its free month, plan and tier.
+    if (!sample) return live.data?.access ?? null;
+    if (!payer) return null;
     // Signing up after browsing free starts the free month today.
     const plan = samplePlan(sample.trialDaysUsed[payer], today, preview ?? (joinedFromGuest ? 'active' : null), previewTier ?? 'pro');
     const bought = paid[payer];
     return accessOn(bought ? { ...plan, paidUntil: bought.until, tier: bought.tier } : plan, today);
-  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest]);
+  }, [payer, sample, today, preview, previewTier, paid, joinedFromGuest, live.data]);
 
   const pay = useCallback(
     (planId: string) => {
       if (!payer) return '';
+      // A real account's plan is paid through the payments connector; nothing is marked paid here.
+      if (!sample) return 'Paying for a plan opens once mobile money is connected. Nothing has been charged.';
       const until = trialEnd(today);
       const chosen = sample?.plans[payer].find((x) => x.id === planId);
       setPaid((p) => ({ ...p, [payer]: { until, tier: chosen?.tier } }));
@@ -86,11 +96,10 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     [payer, today, sample],
   );
 
-  // The free allowance is counted per month; the sample starts each visit with none used.
-  const month = monthOf(today);
-  const [freeUse, setFreeUse] = useState<FreeUse>(() => noFreeUse(month));
-  const freeFor = useCallback((path: string, id?: string) => !!mock && freeAllows(path, id, freeUse, month), [mock, freeUse, month]);
-  const recordFreeOpen = useCallback((path: string, id?: string) => setFreeUse((u) => recordFree(path, id, u, month)), [month]);
+  // The free allowance is counted per week (live classes) and month (the rest); the sample starts each visit with none used.
+  const [freeUse, setFreeUse] = useState<FreeUse>(() => noFreeUse(today));
+  const freeFor = useCallback((path: string, id?: string) => !!mock && freeAllows(path, id, freeUse, today), [mock, freeUse, today]);
+  const recordFreeOpen = useCallback((path: string, id?: string) => setFreeUse((u) => recordFree(path, id, u, today)), [today]);
   // Visitors browsing free are on the free tier: no plan features.
   const hasFeature = useCallback((f: Feature) => !guest && featureOpen(f, access), [guest, access]);
 
@@ -120,8 +129,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AccessValue>(
-    () => ({ guest, payer, access, plans: payer && sample ? sample.plans[payer] : [], payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
-    [guest, payer, access, sample, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
+    () => ({ guest, payer, access, pending: live.pending, plans: payer && sample ? sample.plans[payer] : (live.data?.plans ?? []), payWith: sample?.payWith ?? '', pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen }),
+    [guest, payer, access, live.pending, live.data, sample, pay, lockFor, freeFor, usesFree, recordFreeOpen, freeUse, hasFeature, pricingSeen, markPricingSeen],
   );
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 }
@@ -135,4 +144,24 @@ export function useAccess(): AccessValue {
 /** Access where there may be no provider (public pages outside the app): null there. */
 export function useOptionalAccess(): AccessValue | null {
   return useContext(AccessContext);
+}
+
+/** Roles that hold no school plan: a school's plan is shown to its staff. */
+const NOT_STAFF: ReadonlySet<string> = new Set(['student', 'parent']);
+
+/** A real account's standing and plans from the API (GET /api/v1/access/); null in sample builds and for non-payers. */
+function useLiveAccess(payer: Payer | null) {
+  const me = useMe();
+  const school = payer === 'school' ? (me.data?.memberships.find((m) => m.status === 'active' && !NOT_STAFF.has(m.role))?.institution_id ?? null) : null;
+  const enabled = payer !== null && (payer !== 'school' || school !== null);
+  const res = useQuery({
+    queryKey: ['access', payer, school],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/access/', { params: { query: { payer: payer as Payer, ...(school !== null ? { school } : {}) } } });
+      if (error || !data) throw new Error('Could not load your plan.');
+      return accessFromApi(data);
+    },
+  });
+  return { data: res.data ?? null, pending: payer !== null && (me.isPending || (enabled && res.isPending)) };
 }

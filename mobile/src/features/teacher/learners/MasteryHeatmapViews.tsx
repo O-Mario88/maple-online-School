@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -676,7 +675,6 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
 export function MasteryHeatmapPhone({ m, me }: { m: MasteryHeatmap; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <MasteryHeatmapDesk m={m} me={me} phone />
     </ScrollView>
   );

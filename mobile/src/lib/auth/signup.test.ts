@@ -1,4 +1,4 @@
-import { apiRole, needsGuardian, newAccountProblem, parseDob, passwordProblem, signUpProblem } from './signup';
+import { apiRole, needsGuardian, newAccountProblem, parseDob, passwordProblem, roleFromLink, signUpProblem } from './signup';
 
 const TODAY = new Date(2026, 9, 31);
 
@@ -33,10 +33,24 @@ describe('apiRole', () => {
   });
 });
 
+describe('roleFromLink', () => {
+  it('opens sign-up on the role a link names, such as School from the For Schools page', () => {
+    expect(roleFromLink('school')).toBe('school');
+    expect(roleFromLink('teacher')).toBe('teacher');
+  });
+
+  it('starts as a learner when the link names no role, or one sign-up does not offer', () => {
+    expect(roleFromLink(undefined)).toBe('learner');
+    expect(roleFromLink('admin')).toBe('learner');
+    expect(roleFromLink(['school', 'teacher'])).toBe('learner');
+  });
+});
+
 describe('newAccountProblem', () => {
-  const ok = { role: 'learner' as const, first: 'Amina', last: 'Okello', grade: 'Senior 2', dob: '14/03/2012', email: 'amina@school.test', password: 'Kampala-Rains-2026' };
-  it('accepts a complete learner form', () => {
+  const ok = { role: 'learner' as const, first: 'Amina', last: 'Okello', grade: 'Senior 6', dob: '14/03/2006', email: 'amina@school.test', password: 'Kampala-Rains-2026' };
+  it('accepts a complete learner form at any age: under 18, a parent or guardian agrees after sign-up', () => {
     expect(newAccountProblem(ok, TODAY)).toBeNull();
+    expect(newAccountProblem({ ...ok, dob: '14/03/2012' }, TODAY)).toBeNull();
   });
 
   it('points at the first thing to fix', () => {

@@ -120,7 +120,8 @@ describe('navFor', () => {
     ]) {
       expect(hrefs).toContain(page);
     }
-    expect(navFor('command', false).some((i) => i.href.startsWith('/command/'))).toBe(false);
+    // Real builds keep only the live Maple Command pages: the curriculum review is on the API.
+    expect(navFor('command', false).filter((i) => i.href.startsWith('/command/')).map((i) => i.href)).toEqual(['/command/alignment']);
   });
 
   it('keeps the school menu of real builds on its live pages', () => {
@@ -149,8 +150,12 @@ describe('navFor', () => {
     expect(href(true, 'exam')).toBe('/learn/paper');
   });
 
-  it('keeps the learner phone tabs to Home, Learn, Classes and Assignments', () => {
-    expect(tabBar(navFor('learner', true)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Explore', 'Classes', 'Assignments']);
+  it('gives the learner the home design’s phone tabs: Home, Subjects, Classes and Library, then More', () => {
+    const bar = tabBar(navFor('learner', true));
+    expect(bar.tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
+    expect(bar.more).toBe(true);
+    // The course page is on the API, so a real build keeps the Subjects tab.
+    expect(tabBar(navFor('learner', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Subjects', 'Classes', 'Library']);
   });
 
   it('lights Classes and Library on both their designed and live pages', () => {
@@ -204,6 +209,11 @@ describe('activeKey', () => {
 
   it('lights Classes on the learner live hub, as the reference shows', () => {
     expect(activeKey(navFor('learner', true), '/learn/live')).toBe('lessons');
+  });
+
+  it('lights Library on Past Papers, which the design puts under the Library crumbs', () => {
+    expect(activeKey(navFor('learner', true), '/learn/past-papers')).toBe('library');
+    expect(activeKey(navFor('learner', false), '/learn/past-papers')).toBe('library');
   });
 
   it('is undefined for screens outside the menu', () => {
@@ -277,13 +287,24 @@ describe('the learner menu', () => {
     expect(items.filter((i) => i.group).map((i) => i.key)).toEqual(expect.arrayContaining(['explore', 'shorts', 'exam', 'past-papers', 'passport', 'squad', 'projects', 'account', 'billing']));
   });
 
-  test('phone tabs are picked from the same list, not by position', () => {
-    expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'explore', 'lessons', 'assignments']);
+  test('a real build serves Progress and Projects, which read the API', () => {
+    const real = navFor('learner', false);
+    expect(real.find((i) => i.key === 'progress')).toMatchObject({ href: '/learn/progress' });
+    expect(real.find((i) => i.key === 'projects')).toMatchObject({ href: '/learn/projects', group: 'More' });
   });
 
-  test('Career Compass carries its sections, each opening its tab', () => {
+  test('has no Offline page: the library is where offline reading belongs', () => {
+    expect(items.map((i) => i.href)).not.toContain('/learn/offline');
+  });
+
+  test('phone tabs are picked from the same list, not by position', () => {
+    expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
+  });
+
+  test('Career Compass carries the sections a real build can serve, each opening its tab', () => {
     const compass = items.find((i) => i.key === 'careers');
-    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Universities', 'Scholarships', 'Applications', 'Career Events', 'Communities']);
+    // Universities, Applications and Communities wait for Maple (sections.test.ts has the sample build's).
+    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Scholarships', 'Career Events']);
     expect(compass?.children?.[0].href).toBe('/learn/careers');
     expect(compass?.children?.[2].href).toBe('/learn/careers?tab=explorer');
   });
@@ -293,6 +314,11 @@ describe('the learner menu', () => {
     expect(activeKey(items, '/learn/apply')).toBe('schools');
     expect(activeKey(items, '/learn/lesson')).toBe('video-lessons');
     expect(activeKey(items, '/learn/course')).toBe('subjects');
+    expect(activeKey(items, '/learn/subjects/class-12')).toBe('subjects');
+  });
+
+  test('Subjects opens the Subject Library, never a single subject', () => {
+    expect(items.find((i) => i.key === 'subjects')?.href).toBe('/learn/subjects');
   });
 });
 

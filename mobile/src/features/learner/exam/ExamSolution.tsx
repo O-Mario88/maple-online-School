@@ -100,9 +100,20 @@ function Topic({ q }: { q: Question }) {
   );
 }
 
-/** Explanation, marking scheme and related topic for the open question. */
+/** Stands in for the worked steps and the scheme until the learner has checked their answer. */
+function Closed() {
+  return (
+    <View style={styles.closed}>
+      <Icon name="lock" size={18} color={BODY} />
+      <Text style={styles.closedText}>Check your answer to open the worked solution and the marking scheme.</Text>
+    </View>
+  );
+}
+
+/** Explanation, marking scheme and related topic for the open question; the first two once it is checked. */
 export function SolutionTabs({ s, phone = false }: { s: ExamState; phone?: boolean }) {
   const [tab, setTab] = useState<Tab>('Explanation');
+  const body = tab === 'Related Topic' ? <Topic q={s.q} /> : !s.revealed ? <Closed /> : tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : <Scheme q={s.q} s={s} />;
   return (
     <>
       <View style={[styles.tabs, phone && styles.tabsP]} accessibilityRole="tablist">
@@ -117,7 +128,7 @@ export function SolutionTabs({ s, phone = false }: { s: ExamState; phone?: boole
         })}
       </View>
       <View style={[styles.body, phone && styles.bodyP]}>
-        {tab === 'Explanation' ? <Steps q={s.q} phone={phone} /> : tab === 'Marking Scheme' ? <Scheme q={s.q} s={s} /> : <Topic q={s.q} />}
+        {body}
       </View>
     </>
   );
@@ -135,6 +146,8 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 21, paddingTop: 20 },
   bodyP: { paddingHorizontal: 0, paddingTop: 14 },
   heading: { fontSize: 14.5, fontWeight: '700', color: INK },
+  closed: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 8, backgroundColor: Maple.blueSoft },
+  closedText: { flex: 1, fontSize: 13, color: BODY },
   steps: { gap: 18, marginTop: 18 },
   stepsP: { gap: 14, marginTop: 12 },
   step: { flexDirection: 'row', gap: 18 },

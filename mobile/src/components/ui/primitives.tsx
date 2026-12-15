@@ -7,9 +7,12 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, ty
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, Maple, Radii, Space, TypeScale } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 import { Elevation, Radius, Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
 import type { IconName } from '@/lib/icons';
+
+import { type PressAction, usePressOnce } from './press-once';
 
 /** The narrowest a row's text gets before its badge or buttons move below it. */
 const ROW_TEXT_MIN = 120;
@@ -109,7 +112,6 @@ export function Row({ title, detail, icon, badge, onPress, accessibilityHint }: 
       style={({ pressed, hovered }) => [styles.row, styles.rowPressable, (hovered || pressed) && styles.rowHover]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={detail ? `${title}, ${detail}` : title}
       accessibilityHint={accessibilityHint}>
       {content}
     </Pressable>
@@ -152,14 +154,18 @@ function badgeColors(t: Theme, tone: BadgeTone): [string, string] {
  * Maple Blue surface such as a hero. All are 8px rounded rectangles, never pills.
  * `ghost` is the old name for tertiary.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'accent';
+/** `inverse`: a white outline for a second action on a dark photo or Maple Blue hero. */
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'accent' | 'inverse';
 export type ButtonSize = 'standard' | 'compact' | 'large';
 
 interface ButtonProps {
   label: string;
-  onPress: () => void;
+  /** An action that returns a promise keeps the button busy, and ignores further presses, until it settles. */
+  onPress: PressAction;
   disabled?: boolean;
   busy?: boolean;
+  /** Shown instead of the label while busy, e.g. "Saving…". The accessible name stays the label. */
+  busyLabel?: string;
   variant?: ButtonVariant;
   icon?: IconName;
   /** Shorthand for size="compact". */
@@ -175,6 +181,7 @@ export function Button({
   onPress,
   disabled = false,
   busy = false,
+  busyLabel,
   variant = 'primary',
   icon,
   compact = false,
@@ -183,10 +190,12 @@ export function Button({
   accessibilityHint,
 }: ButtonProps) {
   const { styles } = useStyles(makeStyles);
+  const { press, running } = usePressOnce(onPress);
+  const working = busy || running;
   const kind = variant === 'ghost' ? 'tertiary' : variant;
   const scale = size ?? (compact ? 'compact' : 'standard');
-  const inactive = disabled || busy;
-  const textColor = disabled ? Maple.disabledText : kind === 'primary' || kind === 'danger' ? Maple.white : kind === 'accent' ? Maple.navy : Maple.blueText;
+  const inactive = disabled || working;
+  const textColor = disabled ? Maple.disabledText : kind === 'primary' || kind === 'danger' || kind === 'inverse' ? Maple.white : kind === 'accent' ? Maple.navy : Maple.blueText;
   return (
     <Pressable
       style={({ pressed, hovered, focused }: PressState) => [
@@ -199,16 +208,16 @@ export function Button({
         focused && styles.buttonFocus,
         disabled && styles.buttonDisabled,
       ]}
-      onPress={onPress}
+      onPress={press}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: inactive, busy }}>
-      {busy ? <ActivityIndicator color={textColor} accessibilityLabel={`${label}, working`} /> : null}
-      {!busy && icon ? <Icon name={icon} size={scale === 'compact' ? 16 : 18} color={textColor} /> : null}
+      accessibilityState={{ disabled: inactive, busy: working }}>
+      {working ? <ActivityIndicator color={textColor} accessibilityLabel={`${label}, working`} /> : null}
+      {!working && icon ? <Icon name={icon} size={scale === 'compact' ? 16 : 18} color={textColor} /> : null}
       <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={1}>
-        {label}
+        {working && busyLabel ? busyLabel : label}
       </Text>
     </Pressable>
   );
@@ -350,6 +359,8 @@ function makeStyles(t: Theme) {
     dangerHover: { backgroundColor: Maple.errorText, borderColor: Maple.errorText },
     accent: { backgroundColor: Maple.goldSoft, borderColor: Maple.goldSoft },
     accentHover: { backgroundColor: Maple.goldHover, borderColor: Maple.goldHover },
+    inverse: { backgroundColor: 'transparent', borderColor: Overlay.whiteA80 },
+    inverseHover: { backgroundColor: Overlay.whiteA12 },
     secondary: { backgroundColor: Maple.surface, borderColor: Maple.blue },
     secondaryHover: { backgroundColor: Maple.blueSoft },
     tertiary: { backgroundColor: 'transparent', paddingHorizontal: Space.xs },

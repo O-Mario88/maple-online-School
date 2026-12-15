@@ -71,6 +71,17 @@ describe('folders', () => {
     expect(folderCount(list, 'all', NO_MARKS, me)).toBe(2);
     expect(folderCount(list, 'unread', NO_MARKS, me)).toBe(1);
   });
+
+  it('routes categorized, starred, and archived conversations into their persisted folders', () => {
+    const ev = thread({ id: 10, category: 'events', starred: true, archived: false });
+    const arch = thread({ id: 11, category: 'academic', archived: true });
+    expect(inFolder(ev, 'events', NO_MARKS, me)).toBe(true);
+    expect(inFolder(ev, 'starred', NO_MARKS, me)).toBe(true);
+    expect(inFolder(ev, 'academic', NO_MARKS, me)).toBe(false);
+    expect(inFolder(arch, 'archived', NO_MARKS, me)).toBe(true);
+    expect(inFolder(arch, 'all', NO_MARKS, me)).toBe(false);
+    expect(inFolder(arch, 'unread', NO_MARKS, me)).toBe(false);
+  });
 });
 
 describe('a reply response', () => {

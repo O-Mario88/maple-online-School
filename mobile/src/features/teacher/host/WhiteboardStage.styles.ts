@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export const s = StyleSheet.create({
   col: { flex: 1, gap: 8, minWidth: 0 },
@@ -601,7 +601,7 @@ export const s = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: 'rgba(15,23,42,0.45)',
+    backgroundColor: Overlay.tint0F172AA45,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -618,7 +618,7 @@ export const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(15,23,42,0.68)',
+    backgroundColor: Overlay.tint0F172AA68,
     borderRadius: 7,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -669,7 +669,7 @@ export const s = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: 'rgba(15,23,42,0.4)',
+    backgroundColor: Overlay.tint0F172AA40,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -686,7 +686,7 @@ export const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(15,23,42,0.68)',
+    backgroundColor: Overlay.tint0F172AA68,
     borderRadius: 5,
     paddingHorizontal: 5,
     paddingVertical: 2.5,
@@ -716,7 +716,7 @@ export const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: Overlay.whiteA12,
     alignItems: 'center',
     justifyContent: 'center',
   },

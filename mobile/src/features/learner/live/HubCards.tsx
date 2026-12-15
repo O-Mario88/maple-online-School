@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { type Href, router } from 'expo-router';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -12,7 +12,8 @@ import { addDays, clock12, dayParts } from '@/lib/live-hub';
 import { BLUE, BODY, GREEN, INK, LiveBadge } from './HubSchedule';
 import type { Hub, HubState, Tutor } from './useLiveHub';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
+import { isServed } from '@/lib/served';
 
 const ugx = (n: number) => formatMoney(n, 'UGX');
 const STAR = Maple.warning;
@@ -53,11 +54,11 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
       <Text style={[styles.bookText, phone && styles.bookTextP]}>{phone ? 'Premium' : 'With Premium'}</Text>
     </Pressable>
   ) : booked ? (
-    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => router.push('/learn/live-room')} accessibilityRole="button" accessibilityLabel={`Join your session with ${t.name}`}>
+    <Pressable style={[styles.book, phone && styles.bookP, styles.joinBooked]} onPress={() => s.join(booked)} accessibilityRole="button" accessibilityLabel={`${phone ? 'Join' : 'Join Session'} with ${t.name}`}>
       <Text style={styles.bookText}>{phone ? 'Join' : 'Join Session'}</Text>
     </Pressable>
   ) : (
-    <Pressable style={[styles.book, phone && styles.bookP]} onPress={() => s.setBooking(t)} accessibilityRole="button" accessibilityLabel={`Book ${t.name}, ${ugx(t.priceUGX)}`}>
+    <Pressable style={[styles.book, phone && styles.bookP]} onPress={() => s.setBooking(t)} accessibilityRole="button" accessibilityLabel={`Book now with ${t.name}, ${ugx(t.priceUGX)}`}>
       <Text style={[styles.bookText, phone && styles.bookTextP]}>{phone ? 'Book' : 'Book Now'}</Text>
     </Pressable>
   );
@@ -93,7 +94,12 @@ export function TutorCard({ hub, t, s, phone = false }: { hub: Hub; t: Tutor; s:
   );
 }
 
-/** Confirms a rescue booking: tutor, length, price and the wallet it is paid from. */
+const PAY_METHODS = [
+  ['mtn_momo', 'MTN MoMo'],
+  ['airtel_money', 'Airtel Money'],
+] as const;
+
+/** Confirms a rescue booking: tutor, length, price, and the mobile money that pays for it there and then. */
 export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
   const insets = useSafeAreaInsets();
   const t = s.booking;
@@ -117,14 +123,35 @@ export function BookingSheet({ hub, s }: { hub: Hub; s: HubState }) {
             {[
               ['Session', `${hub.sessionMinutes} minutes, starts now`],
               ['Price', ugx(t.priceUGX)],
-              ['Pay from', `Maple Wallet • ${ugx(hub.walletUGX)} balance`],
             ].map(([k, v]) => (
               <View key={k} style={styles.sheetRow}>
                 <Text style={styles.sheetKey}>{k}</Text>
                 <Text style={styles.sheetValue}>{v}</Text>
               </View>
             ))}
-            <Pressable style={styles.confirm} onPress={() => s.book(t)} accessibilityRole="button">
+            <View style={styles.sheetRow}>
+              <Text style={styles.sheetKey}>Pay with</Text>
+              <View style={styles.payMethods} accessibilityRole="radiogroup">
+                {PAY_METHODS.map(([m, label]) => (
+                  <Pressable key={m} style={[styles.payMethod, s.pay.method === m && styles.payMethodOn]} onPress={() => s.setPay({ ...s.pay, method: m })} accessibilityRole="radio" accessibilityState={{ checked: s.pay.method === m }}>
+                    <Text style={[styles.sheetValue, s.pay.method === m && styles.payMethodTextOn]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <View style={styles.sheetRow}>
+              <Text style={styles.sheetKey}>Number</Text>
+              <TextInput
+                style={[styles.sheetValue, styles.payPhone]}
+                value={s.pay.phone}
+                onChangeText={(phone) => s.setPay({ ...s.pay, phone })}
+                placeholder="+256 772 000 111"
+                placeholderTextColor={BODY}
+                keyboardType="phone-pad"
+                accessibilityLabel="Mobile Money number that pays"
+              />
+            </View>
+            <Pressable style={[styles.confirm, s.pay.phone.trim() === '' && styles.confirmOff]} onPress={() => void s.book(t)} disabled={s.paying || s.pay.phone.trim() === ''} accessibilityRole="button" accessibilityState={{ disabled: s.paying || s.pay.phone.trim() === '', busy: s.paying }}>
               <Text style={styles.confirmText}>{`Confirm and pay ${ugx(t.priceUGX)}`}</Text>
             </Pressable>
             <Pressable style={styles.cancel} onPress={() => s.setBooking(null)} accessibilityRole="button">
@@ -148,14 +175,14 @@ function when(hub: Hub, c: LiveClass) {
 function ClassButton({ c, s, phone = false }: { c: LiveClass; s: HubState; phone?: boolean }) {
   if (s.action(c) === 'join')
     return (
-      <Pressable style={[styles.classBtn, styles.classJoin, phone && styles.classBtnP]} onPress={() => router.push(`/learn/live-room?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Join ${c.title}`}>
+      <Pressable style={[styles.classBtn, styles.classJoin, phone && styles.classBtnP]} onPress={() => s.join(c)} accessibilityRole="button" accessibilityLabel={`Join ${c.title}`}>
         <Icon name="video" size={15} color={Maple.surface} />
         <Text style={[styles.classBtnText, styles.white]}>Join</Text>
       </Pressable>
     );
   const on = s.reminded(c.id);
   return (
-    <Pressable style={[styles.classBtn, on && styles.classDone]} onPress={() => s.toggleReminder(c.id)} accessibilityRole="button" accessibilityLabel={`${on ? 'Reminder set for' : 'Remind me about'} ${c.title}`}>
+    <Pressable style={[styles.classBtn, on && styles.classDone]} onPress={() => s.toggleReminder(c)} accessibilityRole="button" accessibilityLabel={`${on ? 'Reminder set for' : 'Remind me about'} ${c.title}`}>
       <Icon name={on ? 'check' : 'bell'} size={14} color={on ? GREEN : BLUE} />
       <Text style={[styles.classBtnText, on && { color: GREEN }]}>{on ? 'Reminder Set' : 'Remind Me'}</Text>
     </Pressable>
@@ -176,9 +203,11 @@ export function LiveClassCard({ hub, c, s }: { hub: Hub; c: LiveClass; s: HubSta
       <View style={styles.classBody}>
         <Text style={styles.classSubject}>{c.subject}</Text>
         <Text style={styles.classTitle}>{c.title}</Text>
-        <View style={styles.classDomain}>
-          <DomainChip domain={c.domain} />
-        </View>
+        {c.domain ? (
+          <View style={styles.classDomain}>
+            <DomainChip domain={c.domain} />
+          </View>
+        ) : null}
         <Text style={styles.classWhen}>{when(hub, c)}</Text>
         <View style={styles.teacher}>
           <Image decorative source={c.face} style={styles.face} />
@@ -213,7 +242,7 @@ export function LiveClassRow({ hub, c, s }: { hub: Hub; c: LiveClass; s: HubStat
 
 type Camp = Hub['bootcamps'][number];
 
-export function BootcampRow({ b }: { b: Camp }) {
+export function BootcampRow({ b, s }: { b: Camp; s: HubState }) {
   const progress = b.done != null && b.total ? { done: b.done, total: b.total } : null;
   const ongoing = progress != null;
   return (
@@ -241,14 +270,14 @@ export function BootcampRow({ b }: { b: Camp }) {
         )}
       </View>
       {ongoing ? (
-        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => router.push(`/learn/live-room?id=${b.id}`)} accessibilityRole="button" accessibilityLabel={`Join ${b.title}`}>
+        <Pressable style={[styles.campBtn, styles.classJoin]} onPress={() => s.joinCamp(b)} accessibilityRole="button" accessibilityLabel={`Join Now: ${b.title}`}>
           <Text style={[styles.classBtnText, styles.white]}>Join Now</Text>
         </Pressable>
-      ) : (
+      ) : isServed(`/live/${b.slug}`) ? (
         <Pressable style={[styles.campBtn, styles.soft]} onPress={() => router.push(`/live/${b.slug}`)} accessibilityRole="link" accessibilityLabel={`View details for ${b.title}`}>
           <Text style={styles.classBtnText}>View Details</Text>
         </Pressable>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -267,7 +296,7 @@ export function WeekRow({ hub, x, s, phone = false }: { hub: Hub; x: Hub['thisWe
         <Text style={styles.rowTitle}>{x.title}</Text>
         <Text style={styles.rowSub}>{x.teacher}</Text>
       </View>
-      <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x.id)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Pressable style={[styles.addBtn, on && styles.classDone]} onPress={() => s.toggleAdded(x)} accessibilityRole="button" accessibilityState={{ selected: on }}>
         {on ? <Icon name="check" size={12} color={GREEN} /> : null}
         <Text style={[styles.addText, on && { color: GREEN }]}>{on ? 'Added' : phone ? 'Add' : 'Add to Calendar'}</Text>
       </Pressable>
@@ -305,7 +334,7 @@ const styles = StyleSheet.create({
   joinBooked: { backgroundColor: GREEN },
   bookText: { fontSize: 13, fontWeight: '500', color: Maple.surface },
   bookTextP: { fontSize: 11.5 },
-  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 420, padding: 20, borderRadius: 14, backgroundColor: Maple.surface },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: INK },
   sheetTutor: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 8 },
@@ -313,6 +342,12 @@ const styles = StyleSheet.create({
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: Maple.blueSelected },
   sheetKey: { fontSize: 13, color: BODY },
   sheetValue: { fontSize: 13, fontWeight: '600', color: INK },
+  confirmOff: { opacity: 0.5 },
+  payMethods: { flexDirection: 'row', gap: 6 },
+  payMethod: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected },
+  payMethodOn: { borderColor: Maple.blue, backgroundColor: Maple.blueSelected },
+  payMethodTextOn: { color: Maple.blue },
+  payPhone: { minWidth: 150, textAlign: 'right', paddingVertical: 0 },
   confirm: { height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 12, borderRadius: 8, backgroundColor: Maple.blue },
   confirmText: { fontSize: 15, fontWeight: '600', color: Maple.surface },
   cancel: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 4 },

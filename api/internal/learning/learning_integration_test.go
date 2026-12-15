@@ -69,8 +69,8 @@ func (w *world) school(name string) int64 {
 	var id int64
 	err := w.pool.QueryRow(context.Background(), `
 		INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false)
+		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false, now())
 		RETURNING id`, name+" "+suffix()).Scan(&id)
 	if err != nil {
 		w.t.Fatal(err)
@@ -86,8 +86,8 @@ func (w *world) person(role, schoolRole string, school int64) int64 {
 	var id int64
 	err := w.pool.QueryRow(ctx, `
 		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true)
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true, now())
 		RETURNING id`, role+"."+suffix()+"@learning.test", "Test "+role, role).Scan(&id)
 	if err != nil {
 		w.t.Fatal(err)
@@ -385,4 +385,37 @@ func contains(list []int64, id int64) bool {
 		}
 	}
 	return false
+}
+
+func TestAssignmentsCarryTheirDueDate(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Due School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	student := w.person("student", "student", school)
+
+	due := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
+	code, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Essay", "instructions": "Write 300 words.", "is_published": true, "due_at": due.Format(time.RFC3339)})
+	if code != http.StatusCreated {
+		t.Fatalf("create with a due date: %d %v", code, a)
+	}
+	got, err := time.Parse(time.RFC3339, fmt.Sprint(a["due_at"]))
+	if err != nil || !got.Equal(due) {
+		t.Errorf("the assignment keeps its due date: %v", a["due_at"])
+	}
+	_, page := w.call(student, http.MethodGet, assessmentsURL, nil)
+	results, _ := page["results"].([]any)
+	if len(results) == 0 || results[0].(map[string]any)["due_at"] == nil {
+		t.Errorf("learners see when work is due: %v", results)
+	}
+
+	past := time.Now().Add(-48 * time.Hour).Format(time.RFC3339)
+	if code, body := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Late", "instructions": "x", "due_at": past}); code != http.StatusBadRequest {
+		t.Errorf("a due date in the past is refused: %d %v", code, body)
+	}
+	if code, _ := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Bad", "instructions": "x", "due_at": "next Friday"}); code != http.StatusBadRequest {
+		t.Errorf("an unreadable due date is refused: %d", code)
+	}
+	if code, body := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Open", "instructions": "x"}); code != http.StatusCreated || body["due_at"] != nil {
+		t.Errorf("an assignment may have no due date: %d %v", code, body["due_at"])
+	}
 }

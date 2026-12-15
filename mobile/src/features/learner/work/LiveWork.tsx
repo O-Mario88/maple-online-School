@@ -93,7 +93,7 @@ function Answer({ a }: { a: Assessment }) {
   const send = async () => {
     setTried(true);
     if (problem) return;
-    await submit.mutateAsync({ assessment: a.id, answer: answer.trim() }).catch(() => undefined);
+    await submit.submit({ assessment: a.id, answer: answer.trim() });
   };
   const shown = (tried && problem) || submit.error?.message;
   return (
@@ -114,8 +114,8 @@ function Answer({ a }: { a: Assessment }) {
           {shown}
         </Text>
       ) : null}
-      <Pressable style={[styles.submit, submit.isPending && styles.busy]} onPress={send} disabled={submit.isPending} accessibilityRole="button" accessibilityState={{ busy: submit.isPending }}>
-        {submit.isPending ? <ActivityIndicator color={Maple.surface} /> : <Icon name="send" size={16} color={Maple.surface} />}
+      <Pressable style={[styles.submit, submit.busy && styles.busy]} onPress={send} disabled={submit.busy} accessibilityRole="button" accessibilityState={{ busy: submit.busy }}>
+        {submit.busy ? <ActivityIndicator color={Maple.surface} /> : <Icon name="send" size={16} color={Maple.surface} />}
         <Text style={styles.submitText}>Submit Assignment</Text>
       </Pressable>
       <Text style={styles.muted}>You can submit once. Your teacher marks it and you’ll see the feedback here.</Text>

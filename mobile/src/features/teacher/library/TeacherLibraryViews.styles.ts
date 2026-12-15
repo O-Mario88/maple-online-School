@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, INK, LINE } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** Styles for TeacherLibraryViews (kept apart so the view file stays readable). */
 export const TEACHER_LIBRARY_REF_WIDTH = 1220;
@@ -464,7 +465,7 @@ export const s = StyleSheet.create({
     position: 'absolute',
     right: 4,
     bottom: 4,
-    backgroundColor: 'rgba(15,23,42,0.8)',
+    backgroundColor: Overlay.tint0F172AA80,
     borderRadius: 3,
     paddingHorizontal: 4,
     paddingVertical: 1,
@@ -604,6 +605,9 @@ export const s = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Maple.surface,
   },
+  stackOverlap: { marginLeft: -6 },
+  stackInitials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  stackInitialsText: { fontSize: 7, fontWeight: '800', color: BODY },
   extraCountCircle: {
     marginLeft: 4,
     backgroundColor: Maple.blueSoft,

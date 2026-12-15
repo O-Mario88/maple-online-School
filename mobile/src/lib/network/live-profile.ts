@@ -1,0 +1,108 @@
+/**
+ * A real school's School Network profile, drawn like the sample (reference 6's institution page) from
+ * its listing (/network/schools/) and its own posts. Only what the school published is shown: a pass
+ * rate, learner count or founding year it left out is left out here too.
+ */
+import type { Picture } from '@/components/picture';
+import type { components } from '@/lib/api/schema';
+
+import type { SchoolCard } from './feed';
+import { profileHref, SPACE_FRAMES } from './frames';
+import { agoLabel, type ApiNetPost, feedPostFrom } from './from-api';
+import { dayParts } from './live-feed';
+import type { SchoolProfile } from './profile';
+import { formatDay } from './school-network';
+
+type ApiSchool = components['schemas']['NetworkSchool'];
+
+export interface ProfileArt {
+  banner: Picture;
+  crest: Picture;
+  photo: Picture;
+}
+
+const n = (x: number) => x.toLocaleString('en-GB');
+const and = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} & ${xs.at(-1)}` : (xs[0] ?? ''));
+const firstLine = (p: ApiNetPost) => p.title || p.body.split('\n')[0];
+
+function place(s: ApiSchool): string {
+  const parts = [s.town, s.district].filter((x, i, all) => x && all.indexOf(x) === i);
+  return [...parts, 'Uganda'].join(', ');
+}
+
+function highlights(s: ApiSchool, now: Date): SchoolProfile['highlights'] {
+  const out: SchoolProfile['highlights'][number][] = [];
+  if (s.learners > 0) out.push({ value: n(s.learners), label: 'Learners', icon: 'people' });
+  if (s.pass_rate) out.push({ value: `${s.pass_rate.rate}%`, label: 'Pass Rate', icon: 'trophy' });
+  if (s.programs.length) out.push({ value: n(s.programs.length), label: 'Programs', icon: 'cap' });
+  if (s.established) out.push({ value: n(now.getFullYear() - s.established), label: 'Years', icon: 'library' });
+  return out;
+}
+
+function admissions(s: ApiSchool, now: Date): SchoolProfile['admissions'] {
+  const { opens, deadline, requirements } = s.admissions;
+  const today = now.toISOString().slice(0, 10);
+  const status = opens && opens > today ? `Opens ${formatDay(opens)}` : deadline && deadline < today ? 'Closed' : 'Now Open';
+  return { status, detail: deadline ? `Apply by ${formatDay(deadline)}.` : 'Admissions are open all year.', steps: requirements };
+}
+
+const CARD_STATS = 3;
+
+/**
+ * A listed school's card for the feed's right column: what it published, and its real links. It is
+ * never marked "Featured": that would claim a promotion no one paid for or chose.
+ */
+export function schoolCardFrom(s: ApiSchool, art: Pick<ProfileArt, 'photo' | 'crest'>, now: Date): SchoolCard {
+  const profile = profileHref(s.slug);
+  return {
+    id: s.id,
+    name: s.name,
+    verified: true,
+    kind: and(s.levels) || 'School',
+    place: place(s),
+    blurb: s.blurb,
+    photo: art.photo,
+    crest: art.crest,
+    stats: highlights(s, now).slice(0, CARD_STATS),
+    action: 'Apply Now',
+    follow: true,
+    links: ['View Profile', 'Admissions Info'],
+    go: { 'Apply Now': `/learn/apply?school=${s.id}`, 'View Profile': profile, 'Admissions Info': profile },
+  };
+}
+
+export function profileFrom(s: ApiSchool, posts: readonly ApiNetPost[], x: { apiBase: string; now: Date; art: ProfileArt }): SchoolProfile {
+  const own = posts.filter((p) => p.school?.id === s.id);
+  const images = own.flatMap((p) => p.images.map((u) => ({ uri: x.apiBase + u })));
+  const latest = own[0];
+  return {
+    id: s.id,
+    following: own.some((p) => p.following),
+    slug: s.slug,
+    name: s.name,
+    verified: true,
+    kind: and(s.levels) || 'School',
+    place: place(s),
+    banner: x.art.banner,
+    crest: x.art.crest,
+    about: {
+      title: 'About Our School',
+      body: s.blurb,
+      chips: [
+        { label: and(s.levels), icon: 'building' as const },
+        { label: s.stay, icon: 'building' as const },
+        { label: and(s.programs), icon: 'people' as const },
+      ].filter((c) => c.label),
+      photo: x.art.photo,
+    },
+    highlights: highlights(s, x.now),
+    updates: latest ? [{ title: firstLine(latest), ago: agoLabel(latest.created_at, x.now), image: latest.images[0] ? { uri: x.apiBase + latest.images[0] } : x.art.photo }] : [],
+    posts: own.map((p) => feedPostFrom(p, x.apiBase, x.now)),
+    programs: s.programs.map((title) => ({ title, detail: and(s.curricula) })),
+    admissions: admissions(s, x.now),
+    jobs: s.vacancies.map((v) => ({ title: v.title, meta: `${v.kind} · ${s.town} · Apply by: ${formatDay(v.closes_on)}` })),
+    events: own.filter((p) => p.kind === 'event' && p.due_at).map((p) => ({ ...dayParts(p.due_at as string), title: firstLine(p), detail: p.title ? p.body : '' })),
+    gallery: images,
+    nav: SPACE_FRAMES.school.nav,
+  };
+}

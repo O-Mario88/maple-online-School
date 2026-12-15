@@ -42,12 +42,20 @@ func New(t *testing.T) *World {
 		t.Skip("MAPLE_TEST_DATABASE_URL not set")
 	}
 	ctx := context.Background()
-	pool, err := postgres.Open(ctx, url)
+	direct, err := postgres.Open(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := postgres.Migrate(ctx, pool); err != nil {
+	if err := postgres.Migrate(ctx, direct); err != nil {
 		t.Fatal(err)
+	}
+	pool := direct
+	// MAPLE_TEST_TRANSACTION_POOLING runs the suite as the API runs behind PgBouncer in transaction mode (phase 30b).
+	if os.Getenv("MAPLE_TEST_TRANSACTION_POOLING") != "" {
+		direct.Close()
+		if pool, err = postgres.Open(ctx, url, postgres.TransactionPooling()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ids := identity.NewPostgresStore(pool)
 	tokens := &identity.TokenIssuer{SigningKey: []byte("test-key-test-key-test-key-test-key"), AccessTTL: time.Hour, RefreshTTL: time.Hour}
@@ -75,8 +83,8 @@ func (w *World) scalar(query string, args ...any) int64 {
 func (w *World) School(name string) int64 {
 	id := w.scalar(`
 		INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false)
+		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+		VALUES ($1, '#000000', '#ffffff', 'UG', 'uganda', 'trial', true, now(), '[]', 'secondary', false, now())
 		RETURNING id`, name+" "+suffix())
 	w.schools = append(w.schools, id)
 	return id
@@ -86,8 +94,8 @@ func (w *World) School(name string) int64 {
 func (w *World) Person(role, schoolRole string, school int64) int64 {
 	id := w.scalar(`
 		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
-		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified)
-		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true)
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ('!', false, $1, $2, 'UG', $3, false, true, false, now(), true, now())
 		RETURNING id`, role+"."+suffix()+"@testkit.test", "Test "+role+" "+suffix(), role)
 	w.users = append(w.users, id)
 	if school != 0 {
@@ -122,18 +130,29 @@ func (w *World) Term(school int64) int64 {
 // Class creates a published class in school taught by teacher.
 func (w *World) Class(school, teacher int64) int64 {
 	return w.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
-		VALUES ($1, 'private', true, now(), (SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1), $2, $3) RETURNING id`,
+		VALUES ($1, 'private', true, now(), (SELECT id FROM curriculum_classlevel WHERE offered ORDER BY id LIMIT 1), $2, $3) RETURNING id`,
 		"Class "+suffix(), school, teacher)
 }
+
+// Track removes, when the test ends, an account the code under test created (with its school places and profiles).
+func (w *World) Track(user int64) { w.users = append(w.users, user) }
+
+// TrackSchool removes, when the test ends, a school the code under test created.
+func (w *World) TrackSchool(school int64) { w.schools = append(w.schools, school) }
 
 // Enrol puts student in class.
 func (w *World) Enrol(class, student int64) {
 	w.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at) VALUES ($1, $2, 'active', now())`, class, student)
 }
 
-// ClassLevel returns any existing class level (Django's curriculum seed provides them).
+// ClassLevel returns a class level Maple teaches (Django's curriculum seed provides them; P4 to S6 are offered).
 func (w *World) ClassLevel() int64 {
-	return w.scalar(`SELECT id FROM curriculum_classlevel ORDER BY id LIMIT 1`)
+	return w.scalar(`SELECT id FROM curriculum_classlevel WHERE offered ORDER BY id LIMIT 1`)
+}
+
+// ClassLevelNamed returns the Uganda class level with name, offered or not.
+func (w *World) ClassLevelNamed(name string) int64 {
+	return w.scalar(`SELECT id FROM curriculum_classlevel WHERE name = $1 ORDER BY id LIMIT 1`, name)
 }
 
 func (w *World) exec(query string, args ...any) {
@@ -247,6 +266,12 @@ func (w *World) cleanup() {
 		`DELETE FROM assessments_submission WHERE student_id = ANY($1)`,
 		`DELETE FROM assessments_assessment WHERE created_by_id = ANY($1)`,
 		`DELETE FROM inbox_notifications WHERE user_id = ANY($1)`,
+		`DELETE FROM tutor_reviews WHERE booking_id IN (SELECT id FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1))`,
+		`DELETE FROM tutoring_payments WHERE booking_id IN (SELECT id FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1))`,
+		`DELETE FROM tutor_bookings WHERE learner_id = ANY($1) OR tutor_id = ANY($1) OR payer_id = ANY($1)`,
+		`DELETE FROM tutor_profiles WHERE user_id = ANY($1)`,
+		`DELETE FROM wallet_entries WHERE user_id = ANY($1)`,
+		`DELETE FROM parent_claim_codes WHERE student_id = ANY($1) OR issued_by = ANY($1) OR claimed_by = ANY($1)`,
 		`DELETE FROM family_link_decisions WHERE decided_by = ANY($1) OR link_id IN (SELECT id FROM parent_portal_parentstudentlink WHERE parent_profile_id IN (SELECT id FROM accounts_parentprofile WHERE user_id = ANY($1)))`,
 		`DELETE FROM parent_portal_parentstudentlink WHERE parent_profile_id IN (SELECT id FROM accounts_parentprofile WHERE user_id = ANY($1))`,
 		`DELETE FROM accounts_parentprofile WHERE user_id = ANY($1)`,

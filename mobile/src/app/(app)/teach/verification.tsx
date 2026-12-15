@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import {
@@ -10,6 +9,7 @@ import {
   VerificationDesk,
   VerificationPhone,
 } from '@/features/teacher/verification/VerificationViews';
+import { LiveVerification } from '@/features/teacher/verification/LiveVerification';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -18,13 +18,7 @@ export default function VerificationScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) {
-    return (
-      <PreviewScreen title="Verification" subtitle="Your ID and qualifications unlock the verified badge and instant payouts">
-        {() => null}
-      </PreviewScreen>
-    );
-  }
+  if (!mock) return <LiveVerification />;
   const me = mock.teacher.teacherHome.me;
   const v = mock.teacher.verificationKyc;
   if (!wide) return <VerificationPhone v={v} me={me} />;

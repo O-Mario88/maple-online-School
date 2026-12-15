@@ -3,13 +3,15 @@
  * designed pages, with every value from constants/maple.
  */
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ControlHeight, IconSize, Maple, Radii, Space, TabIndicator, TypeScale } from '@/constants/maple';
 import { nextTabKey } from '@/lib/design-system/tabs';
 import type { IconName } from '@/lib/icons';
 import { prefersReducedMotion } from '@/lib/motion';
+
+import { type PressAction, usePressOnce } from './press-once';
 
 export interface TabItem<K extends string = string> {
   key: K;
@@ -74,8 +76,7 @@ export function Tabs<K extends string>({ items, active, onChange, scroll = false
               focused && s.tabFocus,
             ]}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={t.count !== undefined ? `${t.label}, ${t.count}` : t.label}>
+            accessibilityState={{ selected: on }}>
             {t.icon ? <Icon name={t.icon} size={IconSize.standard} color={on ? Maple.blue : Maple.secondary} /> : null}
             <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>
               {t.label}
@@ -171,7 +172,8 @@ interface IconButtonProps {
   icon: IconName;
   /** Required: there is no visible text for screen readers to announce. */
   label: string;
-  onPress: () => void;
+  /** An action that returns a promise disables the button, and ignores further presses, until it settles. */
+  onPress: PressAction;
   variant?: 'plain' | 'outline' | 'primary';
   disabled?: boolean;
   /** A dot for unread notifications. */
@@ -179,11 +181,13 @@ interface IconButtonProps {
 }
 
 /** A square icon-only button with a 40px target (44px hit area). */
-export function IconButton({ icon, label, onPress, variant = 'plain', disabled = false, dot = false }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, variant = 'plain', disabled: off = false, dot = false }: IconButtonProps) {
+  const { press, running } = usePressOnce(onPress);
+  const disabled = off || running;
   const color = disabled ? Maple.disabledText : variant === 'primary' ? Maple.white : variant === 'outline' ? Maple.blueText : Maple.body;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={press}
       disabled={disabled}
       hitSlop={2}
       style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
@@ -196,9 +200,49 @@ export function IconButton({ icon, label, onPress, variant = 'plain', disabled =
       ]}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}>
+      accessibilityState={{ disabled, busy: running }}>
       <Icon name={icon} size={IconSize.standard} color={color} />
       {dot ? <View style={s.dot} /> : null}
+    </Pressable>
+  );
+}
+
+interface TapProps {
+  onPress: () => void;
+  /** What it does, read out and shown on hover; give one whenever the contents aren't a plain label. */
+  label?: string;
+  /** What happens when it is pressed, read after its name on iOS and Android. */
+  hint?: string;
+  role?: 'button' | 'link' | 'tab' | 'checkbox' | 'radio';
+  selected?: boolean;
+  /** A checkbox's or radio button's state, read out by screen readers. */
+  checked?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  /** Drawn while hovered or pressed (web) / pressed (phones). */
+  hoverStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}
+
+/**
+ * Anything tappable that isn't a Button or IconButton: a card, a tile, a menu row, a chip. It brings
+ * the focus ring, hover state and screen-reader role every tappable needs, so pages never hand-build them.
+ */
+export function Tap({ onPress, label, hint, role = 'button', selected, checked, disabled = false, style, hoverStyle, children }: TapProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ hovered, pressed, focused }: { hovered?: boolean; pressed: boolean; focused?: boolean }) => [
+        style,
+        !disabled && (hovered || pressed) && hoverStyle,
+        focused && s.tabFocus,
+      ]}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled, selected, checked }}>
+      {children}
     </Pressable>
   );
 }

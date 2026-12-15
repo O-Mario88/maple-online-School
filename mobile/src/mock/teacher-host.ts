@@ -1,49 +1,12 @@
 /** Sample data for the Maple Live Teacher Host Console reference (/(teacher)/live-host/[sessionId]). */
-import type { IconName } from '@/lib/icons';
+import { HOST_NAV, type HostChatMsg, type HostMaterial, type HostPage, type HostQuizOption, type HostStudentTile } from '@/features/teacher/host/host-frame';
 
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
-export type HostToolKey =
-  | 'Whiteboard'
-  | 'Slides / PDF'
-  | 'Screen Share'
-  | 'Media (Video)'
-  | 'Activities'
-  | 'Pulse Quiz'
-  | 'Breakout Rooms'
-  | 'Class Tools'
-  | 'Settings';
+export type { HostChatMsg, HostMaterial, HostQuizOption, HostStudentTile, HostToolKey } from '@/features/teacher/host/host-frame';
 
-export interface HostMaterial {
-  id: string;
-  title: string;
-  kind: 'pdf' | 'pro' | 'video';
-  color: string;
-}
-
-export interface HostStudentTile {
-  id: string;
-  name: string;
-  photo: number;
-  muted?: boolean;
-}
-
-export interface HostQuizOption {
-  letter: 'A' | 'B' | 'C' | 'D';
-  formula: string;
-  correct?: boolean;
-}
-
-export interface HostChatMsg {
-  id: string;
-  name: string;
-  time: string;
-  text: string;
-  photo: number;
-}
-
-export const teacherHost = {
+export const teacherHost: HostPage = {
   sessionId: 'olevel-maths-quadratics',
   course: 'O-Level Mathematics',
   topic: 'Quadratic Equations – Solving by Factorization',
@@ -51,17 +14,7 @@ export const teacherHost = {
   studentsCount: 28,
   coTeachersCount: 2,
   teacherVideo: photos.teacherHost.teacher,
-  nav: [
-    { label: 'Whiteboard' as HostToolKey, icon: 'edit' as IconName },
-    { label: 'Slides / PDF' as HostToolKey, icon: 'notes' as IconName },
-    { label: 'Screen Share' as HostToolKey, icon: 'screen' as IconName },
-    { label: 'Media (Video)' as HostToolKey, icon: 'video' as IconName },
-    { label: 'Activities' as HostToolKey, icon: 'clipboard' as IconName },
-    { label: 'Pulse Quiz' as HostToolKey, icon: 'heart' as IconName },
-    { label: 'Breakout Rooms' as HostToolKey, icon: 'people' as IconName },
-    { label: 'Class Tools' as HostToolKey, icon: 'code' as IconName },
-    { label: 'Settings' as HostToolKey, icon: 'settings' as IconName },
-  ],
+  nav: HOST_NAV,
   materials: [
     { id: 'm1', title: 'Lesson Slides.pdf', kind: 'pdf', color: '#EC4899' },
     { id: 'm2', title: 'Quadratic Worksheet.pdf', kind: 'pro', color: '#F97316' },
@@ -148,4 +101,4 @@ export const teacherHost = {
   ] as HostChatMsg[],
 };
 
-export type TeacherHost = typeof teacherHost;
+export type TeacherHost = HostPage;

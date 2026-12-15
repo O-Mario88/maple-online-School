@@ -40,6 +40,19 @@ export interface AssignClassItem {
   selected: boolean;
 }
 
+/** One card on the Assignments board. Its due date is that many days from today, at the time given. */
+export interface SampleAssignmentCard {
+  title: string;
+  instructions: string;
+  maxScore: number;
+  published: boolean;
+  format: AssessmentTypeKey;
+  requireViva: boolean;
+  rubricCount: number;
+  dueInDays: number;
+  dueTime: string;
+}
+
 export const assignmentBuilder = {
   sideNav: [
     { label: 'Create Assignment', icon: 'notes' as IconName, go: '/teach/assignments/new' as TeacherDest },
@@ -188,6 +201,54 @@ export const assignmentBuilder = {
       levels: '4 levels',
     },
   ] as RubricCriterionRow[],
+  /** The teacher's assignments on the board, newest first. */
+  assignments: [
+    {
+      title: 'Quadratic Equations – Problem Set 2',
+      instructions:
+        'Solve the following quadratic equations. Show your working clearly and upload a photo or PDF of your solutions. You may also submit a short video explanation (optional).',
+      maxScore: 100,
+      published: true,
+      format: 'homework',
+      requireViva: true,
+      rubricCount: 5,
+      dueInDays: 3,
+      dueTime: '23:59',
+    },
+    {
+      title: 'Trigonometry Ratios — Guided Lab Draft',
+      instructions: 'Measure three right-angled triangles and calculate sine, cosine, and tangent ratios.',
+      maxScore: 50,
+      published: false,
+      format: 'practical',
+      requireViva: false,
+      rubricCount: 3,
+      dueInDays: 7,
+      dueTime: '17:00',
+    },
+    {
+      title: 'Quadratic Equations – Problem Set 1',
+      instructions: 'Solve equations using factoring and the quadratic formula with full verification.',
+      maxScore: 100,
+      published: true,
+      format: 'homework',
+      requireViva: true,
+      rubricCount: 5,
+      dueInDays: 1,
+      dueTime: '23:59',
+    },
+    {
+      title: 'Chemical Reactions — Quick Concept Quiz',
+      instructions: 'Balance 10 chemical equations and identify exothermic vs endothermic reactions.',
+      maxScore: 40,
+      published: true,
+      format: 'quiz',
+      requireViva: false,
+      rubricCount: 3,
+      dueInDays: 14,
+      dueTime: '17:00',
+    },
+  ] as SampleAssignmentCard[],
 };
 
 export type AssignmentBuilder = typeof assignmentBuilder;

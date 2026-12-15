@@ -12,7 +12,7 @@ import { identifierFor } from '@/lib/cbc';
 import { mmss, waveform } from '@/lib/feedback';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export type Feedback = MockData['learner']['assignmentFeedback'];
 const DARK_GREEN = Maple.successText;
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   speedText: { fontSize: 11.5, fontWeight: '600', color: INK },
   comment: { marginTop: 10, fontSize: 12, lineHeight: 17, color: Maple.navy },
   commentP: { fontSize: 12 },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 460, padding: 20, gap: 12, borderRadius: 14, backgroundColor: Maple.surface },
   sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   sheetTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: INK },

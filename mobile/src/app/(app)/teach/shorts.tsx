@@ -2,11 +2,14 @@ import { useState } from 'react';
 
 import { Button, Card, Field, Row } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { LiveTeacherLibrary } from '@/features/teacher/LiveTeacherScreens';
+import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 
 /** Inventory 39: cut a 60-second short from a recorded class, or upload one. */
 export default function ShortsCreatorScreen() {
   const [title, setTitle] = useState('The elimination trick');
+  if (!mockData()) return <LiveTeacherLibrary />;
   return (
     <PreviewScreen title="Shorts creator" subtitle="Turn your best 60 seconds into a revision clip learners can find">
       {(m) => (

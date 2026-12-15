@@ -338,3 +338,13 @@ export const hubCases: Readonly<Record<string, readonly HubCase[]>> = {
 };
 
 export const hubTabs = ['Teacher Verification', 'Subject Quality', 'Copyright & IP', 'Minor Safeguarding', 'Reported Content', 'Appeals'];
+
+/** The tab counts on the reference; they fall as cases are decided. */
+export const hubTabCounts: Readonly<Record<string, number>> = {
+  'Teacher Verification': 28,
+  'Subject Quality': 17,
+  'Copyright & IP': 9,
+  'Minor Safeguarding': 5,
+  'Reported Content': 7,
+  Appeals: 4,
+};

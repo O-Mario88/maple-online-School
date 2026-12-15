@@ -1,4 +1,4 @@
-import { type ColorValue, Platform } from 'react-native';
+import type { ColorValue } from 'react-native';
 // One import per glyph: the package's main file would bundle all ~1,900 Lucide icons.
 import ActivityGlyph from 'lucide-react-native/icons/activity';
 import AlignLeftGlyph from 'lucide-react-native/icons/text-align-start';
@@ -27,6 +27,7 @@ import ChartColumnGlyph from 'lucide-react-native/icons/chart-column';
 import CheckGlyph from 'lucide-react-native/icons/check';
 import CheckCheckGlyph from 'lucide-react-native/icons/check-check';
 import ChevronDownGlyph from 'lucide-react-native/icons/chevron-down';
+import ChevronUpGlyph from 'lucide-react-native/icons/chevron-up';
 import ChevronLeftGlyph from 'lucide-react-native/icons/chevron-left';
 import ChevronRightGlyph from 'lucide-react-native/icons/chevron-right';
 import CircleCheckGlyph from 'lucide-react-native/icons/circle-check';
@@ -73,6 +74,7 @@ import LandmarkGlyph from 'lucide-react-native/icons/landmark';
 import LayersGlyph from 'lucide-react-native/icons/layers';
 import LayoutGridGlyph from 'lucide-react-native/icons/layout-grid';
 import LeafGlyph from 'lucide-react-native/icons/leaf';
+import FlameGlyph from 'lucide-react-native/icons/flame';
 import LibraryBigGlyph from 'lucide-react-native/icons/library-big';
 import LightbulbGlyph from 'lucide-react-native/icons/lightbulb';
 import LinkGlyph from 'lucide-react-native/icons/link';
@@ -133,6 +135,7 @@ import TriangleAlertGlyph from 'lucide-react-native/icons/triangle-alert';
 import TrophyGlyph from 'lucide-react-native/icons/trophy';
 import UnderlineGlyph from 'lucide-react-native/icons/underline';
 import Undo2Glyph from 'lucide-react-native/icons/undo-2';
+import UserGlyph from 'lucide-react-native/icons/user';
 import UserPlusGlyph from 'lucide-react-native/icons/user-plus';
 import UsersGlyph from 'lucide-react-native/icons/users';
 import VideoGlyph from 'lucide-react-native/icons/video';
@@ -142,9 +145,20 @@ import VolumeXGlyph from 'lucide-react-native/icons/volume-x';
 import WalletGlyph from 'lucide-react-native/icons/wallet';
 import XGlyph from 'lucide-react-native/icons/x';
 import ZapGlyph from 'lucide-react-native/icons/zap';
+import HighlighterGlyph from 'lucide-react-native/icons/highlighter';
+import PanelLeftCloseGlyph from 'lucide-react-native/icons/panel-left-close';
+import PanelLeftOpenGlyph from 'lucide-react-native/icons/panel-left-open';
+import PanelRightCloseGlyph from 'lucide-react-native/icons/panel-right-close';
+import PanelRightOpenGlyph from 'lucide-react-native/icons/panel-right-open';
+import SunMoonGlyph from 'lucide-react-native/icons/sun-moon';
+import ALargeSmallGlyph from 'lucide-react-native/icons/a-large-small';
+import BookAGlyph from 'lucide-react-native/icons/book-a';
+import Minimize2Glyph from 'lucide-react-native/icons/minimize-2';
+import CloudDownloadGlyph from 'lucide-react-native/icons/cloud-download';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { IconStroke } from '@/constants/maple';
+import { HIDDEN } from '@/lib/hidden';
 import type { IconName } from '@/lib/icons';
 
 /**
@@ -173,6 +187,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   chevronRight: { glyph: ChevronRightGlyph },
   chevronLeft: { glyph: ChevronLeftGlyph },
   chevronDown: { glyph: ChevronDownGlyph },
+  chevronUp: { glyph: ChevronUpGlyph },
   swap: { glyph: ArrowLeftRightGlyph },
   logout: { glyph: LogOutGlyph },
   sparkle: { glyph: SparklesGlyph },
@@ -266,6 +281,7 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   pin: { glyph: MapPinGlyph },
   waveform: { glyph: AudioLinesGlyph },
   inPerson: { glyph: PresentationGlyph },
+  user: { glyph: UserGlyph },
   userPlus: { glyph: UserPlusGlyph },
   cloudUpload: { glyph: CloudUploadGlyph },
   database: { glyph: DatabaseGlyph },
@@ -299,6 +315,17 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   award: { glyph: AwardGlyph },
   pointer: { glyph: MousePointerClickGlyph },
   sealCheck: { glyph: BadgeCheckGlyph, filled: true },
+  flame: { glyph: FlameGlyph, filled: true },
+  highlighter: { glyph: HighlighterGlyph },
+  panelLeftClose: { glyph: PanelLeftCloseGlyph },
+  panelLeftOpen: { glyph: PanelLeftOpenGlyph },
+  panelRightClose: { glyph: PanelRightCloseGlyph },
+  panelRightOpen: { glyph: PanelRightOpenGlyph },
+  appearance: { glyph: SunMoonGlyph },
+  textSize: { glyph: ALargeSmallGlyph },
+  dictionary: { glyph: BookAGlyph },
+  shrink: { glyph: Minimize2Glyph },
+  saveOffline: { glyph: CloudDownloadGlyph },
 };
 
 interface IconProps {
@@ -309,9 +336,6 @@ interface IconProps {
   /** Overrides the standard 1.85 stroke, e.g. thinner for large feature icons. */
   strokeWidth?: number;
 }
-
-/** Hides the icon from screen readers: an SVG attribute on the web, native props on phones. */
-const HIDDEN = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' as const };
 
 /** A decorative icon. Pair it with text: it is hidden from screen readers. */
 export function Icon({ name, size = 20, color, strokeWidth = IconStroke }: IconProps) {

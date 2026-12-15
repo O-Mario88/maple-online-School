@@ -30,6 +30,29 @@ export function pageWidth(available: number): number {
   return Math.min(available, PAGE_MAX_WIDTH);
 }
 
+/** The widest a page's content gets: the learner top bar's row, so content lines up with the bar. */
+export const PAGE_CONTENT_MAX_WIDTH = PAGE_MAX_WIDTH - PAGE_GUTTER * 2;
+
+/** The width of a page's content on the web: the page width less the gutter each side, like the top bar's row. */
+export function pageContentWidth(available: number): number {
+  return Math.max(0, pageWidth(available) - PAGE_GUTTER * 2);
+}
+
+/** A reference design's own side margins, in its pixels. */
+export interface RefTrim {
+  left: number;
+  right: number;
+}
+
+/**
+ * How a reference design of `refWidth` is scaled and shifted to fill `width`, with its own side margins
+ * trimmed off, so its content lines up with the top bar rather than sitting inside the reference's margins.
+ */
+export function refFit(width: number, refWidth: number, trim: RefTrim = { left: 0, right: 0 }): { scale: number; shift: number } {
+  const scale = width / (refWidth - trim.left - trim.right);
+  return { scale, shift: trim.left === 0 ? 0 : -trim.left * scale };
+}
+
 /**
  * Below this width (a 320px or small Android phone) a full header doesn't fit, so headers show
  * the logo's mark without the name, and rows let their labels wrap.
