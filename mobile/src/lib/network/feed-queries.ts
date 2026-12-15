@@ -29,6 +29,18 @@ export function useNetFeed(tab: NetTab = 'all') {
   });
 }
 
+/** The learner's class card, today's ticks and badges. Refreshed whenever they post, answer or react. */
+export function useLearningSpace() {
+  return useQuery({
+    queryKey: ['network', 'learning'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/network/learning/');
+      if (error || !data) fail(error, 'Could not load your learning space.');
+      return data;
+    },
+  });
+}
+
 /** One post the viewer can see (404 when they can't). */
 export function useNetPost(id: number | null) {
   return useQuery({

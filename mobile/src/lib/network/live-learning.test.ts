@@ -1,3 +1,5 @@
+import type { components } from '@/lib/api/schema';
+
 import type { ApiNetPost } from './from-api';
 import { homeClass, learnerSpaceFrom } from './live-learning';
 
@@ -34,7 +36,12 @@ const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
 });
 
 const cls = { title: 'P5 Blue', class_level_name: 'Primary 5', teacher_name: 'Ms. Achieng S.' };
-const parts = (posts: ApiNetPost[]) => ({ name: 'Daniel Okello', school: 'Riverside Primary School', cls, posts, hero: 1, apiBase: 'http://api', now: NOW });
+const NOTHING: components['schemas']['NetworkLearning'] = {
+  classmates: { count: 0, faces: [] },
+  today: { answered: false, projects: false, teachers: false, groups: false },
+  badges: { active: false, helpful: false, projects: false },
+};
+const parts = (posts: ApiNetPost[], space = NOTHING) => ({ name: 'Daniel Okello', school: 'Riverside Primary School', cls, posts, space, hero: 1, apiBase: 'http://api', now: NOW });
 
 describe("a real learner's learning space", () => {
   it('names the learner, their level and class the way the design does', () => {
@@ -60,13 +67,23 @@ describe("a real learner's learning space", () => {
     expect(home.feed.map((x) => x.id)).toEqual(['1', '2', '3', '4']);
   });
 
-  it('ticks off today and earns badges only for what the learner did', () => {
+  it("ticks off today and earns badges from what Maple says the learner did, with the design's labels", () => {
     const none = learnerSpaceFrom(parts([post({})]));
+    expect(none.today.map((t) => t.label)).toEqual(['Ask & Answer Questions', 'Work on Projects', 'Work with Teachers', 'Join Study Groups']);
+    expect(none.badges.map((b) => b.label)).toEqual(['Active Learner', 'Helpful Answerer', 'Project Contributor']);
     expect(none.today.every((t) => !t.done)).toBe(true);
     expect(none.badges.every((b) => !b.earned)).toBe(true);
-    const busy = learnerSpaceFrom(parts([post({ answered: true }), post({ id: 2, kind: 'project', joined: true })]));
-    expect(busy.today.filter((t) => t.done).map((t) => t.label)).toEqual(['Ask & Answer Questions', 'Work on Projects']);
-    expect(busy.badges.filter((b) => b.earned).map((b) => b.label)).toEqual(['Active Learner', 'Project Contributor']);
+    const busy = learnerSpaceFrom(
+      parts([], { ...NOTHING, today: { answered: true, projects: true, teachers: true, groups: false }, badges: { active: true, helpful: true, projects: false } }),
+    );
+    expect(busy.today.filter((t) => t.done).map((t) => t.label)).toEqual(['Ask & Answer Questions', 'Work on Projects', 'Work with Teachers']);
+    expect(busy.badges.filter((b) => b.earned).map((b) => b.label)).toEqual(['Active Learner', 'Helpful Answerer']);
+  });
+
+  it("pictures the learner's classmates with how many more there are, and the learner's own photo", () => {
+    const home = learnerSpaceFrom({ ...parts([], { ...NOTHING, classmates: { count: 33, faces: ['/api/v1/media/a/', '/api/v1/media/b/'] } }), photo: { uri: 'http://api/me.jpg' } });
+    expect(home.classmates).toEqual({ faces: [{ uri: 'http://api/api/v1/media/a/' }, { uri: 'http://api/api/v1/media/b/' }], more: 31 });
+    expect(home.learner.avatar).toEqual({ uri: 'http://api/me.jpg' });
   });
 
   it('copes with a learner who is in no class yet', () => {

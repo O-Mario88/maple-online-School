@@ -13996,6 +13996,20 @@ paths:
       responses:
         "204": { description: Off }
         "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/network/learning/:
+    get:
+      summary: Your learning space
+      description: >-
+        The other learners at your level in your school (a count and up to five faces, never names), what you did
+        today in Kampala (answered a question, joined a project, answered a teacher's question, joined a study group)
+        and your network badges (answered a question, had an answer marked helpful, joined a project).
+      responses:
+        "200":
+          description: Your class card, today's ticks and badges
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkLearning" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/network/feed/:
     get:
       summary: School Network posts the viewer may see (their own class, level, school and the teacher network), newest first
@@ -22366,6 +22380,31 @@ components:
         due_at: { type: string, format: date-time }
         images: { type: array, items: { type: string, format: uuid } }
         resource: { type: object, required: [name], properties: { media: { type: string, format: uuid }, name: { type: string }, size: { type: string }, kind: { type: string } } }
+    NetworkLearning:
+      type: object
+      required: [classmates, today, badges]
+      properties:
+        classmates:
+          type: object
+          required: [count, faces]
+          properties:
+            count: { type: integer, format: int64 }
+            faces: { type: array, maxItems: 5, items: { type: string } }
+        today:
+          type: object
+          required: [answered, projects, teachers, groups]
+          properties:
+            answered: { type: boolean }
+            projects: { type: boolean }
+            teachers: { type: boolean }
+            groups: { type: boolean }
+        badges:
+          type: object
+          required: [active, helpful, projects]
+          properties:
+            active: { type: boolean }
+            helpful: { type: boolean }
+            projects: { type: boolean }
     NetPost:
       type: object
       required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following]

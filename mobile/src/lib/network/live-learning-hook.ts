@@ -8,10 +8,11 @@ import { useMemo } from 'react';
 import type { NetworkOps } from '@/features/network/useLearnerNetwork';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
+import { personPhoto } from '@/lib/person-photo';
 import { useClasses } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
 
-import { useAnswer, useCreatePost, useNetFeed, useReact, useReport } from './feed-queries';
+import { useAnswer, useCreatePost, useLearningSpace, useNetFeed, useReact, useReport } from './feed-queries';
 import type { LearnerNetworkHome } from './learner-home';
 import { homeClass, learnerSpaceFrom } from './live-learning';
 import { sent } from './sent';
@@ -57,14 +58,16 @@ export function useLiveLearning(): { pending: boolean; error: Error | null; home
   const me = useMe();
   const feed = useNetFeed('all');
   const classes = useClasses();
+  const space = useLearningSpace();
   const cls = homeClass(classes.data ?? []);
   const ops = useLearningOps(cls);
   const home = useMemo(() => {
-    if (!me.data || !feed.data || !classes.data) return null;
+    if (!me.data || !feed.data || !classes.data || !space.data) return null;
     const active = me.data.memberships.filter((m) => m.status === 'active');
     const school = (active.find((m) => m.institution_id === cls?.institution) ?? active[0])?.institution_name ?? '';
-    return learnerSpaceFrom({ name: me.data.full_name, school, cls: cls ?? null, posts: feed.data, hero: HERO, apiBase: API_URL, now: new Date() });
-  }, [me.data, feed.data, classes.data, cls]);
-  const queries = [me, feed, classes];
+    const photo = personPhoto(me.data.photo_url, API_URL);
+    return learnerSpaceFrom({ name: me.data.full_name, photo, school, cls: cls ?? null, posts: feed.data, space: space.data, hero: HERO, apiBase: API_URL, now: new Date() });
+  }, [me.data, feed.data, classes.data, space.data, cls]);
+  const queries = [me, feed, classes, space];
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, home, ops };
 }

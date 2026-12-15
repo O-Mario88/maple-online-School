@@ -39089,6 +39089,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/learning/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your learning space
+         * @description The other learners at your level in your school (a count and up to five faces, never names), what you did today in Kampala (answered a question, joined a project, answered a teacher's question, joined a study group) and your network badges (answered a question, had an answer marked helpful, joined a project).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Your class card, today's ticks and badges */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NetworkLearning"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/network/feed/": {
         parameters: {
             query?: never;
@@ -48531,6 +48571,24 @@ export interface components {
                 name: string;
                 size?: string;
                 kind?: string;
+            };
+        };
+        NetworkLearning: {
+            classmates: {
+                /** Format: int64 */
+                count: number;
+                faces: string[];
+            };
+            today: {
+                answered: boolean;
+                projects: boolean;
+                teachers: boolean;
+                groups: boolean;
+            };
+            badges: {
+                active: boolean;
+                helpful: boolean;
+                projects: boolean;
             };
         };
         NetPost: {

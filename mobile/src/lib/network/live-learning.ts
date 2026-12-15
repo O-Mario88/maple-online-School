@@ -1,15 +1,18 @@
 /**
  * A real learner's School Network learning space, drawn like the sample (references 5 and 6) from the
- * network API: their level's posts, their class, and today's ticks and badges from what they've done.
- * Classmates' names and faces stay private (the class roster is for staff), so the class card names the
- * teacher instead.
+ * network API: their level's posts, their class with their classmates' faces (never names), and today's
+ * ticks and badges from what Maple records they did.
  */
 import { iconArt, type Picture } from '@/components/picture';
+import { apiLink } from '@/lib/api/api-url';
+import type { components } from '@/lib/api/schema';
 
 import { type ApiNetPost, learnerItemFrom } from './from-api';
 import type { FeedItem, LearnerNetworkHome, NetQuestion } from './learner-home';
 
 const PERSON = iconArt('person', 'slate');
+
+type LearningSpace = components['schemas']['NetworkLearning'];
 
 export interface LearningParts {
   name: string;
@@ -19,6 +22,8 @@ export interface LearningParts {
   school: string;
   cls: { title: string; class_level_name: string; teacher_name: string } | null;
   posts: readonly ApiNetPost[];
+  /** The class card's classmates, today's ticks and badges, from the API. */
+  space: LearningSpace;
   apiBase: string;
   now: Date;
 }
@@ -35,9 +40,7 @@ const isOpen = (q: NetQuestion, now: Date) => !q.mine?.answered && (!q.due || ne
 export function learnerSpaceFrom(x: LearningParts): LearnerNetworkHome {
   const feed = x.posts.map((p) => learnerItemFrom(p, x.apiBase, x.now)).filter((i): i is FeedItem => i != null);
   const open = feed.filter((i): i is NetQuestion => i.kind === 'question' && isOpen(i, x.now));
-  const did = (k: keyof NonNullable<FeedItem['mine']>) => feed.some((i) => i.mine?.[k]);
-  const answered = did('answered');
-  const joined = did('joined');
+  const { classmates, today, badges } = x.space;
   const level = x.cls?.class_level_name ?? '';
   return {
     learner: { name: x.name, short: shortName(x.name), level, avatar: x.photo ?? PERSON },
@@ -47,18 +50,18 @@ export function learnerSpaceFrom(x: LearningParts): LearnerNetworkHome {
     questionsForMe: open.filter((q) => q.author.badge === 'Teacher').length,
     className: level ? `My Class – ${level}` : 'My Class',
     ...(x.cls ? { teacher: x.cls.teacher_name } : {}),
-    classmates: { faces: [], more: 0 },
+    classmates: { faces: classmates.faces.map((f) => ({ uri: apiLink(f, x.apiBase) })), more: Math.max(0, classmates.count - classmates.faces.length) },
     feed,
     today: [
-      { label: 'Ask & Answer Questions', done: answered },
-      { label: 'Work on Projects', done: joined },
-      { label: 'Share Helpful Notes', done: did('helpful') },
-      { label: 'Save Resources', done: did('saved') },
+      { label: 'Ask & Answer Questions', done: today.answered },
+      { label: 'Work on Projects', done: today.projects },
+      { label: 'Work with Teachers', done: today.teachers },
+      { label: 'Join Study Groups', done: today.groups },
     ],
     badges: [
-      { label: 'Active Learner', icon: 'award', earned: answered },
-      { label: 'Project Contributor', icon: 'trophy', earned: joined },
-      { label: 'Helpful Classmate', icon: 'star', earned: did('helpful') },
+      { label: 'Active Learner', icon: 'award', earned: badges.active },
+      { label: 'Helpful Answerer', icon: 'star', earned: badges.helpful },
+      { label: 'Project Contributor', icon: 'trophy', earned: badges.projects },
     ],
   };
 }

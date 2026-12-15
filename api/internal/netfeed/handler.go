@@ -58,6 +58,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(prefix+"feed/", h.feed)
+		r.Get(prefix+"learning/", h.learning)
 		r.Get(prefix+"posts/{id}/", h.one)
 		r.Get(prefix+"posts/{id}/answers/", h.answers)
 		r.Get(prefix+"posts/{id}/comments/", h.comments)
