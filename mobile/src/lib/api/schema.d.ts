@@ -37383,7 +37383,7 @@ export interface paths {
         put?: never;
         /**
          * Send the course for Maple's quality check, or update a published course's listing
-         * @description A draft goes to Command › Trust & Safety › Subject Quality and is listed once the case is resolved; a fix or removal brings it back to draft with the reviewer's note. Listed for anyone on Maple; unlisted when only the teacher's classes or invited learners may enrol. Every lesson needs content.
+         * @description A draft goes to Command › Trust & Safety › Subject Quality and is listed once the case is resolved; a fix or removal brings it back to draft with the reviewer's note. Listed for anyone on Maple; unlisted when only the teacher's classes or invited learners may enrol.
          */
         post: {
             parameters: {
@@ -37407,7 +37407,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description A lesson has no content yet, the price isn't set, or the course is already waiting for its check */
+                /** @description The price isn't set, or the course is already waiting for its check */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -49056,7 +49056,7 @@ export interface components {
             title: string;
             lessons: components["schemas"]["TeacherCourseLessonRef"][];
         };
-        /** @description What Preview & Publish checks. Lessons without content stop publishing; the cover and notes are reminders. */
+        /** @description What Preview & Publish checks. They are reminders: Maple's quality check judges the content. */
         TeacherCourseChecks: {
             lessons: number;
             without_content: number;
@@ -49141,6 +49141,11 @@ export interface components {
              * @description The course file a video
              */
             file_id?: number | null;
+            /**
+             * Format: int64
+             * @description A video's poster: one of the course's images
+             */
+            poster_file_id?: number | null;
             /** @description The link of a YouTube */
             url?: string;
             /** @description A video's length */
@@ -49150,6 +49155,8 @@ export interface components {
         TeacherCourseBlock: {
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            poster_file_id: number | null;
             /** @enum {string} */
             kind: "video" | "text" | "image" | "pdf" | "quiz" | "interactive" | "youtube" | "drive" | "link" | "discussion";
             title: string;

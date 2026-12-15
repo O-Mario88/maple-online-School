@@ -4470,15 +4470,16 @@ type TeacherCourse struct {
 }
 
 type TeacherCourseBlock struct {
-	ID       int64
-	LessonID int64
-	Kind     string
-	Title    string
-	Meta     string
-	FileID   pgtype.Int8
-	Url      string
-	Seconds  int32
-	Position int32
+	ID           int64
+	LessonID     int64
+	Kind         string
+	Title        string
+	Meta         string
+	FileID       pgtype.Int8
+	Url          string
+	Seconds      int32
+	Position     int32
+	PosterFileID pgtype.Int8
 }
 
 type TeacherCourseLesson struct {

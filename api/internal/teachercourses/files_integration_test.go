@@ -81,22 +81,37 @@ func TestATeacherUploadsCourseFilesLearnersCanDownload(t *testing.T) {
 	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), blocks(id(t, theirs)), http.StatusBadRequest)
 	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), blocks(f), http.StatusOK)
 
+	// A video block shows a poster: one of the course's images.
+	_, poster := s.upload(t, s.teacher, c, "frame.png", cover, map[string]string{"listed": "false"})
+	video := func(p int64) map[string]any {
+		return map[string]any{"blocks": []map[string]any{{"kind": "video", "title": "Place Value and Rounding", "seconds": 755, "poster_file_id": p}}}
+	}
+	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), video(f), http.StatusBadRequest) // a PDF isn't a poster
+	saved := s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), video(id(t, poster)), http.StatusOK)
+	if b := list(t, saved["blocks"]); b[0]["poster_file_id"] != float64(id(t, poster)) {
+		t.Fatalf("the video's poster: %v", b)
+	}
+	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), blocks(f), http.StatusOK)
+
 	// The duplicate keeps its own copy of the file after the original is deleted.
 	dup := id(t, s.call(t, s.teacher, http.MethodPost, fmt.Sprintf("%d/duplicate/", c), nil, http.StatusCreated))
 	s.call(t, s.other, http.MethodDelete, fmt.Sprintf("files/%d/", f), nil, http.StatusNotFound)
 	s.call(t, s.teacher, http.MethodDelete, fmt.Sprintf("files/%d/", f), nil, http.StatusNoContent)
-	if left := list(t, s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/files/", c), nil, http.StatusOK)["files"]); len(left) != 0 {
-		t.Fatalf("the deleted file is gone: %v", left)
+	for _, left := range list(t, s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/files/", c), nil, http.StatusOK)["files"]) {
+		if id(t, left) == f {
+			t.Fatalf("the deleted file is gone: %v", left)
+		}
 	}
 	lesson := s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("lessons/%d/", l), nil, http.StatusOK)
 	if b := list(t, lesson["blocks"]); b[0]["file_id"] != nil {
 		t.Fatalf("the block no longer shows the deleted file: %v", b)
 	}
-	copies := list(t, s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/files/", dup), nil, http.StatusOK)["files"])
-	if len(copies) != 1 {
-		t.Fatalf("the copy's file: %v", copies)
+	var copyLink string
+	for _, f := range list(t, s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/files/", dup), nil, http.StatusOK)["files"]) {
+		if f["content_type"] == "application/pdf" {
+			copyLink, _ = f["url"].(string)
+		}
 	}
-	copyLink, _ := copies[0]["url"].(string)
 	if code, body := s.fetch(t, copyLink); code != http.StatusOK || body != string(worksheet) {
 		t.Fatalf("the copy's download after the original was deleted: %d", code)
 	}

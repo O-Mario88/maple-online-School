@@ -13079,12 +13079,12 @@ paths:
       description: >-
         A draft goes to Command › Trust & Safety › Subject Quality and is listed once the case is resolved; a fix or
         removal brings it back to draft with the reviewer's note. Listed for anyone on Maple; unlisted when only the
-        teacher's classes or invited learners may enrol. Every lesson needs content.
+        teacher's classes or invited learners may enrol.
       responses:
         "200": { description: The published course, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCourse" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "A lesson has no content yet, the price isn't set, or the course is already waiting for its check", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: "The price isn't set, or the course is already waiting for its check", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/teacher/courses/{id}/modules/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -23942,7 +23942,7 @@ components:
         lessons: { type: array, items: { $ref: "#/components/schemas/TeacherCourseLessonRef" } }
     TeacherCourseChecks:
       type: object
-      description: What Preview & Publish checks. Lessons without content stop publishing; the cover and notes are reminders.
+      description: "What Preview & Publish checks. They are reminders: Maple's quality check judges the content."
       required: [lessons, without_content, without_notes, cover, priced, ready]
       properties:
         lessons: { type: integer }
@@ -24003,14 +24003,16 @@ components:
         title: { type: string, maxLength: 160 }
         meta: { type: string, maxLength: 80 }
         file_id: { type: integer, format: int64, nullable: true, description: The course file a video, image or PDF block shows }
+        poster_file_id: { type: integer, format: int64, nullable: true, description: "A video's poster: one of the course's images" }
         url: { type: string, maxLength: 2000, description: The link of a YouTube, Google Drive or web link block }
         seconds: { type: integer, minimum: 0, description: A video's length }
         marks: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/TeacherCourseMark" } }
     TeacherCourseBlock:
       type: object
-      required: [id, kind, title, meta, file_id, url, seconds, marks]
+      required: [id, kind, title, meta, file_id, poster_file_id, url, seconds, marks]
       properties:
         id: { type: integer, format: int64 }
+        poster_file_id: { type: integer, format: int64, nullable: true }
         kind: { type: string, enum: [video, text, image, pdf, quiz, interactive, youtube, drive, link, discussion] }
         title: { type: string }
         meta: { type: string }

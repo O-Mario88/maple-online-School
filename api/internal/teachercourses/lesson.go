@@ -40,14 +40,16 @@ type markJSON struct {
 }
 
 type blockJSON struct {
-	ID      int64      `json:"id"`
-	Kind    string     `json:"kind"`
-	Title   string     `json:"title"`
-	Meta    string     `json:"meta"`
-	FileID  *int64     `json:"file_id"`
-	URL     string     `json:"url"`
-	Seconds int        `json:"seconds"`
-	Marks   []markJSON `json:"marks"`
+	ID     int64  `json:"id"`
+	Kind   string `json:"kind"`
+	Title  string `json:"title"`
+	Meta   string `json:"meta"`
+	FileID *int64 `json:"file_id"`
+	// PosterID is a video's poster image, one of the course's files.
+	PosterID *int64     `json:"poster_file_id"`
+	URL      string     `json:"url"`
+	Seconds  int        `json:"seconds"`
+	Marks    []markJSON `json:"marks"`
 }
 
 type questionJSON struct {
@@ -220,19 +222,38 @@ func checkBlock(ctx context.Context, tx pgx.Tx, course int64, b *blockJSON) erro
 			return invalid("Only YouTube, Google Drive and web link blocks hold a link.")
 		}
 	}
-	if b.FileID != nil {
-		var ok bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM teacher_course_resources WHERE id = $1 AND course_id = $2)`, *b.FileID, course).Scan(&ok); err != nil {
-			return fmt.Errorf("the block's file: %w", err)
-		}
-		if !ok {
-			return invalid("That file isn't one of this course's files.")
-		}
+	if err := courseFile(ctx, tx, course, b.FileID, false); err != nil {
+		return err
+	}
+	if b.PosterID != nil && b.Kind != "video" {
+		return invalid("Only a video has a poster.")
+	}
+	if err := courseFile(ctx, tx, course, b.PosterID, true); err != nil {
+		return err
 	}
 	if b.Seconds < 0 || (b.Kind != "video" && b.Seconds != 0) {
 		return invalid("Only a video has a length.")
 	}
 	return checkMarks(b)
+}
+
+// courseFile refuses a file that isn't one of the course's (or, for a poster, one of its images).
+func courseFile(ctx context.Context, tx pgx.Tx, course int64, id *int64, image bool) error {
+	if id == nil {
+		return nil
+	}
+	var ok bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM teacher_course_resources WHERE id = $1 AND course_id = $2 AND (NOT $3 OR content_type LIKE 'image/%'))`,
+		*id, course, image).Scan(&ok); err != nil {
+		return fmt.Errorf("the block's file: %w", err)
+	}
+	switch {
+	case !ok && image:
+		return invalid("A video's poster is one of this course's images.")
+	case !ok:
+		return invalid("That file isn't one of this course's files.")
+	}
+	return nil
 }
 
 // checkMarks sorts a video's timestamps and refuses any that are bad or past the video's end.
@@ -264,8 +285,8 @@ func checkMarks(b *blockJSON) error {
 
 func saveBlock(ctx context.Context, tx pgx.Tx, lesson int64, position int, b blockJSON) error {
 	var id int64
-	if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_blocks (lesson_id, kind, title, meta, file_id, url, seconds, position)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, lesson, b.Kind, b.Title, b.Meta, b.FileID, b.URL, b.Seconds, position).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_blocks (lesson_id, kind, title, meta, file_id, poster_file_id, url, seconds, position)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, lesson, b.Kind, b.Title, b.Meta, b.FileID, b.PosterID, b.URL, b.Seconds, position).Scan(&id); err != nil {
 		return fmt.Errorf("save a block: %w", err)
 	}
 	for _, m := range b.Marks {
@@ -378,7 +399,7 @@ func loadLesson(ctx context.Context, tx pgx.Tx, id int64) (lessonDetailJSON, err
 		Scan(&l.ID, &l.Title, &l.Kind, &l.ModuleID, &l.CourseID, &l.Type, &l.Minutes, &l.DoneRule, &l.Downloads, &l.Comments, &l.InNav, &l.Notes); err != nil {
 		return l, fmt.Errorf("the lesson: %w", err)
 	}
-	rows, err := tx.Query(ctx, `SELECT b.id, b.kind, b.title, b.meta, b.file_id, b.url, b.seconds,
+	rows, err := tx.Query(ctx, `SELECT b.id, b.kind, b.title, b.meta, b.file_id, b.poster_file_id, b.url, b.seconds,
 		  COALESCE((SELECT json_agg(json_build_object('at', k.at, 'label', k.label, 'kind', k.kind) ORDER BY k.at, k.id)
 		    FROM teacher_course_marks k WHERE k.block_id = b.id), '[]')
 		FROM teacher_course_blocks b WHERE b.lesson_id = $1 ORDER BY b.position, b.id`, id)
@@ -387,7 +408,7 @@ func loadLesson(ctx context.Context, tx pgx.Tx, id int64) (lessonDetailJSON, err
 	}
 	if l.Blocks, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (blockJSON, error) {
 		var b blockJSON
-		return b, row.Scan(&b.ID, &b.Kind, &b.Title, &b.Meta, &b.FileID, &b.URL, &b.Seconds, &b.Marks)
+		return b, row.Scan(&b.ID, &b.Kind, &b.Title, &b.Meta, &b.FileID, &b.PosterID, &b.URL, &b.Seconds, &b.Marks)
 	}); err != nil {
 		return l, fmt.Errorf("the blocks: %w", err)
 	}

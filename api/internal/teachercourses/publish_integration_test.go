@@ -76,11 +76,10 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 
 	checks, _ := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK)["checks"].(map[string]any)
 	if checks["lessons"] != 1.0 || checks["without_content"] != 1.0 || checks["without_notes"] != 1.0 || checks["cover"] != false ||
-		checks["priced"] != true || checks["ready"] != false {
+		checks["priced"] != true || checks["ready"] != true {
 		t.Fatalf("a new course's checks: %v", checks)
 	}
-	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusConflict) // its lesson has no content yet
-
+	// The checks are reminders: the quality check judges the content.
 	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), map[string]any{"blocks": placeValueBlocks}, http.StatusOK)
 	s.call(t, s.other, http.MethodPost, path+"publish/", nil, http.StatusNotFound)
 	sent := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)

@@ -28,7 +28,7 @@ var (
 	certificates = []string{"all_modules", "final_quiz", "none"}
 	notSlug      = regexp.MustCompile(`[^a-z0-9]+`)
 
-	errNotReady = refusal{http.StatusConflict, "not_ready", "Give every lesson some content before you publish."}
+	errNotReady = refusal{http.StatusConflict, "not_ready", "Choose the course's price before you publish."}
 )
 
 // settingsJSON is Pricing & Access, Completion Settings and the cover.
@@ -43,7 +43,7 @@ type settingsJSON struct {
 	CoverFileID *int64 `json:"cover_file_id"`
 }
 
-// checksJSON is what Preview & Publish checks: lessons without content stop publishing; the rest are reminders.
+// checksJSON is what Preview & Publish checks. They are reminders: Maple's quality check judges the content.
 type checksJSON struct {
 	Lessons        int  `json:"lessons"`
 	WithoutContent int  `json:"without_content"`
@@ -195,7 +195,7 @@ func checks(ctx context.Context, tx pgx.Tx, c courseJSON) (checksJSON, error) {
 		Scan(&k.Lessons, &k.WithoutContent, &k.WithoutNotes); err != nil {
 		return k, fmt.Errorf("the course's checks: %w", err)
 	}
-	k.Ready = k.Lessons > 0 && k.WithoutContent == 0 && k.Priced
+	k.Ready = k.Lessons > 0 && k.Priced
 	return k, nil
 }
 

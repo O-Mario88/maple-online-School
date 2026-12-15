@@ -97,25 +97,25 @@ func copyLessonContent(ctx context.Context, tx pgx.Tx, from, to int64, files map
 		return fmt.Errorf("copy a lesson's questions: %w", err)
 	}
 	type block struct {
-		id   int64
-		file *int64
+		id           int64
+		file, poster *int64
 	}
-	rows, err := tx.Query(ctx, `SELECT id, file_id FROM teacher_course_blocks WHERE lesson_id = $1 ORDER BY id`, from)
+	rows, err := tx.Query(ctx, `SELECT id, file_id, poster_file_id FROM teacher_course_blocks WHERE lesson_id = $1 ORDER BY id`, from)
 	if err != nil {
 		return fmt.Errorf("a lesson's blocks: %w", err)
 	}
 	blocks, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (block, error) {
 		var b block
-		return b, row.Scan(&b.id, &b.file)
+		return b, row.Scan(&b.id, &b.file, &b.poster)
 	})
 	if err != nil {
 		return fmt.Errorf("a lesson's blocks: %w", err)
 	}
 	for _, b := range blocks {
 		var id int64
-		if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_blocks (lesson_id, kind, title, meta, file_id, url, seconds, position)
-			SELECT $2, kind, title, meta, $3, url, seconds, position FROM teacher_course_blocks WHERE id = $1 RETURNING id`,
-			b.id, to, mapped(files, b.file)).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO teacher_course_blocks (lesson_id, kind, title, meta, file_id, poster_file_id, url, seconds, position)
+			SELECT $2, kind, title, meta, $3, $4, url, seconds, position FROM teacher_course_blocks WHERE id = $1 RETURNING id`,
+			b.id, to, mapped(files, b.file), mapped(files, b.poster)).Scan(&id); err != nil {
 			return fmt.Errorf("copy a block: %w", err)
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_marks (block_id, at, label, kind)
