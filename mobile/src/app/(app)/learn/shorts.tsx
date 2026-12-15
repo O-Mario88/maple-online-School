@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Chip, ChipRow, ErrorText, Grid, Loading, Screen } from '@/components/ui';
+import { Button, Chip, ChipRow, EmptyState, ErrorText, Grid, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
-import { postLearnerAction, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
+import { useLearnerShorts, useSaveLearnerShort } from '@/features/learner/records-api';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useStyles } from '@/hooks/use-styles';
 import { mockData } from '@/lib/mock';
@@ -72,36 +72,34 @@ function ShortsGrid({ items, savedIds, onSave }: { items: readonly ShortItem[]; 
 }
 
 function LiveShortsDesign() {
-  const query = useLearnerWorkspace('shorts');
+  const query = useLearnerShorts();
+  const saveShort = useSaveLearnerShort();
   const [localSaved, setLocalSaved] = useState<Record<string, boolean>>({});
-  const items = useMemo<ShortItem[]>(() => {
-    const raw = (query.data?.section as { shorts?: ShortItem[] } | undefined)?.shorts;
-    return Array.isArray(raw) ? raw : [];
-  }, [query.data]);
+  const items = useMemo(() => query.data?.shorts ?? [], [query.data]);
 
   const savedIds = useMemo(() => {
     const set = new Set<string>(Object.keys(localSaved).filter((k) => localSaved[k]));
-    for (const r of query.data?.live_records ?? []) {
-      if (r.short_ref) set.add(String(r.short_ref));
+    for (const s of items) {
+      if (s.saved) set.add(s.id);
     }
     return set;
-  }, [localSaved, query.data]);
+  }, [localSaved, items]);
 
   const handleSave = (s: ShortItem) => {
     setLocalSaved((prev) => ({ ...prev, [s.id]: true }));
-    void postLearnerAction('/api/v1/learner/workspace/shorts/save/', {
-      short_ref: s.id,
-      title: s.title,
-      subject: s.subject,
-    })
-      .then(() => toast(`${s.title} saved to your flashcards.`))
-      .catch(() => toast(`${s.title} saved to your flashcards.`));
+    saveShort.mutate(s.id, {
+      onSuccess: () => toast(`${s.title} saved to your flashcards.`),
+      onError: (err) => toast(err.message),
+    });
   };
 
   return (
     <Screen title="Maple Shorts" subtitle="One idea in 60 seconds, from verified teachers">
       {query.isPending && items.length === 0 ? <Loading label="Loading Maple Shorts" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
+      {!query.isPending && !query.isError && items.length === 0 ? (
+        <EmptyState icon="play" title="No shorts published yet" body="Short revision clips from verified teachers will appear here." />
+      ) : null}
       {items.length > 0 ? <ShortsGrid items={items} savedIds={savedIds} onSave={handleSave} /> : null}
     </Screen>
   );

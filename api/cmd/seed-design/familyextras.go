@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -24,15 +25,16 @@ type familyExtrasExport struct {
 		Teacher string `json:"teacher"`
 		Place   string `json:"place"`
 	} `json:"officeHours"`
-	Children []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-	} `json:"children"`
 	AttendanceFeed []struct {
 		Day    string `json:"day"`
 		Detail string `json:"detail"`
 		Status string `json:"status"`
 	} `json:"attendanceFeed"`
+}
+
+type linkedChildRow struct {
+	ID       int64
+	FullName string
 }
 
 func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExport, parentEmail string) (int, int, error) {
@@ -49,22 +51,60 @@ func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 		return 0, 0, fmt.Errorf("find parent %s: %w", parentEmail, err)
 	}
 
+	// Resolve real approved linked children from parent_portal_parentstudentlink.
+	rows, err := pool.Query(ctx, `
+		SELECT su.id, su.full_name
+		  FROM parent_portal_parentstudentlink l
+		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		  JOIN accounts_user su ON su.id = sp.user_id
+		 WHERE pp.user_id = $1 AND l.consent_status = 'approved'
+		 ORDER BY l.id ASC`, parentID)
+	if err != nil {
+		return 0, 0, fmt.Errorf("load linked children for %s: %w", parentEmail, err)
+	}
+	var children []linkedChildRow
+	for rows.Next() {
+		var c linkedChildRow
+		if err := rows.Scan(&c.ID, &c.FullName); err != nil {
+			rows.Close()
+			return 0, 0, err
+		}
+		children = append(children, c)
+	}
+	rows.Close()
+	if len(children) == 0 {
+		return 0, 0, fmt.Errorf("parent %s has no approved linked children", parentEmail)
+	}
+
+	matchChild := func(label string) int64 {
+		needle := strings.ToLower(strings.TrimSpace(label))
+		for _, c := range children {
+			full := strings.ToLower(strings.TrimSpace(c.FullName))
+			if full == needle || (needle != "" && strings.HasPrefix(full, needle)) {
+				return c.ID
+			}
+		}
+		return children[0].ID
+	}
+
 	approvalsAndHours := 0
 	for _, a := range fam.Approvals {
 		rating := fmt.Sprint(a.Rating)
+		childID := matchChild(a.Child)
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO family_booking_approvals
-			    (parent_user_id, ref_key, item_title, child_name, requested_label, teacher_name, verified, rating_label, price_ugx, status)
+			    (parent_user_id, child_user_id, ref_key, item_title, requested_label, teacher_name, verified, rating_label, price_ugx, status)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
 			ON CONFLICT (parent_user_id, ref_key) DO UPDATE SET
+			    child_user_id = EXCLUDED.child_user_id,
 			    item_title = EXCLUDED.item_title,
-			    child_name = EXCLUDED.child_name,
 			    requested_label = EXCLUDED.requested_label,
 			    teacher_name = EXCLUDED.teacher_name,
 			    verified = EXCLUDED.verified,
 			    rating_label = EXCLUDED.rating_label,
 			    price_ugx = EXCLUDED.price_ugx`,
-			parentID, a.ID, a.Item, a.Child, a.Requested, a.Teacher, a.Verified, rating, a.PriceUGX); err != nil {
+			parentID, childID, a.ID, a.Item, a.Requested, a.Teacher, a.Verified, rating, a.PriceUGX); err != nil {
 			return 0, 0, err
 		}
 		approvalsAndHours++
@@ -82,25 +122,17 @@ func seedFamilyExtras(ctx context.Context, pool *pgxpool.Pool, exported pagesExp
 	}
 
 	attCount := 0
-	children := fam.Children
-	if len(children) == 0 {
-		children = append(children, struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-		}{ID: "k1", Name: "Daniel Okello"})
-	}
 	for _, child := range children {
 		for idx, d := range fam.AttendanceFeed {
 			if _, err := pool.Exec(ctx, `
 				INSERT INTO family_attendance_records
-				    (parent_user_id, child_key, child_name, day_label, detail, status, sort_order)
-				VALUES ($1, $2, $3, $4, $5, $6, $7)
-				ON CONFLICT (parent_user_id, child_key, day_label) DO UPDATE SET
-				    child_name = EXCLUDED.child_name,
+				    (parent_user_id, child_user_id, day_label, detail, status, sort_order)
+				VALUES ($1, $2, $3, $4, $5, $6)
+				ON CONFLICT (parent_user_id, child_user_id, day_label) DO UPDATE SET
 				    detail = EXCLUDED.detail,
 				    status = EXCLUDED.status,
 				    sort_order = EXCLUDED.sort_order`,
-				parentID, child.ID, child.Name, d.Day, d.Detail, d.Status, idx+1); err != nil {
+				parentID, child.ID, d.Day, d.Detail, d.Status, idx+1); err != nil {
 				return 0, 0, err
 			}
 			attCount++

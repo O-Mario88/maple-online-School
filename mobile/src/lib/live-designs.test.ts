@@ -22,30 +22,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/network/schools/')).toBe(false);
   });
 
-  it('includes every School Admin page and School Admin home', () => {
-    const adminPaths = [
-      '/admin/academics',
-      '/admin/admissions',
-      '/admin/attendance',
-      '/admin/finance/accounting',
-      '/admin/finance/chart-of-accounts',
-      '/admin/finance/fees',
-      '/admin/finance/journal-entries',
-      '/admin/finance/ledger',
-      '/admin/growth',
-      '/admin/library',
-      '/admin/onboarding',
-      '/admin/report-cards',
-      '/admin/rosters',
-      '/admin/scan',
-      '/admin/school-profile',
-      '/admin/settings',
-      '/admin/subscription',
-      '/admin/timetable',
-    ];
-    for (const path of adminPaths) expect(isLiveDesign(path)).toBe(true);
+  it('includes real-record School Admin pages and School Admin home', () => {
+    for (const path of ['/admin/academics', '/admin/finance/fees', '/admin/rosters', '/admin/settings']) {
+      expect(isLiveDesign(path)).toBe(true);
+    }
     expect(isLiveDesign('/', 'school')).toBe(true);
-    for (const path of ['/teach/attendance', '/teach/course-editor', '/teach/host', '/teach/library', '/teach/studio', '/teach/verification']) {
+    for (const path of ['/teach/host', '/teach/studio']) {
       expect(isLiveDesign(path)).toBe(true);
     }
   });

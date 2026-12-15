@@ -1,0 +1,347 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { Picture } from '@/components/picture';
+import type { Feedback } from '@/features/learner/feedback/FeedbackParts';
+import type { Page } from '@/features/learner/projects/useProjects';
+import type { Room } from '@/features/learner/squad/useSquad';
+import type { Work } from '@/features/learner/work/useWork';
+import { API_URL, session } from '@/lib/api/client';
+
+async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+  };
+  const res = await session.fetch(new Request(`${API_URL}${path}`, { ...init, headers }));
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try {
+      const err = (await res.json()) as { detail?: string; message?: string };
+      if (err?.detail) msg = err.detail;
+      else if (err?.message) msg = err.message;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(msg);
+  }
+  return (await res.json()) as T;
+}
+
+function pic(path: string | null | undefined): Picture {
+  if (!path) return '' as unknown as Picture;
+  if (path.startsWith('http://') || path.startsWith('https://')) return { uri: path };
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return { uri: `${API_URL}${clean}` };
+}
+
+const learnerAsset = (file: string): Picture => pic(`/api/v1/site/assets/learner/${file}`);
+
+// ---- 1. Learning Passport ----------------------------------------------------
+
+export interface ApiLearnerPassport {
+  learner: string;
+  id: string;
+  records: { term: string; school: string; class: string; average: number; verified: boolean }[];
+  certificates: { title: string; issuer: string; date: string; credential: string }[];
+  self_study: { title: string; hours: number; completed: boolean }[];
+}
+
+export function useLearnerPassport() {
+  return useQuery<ApiLearnerPassport>({
+    queryKey: ['learner', 'passport'],
+    queryFn: () => apiJson<ApiLearnerPassport>('/api/v1/learner/passport/'),
+  });
+}
+
+// ---- 2. Maple Shorts ---------------------------------------------------------
+
+export interface ApiLearnerShort {
+  id: string;
+  title: string;
+  subject: string;
+  teacher: string;
+  seconds: number;
+  likes: number;
+  saved: boolean;
+}
+
+export function useLearnerShorts() {
+  return useQuery<{ shorts: ApiLearnerShort[] }>({
+    queryKey: ['learner', 'shorts'],
+    queryFn: () => apiJson<{ shorts: ApiLearnerShort[] }>('/api/v1/learner/shorts/'),
+  });
+}
+
+export function useSaveLearnerShort() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slug: string) =>
+      apiJson<{ id: number; short_ref: string; saved: boolean }>(
+        `/api/v1/learner/shorts/${encodeURIComponent(slug)}/save/`,
+        { method: 'POST' },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'shorts'] });
+    },
+  });
+}
+
+// ---- 3. Learner Projects -----------------------------------------------------
+
+interface ApiProjectRaw {
+  id: string;
+  title: string;
+  subject: string;
+  status: string;
+  date: string;
+  progress: number;
+  thumb: string;
+  hero: string;
+  card: string;
+  description: string;
+  objectives: { knowledge: string; skills: string; values: string };
+  skills: string[];
+  tasks: { id: number; title: string; state: 'done' | 'doing' | 'todo' }[];
+  instructions: string[];
+  race?: { relevance: number; accuracy: number; coherence: number; excellence: number };
+  competency?: { kusva: number[]; skills: number[]; profile: number[] };
+  feedback?: { teacher: string; date: string; text: string };
+}
+
+export interface ApiLearnerProjectsResponse {
+  learner_name: string;
+  projects: ApiProjectRaw[];
+  subjects: string[];
+  attachments: { title: string; meta: string; icon: string }[];
+  discussion: { who: string; text: string; when: string }[];
+}
+
+export function adaptProjectsPage(raw: ApiLearnerProjectsResponse): Page {
+  return {
+    projects: raw.projects.map((p) => ({
+      ...p,
+      status: p.status as Page['projects'][number]['status'],
+      skills: p.skills as Page['projects'][number]['skills'],
+      thumb: pic(p.thumb) as unknown as number,
+      hero: pic(p.hero) as unknown as number,
+    })),
+    subjects: raw.subjects,
+    pageIcon: learnerAsset('proj-page.png') as unknown as number,
+    statIcons: {
+      total: learnerAsset('proj-stat-1.png') as unknown as number,
+      completed: learnerAsset('proj-stat-2.png') as unknown as number,
+      in_progress: learnerAsset('proj-stat-3.png') as unknown as number,
+      upcoming: learnerAsset('proj-stat-4.png') as unknown as number,
+      attention: learnerAsset('proj-stat-5.png') as unknown as number,
+    },
+    raceIcons: {
+      relevance: learnerAsset('proj-race-r.png') as unknown as number,
+      accuracy: learnerAsset('proj-race-a.png') as unknown as number,
+      coherence: learnerAsset('proj-race-c.png') as unknown as number,
+      excellence: learnerAsset('proj-race-e.png') as unknown as number,
+    },
+    compIcons: Array.from({ length: 12 }, (_, i) => learnerAsset(`proj-comp-${i + 1}.png`) as unknown as number),
+    sectionIcons: {
+      kusva: learnerAsset('proj-sec-kusva.png') as unknown as number,
+      skills: learnerAsset('proj-sec-skills.png') as unknown as number,
+      profile: learnerAsset('proj-sec-profile.png') as unknown as number,
+    },
+    subjectIcon: learnerAsset('proj-subject.png') as unknown as number,
+    teacherPhoto: learnerAsset('proj-teacher.png') as unknown as number,
+    attachments: raw.attachments.map((a) => ({
+      title: a.title,
+      meta: a.meta,
+      icon: pic(a.icon) as unknown as number,
+    })),
+    discussion: raw.discussion,
+  };
+}
+
+export function useLearnerProjects() {
+  return useQuery<ApiLearnerProjectsResponse>({
+    queryKey: ['learner', 'projects'],
+    queryFn: () => apiJson<ApiLearnerProjectsResponse>('/api/v1/learner/projects/'),
+  });
+}
+
+export function useProposeLearnerProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { title: string; subject: string }) =>
+      apiJson<{ id: string; title: string; subject: string; status: string }>('/api/v1/learner/projects/', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'projects'] });
+    },
+  });
+}
+
+// ---- 4. Study Squads ---------------------------------------------------------
+
+export interface ApiLearnerSquadsResponse {
+  me: string;
+  avatar: string;
+  people: Record<string, { name: string; face: string | null }>;
+  squads: {
+    id: string;
+    name: string;
+    level: string;
+    subject: string;
+    icon: string;
+    code: string;
+    moderator: string;
+    tagline: string;
+    members: string[];
+    goal: { label: string; done: number; target: number; daysLeft: number; mine: number };
+    streak: { days: number; week: ('done' | 'today' | 'next')[] };
+    scores: Record<string, { week: number; month: number }>;
+    activity: { questions: number; sessions: number; resources: number; messages: number };
+    chat: { id: string; who: string; time: string; text: string; image?: string; voice?: number; reactions: Record<string, number> }[];
+    sessions: { id: string; when: string; title: string; going: string[]; count: number; live: boolean; icon: string }[];
+    resources: { id: string; title: string; meta: string; by: string; kind: 'pdf' | 'video' | 'link' | 'sheet' }[];
+    tasks: { db_id?: number; id: string; title: string; who: string; due: string; done: boolean }[];
+  }[];
+}
+
+export function adaptSquadRoom(raw: ApiLearnerSquadsResponse): { room: Room; avatar: Picture } {
+  const people: Room['people'] = {};
+  for (const [k, p] of Object.entries(raw.people ?? {})) {
+    people[k] = { name: p.name, face: p.face ? (pic(p.face) as unknown as number) : null };
+  }
+  const room: Room = {
+    me: raw.me,
+    people,
+    squads: (raw.squads ?? []).map((sq) => ({
+      ...sq,
+      icon: pic(sq.icon) as unknown as number,
+      chat: sq.chat.map((c) => ({
+        ...c,
+        image: c.image ? (pic(c.image) as unknown as number) : undefined,
+      })),
+      sessions: sq.sessions.map((s) => ({
+        ...s,
+        icon: pic(s.icon) as unknown as number,
+      })),
+    })),
+    headerIcon: learnerAsset('sq-squads.png') as unknown as number,
+    icons: {
+      target: learnerAsset('sq-target.png') as unknown as number,
+      flame: learnerAsset('sq-flame.png') as unknown as number,
+      trophy: learnerAsset('sq-trophy.png') as unknown as number,
+      chat: learnerAsset('sq-chat.png') as unknown as number,
+      medal: learnerAsset('sq-medal.png') as unknown as number,
+      crown: learnerAsset('sq-crown.png') as unknown as number,
+      calendar: learnerAsset('sq-cal-head.png') as unknown as number,
+      resources: learnerAsset('sq-res-head.png') as unknown as number,
+      hero: learnerAsset('sq-hero.jpg') as unknown as number,
+    },
+    resourceIcons: {
+      pdf: learnerAsset('sq-res-pdf.png') as unknown as number,
+      video: learnerAsset('sq-res-video.png') as unknown as number,
+      link: learnerAsset('sq-res-link.png') as unknown as number,
+      sheet: learnerAsset('sq-res-sheet.png') as unknown as number,
+    },
+    activityIcons: {
+      questions: learnerAsset('sq-act-questions.png') as unknown as number,
+      sessions: learnerAsset('sq-act-sessions.png') as unknown as number,
+      resources: learnerAsset('sq-act-resources.png') as unknown as number,
+      messages: learnerAsset('sq-act-messages.png') as unknown as number,
+    },
+  };
+  return { room, avatar: pic(raw.avatar) };
+}
+
+export function useLearnerSquads() {
+  return useQuery<ApiLearnerSquadsResponse>({
+    queryKey: ['learner', 'squads'],
+    queryFn: () => apiJson<ApiLearnerSquadsResponse>('/api/v1/learner/squads/'),
+  });
+}
+
+// ---- 5. Learner Assignment Work & Feedback -----------------------------------
+
+export function useLearnerAssignmentWork(ref: string) {
+  const safeRef = ref.trim() || 'default';
+  return useQuery<Work>({
+    queryKey: ['learner', 'assignment-work', safeRef],
+    queryFn: async () => {
+      const raw = await apiJson<Record<string, unknown>>(
+        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/work/`,
+      );
+      const resources = ((raw.resources as { title: string; meta: string; icon: string; action: string }[]) ?? []).map((r) => ({
+        ...r,
+        icon: pic(r.icon) as unknown as number,
+      }));
+      const pages = ((raw.pages as string[]) ?? []).map((p) => pic(p) as unknown as number);
+      const vivaRaw = (raw.viva as { frame?: string; seconds?: number; max?: number }) ?? {};
+      return {
+        ...(raw as unknown as Work),
+        resources,
+        pages,
+        viva: {
+          frame: pic(vivaRaw.frame) as unknown as number,
+          seconds: vivaRaw.seconds ?? 0,
+          max: vivaRaw.max ?? 60,
+        },
+        fileIcons: {
+          text: learnerAsset('work-file-text.png') as unknown as number,
+          image: learnerAsset('work-file-image.png') as unknown as number,
+          video: learnerAsset('work-file-video.png') as unknown as number,
+        },
+      };
+    },
+  });
+}
+
+export function useSubmitLearnerAssignment(ref: string) {
+  const qc = useQueryClient();
+  const safeRef = ref.trim() || 'default';
+  return useMutation({
+    mutationFn: (input: { response_text: string; files?: unknown[] }) =>
+      apiJson<{ id: number; assignment: string; attempts_used: number; status: string }>(
+        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/submit/`,
+        { method: 'POST', body: JSON.stringify(input) },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['learner', 'assignment-work', safeRef] });
+    },
+  });
+}
+
+export function useLearnerAssignmentFeedback(ref: string) {
+  const safeRef = ref.trim() || 'default';
+  return useQuery<Feedback>({
+    queryKey: ['learner', 'assignment-feedback', safeRef],
+    queryFn: async () => {
+      const raw = await apiJson<Record<string, unknown>>(
+        `/api/v1/learner/assignments/${encodeURIComponent(safeRef)}/feedback/`,
+      );
+      const teacher = (raw.teacher as Record<string, unknown>) ?? {};
+      const video = (raw.video as Record<string, unknown>) ?? {};
+      const pages = ((raw.pages as { image: string; thumb: string; note: string | null }[]) ?? []).map((p) => ({
+        image: pic(p.image) as unknown as number,
+        thumb: pic(p.thumb) as unknown as number,
+        note: p.note,
+      }));
+      const next = ((raw.next as { key: string; title: string; sub: string; action: string; icon: string }[]) ?? []).map((n) => ({
+        ...n,
+        icon: pic(n.icon) as unknown as number,
+      }));
+      return {
+        ...(raw as unknown as Feedback),
+        teacher: {
+          ...(teacher as unknown as Feedback['teacher']),
+          photo: pic(teacher.photo as string) as unknown as number,
+        },
+        video: {
+          ...(video as unknown as Feedback['video']),
+          frame: pic(video.frame as string) as unknown as number,
+        },
+        pages,
+        next,
+      };
+    },
+  });
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -109,5 +110,23 @@ func TestSchoolAdminSettingsUsersPermissionsProfileAndAudit(t *testing.T) {
 	// 7. Delete staff member returns 204.
 	if code, _ := w.Call(head, http.MethodDelete, instSettingsURL+"users/"+staffID+"/", nil); code != http.StatusNoContent {
 		t.Fatalf("delete staff: want 204, got %d", code)
+	}
+
+	// 8. A brand-new second school never sees another school's settings, users, or hardcoded Kampala Hill data.
+	schoolB := w.School("Gulu Valley School")
+	headB := w.Person("teacher", "headteacher", schoolB)
+	code, bodyB := w.Call(headB, http.MethodGet, instSettingsURL, nil)
+	if code != http.StatusOK {
+		t.Fatalf("new school settings: want 200, got %d %v", code, bodyB)
+	}
+	profB := bodyB["profile"].(map[string]any)
+	if name, _ := profB["school_name"].(string); !strings.HasPrefix(name, "Gulu Valley School") {
+		t.Errorf("new school leaked wrong school_name: got %v", profB["school_name"])
+	}
+	if len(bodyB["users"].([]any)) != 0 {
+		t.Errorf("new school leaked staff users from another school: %v", bodyB["users"])
+	}
+	if len(bodyB["log"].([]any)) != 0 {
+		t.Errorf("new school leaked audit log from another school: %v", bodyB["log"])
 	}
 }

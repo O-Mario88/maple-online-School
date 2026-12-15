@@ -85,7 +85,7 @@ type Store interface {
 	ParentApprovals(ctx context.Context, userID int64) (ParentApprovalsResponse, error)
 	DecidePortalApproval(ctx context.Context, userID, approvalID int64, decision, paymentMethod string) (PortalApprovalItem, error)
 	BookOfficeHour(ctx context.Context, userID, slotID int64) (PortalOfficeHour, error)
-	ParentAttendance(ctx context.Context, userID int64, childKey string) (ParentAttendanceResponse, error)
+	ParentAttendance(ctx context.Context, userID int64, requestedChildID int64) (ParentAttendanceResponse, error)
 	ExcuseAbsence(ctx context.Context, userID int64, in ExcuseAbsenceInput) (AbsenceExcuseRecord, error)
 }
 

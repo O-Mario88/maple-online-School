@@ -1,17 +1,10 @@
 import { useMemo, useState } from 'react';
 
-import { Badge, Banner, Button, Card, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
+import { Badge, Banner, Button, Card, EmptyState, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
-import { postTeacherAction, useTeacherWorkspace } from '@/features/teacher/workspace/teacher-workspace-api';
+import { type ApiTeacherShortClip, usePublishTeacherShort, useTeacherShorts } from '@/features/teacher/records-api';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
-
-interface ClipItem {
-  id: string;
-  title: string;
-  source: string;
-  moment: string;
-}
 
 /** Inventory 39: cut a 60-second short from a recorded class, or upload one. */
 export default function ShortsCreatorScreen() {
@@ -71,46 +64,39 @@ function SampleShortsCreator() {
 }
 
 function LiveShortsCreator() {
-  const query = useTeacherWorkspace('shorts');
-  const [title, setTitle] = useState('The elimination trick');
-  const [pickedClip, setPickedClip] = useState<ClipItem | null>(null);
+  const query = useTeacherShorts();
+  const publishMut = usePublishTeacherShort();
+  const [title, setTitle] = useState('');
+  const [pickedClip, setPickedClip] = useState<ApiTeacherShortClip | null>(null);
   const [sourceKind, setSourceKind] = useState<'recording' | 'upload'>('recording');
-  const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState(false);
 
-  const clips = useMemo<ClipItem[]>(() => {
-    const raw = (query.data?.section as { clips?: ClipItem[] } | undefined)?.clips;
-    if (Array.isArray(raw) && raw.length > 0) return raw;
-    return (query.data?.live_records ?? []).map((r) => ({
-      id: String(r.clip_ref ?? r.id ?? ''),
-      title: String(r.title ?? ''),
-      source: String(r.source_label ?? ''),
-      moment: String(r.moment_label ?? ''),
-    }));
-  }, [query.data]);
+  const clips = query.data?.clips ?? [];
 
-  const publish = async () => {
-    if (!title.trim()) {
+  const publish = () => {
+    const cleanTitle = title.trim() || pickedClip?.title || '';
+    if (!cleanTitle) {
       toast('Add a title before publishing your short.');
       return;
     }
-    setSubmitting(true);
-    try {
-      await postTeacherAction('/api/v1/teacher/workspace/shorts/publish/', {
+    publishMut.mutate(
+      {
         clip_ref: pickedClip?.id ?? '',
-        title: title.trim(),
-        subject_label: 'Mathematics · S3 Algebra and Functions',
+        title: cleanTitle,
+        subject_label: pickedClip?.subject || 'Mathematics · S3 Algebra and Functions',
         source_label: sourceKind === 'upload' ? 'Direct Vertical Upload' : (pickedClip?.source ?? 'Recorded class'),
         moment_label: pickedClip?.moment ?? '0:00 – 1:00',
-      });
-      setPublished(true);
-      void query.refetch();
-      toast('Short sent for review. It appears in Maple Shorts once approved.');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not publish short.');
-    } finally {
-      setSubmitting(false);
-    }
+      },
+      {
+        onSuccess: () => {
+          setPublished(true);
+          toast('Short sent for review. It appears in Maple Shorts once approved.');
+        },
+        onError: (err) => {
+          toast(err.message);
+        },
+      },
+    );
   };
 
   return (
@@ -118,13 +104,16 @@ function LiveShortsCreator() {
       {query.isPending ? <Loading label="Loading recorded moments" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       <Card title="Moments from your recordings" subtitle="Picked by how many learners rewatched them" icon="sparkle">
+        {!query.isPending && clips.length === 0 ? (
+          <EmptyState icon="play" title="No recorded moments yet" body="After you record a live class, highlight clips appear here — or upload a vertical video below." />
+        ) : null}
         {clips.map((c) => (
           <Row
             key={c.id}
             icon="play"
             title={c.title}
             detail={`${c.source} · ${c.moment}`}
-            badge={pickedClip?.id === c.id ? <Badge label="Selected" tone="accent" /> : undefined}
+            badge={pickedClip?.id === c.id ? <Badge label="Selected" tone="accent" /> : <Badge label={c.status} tone="info" />}
             onPress={() => {
               setPickedClip(c);
               setTitle(c.title);
@@ -135,8 +124,8 @@ function LiveShortsCreator() {
         ))}
       </Card>
       <Card title="Your short" icon="play">
-        <Field label="Title" value={title} onChangeText={setTitle} />
-        <Field label="Subject" value="Mathematics · S3 Algebra and Functions" editable={false} />
+        <Field label="Title" value={title} onChangeText={setTitle} placeholder="e.g. The elimination trick" />
+        <Field label="Subject" value={pickedClip?.subject || 'Mathematics · S3 Algebra and Functions'} editable={false} />
         {published ? <Banner tone="good" title="Short submitted" body="Saved to Maple Shorts moderation queue." /> : null}
         <Button
           label={sourceKind === 'upload' ? 'Vertical video selected (60s max)' : 'Upload a vertical video instead'}
@@ -147,7 +136,12 @@ function LiveShortsCreator() {
             toast('Vertical upload mode selected (up to 60 seconds).');
           }}
         />
-        <Button label={submitting ? 'Publishing…' : 'Publish to Shorts'} icon="check" disabled={submitting} onPress={() => void publish()} />
+        <Button
+          label={publishMut.isPending ? 'Publishing…' : 'Publish to Shorts'}
+          icon="check"
+          disabled={publishMut.isPending}
+          onPress={publish}
+        />
       </Card>
     </Screen>
   );

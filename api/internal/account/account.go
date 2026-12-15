@@ -74,7 +74,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Put(pathAccount, h.put)
 	})
 	h.mountSharedPages(r)
-	h.mountLearnerWorkspace(r)
+	h.mountLearnerRecords(r)
 }
 
 func orNil(s string) *string {

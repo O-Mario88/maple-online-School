@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, MUTED, NAVY, SELECT, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -31,7 +30,6 @@ const TABS = ['School Library', 'Maple Public Library', 'Other Schools', 'Access
 
 /** The library's working state: recommendations, access requests and their conversations. */
 function useLibrary(lib: Lib) {
-  const live = useSchoolWorkspaceLive();
   const [resources, setResources] = useState<readonly Resource[]>(lib.resources);
   const [recommended, setRecommended] = useState<Readonly<Record<string, string>>>({});
   const [requests, setRequests] = useState<readonly LibraryRequest[]>(lib.requests);
@@ -48,17 +46,6 @@ function useLibrary(lib: Lib) {
       cover: lib.resources[0]?.cover ?? 0,
     };
     setResources((prev) => [item, ...prev]);
-    if (live) {
-      void live
-        .runAction('/api/v1/institutions/library/items/', {
-          title: item.title,
-          kind: item.kind,
-          format: item.format,
-          size_label: item.size,
-          folder_name: activeFolder ?? 'General',
-        })
-        .catch(() => undefined);
-    }
     toast(`Added “${item.title}” to the school library.`);
   };
   const download = (r: Resource) => {

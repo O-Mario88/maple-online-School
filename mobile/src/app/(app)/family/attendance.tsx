@@ -52,8 +52,8 @@ function DesignAttendance() {
 }
 
 function LiveFamilyAttendance() {
-  const [picked, setPicked] = useState<string>('');
-  const query = useParentAttendance(picked || undefined);
+  const [picked, setPicked] = useState<number | undefined>(undefined);
+  const query = useParentAttendance(picked);
   const excuse = useExcuseAbsence();
   const [reason, setReason] = useState<'Sick' | 'Offline' | 'Family'>('Sick');
   const [note, setNote] = useState('');
@@ -67,61 +67,66 @@ function LiveFamilyAttendance() {
     <Screen title="Attendance" subtitle="Every school day, and a quick way to tell the school when your child can't come">
       {query.isPending ? <Loading label="Loading attendance" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
-      {children.length > 0 && activeChild ? (
-        <Segmented
-          label="Child"
-          options={children.map((c) => ({ value: c.id, label: c.name }))}
-          value={activeChild.id}
-          onChange={(v) => {
-            setPicked(v);
-            setSent(false);
-          }}
-        />
+      {!query.isPending && !query.isError && children.length === 0 ? (
+        <EmptyState icon="people" title="No linked children yet" body="Once a child is linked and approved on your family account, their attendance appears here." />
       ) : null}
-      <Card title="Excuse an absence" subtitle="The class teacher sees it before the register" icon="calendar">
-        <ChipRow>
-          {(['Sick', 'Offline', 'Family'] as const).map((r) => (
-            <Chip key={r} label={r} selected={r === reason} onPress={() => setReason(r)} />
-          ))}
-        </ChipRow>
-        <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. Fever, back on Monday" />
-        {sent ? <Banner tone="good" title="Sent to the school" body="Saved with today's date and your name." /> : null}
-        <Button
-          label="Excuse today"
-          icon="check"
-          onPress={() =>
-            excuse.mutate(
-              {
-                child_key: activeChild?.id ?? 'k1',
-                child_name: activeChild?.name ?? 'Child',
-                reason,
-                note,
-              },
-              {
-                onSuccess: () => {
-                  setSent(true);
-                  setNote('');
-                  toast('Absence excuse sent to the school.');
-                },
-              },
-            )
-          }
-        />
-      </Card>
-      <Card title="This week" icon="check">
-        {!query.isPending && feed.length === 0 ? (
-          <EmptyState icon="calendar" title="No register yet" body="Attendance appears here once the class teacher takes the register." />
-        ) : null}
-        {feed.map((d) => (
-          <Row
-            key={d.id}
-            icon={d.status === 'present' ? 'check' : d.status === 'late' ? 'clock' : 'info'}
-            title={d.day}
-            detail={d.detail}
-            badge={<Badge label={d.status} tone={TONE[d.status as keyof typeof TONE] ?? 'info'} />}
+      {children.length > 0 && activeChild ? (
+        <>
+          <Segmented
+            label="Child"
+            options={children.map((c) => ({ value: String(c.id), label: c.name }))}
+            value={String(activeChild.id)}
+            onChange={(v) => {
+              const id = Number(v);
+              setPicked(Number.isFinite(id) ? id : undefined);
+              setSent(false);
+            }}
           />
-        ))}
-      </Card>
+          <Card title="Excuse an absence" subtitle="The class teacher sees it before the register" icon="calendar">
+            <ChipRow>
+              {(['Sick', 'Offline', 'Family'] as const).map((r) => (
+                <Chip key={r} label={r} selected={r === reason} onPress={() => setReason(r)} />
+              ))}
+            </ChipRow>
+            <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. Fever, back on Monday" />
+            {sent ? <Banner tone="good" title="Sent to the school" body="Saved with today's date and your name." /> : null}
+            <Button
+              label="Excuse today"
+              icon="check"
+              onPress={() =>
+                excuse.mutate(
+                  {
+                    child_user_id: activeChild.id,
+                    reason,
+                    note,
+                  },
+                  {
+                    onSuccess: () => {
+                      setSent(true);
+                      setNote('');
+                      toast('Absence excuse sent to the school.');
+                    },
+                  },
+                )
+              }
+            />
+          </Card>
+          <Card title="This week" icon="check">
+            {!query.isPending && feed.length === 0 ? (
+              <EmptyState icon="calendar" title="No register yet" body="Attendance appears here once the class teacher takes the register." />
+            ) : null}
+            {feed.map((d) => (
+              <Row
+                key={d.id}
+                icon={d.status === 'present' ? 'check' : d.status === 'late' ? 'clock' : 'info'}
+                title={d.day}
+                detail={d.detail}
+                badge={<Badge label={d.status} tone={TONE[d.status as keyof typeof TONE] ?? 'info'} />}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
     </Screen>
   );
 }

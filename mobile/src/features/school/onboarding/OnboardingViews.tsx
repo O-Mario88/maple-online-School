@@ -11,15 +11,13 @@ import { BLUE, BODY, CANVAS, GREEN, LINE, NAVY, WHITE } from '@/features/portal/
 import { toast } from '@/lib/toast';
 import type { SchoolAdmin } from '@/mock/portal';
 
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { BasicInfo, Branding, CurriculumCard, ImportCard, PlanCard, Preview, type Profile, Stepper } from './OnboardingParts';
 import { Maple } from '@/constants/maple';
 
 type Onboarding = SchoolAdmin['onboarding'];
 
 /** The wizard's state: the profile being edited, the current step and the finished ones. */
-function useWizard(o: Onboarding, plan?: string) {
-  const live = useSchoolWorkspaceLive();
+function useWizard(o: Onboarding) {
   const [profile, setProfile] = useState<Profile>(o.profile);
   const [current, setCurrent] = useState(0);
   const [done, setDone] = useState<readonly number[]>([]);
@@ -28,19 +26,6 @@ function useWizard(o: Onboarding, plan?: string) {
     setDone((prev) => (prev.includes(i) ? prev : [...prev, i]));
     const next = Math.min(i + 1, o.steps.length - 1);
     setCurrent(next);
-    if (live) {
-      if (i === o.steps.length - 1) {
-        void live
-          .runAction('/api/v1/institutions/onboarding/complete/', {
-            school_name: profile.name,
-            curriculum: o.curricula[0]?.name ?? 'Uganda NCDC',
-            plan: plan ?? 'standard',
-          })
-          .catch(() => undefined);
-      } else {
-        void live.saveSection({ ...o, profile }).catch(() => undefined);
-      }
-    }
     toast(i === o.steps.length - 1 ? 'All set. Your school is live on Maple.' : `Saved. Next: ${o.steps[next].title}.`);
     return next;
   };
@@ -66,7 +51,7 @@ function BackTitle({ title, onBack, size }: { title: string; onBack: () => void;
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function OnboardingDesk({ o, plan }: { o: Onboarding; plan?: string }) {
-  const w = useWizard(o, plan);
+  const w = useWizard(o);
   const shown = useAdminMe(o.me);
   return (
     <SchoolDesk search="Search for anything..." me={shown} help nav={ADMIN_NAV} active="Onboarding">
@@ -135,7 +120,7 @@ function PhoneStep({ o, w, index, onBack, onNext, plan }: { o: Onboarding; w: Re
 
 /** The phone reference: the four steps as a checklist, the time it takes, and Continue. */
 export function OnboardingPhone({ o, plan }: { o: Onboarding; plan?: string }) {
-  const w = useWizard(o, plan);
+  const w = useWizard(o);
   const [open, setOpen] = useState<number | null>(null);
   if (open !== null) {
     return (

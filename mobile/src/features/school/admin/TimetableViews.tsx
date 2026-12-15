@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { Lesson, Slot, Subject } from '@/mock/school-admin';
@@ -30,7 +29,6 @@ const TILE_TITLE_MAX = 14;
 const tileTitle = (l: Lesson): string => (l.label && l.label.length > TILE_TITLE_MAX ? l.subject : (l.label ?? l.subject));
 
 function useTimetable(t: TT) {
-  const live = useSchoolWorkspaceLive();
   const [slots, setSlots] = useState<readonly Slot[]>(t.slots);
   const [picked, setPicked] = useState<Picked>({ slot: 0, day: 0 });
   const [unscheduled, setUnscheduled] = useState(t.unscheduled);
@@ -47,20 +45,7 @@ function useTimetable(t: TT) {
     if (l) toast(`${l.label ?? l.subject} removed from ${t.days[p.day].dow} ${slots[p.slot].time}. The slot is now free.`);
   };
   const schedule = (subject: string) => {
-    const item = unscheduled.find((u) => u.label === subject);
     setUnscheduled((prev) => prev.filter((u) => u.label !== subject));
-    if (live && item) {
-      void live
-        .runAction('/api/v1/institutions/timetable/slots/', {
-          class_label: item.cls,
-          day_of_week: t.days[picked.day]?.dow ?? 'Mon',
-          time_slot: slots[picked.slot]?.time ?? '08:00 – 08:40',
-          subject: item.subject,
-          teacher_name: 'Assigned Teacher',
-          room_label: 'Room 4',
-        })
-        .catch(() => undefined);
-    }
     toast(`${subject} placed in the first free slot with no teacher, room or class collisions.`);
   };
   const duplicate = (p: Picked) => {
@@ -80,18 +65,6 @@ function useTimetable(t: TT) {
         i === picked.slot && 'lessons' in s ? { ...s, lessons: s.lessons.map((x, d) => (d === picked.day ? { ...x, teacher: teacherName } : x)) } : s,
       ),
     );
-    if (live && l) {
-      void live
-        .runAction('/api/v1/institutions/timetable/slots/', {
-          class_label: 'Primary 4A',
-          day_of_week: t.days[picked.day]?.dow ?? 'Mon',
-          time_slot: slots[picked.slot]?.time ?? '08:00 – 08:40',
-          subject: l.subject,
-          teacher_name: teacherName,
-          room_label: l.room,
-        })
-        .catch(() => undefined);
-    }
     toast(`${teacherName} now covers ${l?.label ?? l?.subject ?? 'this lesson'}.`);
   };
   const autoSchedule = () => {

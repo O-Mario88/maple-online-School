@@ -1,25 +1,32 @@
 import { useMemo } from 'react';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 
+import { useShell } from '@/components/ui';
+import { RefScale } from '@/features/public/home/RefScale';
 import { COURSE_REF_WIDTH, CourseDesk, CoursePhone } from '@/features/teacher/course/CourseViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherWorkspace } from '@/features/teacher/workspace/LiveTeacherWorkspace';
+import { LiveTeacherStudio } from '@/features/teacher/LiveTeacherScreens';
 import { mockData } from '@/lib/mock';
-import type { MockData } from '@/mock';
-
-type CourseBuilder = MockData['teacher']['courseBuilder'];
+import { PageScroll } from '@/components/shell/PageScroll';
 
 /** Inventory 38: build modules and lessons, with video, timestamps, notes, completion and access settings. */
 export default function CourseEditorScreen() {
   const mock = useMemo(() => mockData(), []);
+  const { wide } = useShell();
+  const { width } = useWindowDimensions();
+  if (!mock) return <LiveTeacherStudio />;
+  const me = mock.teacher.teacherHome.me;
+  const c = mock.teacher.courseBuilder;
+  if (!wide) return <CoursePhone c={c} me={me} />;
   return (
-    <LiveTeacherWorkspace<CourseBuilder>
-      module="course_editor"
-      refWidth={COURSE_REF_WIDTH}
-      bg={CANVAS}
-      loadingLabel="Loading course editor"
-      sample={mock ? { section: mock.teacher.courseBuilder, me: mock.teacher.teacherHome.me } : null}
-      renderDesk={(c, me) => <CourseDesk c={c} me={me} />}
-      renderPhone={(c, me) => <CoursePhone c={c} me={me} />}
-    />
+    <PageScroll style={styles.bg}>
+      <RefScale width={width} refWidth={COURSE_REF_WIDTH}>
+        <CourseDesk c={c} me={me} />
+      </RefScale>
+    </PageScroll>
   );
 }
+
+const styles = StyleSheet.create({
+  bg: { backgroundColor: CANVAS },
+});

@@ -293,10 +293,6 @@ func (h *Handler) getSharedClassroom(w http.ResponseWriter, r *http.Request) {
 	err := h.pool.QueryRow(r.Context(), `
 		SELECT slug, payload_json FROM shared_classroom_rooms WHERE slug = $1`, slug).Scan(&foundSlug, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = h.pool.QueryRow(r.Context(), `
-			SELECT slug, payload_json FROM shared_classroom_rooms ORDER BY slug ASC LIMIT 1`).Scan(&foundSlug, &raw)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "This live classroom is not available.")
 		return
 	}

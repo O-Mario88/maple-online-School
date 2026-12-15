@@ -166,12 +166,6 @@ func (s *PostgresStore) resolveAdminInstitution(ctx context.Context, user identi
 	if len(leaders) > 0 {
 		return leaders[0], nil
 	}
-	if user.Role == "admin" {
-		var id int64
-		if err := s.pool.QueryRow(ctx, `SELECT id FROM institutions_institution ORDER BY id LIMIT 1`).Scan(&id); err == nil {
-			return id, nil
-		}
-	}
 	return 0, ErrForbidden
 }
 
@@ -192,6 +186,9 @@ func (s *PostgresStore) SchoolSettings(ctx context.Context, user identity.User) 
 		return SchoolSettingsResponse{}, err
 	}
 
+	var schoolName string
+	_ = s.pool.QueryRow(ctx, `SELECT name FROM institutions_institution WHERE id = $1`, instID).Scan(&schoolName)
+
 	initial := "A"
 	if t := strings.TrimSpace(user.FullName); len(t) > 0 {
 		initial = strings.ToUpper(t[:1])
@@ -201,44 +198,23 @@ func (s *PostgresStore) SchoolSettings(ctx context.Context, user identity.User) 
 		Me: SettingsMe{
 			Name:          user.FullName,
 			Role:          "School Administrator",
-			Avatar:        schoolAssetPath("school/pp-mary.png"),
+			Avatar:        "",
 			Initial:       initial,
-			Notifications: 3,
+			Notifications: 0,
 		},
 		Roles:           defaultRoleNames,
 		PermissionAreas: defaultPermissionAreas,
 		Users:           []SettingsStaffUser{},
 		Permissions:     map[string]map[string][]SettingsPermissionItem{},
 		Plan: SettingsPlan{
-			Name:     "Maple Growth",
-			Until:    "Renews Dec 10, 2026",
-			Price:    "UGX 3,500,000 / term",
-			Students: 486,
-			Limit:    700,
-			Features: []string{
-				"Up to 700 learners (486 used)",
-				"Complete digital school, live classes and library",
-				"Full double-entry accounting",
-				"Admissions campaigns & analytics",
-				"School Network listing",
-				"Priority support",
-			},
-			Next:   "Dec 10, 2026",
-			Amount: "UGX 3,500,000",
-			Method: "MTN Mobile Money (****3456)",
+			Features: []string{},
 		},
 		Profile: SettingsProfile{
-			SchoolName:      "Kampala Hill School",
-			CurriculumLabel: "UNEB (Uganda National Curriculum)",
-			Address:         "Plot 12, Kampala Road, Kampala",
-			TimeZone:        "East Africa Time (UTC+3)",
-			Languages:       "English, Luganda",
-			DataRetention:   "7 years (Uganda Data Protection Act)",
-			PaymentMethod:   "MTN Mobile Money (****3456)",
+			SchoolName: schoolName,
 		},
 		Log:              []SettingsAuditEntry{},
-		TotalUsersOffset: 18,
-		PendingOffset:    3,
+		TotalUsersOffset: 0,
+		PendingOffset:    0,
 	}
 
 	// Load school settings profile if present.

@@ -1,29 +1,36 @@
 import { useMemo } from 'react';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 
+import { useShell } from '@/components/ui';
+import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import {
   TEACHER_LIBRARY_REF_WIDTH,
   TeacherLibraryDesk,
   TeacherLibraryPhone,
 } from '@/features/teacher/library/TeacherLibraryViews';
-import { LiveTeacherWorkspace } from '@/features/teacher/workspace/LiveTeacherWorkspace';
+import { LiveLibrary } from '@/features/learner/library/LiveLibrary';
 import { mockData } from '@/lib/mock';
-import type { MockData } from '@/mock';
-
-type TeacherLibrary = MockData['teacher']['teacherLibrary'];
+import { PageScroll } from '@/components/shell/PageScroll';
 
 /** Inventory 51: Teacher Resource Library & Co-Teaching Collections (`/(teacher)/library`). */
 export default function TeacherLibraryScreen() {
   const mock = useMemo(() => mockData(), []);
+  const { wide } = useShell();
+  const { width } = useWindowDimensions();
+  if (!mock) return <LiveLibrary />;
+  const me = mock.teacher.teacherHome.me;
+  const l = mock.teacher.teacherLibrary;
+  if (!wide) return <TeacherLibraryPhone lib={l} me={me} />;
   return (
-    <LiveTeacherWorkspace<TeacherLibrary>
-      module="library"
-      refWidth={TEACHER_LIBRARY_REF_WIDTH}
-      bg={CANVAS}
-      loadingLabel="Loading teacher resource library"
-      sample={mock ? { section: mock.teacher.teacherLibrary, me: mock.teacher.teacherHome.me } : null}
-      renderDesk={(lib, me) => <TeacherLibraryDesk lib={lib} me={me} />}
-      renderPhone={(lib, me) => <TeacherLibraryPhone lib={lib} me={me} />}
-    />
+    <PageScroll style={styles.bg}>
+      <RefScale width={width} refWidth={TEACHER_LIBRARY_REF_WIDTH}>
+        <TeacherLibraryDesk lib={l} me={me} />
+      </RefScale>
+    </PageScroll>
   );
 }
+
+const styles = StyleSheet.create({
+  bg: { backgroundColor: CANVAS },
+});

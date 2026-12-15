@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Badge, Button, Card, ErrorText, Grid, Loading, Row, Screen, Table } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorText, Grid, Loading, Row, Screen, Table } from '@/components/ui';
 import { Radius, Spacing, type Theme, Type } from '@/constants/theme';
-import { useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
+import { useLearnerPassport } from '@/features/learner/records-api';
 import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { useStyles } from '@/hooks/use-styles';
 import { mockData } from '@/lib/mock';
@@ -32,28 +32,40 @@ function PassportBody({ p }: { p: PassportData }) {
         <Button label="Download PDF" icon="download" variant="secondary" compact onPress={() => saveText(`learning-passport-${p.id}.txt`, `Maple Learning Passport\n${p.learner}\n${p.id}`)} />
       </View>
       <Card title="Verified school records" subtitle="Signed by the school; can't be edited" icon="check">
-        <Table
-          rows={p.records}
-          rowKey={(r) => r.term}
-          columns={[
-            { key: 'term', label: 'Term', render: (r) => r.term },
-            { key: 'school', label: 'School', flex: 1.5, render: (r) => r.school },
-            { key: 'class', label: 'Class', render: (r) => r.class },
-            { key: 'avg', label: 'Average', align: 'right', render: (r) => `${r.average}%` },
-            { key: 'v', label: 'Status', align: 'right', render: () => <Badge label="Verified" tone="good" /> },
-          ]}
-        />
+        {p.records.length === 0 ? (
+          <EmptyState icon="check" title="No verified school records yet" body="Published term report cards from your school will appear here automatically." />
+        ) : (
+          <Table
+            rows={p.records}
+            rowKey={(r) => r.term}
+            columns={[
+              { key: 'term', label: 'Term', render: (r) => r.term },
+              { key: 'school', label: 'School', flex: 1.5, render: (r) => r.school },
+              { key: 'class', label: 'Class', render: (r) => r.class },
+              { key: 'avg', label: 'Average', align: 'right', render: (r) => `${r.average}%` },
+              { key: 'v', label: 'Status', align: 'right', render: () => <Badge label="Verified" tone="good" /> },
+            ]}
+          />
+        )}
       </Card>
       <Grid min={320}>
         <Card title="Certificates" icon="star">
-          {p.certificates.map((c) => (
-            <Row key={c.credential} icon="star" title={c.title} detail={`${c.issuer} · ${c.date} · ${c.credential}`} />
-          ))}
+          {p.certificates.length === 0 ? (
+            <EmptyState icon="star" title="No certificates yet" body="Verified Maple certificates appear here as you earn them." />
+          ) : (
+            p.certificates.map((c) => (
+              <Row key={c.credential} icon="star" title={c.title} detail={`${c.issuer} · ${c.date} · ${c.credential}`} />
+            ))
+          )}
         </Card>
         <Card title="Self-study" subtitle="Not verified by a school" icon="book">
-          {p.selfStudy.map((s) => (
-            <Row key={s.title} icon="book" title={s.title} detail={`${s.hours} hours`} badge={s.completed ? <Badge label="Completed" tone="good" /> : <Badge label="In progress" />} />
-          ))}
+          {p.selfStudy.length === 0 ? (
+            <EmptyState icon="book" title="No self-study logged yet" body="Independent courses and revision tracks appear here." />
+          ) : (
+            p.selfStudy.map((s) => (
+              <Row key={s.title} icon="book" title={s.title} detail={`${s.hours} hours`} badge={s.completed ? <Badge label="Completed" tone="good" /> : <Badge label="In progress" />} />
+            ))
+          )}
         </Card>
       </Grid>
     </>
@@ -61,13 +73,22 @@ function PassportBody({ p }: { p: PassportData }) {
 }
 
 function LivePassportDesign() {
-  const query = useLearnerWorkspace('passport');
-  const p = query.data ? (query.data.section as unknown as PassportData) : null;
+  const query = useLearnerPassport();
+  const p = useMemo<PassportData | null>(() => {
+    if (!query.data) return null;
+    return {
+      learner: query.data.learner,
+      id: query.data.id,
+      records: query.data.records,
+      certificates: query.data.certificates,
+      selfStudy: query.data.self_study,
+    };
+  }, [query.data]);
   return (
     <Screen title="Learning Passport" subtitle="Your record for life: verified by schools, plus what you learned on your own">
       {query.isPending && !p ? <Loading label="Loading learning passport" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
-      {p && p.learner ? <PassportBody p={p} /> : null}
+      {p ? <PassportBody p={p} /> : null}
     </Screen>
   );
 }

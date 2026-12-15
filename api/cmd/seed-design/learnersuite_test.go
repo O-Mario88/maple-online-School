@@ -2,17 +2,13 @@ package main
 
 import "testing"
 
-func TestRewriteLearnerAssets(t *testing.T) {
-	in := map[string]any{
-		"avatar": map[string]any{"$asset": "assets/images/mock/learner-daniel.jpg"},
-		"icons":  []any{map[string]any{"$asset": "assets/images/mock/proj-icon.png"}},
-	}
+func TestExtractLearnerAssetURL(t *testing.T) {
 	seen := map[string]struct{}{}
-	out := rewriteLearnerAssets(in, seen).(map[string]any)
-	if out["avatar"] != "/api/v1/site/assets/learner/learner-daniel.jpg" {
-		t.Fatalf("unexpected avatar: %v", out["avatar"])
+	got := extractAssetURL(map[string]any{"$asset": "assets/images/mock/learner-daniel.jpg"}, "learner", seen)
+	if got != "/api/v1/site/assets/learner/learner-daniel.jpg" {
+		t.Fatalf("unexpected asset url: %q", got)
 	}
-	if len(seen) != 2 {
-		t.Fatalf("expected 2 assets, got %d", len(seen))
+	if len(seen) != 1 {
+		t.Fatalf("expected 1 collected asset, got %d", len(seen))
 	}
 }

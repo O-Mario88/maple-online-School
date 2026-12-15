@@ -1,9 +1,9 @@
 import { ChartDesk, ChartPhone } from '@/features/school/accounting/ChartViews';
 import { AdminRoute } from '@/features/school/kit/AdminRoute';
-import { LiveAdminWorkspace } from '@/features/school/live/LiveSchoolWorkspace';
+import { LiveAdminAccounting } from '@/features/school/live/LiveSchoolScreens';
 
 function LiveChart() {
-  return <LiveAdminWorkspace module="accounting" propKey="accounting" desk={ChartDesk} phone={ChartPhone} loadingLabel="Loading chart of accounts" />;
+  return <LiveAdminAccounting section="chart" />;
 }
 
 /** School admin › Accounting › Chart of Accounts (`/(school-admin)/finance/chart-of-accounts`). */

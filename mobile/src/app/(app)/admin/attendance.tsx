@@ -1,11 +1,7 @@
 import { AttendanceDesk, AttendancePhone } from '@/features/school/admin/AttendanceViews';
 import { AdminRoute } from '@/features/school/kit/AdminRoute';
-import { LiveAdminWorkspace } from '@/features/school/live/LiveSchoolWorkspace';
-
-function LiveAttendance() {
-  return <LiveAdminWorkspace module="attendance" propKey="attendance" desk={AttendanceDesk} phone={AttendancePhone} loadingLabel="Loading attendance monitor" />;
-}
+import { LiveAttendanceMonitor } from '@/features/school/live/LiveAttendanceMonitor';
 
 export default function AttendanceScreen() {
-  return <AdminRoute desk={AttendanceDesk} phone={AttendancePhone} live={LiveAttendance} title="Attendance & QR" subtitle="Gate check-in and check-out, lesson punctuality and exceptions" />;
+  return <AdminRoute desk={AttendanceDesk} phone={AttendancePhone} live={LiveAttendanceMonitor} title="Attendance & QR" subtitle="Gate check-in and check-out, lesson punctuality and exceptions" />;
 }

@@ -6,6 +6,7 @@ export interface ApiPortalApprovalItem {
   id: number;
   ref_key: string;
   item: string;
+  child_user_id: number;
   child: string;
   requested: string;
   teacher: string;
@@ -32,13 +33,13 @@ export interface ApiParentApprovalsResponse {
 }
 
 export interface ApiAttendanceChildOption {
-  id: string;
+  id: number;
   name: string;
 }
 
 export interface ApiAttendanceFeedDay {
   id: number;
-  child_key: string;
+  child_user_id: number;
   day: string;
   detail: string;
   status: string;
@@ -46,7 +47,7 @@ export interface ApiAttendanceFeedDay {
 
 export interface ApiAbsenceExcuseRecord {
   id: number;
-  child_key: string;
+  child_user_id: number;
   child_name: string;
   reason: string;
   note: string;
@@ -61,7 +62,7 @@ export interface ApiParentAttendanceResponse {
 }
 
 const APPROVALS_KEY = ['family', 'portal', 'approvals'] as const;
-const attendanceKey = (child?: string) => ['family', 'portal', 'attendance', child ?? ''] as const;
+const attendanceKey = (childUserId?: number) => ['family', 'portal', 'attendance', childUserId ?? 0] as const;
 
 async function famFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -116,11 +117,11 @@ export function useBookOfficeHour() {
   });
 }
 
-export function useParentAttendance(childKey?: string) {
+export function useParentAttendance(childUserId?: number) {
   return useQuery<ApiParentAttendanceResponse>({
-    queryKey: attendanceKey(childKey),
+    queryKey: attendanceKey(childUserId),
     queryFn: () => {
-      const qs = childKey ? `?child=${encodeURIComponent(childKey)}` : '';
+      const qs = childUserId ? `?child=${encodeURIComponent(String(childUserId))}` : '';
       return famFetch<ApiParentAttendanceResponse>(`/api/v1/family/portal/attendance/${qs}`);
     },
   });
@@ -129,7 +130,7 @@ export function useParentAttendance(childKey?: string) {
 export function useExcuseAbsence() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { child_key: string; child_name: string; reason: string; note: string }) =>
+    mutationFn: (input: { child_user_id: number; reason: string; note: string }) =>
       famFetch<ApiAbsenceExcuseRecord>('/api/v1/family/portal/attendance/excuse/', {
         method: 'POST',
         body: JSON.stringify(input),

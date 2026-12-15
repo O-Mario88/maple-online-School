@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -25,7 +24,6 @@ const STATUS_TONE: Readonly<Record<MarkStatus, Tone>> = { Submitted: 'green', 'N
 
 /** The term's workflow: which approvals are done and whether reports went out. */
 function useWorkflow(rc: RC) {
-  const live = useSchoolWorkspaceLive();
   const [done, setDone] = useState<readonly string[]>([]);
   const [published, setPublished] = useState(false);
   const [picked, setPicked] = useState(rc.marks[0].adm);
@@ -37,15 +35,6 @@ function useWorkflow(rc: RC) {
   const publish = () => {
     if (!ready) return toast('Finish moderation, class teacher and head teacher approval first.');
     setPublished(true);
-    if (live) {
-      void live
-        .runAction('/api/v1/institutions/report-cards/publish/', {
-          term_label: 'Term 1, 2026',
-          class_label: rc.classes[0] ?? 'Primary 4A',
-          student_count: rc.marks.length,
-        })
-        .catch(() => undefined);
-    }
     toast('42 report cards published. Parents are notified and each card is signed into the Maple Learning Passport.');
   };
   const exportMarks = (subject: string, cls: string) => {

@@ -338,11 +338,6 @@ func run() error {
 		return fmt.Errorf("school admin rosters: %w", err)
 	}
 	fmt.Printf("Stored School Admin roster staging batch (%d rows) and %d recent imports.\n", rosterRows, rosterHistory)
-	suiteMods, suiteAssets, err := seedSchoolAdminSuite(ctx, pool, exported, *appRoot)
-	if err != nil {
-		return fmt.Errorf("school admin workspace suite: %w", err)
-	}
-	fmt.Printf("Stored %d School Admin workspace modules and %d school site_assets.\n", suiteMods, suiteAssets)
 	famApp, famAtt, err := seedFamilyExtras(ctx, pool, exported, s.accountEmails["parent"])
 	if err != nil {
 		return fmt.Errorf("family approvals and attendance: %w", err)

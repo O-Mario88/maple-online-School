@@ -2,7 +2,6 @@ package institutions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -61,15 +60,6 @@ type Store interface {
 	RemoveRosterRows(ctx context.Context, user identity.User, ids []int64) (int64, error)
 	ImportRosterRows(ctx context.Context, user identity.User, in RosterIDsInput, ip string) (int64, error)
 	DispatchRosterCodes(ctx context.Context, user identity.User, in RosterDispatchInput, ip string) (int, error)
-	GetSchoolWorkspace(ctx context.Context, user identity.User, module string) (WorkspaceResponse, error)
-	SaveSchoolWorkspace(ctx context.Context, user identity.User, module string, section json.RawMessage, ip string) (WorkspaceResponse, error)
-	RecordGateScan(ctx context.Context, user identity.User, in GateScanInput, ip string) (GateScanRecord, error)
-	SaveTimetableSlot(ctx context.Context, user identity.User, in TimetableSlotInput, ip string) (TimetableSlotRecord, error)
-	PublishReportCard(ctx context.Context, user identity.User, in ReportCardPublishInput, ip string) (ReportCardApprovalRecord, error)
-	CreateLibraryItem(ctx context.Context, user identity.User, in LibraryItemInput, ip string) (LibraryItemRecord, error)
-	CreateAccountingJournal(ctx context.Context, user identity.User, in AccountingJournalInput, ip string) (AccountingJournalRecord, error)
-	SaveAdmissionsInquiry(ctx context.Context, user identity.User, in AdmissionsInquiryInput, ip string) (AdmissionsInquiryRecord, error)
-	CompleteOnboarding(ctx context.Context, user identity.User, in OnboardingCompleteInput, ip string) (OnboardingRevisionRecord, error)
 }
 
 // Invitee is someone a school just invited, with what an invitation link
@@ -130,15 +120,6 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(rostersPrefix+"rows/remove/", h.postRemoveRosterRows)
 		r.Post(rostersPrefix+"import/", h.postImportRosterRows)
 		r.Post(rostersPrefix+"dispatch-codes/", h.postDispatchRosterCodes)
-		r.Get(workspacePrefix+"{module}/", h.getWorkspace)
-		r.Put(workspacePrefix+"{module}/", h.putWorkspace)
-		r.Post("/api/v1/institutions/attendance/scans/", h.postGateScan)
-		r.Post("/api/v1/institutions/timetable/slots/", h.postTimetableSlot)
-		r.Post("/api/v1/institutions/report-cards/publish/", h.postReportCardPublish)
-		r.Post("/api/v1/institutions/library/items/", h.postLibraryItem)
-		r.Post("/api/v1/institutions/accounting/journals/", h.postAccountingJournal)
-		r.Post("/api/v1/institutions/admissions/inquiries/", h.postAdmissionsInquiry)
-		r.Post("/api/v1/institutions/onboarding/complete/", h.postOnboardingComplete)
 		r.Patch("/api/v1/institutions/{id}/", h.updateSchool)
 		r.Post("/api/v1/institutions/{id}/bulk_invite/", h.invite)
 		r.Post("/api/v1/institutions/{id}/verify/", h.verifySchool)

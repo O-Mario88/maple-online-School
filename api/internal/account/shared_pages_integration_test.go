@@ -73,4 +73,10 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 	if code != http.StatusCreated || body["body"] != "Great explanation!" {
 		t.Fatalf("POST classroom chat = %d: %v", code, body)
 	}
+
+	// 4. Unknown classroom slug returns 404 (never falls back to another room).
+	code, body = w.Call(userID, http.MethodGet, pathSharedClassroom+"nonexistent-room-slug/", nil)
+	if code != http.StatusNotFound {
+		t.Fatalf("unknown classroom slug: want 404, got %d (%v)", code, body)
+	}
 }

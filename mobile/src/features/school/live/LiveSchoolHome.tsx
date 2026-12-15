@@ -1,27 +1,23 @@
 /**
- * Live School Admin Home (`/`) leadership sections backed by the real Go API:
- * `/api/v1/institutions/workspace/attendance/`, `/workspace/ledger/`, and `/settings/`.
+ * Live School Admin Home (`/`) leadership sections backed by the real Go API (`/api/v1/institutions/settings/`).
  */
 import { useMemo } from 'react';
 
 import { Card, Grid, ProgressBar, Row, Stat } from '@/components/ui';
 import { useSchoolSettings } from '@/features/school/admin/settings-api';
 
-import { type SchoolHomeSources, schoolHomeFromApi } from './school-home-data';
-import { useSchoolWorkspace } from './workspace-api';
+import { schoolHomeFromApi } from './school-home-data';
 
 function useLiveSchoolHome() {
-  const attendance = useSchoolWorkspace('attendance');
-  const ledger = useSchoolWorkspace('ledger');
   const settings = useSchoolSettings();
   return useMemo(
     () =>
       schoolHomeFromApi({
-        attendance: (attendance.data?.section ?? null) as SchoolHomeSources['attendance'],
-        ledger: (ledger.data?.section ?? null) as SchoolHomeSources['ledger'],
+        attendance: null,
+        ledger: null,
         settingsLog: settings.data?.log ?? null,
       }),
-    [attendance.data?.section, ledger.data?.section, settings.data?.log],
+    [settings.data?.log],
   );
 }
 

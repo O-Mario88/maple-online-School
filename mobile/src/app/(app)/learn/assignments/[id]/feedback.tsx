@@ -1,6 +1,6 @@
 import { Image, type Picture } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,9 +12,8 @@ import { raceSummary } from '@/features/learner/cbc/CbcParts';
 import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreCard, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
 import { BLUE, BODY, GREEN, INK } from '@/features/learner/work/MathText';
 import { Crumbs } from '@/features/learner/work/WorkSide';
-import { resolveLearnerAssets, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
+import { useLearnerAssignmentFeedback } from '@/features/learner/records-api';
 import { RefScale } from '@/features/public/home/RefScale';
-import { API_URL } from '@/lib/api/client';
 import { identifierFor } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -202,17 +201,11 @@ function Phone({ f, a }: { f: Feedback; a: Actions; avatar?: Picture }) {
   );
 }
 
-function LiveAssignmentFeedback() {
-  const query = useLearnerWorkspace('assignment_feedback');
-  const adapted = useMemo(() => {
-    if (!query.data) return null;
-    const f = resolveLearnerAssets(query.data.section, API_URL) as Feedback;
-    const avatar = resolveLearnerAssets(query.data.avatar, API_URL) as Picture;
-    return { f, avatar };
-  }, [query.data]);
+function LiveAssignmentFeedback({ id }: { id: string }) {
+  const query = useLearnerAssignmentFeedback(id);
 
-  if (query.isPending && !adapted) return <View style={styles.stateWrap}><Loading label="Loading feedback" /></View>;
-  if (query.isError || !adapted) {
+  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading feedback" /></View>;
+  if (query.isError || !query.data) {
     return (
       <View style={styles.stateWrap}>
         <ErrorText message={query.error?.message ?? 'Could not load assignment feedback.'} />
@@ -220,13 +213,14 @@ function LiveAssignmentFeedback() {
       </View>
     );
   }
-  return <FeedbackView f={adapted.f} avatar={adapted.avatar} />;
+  return <FeedbackView f={query.data} />;
 }
 
 /** Inventory 28: marked work: rubric, annotated pages, the teacher's voice and video feedback, and one-tap practice. */
 export default function FeedbackScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveAssignmentFeedback />;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (!mock) return <LiveAssignmentFeedback id={String(id ?? '')} />;
   return <FeedbackView f={mock.learner.assignmentFeedback} avatar={mock.learner.dashboard.avatar} />;
 }
 

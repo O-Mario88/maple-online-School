@@ -5,7 +5,6 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -25,7 +24,6 @@ const TYPE_TONE: Readonly<Record<LedgerTx['type'], Tone>> = { Balance: 'grey', I
 
 /** The ledger's entries: append-only, so a reversal or adjustment adds a new line and never edits an old one. */
 function useLedger(l: Ledger) {
-  const live = useSchoolWorkspaceLive();
   const [txs, setTxs] = useState<readonly LedgerTx[]>(l.transactions);
   const post = (kind: 'Reversal' | 'Adjustment', ref: string, amount: number, reason: string) => {
     const last = txs[txs.length - 1];
@@ -45,9 +43,6 @@ function useLedger(l: Ledger) {
     };
     const nextTxs = [...txs, tx];
     setTxs(nextTxs);
-    if (live) {
-      void live.saveSection({ ...l, transactions: nextTxs }).catch(() => undefined);
-    }
     toast(`${kind} journal ${tx.ref} posted. The original entry stays in the ledger and the audit log records who did it.`);
   };
   const exportCsv = (fileName: string, label: string) => {

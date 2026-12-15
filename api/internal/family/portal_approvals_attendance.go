@@ -23,12 +23,15 @@ const (
 	attendancePrefix = "/api/v1/family/portal/attendance/"
 )
 
+var errChildNotLinked = errors.New("child is not linked to this parent")
+
 // ---- DTOs --------------------------------------------------------------------
 
 type PortalApprovalItem struct {
 	ID            int64      `json:"id"`
 	RefKey        string     `json:"ref_key"`
 	Item          string     `json:"item"`
+	ChildUserID   int64      `json:"child_user_id"`
 	Child         string     `json:"child"`
 	Requested     string     `json:"requested"`
 	Teacher       string     `json:"teacher"`
@@ -55,26 +58,26 @@ type ParentApprovalsResponse struct {
 }
 
 type AttendanceChildOption struct {
-	ID   string `json:"id"`
+	ID   int64  `json:"id"`
 	Name string `json:"name"`
 }
 
 type AttendanceFeedDay struct {
-	ID       int64  `json:"id"`
-	ChildKey string `json:"child_key"`
-	Day      string `json:"day"`
-	Detail   string `json:"detail"`
-	Status   string `json:"status"`
+	ID          int64  `json:"id"`
+	ChildUserID int64  `json:"child_user_id"`
+	Day         string `json:"day"`
+	Detail      string `json:"detail"`
+	Status      string `json:"status"`
 }
 
 type AbsenceExcuseRecord struct {
-	ID         int64     `json:"id"`
-	ChildKey   string    `json:"child_key"`
-	ChildName  string    `json:"child_name"`
-	Reason     string    `json:"reason"`
-	Note       string    `json:"note"`
-	ExcuseDate string    `json:"excuse_date"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID          int64     `json:"id"`
+	ChildUserID int64     `json:"child_user_id"`
+	ChildName   string    `json:"child_name"`
+	Reason      string    `json:"reason"`
+	Note        string    `json:"note"`
+	ExcuseDate  string    `json:"excuse_date"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 type ParentAttendanceResponse struct {
@@ -84,10 +87,60 @@ type ParentAttendanceResponse struct {
 }
 
 type ExcuseAbsenceInput struct {
-	ChildKey  string `json:"child_key"`
-	ChildName string `json:"child_name"`
-	Reason    string `json:"reason"`
-	Note      string `json:"note"`
+	ChildUserID int64  `json:"child_user_id"`
+	Reason      string `json:"reason"`
+	Note        string `json:"note"`
+}
+
+// ---- Helpers -----------------------------------------------------------------
+
+func (s *PostgresStore) linkedChildren(ctx context.Context, parentUserID int64) ([]AttendanceChildOption, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT su.id, su.full_name
+		  FROM parent_portal_parentstudentlink l
+		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		  JOIN accounts_user su ON su.id = sp.user_id
+		 WHERE pp.user_id = $1 AND l.consent_status = 'approved'
+		 ORDER BY l.id ASC`, parentUserID)
+	if err != nil {
+		return nil, fmt.Errorf("load linked children: %w", err)
+	}
+	defer rows.Close()
+	children := []AttendanceChildOption{}
+	seen := map[int64]bool{}
+	for rows.Next() {
+		var c AttendanceChildOption
+		if err := rows.Scan(&c.ID, &c.Name); err != nil {
+			return nil, err
+		}
+		if !seen[c.ID] {
+			seen[c.ID] = true
+			children = append(children, c)
+		}
+	}
+	return children, rows.Err()
+}
+
+func (s *PostgresStore) linkedChildName(ctx context.Context, parentUserID, childUserID int64) (string, error) {
+	var name string
+	err := s.pool.QueryRow(ctx, `
+		SELECT su.full_name
+		  FROM parent_portal_parentstudentlink l
+		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		  JOIN accounts_user su ON su.id = sp.user_id
+		 WHERE pp.user_id = $1
+		   AND sp.user_id = $2
+		   AND l.consent_status = 'approved'
+		 LIMIT 1`, parentUserID, childUserID).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errChildNotLinked
+	}
+	if err != nil {
+		return "", fmt.Errorf("verify child link: %w", err)
+	}
+	return name, nil
 }
 
 // ---- Store methods -----------------------------------------------------------
@@ -98,22 +151,35 @@ func (s *PostgresStore) ParentApprovals(ctx context.Context, userID int64) (Pare
 		OfficeHours: []PortalOfficeHour{},
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, ref_key, item_title, child_name, requested_label, teacher_name,
-		       verified, rating_label, price_ugx, status, payment_method, decided_at
-		  FROM family_booking_approvals
-		 WHERE parent_user_id = $1
-		 ORDER BY id ASC`, userID)
+		SELECT a.id, a.ref_key, a.item_title, a.child_user_id, cu.full_name, a.requested_label, a.teacher_name,
+		       a.verified, a.rating_label, a.price_ugx, a.status, a.payment_method, a.decided_at
+		  FROM family_booking_approvals a
+		  JOIN accounts_user cu ON cu.id = a.child_user_id
+		 WHERE a.parent_user_id = $1
+		   AND EXISTS (
+		       SELECT 1
+		         FROM parent_portal_parentstudentlink l
+		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		        WHERE pp.user_id = a.parent_user_id
+		          AND sp.user_id = a.child_user_id
+		          AND l.consent_status = 'approved'
+		   )
+		 ORDER BY a.id ASC`, userID)
 	if err != nil {
 		return out, fmt.Errorf("load family approvals: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var it PortalApprovalItem
-		if err := rows.Scan(&it.ID, &it.RefKey, &it.Item, &it.Child, &it.Requested, &it.Teacher,
+		if err := rows.Scan(&it.ID, &it.RefKey, &it.Item, &it.ChildUserID, &it.Child, &it.Requested, &it.Teacher,
 			&it.Verified, &it.Rating, &it.PriceUGX, &it.Status, &it.PaymentMethod, &it.DecidedAt); err != nil {
 			return out, err
 		}
 		out.Approvals = append(out.Approvals, it)
+	}
+	if err := rows.Err(); err != nil {
+		return out, err
 	}
 
 	ohRows, err := s.pool.Query(ctx, `
@@ -132,7 +198,7 @@ func (s *PostgresStore) ParentApprovals(ctx context.Context, userID int64) (Pare
 		}
 		out.OfficeHours = append(out.OfficeHours, oh)
 	}
-	return out, nil
+	return out, ohRows.Err()
 }
 
 func (s *PostgresStore) DecidePortalApproval(ctx context.Context, userID, approvalID int64, decision, paymentMethod string) (PortalApprovalItem, error) {
@@ -144,15 +210,27 @@ func (s *PostgresStore) DecidePortalApproval(ctx context.Context, userID, approv
 	}
 	var it PortalApprovalItem
 	err := s.pool.QueryRow(ctx, `
-		UPDATE family_booking_approvals
+		UPDATE family_booking_approvals a
 		   SET status = $3,
 		       payment_method = $4,
 		       decided_at = now()
-		 WHERE id = $1 AND parent_user_id = $2
-		RETURNING id, ref_key, item_title, child_name, requested_label, teacher_name,
-		          verified, rating_label, price_ugx, status, payment_method, decided_at`,
+		  FROM accounts_user cu
+		 WHERE a.id = $1
+		   AND a.parent_user_id = $2
+		   AND cu.id = a.child_user_id
+		   AND EXISTS (
+		       SELECT 1
+		         FROM parent_portal_parentstudentlink l
+		         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		        WHERE pp.user_id = a.parent_user_id
+		          AND sp.user_id = a.child_user_id
+		          AND l.consent_status = 'approved'
+		   )
+		RETURNING a.id, a.ref_key, a.item_title, a.child_user_id, cu.full_name, a.requested_label, a.teacher_name,
+		          a.verified, a.rating_label, a.price_ugx, a.status, a.payment_method, a.decided_at`,
 		approvalID, userID, decision, paymentMethod).Scan(
-		&it.ID, &it.RefKey, &it.Item, &it.Child, &it.Requested, &it.Teacher,
+		&it.ID, &it.RefKey, &it.Item, &it.ChildUserID, &it.Child, &it.Requested, &it.Teacher,
 		&it.Verified, &it.Rating, &it.PriceUGX, &it.Status, &it.PaymentMethod, &it.DecidedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PortalApprovalItem{}, pgx.ErrNoRows
@@ -174,118 +252,87 @@ func (s *PostgresStore) BookOfficeHour(ctx context.Context, userID, slotID int64
 	return oh, err
 }
 
-func (s *PostgresStore) ParentAttendance(ctx context.Context, userID int64, childKey string) (ParentAttendanceResponse, error) {
+func (s *PostgresStore) ParentAttendance(ctx context.Context, userID int64, requestedChildID int64) (ParentAttendanceResponse, error) {
 	out := ParentAttendanceResponse{
 		Children: []AttendanceChildOption{},
 		Feed:     []AttendanceFeedDay{},
 		Excuses:  []AbsenceExcuseRecord{},
 	}
-	childSeen := map[string]bool{}
-	cRows, err := s.pool.Query(ctx, `
-		SELECT DISTINCT child_key, child_name
-		  FROM family_attendance_records
-		 WHERE parent_user_id = $1
-		 ORDER BY child_key ASC`, userID)
-	if err != nil {
-		return out, fmt.Errorf("load attendance children: %w", err)
-	}
-	defer cRows.Close()
-	for cRows.Next() {
-		var c AttendanceChildOption
-		if err := cRows.Scan(&c.ID, &c.Name); err != nil {
-			return out, err
-		}
-		if !childSeen[c.ID] {
-			childSeen[c.ID] = true
-			out.Children = append(out.Children, c)
-		}
-	}
 
-	// Fallback to parent_portal_children if attendance records only seeded one default child.
-	pcRows, err := s.pool.Query(ctx, `
-		SELECT child_key, full_name
-		  FROM parent_portal_children
-		 WHERE parent_user_id = $1
-		 ORDER BY id ASC`, userID)
-	if err == nil {
-		defer pcRows.Close()
-		for pcRows.Next() {
-			var c AttendanceChildOption
-			if pcRows.Scan(&c.ID, &c.Name) == nil && !childSeen[c.ID] {
-				childSeen[c.ID] = true
-				out.Children = append(out.Children, c)
+	children, err := s.linkedChildren(ctx, userID)
+	if err != nil {
+		return out, err
+	}
+	out.Children = children
+
+	var activeChildID int64
+	if requestedChildID > 0 {
+		found := false
+		for _, c := range children {
+			if c.ID == requestedChildID {
+				found = true
+				activeChildID = c.ID
+				break
 			}
 		}
-	}
-
-	activeChild := strings.TrimSpace(childKey)
-	if activeChild == "" && len(out.Children) > 0 {
-		activeChild = out.Children[0].ID
+		if !found {
+			return out, errChildNotLinked
+		}
+	} else if len(children) > 0 {
+		activeChildID = children[0].ID
+	} else {
+		return out, nil
 	}
 
 	fRows, err := s.pool.Query(ctx, `
-		SELECT id, child_key, day_label, detail, status
+		SELECT id, child_user_id, day_label, detail, status
 		  FROM family_attendance_records
-		 WHERE parent_user_id = $1 AND ($2 = '' OR child_key = $2)
-		 ORDER BY sort_order ASC, id ASC`, userID, activeChild)
+		 WHERE parent_user_id = $1 AND child_user_id = $2
+		 ORDER BY sort_order ASC, id ASC`, userID, activeChildID)
 	if err != nil {
 		return out, fmt.Errorf("load attendance feed: %w", err)
 	}
 	defer fRows.Close()
 	for fRows.Next() {
 		var d AttendanceFeedDay
-		if err := fRows.Scan(&d.ID, &d.ChildKey, &d.Day, &d.Detail, &d.Status); err != nil {
+		if err := fRows.Scan(&d.ID, &d.ChildUserID, &d.Day, &d.Detail, &d.Status); err != nil {
 			return out, err
 		}
 		out.Feed = append(out.Feed, d)
 	}
-
-	// If this specific child has no rows yet, fall back to the parent's primary child feed.
-	if len(out.Feed) == 0 && activeChild != "" {
-		fRows2, err2 := s.pool.Query(ctx, `
-			SELECT id, child_key, day_label, detail, status
-			  FROM family_attendance_records
-			 WHERE parent_user_id = $1
-			 ORDER BY sort_order ASC, id ASC LIMIT 7`, userID)
-		if err2 == nil {
-			defer fRows2.Close()
-			for fRows2.Next() {
-				var d AttendanceFeedDay
-				if fRows2.Scan(&d.ID, &d.ChildKey, &d.Day, &d.Detail, &d.Status) == nil {
-					out.Feed = append(out.Feed, d)
-				}
-			}
-		}
+	if err := fRows.Err(); err != nil {
+		return out, err
 	}
 
 	eRows, err := s.pool.Query(ctx, `
-		SELECT id, child_key, child_name, reason, note, to_char(excuse_date, 'YYYY-MM-DD'), created_at
-		  FROM family_absence_excuses
-		 WHERE parent_user_id = $1
-		 ORDER BY created_at DESC LIMIT 20`, userID)
+		SELECT e.id, e.child_user_id, cu.full_name, e.reason, e.note, to_char(e.excuse_date, 'YYYY-MM-DD'), e.created_at
+		  FROM family_absence_excuses e
+		  JOIN accounts_user cu ON cu.id = e.child_user_id
+		 WHERE e.parent_user_id = $1 AND e.child_user_id = $2
+		 ORDER BY e.created_at DESC LIMIT 20`, userID, activeChildID)
 	if err != nil {
 		return out, fmt.Errorf("load absence excuses: %w", err)
 	}
 	defer eRows.Close()
 	for eRows.Next() {
 		var rec AbsenceExcuseRecord
-		if err := eRows.Scan(&rec.ID, &rec.ChildKey, &rec.ChildName, &rec.Reason, &rec.Note, &rec.ExcuseDate, &rec.CreatedAt); err != nil {
+		if err := eRows.Scan(&rec.ID, &rec.ChildUserID, &rec.ChildName, &rec.Reason, &rec.Note, &rec.ExcuseDate, &rec.CreatedAt); err != nil {
 			return out, err
 		}
 		out.Excuses = append(out.Excuses, rec)
 	}
-	return out, nil
+	return out, eRows.Err()
 }
 
 func (s *PostgresStore) ExcuseAbsence(ctx context.Context, userID int64, in ExcuseAbsenceInput) (AbsenceExcuseRecord, error) {
-	childKey := strings.TrimSpace(in.ChildKey)
-	if childKey == "" {
-		childKey = "k1"
+	if in.ChildUserID <= 0 {
+		return AbsenceExcuseRecord{}, errChildNotLinked
 	}
-	childName := strings.TrimSpace(in.ChildName)
-	if childName == "" {
-		childName = "Child"
+	childName, err := s.linkedChildName(ctx, userID, in.ChildUserID)
+	if err != nil {
+		return AbsenceExcuseRecord{}, err
 	}
+
 	reason := strings.TrimSpace(in.Reason)
 	if reason == "" {
 		reason = "Sick"
@@ -293,26 +340,29 @@ func (s *PostgresStore) ExcuseAbsence(ctx context.Context, userID int64, in Excu
 	note := strings.TrimSpace(in.Note)
 
 	var rec AbsenceExcuseRecord
-	err := s.pool.QueryRow(ctx, `
-		INSERT INTO family_absence_excuses (parent_user_id, child_key, child_name, reason, note)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, child_key, child_name, reason, note, to_char(excuse_date, 'YYYY-MM-DD'), created_at`,
-		userID, childKey, childName, reason, note).Scan(
-		&rec.ID, &rec.ChildKey, &rec.ChildName, &rec.Reason, &rec.Note, &rec.ExcuseDate, &rec.CreatedAt)
+	err = s.pool.QueryRow(ctx, `
+		INSERT INTO family_absence_excuses (parent_user_id, child_user_id, reason, note)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, child_user_id, reason, note, to_char(excuse_date, 'YYYY-MM-DD'), created_at`,
+		userID, in.ChildUserID, reason, note).Scan(
+		&rec.ID, &rec.ChildUserID, &rec.Reason, &rec.Note, &rec.ExcuseDate, &rec.CreatedAt)
 	if err != nil {
 		return rec, err
 	}
+	rec.ChildName = childName
 
 	detail := fmt.Sprintf("Excused (%s)", reason)
 	if note != "" {
 		detail = fmt.Sprintf("Excused (%s) · %s", reason, note)
 	}
-	_, _ = s.pool.Exec(ctx, `
-		INSERT INTO family_attendance_records (parent_user_id, child_key, child_name, day_label, detail, status, sort_order)
-		VALUES ($1, $2, $3, 'Today', $4, 'excused', 0)
-		ON CONFLICT (parent_user_id, child_key, day_label)
+	if _, err := s.pool.Exec(ctx, `
+		INSERT INTO family_attendance_records (parent_user_id, child_user_id, day_label, detail, status, sort_order)
+		VALUES ($1, $2, 'Today', $3, 'excused', 0)
+		ON CONFLICT (parent_user_id, child_user_id, day_label)
 		DO UPDATE SET detail = EXCLUDED.detail, status = 'excused'`,
-		userID, childKey, childName, detail)
+		userID, in.ChildUserID, detail); err != nil {
+		return rec, fmt.Errorf("update attendance register for excuse: %w", err)
+	}
 	return rec, nil
 }
 
@@ -380,8 +430,20 @@ func (h *Handler) postBookOfficeHour(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) getPortalAttendance(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
-	childKey := r.URL.Query().Get("child")
-	resp, err := h.store.ParentAttendance(r.Context(), user.ID, childKey)
+	var childID int64
+	if raw := strings.TrimSpace(r.URL.Query().Get("child")); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || parsed <= 0 {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_child", "Child parameter must be a linked learner user id.")
+			return
+		}
+		childID = parsed
+	}
+	resp, err := h.store.ParentAttendance(r.Context(), user.ID, childID)
+	if errors.Is(err, errChildNotLinked) {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "That child is not linked to your account.")
+		return
+	}
 	if err != nil {
 		serverError(w, "load parent attendance", err)
 		return
@@ -396,7 +458,15 @@ func (h *Handler) postExcuseAbsence(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Send a valid excuse payload.")
 		return
 	}
+	if in.ChildUserID <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_child", "Select a linked child before excusing an absence.")
+		return
+	}
 	rec, err := h.store.ExcuseAbsence(r.Context(), user.ID, in)
+	if errors.Is(err, errChildNotLinked) {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "That child is not linked to your account.")
+		return
+	}
 	if err != nil {
 		serverError(w, "record absence excuse", err)
 		return

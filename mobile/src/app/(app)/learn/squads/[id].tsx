@@ -1,26 +1,16 @@
-import type { Picture } from '@/components/picture';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, ErrorText, Loading } from '@/components/ui';
 import { Maple } from '@/constants/maple';
+import { adaptSquadRoom, useLearnerSquads } from '@/features/learner/records-api';
 import { NoSquad, SquadRoom } from '@/features/learner/squad/SquadRoom';
-import { resolveLearnerAssets, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
-import { API_URL } from '@/lib/api/client';
 import { mockData } from '@/lib/mock';
-import type { MockData } from '@/mock';
-
-type Room = MockData['learner']['squadRoom'];
 
 function LiveSquadDetail({ id }: { id: string }) {
-  const query = useLearnerWorkspace('squads');
-  const adapted = useMemo(() => {
-    if (!query.data) return null;
-    const room = resolveLearnerAssets(query.data.section, API_URL) as Room;
-    const avatar = resolveLearnerAssets(query.data.avatar, API_URL) as Picture;
-    return { room, avatar };
-  }, [query.data]);
+  const query = useLearnerSquads();
+  const adapted = useMemo(() => (query.data ? adaptSquadRoom(query.data) : null), [query.data]);
 
   if (query.isPending && !adapted) return <View style={styles.stateWrap}><Loading label="Loading study squad" /></View>;
   if (query.isError || !adapted) {

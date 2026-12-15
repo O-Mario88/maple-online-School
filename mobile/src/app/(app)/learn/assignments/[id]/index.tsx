@@ -11,9 +11,8 @@ import { BLUE, BODY, INK } from '@/features/learner/work/MathText';
 import { WorkEditor } from '@/features/learner/work/WorkEditor';
 import { ChecklistCard, Crumbs, DetailsCard, DueChip, FilesCard, InstructionsCard, ProgressCard, ResourcesCard, SubmitButton } from '@/features/learner/work/WorkSide';
 import { useWork, type Work, type WorkState } from '@/features/learner/work/useWork';
-import { resolveLearnerAssets, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
+import { useLearnerAssignmentWork } from '@/features/learner/records-api';
 import { RefScale } from '@/features/public/home/RefScale';
-import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -170,16 +169,10 @@ function Toast({ text }: { text: string | null }) {
 }
 
 function LiveAssignmentWork({ id }: { id: string }) {
-  const query = useLearnerWorkspace('assignment_work');
-  const adapted = useMemo(() => {
-    if (!query.data) return null;
-    const w = resolveLearnerAssets(query.data.section, API_URL) as Work;
-    const avatar = resolveLearnerAssets(query.data.avatar, API_URL) as Picture;
-    return { w: id ? { ...w, id } : w, avatar };
-  }, [query.data, id]);
+  const query = useLearnerAssignmentWork(id);
 
-  if (query.isPending && !adapted) return <View style={styles.stateWrap}><Loading label="Loading assignment workspace" /></View>;
-  if (query.isError || !adapted) {
+  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading assignment workspace" /></View>;
+  if (query.isError || !query.data) {
     return (
       <View style={styles.stateWrap}>
         <ErrorText message={query.error?.message ?? 'Could not load assignment workspace.'} />
@@ -187,7 +180,7 @@ function LiveAssignmentWork({ id }: { id: string }) {
       </View>
     );
   }
-  return <WorkView w={adapted.w} avatar={adapted.avatar} />;
+  return <WorkView w={query.data} />;
 }
 
 /** Inventory 27: the assignment workspace: maths editor, code and files, camera scanner and 60-second viva. */

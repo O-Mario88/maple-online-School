@@ -16,7 +16,6 @@ import type { MockData } from '@/mock';
 import { dayLabel } from '@/lib/day-label';
 import type { BookEntry } from '@/mock/school-books';
 
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { canEdit, type EntryStatus, entryTotals, type JournalLine, nextEntryId, postEntry, reverseEntry } from './books';
 import { BooksDesk, BooksHead } from './BooksFrame';
 import { EntryModal } from './BooksModals';
@@ -42,7 +41,6 @@ const inTab = (e: BookEntry, key: TabKey) => (key === 'all' ? true : key === 'Re
 type Editor = { mode: 'new' } | { mode: 'edit' | 'copy'; from: BookEntry };
 
 function useJournal(a: Admin) {
-  const live = useSchoolWorkspaceLive();
   const b = a.books;
   const ME = a.me.name;
   const [list, setList] = useState<readonly BookEntry[]>(b.entries);
@@ -93,18 +91,6 @@ function useJournal(a: Admin) {
     else setList((prev) => [r.entry, ...prev]);
     setOpenId(r.entry.id);
     note(`${d.post ? 'posted' : editing ? 'edited' : 'created'} ${r.entry.id}${d.post ? '' : ' (Draft)'}`, d.post ? 'arrowUp' : 'edit');
-    if (live) {
-      const totals = entryTotals(r.entry);
-      void live.runAction('/api/v1/institutions/accounting/journals/', {
-        entry_ref: r.entry.id,
-        entry_date: r.entry.date,
-        description: r.entry.description,
-        status: r.entry.status,
-        total_debit: totals.debit,
-        total_credit: totals.credit,
-        lines: r.entry.lines,
-      }).catch(() => undefined);
-    }
     toast(d.post ? `${r.entry.id} posted to the general ledger.` : `${r.entry.id} saved as a draft.`);
     return undefined;
   };
@@ -113,18 +99,6 @@ function useJournal(a: Admin) {
     if (r.error) return toast(r.error);
     update(r.entry);
     note(`posted ${e.id}`, 'arrowUp');
-    if (live) {
-      const totals = entryTotals(r.entry);
-      void live.runAction('/api/v1/institutions/accounting/journals/', {
-        entry_ref: r.entry.id,
-        entry_date: r.entry.date,
-        description: r.entry.description,
-        status: r.entry.status,
-        total_debit: totals.debit,
-        total_credit: totals.credit,
-        lines: r.entry.lines,
-      }).catch(() => undefined);
-    }
     toast(`${e.id} posted. Debits and credits are equal.`);
   };
   const edit = (e: BookEntry) => (canEdit(e) ? setEditor({ mode: 'edit', from: e }) : toast(`${e.id} is ${e.status.toLowerCase()} and locked. Reverse it and post a corrected entry.`));

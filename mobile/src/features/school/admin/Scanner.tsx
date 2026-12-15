@@ -12,7 +12,6 @@ import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { ScanMode, ScanResult } from '@/mock/school-admin';
 
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { initialScanState, type ScanLog, scanReducer } from './scanState';
 import { Maple } from '@/constants/maple';
 import { useReducedMotion } from '@/lib/motion';
@@ -31,24 +30,10 @@ const RESULT: Readonly<Record<ScanResult, { color: string; soft: string; icon: '
 
 /** The scanner on screen. A design build has no camera: each "scan" reads the next badge in the sample queue. */
 export function useScanner(a: Admin) {
-  const live = useSchoolWorkspaceLive();
   const queue = a.attendance.scanQueue;
   const [state, dispatch] = useReducer(scanReducer, initialScanState);
   const scan = (again = false) => {
-    const nextPerson = queue.length ? queue[state.next % queue.length] : null;
     dispatch({ type: 'scan', queue, at: new Date(), again });
-    if (live && nextPerson) {
-      void live
-        .runAction('/api/v1/institutions/attendance/scans/', {
-          badge_code: nextPerson.id,
-          person_name: nextPerson.name,
-          person_role: nextPerson.kind,
-          mode: state.mode,
-          result: nextPerson.result,
-          message: nextPerson.message,
-        })
-        .catch(() => undefined);
-    }
   };
   const sync = () => {
     const n = state.log.filter((x) => !x.synced).length;

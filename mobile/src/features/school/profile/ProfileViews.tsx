@@ -10,7 +10,6 @@ import { BLUE, BODY, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
-import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { AdminDesk, AdminPhone } from '../kit/AdminKit';
 import { HubHeader, HubTabs } from '../kit/HubKit';
 import { type BasicInfo, canPublish, DESCRIPTION_MAX, profileCompletion, PROFILE_SECTIONS, validateBasic } from './profile';
@@ -23,7 +22,6 @@ const BRAND_BLUE = Maple.blue;
 const thisYear = () => new Date().getFullYear();
 
 function useProfile(a: Admin) {
-  const live = useSchoolWorkspaceLive();
   const p = a.schoolProfile;
   const [tab, setTab] = useState(p.tabs[0]);
   const [basic, setBasic] = useState<BasicInfo>(p.basic);
@@ -63,38 +61,11 @@ function useProfile(a: Admin) {
     setDevice,
     save: () => {
       setShowErrors(true);
-      if (live) {
-        void live
-          .saveSection({
-            ...p,
-            basic,
-            academics: { ...p.academics, programs, levels },
-            facilities,
-            admissions,
-            exams,
-            contact,
-          })
-          .catch(() => undefined);
-      }
       toast(Object.keys(errors).length ? 'Saved as a draft. Fix the highlighted fields before publishing.' : 'Draft saved. Changes go live when you publish.');
     },
     publish: () => {
       setShowErrors(true);
       const r = canPublish({ basic, policyAccepted: p.policyAccepted, performanceVerified: p.performanceVerified }, thisYear());
-      if (live && r.ok) {
-        void live
-          .saveSection({
-            ...p,
-            basic,
-            academics: { ...p.academics, programs, levels },
-            facilities,
-            admissions,
-            exams,
-            contact,
-            published: true,
-          })
-          .catch(() => undefined);
-      }
       toast(r.ok ? 'Published. Your School Network profile is updated.' : r.reasons.join(' '));
     },
     viewPublic: () => router.push('/learn/schools?profile=riverside' as Href),

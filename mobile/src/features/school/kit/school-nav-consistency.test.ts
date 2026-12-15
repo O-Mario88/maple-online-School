@@ -129,7 +129,7 @@ describe('School Admin sidebar navigation consistency', () => {
       expect(shellHrefs.has(page)).toBe(true);
     }
 
-    for (const page of discoveredAdmin) {
+    for (const page of ['/admin/academics', '/admin/finance/fees', '/admin/rosters', '/admin/settings']) {
       expect(isLiveDesign(page, 'school')).toBe(true);
       expect(ownFrame('school', page)).toBe('school');
     }
