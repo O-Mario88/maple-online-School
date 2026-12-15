@@ -225,29 +225,6 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 		}
 	}
 
-	// School B's live class at 10:00 is the next class only in school B (or with no school chosen).
-	var sessionB int64
-	if err := w.Pool.QueryRow(context.Background(), `WITH l AS (
-		  INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
-		  VALUES ('Lesson', 'published', $1, now(), now(), $2) RETURNING id)
-		INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity,
-		  enrolled_count, status, artifact_sync_status, lesson_id)
-		SELECT '', 'jitsi', $1, 60, 30, 0, 'scheduled', 'none', id FROM l RETURNING id`,
-		time.Date(2026, 10, 26, 10, 0, 0, 0, kampala), classB).Scan(&sessionB); err != nil {
-		t.Fatal(err)
-	}
-	nextClass := func(school int64) any {
-		_, body := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(school))
-		next, _ := body["next_class"].(map[string]any)
-		return next["id"]
-	}
-	if got := nextClass(b); got != float64(sessionB) {
-		t.Fatalf("school B's next class = %v, want %d", got, sessionB)
-	}
-	if got := nextClass(a); got != nil {
-		t.Fatalf("school A's next class = %v, want none", got)
-	}
-
 	for school, want := range map[int64]int64{a: classA, b: classB} {
 		code, body := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(school))
 		if code != http.StatusOK {

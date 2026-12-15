@@ -25,7 +25,6 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
-	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -52,9 +51,6 @@ var (
 		"school": true, "tutoring": true, "instant": true,
 		"tasks": true, "content": true, "external": true,
 	}
-	// personalCategories are the teacher's own availability (tutoring and Instant Help): a school's
-	// calendar leaves them out, as it leaves out open classes, bootcamps and tutoring bookings.
-	personalCategories = map[string]bool{"tutoring": true, "instant": true}
 	// sessionCategories are the events with people that Upcoming Sessions lists.
 	sessionCategories = map[string]bool{"school": true, "tutoring": true, "external": true}
 	// validIcon is an icon's name, or none for the category's own.
@@ -95,8 +91,6 @@ type Event struct {
 	MeetingLink     string    `json:"meeting_link"`
 	// Icon is the one the event was saved with; empty means its category's.
 	Icon string `json:"icon"`
-	// school is a live class's school (0 for anything else); it decides which workspace shows it.
-	school int64
 }
 
 type UpcomingEvent struct {
@@ -190,11 +184,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		weekStart = mondayOf(parsed)
 	}
-	ws, ok := teacherscope.ResolveOrWrite(ctx, dbgen.New(h.pool), w, r, user)
-	if !ok {
-		return
-	}
-	out, err := h.buildCalendar(ctx, user.ID, ws, now, weekStart)
+	out, err := h.buildCalendar(ctx, user.ID, now, weekStart)
 	if err != nil {
 		failed(w, err)
 		return
@@ -395,29 +385,7 @@ func (h *Handler) deleteEvent(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// inWorkspace reports whether the calendar shows ev in ws: a school shows its own live classes and the
-// teacher's own blocks; the personal workspace shows everything but school live classes.
-func inWorkspace(ev Event, ws teacherscope.Workspace) bool {
-	if ev.Source == "calendar" {
-		return ws.School() == 0 || !personalCategories[ev.Category]
-	}
-	return ws.Shows(ev.school)
-}
-
-// onlyIn keeps the events the calendar shows in ws.
-func onlyIn(events []Event, ws teacherscope.Workspace) []Event {
-	out := make([]Event, 0, len(events))
-	for _, ev := range events {
-		if inWorkspace(ev, ws) {
-			out = append(out, ev)
-		}
-	}
-	return out
-}
-
-// buildCalendar is the calendar as ws shows it. The zero-collision check on new events
-// (createEvent) still looks at every workspace.
-func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, ws teacherscope.Workspace, now, weekStart time.Time) (CalendarResponse, error) {
+func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, now, weekStart time.Time) (CalendarResponse, error) {
 	q := dbgen.New(h.pool)
 	settings := Settings{
 		AvailableNow:   true,
@@ -442,7 +410,6 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, ws teacher
 	if err != nil {
 		return CalendarResponse{}, err
 	}
-	events = onlyIn(events, ws)
 
 	// Upcoming events (from now over the next 7 days, combining current week + next week if needed).
 	upcoming := []UpcomingEvent{}
@@ -453,7 +420,6 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, ws teacher
 		if err != nil {
 			return CalendarResponse{}, err
 		}
-		upEvents = onlyIn(upEvents, ws)
 	}
 	for _, ev := range upEvents {
 		if !ev.StartsAt.Before(now) && sessionCategories[ev.Category] {
@@ -479,9 +445,6 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, ws teacher
 	}
 	rules := make([]RecurringRule, 0, len(recRows))
 	for _, rr := range recRows {
-		if ws.School() != 0 && personalCategories[rr.Category] {
-			continue
-		}
 		t := rr.StartsAt.Time.In(kampala)
 		dayIdx := (int(t.Weekday()) + 6) % 7
 		end := t.Add(time.Duration(rr.DurationMinutes) * time.Minute)
@@ -498,7 +461,7 @@ func (h *Handler) buildCalendar(ctx context.Context, teacherID int64, ws teacher
 	// Meeting links (tutor profile + unique event links).
 	links := []MeetingLink{}
 	seenLinks := map[string]bool{}
-	if tutorLink, err := q.TeacherTutorMeetingLink(ctx, teacherID); err == nil && strings.TrimSpace(tutorLink) != "" && ws.School() == 0 {
+	if tutorLink, err := q.TeacherTutorMeetingLink(ctx, teacherID); err == nil && strings.TrimSpace(tutorLink) != "" {
 		seenLinks[tutorLink] = true
 		links = append(links, MeetingLink{
 			ID:     "tutor-room",
@@ -609,7 +572,6 @@ func (h *Handler) weekEvents(ctx context.Context, q *dbgen.Queries, teacherID in
 			StartsAt:        r.StartsAt.Time.In(kampala),
 			DurationMinutes: int(r.DurationMinutes),
 			MeetingLink:     r.MeetingLink,
-			school:          r.SchoolID,
 		})
 	}
 

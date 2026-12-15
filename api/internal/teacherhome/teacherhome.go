@@ -364,9 +364,7 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 	if err != nil {
 		return Home{}, fmt.Errorf("read pending tutoring: %w", err)
 	}
-	if ws.School() == 0 { // tutoring is personal teaching: a school's home leaves it out
-		out.PendingTutoring = int(pendingTut)
-	}
+	out.PendingTutoring = int(pendingTut)
 
 	// 1. Selected day's schedule (Kampala midnight to midnight).
 	dayRows, err := q.TeacherScheduleRange(ctx, dbgen.TeacherScheduleRangeParams{
@@ -378,9 +376,6 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 		return Home{}, fmt.Errorf("read day schedule: %w", err)
 	}
 	for _, r := range dayRows {
-		if !ws.Shows(r.SchoolID) {
-			continue
-		}
 		start := r.StartsAt.Time
 		end := start.Add(time.Duration(r.DurationMinutes) * time.Minute)
 		isNow := !now.Before(start.Add(-30*time.Minute)) && now.Before(end)
@@ -409,9 +404,6 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 	tomorrowStart := todayStart.AddDate(0, 0, 1)
 	tomorrowEnd := tomorrowStart.AddDate(0, 0, 1)
 	for _, r := range upcomingRows {
-		if !ws.Shows(r.SchoolID) {
-			continue
-		}
 		start := r.StartsAt.Time
 		end := start.Add(time.Duration(r.DurationMinutes) * time.Minute)
 		if out.NextClass == nil && now.Before(end) {
