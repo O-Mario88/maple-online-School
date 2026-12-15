@@ -63,7 +63,19 @@ Only the course's teacher reads or changes it; a published course stays editable
 - **C5, the page.** The design component on the API through an adapter, parity at desk, tablet and phone,
   every control checked end to end, the old `LiveTeacherStudio` use on this route retired.
 
-C1 to C5 are built (15 Dec 2026). `LiveTeacherStudio` stays only on `/teach/studio` until Studio is wired.
+C1 to C5 are built (15 Dec 2026).
+
+S1 and S2 (15 Dec 2026) wire Studio on the same records, without AI (Edwin: "no AI for now"):
+
+- S1, API: `GET studio/` lists the subjects and class levels that have curriculum topics, the teacher's own classes'
+  first; `POST studio/ {subject_id, class_level_id}` builds a draft with one reading lesson per topic in the
+  curriculum's order (term, then order), split into Foundation, Core Concepts and Exam Mastery, each lesson keeping
+  `topic_id` and taking 40 minutes a period (at most 10 hours), the first four competencies as objectives. Migration
+  00249 adds `teacher_courses.subject_id`, `class_level_id` and `teacher_course_lessons.topic_id`; a copy keeps them.
+  The course's lesson refs now carry `type`, `minutes` and `topic`.
+- S2, page: `LiveStudio` draws the design on the teacher's latest draft with plain words (wording A), a Subject and
+  class choice in step 1, files uploaded to the draft, links and pasted notes in the first lesson's notes, and the
+  review's controls on the API. `LiveTeacherStudio` is retired.
 
 ## Flags
 
@@ -71,7 +83,8 @@ C1 to C5 are built (15 Dec 2026). `LiveTeacherStudio` stays only on `/teach/stud
   2 lessons have no notes while only lesson 1.1 has notes. The page shows the real counts. Its module quizzes have no
   written questions, so they show 0 questions until the teacher writes them.
 
-- Studio's AI step waits for Edwin's choice of AI service; Studio's drafts will be rows in `teacher_courses`.
+- Studio builds from the curriculum, not with AI; it writes no quiz questions. An AI step can come later on the same
+  records if Edwin chooses one.
 - Interactive activities, Google Drive and the video's own streaming are stored as the block (title and link);
   nothing plays or grades an interactive activity yet.
 - How a learner buys or enrols in a teacher's course follows the storefront's existing checkout.
