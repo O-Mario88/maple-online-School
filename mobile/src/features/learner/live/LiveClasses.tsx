@@ -6,7 +6,7 @@ import { useShell } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
-import { useLessons, useLiveSessions, useOpenLiveRoom } from '@/lib/lessons/queries';
+import { useLessons, useLiveSessions, useMakeTeamsMeeting, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
@@ -61,7 +61,24 @@ function LiveNow({ s }: { s: LiveSession }) {
   );
 }
 
-function SessionRow({ s, replay }: { s: LiveSession; replay?: string }) {
+/** For the class's staff: has Maple make the session's Microsoft Teams meeting (recorded, register filled after). */
+function MakeTeamsMeeting({ s }: { s: LiveSession }) {
+  const teams = useMakeTeamsMeeting();
+  return (
+    <Pressable
+      style={styles.outline}
+      onPress={() => teams.mutate(s.id)}
+      disabled={teams.isPending}
+      accessibilityRole="button"
+      accessibilityLabel={`Make Teams meeting: ${s.title}`}
+      accessibilityState={{ busy: teams.isPending }}
+    >
+      <Text style={styles.outlineText}>Make Teams meeting</Text>
+    </Pressable>
+  );
+}
+
+function SessionRow({ s, replay, staff = false }: { s: LiveSession; replay?: string; staff?: boolean }) {
   return (
     <View style={styles.rowItem}>
       <View style={styles.iconBox}>
@@ -75,6 +92,8 @@ function SessionRow({ s, replay }: { s: LiveSession; replay?: string }) {
         <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch replay: ${s.title}`}>
           <Text style={styles.outlineText}>Watch replay</Text>
         </Pressable>
+      ) : staff && s.provider !== 'microsoft_teams' ? (
+        <MakeTeamsMeeting s={s} />
       ) : (
         <Text style={styles.muted}>Opens 15 min before</Text>
       )}
@@ -127,7 +146,7 @@ export function LiveClasses() {
         <Section title="Coming Up">
           <View style={styles.panel}>
             {g.upcoming.map((s) => (
-              <SessionRow key={s.id} s={s} />
+              <SessionRow key={s.id} s={s} staff={staff} />
             ))}
           </View>
         </Section>

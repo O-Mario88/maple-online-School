@@ -140,6 +140,14 @@ describe('teacherDashboardFromApi', () => {
     expect(d.earnings.changePct).toBeNull();
   });
 
+  test('offers a Teams meeting only for a live session that is not on Teams yet', () => {
+    const live = (meeting_link: string) =>
+      teacherDashboardFromApi({ ...sampleApi, next_class: { ...sampleApi.next_class!, id: 7, source: 'live_session', meeting_link } }, 'Sarah', '', NOW).nextClass;
+    expect(live('https://meet.google.com/abc-defg-hij')?.teamsSessionId).toBe(7);
+    expect(live('https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0')?.teamsSessionId).toBeNull();
+    expect(teacherDashboardFromApi(sampleApi, 'Sarah', '', NOW).nextClass?.teamsSessionId).toBeNull();
+  });
+
   test('round-trips ISO dates without timezone drift', () => {
     const d = fromISODate('2026-12-05', NOW);
     expect(toISODate(d)).toBe('2026-12-05');

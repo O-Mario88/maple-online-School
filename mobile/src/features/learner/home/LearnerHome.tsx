@@ -3,7 +3,7 @@
  * design's stacked cards on phones. The sample build passes the design's sample; the real build
  * reads it from the API (dashboardFromApi) and saves the term target the learner sets.
  */
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -25,6 +25,7 @@ import { go } from './DashboardKit';
 import { Hero, LiveCard, ReadingCard, RecordedCard, Stats, SubjectsCard, WorkCard } from './DashboardMain';
 import { AchievementCard, GoalCard, NoticesCard, QuickLinks, StreakCard } from './DashboardSide';
 import { useLearnerHome, useSetTermTarget } from './home-api';
+import { LiveSuggestionsCard } from './LiveSuggestionsCard';
 
 /** The term averages a learner can aim for. */
 const TARGETS = [75, 80, 85, 90, 95, 100] as const;
@@ -42,6 +43,8 @@ interface ViewProps {
   problem?: string | null;
   /** The learner has not chosen a class and subjects yet: the page asks them to. */
   needsClass?: boolean;
+  /** Real builds' extra card (live lessons to register for), under the announcements on desktop. */
+  extra?: ReactNode;
 }
 
 function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; current: number | null; onClose: () => void; onSave: ViewProps['onSaveGoal'] }) {
@@ -70,7 +73,7 @@ function GoalSheet({ visible, current, onClose, onSave }: { visible: boolean; cu
   );
 }
 
-function Desk({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['onJoin']; onEdit: () => void }) {
+function Desk({ d, onJoin, onEdit, extra }: { d: LearnerDashboard; onJoin: ViewProps['onJoin']; onEdit: () => void; extra?: ReactNode }) {
   return (
     <View style={s.desk}>
       <View style={s.main}>
@@ -89,13 +92,14 @@ function Desk({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['o
         <GoalCard d={d} onEdit={onEdit} />
         <StreakCard d={d} />
         <NoticesCard d={d} />
+        {extra}
         <QuickLinks wide />
       </View>
     </View>
   );
 }
 
-function Phone({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['onJoin']; onEdit: () => void }) {
+function Phone({ d, onJoin, onEdit, extra }: { d: LearnerDashboard; onJoin: ViewProps['onJoin']; onEdit: () => void; extra?: ReactNode }) {
   const { width } = useWindowDimensions();
   const paired = width >= PHONE_PAIR_MIN;
   const pair = paired ? s.phonePair : s.phoneStack;
@@ -113,6 +117,7 @@ function Phone({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['
         {paired && d.workArt ? <Image source={d.workArt} decorative style={s.workArt} contentFit="cover" /> : null}
       </View>
       <RecordedCard d={d} />
+      {extra}
       <View style={pair}>
         <AchievementCard d={d} />
         <QuickLinks wide={false} />
@@ -122,7 +127,7 @@ function Phone({ d, onJoin, onEdit }: { d: LearnerDashboard; onJoin: ViewProps['
 }
 
 /** The home itself, from whichever data the build has. */
-export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClass = false }: ViewProps) {
+export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClass = false, extra }: ViewProps) {
   const { wide } = useShell();
   const [editing, setEditing] = useState(false);
   const edit = () => setEditing(true);
@@ -138,7 +143,7 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClas
           <SetUpLearning />
         </View>
       ) : null}
-      {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} />}
+      {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} extra={extra} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} extra={extra} />}
       {editing ? <GoalSheet visible current={d.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
     </PageScroll>
   );
@@ -196,6 +201,7 @@ export function LiveDashboard({ firstName }: { firstName: string }) {
   return (
     <DashboardView
       d={d}
+      extra={<LiveSuggestionsCard />}
       onJoin={join}
       onSaveGoal={(t) => target.mutateAsync(t)}
       problem={home.isError ? home.error.message : null}

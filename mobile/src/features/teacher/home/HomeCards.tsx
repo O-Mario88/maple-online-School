@@ -9,6 +9,7 @@ import { Palette } from '@/constants/palette';
 import { IconDisc, Panel } from '@/features/learner/home/DashboardKit';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import type { IconName } from '@/lib/icons';
+import { useMakeTeamsMeeting } from '@/lib/lessons/queries';
 import { type Countdown, countdown } from '@/lib/teacher-home';
 import { toast } from '@/lib/toast';
 
@@ -189,6 +190,7 @@ async function copyJoinLink(link: string) {
 /** The next live class card with countdown, real launch action and schedule link. */
 export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countdown | null; wide: boolean }) {
   const go = useTeacherGo();
+  const teams = useMakeTeamsMeeting();
   const c = d.nextClass;
   const liveLabel = !cd ? 'Scheduled' : cd.live ? 'Live now' : `Live ${cd.label}`;
 
@@ -243,6 +245,16 @@ export function NextLiveClass({ d, cd, wide }: { d: TeacherDashboard; cd: Countd
             ) : null}
             {wide && c.meetingLink ? (
               <Button label="Copy Link" variant="ghost" size="compact" icon="link" onPress={() => void copyJoinLink(c.meetingLink)} />
+            ) : null}
+            {c.teamsSessionId !== null ? (
+              <Button
+                label="Make Teams meeting"
+                variant="secondary"
+                size="compact"
+                icon="video"
+                busy={teams.isPending}
+                onPress={() => teams.mutate(c.teamsSessionId as number)}
+              />
             ) : null}
           </View>
         </>

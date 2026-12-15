@@ -125,3 +125,24 @@ export function useAddLiveSession() {
     () => client.invalidateQueries({ queryKey: ['live-sessions'] }),
   );
 }
+
+/**
+ * Has Maple make a live session's Microsoft Teams meeting (it becomes the session's room link and is recorded). Until
+ * Maple is connected to Teams the API says so, and the toast tells the teacher to paste a Teams link instead.
+ */
+export function useMakeTeamsMeeting() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (sessionId: number): Promise<LiveSession> => {
+      const { data, error } = await api.POST('/api/v1/live-sessions/live-session/{id}/teams-meeting/', { params: { path: { id: sessionId } } });
+      if (!data) fail(error as { detail?: string } | undefined, "Microsoft Teams didn't make the meeting. Try again.");
+      return data;
+    },
+    onSuccess: () => {
+      toast('Teams meeting made. Learners join it from Maple, and the class is recorded.');
+      void client.invalidateQueries({ queryKey: ['live-sessions'] });
+      void client.invalidateQueries({ queryKey: ['teacher', 'home'] });
+    },
+    onError: (e: Error) => toast(e.message),
+  });
+}

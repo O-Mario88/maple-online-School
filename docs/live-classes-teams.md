@@ -67,6 +67,12 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   `/api/v1/live-sessions/recordings/{random}.mp4` with seeking. Its unguessable name is its key, the same way a Teams
   or Zoom recording link works. Needs the app permission `OnlineMeetingRecording.Read.All`. Tested against a stand-in
   Microsoft server.
+- **Where Maple offers it.** Built 15 Dec 2026, Edwin's placement: a class's teacher gets **Make Teams meeting** on
+  the teacher home's next class and on each upcoming session of the Live classes page (shown until the session is on
+  Teams; until Maple is connected, the toast says to paste a Teams link). The learner home shows **Live Lessons for
+  You**: up to three of Maple's open live classes in the coming week the learner hasn't registered for, each with
+  Register (adds it to their calendar and reminders). Attendance totals by day, week and month are in the API
+  (`live-session/attendance-summary/`); where they show is still to be chosen.
 - **TM5, video inside Maple (decision).** Azure Communication Services in the Host console and the learner classroom.
 
 ## Host console with Teams

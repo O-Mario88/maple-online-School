@@ -10,6 +10,7 @@ import { Palette } from '@/constants/palette';
 import type { components } from '@/lib/api/schema';
 import { shortDate, timeOfDay } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
+import { providerFor } from '@/lib/lessons/live';
 import type { TeacherDest } from '@/lib/teacher-home';
 
 export type Tone = 'red' | 'amber' | 'green' | 'blue';
@@ -25,6 +26,8 @@ export interface TeacherNextClass {
   shortTopic: string;
   meetingLink: string;
   thumb: Picture | null;
+  /** The live session Maple can make a Microsoft Teams meeting for: a live session not on Teams yet, else null. */
+  teamsSessionId: number | null;
 }
 
 export interface TeacherQueueItem {
@@ -190,6 +193,8 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
         shortTopic: shortenTopic(api.next_class.topic),
         meetingLink: api.next_class.meeting_link,
         thumb: pic(api.next_class.thumb),
+        teamsSessionId:
+          api.next_class.source === 'live_session' && providerFor(api.next_class.meeting_link) !== 'microsoft_teams' ? api.next_class.id : null,
       }
     : null;
 
@@ -418,6 +423,7 @@ export function teacherDashboardFromSample(h: SampleTeacherHomeInput, now: Date)
       shortTopic: h.nextClass.shortTopic,
       meetingLink: 'https://meet.maple.school/o-level-maths',
       thumb: h.nextClass.thumb,
+      teamsSessionId: null,
     },
     ungraded: h.ungraded,
     struggling: h.struggling,
