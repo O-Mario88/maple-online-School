@@ -71,8 +71,10 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
   the teacher home's next class and on each upcoming session of the Live classes page (shown until the session is on
   Teams; until Maple is connected, the toast says to paste a Teams link). The learner home shows **Live Lessons for
   You**: up to three of Maple's open live classes in the coming week the learner hasn't registered for, each with
-  Register (adds it to their calendar and reminders). Attendance totals by day, week and month are in the API
-  (`live-session/attendance-summary/`); where they show is still to be chosen.
+  Register (adds it to their calendar and reminders). Attendance totals by day, week and month
+  (`live-session/attendance-summary/`, with the range split by class, level, subject and teacher) show as **Live Class
+  Attendance**: a teacher's own classes on the Live classes page, and the school's, by class, level, subject or
+  teacher, at the bottom of the school admin's Attendance & QR Access page.
 - **TM5, video inside Maple (decision).** Azure Communication Services in the Host console and the learner classroom.
 
 ## Host console with Teams

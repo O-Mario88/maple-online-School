@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -43,6 +43,8 @@ export interface AttendanceLive {
   exportReport: () => void;
   /** Saves the school's QR badges as a page to print. */
   printBadges: () => void;
+  /** Real builds' extra section under the design (the school's live-class attendance). */
+  extra?: ReactNode;
 }
 
 const goMessages = () => router.push('/messages' as never);
@@ -289,6 +291,7 @@ export function AttendanceDesk({ a, live }: { a: AttendanceData; live?: Attendan
           </Card>
         </View>
       </View>
+      {live?.extra}
     </AdminDesk>
   );
 }
@@ -368,6 +371,7 @@ export function AttendancePhone({ a, live }: { a: AttendanceData; live?: Attenda
         onPress={live ? live.exportReport : () => toast('Daily, weekly and termly reports by learner, teacher, class or campus.')}
         height={50}
       />
+      {live?.extra}
     </AdminPhone>
   );
 }

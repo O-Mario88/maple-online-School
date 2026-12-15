@@ -146,3 +146,16 @@ export function useMakeTeamsMeeting() {
     onError: (e: Error) => toast(e.message),
   });
 }
+
+/** Live-class attendance totals by day, week or month, for the viewer's classes (a teacher) or school (a leader). */
+export function useLiveAttendanceSummary(period: 'day' | 'week' | 'month', enabled = true) {
+  return useQuery({
+    queryKey: ['live-sessions', 'attendance-summary', period],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/live-sessions/live-session/attendance-summary/', { params: { query: { period } } });
+      if (error || !data) fail(error as { detail?: string } | undefined, 'Could not load live-class attendance.');
+      return data;
+    },
+  });
+}

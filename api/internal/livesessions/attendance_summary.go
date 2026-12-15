@@ -41,7 +41,21 @@ type AttendanceSummary struct {
 	TotalClasses     int                `json:"total_classes"`
 	TotalAttendances int                `json:"total_attendances"`
 	TotalLearners    int                `json:"total_learners"`
+	// Groups splits the whole span's counts by class, level, subject and teacher, the most attended first.
+	Groups map[string][]AttendanceGroup `json:"groups"`
 }
+
+// AttendanceGroup is the span's live classes of one class, level, subject or teacher.
+type AttendanceGroup struct {
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	Classes     int    `json:"classes"`
+	Attendances int    `json:"attendances"`
+	Learners    int    `json:"learners"`
+}
+
+// attendanceGroupings are the ways a summary's span is split.
+var attendanceGroupings = []string{"class", "level", "subject", "teacher"}
 
 // attendanceSummary counts live-class attendance by day, week or month: Maple's admins see every class, a school's
 // leaders their school's, a teacher the classes they teach.
@@ -119,7 +133,53 @@ func (s *PostgresStore) AttendanceSummary(ctx context.Context, v Viewer, period 
 	if err != nil {
 		return AttendanceSummary{}, fmt.Errorf("learners who attended: %w", err)
 	}
+	sum.Groups, err = s.attendanceGroups(ctx, scope, args[:6])
+	if err != nil {
+		return AttendanceSummary{}, err
+	}
 	return sum, nil
+}
+
+// attendanceGroups counts the classes held in scope, and their attendances and learners, by class, level, subject
+// (a class with none counts under "No subject") and teacher.
+func (s *PostgresStore) attendanceGroups(ctx context.Context, scope string, args []any) (map[string][]AttendanceGroup, error) {
+	rows, err := s.pool.Query(ctx, `WITH held AS (SELECT ls.lesson_id, c.id AS class_id `+scope+`),
+		marked AS (
+		  SELECT h.lesson_id, c.id AS cid, c.title AS cname, cl.id AS lid, cl.name AS lname,
+		         coalesce(os.subject_id, 0) AS sid, coalesce(nullif(os.custom_name, ''), cs.name, 'No subject') AS sname,
+		         u.id AS tid, coalesce(nullif(u.full_name, ''), 'Teacher') AS tname, a.id AS aid, a.student_id
+		  FROM held h
+		  JOIN classes_class c ON c.id = h.class_id
+		  JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		  LEFT JOIN institutions_institutionsubject os ON os.id = c.institution_subject_id
+		  LEFT JOIN curriculum_subject cs ON cs.id = os.subject_id
+		  JOIN accounts_user u ON u.id = c.teacher_id
+		  LEFT JOIN lessons_lessonattendance a ON a.lesson_id = h.lesson_id AND a.status IN ('present', 'late'))
+		SELECT g, id, name, count(DISTINCT lesson_id), count(aid), count(DISTINCT student_id) FROM (
+		  SELECT 'class' AS g, cid AS id, cname AS name, lesson_id, aid, student_id FROM marked
+		  UNION ALL SELECT 'level', lid, lname, lesson_id, aid, student_id FROM marked
+		  UNION ALL SELECT 'subject', sid, sname, lesson_id, aid, student_id FROM marked
+		  UNION ALL SELECT 'teacher', tid, tname, lesson_id, aid, student_id FROM marked) x
+		GROUP BY g, id, name ORDER BY g, count(aid) DESC, name`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("attendance groups: %w", err)
+	}
+	groups := make(map[string][]AttendanceGroup, len(attendanceGroupings))
+	for _, g := range attendanceGroupings {
+		groups[g] = []AttendanceGroup{}
+	}
+	var (
+		by  string
+		row AttendanceGroup
+	)
+	_, err = pgx.ForEachRow(rows, []any{&by, &row.ID, &row.Name, &row.Classes, &row.Attendances, &row.Learners}, func() error {
+		groups[by] = append(groups[by], row)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read attendance groups: %w", err)
+	}
+	return groups, nil
 }
 
 // periodStart is the start (in Kampala) of the day, week (from Monday) or month back periods before t's.
