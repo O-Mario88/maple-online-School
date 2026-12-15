@@ -45,6 +45,24 @@ func (q *Queries) ActiveSchoolIDs(ctx context.Context, userID int64) ([]int64, e
 	return items, nil
 }
 
+const countOwnClassSpaces = `-- name: CountOwnClassSpaces :one
+SELECT count(*)
+FROM teacher_class_spaces
+WHERE teacher_id = $1 AND id = ANY($2::bigint[])
+`
+
+type CountOwnClassSpacesParams struct {
+	TeacherID int64
+	SpaceIds  []int64
+}
+
+func (q *Queries) CountOwnClassSpaces(ctx context.Context, arg CountOwnClassSpacesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOwnClassSpaces, arg.TeacherID, arg.SpaceIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countStaffGrades = `-- name: CountStaffGrades :one
 SELECT count(*)
 FROM grading_graderecord g
@@ -112,21 +130,33 @@ func (q *Queries) CountStudentSubmissions(ctx context.Context, studentID int64) 
 const countVisibleAssessments = `-- name: CountVisibleAssessments :one
 SELECT count(*)
 FROM assessments_assessment a
-WHERE (a.created_by_id = $1
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY($2::bigint[])))
-  AND (NOT $3::boolean OR a.is_published)
+WHERE ((NOT $1::boolean
+         AND (a.created_by_id = $2
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY($3::bigint[]))))
+       OR ($1::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY($4::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
+  AND (NOT $5::boolean OR a.is_published)
 `
 
 type CountVisibleAssessmentsParams struct {
+	AsLearner     bool
 	ViewerID      pgtype.Int8
 	SchoolIds     []int64
+	LearnerIds    []int64
 	PublishedOnly bool
 }
 
 func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleAssessmentsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countVisibleAssessments, arg.ViewerID, arg.SchoolIds, arg.PublishedOnly)
+	row := q.db.QueryRow(ctx, countVisibleAssessments, arg.AsLearner, arg.ViewerID, arg.SchoolIds, arg.LearnerIds, arg.PublishedOnly)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -287,17 +317,29 @@ SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_publis
        a.builder_config
 FROM assessments_assessment a
 WHERE a.id = $1
-  AND (a.created_by_id = $2
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY($3::bigint[])))
-  AND (NOT $4::boolean OR a.is_published)
+  AND (((NOT $2::boolean
+         AND (a.created_by_id = $3
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY($4::bigint[]))))
+       OR ($2::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY($5::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($5::bigint[])))))))
+  AND (NOT $6::boolean OR a.is_published)
 `
 
 type GetVisibleAssessmentParams struct {
 	ID            int64
+	AsLearner     bool
 	ViewerID      pgtype.Int8
 	SchoolIds     []int64
+	LearnerIds    []int64
 	PublishedOnly bool
 }
 
@@ -322,8 +364,10 @@ type GetVisibleAssessmentRow struct {
 func (q *Queries) GetVisibleAssessment(ctx context.Context, arg GetVisibleAssessmentParams) (GetVisibleAssessmentRow, error) {
 	row := q.db.QueryRow(ctx, getVisibleAssessment,
 		arg.ID,
+		arg.AsLearner,
 		arg.ViewerID,
 		arg.SchoolIds,
+		arg.LearnerIds,
 		arg.PublishedOnly,
 	)
 	var i GetVisibleAssessmentRow
@@ -651,18 +695,30 @@ SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_publis
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
        a.builder_config
 FROM assessments_assessment a
-WHERE (a.created_by_id = $1
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY($2::bigint[])))
-  AND (NOT $3::boolean OR a.is_published)
+WHERE ((NOT $1::boolean
+         AND (a.created_by_id = $2
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY($3::bigint[]))))
+       OR ($1::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY($4::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
+  AND (NOT $5::boolean OR a.is_published)
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $5 OFFSET $4
+LIMIT $7 OFFSET $6
 `
 
 type ListVisibleAssessmentsParams struct {
+	AsLearner     bool
 	ViewerID      pgtype.Int8
 	SchoolIds     []int64
+	LearnerIds    []int64
 	PublishedOnly bool
 	PageOffset    int32
 	PageLimit     int32
@@ -688,8 +744,10 @@ type ListVisibleAssessmentsRow struct {
 
 func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAssessmentsParams) ([]ListVisibleAssessmentsRow, error) {
 	rows, err := q.db.Query(ctx, listVisibleAssessments,
+		arg.AsLearner,
 		arg.ViewerID,
 		arg.SchoolIds,
+		arg.LearnerIds,
 		arg.PublishedOnly,
 		arg.PageOffset,
 		arg.PageLimit,
@@ -745,6 +803,21 @@ UPDATE assessments_submission SET status = 'graded' WHERE id = $1
 
 func (q *Queries) MarkSubmissionGraded(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, markSubmissionGraded, id)
+	return err
+}
+
+const setAssessmentSpaces = `-- name: SetAssessmentSpaces :exec
+INSERT INTO assessment_classes (assessment_id, space_id)
+SELECT $1, unnest($2::bigint[])
+`
+
+type SetAssessmentSpacesParams struct {
+	AssessmentID interface{}
+	SpaceIds     []int64
+}
+
+func (q *Queries) SetAssessmentSpaces(ctx context.Context, arg SetAssessmentSpacesParams) error {
+	_, err := q.db.Exec(ctx, setAssessmentSpaces, arg.AssessmentID, arg.SpaceIds)
 	return err
 }
 

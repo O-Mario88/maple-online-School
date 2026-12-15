@@ -80,6 +80,17 @@ func (h *Handler) scope(w http.ResponseWriter, r *http.Request) (identity.User, 
 		serverError(w, "load scope", err)
 		return user, Scope{}, false
 	}
+	if sc.IsStaff() {
+		return user, sc, true
+	}
+	sc.Learners = []int64{user.ID}
+	if user.Role == "parent" {
+		kids, allowed := h.childrenFor(w, r, user.ID)
+		if !allowed {
+			return user, Scope{}, false
+		}
+		sc.Learners = kids
+	}
 	return user, sc, true
 }
 
@@ -157,6 +168,10 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, err := h.store.CreateAssessment(r.Context(), in)
+	if errors.Is(err, ErrNotYourClass) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose classes you teach.")
+		return
+	}
 	if err != nil {
 		serverError(w, "create assignment", err)
 		return
@@ -192,14 +207,48 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		return NewAssessment{}, problem
 	}
 	var cfg json.RawMessage
+	var spaces []int64
 	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
 		var obj map[string]any
 		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
 			return NewAssessment{}, "Builder configuration must be a valid JSON object."
 		}
 		cfg = req.BuilderConfig
+		var problem string
+		if spaces, problem = classSpaces(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author, DueAt: due, BuilderConfig: cfg}, ""
+	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces}, ""
+}
+
+// maxClassSpaces bounds how many classes one piece of work can be set for.
+const maxClassSpaces = 50
+
+// classSpaces reads the class spaces the work is set for from builder_config.class_ids, once each.
+func classSpaces(cfg json.RawMessage) ([]int64, string) {
+	var body struct {
+		ClassIDs []int64 `json:"class_ids"`
+	}
+	if err := json.Unmarshal(cfg, &body); err != nil {
+		return nil, "Classes must be a list of class ids."
+	}
+	seen := make(map[int64]bool, len(body.ClassIDs))
+	out := make([]int64, 0, len(body.ClassIDs))
+	for _, id := range body.ClassIDs {
+		if id <= 0 {
+			return nil, "Classes must be a list of class ids."
+		}
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	if len(out) > maxClassSpaces {
+		return nil, "Set work for at most 50 classes at a time."
+	}
+	return out, ""
 }
 
 // dueGrace lets a due time a moment in the past through (a slow phone, a clock a little behind).

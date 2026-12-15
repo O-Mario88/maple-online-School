@@ -18,13 +18,25 @@ WHERE user_id = $1
   AND status = 'active'
   AND role = ANY(sqlc.arg(staff_roles)::text[]);
 
+-- Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
+-- only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
 -- name: CountVisibleAssessments :one
 SELECT count(*)
 FROM assessments_assessment a
-WHERE (a.created_by_id = sqlc.arg(viewer_id)
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[])))
+WHERE ((NOT sqlc.arg(as_learner)::boolean
+         AND (a.created_by_id = sqlc.arg(viewer_id)
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+       OR (sqlc.arg(as_learner)::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
 
 -- name: ListVisibleAssessments :many
@@ -32,10 +44,20 @@ SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_publis
        a.created_at, a.created_by_id, a.target_group_id, a.term_id, a.topic_id, a.window_id, a.due_at,
        a.builder_config
 FROM assessments_assessment a
-WHERE (a.created_by_id = sqlc.arg(viewer_id)
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[])))
+WHERE ((NOT sqlc.arg(as_learner)::boolean
+         AND (a.created_by_id = sqlc.arg(viewer_id)
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+       OR (sqlc.arg(as_learner)::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published)
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
@@ -46,10 +68,20 @@ SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_publis
        a.builder_config
 FROM assessments_assessment a
 WHERE a.id = sqlc.arg(id)
-  AND (a.created_by_id = sqlc.arg(viewer_id)
-       OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
-                  WHERE m.user_id = a.created_by_id AND m.status = 'active'
-                    AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[])))
+  AND ((NOT sqlc.arg(as_learner)::boolean
+         AND (a.created_by_id = sqlc.arg(viewer_id)
+              OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
+                         WHERE m.user_id = a.created_by_id AND m.status = 'active'
+                           AND m.institution_id = ANY(sqlc.arg(school_ids)::bigint[]))))
+       OR (sqlc.arg(as_learner)::boolean
+         AND EXISTS (SELECT 1 FROM assessment_classes t
+                     LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+                     WHERE t.assessment_id = a.id
+                       AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+                                    WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
+                                      AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))
+                            OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))))))
   AND (NOT sqlc.arg(published_only)::boolean OR a.is_published);
 
 -- name: CreateAssessment :one
@@ -58,6 +90,15 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9)
 RETURNING id, title, instructions, type, source, max_score, is_published,
           created_at, created_by_id, target_group_id, term_id, topic_id, window_id, due_at,
           builder_config;
+
+-- name: CountOwnClassSpaces :one
+SELECT count(*)
+FROM teacher_class_spaces
+WHERE teacher_id = sqlc.arg(teacher_id) AND id = ANY(sqlc.arg(space_ids)::bigint[]);
+
+-- name: SetAssessmentSpaces :exec
+INSERT INTO assessment_classes (assessment_id, space_id)
+SELECT sqlc.arg(assessment_id), unnest(sqlc.arg(space_ids)::bigint[]);
 
 -- name: ListQuestions :many
 SELECT id, assessment_id, type, content, marks, options, correct_answer, "order"
