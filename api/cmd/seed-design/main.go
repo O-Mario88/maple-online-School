@@ -576,6 +576,10 @@ func run() error {
 		return fmt.Errorf("learning space: %w", err)
 	}
 	fmt.Println("Stored the design learner's class faces, the plants question's answers, his level's open questions and what he did today.")
+	if err := seedNetworkHome(s, exported, *appRoot, time.Now()); err != nil {
+		return fmt.Errorf("network home: %w", err)
+	}
+	fmt.Println("Featured the design's school and stored its people to connect with and the hashtags' earlier posts.")
 	attendanceFigures, err := seedAttendancePage(ctx, s, exported, *appRoot, time.Now())
 	if err != nil {
 		return fmt.Errorf("attendance: %w", err)

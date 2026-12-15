@@ -30,6 +30,7 @@ const school = {
   apply: { intake: '2027', fee_ugx: null, programs: [], documents: [] },
   views: 10,
   listed_at: '2026-01-01T00:00:00Z',
+  featured: false,
 } as unknown as ApiSchool;
 
 const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
@@ -102,9 +103,19 @@ describe("a listed school's card in the feed's right column", () => {
   it('shows what it published and links each button to the real place', () => {
     const card = schoolCardFrom(school, { photo: 3, crest: 2 }, NOW);
     expect(card).toMatchObject({ id: 9, name: 'Riverside Secondary School', verified: true, place: 'Kampala, Uganda', action: 'Apply Now', follow: true });
-    expect(card.featured).toBeUndefined();
-    expect(card.stats.map((x) => x.label)).toEqual(['Learners', 'Pass Rate', 'Programs']);
+    expect(card.featured).toBe(false);
+    // As the design's card: learners, then each list or phrase split over its two lines.
+    expect(card.stats.map((x) => [x.value, x.label])).toEqual([
+      ['1,200', 'Learners'],
+      ['UNEB', 'Curriculum'],
+      ['Day', '& Boarding'],
+      ['STEM, Arts', '& Sports'],
+    ]);
     expect(card.links).toEqual(['View Profile', 'Admissions Info']);
+    expect(schoolCardFrom({ ...school, featured: true, curricula: ['A Level', 'IGCSE'], stay: 'Day' }, { photo: 3, crest: 2 }, NOW)).toMatchObject({
+      featured: true,
+      stats: expect.arrayContaining([expect.objectContaining({ value: 'A Level,', label: 'IGCSE' }), expect.objectContaining({ value: 'Day', label: 'School' })]),
+    });
     expect(card.go).toEqual({ 'Apply Now': '/learn/apply?school=9', 'View Profile': '/network/schools/riverside-secondary', 'Admissions Info': '/network/schools/riverside-secondary' });
   });
 });

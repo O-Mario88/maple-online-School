@@ -35,6 +35,7 @@ const school = (over: Partial<ApiSchool> = {}): ApiSchool => ({
   reviews: 0,
   km: null,
   tags: [],
+  featured: false,
   ...over,
 });
 

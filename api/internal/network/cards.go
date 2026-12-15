@@ -35,6 +35,8 @@ type Card struct {
 	Km *int32 `json:"km"`
 	// Tags are the chips the school chose for its card; empty when it hasn't.
 	Tags []string `json:"tags"`
+	// Featured is true while Maple is featuring the school.
+	Featured bool `json:"featured"`
 }
 
 // Prefs is what a learner chose to share for matching. Only they read it.
@@ -94,7 +96,8 @@ func (s *PostgresStore) withCards(ctx context.Context, user int64, profiles []Pr
 	for _, p := range profiles {
 		ids = append(ids, p.ID)
 	}
-	rows, err := s.pool.Query(ctx, `SELECT school_id, gallery[1], crest, reviews_before, rating_points_before, map_lat::float8, map_lng::float8, tags
+	rows, err := s.pool.Query(ctx, `SELECT school_id, gallery[1], crest, reviews_before, rating_points_before, map_lat::float8, map_lng::float8, tags,
+		COALESCE(featured_until > now(), false)
 		FROM network_profiles WHERE school_id = ANY($1)`, ids)
 	if err != nil {
 		return fmt.Errorf("load cards: %w", err)
@@ -106,9 +109,10 @@ func (s *PostgresStore) withCards(ctx context.Context, user int64, profiles []Pr
 		reviews, points int32
 		lat, lng        *float64
 		tags            []string
+		featured        bool
 	)
-	_, err = pgx.ForEachRow(rows, []any{&id, &photo, &crest, &reviews, &points, &lat, &lng, &tags}, func() error {
-		c := Card{Photo: assetLink(photo), Crest: assetLink(crest), Rating: rating(points, reviews), Reviews: reviews, Tags: tags}
+	_, err = pgx.ForEachRow(rows, []any{&id, &photo, &crest, &reviews, &points, &lat, &lng, &tags, &featured}, func() error {
+		c := Card{Photo: assetLink(photo), Crest: assetLink(crest), Rating: rating(points, reviews), Reviews: reviews, Tags: tags, Featured: featured}
 		if centre != nil && lat != nil && lng != nil {
 			km := distanceKm(*centre, point{*lat, *lng})
 			c.Km = &km

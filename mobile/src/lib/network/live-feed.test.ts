@@ -1,5 +1,5 @@
 import type { ApiNetPost } from './from-api';
-import { draftFor, liveRight, teachersToMeet } from './live-feed';
+import { draftFor, homePosts, liveRight, peopleToMeet } from './live-feed';
 
 const post = (id: number, extra: Partial<ApiNetPost>): ApiNetPost =>
   ({
@@ -44,6 +44,11 @@ describe("a live feed's right column", () => {
     expect(liveRight('teacher', posts).find((c) => c.kind === 'trending')?.title).toBe('Popular in Teaching');
   });
 
+  it("uses Maple's own hashtag counts when it has them", () => {
+    const tags = [{ tag: '#STEMEducation', posts: 2400 }];
+    expect(liveRight('learner', posts, tags).find((c) => c.kind === 'trending')).toEqual({ kind: 'trending', title: 'Trending in Education', tags });
+  });
+
   it('lists events with their dates, and teaching jobs for teachers', () => {
     expect(liveRight('parent', posts).find((c) => c.kind === 'events')).toEqual({
       kind: 'events',
@@ -56,10 +61,27 @@ describe("a live feed's right column", () => {
       jobs: [{ title: 'Mathematics Teacher (Secondary)', school: 'Riverside Secondary School' }],
     });
     expect(liveRight('learner', posts).some((c) => c.kind === 'jobs')).toBe(false);
+    // A learner's home shows events under Events, not in its right column, as its design does.
+    expect(liveRight('learner', posts).some((c) => c.kind === 'events')).toBe(false);
   });
 
   it('leaves out a card it has nothing for', () => {
     expect(liveRight('learner', [])).toEqual([]);
+  });
+});
+
+describe("a home feed's posts", () => {
+  it("leaves a learner's level questions, projects and classmates' posts to their learning space", () => {
+    const mixed = [
+      post(1, { kind: 'question', scope: 'maple_level' }),
+      post(2, { kind: 'project', scope: 'maple_level' }),
+      post(3, { kind: 'resource', scope: 'maple_level' }),
+      post(4, {}),
+      post(5, { kind: 'resource', scope: 'school_level' }),
+      post(6, { scope: 'class' }),
+    ];
+    expect(homePosts('learner', mixed).map((p) => p.id)).toEqual([3, 4]);
+    expect(homePosts('teacher', mixed)).toHaveLength(6);
   });
 });
 
@@ -76,22 +98,20 @@ describe('where a new post goes', () => {
 });
 
 describe("a learner's people to connect with", () => {
-  it("are their own class teachers, once each, at their class's school", () => {
-    const classes = [
-      { id: 1, institution: 1, class_level: 12, teacher_name: 'Sarah N.' },
-      { id: 2, institution: 1, class_level: 12, teacher_name: 'Sarah N.' },
-      { id: 3, institution: 2, class_level: 13, teacher_name: 'Mr. Kato' },
-    ];
-    const schools = [
-      { institution_id: 1, institution_name: 'Kampala Hill School' },
-      { institution_id: 2, institution_name: 'Lakeview International School' },
-    ];
-    const card = teachersToMeet(classes, schools);
+  it('shows the people Maple suggests, with their photos or a placeholder', () => {
+    const card = peopleToMeet(
+      [
+        { id: 5, name: 'Samuel N.', role: 'Learner', place: 'Hillview Secondary', photo: '/api/v1/media/a/' },
+        { id: 6, name: 'Ms. Wanjiku M.', role: 'Teacher', place: 'Greenfields School', photo: null },
+      ],
+      'http://api',
+    );
     expect(card?.kind === 'people' && card.people.map((p) => [p.name, p.role, p.place])).toEqual([
-      ['Sarah N.', 'Teacher', 'Kampala Hill School'],
-      ['Mr. Kato', 'Teacher', 'Lakeview International School'],
+      ['Samuel N.', 'Learner', 'Hillview Secondary'],
+      ['Ms. Wanjiku M.', 'Teacher', 'Greenfields School'],
     ]);
-    expect(teachersToMeet([], schools)).toBeNull();
+    expect(card?.kind === 'people' && card.people[0].avatar).toEqual({ uri: 'http://api/api/v1/media/a/' });
+    expect(peopleToMeet([], 'http://api')).toBeNull();
   });
 });
 

@@ -29,3 +29,26 @@ func TestTheLearningSpaceSampleGivesTheFacesAnswersAndOpenQuestions(t *testing.T
 		t.Errorf("nothing more when the counts are met: %d %d", teacher, learner)
 	}
 }
+
+const sampleLearnerFeedJSON = `{"right": [
+  {"kind": "school", "school": {"name": "Riverside Secondary School", "featured": true}},
+  {"kind": "people", "people": [{"name": "Samuel N.", "role": "Learner", "place": "Hillview Secondary", "avatar": {"$asset": "assets/images/mock/pp-samuel.png"}},
+    {"name": "Ms. Wanjiku M.", "role": "Teacher", "place": "Greenfields School", "avatar": {"$asset": "assets/images/mock/home-teacher-2.png"}}]},
+  {"kind": "trending", "tags": [{"tag": "#STEMEducation", "posts": 2400}]}
+]}`
+
+func TestTheNetworkHomeSampleGivesTheFeaturedSchoolPeopleAndTags(t *testing.T) {
+	got, err := networkHomeFromExport(json.RawMessage(sampleLearnerFeedJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.featured != "riverside" {
+		t.Errorf("the featured school is the listed one its name starts with: %q", got.featured)
+	}
+	if len(got.people) != 2 || got.people[0].Name != "Samuel N." || got.people[1].Role != "Teacher" || got.people[1].Avatar.Path != "assets/images/mock/home-teacher-2.png" {
+		t.Errorf("the people: %+v", got.people)
+	}
+	if len(got.tags) != 1 || got.tags[0].Tag != "#STEMEducation" || got.tags[0].Posts != 2400 {
+		t.Errorf("the tags: %+v", got.tags)
+	}
+}

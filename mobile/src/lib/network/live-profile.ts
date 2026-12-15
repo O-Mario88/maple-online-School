@@ -46,13 +46,34 @@ function admissions(s: ApiSchool, now: Date): SchoolProfile['admissions'] {
   return { status, detail: deadline ? `Apply by ${formatDay(deadline)}.` : 'Admissions are open all year.', steps: requirements };
 }
 
-const CARD_STATS = 3;
+type Stat = SchoolCard['stats'][number];
+type Lines = { value: string; label: string } | null;
+
+/** A list over a card stat's two lines: "A Level," over "IGCSE", "STEM, Arts" over "& Sports"; one item over `one`. */
+function twoLines(items: readonly string[], one: string, joinPair = false): Lines {
+  if (!items.length) return null;
+  if (items.length === 1) return { value: items[0], label: one };
+  if (items.length === 2 && !joinPair) return { value: `${items[0]},`, label: items[1] };
+  return { value: items.slice(0, -1).join(', '), label: `& ${items.at(-1)}` };
+}
+
+const stat = (lines: Lines, icon: Stat['icon']): Stat[] => (lines ? [{ ...lines, icon }] : []);
+
+/** The card's stats as the design's: learners, curricula, day or boarding, and programmes. */
+function cardStats(s: ApiSchool): Stat[] {
+  return [
+    ...stat(s.learners > 0 ? { value: n(s.learners), label: 'Learners' } : null, 'cap'),
+    ...stat(twoLines(s.curricula, 'Curriculum'), 'award'),
+    ...stat(twoLines(s.stay.split(' & '), 'School', true), 'building'),
+    ...stat(twoLines(s.programs, 'Programme', true), 'leaf'),
+  ];
+}
 
 /**
- * A listed school's card for the feed's right column: what it published, and its real links. It is
- * never marked "Featured": that would claim a promotion no one paid for or chose.
+ * A listed school's card for the feed's right column: what it published, and its real links. It is marked
+ * "Featured" only while Maple is featuring it.
  */
-export function schoolCardFrom(s: ApiSchool, art: Pick<ProfileArt, 'photo' | 'crest'>, now: Date): SchoolCard {
+export function schoolCardFrom(s: ApiSchool, art: Pick<ProfileArt, 'photo' | 'crest'>, _now: Date): SchoolCard {
   const profile = profileHref(s.slug);
   return {
     id: s.id,
@@ -63,11 +84,12 @@ export function schoolCardFrom(s: ApiSchool, art: Pick<ProfileArt, 'photo' | 'cr
     blurb: s.blurb,
     photo: art.photo,
     crest: art.crest,
-    stats: highlights(s, now).slice(0, CARD_STATS),
+    stats: cardStats(s),
     action: 'Apply Now',
     follow: true,
     links: ['View Profile', 'Admissions Info'],
     go: { 'Apply Now': `/learn/apply?school=${s.id}`, 'View Profile': profile, 'Admissions Info': profile },
+    featured: s.featured,
   };
 }
 

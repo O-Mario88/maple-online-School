@@ -7,9 +7,11 @@ import { useMemo } from 'react';
 
 import { iconArt } from '@/components/picture';
 import type { FeedOps } from '@/features/network/feed/FeedPage';
+import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useUnreadMessages } from '@/lib/messages/unread';
+import { personPhoto } from '@/lib/person-photo';
 import { leaderSchools } from '@/lib/roles';
 import { useClasses } from '@/lib/school/queries';
 import { toast } from '@/lib/toast';
@@ -17,10 +19,10 @@ import { toast } from '@/lib/toast';
 import type { components } from '@/lib/api/schema';
 
 import type { FeedHome, FeedPost, RailCard } from './feed';
-import { useComment, useCreatePost, useFollowSchool, useNetFeed, useReact, useReport, useAnswer } from './feed-queries';
+import { useAnswer, useComment, useCreatePost, useFollowSchool, useNetFeed, useNetworkPeople, useReact, useReport, useTrending } from './feed-queries';
 import { FEED_FRAMES, feedHome, MY_SCHOOL, profileHref } from './frames';
 import { type ApiNetPost, feedPostFrom } from './from-api';
-import { draftFor, type FeedRole, liveRight, teachersToMeet } from './live-feed';
+import { draftFor, type FeedRole, homePosts, liveRight, peopleToMeet } from './live-feed';
 import { schoolCardFrom } from './live-profile';
 import { useNetworkSchools } from './queries';
 import { sent } from './sent';
@@ -28,8 +30,12 @@ import { sent } from './sent';
 const ROLE_LABEL: Readonly<Record<FeedRole, string>> = { learner: 'Learner', parent: 'Parent', teacher: 'Teacher', school: 'School Admin' };
 const PERSON = iconArt('person', 'slate');
 const SCHOOL = iconArt('building', 'blue');
-const CARD_ART = { photo: require('@/assets/images/network-campus.jpg') as number, crest: SCHOOL };
+const CAMPUS = require('@/assets/images/network-campus.jpg') as number;
 type ApiSchool = components['schemas']['NetworkSchool'];
+type ApiPerson = components['schemas']['NetworkPerson'];
+
+/** The school's own campus photo and crest, or a campus picture and a school mark until it adds them. */
+const cardArt = (s: ApiSchool) => ({ photo: s.photo ? { uri: apiLink(s.photo, API_URL) } : CAMPUS, crest: s.crest ? { uri: apiLink(s.crest, API_URL) } : SCHOOL });
 const NO_POST = 'Parents follow schools, events and updates here. Posting is for learners, teachers and schools.';
 
 /** Runs an API call for a button: true when it went through, otherwise the reason is shown. */
@@ -72,14 +78,14 @@ export function useFeedOps(role: FeedRole, places: Parameters<typeof draftFor>[1
 }
 
 /**
- * A learner's own right-column cards, as the sample's: a listed school to look at (one they follow
- * first, else the first listed) and their own teachers to connect with.
+ * A learner's own right-column cards, as the design's: a listed school to look at (the one Maple is featuring,
+ * else one they follow, else the first listed) and people at their level in other schools to connect with.
  */
-function learnerCards(posts: readonly ApiNetPost[], listed: readonly ApiSchool[], classes: Parameters<typeof teachersToMeet>[0], schools: Parameters<typeof teachersToMeet>[1], now: Date): RailCard[] {
+function learnerCards(posts: readonly ApiNetPost[], listed: readonly ApiSchool[], people: readonly ApiPerson[], now: Date): RailCard[] {
   const followed = new Set(posts.filter((p) => p.following && p.school).map((p) => p.school?.id));
-  const school = listed.find((s) => followed.has(s.id)) ?? listed[0];
-  const people = teachersToMeet(classes, schools);
-  return [...(school ? [{ kind: 'school' as const, school: schoolCardFrom(school, CARD_ART, now) }] : []), ...(people ? [people] : [])];
+  const school = listed.find((s) => s.featured) ?? listed.find((s) => followed.has(s.id)) ?? listed[0];
+  const connect = peopleToMeet(people, API_URL);
+  return [...(school ? [{ kind: 'school' as const, school: schoolCardFrom(school, cardArt(school), now) }] : []), ...(connect ? [connect] : [])];
 }
 
 export function useLiveFeed(role: FeedRole): { pending: boolean; error: Error | null; home: FeedHome | null; ops: FeedOps } {
@@ -87,6 +93,8 @@ export function useLiveFeed(role: FeedRole): { pending: boolean; error: Error | 
   const feed = useNetFeed('all');
   const classes = useClasses();
   const listed = useNetworkSchools();
+  const people = useNetworkPeople(role === 'learner');
+  const trending = useTrending();
   const unread = useUnreadMessages();
   const memberships = useMemo(() => me.data?.memberships ?? [], [me.data]);
   const leads = leaderSchools(memberships).map((s) => s.id);
@@ -97,18 +105,21 @@ export function useLiveFeed(role: FeedRole): { pending: boolean; error: Error | 
     const first = memberships.find((m) => m.status === 'active');
     const slug = first ? listed.data?.find((s) => s.id === first.institution_id)?.slug : undefined;
     const school = first ? { name: first.institution_name, href: slug ? profileHref(slug) : MY_SCHOOL } : undefined;
-    const person = role === 'school' && first ? { name: first.institution_name, role: ROLE_LABEL.school, avatar: SCHOOL } : { name: me.data.full_name, role: ROLE_LABEL[role], avatar: PERSON };
+    const person =
+      role === 'school' && first
+        ? { name: first.institution_name, role: ROLE_LABEL.school, avatar: SCHOOL }
+        : { name: me.data.full_name, role: ROLE_LABEL[role], avatar: personPhoto(me.data.photo_url, API_URL) ?? PERSON };
     const now = new Date();
     return feedHome(FEED_FRAMES[role], {
       person,
       ...(role === 'school' && first ? { account: { name: first.institution_name, avatar: SCHOOL } } : {}),
       school,
-      posts: feed.data.map((p) => feedPostFrom(p, API_URL, now, me.data?.id)),
+      posts: homePosts(role, feed.data).map((p) => feedPostFrom(p, API_URL, now, me.data?.id)),
       // Real counts only: none of the design's sample ones.
       counts: { messages: unread },
-      right: [...(role === 'learner' ? learnerCards(feed.data, listed.data ?? [], classes.data ?? [], memberships, now) : []), ...liveRight(role, feed.data)],
+      right: [...(role === 'learner' ? learnerCards(feed.data, listed.data ?? [], people.data ?? [], now) : []), ...liveRight(role, feed.data, trending.data)],
     });
-  }, [me.data, feed.data, memberships, role, listed.data, classes.data, unread]);
+  }, [me.data, feed.data, memberships, role, listed.data, people.data, trending.data, unread]);
   const queries = [me, feed];
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, home, ops };
 }

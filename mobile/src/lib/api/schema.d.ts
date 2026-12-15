@@ -39089,6 +39089,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/people/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People to connect with
+         * @description For a learner, learners at their own level in other schools (by first name and initial) and the teachers of that level there, in turn, those with a photo first; up to three. Connect invites them to a study group.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["NetworkPerson"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/trending/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trending hashtags
+         * @description The five hashtags most used in posts a whole level or the network may read, each post counted once a tag, with the posts from before Maple's records.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The hashtags, most used first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: {
+                                tag: string;
+                                /** Format: int64 */
+                                posts: number;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/network/learning/": {
         parameters: {
             query?: never;
@@ -44324,6 +44412,19 @@ export interface components {
             km: number | null;
             /** @description The chips the school chose for its card; empty when it hasn't */
             tags: string[];
+            /** @description True while Maple is featuring the school */
+            featured: boolean;
+        };
+        NetworkPerson: {
+            /** Format: int64 */
+            id: number;
+            /** @description A learner's first name and initial; a teacher's name */
+            name: string;
+            /** @enum {string} */
+            role: "Learner" | "Teacher";
+            /** @description Their school */
+            place: string;
+            photo: string | null;
         };
         /** @description What a learner chose to share for matching. Only they read it. */
         NetworkPrefs: {

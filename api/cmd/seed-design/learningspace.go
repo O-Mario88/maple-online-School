@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -241,4 +242,148 @@ func (s *seeder) learnerDidToday(p feedPeople, now time.Time) error {
 	}
 	return s.exec(`INSERT INTO net_reactions (post_id, user_id, kind, created_at) VALUES ($1, $2, 'join', $3)
 		ON CONFLICT DO NOTHING`, project, p.learner, now)
+}
+
+// The School Network home's right column (mock learner.learnerFeed): the school Maple is featuring, people at
+// the design learner's level in another school to connect with, and the hashtags' post totals.
+
+type samplePerson struct {
+	Name   string   `json:"name"`
+	Role   string   `json:"role"`
+	Avatar assetRef `json:"avatar"`
+}
+
+type sampleTag struct {
+	Tag   string `json:"tag"`
+	Posts int    `json:"posts"`
+}
+
+type networkHomeSample struct {
+	featured string // the listed school's slug
+	people   []samplePerson
+	tags     []sampleTag
+}
+
+const (
+	// featuredFor is how long the seeded featuring lasts.
+	featuredFor = 30 * 24 * time.Hour
+	// peopleSchool is the listed school the suggested people are at, one that isn't the learner's or featured.
+	peopleSchool = "kigezi"
+)
+
+func networkHomeFromExport(raw json.RawMessage) (networkHomeSample, error) {
+	var x struct {
+		Right []struct {
+			Kind   string `json:"kind"`
+			School struct {
+				Name     string `json:"name"`
+				Featured bool   `json:"featured"`
+			} `json:"school"`
+			People []samplePerson `json:"people"`
+			Tags   []sampleTag    `json:"tags"`
+		} `json:"right"`
+	}
+	if err := json.Unmarshal(raw, &x); err != nil {
+		return networkHomeSample{}, fmt.Errorf("the network home sample: %w", err)
+	}
+	var out networkHomeSample
+	for _, c := range x.Right {
+		switch c.Kind {
+		case "school":
+			if c.School.Featured {
+				out.featured = strings.ToLower(strings.Fields(c.School.Name)[0])
+			}
+		case "people":
+			out.people = c.People
+		case "trending":
+			out.tags = c.Tags
+		}
+	}
+	if out.featured == "" || len(out.people) == 0 || len(out.tags) == 0 {
+		return out, errors.New("the network home sample has no featured school, people or tags")
+	}
+	return out, nil
+}
+
+func seedNetworkHome(s *seeder, pages pagesExport, appRoot string, now time.Time) error {
+	var learner struct {
+		LearnerFeed json.RawMessage `json:"learnerFeed"`
+	}
+	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.LearnerFeed) == 0 {
+		return fmt.Errorf("the export has no network home sample: %v", err)
+	}
+	sample, err := networkHomeFromExport(learner.LearnerFeed)
+	if err != nil {
+		return err
+	}
+	p, err := s.feedPeople()
+	if err != nil {
+		return err
+	}
+	if err := s.exec(`UPDATE network_profiles SET featured_until = $2, featured_by = $3 WHERE slug = $1`, sample.featured, now.Add(featuredFor), p.admin); err != nil {
+		return fmt.Errorf("feature %s: %w", sample.featured, err)
+	}
+	if err := s.peopleToConnect(p, sample.people, appRoot); err != nil {
+		return err
+	}
+	return s.tagsBefore(sample.tags)
+}
+
+// peopleToConnect puts the design's people at the design learner's level in another listed school, with their
+// photos: the teacher teaches the class the learners are in.
+func (s *seeder) peopleToConnect(p feedPeople, people []samplePerson, appRoot string) error {
+	school, err := s.scalar(`SELECT school_id FROM network_profiles WHERE slug = $1`, peopleSchool)
+	if err != nil {
+		return fmt.Errorf("the people's school: %w", err)
+	}
+	var teacher int64
+	var learners []int64
+	// Newest first is how the API lists them, so the last of the design's is made first.
+	for i := range people {
+		x := people[len(people)-1-i]
+		var id int64
+		if x.Role == "Teacher" {
+			if id, err = s.person(x.Name, "teacher", ""); err == nil {
+				err = s.member(id, school, "class_teacher")
+			}
+			teacher = id
+		} else {
+			id, err = s.practiceLearner(x.Name, "", school)
+			learners = append(learners, id)
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", x.Name, err)
+		}
+		if err := s.sharedProfilePhoto(mediaBlobs(), id, filepath.Join(appRoot, filepath.Clean(x.Avatar.Path))); err != nil {
+			return fmt.Errorf("%s's photo: %w", x.Name, err)
+		}
+	}
+	if teacher == 0 {
+		return errors.New("the people to connect with have no teacher")
+	}
+	class, err := s.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
+		VALUES ('Senior 3', 'private', true, now(), $1, $2, $3) RETURNING id`, p.level, school, teacher)
+	if err != nil {
+		return fmt.Errorf("their class: %w", err)
+	}
+	for _, l := range learners {
+		if err := s.exec(`INSERT INTO classes_classenrollment (status, enrolled_at, enrolled_class_id, student_id) VALUES ('active', now(), $1, $2)`, class, l); err != nil {
+			return fmt.Errorf("enrol: %w", err)
+		}
+	}
+	return nil
+}
+
+// tagsBefore stores each tag's posts from before the records: the design's total less the network's own.
+func (s *seeder) tagsBefore(tags []sampleTag) error {
+	for _, t := range tags {
+		own, err := s.scalar(`SELECT count(*) FROM net_posts WHERE status = 'published' AND scope IN ('maple_level', 'public') AND body ~* ('(^|[^A-Za-z0-9_])' || $1 || '([^A-Za-z0-9_]|$)')`, t.Tag)
+		if err != nil {
+			return fmt.Errorf("%s's own posts: %w", t.Tag, err)
+		}
+		if err := s.exec(`INSERT INTO net_tags_before (tag, posts) VALUES ($1, $2) ON CONFLICT (tag) DO UPDATE SET posts = EXCLUDED.posts`, t.Tag, max(0, int64(t.Posts)-own)); err != nil {
+			return fmt.Errorf("%s: %w", t.Tag, err)
+		}
+	}
+	return nil
 }

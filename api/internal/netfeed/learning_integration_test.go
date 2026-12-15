@@ -114,3 +114,53 @@ func TestTodaysTicksAndBadgesComeFromWhatTheLearnerDid(t *testing.T) {
 		t.Errorf("joining a study group today: %v", today)
 	}
 }
+
+func TestPeopleToConnectWithAreLearnersAndTeachersAtTheLearnersLevelInOtherSchools(t *testing.T) {
+	x := newWorld(t)
+	farTeacher := scalar(t, x.World, `SELECT teacher_id FROM classes_class c JOIN classes_classenrollment e ON e.enrolled_class_id = c.id WHERE e.student_id = $1`, x.far)
+	withPhoto(t, x, x.far)
+	code, body := x.Call(x.learner, http.MethodGet, "/api/v1/network/people/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("people: %d %v", code, body)
+	}
+	people := body["results"].([]any)
+	if len(people) != 2 {
+		t.Fatalf("the P5 learner and teacher at school B, and nobody from school A or P6: %v", people)
+	}
+	learner, teacher := people[0].(map[string]any), people[1].(map[string]any)
+	if learner["role"] != "Learner" || learner["id"] != float64(x.far) || !strings.Contains(learner["photo"].(string), "/api/v1/media/") {
+		t.Errorf("a learner first, with their photo: %v", learner)
+	}
+	if name := learner["name"].(string); !strings.HasPrefix(name, "Test ") || !strings.HasSuffix(name, ".") || len(name) != len("Test S.") {
+		t.Errorf("another school's learner is shown by first name and initial: %q", name)
+	}
+	if teacher["role"] != "Teacher" || teacher["id"] != float64(farTeacher) || teacher["photo"] != nil || !strings.HasPrefix(teacher["place"].(string), "Network B") {
+		t.Errorf("then a teacher of that level, with their school: %v", teacher)
+	}
+	if _, body := x.Call(x.teacher, http.MethodGet, "/api/v1/network/people/", nil); len(body["results"].([]any)) != 0 {
+		t.Errorf("only learners get suggestions here: %v", body)
+	}
+}
+
+func TestTrendingCountsEachHashtagsPostsWithThoseFromBefore(t *testing.T) {
+	x := newWorld(t)
+	tag := fmt.Sprintf("#Trend%d", x.learner)
+	if _, err := x.Pool.Exec(context.Background(), `INSERT INTO net_tags_before (tag, posts) VALUES ($1, 100000)`, tag); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = x.Pool.Exec(context.Background(), `DELETE FROM net_tags_before WHERE tag = $1`, tag) })
+	for range 2 {
+		if code, _ := x.post(x.teacher, map[string]any{"kind": "post", "scope": "maple_level", "level": x.p5, "body": "Great week " + strings.ToLower(tag) + " " + tag}); code != http.StatusCreated {
+			t.Fatalf("post: %d", code)
+		}
+	}
+	// A post only teachers may see doesn't show its tags to learners.
+	if code, _ := x.post(x.teacher, map[string]any{"kind": "post", "scope": "teachers", "body": "Staff only " + tag}); code != http.StatusCreated {
+		t.Fatalf("teachers' post: %d", code)
+	}
+	_, body := x.Call(x.learner, http.MethodGet, "/api/v1/network/trending/", nil)
+	top := body["results"].([]any)[0].(map[string]any)
+	if top["tag"] != tag || top["posts"] != float64(100002) {
+		t.Errorf("the tag keeps its spelling and counts each post once, with those from before: %v", top)
+	}
+}

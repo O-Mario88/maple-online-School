@@ -13996,6 +13996,51 @@ paths:
       responses:
         "204": { description: Off }
         "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/network/people/:
+    get:
+      summary: People to connect with
+      description: >-
+        For a learner, learners at their own level in other schools (by first name and initial) and the teachers
+        of that level there, in turn, those with a photo first; up to three. Connect invites them to a study group.
+      responses:
+        "200":
+          description: The people
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    maxItems: 3
+                    items: { $ref: "#/components/schemas/NetworkPerson" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/network/trending/:
+    get:
+      summary: Trending hashtags
+      description: >-
+        The five hashtags most used in posts a whole level or the network may read, each post counted once a tag,
+        with the posts from before Maple's records.
+      responses:
+        "200":
+          description: The hashtags, most used first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: object
+                      required: [tag, posts]
+                      properties:
+                        tag: { type: string }
+                        posts: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/network/learning/:
     get:
       summary: Your learning space
@@ -18116,7 +18161,7 @@ components:
         learners: { type: integer, format: int64, description: "Learners who added the class to their calendar" }
     NetworkSchool:
       type: object
-      required: [id, slug, name, town, district, curricula, levels, stay, mode, programs, facilities, blurb, pass_rate, learners, established, scholarships, admissions, exam_centre, vacancies, apply, views, listed_at, photo, crest, rating, reviews, km, tags]
+      required: [id, slug, name, town, district, curricula, levels, stay, mode, programs, facilities, blurb, pass_rate, learners, established, scholarships, admissions, exam_centre, vacancies, apply, views, listed_at, photo, crest, rating, reviews, km, tags, featured]
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
@@ -18200,6 +18245,16 @@ components:
         reviews: { type: integer }
         km: { type: integer, nullable: true, description: From the centre of the learner's chosen district; null when either isn't known }
         tags: { type: array, items: { type: string }, description: The chips the school chose for its card; empty when it hasn't }
+        featured: { type: boolean, description: True while Maple is featuring the school }
+    NetworkPerson:
+      type: object
+      required: [id, name, role, place, photo]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, description: A learner's first name and initial; a teacher's name }
+        role: { type: string, enum: [Learner, Teacher] }
+        place: { type: string, description: Their school }
+        photo: { type: string, nullable: true }
     NetworkPrefs:
       type: object
       description: What a learner chose to share for matching. Only they read it.

@@ -41,6 +41,31 @@ export function useLearningSpace() {
   });
 }
 
+/** People at a learner's level in other schools to invite to a study group. */
+export function useNetworkPeople(enabled: boolean) {
+  return useQuery({
+    queryKey: ['network', 'people'],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/network/people/');
+      if (error || !data) fail(error, 'Could not load people to connect with.');
+      return data.results;
+    },
+  });
+}
+
+/** The network's most used hashtags. */
+export function useTrending() {
+  return useQuery({
+    queryKey: ['network', 'trending'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/network/trending/');
+      if (error || !data) fail(error, 'Could not load trending topics.');
+      return data.results;
+    },
+  });
+}
+
 /** One post the viewer can see (404 when they can't). */
 export function useNetPost(id: number | null) {
   return useQuery({

@@ -162,3 +162,25 @@ func TestPlansAreTheSchoolPlansOnSaleAtTodaysVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyASchoolMapleIsFeaturingNowIsMarkedFeatured(t *testing.T) {
+	w := newWorld(t)
+	learner := w.Person("student", "", 0)
+	district := "Featured " + token()
+	now := listed(w, "Now", profile{district: district})
+	ended := listed(w, "Ended", profile{district: district})
+	never := listed(w, "Never", profile{district: district})
+	mustExec(t, w, `UPDATE network_profiles SET featured_until = now() + interval '7 days' WHERE school_id = $1`, now)
+	mustExec(t, w, `UPDATE network_profiles SET featured_until = now() - interval '1 day' WHERE school_id = $1`, ended)
+
+	_, page := w.Call(learner, http.MethodGet, listPath(map[string]string{"district": district}), nil)
+	for id, want := range map[int64]bool{now: true, ended: false, never: false} {
+		if got := school(page, id); got == nil || got["featured"] != want {
+			t.Errorf("school %d featured should be %v: %v", id, want, got)
+		}
+	}
+	_, one := w.Call(learner, http.MethodGet, fmt.Sprintf("/api/v1/network/schools/%d/", now), nil)
+	if one["featured"] != true {
+		t.Errorf("the profile says so too: %v", one["featured"])
+	}
+}
