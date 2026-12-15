@@ -53,6 +53,9 @@ interface StatTile {
   sub: string;
   color: string;
   soft: string;
+  /** The phone tile's pale background and the pill behind its last line (Edwin's tile design, 15 Dec 2026). */
+  tile: string;
+  pill: string;
   href: Href;
 }
 
@@ -66,10 +69,12 @@ function statTiles(d: D, wide: boolean): StatTile[] {
       sub: d.progressDelta ?? (wide ? 'Term average' : 'Average'),
       color: Maple.blue,
       soft: Maple.blueSoft,
+      tile: Maple.blueSoft,
+      pill: Maple.blueSelected,
       href: '/learn/progress',
     },
-    { key: 'todo', icon: 'clipboard', label: wide ? 'Assignments' : 'Work', value: String(d.toDo), sub: 'To do', color: Palette.orange700, soft: Palette.orange100, href: '/learn/assignments' },
-    { key: 'marked', icon: 'check', label: 'Marked', value: String(d.marked), sub: 'This term', color: Maple.successText, soft: Maple.successSoft, href: '/learn/assignments' },
+    { key: 'todo', icon: 'clipboard', label: wide ? 'Assignments' : 'Work', value: String(d.toDo), sub: 'To do', color: Palette.orange700, soft: Palette.orange100, tile: Palette.orange50, pill: Palette.orange100, href: '/learn/assignments' },
+    { key: 'marked', icon: 'check', label: 'Marked', value: String(d.marked), sub: 'This term', color: Maple.successText, soft: Maple.successSoft, tile: Palette.green50, pill: Palette.green100, href: '/learn/assignments' },
     {
       key: 'classes',
       icon: 'calendar',
@@ -78,12 +83,15 @@ function statTiles(d: D, wide: boolean): StatTile[] {
       sub: 'This week',
       color: Maple.blue,
       soft: Palette.blue100,
+      tile: Palette.indigo50,
+      pill: Palette.indigo100,
       href: '/learn/live',
     },
   ];
 }
 
 export function Stats({ d, wide }: { d: D; wide: boolean }) {
+  if (!wide) return <PhoneStats tiles={statTiles(d, false)} />;
   return (
     <Panel style={s.stats}>
       {statTiles(d, wide).map((t) => (
@@ -95,6 +103,30 @@ export function Stats({ d, wide }: { d: D; wide: boolean }) {
             </Type>
             <Type role="kpi">{t.value}</Type>
             <Tinted role="meta" color={t.color}>
+              {t.sub}
+            </Tinted>
+          </View>
+        </Tap>
+      ))}
+    </Panel>
+  );
+}
+
+/** The phone's four tiles, centred as Edwin drew them: icon, name, figure, and what the figure counts in a pill. */
+function PhoneStats({ tiles }: { tiles: readonly StatTile[] }) {
+  return (
+    <Panel style={s.phoneStats}>
+      {tiles.map((t) => (
+        <Tap key={t.key} onPress={() => go(t.href)} style={[s.phoneStat, { backgroundColor: t.tile }]}>
+          <Icon name={t.icon} size={IconSize.section} color={t.color} />
+          <Type role="label" lines={1} style={s.centred}>
+            {t.label}
+          </Type>
+          <Type role="kpi" lines={1} style={s.centred}>
+            {t.value}
+          </Type>
+          <View style={[s.phonePill, { backgroundColor: t.pill }]}>
+            <Tinted role="meta" color={t.color} lines={1}>
               {t.sub}
             </Tinted>
           </View>
@@ -287,6 +319,10 @@ const s = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '22%', minWidth: 72, gap: Space.xxs, padding: Space.xs, borderRadius: Radii.card },
   statWide: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.md, minWidth: 180, padding: Space.md },
   statText: { flexShrink: 1 },
+  phoneStats: { flexDirection: 'row', gap: Space.xs, padding: Space.xs },
+  phoneStat: { flex: 1, minWidth: 0, alignItems: 'center', gap: Space.xxs, paddingVertical: Space.sm, paddingHorizontal: Space.xxs, borderRadius: Radii.panel },
+  phonePill: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: Space.xxs, borderRadius: Radii.pill },
+  centred: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.xs, borderTopWidth: 1, borderTopColor: Maple.border },
   rowHover: { backgroundColor: Maple.blueSoft },
   rowText: { flex: 1, gap: 2 },
