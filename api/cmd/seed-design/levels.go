@@ -9,8 +9,11 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
 
 const (
@@ -109,19 +112,29 @@ func (s *seeder) practiceLevel(l levelLearner, i int, school, term int64, subjec
 		}
 		classmates = append(classmates, id)
 	}
+	total := 0
 	for j, code := range codes {
 		sub, err := s.practiceSubjectFor(subjects, code, school)
 		if err != nil {
 			return err
 		}
 		c := practiceClass{school: school, term: term, level: level, levelName: l.level, subject: sub,
-			learner: learner, classmates: classmates, score: 55 + (i*7+j*11)%40, slot: j}
+			learner: learner, classmates: classmates, score: practiceScore(i, j), slot: j}
 		if err := s.practiceClass(c, now); err != nil {
 			return fmt.Errorf("%s: %w", sub.name, err)
 		}
+		total += c.score
 	}
-	return nil
+	// A published report card, so the learner sees this term's marks.
+	overall := math.Round(float64(total)/float64(len(codes))*100) / 100
+	return s.exec(`INSERT INTO grading_reportcard (overall_score, overall_grade_letter, class_teacher_remarks, headteacher_remarks,
+		  is_published, published_at, generated_at, institution_id, student_id, term_id)
+		VALUES ($1, $2, 'A steady term. Keep practising.', 'Keep it up.', true, now(), now(), $3, $4, $5)`,
+		overall, reports.Band(overall).Grade, school, learner, term)
 }
+
+// practiceScore is the learner's mark in their level's j-th subject: from 55 to 94, varied by level and subject.
+func practiceScore(level, subject int) int { return 55 + (level*7+subject*11)%40 }
 
 // levelSubjects is a level's subjects: its core subjects in the curriculum (curriculum_subjectcombination),
 // or for S5–S6 the A-level combination.

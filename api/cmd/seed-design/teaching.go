@@ -264,14 +264,17 @@ func (s *seeder) reportCard(c apiReport, class int64) error {
 	if err != nil {
 		return err
 	}
-	if in, err := s.enrolled(student, class); err != nil || !in {
+	school := s.classSchool[class]
+	if s.isDesignLearner(s.fakeStudents[c.Student]) {
+		// The design learner's report card is his own school's, for the classes he is in there.
+		school = s.schools[1]
+	} else if in, err := s.enrolled(student, class); err != nil || !in {
 		return err // a learner not in the class has no report card for it
 	}
 	total, err := strconv.ParseFloat(c.OverallScore, 64)
 	if err != nil {
 		return fmt.Errorf("unreadable overall score %q", c.OverallScore)
 	}
-	school := s.classSchool[class]
 	return s.exec(`INSERT INTO grading_reportcard (overall_score, overall_grade_letter, class_teacher_remarks, headteacher_remarks,
 		  is_published, published_at, generated_at, institution_id, student_id, term_id)
 		VALUES ($1, $2, $3, $4, $5, CASE WHEN $5 THEN now() END, now(), $6, $7, $8)`,
