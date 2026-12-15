@@ -34,7 +34,7 @@ const LINE = Maple.blueSelected;
 /** A coloured tile per kind of item, standing in for cover art the API doesn't have. */
 const TILE: Readonly<Record<string, { icon: IconName; tint: string }>> = {
   video: { icon: 'play', tint: Maple.blue },
-  mock_exam: { icon: 'clipboard', tint: Maple.warning },
+  mock_exam: { icon: 'clipboard', tint: Maple.warningText },
   worksheet: { icon: 'edit', tint: Maple.successText },
   textbook: { icon: 'book', tint: Maple.blue },
   notes: { icon: 'notes', tint: Palette.sky600d },

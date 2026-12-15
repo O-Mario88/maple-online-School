@@ -195,7 +195,7 @@ export function OnboardingPhone({ o, plan, live }: { o: Onboarding; plan?: strin
               const on = i === w.current;
               const finished = w.done.includes(i);
               return (
-                <Pressable key={s.title} style={styles.listRow} onPress={() => setOpen(i)} accessibilityRole="button" accessibilityLabel={`Step ${i + 1}: ${s.title}. ${s.body}${finished ? ' Done.' : ''}`}>
+                <Pressable key={s.title} style={styles.listRow} onPress={() => setOpen(i)} accessibilityRole="button" accessibilityHint={`Step ${i + 1}${finished ? ', done' : ''}`}>
                   <View style={styles.rail}>
                     {i > 0 ? <View style={styles.railTop} /> : null}
                     {i < o.steps.length - 1 ? <View style={styles.railBottom} /> : null}

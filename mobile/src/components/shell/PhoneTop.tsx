@@ -31,14 +31,16 @@ type BarIcon = 'menu' | 'search' | 'chat' | 'bell';
 
 /** A plain icon button, like the language globe, with a red count when something is unread. */
 function IconButton({ icon, label, count = 0, small, onPress }: { icon: BarIcon; label: string; count?: number; small: boolean; onPress: () => void }) {
-  const name = count > 0 ? `${label}, ${count} unread` : label;
+  const shown = count > MAX_SHOWN ? `${MAX_SHOWN}+` : String(count);
+  // The name says what the badge draws, capped the same way, so the screen and a screen reader agree.
+  const name = count > 0 ? `${label}, ${shown} unread` : label;
   return (
     <Pressable style={[styles.iconButton, small && styles.iconButtonSmall]} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} onPress={onPress}>
       <Icon name={icon} size={small ? 18 : 20} color={INK} />
       {count > 0 ? (
-        // The count is in the button's name; the badge only draws it, and a capped badge would not match the name's count.
+        // The count is in the button's name; the badge only draws it.
         <View style={styles.badge} {...HIDDEN}>
-          <Text style={styles.badgeText}>{count > MAX_SHOWN ? `${MAX_SHOWN}+` : count}</Text>
+          <Text style={styles.badgeText}>{shown}</Text>
         </View>
       ) : null}
     </Pressable>

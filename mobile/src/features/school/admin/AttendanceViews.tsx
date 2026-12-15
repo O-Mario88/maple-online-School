@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { StaffRow } from '@/lib/school/attendance-design';
@@ -98,7 +98,7 @@ export function AttendanceDesk({ a, live }: { a: AttendanceData; live?: Attendan
   const cCols: readonly Column<ClassRow>[] = [
     { label: 'Grade', flex: 1.3, render: (x) => <Cell strong>{x.grade}</Cell> },
     { label: 'Total', flex: 0.7, align: 'center', render: (x) => <Cell>{x.enrolled}</Cell> },
-    { label: 'Present', flex: 1.05, align: 'center', render: (x) => <Cell strong color={GREEN}>{x.present}</Cell> },
+    { label: 'Present', flex: 1.05, align: 'center', render: (x) => <Cell strong color={Maple.successText}>{x.present}</Cell> },
     { label: 'Late', flex: 0.6, align: 'center', render: (x) => <Cell strong color={Maple.warning}>{x.late}</Cell> },
     { label: 'Absent', flex: 1, align: 'center', render: (x) => <Cell strong color={RED}>{x.absent}</Cell> },
     { label: 'Rate', flex: 1, align: 'center', render: (x) => <Pill label={x.rate} tone="green" size={12.5} /> },
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   punctWho: { fontSize: 14.5, fontWeight: '600', color: NAVY },
   punctPct: { fontSize: 16, fontWeight: '800', color: NAVY },
   punctBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-  delta: { fontSize: 12, fontWeight: '600', color: GREEN },
+  delta: { fontSize: 12, fontWeight: '600', color: Maple.successText },
   colClass: { flex: 1.45 },
   colGate: { flex: 0.8 },
   colAlerts: { flex: 1 },

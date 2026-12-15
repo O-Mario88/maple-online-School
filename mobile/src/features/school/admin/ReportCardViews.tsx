@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
-import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { MarkRow, MarkStatus } from '@/mock/school-admin';
@@ -349,11 +349,11 @@ export function ReportCardsDesk({ a, live }: { a: Admin; live?: ReportCardsLive 
   const termName = live ? live.term : 'Term 1, 2026';
   const columns: readonly Column<MarkRow>[] = [
     { label: '#', width: 30, render: (m) => <Cell>{m.n}</Cell> },
-    { label: 'Student Name', flex: 1.7, render: (m) => <Cell strong color={m.status === 'Needs Review' ? RED : undefined}>{m.name}</Cell> },
+    { label: 'Student Name', flex: 1.7, render: (m) => <Cell strong color={m.status === 'Needs Review' ? Maple.errorText : undefined}>{m.name}</Cell> },
     { label: 'Adm. No.', flex: 1, render: (m) => <Cell>{m.adm}</Cell> },
     { label: 'Class', flex: 0.7, render: (m) => <Cell>{m.cls}</Cell> },
-    { label: 'Marks (100)', flex: 1, align: 'center', render: (m) => <Cell strong color={below(m) ? RED : undefined}>{markText(m)}</Cell> },
-    { label: 'Grade', flex: 0.7, align: 'center', render: (m) => <Cell strong color={below(m) ? RED : undefined}>{m.grade}</Cell> },
+    { label: 'Marks (100)', flex: 1, align: 'center', render: (m) => <Cell strong color={below(m) ? Maple.errorText : undefined}>{markText(m)}</Cell> },
+    { label: 'Grade', flex: 0.7, align: 'center', render: (m) => <Cell strong color={below(m) ? Maple.errorText : undefined}>{m.grade}</Cell> },
     { label: 'Status', flex: 1.3, render: (m) => <StatusCell label={m.status} tone={STATUS_TONE[m.status]} /> },
   ];
   return (
@@ -548,7 +548,7 @@ export function ReportCardsPhone({ a, live }: { a: Admin; live?: ReportCardsLive
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   dim: { opacity: 0.55 },
-  red: { color: RED },
+  red: { color: Maple.errorText },
   stats: { marginTop: 16 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginTop: 16 },
   main: { flex: 1, minWidth: 0, gap: 16 },

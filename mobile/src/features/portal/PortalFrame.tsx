@@ -395,11 +395,11 @@ export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
         const on = t.href === path;
         const color = on ? BLUE : BODY;
         return (
-          <Pressable key={t.label} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.label}, ${t.badge} unread` : t.label}>
+          <Pressable key={t.label} style={styles.tabItem} onPress={() => openMenuPage(t.href as never)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.badge ? `${t.badge} ${t.label} unread` : t.label}>
             <View>
               <Icon name={t.icon} size={26} color={color} />
               {t.badge ? (
-                // The tab's name already says how many are unread, so the badge's number isn't read twice.
+                // The tab's name already says how many are unread (badge first, as drawn), so the number isn't read twice.
                 <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.tabBadgeAt}>
                   <CountBadge count={t.badge} size={19} style={styles.tabBadge} />
                 </View>

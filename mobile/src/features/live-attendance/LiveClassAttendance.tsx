@@ -82,7 +82,7 @@ export function LiveClassAttendance({ school = false }: Props) {
             <Figures f={view.range} />
           </View>
           {view.perClass ? <Type role="meta">{`${view.perClass} learners per live class on average.`}</Type> : null}
-          <View style={s.bars} accessible accessibilityLabel={view.bars.map((b) => `${b.label}: ${b.attendances}`).join(', ')}>
+          <View style={s.bars} accessible accessibilityRole="image" accessibilityLabel={view.bars.map((b) => `${b.label}: ${b.attendances}`).join(', ')}>
             {view.bars.map((b) => (
               <View key={b.label} style={s.barSlot}>
                 <View style={[s.bar, { height: Math.max(2, b.share * BAR_HEIGHT) }]} />
