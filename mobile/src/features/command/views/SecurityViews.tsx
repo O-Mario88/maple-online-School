@@ -4,27 +4,93 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AreaChart } from '@/features/command/kit/CmdCharts';
 import { CmdStat, KpiGrid, OutlineBtn, Panel, PersonCell, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
-import { advanceAlert, dueState, runRlsAudit } from '@/features/command/logic/security';
+import { advanceAlert, dueState, type RequestStatus, type RequestType, type RlsPolicy, runRlsAudit, type TicketStatus } from '@/features/command/logic/security';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, RED, type Tone } from '@/features/portal/tokens';
 import { PageHead } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
-import type { CrossTenantAlert } from '@/mock/command-center/security';
+import type { KpiData } from '@/mock/command-center/shared';
+import type { CrossTenantAlert, Severity } from '@/mock/command-center/security';
 import { Maple } from '@/constants/maple';
 
-type S = CommandData['security'];
+/** A portrait: a picture in the app, or a stored photo's address. */
+type Face = number | string;
+
+/** What the feeds show of an event, a privacy request and a ticket. */
+export interface FeedEvent {
+  id: string;
+  avatar?: Face;
+  user: string;
+  action: string;
+  /** As the design writes it: "Oct 26, 2026 14:32". */
+  when: string;
+  severity: Severity;
+}
+export interface FeedRequest {
+  id: string;
+  avatar?: Face;
+  name: string;
+  type: RequestType;
+  subject: string;
+  status: RequestStatus;
+  due: string;
+}
+export interface FeedTicket {
+  id: string;
+  avatar?: Face;
+  subject: string;
+  category: string;
+  level?: string;
+  assignee?: string;
+  status: TicketStatus;
+}
+
+/** What the dashboard draws. */
+export interface SecurityDash {
+  TODAY: string;
+  dashStats: readonly KpiData[];
+  alerts: readonly CrossTenantAlert[];
+  policies: readonly RlsPolicy[];
+  events: readonly FeedEvent[];
+  requests: readonly FeedRequest[];
+  tickets: readonly FeedTicket[];
+  failedLogins: { labels: readonly string[]; values: readonly number[] };
+}
+export interface SecurityData {
+  me: CmdMe;
+  ranges: readonly string[];
+  security: SecurityDash;
+}
+
+/** What a live build does where the design changes the page alone or shows a toast. */
+export interface SecurityLive {
+  range: string;
+  setRange: (range: string) => void;
+  refresh: () => void;
+  exportReport: () => void;
+  /** Contains an open alert or resolves a contained one with a note. */
+  advance: (id: string, note?: string) => void;
+  runAudit: () => void;
+  /** When the tenant audit last ran, as the design writes it. */
+  ranAt: string;
+}
+
+type S = SecurityDash;
 const SEV_TONE: Readonly<Record<string, Tone>> = { Critical: 'red', High: 'orange', Medium: 'orange', Low: 'green', Info: 'blue' };
 const ALERT_TONE: Readonly<Record<CrossTenantAlert['status'], Tone>> = { Open: 'red', Contained: 'orange', Resolved: 'green' };
 
-function useDash(s: S) {
-  const [alerts, setAlerts] = useState<readonly CrossTenantAlert[]>(s.alerts);
-  const [audit, setAudit] = useState(() => runRlsAudit(s.policies));
-  const [ranAt, setRanAt] = useState('Today, 06:00 (scheduled)');
+function useDash(s: S, live?: SecurityLive) {
+  const [localAlerts, setAlerts] = useState<readonly CrossTenantAlert[]>(s.alerts);
+  const [localAudit, setAudit] = useState(() => runRlsAudit(s.policies));
+  const [localRanAt, setRanAt] = useState('Today, 06:00 (scheduled)');
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
+  const alerts = live ? s.alerts : localAlerts;
+  const audit = live ? runRlsAudit(s.policies) : localAudit;
+  const ranAt = live ? live.ranAt : localRanAt;
   const step = (a: CrossTenantAlert) => {
+    if (live && a.status === 'Open') return live.advance(a.id);
     if (a.status === 'Contained') {
       return setAsk({
         title: `Resolve ${a.id}?`,
@@ -32,6 +98,7 @@ function useDash(s: S) {
         confirm: 'Resolve',
         tone: 'green',
         onConfirm: (note) => {
+          if (live) return live.advance(a.id, note);
           const r = advanceAlert(a, note);
           if (r.error) return toast(r.error);
           setAlerts((prev) => prev.map((x) => (x.id === a.id ? r.alert : x)));
@@ -44,6 +111,7 @@ function useDash(s: S) {
     toast(a.status === 'Open' ? `${a.id} contained: sessions revoked and the affected query blocked.` : `${a.id} is already resolved.`);
   };
   const runAudit = () => {
+    if (live) return live.runAudit();
     const r = runRlsAudit(s.policies);
     setAudit(r);
     setRanAt('Just now (manual run)');
@@ -153,10 +221,12 @@ function FailedLogins({ s }: { s: S }) {
 }
 
 /** Maple Command › Security Dashboard: privileged actions, cross-tenant alerts, privacy requests and escalations. */
-export function SecurityDesk({ c }: { c: CommandData }) {
+export function SecurityDesk({ c, live }: { c: SecurityData; live?: SecurityLive }) {
   const s = c.security;
-  const u = useDash(s);
-  const [range, setRange] = useState(c.ranges[0]);
+  const u = useDash(s, live);
+  const [localRange, setLocalRange] = useState(c.ranges[0]);
+  const range = live ? live.range : localRange;
+  const setRange = live ? live.setRange : setLocalRange;
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, audit logs, or reference IDs..." active="Security" sub="Security Dashboard">
       <CmdHead
@@ -167,8 +237,8 @@ export function SecurityDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Security report')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Security signals refreshed.')} />
+            <PrimaryBtn label="Export" chevron onPress={live ? live.exportReport : () => exportMenu('Security report')} />
+            <OutlineBtn icon="sync" spoken="Refresh" onPress={live ? live.refresh : () => toast('Security signals refreshed.')} />
           </>
         }
       />
@@ -194,9 +264,9 @@ export function SecurityDesk({ c }: { c: CommandData }) {
   );
 }
 
-export function SecurityPhone({ c }: { c: CommandData }) {
+export function SecurityPhone({ c, live }: { c: SecurityData; live?: SecurityLive }) {
   const s = c.security;
-  const u = useDash(s);
+  const u = useDash(s, live);
   return (
     <CommandPhone me={c.me}>
       <PageHead title="Security" subtitle="Alerts, tenant isolation, privacy requests and escalations." phone />

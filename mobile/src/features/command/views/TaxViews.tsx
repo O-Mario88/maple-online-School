@@ -4,9 +4,9 @@ import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type Vie
 import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, CmdStat, CountTabs, DetailRow, type Kpi, KpiGrid, OutlineBtn, PageStrip, Panel, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
-import { complianceStatus, type EfrisStatus, type Filing, filingState, fileReturn, resendToEfris, TAX_RATES, taxFor, totalWithTax, type TaxType } from '@/features/command/logic/tax';
+import { complianceStatus, type EfrisStatus, type Filing, filingState, fileReturn, resendToEfris, TAX_RATES, taxFor, type TaxTxn, totalWithTax, type TaxType } from '@/features/command/logic/tax';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
@@ -14,11 +14,48 @@ import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { dayLabel as dateLabel } from '@/lib/day-label';
-import type { TaxRow } from '@/mock/command-center/billing';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type B = CommandData['billing'];
+export interface TaxRow extends TaxTxn {
+  n: number;
+  invoice: string;
+  customer: string;
+  kind: 'Institution' | 'Individual';
+  type: string;
+  method: string;
+  notes: string;
+}
+
+export interface TaxBilling {
+  readonly TODAY: string;
+  readonly taxTxns: readonly TaxRow[];
+  readonly filings: readonly Filing[];
+  readonly taxStats: readonly Kpi[];
+  readonly taxTrend: { readonly labels: readonly string[]; readonly vat: readonly number[]; readonly wht: readonly number[]; readonly other: readonly number[] };
+  readonly octoberTax: { readonly VAT: number; readonly WHT: number; readonly DST: number; readonly Other: number };
+  readonly exemptions: readonly { readonly item: string; readonly rule: string }[];
+  readonly taxAudit: readonly string[];
+  readonly taxTabs: readonly string[];
+}
+
+export interface TaxData {
+  readonly me: CmdMe;
+  readonly ranges: readonly string[];
+  readonly billing: TaxBilling;
+}
+
+export interface TaxLive {
+  readonly resendEfris: (refID: string) => Promise<{ receipt?: string; error?: string }>;
+  readonly fileReturn: (filingID: string) => Promise<{ title?: string; error?: string }>;
+  readonly syncEfris: () => Promise<{ syncedCount?: number; error?: string }>;
+  readonly exportReport: () => void;
+  readonly downloadDocument: (docName: string) => void;
+  readonly downloadTxnDocument: (txn: TaxRow, docName: string) => void;
+}
+
+type B = TaxBilling;
+export const TAX_SEARCH = 'Search invoices, transactions, tax filings, institutions, or reference numbers...';
 const PER_PAGE = 10;
 const TAX_LABEL: Readonly<Record<TaxType, string>> = { VAT: 'VAT (18%)', WHT: 'Withholding (6%)', DST: 'Digital Services (2%)' };
 const SHORT: Readonly<Record<TaxType, string>> = { VAT: 'VAT (18%)', WHT: 'WHT (6%)', DST: 'DST (2%)' };
@@ -27,17 +64,20 @@ const COLORS = { VAT: Maple.blue, WHT: Maple.successText, DST: Palette.pink500c,
 const FILING_ICON: Readonly<Record<Tone, IconName>> = { red: 'alert', orange: 'alert', blue: 'clock', green: 'check', purple: 'clock', grey: 'clock' };
 const ugx = (n: number) => n.toLocaleString('en-US');
 
-function useTax(b: B, ME: string) {
+function useTax(b: B, ME: string, live?: TaxLive) {
   const today = b.TODAY;
-  const [txns, setTxns] = useState<readonly TaxRow[]>(b.taxTxns);
-  const [filings, setFilings] = useState<readonly Filing[]>(b.filings);
-  const [audit, setAudit] = useState<readonly string[]>(b.taxAudit);
+  const [localTxns, setLocalTxns] = useState<readonly TaxRow[]>(b.taxTxns);
+  const [localFilings, setLocalFilings] = useState<readonly Filing[]>(b.filings);
+  const [localAudit, setLocalAudit] = useState<readonly string[]>(b.taxAudit);
+  const txns = live ? b.taxTxns : localTxns;
+  const filings = live ? b.filings : localFilings;
+  const audit = live ? b.taxAudit : localAudit;
   const [tab, setTab] = useState(b.taxTabs[0]);
   const [query, setQuery] = useState('');
   const [taxType, setTaxType, taxTypes] = useChoice(['All Tax Types', 'VAT', 'WHT', 'DST']);
   const [status, setStatus, statuses] = useChoice(['All Statuses', 'Collected', 'Pending', 'eFRIS Failed']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(b.taxTxns[0].id);
+  const [openId, setOpenId] = useState<string | null>(b.taxTxns[0]?.id ?? null);
   const [seq, setSeq] = useState(7800);
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
@@ -54,22 +94,79 @@ function useTax(b: B, ME: string) {
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = txns.find((t) => t.id === openId) ?? null;
-  const note = (line: string) => setAudit((prev) => [`${dateLabel(today)} • ${line}`, ...prev]);
+  const note = (line: string) => setLocalAudit((prev) => [`${dateLabel(today)} • ${line}`, ...prev]);
 
   const resend = (t: TaxRow) => {
+    if (live) {
+      void live.resendEfris(t.id).then((out) => {
+        if (out.error) {
+          toast(out.error);
+          return;
+        }
+        toast(`URA eFRIS accepted ${t.id}. Fiscal receipt ${out.receipt ?? ''}.`);
+      });
+      return;
+    }
     const r = resendToEfris(t, seq);
     if (r.error) return toast(r.error);
     setSeq((n) => n + 1);
-    setTxns((prev) => prev.map((x) => (x.id === t.id ? r.txn : x)));
+    setLocalTxns((prev) => prev.map((x) => (x.id === t.id ? r.txn : x)));
     note(`${ME} resent ${t.id} to eFRIS (${r.txn.efrisReceipt})`);
     toast(`URA eFRIS accepted ${t.id}. Fiscal receipt ${r.txn.efrisReceipt}.`);
   };
   const file = (f: Filing) => {
+    if (live) {
+      void live.fileReturn(f.id).then((out) => {
+        if (out.error) {
+          toast(out.error);
+          return;
+        }
+        toast(`${f.title} filed with URA. Acknowledgement saved to Compliance Documents.`);
+      });
+      return;
+    }
     const r = fileReturn(f, dateLabel(today));
     if (r.error) return toast(r.error);
-    setFilings((prev) => prev.map((x) => (x.id === f.id ? r.filing : x)));
+    setLocalFilings((prev) => prev.map((x) => (x.id === f.id ? r.filing : x)));
     note(`${ME} filed ${f.title} on the URA portal`);
     toast(`${f.title} filed with URA. Acknowledgement saved to Compliance Documents.`);
+  };
+  const syncEfris = () => {
+    if (live) {
+      void live.syncEfris().then((out) => {
+        if (out.error) {
+          toast(out.error);
+          return;
+        }
+        toast(`Synced with URA eFRIS. ${out.syncedCount ?? 0} receipts up to date.`);
+      });
+      return;
+    }
+    note(`${ME} synced URA eFRIS receipts`);
+    toast('Synced with URA eFRIS. 248 receipts up to date.');
+  };
+  const exportReport = () => {
+    if (live) {
+      live.exportReport();
+      return;
+    }
+    exportMenu('Tax report');
+  };
+  const downloadDocument = (docName: string) => {
+    if (live) {
+      live.downloadDocument(docName);
+      return;
+    }
+    note(`${ME} downloaded ${docName}`);
+    toast(`Downloading ${docName}…`);
+  };
+  const downloadTxnDocument = (t: TaxRow, docName: string) => {
+    if (live) {
+      live.downloadTxnDocument(t, docName);
+      return;
+    }
+    note(`${ME} downloaded ${docName}`);
+    toast(`Downloading ${docName}…`);
   };
   const compliance = complianceStatus(filings, today);
   const waiting = txns.filter((t) => t.efris !== 'Submitted').length;
@@ -82,7 +179,38 @@ function useTax(b: B, ME: string) {
     setTab(x);
     setPage(1);
   };
-  return { today, txns, rows, shown, tab, setTab: pick, query, setQuery, taxType, setTaxType, taxTypes, status, setStatus, statuses, page: p, pages, setPage, open, setOpenId, resend, filings, file, audit, stats, selected, toggle };
+  return {
+    today,
+    txns,
+    rows,
+    shown,
+    tab,
+    setTab: pick,
+    query,
+    setQuery,
+    taxType,
+    setTaxType,
+    taxTypes,
+    status,
+    setStatus,
+    statuses,
+    page: p,
+    pages,
+    setPage,
+    open,
+    setOpenId,
+    resend,
+    filings,
+    file,
+    syncEfris,
+    exportReport,
+    downloadDocument,
+    downloadTxnDocument,
+    audit,
+    stats,
+    selected,
+    toggle,
+  };
 }
 type U = ReturnType<typeof useTax>;
 
@@ -142,7 +270,7 @@ function Charts({ b, phone = false }: { b: B; phone?: boolean }) {
       <Panel title="Tax Breakdown (Oct 2026)" style={[styles.block, !phone && styles.flex]}>
         <View style={[styles.donutRow, phone && styles.donutPhone]}>
           <Donut slices={parts.map((x) => ({ value: x.value, color: x.color }))} size={phone ? 140 : 150} stroke={22}>
-            <DonutLabel value="UGX 412.6M" caption="Total Tax" size={15} />
+            <DonutLabel value={`UGX ${(total / 1e6).toFixed(1)}M`} caption="Total Tax" size={15} />
           </Donut>
           <View style={[styles.flex, styles.block]}>
             {parts.map((x) => (
@@ -150,7 +278,7 @@ function Charts({ b, phone = false }: { b: B; phone?: boolean }) {
                 <View style={[styles.dot, { backgroundColor: x.color }]} />
                 <Text style={[styles.small, styles.flex]}>{x.label}</Text>
                 <Text style={styles.amt}>{`${(x.value / 1e6).toFixed(1)}M`}</Text>
-                <Text style={styles.pct}>{`${((x.value / total) * 100).toFixed(1)}%`}</Text>
+                <Text style={styles.pct}>{`${(total ? (x.value / total) * 100 : 0).toFixed(1)}%`}</Text>
               </View>
             ))}
           </View>
@@ -218,7 +346,7 @@ function TabBody({ u, b }: { u: U; b: B }) {
     return (
       <View style={styles.block}>
         {['URA TIN Certificate.pdf', 'VAT Registration Certificate.pdf', 'eFRIS Device Registration.pdf', ...u.filings.filter((f) => f.done).map((f) => `${f.title} – Acknowledgement.pdf`)].map((d) => (
-          <Pressable key={d} style={styles.listRow} onPress={() => toast(`Downloading ${d}…`)} accessibilityRole="button" accessibilityLabel={`Download ${d}`}>
+          <Pressable key={d} style={styles.listRow} onPress={() => u.downloadDocument(d)} accessibilityRole="button" accessibilityLabel={`Download ${d}`}>
             <Icon name="doc" size={18} color={RED} />
             <Text style={[styles.filingTitle, styles.flex]}>{d}</Text>
             <Icon name="download" size={16} color={BLUE} />
@@ -317,7 +445,7 @@ function TxnPanel({ u, onClose }: { u: U; onClose?: () => void }) {
       {tab === 'History' ? <Text style={styles.small}>{`Payment received ${dateLabel(t.date)} • Tax computed • ${t.efrisReceipt ? 'eFRIS receipt issued' : 'Waiting for eFRIS'}`}</Text> : null}
       <Text style={styles.section}>Documents</Text>
       {[`Tax Invoice ${t.invoice}.pdf`, ...(t.efrisReceipt ? ['eFRIS Submission Receipt.pdf'] : [])].map((d) => (
-        <Pressable key={d} style={styles.docRow} onPress={() => toast(`Downloading ${d}…`)} accessibilityRole="button" accessibilityLabel={`Download ${d}`}>
+        <Pressable key={d} style={styles.docRow} onPress={() => u.downloadTxnDocument(t, d)} accessibilityRole="button" accessibilityLabel={`Download ${d}`}>
           <Icon name="doc" size={18} color={RED} />
           <Text style={[styles.filingTitle, styles.flex]}>{d}</Text>
           <Icon name="download" size={16} color={BLUE} />
@@ -325,19 +453,27 @@ function TxnPanel({ u, onClose }: { u: U; onClose?: () => void }) {
       ))}
       <View style={styles.inline}>
         <OutlineBtn label="Resend to eFRIS" icon="sync" onPress={() => u.resend(t)} style={styles.flex} />
-        <OutlineBtn label="View in eFRIS" icon="arrowRight" onPress={() => toast(t.efrisReceipt ? `Opening ${t.efrisReceipt} on efris.ura.go.ug.` : 'Not in eFRIS yet. Resend it first.')} style={styles.flex} />
+        <OutlineBtn
+          label="View in eFRIS"
+          icon="arrowRight"
+          onPress={() => {
+            setTab('eFRIS');
+            toast(t.efrisReceipt ? `Fiscal receipt ${t.efrisReceipt} verified in eFRIS.` : 'Not in eFRIS yet. Resend it first.');
+          }}
+          style={styles.flex}
+        />
       </View>
     </Card>
   );
 }
 
 /** Maple Command › Finance › Tax & Compliance on the desktop reference. */
-export function TaxDesk({ c }: { c: CommandData }) {
+export function TaxDesk({ c, live }: { c: CommandData | TaxData; live?: TaxLive }) {
   const b = c.billing;
-  const u = useTax(b, c.me.name);
+  const u = useTax(b, c.me.name, live);
   const [range, setRange] = useState(c.ranges[0]);
   return (
-    <CommandDesk me={c.me} search="Search invoices, transactions, tax filings, institutions, or reference numbers..." active="Finance" sub="Tax & Compliance">
+    <CommandDesk me={c.me} search={TAX_SEARCH} active="Finance" sub="Tax & Compliance">
       <CmdHead
         icon="balance"
         section="Finance"
@@ -346,8 +482,8 @@ export function TaxDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Tax report')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Synced with URA eFRIS. 248 receipts up to date.')} />
+            <PrimaryBtn label="Export" chevron onPress={u.exportReport} />
+            <OutlineBtn icon="sync" onPress={u.syncEfris} />
           </>
         }
       />
@@ -371,9 +507,9 @@ export function TaxDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: totals, charts, the filing calendar and transaction cards. */
-export function TaxPhone({ c }: { c: CommandData }) {
+export function TaxPhone({ c, live }: { c: CommandData | TaxData; live?: TaxLive }) {
   const b = c.billing;
-  const u = useTax(b, c.me.name);
+  const u = useTax(b, c.me.name, live);
   const [view, setView] = useState<'list' | 'detail'>('list');
   if (view === 'detail') {
     return (

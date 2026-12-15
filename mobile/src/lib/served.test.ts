@@ -43,9 +43,8 @@ describe('the routes a real build does not serve (T-06, D2)', () => {
     expect(isServed('/terms')).toBe(true);
     expect(isServed('/learn/library/12')).toBe(true);
     expect(isServed('/schools-network')).toBe(true);
-    // Old addresses that only redirect into a held page are held too.
-    expect(isServed('/command/revenue')).toBe(false);
-    // …and served once the page they lead to is.
+    // Old addresses are served once the page they lead to is live.
+    expect(isServed('/command/revenue')).toBe(true);
     expect(isServed('/command/payouts')).toBe(true);
   });
 

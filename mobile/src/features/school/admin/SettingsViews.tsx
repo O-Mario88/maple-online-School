@@ -1,22 +1,20 @@
 import { type Href, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, Toggle, UnderTabs } from '@/features/portal/PortalParts';
-import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
-import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
-import type { RoleName } from '@/mock/school-admin';
+import { BLUE, BODY, LINE, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
+import { Maple } from '@/constants/maple';
+import { Overlay, Palette } from '@/constants/palette';
 
 import { AdminDesk, AdminPhone, Cell, type Column, DataTable, Face, ListCard, ListRow, MenuRow, MiniBtn, PageHead, Pager, Search, SelectBox, StatusCell, useChoice, useSelection } from '../kit/AdminKit';
-import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import type { SchoolAuditRow, SchoolSettingsLive, SchoolSettingsPageData, SchoolSettingsSectionData, SchoolStaffRow } from './settings-data';
 
-type Admin = MockData['schoolAdmin'];
-type S = Admin['settings'];
-type User = S['users'][number];
-type LogRow = S['log'][number];
+type Admin = SchoolSettingsPageData;
+type S = SchoolSettingsSectionData;
+type User = SchoolStaffRow;
+type LogRow = SchoolAuditRow;
 
 /** A user's photo, or a coloured initial when there is none. */
 function UserFace({ u, size = 30 }: { u: User; size?: number }) {
@@ -31,37 +29,80 @@ function UserFace({ u, size = 30 }: { u: User; size?: number }) {
 /** The plan, capacity, usage, invoices and billing live on Subscription & Billing. */
 const openSubscription = () => router.push('/admin/subscription' as Href);
 
-/** Roles, permissions and the plan, kept as page state. */
-function useSettings(s: S) {
-  const [users, setUsers] = useState<readonly User[]>(s.users);
-  const [role, setRole] = useState(s.roles[0]);
+/** Roles, permissions and the plan, kept as page state or backed by the live API. */
+function useSettings(s: S, live?: SchoolSettingsLive) {
+  const [localUsers, setLocalUsers] = useState<readonly User[]>(s.users);
+  const [role, setRole] = useState(s.roles[0] ?? 'Bursar');
   const [area, setArea] = useState('Finance');
-  const [perms, setPerms] = useState<Readonly<Record<string, Readonly<Record<string, readonly (readonly [string, boolean])[]>>>>>({ [s.roles[0]]: s.permissions });
-  const current = perms[role] ?? s.permissions;
+  const [localPerms, setLocalPerms] = useState<Readonly<Record<string, Readonly<Record<string, readonly (readonly [string, boolean])[]>>>>>({
+    [s.roles[0] ?? 'Bursar']: s.permissions,
+  });
+  const [previewRole, setPreviewRole] = useState(false);
+
+  const users = live ? s.users : localUsers;
+  const current = live ? (s.permissionsByRole?.[role] ?? s.permissions) : (localPerms[role] ?? s.permissions);
+
   const toggle = (label: string, on: boolean) => {
-    setPerms((prev) => ({ ...prev, [role]: { ...(prev[role] ?? s.permissions), [area]: (prev[role] ?? s.permissions)[area].map(([l, v]) => (l === label ? [l, on] : [l, v])) } }));
-    toast(`${role}: “${label}” ${on ? 'allowed' : 'removed'}. Logged in the audit trail.`);
+    if (live) {
+      live.onTogglePermission({ role, area, label, allowed: on });
+      return;
+    }
+    setLocalPerms((prev) => ({
+      ...prev,
+      [role]: {
+        ...(prev[role] ?? s.permissions),
+        [area]: (prev[role] ?? s.permissions)[area].map(([l, v]) => (l === label ? [l, on] : [l, v])),
+      },
+    }));
   };
-  const invite = () => {
-    const n = users.length + 1;
-    setUsers((prev) => [...prev, { n, name: 'New Staff Member', email: `staff${n}@mapleschool.ac.ug`, role: 'Teacher' as RoleName, status: 'Pending', last: 'Invited today', avatar: null }]);
-    toast('Invitation sent. They join as a Teacher until you change their role.');
+
+  const addUser = (input: { name: string; email: string; role: string }) => {
+    if (live) {
+      live.onAddUser(input);
+      return;
+    }
+    const n = localUsers.length + 1;
+    setLocalUsers((prev) => [...prev, { id: Date.now(), n, name: input.name, email: input.email, role: input.role, status: 'Pending', last: 'Invited today', avatar: null }]);
   };
-  return { users, invite, role, setRole, area, setArea, current, toggle };
+
+  const updateUser = (u: User, patch: { role?: string; status?: string }) => {
+    if (live && u.id) {
+      live.onUpdateUser(u.id, patch);
+      return;
+    }
+    setLocalUsers((prev) => prev.map((x) => (x.n === u.n ? { ...x, ...patch } : x)));
+  };
+
+  const deleteUser = (u: User) => {
+    if (live && u.id) {
+      live.onDeleteUser(u.id);
+      return;
+    }
+    setLocalUsers((prev) => prev.filter((x) => x.n !== u.n));
+  };
+
+  return { users, addUser, updateUser, deleteUser, role, setRole, area, setArea, current, toggle, previewRole, setPreviewRole };
 }
 
 /** Permissions for the chosen role and area, as switches. */
 function Permissions({ s, st }: { s: S; st: ReturnType<typeof useSettings> }) {
+  const list = st.current[st.area] ?? [];
+  const enabledCount = list.filter(([, on]) => on).length;
   return (
     <Card style={styles.block}>
       <CardHead title="Role Permissions" subtitle="Configure what each role can access and do within the system." />
       <View style={styles.permHead}>
         <Text style={styles.meta}>Select Role</Text>
         <SelectBox value={st.role} options={s.roles} onChange={st.setRole} style={styles.flex} />
-        <MiniBtn label="View as Role" icon="eye" onPress={() => toast(`Previewing Maple as the ${st.role}. Pages they can't open are hidden.`)} />
+        <MiniBtn label={st.previewRole ? 'Exit Preview' : 'View as Role'} icon="eye" onPress={() => st.setPreviewRole((v) => !v)} />
       </View>
+      {st.previewRole ? (
+        <View style={styles.previewBanner}>
+          <Text style={styles.previewText}>{`Previewing ${st.role}: ${enabledCount} of ${list.length} permissions enabled in ${st.area}.`}</Text>
+        </View>
+      ) : null}
       <UnderTabs items={s.permissionAreas} active={st.area} onChange={st.setArea} size={13.5} spread />
-      {(st.current[st.area] ?? []).map(([label, on]) => (
+      {list.map(([label, on]) => (
         <View key={label} style={styles.perm}>
           <Icon name="info" size={16} color={BODY} />
           <Text style={styles.permText}>{label}</Text>
@@ -73,22 +114,44 @@ function Permissions({ s, st }: { s: S; st: ReturnType<typeof useSettings> }) {
 }
 
 /** Tenant Roles, Permissions, Subscription & Audit Log on the desktop reference. */
-export function SettingsDesk({ a }: { a: Admin }) {
+export function SettingsDesk({ a, live }: { a: Admin; live?: SchoolSettingsLive }) {
   const s = a.settings;
-  const st = useSettings(s);
+  const st = useSettings(s, live);
   const [tab, setTab] = useState(s.tabs[0]);
   const [query, setQuery] = useState('');
   const [roleF, setRoleF, roleFs] = useChoice(['All Roles', ...s.roles]);
-  const [statusF, setStatusF, statusFs] = useChoice(['All Status', 'Active', 'Pending']);
+  const [statusF, setStatusF, statusFs] = useChoice(['All Status', 'Active', 'Pending', 'Suspended']);
   const [act, setAct, acts] = useChoice(['All Activities', 'Records', 'Payments', 'Logins']);
   const [who, setWho, whos] = useChoice(['All Users', ...s.activityUsers]);
   const [range, setRange, ranges] = useChoice(['Oct 1, 2026 – Oct 31, 2026', 'Sep 1, 2026 – Sep 30, 2026']);
   const [page, setPage] = useState(1);
   const [sel, toggle] = useSelection();
+
+  // Modals for real actions (Add Staff, Edit Staff, Bulk Actions, Edit Profile/Billing)
+  const [addingUser, setAddingUser] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newRole, setNewRole] = useState(s.roles[3] ?? 'Teacher');
+  const [menuUser, setMenuUser] = useState<User | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [editField, setEditField] = useState<{ key: string; label: string; value: string } | null>(null);
+  const [fieldDraft, setFieldDraft] = useState('');
+
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return st.users.filter((u) => (roleF === 'All Roles' || u.role === roleF) && (statusF === 'All Status' || u.status === statusF) && (!q || `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q)));
   }, [st.users, query, roleF, statusF]);
+
+  const filteredLog = useMemo(() => {
+    return s.log.filter((x) => {
+      if (who !== 'All Users' && x.user !== who) return false;
+      if (act === 'Records' && !/record|student|staff|role|permission|setting/i.test(x.action)) return false;
+      if (act === 'Payments' && !/payment|fee|invoice|billing/i.test(x.action)) return false;
+      if (act === 'Logins' && !/login|sign|password/i.test(x.action)) return false;
+      return true;
+    });
+  }, [s.log, act, who]);
+
   const uCols: readonly Column<User>[] = [
     { label: '#', width: 26, render: (u) => <Cell>{u.n}</Cell> },
     {
@@ -102,8 +165,8 @@ export function SettingsDesk({ a }: { a: Admin }) {
       ),
     },
     { label: 'Email', flex: 1.6, render: (u) => <Cell lines={2}>{u.email}</Cell> },
-    { label: 'Role', flex: 1.3, render: (u) => <StatusCell label={u.role} tone={a.ROLE_TONE[u.role]} /> },
-    { label: 'Status', flex: 0.8, render: (u) => <StatusCell label={u.status} tone={u.status === 'Active' ? 'green' : 'orange'} /> },
+    { label: 'Role', flex: 1.3, render: (u) => <StatusCell label={u.role} tone={a.ROLE_TONE[u.role] ?? 'blue'} /> },
+    { label: 'Status', flex: 0.8, render: (u) => <StatusCell label={u.status} tone={u.status === 'Active' ? 'green' : u.status === 'Suspended' ? 'red' : 'orange'} /> },
     { label: 'Last Active', flex: 1.1, render: (u) => <Cell>{u.last}</Cell> },
   ];
   const lCols: readonly Column<LogRow>[] = [
@@ -114,12 +177,47 @@ export function SettingsDesk({ a }: { a: Admin }) {
     { label: 'Details', flex: 1.4, render: (x) => <Cell lines={2}>{x.detail}</Cell> },
     { label: 'IP Address', flex: 0.9, render: (x) => <Cell>{x.ip}</Cell> },
   ];
+
   const p = s.plan;
+  const totalOffset = s.totalUsersOffset ?? 18;
+  const pendingOffset = s.pendingOffset ?? 3;
   const stats = [
-    { value: String(st.users.length + 18), label: 'Total Users', sub: `${st.users.filter((u) => u.status === 'Pending').length + 3} pending invitations`, icon: 'people' as const, tone: 'blue' as const },
-    { value: '6', label: 'Active Roles', sub: 'Customizable', icon: 'doc' as const, tone: 'green' as const },
+    { value: String(st.users.length + totalOffset), label: 'Total Users', sub: `${st.users.filter((u) => u.status === 'Pending').length + pendingOffset} pending invitations`, icon: 'people' as const, tone: 'blue' as const },
+    { value: String(s.roles.length), label: 'Active Roles', sub: 'Customizable', icon: 'doc' as const, tone: 'green' as const },
   ];
   const showUsers = tab === 'Users & Roles';
+
+  const prof = s.profile ?? {
+    schoolName: 'Kampala Hill School',
+    curriculumLabel: 'UNEB (Uganda National Curriculum)',
+    address: 'Plot 12, Kampala Road, Kampala',
+    timeZone: 'East Africa Time (UTC+3)',
+    languages: 'English, Luganda',
+    dataRetention: '7 years (Uganda Data Protection Act)',
+    paymentMethod: p.method,
+  };
+
+  const openFieldEdit = (key: string, label: string, value: string) => {
+    setEditField({ key, label, value });
+    setFieldDraft(value);
+  };
+
+  const saveFieldEdit = () => {
+    if (!editField || !fieldDraft.trim()) return;
+    if (live) {
+      live.onUpdateProfile({ [editField.key]: fieldDraft.trim() });
+    }
+    setEditField(null);
+  };
+
+  const submitAddUser = () => {
+    if (!newName.trim() || !newEmail.trim()) return;
+    st.addUser({ name: newName.trim(), email: newEmail.trim(), role: newRole });
+    setNewName('');
+    setNewEmail('');
+    setAddingUser(false);
+  };
+
   return (
     <AdminDesk me={a.me} search="Search users, roles, settings or help..." active="Settings">
       <PageHead title="Settings" subtitle="Manage your school's users, roles, permissions, subscription and system settings." />
@@ -166,9 +264,9 @@ export function SettingsDesk({ a }: { a: Admin }) {
                 subtitle="Manage staff accounts and assign roles."
                 right={
                   <View style={styles.tools}>
-                    <Btn label="Add User" icon="plus" onPress={st.invite} height={40} />
-                    <MiniBtn label="Import" icon="download" onPress={() => toast('Import staff from a spreadsheet: name, email, phone and role.')} />
-                    <MiniBtn label="" icon="more" onPress={() => toast('Export users, resend invitations or bulk change roles.')} />
+                    <Btn label="Add User" icon="plus" onPress={() => setAddingUser(true)} height={40} />
+                    <MiniBtn label="Import" icon="download" onPress={() => router.push('/admin/rosters' as Href)} />
+                    <MiniBtn label="" icon="more" onPress={() => setBulkOpen(true)} />
                   </View>
                 }
               />
@@ -177,8 +275,8 @@ export function SettingsDesk({ a }: { a: Admin }) {
                 <SelectBox value={roleF} options={roleFs} onChange={setRoleF} width={150} />
                 <SelectBox value={statusF} options={statusFs} onChange={setStatusF} width={150} />
               </View>
-              <DataTable columns={uCols} rows={users} rowKey={(u) => String(u.n)} check menu dense selected={sel} onToggle={toggle} onMenu={(u) => toast(`${u.name}: change role, reset password, suspend or remove.`)} />
-              <Pager pages={3} page={page} onPage={setPage} label={`Showing 1–${users.length} of ${st.users.length + 18} users`} />
+              <DataTable columns={uCols} rows={users} rowKey={(u) => String(u.id ?? u.n)} check menu dense selected={sel} onToggle={toggle} onMenu={setMenuUser} />
+              <Pager pages={3} page={page} onPage={setPage} label={`Showing 1–${users.length} of ${st.users.length + totalOffset} users`} />
             </Card>
           ) : null}
           {tab === 'Permissions' ? <Permissions s={s} st={st} /> : null}
@@ -187,17 +285,17 @@ export function SettingsDesk({ a }: { a: Admin }) {
               <CardHead title={tab} subtitle={tab === 'School Profile' ? 'Name, crest, contacts and branding.' : 'Time zone, languages, data retention and backups.'} />
               {(tab === 'School Profile'
                 ? [
-                    ['School name', 'Kampala Hill School'],
-                    ['Curriculum', 'UNEB (Uganda National Curriculum)'],
-                    ['Address', 'Plot 12, Kampala Road, Kampala'],
+                    ['school_name', 'School name', prof.schoolName],
+                    ['curriculum_label', 'Curriculum', prof.curriculumLabel],
+                    ['address', 'Address', prof.address],
                   ]
                 : [
-                    ['Time zone', 'East Africa Time (UTC+3)'],
-                    ['Languages', 'English, Luganda'],
-                    ['Data retention', '7 years (Uganda Data Protection Act)'],
+                    ['time_zone', 'Time zone', prof.timeZone],
+                    ['languages', 'Languages', prof.languages],
+                    ['data_retention', 'Data retention', prof.dataRetention],
                   ]
-              ).map(([k, v]) => (
-                <ListRow key={k} title={k} body={v} onPress={() => toast(`Edit ${k.toLowerCase()}.`)} right={<Icon name="chevronRight" size={18} color={BLUE} />} />
+              ).map(([fieldKey, label, val]) => (
+                <ListRow key={fieldKey} title={label} body={val} onPress={() => openFieldEdit(fieldKey, label, val)} right={<Icon name="chevronRight" size={18} color={BLUE} />} />
               ))}
             </Card>
           ) : null}
@@ -229,14 +327,14 @@ export function SettingsDesk({ a }: { a: Admin }) {
             {[
               ['Next Billing Date', p.next],
               ['Amount', p.amount],
-              ['Payment Method', p.method],
+              ['Payment Method', prof.paymentMethod || p.method],
             ].map(([k, v]) => (
               <View key={k} style={styles.kv}>
                 <Text style={styles.key}>{k}</Text>
                 <Text style={styles.value}>{v}</Text>
               </View>
             ))}
-            <MiniBtn label="Update" onPress={() => toast('Change the Mobile Money number or add a card.')} style={styles.update} />
+            <MiniBtn label="Update" onPress={() => openFieldEdit('payment_method', 'Payment Method', prof.paymentMethod || p.method)} style={styles.update} />
           </Card>
         </View>
       </View>
@@ -255,12 +353,93 @@ export function SettingsDesk({ a }: { a: Admin }) {
                 <SelectBox value={who} options={whos} onChange={setWho} style={styles.flex} />
                 <SelectBox value={range} options={ranges} onChange={setRange} width={226} />
               </View>
-              <DataTable columns={lCols} rows={s.log} rowKey={(x) => String(x.n)} dense />
+              <DataTable columns={lCols} rows={filteredLog} rowKey={(x) => String(x.id ?? x.n)} dense />
               <Text style={styles.meta}>{"Entries can't be edited or deleted. Each one is chained to the one before it."}</Text>
             </Card>
           ) : null}
         </View>
       ) : null}
+
+      <Modal visible={addingUser} transparent animationType="fade" onRequestClose={() => setAddingUser(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Invite Staff Member</Text>
+            <TextInput style={styles.input} placeholder="Full name" value={newName} onChangeText={setNewName} accessibilityLabel="Staff full name" />
+            <TextInput style={styles.input} placeholder="Work email" value={newEmail} onChangeText={setNewEmail} autoCapitalize="none" accessibilityLabel="Staff email" />
+            <SelectBox value={newRole} options={s.roles} onChange={setNewRole} />
+            <View style={styles.modalActions}>
+              <Btn label="Cancel" kind="outline" onPress={() => setAddingUser(false)} height={44} style={styles.flex} />
+              <Btn label="Send Invite" onPress={submitAddUser} height={44} style={styles.flex} disabled={!newName.trim() || !newEmail.trim()} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={menuUser !== null} transparent animationType="fade" onRequestClose={() => setMenuUser(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{menuUser?.name}</Text>
+            <Text style={styles.meta}>{menuUser ? `${menuUser.email} • ${menuUser.role} (${menuUser.status})` : ''}</Text>
+            {menuUser ? (
+              <View style={styles.modalStack}>
+                <Btn
+                  label={menuUser.status === 'Active' ? 'Suspend Account' : 'Activate Account'}
+                  kind="soft"
+                  onPress={() => {
+                    st.updateUser(menuUser, { status: menuUser.status === 'Active' ? 'Suspended' : 'Active' });
+                    setMenuUser(null);
+                  }}
+                  height={44}
+                />
+                <Btn
+                  label="Promote to Deputy Head (DOS)"
+                  kind="outline"
+                  onPress={() => {
+                    st.updateUser(menuUser, { role: 'Deputy Head (DOS)' });
+                    setMenuUser(null);
+                  }}
+                  height={44}
+                />
+                <Pressable
+                  style={styles.dangerBtn}
+                  onPress={() => {
+                    st.deleteUser(menuUser);
+                    setMenuUser(null);
+                  }}
+                  accessibilityRole="button">
+                  <Text style={styles.dangerBtnText}>Remove Staff Member</Text>
+                </Pressable>
+                <Btn label="Close" kind="outline" onPress={() => setMenuUser(null)} height={44} />
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={bulkOpen} transparent animationType="fade" onRequestClose={() => setBulkOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Staff Directory Actions</Text>
+            <Btn label="Bulk Import via Roster Manager" kind="soft" onPress={() => { setBulkOpen(false); router.push('/admin/rosters' as Href); }} height={44} />
+            <Btn label="Review Role Permissions" kind="outline" onPress={() => { setBulkOpen(false); setTab('Permissions'); }} height={44} />
+            <Btn label="View Tenant Audit Log" kind="outline" onPress={() => { setBulkOpen(false); setTab('Audit Log'); }} height={44} />
+            <Btn label="Close" kind="outline" onPress={() => setBulkOpen(false)} height={44} />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={editField !== null} transparent animationType="fade" onRequestClose={() => setEditField(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{`Update ${editField?.label ?? ''}`}</Text>
+            <TextInput style={styles.input} value={fieldDraft} onChangeText={setFieldDraft} accessibilityLabel={editField?.label ?? 'Setting value'} />
+            <View style={styles.modalActions}>
+              <Btn label="Cancel" kind="outline" onPress={() => setEditField(null)} height={44} style={styles.flex} />
+              <Btn label="Save Changes" onPress={saveFieldEdit} height={44} style={styles.flex} disabled={!fieldDraft.trim()} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </AdminDesk>
   );
 }
@@ -270,11 +449,15 @@ function money1k(n: number): string {
 }
 
 /** The phone reference: the settings sections, your plan and recent activity. */
-export function SettingsPhone({ a }: { a: Admin }) {
+export function SettingsPhone({ a, live }: { a: Admin; live?: SchoolSettingsLive }) {
   const s = a.settings;
-  const st = useSettings(s);
+  const st = useSettings(s, live);
   const [view, setView] = useState<string | null>(null);
+  const [addingUser, setAddingUser] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
   const p = s.plan;
+
   if (view) {
     return (
       <AdminPhone me={a.me}>
@@ -282,7 +465,7 @@ export function SettingsPhone({ a }: { a: Admin }) {
         {view === 'Users & Roles' ? (
           <>
             {st.users.map((u) => (
-              <View key={u.n} style={styles.userCard}>
+              <View key={u.id ?? u.n} style={styles.userCard}>
                 <UserFace u={u} size={42} />
                 <View style={styles.flex}>
                   <Text style={styles.userName}>{u.name}</Text>
@@ -290,19 +473,19 @@ export function SettingsPhone({ a }: { a: Admin }) {
                     {u.email}
                   </Text>
                   <View style={styles.userPills}>
-                    <StatusCell label={u.role} tone={a.ROLE_TONE[u.role]} />
+                    <StatusCell label={u.role} tone={a.ROLE_TONE[u.role] ?? 'blue'} />
                     <StatusCell label={u.status} tone={u.status === 'Active' ? 'green' : 'orange'} />
                   </View>
                 </View>
               </View>
             ))}
-            <Btn label="Add User" icon="plus" onPress={st.invite} height={52} />
+            <Btn label="Add User" icon="plus" onPress={() => setAddingUser(true)} height={52} />
           </>
         ) : null}
         {view === 'Role Permissions' ? <Permissions s={s} st={st} /> : null}
         {view === 'Audit Log'
           ? s.log.map((x) => (
-              <View key={x.n} style={styles.userCard}>
+              <View key={x.id ?? x.n} style={styles.userCard}>
                 <IconTile icon="doc" tone="purple" size={40} radius={10} />
                 <View style={styles.flex}>
                   <Text style={styles.userName}>{x.action}</Text>
@@ -312,6 +495,33 @@ export function SettingsPhone({ a }: { a: Admin }) {
               </View>
             ))
           : null}
+
+        <Modal visible={addingUser} transparent animationType="fade" onRequestClose={() => setAddingUser(false)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Invite Staff Member</Text>
+              <TextInput style={styles.input} placeholder="Full name" value={newName} onChangeText={setNewName} accessibilityLabel="Staff full name" />
+              <TextInput style={styles.input} placeholder="Work email" value={newEmail} onChangeText={setNewEmail} autoCapitalize="none" accessibilityLabel="Staff email" />
+              <View style={styles.modalActions}>
+                <Btn label="Cancel" kind="outline" onPress={() => setAddingUser(false)} height={44} style={styles.flex} />
+                <Btn
+                  label="Send Invite"
+                  onPress={() => {
+                    if (newName.trim() && newEmail.trim()) {
+                      st.addUser({ name: newName.trim(), email: newEmail.trim(), role: 'Teacher' });
+                      setNewName('');
+                      setNewEmail('');
+                      setAddingUser(false);
+                    }
+                  }}
+                  height={44}
+                  style={styles.flex}
+                  disabled={!newName.trim() || !newEmail.trim()}
+                />
+              </View>
+            </View>
+          </View>
+        </Modal>
       </AdminPhone>
     );
   }
@@ -325,7 +535,11 @@ export function SettingsPhone({ a }: { a: Admin }) {
           tone={m.tone}
           title={m.title}
           body={m.body}
-          onPress={() => (m.title === 'Users & Roles' || m.title === 'Audit Log' ? setView(m.title) : m.title === 'Academic Settings' ? setView('Role Permissions') : toast(`${m.title}: ${m.body}.`))}
+          onPress={() => {
+            if (m.title === 'Users & Roles' || m.title === 'Audit Log') setView(m.title);
+            else if (m.title === 'School Profile') router.push('/admin/school-profile' as Href);
+            else setView('Role Permissions');
+          }}
         />
       ))}
       <ListCard title="Your Plan" right={<Pressable onPress={openSubscription} accessibilityRole="button" accessibilityLabel="Manage plan"><Text style={styles.link}>Manage</Text></Pressable>}>
@@ -376,6 +590,8 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginTop: 16 },
   permCol: { width: 520 },
   permHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  previewBanner: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: SELECT, borderWidth: 1, borderColor: Maple.blueLine },
+  previewText: { fontSize: 13, fontWeight: '600', color: BLUE },
   perm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   permText: { flex: 1, fontSize: 13.5, color: NAVY },
   plan: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -392,5 +608,12 @@ const styles = StyleSheet.create({
   userName: { fontSize: 15.5, fontWeight: '700', color: NAVY },
   userPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   phonePlan: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 12, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
+  input: { height: 46, borderRadius: 10, borderWidth: 1, borderColor: LINE, paddingHorizontal: 14, fontSize: 15, color: NAVY, backgroundColor: SOFT },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  modalStack: { gap: 10 },
+  dangerBtn: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: RED, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
+  dangerBtnText: { fontSize: 14.5, fontWeight: '700', color: RED },
 });
-

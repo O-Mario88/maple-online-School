@@ -1,10 +1,6 @@
+import { LiveAnnouncements } from '@/features/command/comms/LiveAnnouncements';
 import { CommandRoute } from '@/features/command/kit/CommandRoute';
-import { LiveCommandComms } from '@/features/command/LiveCommandScreens';
 import { AnnouncementsDesk, AnnouncementsPhone } from '@/features/command/views/CommsAnnouncements';
-
-function LiveAnnouncements() {
-  return <LiveCommandComms title="Announcements" />;
-}
 
 /** Maple Command › Communications › Announcements (`/(command)/communications/announcements`). */
 export default function AnnouncementsScreen() {

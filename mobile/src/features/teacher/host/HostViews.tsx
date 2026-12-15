@@ -123,7 +123,13 @@ export function HostDesk({ h }: { h: TeacherHost }) {
         <View style={d.topActions}>
           <Pressable
             style={d.topDarkBtn}
-            onPress={() => toast('Join link copied. Share it with learners or a co-teacher.')}
+            onPress={() => {
+              const link = `https://maple.school/classroom/${encodeURIComponent(h.sessionId)}`;
+              if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                void navigator.clipboard.writeText(link);
+              }
+              toast(`Join link copied: ${link}`);
+            }}
             accessibilityRole="button"
             accessibilityLabel="Invite: copy the join link">
             <Icon name="plus" size={11} color={Maple.surface} />

@@ -36,11 +36,13 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/insights"
 	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerbilling"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerhome"
 	"github.com/O-Mario88/maple-online-School/api/internal/learning"
 	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
+	"github.com/O-Mario88/maple-online-School/api/internal/mastery"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/netfeed"
@@ -166,6 +168,12 @@ func run() error {
 	// A school's co-curricular programme and the record its patrons keep (docs/curriculum-ncdc.md section 14, N8a).
 	modules = append(modules, cocurricular.NewHandler(pool, signedIn).Mount)
 	modules = append(modules, counselling.NewHandler(pool, signedIn).Mount)
+	// Learner Billing & Subscriptions (/learn/billing), with sandbox checkout.
+	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)
+	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
+	masteryClient := mastery.NewClient(cfg.IntelligenceURL)
+	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).Mount)
+	go mastery.NewOutboxDispatcher(pool, masteryClient).Run(ctx, 15*time.Second)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

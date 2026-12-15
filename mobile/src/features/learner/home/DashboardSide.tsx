@@ -135,16 +135,16 @@ interface QuickLink {
 }
 
 const DESK_LINKS: readonly QuickLink[] = [
-  { icon: 'calendar', label: 'My Classes', href: '/learn/live' },
-  { icon: 'download', label: 'Download Resources', href: '/learn/library' },
-  { icon: 'help', label: 'Help Center', href: '/help' },
-  { icon: 'headset', label: 'Contact Support', href: '/messages' },
+  { icon: 'book', label: 'My Subjects & Topics', href: '/learn/subjects' },
+  { icon: 'folder', label: 'Project Work', href: '/learn/projects' },
+  { icon: 'chart', label: 'Learning Progress', href: '/learn/progress' },
+  { icon: 'library', label: 'Curriculum Library', href: '/learn/library' },
 ];
 
 const PHONE_LINKS: readonly QuickLink[] = [
-  { icon: 'live', label: 'Live Classes', href: '/learn/live' },
-  { icon: 'book', label: 'Library', href: '/learn/library' },
-  { icon: 'download', label: 'Resources', href: '/learn/library' },
+  { icon: 'book', label: 'Subjects', href: '/learn/subjects' },
+  { icon: 'folder', label: 'Projects', href: '/learn/projects' },
+  { icon: 'chart', label: 'Progress', href: '/learn/progress' },
 ];
 
 export function QuickLinks({ wide }: { wide: boolean }) {

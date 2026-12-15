@@ -241,6 +241,7 @@ export function Plans({ s, phone = false }: { s: BillingState; phone?: boolean }
 function MethodRow({ s, id }: { s: BillingState; id: string }) {
   const [menu, setMenu] = useState(false);
   const m = s.method(id);
+  if (!m) return null;
   return (
     <View style={[styles.method, menu && styles.raised]}>
       <Image decorative source={m.logo} style={styles.logo} contentFit="contain" />

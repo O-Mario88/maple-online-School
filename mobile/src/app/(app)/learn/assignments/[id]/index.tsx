@@ -1,17 +1,19 @@
+import type { Picture } from '@/components/picture';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pageContentWidth } from '@/lib/layout';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
+import { Button, ErrorText, Loading, useContentWidth, useShell } from '@/components/ui';
 import { ScannerCard, ScannerPanel, VivaCard, VivaPanel } from '@/features/learner/work/Capture';
 import { BLUE, BODY, INK } from '@/features/learner/work/MathText';
 import { WorkEditor } from '@/features/learner/work/WorkEditor';
 import { ChecklistCard, Crumbs, DetailsCard, DueChip, FilesCard, InstructionsCard, ProgressCard, ResourcesCard, SubmitButton } from '@/features/learner/work/WorkSide';
-import { LiveWork } from '@/features/learner/work/LiveWork';
 import { useWork, type Work, type WorkState } from '@/features/learner/work/useWork';
+import { resolveLearnerAssets, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
 import { RefScale } from '@/features/public/home/RefScale';
+import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -107,7 +109,7 @@ function Desktop({ w, s }: { w: Work; s: WorkState }) {
   );
 }
 
-function Phone({ w, s, avatar }: { w: Work; s: WorkState; avatar: number }) {
+function Phone({ w, s }: { w: Work; s: WorkState; avatar?: Picture }) {
   const [on, setOn] = useState<Top>('My Work');
   return (
     <View style={styles.phoneRoot}>
@@ -167,16 +169,36 @@ function Toast({ text }: { text: string | null }) {
   );
 }
 
+function LiveAssignmentWork({ id }: { id: string }) {
+  const query = useLearnerWorkspace('assignment_work');
+  const adapted = useMemo(() => {
+    if (!query.data) return null;
+    const w = resolveLearnerAssets(query.data.section, API_URL) as Work;
+    const avatar = resolveLearnerAssets(query.data.avatar, API_URL) as Picture;
+    return { w: id ? { ...w, id } : w, avatar };
+  }, [query.data, id]);
+
+  if (query.isPending && !adapted) return <View style={styles.stateWrap}><Loading label="Loading assignment workspace" /></View>;
+  if (query.isError || !adapted) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load assignment workspace.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  return <WorkView w={adapted.w} avatar={adapted.avatar} />;
+}
+
 /** Inventory 27: the assignment workspace: maths editor, code and files, camera scanner and 60-second viva. */
 export default function AssignmentWorkScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  // Real builds work on the API's assignment; design builds keep the reference's sample.
-  if (!mock) return <LiveWork id={Number(id)} />;
+  if (!mock) return <LiveAssignmentWork id={String(id ?? '')} />;
   return <WorkView w={mock.learner.assignmentWork} avatar={mock.learner.dashboard.avatar} />;
 }
 
-function WorkView({ w, avatar }: { w: Work; avatar: number }) {
+function WorkView({ w, avatar }: { w: Work; avatar?: Picture }) {
   const s = useWork(w);
   const { wide } = useShell();
   const width = useContentWidth();
@@ -233,4 +255,5 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12.5, color: BODY },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
   toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

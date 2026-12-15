@@ -41,6 +41,9 @@ export interface DashboardSubject {
   subject: string;
   /** Out of 100. */
   score: number;
+  /** NCDC syllabus topics completed out of total topics in this class. */
+  topicsDone?: number;
+  topicsTotal?: number;
 }
 
 export interface DashboardReading {
@@ -77,6 +80,10 @@ export interface DashboardNotice {
 export interface LearnerDashboard {
   /** "WEDNESDAY, 2 DECEMBER" */
   date: string;
+  /** NCDC class & curriculum context shown in the Hero, e.g. "SENIOR 3 · UGANDA NCDC". */
+  classLabel?: string;
+  /** Syllabus coverage summary shown in the Hero, e.g. "34 of 54 NCDC topics covered". */
+  coverageSummary?: string;
   /** "Good morning, Daniel" */
   greeting: string;
   hero: Picture | null;

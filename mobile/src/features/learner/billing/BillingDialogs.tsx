@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { type Cycle, CYCLES, type Network, planPrice, receiptText, validMobileMoney } from '@/lib/billing';
 import { formatMoney } from '@/lib/finance/fees';
 
+import { methodLogoFor } from './billingAssets';
 import type { BillingState, PayFor, Plan } from './useBilling';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -63,24 +64,43 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
         <Text style={styles.sumAmount}>{ugx(p.amount)}</Text>
       </View>
       <Text style={styles.label}>Pay with</Text>
-      {s.methods.map((x) => {
-        const on = x.id === s.payWith;
-        return (
-          <Pressable key={x.id} style={[styles.option, on && styles.optionOn]} onPress={() => s.setPayWith(x.id)} disabled={s.paying} accessibilityRole="radio" accessibilityState={{ checked: on }}>
-            <Image decorative source={x.logo} style={styles.logo} contentFit="contain" />
-            <View style={styles.flex}>
-              <Text style={styles.optTitle}>{x.label}</Text>
-              <Text style={styles.optSub}>{x.sub}</Text>
-            </View>
-            <View style={[styles.radio, on && styles.radioOn]} />
+      {s.methods.length === 0 ? (
+        <>
+          <Text style={styles.note}>Add an MTN Mobile Money or Airtel Money number to complete checkout.</Text>
+          <Pressable style={styles.primary} onPress={() => s.open({ kind: 'method' })} accessibilityRole="button">
+            <Text style={styles.primaryText}>Add Payment Method</Text>
           </Pressable>
-        );
-      })}
-      <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text>
-      <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
-        <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
-      </Pressable>
-      <Text style={styles.fine}>Design preview on sample data: no real payment is made.</Text>
+        </>
+      ) : (
+        <>
+          {s.methods.map((x) => {
+            const on = x.id === (m?.id ?? s.payWith);
+            return (
+              <Pressable key={x.id} style={[styles.option, on && styles.optionOn]} onPress={() => s.setPayWith(x.id)} disabled={s.paying} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+                <Image decorative source={x.logo} style={styles.logo} contentFit="contain" />
+                <View style={styles.flex}>
+                  <Text style={styles.optTitle}>{x.label}</Text>
+                  <Text style={styles.optSub}>{x.sub}</Text>
+                </View>
+                <View style={[styles.radio, on && styles.radioOn]} />
+              </Pressable>
+            );
+          })}
+          {m ? (
+            <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text>
+          ) : null}
+          <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
+            <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
+          </Pressable>
+        </>
+      )}
+      <Text style={styles.fine}>
+        {s.isLive
+          ? s.sandbox
+            ? 'Sandbox payment: no real money is charged.'
+            : 'Verified Maple payment.'
+          : 'Design preview on sample data: no real payment is made.'}
+      </Text>
     </Frame>
   );
 }
@@ -185,7 +205,7 @@ function MethodDialog({ s }: { s: BillingState }) {
   const [kind, setKind] = useState<Network | 'card'>('mtn');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const logo = (k: string) => s.hub.methods.find((m) => m.kind === k)?.logo ?? s.hub.methods[0].logo;
+  const logo = (k: Network | 'card') => s.hub.methods.find((m) => m.kind === k)?.logo ?? methodLogoFor(k);
   const add = () => {
     if (kind === 'card') return;
     const number = validMobileMoney(phone, kind);

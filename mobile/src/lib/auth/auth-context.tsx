@@ -1,9 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientContext, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { guestEnabled } from '@/lib/access/guest';
 import { api, type Me, onSignedOut, session } from '@/lib/api/client';
+import { createAppContext } from '@/lib/dev-context';
 import { DESIGN_DATA, mockApi } from '@/lib/mock';
 import { startingSession } from '@/lib/landing';
 import type { TokenPair } from './session';
@@ -26,7 +27,7 @@ interface AuthValue {
   signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthValue | null>(null);
+const AuthContext = createAppContext<AuthValue | null>('AUTH', null);
 
 /** On the web, browsing free lasts the browser tab's session, so a reload doesn't send the visitor back to the homepage. */
 const GUEST_KEY = 'maple.browsingFree';
@@ -137,6 +138,29 @@ export function useStartFree(): (() => void) | null {
         : null,
     [browseFree],
   );
+}
+
+const FALLBACK_QUERY_CLIENT = new QueryClient();
+
+/** The signed-in user, or undefined when rendered outside AuthProvider / QueryClientProvider (e.g., isolated component tests). */
+export function useOptionalMe(): Me | undefined {
+  const auth = useContext(AuthContext);
+  const client = useContext(QueryClientContext);
+  const query = useQuery(
+    {
+      queryKey: ['me'],
+      enabled: Boolean(client && auth?.status === 'signedIn'),
+      queryFn: async (): Promise<Me> => {
+        const { data, error } = await api.GET('/api/v1/auth/me/');
+        if (error || !data) {
+          throw new Error(error?.detail ?? 'Could not load your account.');
+        }
+        return data;
+      },
+    },
+    client ?? FALLBACK_QUERY_CLIENT,
+  );
+  return client && auth ? query.data : undefined;
 }
 
 /** The signed-in user, loaded from GET /api/v1/auth/me/. */

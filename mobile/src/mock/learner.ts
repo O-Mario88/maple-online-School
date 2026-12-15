@@ -207,19 +207,19 @@ export const classroom = {
 export type AssignmentState = 'due' | 'draft' | 'submitted' | 'graded';
 
 export const assignments = [
-  { id: 'a5', title: 'Assignment 3: Fraction Word Problems', subject: 'Mathematics', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a1', title: 'Quadratics practice set', subject: 'Mathematics', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a2', title: 'Genetics crosses worksheet', subject: 'Biology', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
-  { id: 'a3', title: 'Formal letter to the headteacher', subject: 'English', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
+  { id: 'a5', title: 'S3 Quadratic Equations — Activity of Integration', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', subject: 'S3 · Physics · Linear & Non-Linear Motion', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a2', title: 'S3 Respiration — Practical Evidence Report', subject: 'S3 · Biology · Respiration', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
+  { id: 'a3', title: 'S3 Formal Letter to the Headteacher (AoI)', subject: 'S3 · English · Formal Writing', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
   {
     id: 'a4',
-    title: 'Expanding brackets',
-    subject: 'Mathematics',
+    title: 'S3 Factorising Expressions — Foundation Exercise',
+    subject: 'S3 · Mathematics · Quadratic Equations',
     due: 'Marked last week',
     state: 'graded' as AssignmentState,
     max: 20,
     score: 17,
-    feedback: 'Strong work. Watch the sign when you expand −(x − 3).',
+    feedback: 'Strong NCDC competency working. Watch the sign when expanding −(x − 3).',
     rubric: [
       { criterion: 'Method', score: 8, max: 8 },
       { criterion: 'Accuracy', score: 6, max: 8 },

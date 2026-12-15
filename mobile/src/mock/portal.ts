@@ -402,13 +402,13 @@ export const school = {
     nav: [
       { label: 'Dashboard', icon: 'home', href: '/' },
       { label: 'Onboarding', icon: 'scan', href: '/admin/onboarding' },
-      { label: 'School Profile', icon: 'people', href: '/admin/settings' },
-      { label: 'Classes', icon: 'columns', href: '/admin/rosters' },
+      { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
+      { label: 'Classes', icon: 'columns', href: '/admin/timetable' },
       { label: 'Teachers', icon: 'people', href: '/admin/rosters' },
       { label: 'Students', icon: 'people', href: '/admin/rosters' },
       { label: 'Calendar', icon: 'calendar', href: '/admin/timetable' },
-      { label: 'Reports', icon: 'chart', href: '/admin/attendance' },
-      { label: 'Billing', icon: 'wallet', href: '/admin/accounting' },
+      { label: 'Reports', icon: 'chart', href: '/admin/report-cards' },
+      { label: 'Billing', icon: 'wallet', href: '/admin/subscription' },
       { label: 'Settings', icon: 'settings', href: '/admin/settings' },
     ] as readonly NavItem[],
     steps: [

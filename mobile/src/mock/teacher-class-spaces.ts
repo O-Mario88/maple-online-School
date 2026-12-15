@@ -21,7 +21,7 @@ export const classSpacesManager = {
   sideNav: [
     { label: 'Class Spaces', icon: 'people' as IconName, go: '/teach/class-spaces' as TeacherDest },
     { label: 'Create Class', icon: 'plus' as IconName, go: '/teach/class-spaces' as TeacherDest },
-    { label: 'Class Resources', icon: 'notes' as IconName, go: '/learn/library' as TeacherDest },
+    { label: 'Class Resources', icon: 'notes' as IconName, go: '/teach/library' as TeacherDest },
     { label: 'Archived Classes', icon: 'folder' as IconName, go: '/teach/class-spaces' as TeacherDest },
     { label: 'Settings', icon: 'settings' as IconName, go: '/teach/class-spaces' as TeacherDest },
   ],

@@ -12,6 +12,7 @@ import { toast } from '@/lib/toast';
 
 import { AcademicsFrame } from './AcademicsFrame';
 import type { AcademicsPage, AcademicsTable } from './academicsShape';
+import { InstitutionIntelligencePanel } from './InstitutionIntelligencePanel';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay, Palette } from '@/constants/palette';
@@ -305,6 +306,7 @@ export function AdminAcademicsDesk({ a, act }: { a: Academics; act?: AcademicsAc
       ) : (
         <>
           <Stats a={a} />
+          <InstitutionIntelligencePanel />
           {pair('campuses', 'years')}
           {pair('terms', 'streams')}
           {coCurricular ? <TableCard t={coCurricular} act={act} /> : null}

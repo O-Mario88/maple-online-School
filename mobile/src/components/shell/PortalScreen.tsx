@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import { type ReactNode, useContext, useMemo } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ShellContext, useShell } from '@/components/ui';
@@ -8,6 +8,7 @@ import { ADMIN_NAV, type AdminMe, useAdminMe } from '@/features/school/kit/Admin
 import { TEACHER_BAR_HEIGHT, TeacherTopBar, type TopTab } from '@/features/teacher/frame/TeacherFrame';
 import { CANVAS as TEACHER_CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { TEACHER_REF_WIDTH } from '@/features/teacher/home/TeacherHomeViews';
+import { createAppContext } from '@/lib/dev-context';
 import { mockData } from '@/lib/mock';
 import { activeLabel, type FramePortal } from '@/lib/portal-frame';
 import { useUiScaleRef } from '@/lib/ui-scale';
@@ -22,7 +23,7 @@ const NO_ADMIN: AdminMe = { name: '', role: '', avatar: 0, initial: '', notifica
 
 /** Decides, for a page's path, which portal frame the layout draws around it. AppShell provides it. */
 export type FrameRule = (path: string, courseId?: string) => FramePortal | null;
-export const FrameRuleContext = createContext<FrameRule>(() => null);
+export const FrameRuleContext = createAppContext<FrameRule>('FRAME_RULE', () => null);
 
 /** The teacher top bar's tab for a page it doesn't draw itself. */
 const TEACHER_TABS: Readonly<Record<string, TopTab>> = { '/learn/live': 'Classes' };
@@ -74,7 +75,7 @@ function FrameTop({ frame, path }: { frame: FramePortal; path: string }) {
 /** The school top bar names whoever is signed in, as every admin page does. */
 function SchoolTop() {
   const me = useAdminMe(mockData()?.schoolAdmin.me ?? NO_ADMIN);
-  return <SchoolTopBar search="Search students, payments, or reports..." me={me} />;
+  return <SchoolTopBar search="Search students, payments, or reports..." me={me} nav={ADMIN_NAV} />;
 }
 
 function ParentTop() {

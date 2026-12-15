@@ -1,10 +1,12 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { SchoolAdmin } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
@@ -127,7 +129,7 @@ export function Branding({ p, set, style, phone = false }: { p: Profile; set: (p
           <Text style={styles.fieldLabel}>Logo</Text>
           <View style={[styles.logoBox, phone && styles.logoBoxPhone]}>
             <Image source={p.crest} style={styles.crest} contentFit="contain" accessibilityLabel={`${p.name} crest`} />
-            <Pressable style={styles.logoBtn} onPress={() => toast('Choose a PNG or JPG up to 2 MB.')} accessibilityRole="button" accessibilityLabel="Change Logo">
+            <Pressable style={styles.logoBtn} onPress={() => router.push('/admin/school-profile')} accessibilityRole="button" accessibilityLabel="Change Logo">
               <Text style={styles.logoBtnText}>Change Logo</Text>
             </Pressable>
           </View>
@@ -144,7 +146,7 @@ export function Branding({ p, set, style, phone = false }: { p: Profile; set: (p
       </Text>
       <View>
         <Image source={p.banner} style={styles.banner} contentFit="cover" accessibilityLabel="School banner photo" />
-        <Pressable style={styles.bannerBtn} onPress={() => toast('Choose a wide photo, about 1200 × 400.')} accessibilityRole="button" accessibilityLabel="Change Banner">
+        <Pressable style={styles.bannerBtn} onPress={() => router.push('/admin/school-profile')} accessibilityRole="button" accessibilityLabel="Change Banner">
           <Icon name="camera" size={20} color={NAVY} />
           <Text style={styles.bannerBtnText}>Change Banner</Text>
         </Pressable>
@@ -242,8 +244,15 @@ export function ImportCard({ o }: { o: Onboarding }) {
         <Icon name="upload" size={30} color={BLUE} />
         <Text style={styles.dropTitle}>Upload Your CSV File</Text>
         <Text style={styles.dropBody}>{'Drag and drop your file here, or click to browse\nSupports CSV, XLSX (Max 10MB)'}</Text>
-        <Btn label="Choose File" kind="outline" onPress={() => toast(`Choose a CSV or XLSX file of ${what.toLowerCase()}, up to 10 MB.`)} height={44} style={styles.chooseBtn} />
-        <Pressable style={styles.template} onPress={() => toast(`Downloading the ${what} template (CSV)…`)} accessibilityRole="button" accessibilityLabel={`Download the ${what} template`}>
+        <Btn label="Choose File" kind="outline" onPress={() => router.push('/admin/rosters')} height={44} style={styles.chooseBtn} />
+        <Pressable
+          style={styles.template}
+          onPress={() => {
+            const csv = 'full_name,email,class,phone\nAmina Nakato,amina@example.school,Primary 4A,+256772000001\n';
+            void saveCsv(`${what.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-template.csv`, csv).then(() => toast(`Downloaded ${what} CSV template.`));
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Download the ${what} template`}>
           <Icon name="download" size={20} color={BLUE} />
           <Text style={styles.templateText}>Download Template</Text>
         </Pressable>
@@ -309,7 +318,7 @@ export function PlanCard({ o, initial }: { o: Onboarding; initial?: string }) {
           <Icon name="people" size={34} color={BLUE} />
           <Text style={styles.claimTitle}>Already teaching on Maple?</Text>
           <Text style={styles.claimBody}>Teachers who run class spaces can bring them into your school. Their classes, learners and work move across.</Text>
-          <Btn label="Find teacher class spaces" icon="search" onPress={() => toast('Search by teacher name or class space code.')} height={46} />
+          <Btn label="Find teacher class spaces" icon="search" onPress={() => router.push('/admin/rosters')} height={46} />
         </View>
       )}
     </Card>

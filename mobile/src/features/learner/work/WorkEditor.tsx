@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -114,7 +114,7 @@ function CodePane({ s }: { s: WorkState }) {
   );
 }
 
-function FileRow({ icon, title, meta, onPress }: { icon: number; title: string; meta: string; onPress?: () => void }) {
+function FileRow({ icon, title, meta, onPress }: { icon: Picture; title: string; meta: string; onPress?: () => void }) {
   return (
     <View style={styles.file}>
       <Image decorative source={icon} style={styles.fileIcon} />

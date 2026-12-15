@@ -1,5 +1,5 @@
 // Package command serves Maple Command's platform pages outside Finance (which the books package keeps): the school
-// pipeline, the shared curriculum templates, the teacher verification queue and Trust & Safety. Only Maple's admins
+// pipeline, the shared curriculum templates, the teacher verification queue, Trust & Safety, System Operations and Security. Only Maple's admins
 // read or change them, and nothing here is cached.
 package command
 
@@ -37,6 +37,7 @@ func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler)
 func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser, noStore, adminsOnly)
+		r.Get(overviewPath, h.overview)
 		r.Get(institutionsPath, h.institutions)
 		r.Post(institutionsPath, h.addSchool)
 		r.Post(institutionsPath+"{ref}/advance/", h.advanceSchool)
@@ -56,6 +57,44 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(trustHubPath+"applications/{ref}/assign/", h.assignHubApplication)
 		r.Post(trustHubPath+"applications/{ref}/notes/", h.noteHubApplication)
 		r.Post(trustHubPath+"cases/{ref}/decide/", h.decideTrustCase)
+		r.Get(opsPath, h.ops)
+		r.Post(opsPath+"incidents/{ref}/advance/", h.advanceIncident)
+		r.Post(opsPath+"jobs/retry/", h.retryFailedJobs)
+		r.Get(securityPath, h.security)
+		r.Post(securityPath+"alerts/{ref}/advance/", h.advanceAlert)
+		r.Post(securityPath+"rls/run/", h.runRlsAudit)
+		r.Get(auditPath, h.auditLog)
+		r.Post(auditPath+"unmask/", h.revealAudit)
+		r.Post(auditPath+"export/", h.exportAudit)
+		r.Get(auditPath+"verify/", h.checkAudit)
+		r.Get(supportPath, h.supportDesk)
+		r.Post(supportPath+"tickets/{ref}/escalate/", h.escalateTicket)
+		r.Post(supportPath+"tickets/{ref}/note/", h.noteTicket)
+		r.Post(supportPath+"tickets/{ref}/reassign/", h.reassignTicket)
+		r.Post(supportPath+"tickets/{ref}/close/", h.closeTicket)
+		r.Get(privacyPath, h.privacyDesk)
+		r.Post(privacyPath+"{ref}/approve/", h.approveRequest)
+		r.Post(privacyPath+"{ref}/reject/", h.rejectRequest)
+		r.Post(privacyPath+"{ref}/info/", h.askRequester)
+		r.Post(privacyPath+"{ref}/verify/", h.verifyRequest)
+		r.Get(commsPath+"messages/", h.commsDesk)
+		r.Post(commsThreadsPath, h.startThread)
+		r.Post(commsThreadsPath+"{ref}/messages/", h.writeMessage)
+		r.Post(commsThreadsPath+"{ref}/reactions/", h.reactToMessage)
+		r.Post(commsThreadsPath+"{ref}/read/", h.readThread)
+		r.Post(commsThreadsPath+"{ref}/archive/", h.archiveThread)
+		r.Post(commsThreadsPath+"{ref}/mute/", h.muteThread)
+		r.Post(commsThreadsPath+"{ref}/tasks/", h.threadTask)
+		r.Post(commsThreadsPath+"{ref}/meetings/", h.threadMeeting)
+		r.Get(announcementsPath, h.announcements)
+		r.Post(announcementsPath, h.createAnnouncement)
+		r.Patch(announcementsPath+"{id}/", h.editAnnouncement)
+		r.Post(announcementsPath+"{id}/publish/", h.publishAnnouncement)
+		r.Post(announcementsPath+"{id}/schedule/", h.scheduleAnnouncement)
+		r.Post(announcementsPath+"{id}/archive/", h.archiveAnnouncement)
+		r.Post(announcementsPath+"{id}/duplicate/", h.duplicateAnnouncement)
+		r.Get(broadcastsPath, h.broadcasts)
+		r.Post(broadcastsPath, h.createBroadcast)
 	})
 }
 

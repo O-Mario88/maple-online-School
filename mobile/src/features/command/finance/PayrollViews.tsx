@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Image, type Picture } from '@/components/picture';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -460,19 +461,32 @@ export function PayrollDesk({ c, live }: { c: PayrollData; live?: PayrollLive })
           </>
         }
       />
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+      />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <Trend d={u.d} />
-        <Breakdown u={u} />
-        <View style={styles.side}>
-          <Approvals u={u} />
+      {u.tab === 'Overview' || u.tab === 'Payroll Runs' || u.tab === 'Settings' ? (
+        <View style={styles.row}>
+          <Trend d={u.d} />
+          <Breakdown u={u} />
+          <View style={styles.side}>
+            <Approvals u={u} />
+          </View>
         </View>
-      </View>
+      ) : null}
       <View style={styles.row}>
         {u.tab === 'Payroll Journals' ? (
           <View style={styles.flex}>
             <Journal u={u} />
+          </View>
+        ) : u.tab === 'Statutory Obligations' ? (
+          <View style={styles.flex}>
+            <Statutory u={u} />
           </View>
         ) : (
           <FinPanel icon="people" title={`Payroll Register (${num(u.d.payTotals.employees)} Employees)`} right={<Filters u={u} />} style={styles.flex}>
@@ -481,7 +495,7 @@ export function PayrollDesk({ c, live }: { c: PayrollData; live?: PayrollLive })
           </FinPanel>
         )}
         <View style={styles.side}>
-          <Statutory u={u} />
+          {u.tab === 'Statutory Obligations' ? <Breakdown u={u} /> : <Statutory u={u} />}
           <Calendar u={u} />
         </View>
       </View>
@@ -500,7 +514,15 @@ export function PayrollPhone({ c, live }: { c: PayrollData; live?: PayrollLive }
         <PrimaryBtn label="Run Payroll" icon="plus" onPress={u.runPayroll} style={styles.flex} />
         <OutlineBtn label="Approvals" onPress={u.approvals} />
       </View>
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+        phone
+      />
       <Approvals u={u} />
       <Statutory u={u} />
       {u.rows.map((s) => (

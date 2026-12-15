@@ -73,6 +73,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathAccount, h.get)
 		r.Put(pathAccount, h.put)
 	})
+	h.mountSharedPages(r)
+	h.mountLearnerWorkspace(r)
 }
 
 func orNil(s string) *string {

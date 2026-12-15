@@ -1,9 +1,9 @@
 import { JournalDesk, JournalPhone } from '@/features/school/accounting/JournalViews';
 import { AdminRoute } from '@/features/school/kit/AdminRoute';
-import { LiveAdminAccounting } from '@/features/school/live/LiveSchoolScreens';
+import { LiveAdminWorkspace } from '@/features/school/live/LiveSchoolWorkspace';
 
 function LiveJournals() {
-  return <LiveAdminAccounting section="journals" />;
+  return <LiveAdminWorkspace module="accounting" propKey="accounting" desk={JournalDesk} phone={JournalPhone} loadingLabel="Loading journal entries" />;
 }
 
 /** School admin › Accounting › Journal Entries (`/(school-admin)/finance/journal-entries`). */

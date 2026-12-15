@@ -47,7 +47,7 @@ export function scalePhases<T extends PlanPhase>(phases: readonly T[], weeks: nu
 }
 
 /** My Plan's tabs, in order. */
-export const PLAN_TABS = ['plan', 'career', 'subject', 'schedule', 'goals', 'recs'] as const;
+export const PLAN_TABS = ['plan', 'progress', 'career', 'subject', 'schedule', 'goals', 'recs'] as const;
 export type PlanTab = (typeof PLAN_TABS)[number];
 
 /** The tab a link's `?tab=` asks for, or null when it names none. */

@@ -40,8 +40,18 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@maple.school}
+      INTELLIGENCE_URL: ${INTELLIGENCE_URL:-http://intelligence:8091}
     ports:
       - "8080:8080"
+
+  intelligence:
+    build: ./analytics
+    restart: unless-stopped
+    environment:
+      INTELLIGENCE_HOST: 0.0.0.0
+      INTELLIGENCE_PORT: 8091
+    ports:
+      - "8091:8091"
 
 volumes:
   postgres_data:

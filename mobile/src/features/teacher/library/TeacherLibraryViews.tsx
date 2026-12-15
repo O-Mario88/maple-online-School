@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -13,6 +14,7 @@ import {
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
+import { saveCsv } from '@/lib/files/save-csv';
 import { type ChosenThumbnail, validateThumbnail } from '@/lib/library/thumbnail';
 import { toast } from '@/lib/toast';
 import type { LibraryFileCard, TeacherLibrary } from '@/mock/teacher-library';
@@ -32,6 +34,10 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
   const [activeCategory, setActiveCategory] = useState('all');
   const [activeLeftFolder, setActiveLeftFolder] = useState('lf-1');
   const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'All' | 'PDF' | 'DOC' | 'PPT' | 'VID'>('All');
+  const [showTrash, setShowTrash] = useState(false);
+  const [subFolders, setSubFolders] = useState(lib.subFolders);
+  const [collections, setCollections] = useState(lib.collections);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [inspectorTab, setInspectorTab] = useState<'Details' | 'Share' | 'Versions'>('Details');
   const [selectedFileTitle, setSelectedFileTitle] = useState(lib.selectedFile.title);
@@ -40,6 +46,56 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
   const [uploadType, setUploadType] = useState<'textbook' | 'notes' | 'video' | 'worksheet' | 'mock_exam'>('textbook');
   const [uploadThumb, setUploadThumb] = useState<ChosenThumbnail | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const addFolder = () => {
+    const n = subFolders.length + 1;
+    const base = subFolders[0];
+    const next = {
+      id: `sf-new-${n}`,
+      title: `New Folder ${n}`,
+      filesLabel: '0 files',
+      folderColor: base?.folderColor ?? BLUE,
+      badgeBg: base?.badgeBg ?? BLUE,
+      badgeGlyph: base?.badgeGlyph ?? 'F',
+    };
+    setSubFolders((prev) => [...prev, next]);
+    toast(`Created folder "${next.title}" in O-Level Mathematics.`);
+  };
+
+  const addCollection = () => {
+    const n = collections.length + 1;
+    const base = collections[0];
+    if (!base) return;
+    const next = {
+      ...base,
+      id: `col-new-${n}`,
+      title: `Co-Teaching Pack ${n}`,
+      stats: '0 resources • 1 teacher',
+    };
+    setCollections((prev) => [...prev, next]);
+    toast(`Created shared collection "${next.title}".`);
+  };
+
+  const cycleTypeFilter = () => {
+    const order: ('All' | 'PDF' | 'DOC' | 'PPT' | 'VID')[] = ['All', 'PDF', 'DOC', 'PPT', 'VID'];
+    const next = order[(order.indexOf(typeFilter) + 1) % order.length];
+    setTypeFilter(next);
+    toast(next === 'All' ? 'Showing all resource types.' : `Filtered files to ${next}.`);
+  };
+
+  const downloadResource = (title: string, meta?: string) => {
+    const csv = ['Title,Details', `"${title}","${meta ?? 'Maple Educator Resource'}"`].join('\n');
+    void saveCsv(`${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, csv).then(() => toast(`Downloaded ${title}.`));
+  };
+
+  const shareSelected = () => {
+    const link = `https://maple.school/learn/library?q=${encodeURIComponent(selectedFileTitle)}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(link);
+    }
+    setInspectorTab('Share');
+    toast(`Copied share link for ${selectedFileTitle}.`);
+  };
 
   const submitUpload = () => {
     if (!uploadTitle.trim()) {
@@ -68,18 +124,23 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
     setUploadOpen(false);
   };
 
-  const filteredFiles = lib.files.filter(
-    (f) =>
-      !searchQuery.trim() ||
-      f.title.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-  );
+  const filteredFiles = lib.files.filter((f) => {
+    if (showTrash) return false;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch = !q || `${f.title} ${f.badgeText} ${f.meta} ${f.kind}`.toLowerCase().includes(q);
+    const matchesType = typeFilter === 'All' || f.badgeText.toUpperCase().includes(typeFilter);
+    const matchesCat =
+      activeCategory === 'all' ||
+      `${f.title} ${f.badgeText} ${f.meta} ${f.kind}`.toLowerCase().includes(activeCategory.toLowerCase());
+    return matchesSearch && matchesType && matchesCat;
+  });
 
   return (
     <View style={s.page}>
       {phone ? null : (
         <TeacherTopBar
-          active={null}
-          tabsVariant="live"
+          active="Library"
+          tabsVariant="calendar"
           me={me}
           placeholder="Search students, classes, or resources..."
         />
@@ -88,7 +149,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
       <View style={s.body}>
         {/* Left Sidebar with Storage Usage Card */}
         {phone ? null : (
-          <TeacherGrowSideNav active="Library" growItems={lib.growNav}>
+          <TeacherGrowSideNav active="Library">
             <View style={s.storageCard}>
               <Text style={s.storageTitle}>Storage Usage</Text>
               <Text style={s.storageSub}>{lib.storageUsed}</Text>
@@ -99,7 +160,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
               </View>
               <Pressable
                 style={s.upgradeStorageBtn}
-                onPress={() => toast('Upgrading Educator Cloud Storage to 100 GB.')}>
+                onPress={() => router.push('/plans')}>
                 <Icon name="trophy" size={11} color={BLUE} />
                 <Text style={s.upgradeStorageText}>Upgrade Storage</Text>
               </Pressable>
@@ -121,13 +182,16 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             <View style={s.headerBtns}>
               <Pressable
                 style={s.outlineTopBtn}
-                onPress={() => toast('Opened Trash (3 recently deleted items).')}>
+                onPress={() => {
+                  setShowTrash((t) => !t);
+                  toast(showTrash ? 'Returned to active library files.' : 'Showing Trash (empty).');
+                }}>
                 <Icon name="trash" size={12} color={INK} />
-                <Text style={s.outlineTopBtnText}>Trash</Text>
+                <Text style={s.outlineTopBtnText}>{showTrash ? 'Back to Files' : 'Trash'}</Text>
               </Pressable>
               <Pressable
                 style={s.outlineTopBtn}
-                onPress={() => toast('Created new folder in O-Level Mathematics.')}>
+                onPress={addFolder}>
                 <Icon name="folder" size={12} color={INK} />
                 <Text style={s.outlineTopBtnText}>New Folder</Text>
               </Pressable>
@@ -169,7 +233,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 <Text style={s.foldersHeading}>Folders</Text>
                 <Pressable
                   style={s.miniNewFolderBtn}
-                  onPress={() => toast('Added new subfolder.')}>
+                  onPress={addFolder}>
                   <Icon name="plus" size={9} color={BLUE} />
                   <Text style={s.miniNewFolderText}>New Folder</Text>
                 </Pressable>
@@ -230,9 +294,9 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
                 <Pressable
                   style={s.ctrlBtn}
-                  onPress={() => toast('Filtered files by type & tag.')}>
+                  onPress={cycleTypeFilter}>
                   <Icon name="list" size={11} color={INK} />
-                  <Text style={s.ctrlBtnText}>Filter</Text>
+                  <Text style={s.ctrlBtnText}>{typeFilter === 'All' ? 'Filter' : typeFilter}</Text>
                 </Pressable>
 
                 <View style={s.sortSelect}>
@@ -270,11 +334,14 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
 
               {/* Row 1: 4 Subfolder Cards */}
               <View style={s.fourColRow}>
-                {lib.subFolders.map((sf) => (
+                {subFolders.map((sf) => (
                   <Pressable
                     key={sf.id}
                     style={s.subFolderCard}
-                    onPress={() => toast(`Opened folder "${sf.title}" (${sf.filesLabel}).`)}>
+                    onPress={() => {
+                      setSearchQuery(sf.title.split(' ')[0]);
+                      setShowTrash(false);
+                    }}>
                     <View style={s.subFolderTop}>
                       <View style={s.bigFolderGraphic}>
                         <View
@@ -355,7 +422,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                 <Text style={s.viewAllLink}>View All</Text>
                 <Pressable
                   style={s.newCollectionBtn}
-                  onPress={() => toast('Created new shared Co-Teaching Collection.')}>
+                  onPress={addCollection}>
                   <Icon name="plus" size={11} color={Maple.surface} />
                   <Text style={s.newCollectionBtnText}>New Collection</Text>
                 </Pressable>
@@ -363,11 +430,14 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             </View>
 
             <View style={s.collectionsRow}>
-              {lib.collections.map((col) => (
+              {collections.map((col) => (
                 <Pressable
                   key={col.id}
                   style={s.collectionCard}
-                  onPress={() => toast(`Opened ${col.title} (${col.stats})`)}>
+                  onPress={() => {
+                    setSearchQuery(col.title.split(' ')[0]);
+                    setShowTrash(false);
+                  }}>
                   <View style={s.collectionTopRow}>
                     <View
                       style={[
@@ -525,7 +595,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                   </View>
                   <Pressable
                     style={s.manageSmallBtn}
-                    onPress={() => toast('Managing co-teacher permissions.')}>
+                    onPress={() => setInspectorTab('Share')}>
                     <Text style={s.manageSmallText}>Manage</Text>
                   </Pressable>
                 </View>
@@ -535,20 +605,20 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
             {/* Open + Share / Download */}
             <Pressable
               style={s.openFileBtn}
-              onPress={() => toast(`Opened ${selectedFileTitle}`)}>
+              onPress={() => router.push('/learn/library')}>
               <Text style={s.openFileBtnText}>Open</Text>
             </Pressable>
 
             <View style={s.inspectorBottomBtns}>
               <Pressable
                 style={s.secActionBtn}
-                onPress={() => toast(`Shared link to ${selectedFileTitle}`)}>
+                onPress={shareSelected}>
                 <Icon name="share" size={11} color={INK} />
                 <Text style={s.secActionText}>Share</Text>
               </Pressable>
               <Pressable
                 style={s.secActionBtn}
-                onPress={() => toast(`Downloaded ${selectedFileTitle}`)}>
+                onPress={() => downloadResource(selectedFileTitle)}>
                 <Icon name="download" size={11} color={INK} />
                 <Text style={s.secActionText}>Download</Text>
               </Pressable>
@@ -586,7 +656,7 @@ export function TeacherLibraryDesk({ lib, me, phone = false }: { lib: TeacherLib
                   </View>
                   <Pressable
                     style={s.popularDownloadBtn}
-                    onPress={() => toast(`Downloaded ${pr.title}`)}>
+                    onPress={() => downloadResource(pr.title, pr.meta)}>
                     <Icon name="download" size={11} color={BLUE} />
                   </Pressable>
                 </View>

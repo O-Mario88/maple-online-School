@@ -1,10 +1,6 @@
 import { CommandRoute } from '@/features/command/kit/CommandRoute';
-import { LiveCommandSecurity } from '@/features/command/LiveCommandScreens';
+import { LiveDataRequests } from '@/features/command/security/LiveDataRequests';
 import { DataRequestsDesk, DataRequestsPhone } from '@/features/command/views/DataRequestViews';
-
-function LiveDataRequests() {
-  return <LiveCommandSecurity title="Data Requests" />;
-}
 
 /** Maple Command › Security › Data Requests Management (`/(command)/security/data-requests`). */
 export default function DataRequestsScreen() {

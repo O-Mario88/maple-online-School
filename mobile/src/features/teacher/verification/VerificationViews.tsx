@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -422,12 +423,12 @@ export function VerificationDesk({ v, me, phone = false }: { v: VerificationKyc;
             <View style={s.helpBtnsRow}>
               <Pressable
                 style={s.viewGuideBtn}
-                onPress={() => toast('Opened Verified Educator KYC Guide.')}>
+                onPress={() => router.push('/help')}>
                 <Text style={s.viewGuideText}>View Guide</Text>
               </Pressable>
               <Pressable
                 style={s.contactSupportBtn}
-                onPress={() => toast('Connected with Maple Educator Support.')}>
+                onPress={() => router.push('/report-concern')}>
                 <Text style={s.contactSupportText}>Contact Support</Text>
               </Pressable>
             </View>

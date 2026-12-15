@@ -113,15 +113,74 @@ export function LiveDesk({ s, onRegister }: { s: Session; onRegister?: () => voi
           );
         })}
       </View>
-      <View style={[styles.box, styles.about]}>
-        <AboutLive s={s} />
-      </View>
-      <View style={[styles.box, styles.learn]}>
-        <LearnList s={s} />
-      </View>
-      <View style={[styles.box, styles.teacher]}>
-        <TeacherCard s={s} />
-      </View>
+      {tab === 'Overview' ? (
+        <>
+          <View style={[styles.box, styles.about]}>
+            <AboutLive s={s} />
+          </View>
+          <View style={[styles.box, styles.learn]}>
+            <LearnList s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      ) : tab === 'Syllabus' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <LearnList s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <AboutLive s={s} />
+          </View>
+        </>
+      ) : tab === 'Teacher' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <TeacherCard s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <AboutLive s={s} />
+          </View>
+        </>
+      ) : tab === 'Reviews' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <Text style={styles.tabCardTitle}>Learner & Parent Reviews</Text>
+            {s.teacher.rating ? (
+              <Text style={styles.tabCardLead}>{`${s.teacher.rating.value} ★ · ${s.teacher.rating.reviews}`}</Text>
+            ) : (
+              <Text style={styles.tabCardBody}>Verified learner ratings appear here after the first live cohort completes.</Text>
+            )}
+            <Text style={styles.tabCardBody}>{s.teacher.bio}</Text>
+            <View style={styles.tabChipRow}>
+              {s.teacher.badges.map((b) => (
+                <View key={b} style={styles.tabChip}>
+                  <Text style={styles.tabChipText}>{b}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <Text style={styles.tabCardTitle}>Frequently Asked Questions</Text>
+            <Text style={styles.tabCardQ}>When does this live class run?</Text>
+            <Text style={styles.tabCardBody}>{`${s.when.day} · ${s.when.time} (${s.minutes} minutes).`}</Text>
+            <Text style={styles.tabCardQ}>Who is this class for?</Text>
+            <Text style={styles.tabCardBody}>{s.forWho}</Text>
+            <Text style={styles.tabCardQ}>What is included after I register?</Text>
+            <Text style={styles.tabCardBody}>{`${s.access} — ${s.perks.map((p) => p.label).join(' · ')}`}</Text>
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      )}
       <View style={[styles.box, styles.booking]}>
         <LiveBooking s={s} onRegister={onRegister} />
       </View>
@@ -166,7 +225,15 @@ const styles = StyleSheet.create({
   box: { position: 'absolute', padding: 17, ...card },
   about: { left: 30, top: 438, width: 470, height: 352, paddingLeft: 15 },
   learn: { left: 517, top: 438, width: 388, height: 352 },
+  wideLeft: { left: 30, top: 438, width: 875, height: 352, gap: 10 },
   teacher: { left: 920, top: 438, width: 308, height: 352 },
+  tabCardTitle: { fontSize: 16, fontWeight: '700', color: Brand.ink },
+  tabCardLead: { fontSize: 14, fontWeight: '700', color: Brand.blue },
+  tabCardQ: { fontSize: 12.5, fontWeight: '700', color: Brand.ink, marginTop: 4 },
+  tabCardBody: { fontSize: 12, lineHeight: 18, color: Maple.body },
+  tabChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  tabChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: Maple.blueSoft },
+  tabChipText: { fontSize: 11, fontWeight: '600', color: Brand.blue },
   booking: { left: 920, top: 20, width: 308, height: 407, paddingTop: 18 },
   more: { position: 'absolute', left: 36, top: 806, width: 1190 },
 });

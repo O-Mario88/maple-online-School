@@ -3,20 +3,63 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { CmdStat, CountTabs, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
-import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { CmdStat, CountTabs, type Kpi, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
+import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
-import { archive, duplicate, publish, schedule } from '@/features/command/logic/comms';
+import { type Announcement, archive, duplicate, type Group, publish, schedule } from '@/features/command/logic/comms';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { AnnouncementRow, Audience } from '@/mock/command-center/comms';
 import { Maple } from '@/constants/maple';
 
-type M = CommandData['comms'];
+export type Audience = 'Students' | 'All Users' | 'Parents' | 'Teachers';
+
+export interface AnnouncementRow extends Announcement {
+  n: number;
+  preview: string;
+  body: string;
+  audience: Audience;
+  category: string;
+  categoryIcon: IconName;
+  date: string;
+  reach: number | null;
+  engagement: number | null;
+  clicks: number | null;
+  priority: 'High' | 'Normal';
+  thumb: number | string;
+  attachment?: { name: string; size: string };
+}
+
+export interface AnnouncementsComms {
+  readonly NOW: string;
+  readonly announcements: readonly AnnouncementRow[];
+  readonly announcementStats: readonly Kpi[];
+  readonly announcementTotals: Readonly<Record<'all' | 'Published' | 'Scheduled' | 'Draft' | 'Archived', number>>;
+  readonly audienceSizes: Readonly<Record<Group, number>>;
+}
+
+export interface AnnouncementsData {
+  readonly me: CmdMe;
+  readonly ranges: readonly string[];
+  readonly comms: AnnouncementsComms;
+}
+
+export interface AnnouncementsLive {
+  readonly create: (title: string) => Promise<{ id?: string; error?: string }>;
+  readonly edit: (id: string, title: string) => Promise<string | undefined>;
+  readonly publish: (id: string) => Promise<string | undefined>;
+  readonly schedule: (id: string, dateLabel: string) => Promise<string | undefined>;
+  readonly archive: (id: string) => Promise<string | undefined>;
+  readonly duplicate: (id: string) => Promise<{ id?: string; error?: string }>;
+  readonly downloadAttachment: (a: AnnouncementRow) => void;
+  readonly exportList: () => void;
+}
+
+type M = AnnouncementsComms;
+export const COMMS_SEARCH = 'Search users, schools, classes, messages, or reference IDs...';
 type Status = AnnouncementRow['status'];
 const PER_PAGE = 10;
 export const AUDIENCE_TONE: Readonly<Record<Audience, Tone>> = { Students: 'blue', 'All Users': 'grey', Parents: 'purple', Teachers: 'orange' };
@@ -27,14 +70,16 @@ const TABS: readonly { label: string; status?: Status }[] = [{ label: 'All Annou
 const NEXT_SLOT = '2026-10-30T06:00:00Z';
 const NEXT_SLOT_LABEL = 'Oct 30, 2026\n09:00 AM';
 
+const imgSrc = (t: number | string) => (typeof t === 'string' ? { uri: t } : t);
 const stamp = () => {
   const d = new Date();
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}\n${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
 };
 const oneLine = (s: string) => s.replace('\n', ', ');
 
-function useAnnouncements(m: M, me: string) {
-  const [list, setList] = useState<readonly AnnouncementRow[]>(m.announcements);
+function useAnnouncements(m: M, me: string, live?: AnnouncementsLive) {
+  const [localList, setLocalList] = useState<readonly AnnouncementRow[]>(m.announcements);
+  const list = live ? m.announcements : localList;
   const [tab, setTab] = useState(TABS[0].label);
   const [query, setQuery] = useState('');
   const [audience, setAudience, audiences] = useChoice(['All', 'Students', 'All Users', 'Parents', 'Teachers']);
@@ -42,7 +87,7 @@ function useAnnouncements(m: M, me: string) {
   const [status, setStatus, statuses] = useChoice(['All', 'Published', 'Scheduled', 'Draft', 'Archived']);
   const [range, setRange, ranges] = useChoice(['All', 'Last 7 Days']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(m.announcements[0].id);
+  const [openId, setOpenId] = useState<string | null>(m.announcements[0]?.id ?? null);
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const [selected, toggle] = useSelection();
   const shown = useMemo(() => {
@@ -63,26 +108,55 @@ function useAnnouncements(m: M, me: string) {
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = list.find((a) => a.id === openId) ?? null;
-  const update = (a: AnnouncementRow) => setList((prev) => prev.map((x) => (x.id === a.id ? a : x)));
+  const update = (a: AnnouncementRow) => setLocalList((prev) => prev.map((x) => (x.id === a.id ? a : x)));
 
   const publishNow = (a: AnnouncementRow) => {
+    if (live) {
+      void live.publish(a.id).then((err) => {
+        if (err) return toast(err);
+        toast(`"${a.title}" is live for ${a.audience}. In-app and push notifications are on their way.`);
+      });
+      return;
+    }
     const at = stamp();
     update({ ...publish(a, `${oneLine(at)} by ${me}`), date: at, reach: a.reach ?? 0, engagement: a.engagement ?? 0, clicks: a.clicks ?? 0 });
     toast(`"${a.title}" is live for ${a.audience}. In-app and push notifications are on their way.`);
   };
   const scheduleIt = (a: AnnouncementRow) => {
+    if (live) {
+      void live.schedule(a.id, NEXT_SLOT_LABEL).then((err) => {
+        if (err) return toast(err);
+        toast(`"${a.title}" scheduled for Oct 30, 2026 at 09:00 AM (EAT).`);
+      });
+      return;
+    }
     const r = schedule(a, NEXT_SLOT, m.NOW);
     if (r.error) return toast(r.error);
     update({ ...r.announcement, date: NEXT_SLOT_LABEL });
     toast(`"${a.title}" scheduled for Oct 30, 2026 at 09:00 AM (EAT).`);
   };
   const archiveIt = (a: AnnouncementRow) => {
+    if (live) {
+      void live.archive(a.id).then((err) => {
+        if (err) return toast(err);
+        toast(`"${a.title}" archived. It no longer shows to ${a.audience}.`);
+      });
+      return;
+    }
     update(archive(a));
     toast(`"${a.title}" archived. It no longer shows to ${a.audience}.`);
   };
   const copy = (a: AnnouncementRow) => {
+    if (live) {
+      void live.duplicate(a.id).then((out) => {
+        if (out.error) return toast(out.error);
+        if (out.id) setOpenId(out.id);
+        toast(`Draft copy of "${a.title}" created.`);
+      });
+      return;
+    }
     const id = `ann-copy-${Date.now()}`;
-    setList((prev) => [{ ...duplicate(a, id), n: prev.length + 1, date: '—', reach: null, engagement: null, clicks: null }, ...prev]);
+    setLocalList((prev) => [{ ...duplicate(a, id), n: prev.length + 1, date: '—', reach: null, engagement: null, clicks: null }, ...prev]);
     setOpenId(id);
     toast(`Draft copy of "${a.title}" created.`);
   };
@@ -94,6 +168,13 @@ function useAnnouncements(m: M, me: string) {
       tone: 'blue',
       placeholder: a.title,
       onConfirm: (title) => {
+        if (live) {
+          void live.edit(a.id, title).then((err) => {
+            if (err) return toast(err);
+            toast('Announcement updated.');
+          });
+          return;
+        }
         update({ ...a, title });
         toast('Announcement updated.');
       },
@@ -106,19 +187,43 @@ function useAnnouncements(m: M, me: string) {
       tone: 'blue',
       placeholder: 'Term 3 exam timetable released',
       onConfirm: (title) => {
+        if (live) {
+          void live.create(title).then((out) => {
+            if (out.error) return toast(out.error);
+            setTab(TABS[0].label);
+            if (out.id) setOpenId(out.id);
+            toast(`Draft "${title}" created.`);
+          });
+          return;
+        }
         const id = `ann-new-${Date.now()}`;
-        const base = m.announcements[7];
-        setList((prev) => [{ ...base, id, n: prev.length + 1, title, preview: 'Write the announcement...', body: '', status: 'Draft', date: '—', reach: null, engagement: null, clicks: null, audience: 'All Users', category: 'Platform', categoryIcon: 'screen', priority: 'Normal', attachment: undefined }, ...prev]);
+        const base = m.announcements[7] ?? m.announcements[0];
+        setLocalList((prev) => [{ ...base, id, n: prev.length + 1, title, preview: 'Write the announcement...', body: '', status: 'Draft', date: '—', reach: null, engagement: null, clicks: null, audience: 'All Users', category: 'Platform', categoryIcon: 'screen', priority: 'Normal', attachment: undefined }, ...prev]);
         setTab(TABS[0].label);
         setOpenId(id);
         toast(`Draft "${title}" created.`);
       },
     });
+  const downloadAttachment = (a: AnnouncementRow) => {
+    if (live) {
+      live.downloadAttachment(a);
+      return;
+    }
+    toast(`Downloading ${a.attachment?.name}…`);
+  };
+  const exportList = () => {
+    if (live) {
+      live.exportList();
+      return;
+    }
+    create();
+  };
   const counts = (label: string) => {
     const st = TABS.find((t) => t.label === label)?.status;
     const base = st ? m.announcementTotals[st] : m.announcementTotals.all;
-    const live = (l: readonly AnnouncementRow[]) => (st ? l.filter((a) => a.status === st).length : l.length);
-    return base + live(list) - live(m.announcements);
+    if (live) return base;
+    const countOf = (l: readonly AnnouncementRow[]) => (st ? l.filter((a) => a.status === st).length : l.length);
+    return base + countOf(list) - countOf(m.announcements);
   };
   const pick = (x: string) => {
     setTab(x);
@@ -131,7 +236,46 @@ function useAnnouncements(m: M, me: string) {
     setRange('All');
     setQuery('');
   };
-  return { me, rows, shown, tab, setTab: pick, query, setQuery, audience, setAudience, audiences, category, setCategory, categories, status, setStatus, statuses, range, setRange, ranges, clear, page: p, pages, setPage, open, setOpenId, publishNow, scheduleIt, archiveIt, copy, edit, create, counts, ask, setAsk, selected, toggle };
+  return {
+    me,
+    rows,
+    shown,
+    tab,
+    setTab: pick,
+    query,
+    setQuery,
+    audience,
+    setAudience,
+    audiences,
+    category,
+    setCategory,
+    categories,
+    status,
+    setStatus,
+    statuses,
+    range,
+    setRange,
+    ranges,
+    clear,
+    page: p,
+    pages,
+    setPage,
+    open,
+    setOpenId,
+    publishNow,
+    scheduleIt,
+    archiveIt,
+    copy,
+    edit,
+    create,
+    downloadAttachment,
+    exportList,
+    counts,
+    ask,
+    setAsk,
+    selected,
+    toggle,
+  };
 }
 type U = ReturnType<typeof useAnnouncements>;
 
@@ -145,7 +289,7 @@ const COLS: readonly Column<AnnouncementRow>[] = [
     flex: 2.3,
     render: (a) => (
       <View style={styles.inline}>
-        <Image decorative source={a.thumb} style={styles.thumb} contentFit="cover" />
+        <Image decorative source={imgSrc(a.thumb)} style={styles.thumb} contentFit="cover" />
         <View style={styles.flex}>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {a.title}
@@ -190,7 +334,7 @@ function Metric({ icon, tone, label, value }: { icon: IconName; tone: Tone; labe
   );
 }
 
-function Overview({ a }: { a: AnnouncementRow }) {
+function Overview({ a, u }: { a: AnnouncementRow; u: U }) {
   return (
     <>
       <View style={styles.bodyBox}>
@@ -224,7 +368,7 @@ function Overview({ a }: { a: AnnouncementRow }) {
       {a.attachment ? (
         <>
           <Text style={styles.tiny}>Attachments (1)</Text>
-          <Pressable style={styles.attach} onPress={() => toast(`Downloading ${a.attachment?.name}…`)} accessibilityRole="button" accessibilityLabel={`Download ${a.attachment.name}`}>
+          <Pressable style={styles.attach} onPress={() => u.downloadAttachment(a)} accessibilityRole="button" accessibilityLabel={`Download ${a.attachment.name}`}>
             <Icon name="doc" size={20} color={RED} />
             <View style={styles.flex}>
               <Text style={styles.rowTitle}>{a.attachment.name}</Text>
@@ -263,7 +407,7 @@ function DetailsPanel({ u, m, onClose }: { u: U; m: M; onClose?: () => void }) {
         ) : null}
       </View>
       <View style={styles.inline}>
-        <Image decorative source={a.thumb} style={styles.hero} contentFit="cover" />
+        <Image decorative source={imgSrc(a.thumb)} style={styles.hero} contentFit="cover" />
         <View style={styles.flex}>
           <Text style={styles.detailTitle}>{a.title}</Text>
           <Text style={styles.tiny}>{a.publishedAt ?? oneLine(a.date)}</Text>
@@ -271,7 +415,7 @@ function DetailsPanel({ u, m, onClose }: { u: U; m: M; onClose?: () => void }) {
         <Pill label={a.status} tone={STATUS_TONE[a.status]} size={11} />
       </View>
       <CountTabs tabs={['Overview', 'Audience', 'Engagement', 'History'].map((label) => ({ label }))} active={tab} onChange={setTab} size={12.5} dense style={styles.noWrap} />
-      {tab === 'Overview' ? <Overview a={a} /> : null}
+      {tab === 'Overview' ? <Overview a={a} u={u} /> : null}
       {tab === 'Audience' ? <Text style={styles.small}>{`${a.audience}: ${audienceSize.toLocaleString('en-US')} people across 158 institutions and independent learners. Guardians of learners under 18 get a copy.`}</Text> : null}
       {tab === 'Engagement' ? <Text style={styles.small}>{a.reach === null ? 'Engagement shows once it is published.' : `${n(a.reach)} reached • ${a.engagement}% engaged • ${n(a.clicks)} link clicks.`}</Text> : null}
       {tab === 'History' ? <Text style={styles.small}>{`Created by ${u.me}\n${history}`}</Text> : null}
@@ -311,12 +455,12 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Communications › Announcements on the desktop reference. */
-export function AnnouncementsDesk({ c }: { c: CommandData }) {
+export function AnnouncementsDesk({ c, live }: { c: CommandData | AnnouncementsData; live?: AnnouncementsLive }) {
   const m = c.comms;
-  const u = useAnnouncements(m, c.me.name);
+  const u = useAnnouncements(m, c.me.name, live);
   const [range, setRange] = useState(c.ranges[0]);
   return (
-    <CommandDesk me={c.me} search="Search users, schools, classes, messages, or reference IDs..." active="Communications" sub="Announcements">
+    <CommandDesk me={c.me} search={COMMS_SEARCH} active="Communications" sub="Announcements">
       <CmdHead
         icon="megaphone"
         section="Communications"
@@ -326,7 +470,7 @@ export function AnnouncementsDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
             <PrimaryBtn label="New Announcement" onPress={u.create} />
-            <OutlineBtn icon="chevronDown" onPress={() => toast('New from a template, or import announcements from CSV.')} />
+            <OutlineBtn icon="chevronDown" onPress={u.exportList} />
           </>
         }
       />
@@ -357,9 +501,9 @@ export function AnnouncementsDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: counts, tabs and announcement cards; tapping one opens its details. */
-export function AnnouncementsPhone({ c }: { c: CommandData }) {
+export function AnnouncementsPhone({ c, live }: { c: CommandData | AnnouncementsData; live?: AnnouncementsLive }) {
   const m = c.comms;
-  const u = useAnnouncements(m, c.me.name);
+  const u = useAnnouncements(m, c.me.name, live);
   const [view, setView] = useState<'list' | 'detail'>('list');
   if (view === 'detail') {
     return (
@@ -389,7 +533,7 @@ export function AnnouncementsPhone({ c }: { c: CommandData }) {
           }}
           accessibilityRole="button"
           accessibilityLabel={`${a.title}, ${a.status}, ${a.audience}`}>
-          <Image decorative source={a.thumb} style={styles.cardThumb} contentFit="cover" />
+          <Image decorative source={imgSrc(a.thumb)} style={styles.cardThumb} contentFit="cover" />
           <View style={[styles.flex, styles.cardBody]}>
             <Text style={styles.rowTitle}>{a.title}</Text>
             <Text style={styles.tiny} numberOfLines={2}>

@@ -3,19 +3,55 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { CmdSelect, CmdStat, CountTabs, DetailRow, Flag, KpiGrid, OutlineBtn, PageStrip, PersonCell, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { canRelease, decideRequest, deletionPlan, dueState } from '@/features/command/logic/security';
+import { ColumnsModal } from '@/features/command/views/ColumnsModal';
 import { Card, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import type { RequestRow } from '@/mock/command-center/security';
+import type { KpiData } from '@/mock/command-center/shared';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type S = CommandData['security'];
+/** A request as the register draws it; a live build's photos come from the API's address. */
+export type RequestItem = Omit<RequestRow, 'avatar'> & { avatar?: number | string };
+
+/** What the register draws. */
+export interface RequestsDash {
+  NOW: string;
+  TODAY: string;
+  requests: readonly RequestItem[];
+  requestStats: readonly KpiData[];
+  requestTabs: readonly { label: string; count: number; type?: RequestRow['type'] }[];
+  requestTenants: readonly string[];
+  scopeInfo: Readonly<Record<string, string>>;
+}
+export interface RequestsData {
+  me: CmdMe;
+  ranges: readonly string[];
+  security: RequestsDash;
+}
+
+/** What a live build does where the design decides on the page: each step goes to the API as the signed-in admin. */
+export interface RequestsLive {
+  approve: (r: RequestItem) => void;
+  reject: (r: RequestItem, reason: string) => void;
+  moreInfo: (r: RequestItem, note: string) => void;
+  verify: (r: RequestItem, what: 'identity' | 'guardian') => void;
+  exportRequests: (rows: readonly RequestItem[]) => void;
+  refresh: () => void;
+  range: string;
+  setRange: (range: string) => void;
+}
+
+type S = RequestsDash;
+/** The columns a live register's Columns dialog offers; the last three, which the design's table leaves out, start hidden. */
+const EXTRA_COLUMNS = ['Verification', 'Retention holds', 'Link expiry'] as const;
+const OPTIONAL_COLUMNS = ['Subject / Scope', 'Reason', 'Tenant / School', 'Due Date', ...EXTRA_COLUMNS] as const;
+const NONE = '—';
 const PER_PAGE = 12;
 const TYPE_STYLE: Readonly<Record<RequestRow['type'], { tone: Tone; icon: 'download' | 'trash' | 'key' | 'edit' }>> = {
   Export: { tone: 'blue', icon: 'download' },
@@ -25,8 +61,10 @@ const TYPE_STYLE: Readonly<Record<RequestRow['type'], { tone: Tone; icon: 'downl
 };
 const STATUS_TONE: Readonly<Record<RequestRow['status'], Tone>> = { Pending: 'orange', Processing: 'blue', 'Under Review': 'red', Completed: 'green', Rejected: 'red' };
 
-function useRequests(s: S) {
-  const [list, setList] = useState<readonly RequestRow[]>(s.requests);
+function useRequests(s: S, live?: RequestsLive) {
+  const [localList, setList] = useState<readonly RequestItem[]>(s.requests);
+  // A live build's requests come from the API, so each decision shows once the register has reloaded.
+  const list = live ? s.requests : localList;
   const [tab, setTab] = useState(s.requestTabs[0].label);
   const [query, setQuery] = useState('');
   const [type, setType, types] = useChoice(['All Request Types', 'Export', 'Deletion', 'Access', 'Correction']);
@@ -34,7 +72,9 @@ function useRequests(s: S) {
   const [tenant, setTenant, tenants] = useChoice(['All Tenants / Schools', ...s.requestTenants]);
   const [country, setCountry, countries] = useChoice(['All Countries', 'Uganda', 'Kenya', 'Nigeria', 'Ghana', 'Zambia']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(s.requests[0].id);
+  const [openId, setOpenId] = useState<string | null>(s.requests[0]?.id ?? null);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(EXTRA_COLUMNS));
+  const [choosing, setChoosing] = useState(false);
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const [selected, toggle] = useSelection();
   const tabType = s.requestTabs.find((t) => t.label === tab)?.type;
@@ -54,9 +94,10 @@ function useRequests(s: S) {
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
   const open = list.find((r) => r.id === openId) ?? null;
-  const update = (r: RequestRow) => setList((prev) => prev.map((x) => (x.id === r.id ? r : x)));
+  const update = (r: RequestItem) => setList((prev) => prev.map((x) => (x.id === r.id ? r : x)));
 
-  const approve = (r: RequestRow) => {
+  const approve = (r: RequestItem) => {
+    if (live) return live.approve(r);
     const res = decideRequest(r, 'approve', { now: s.NOW });
     if (res.error) return toast(res.error);
     update(res.request);
@@ -66,20 +107,23 @@ function useRequests(s: S) {
         : `${r.id}: deletion started. Kept by law: ${(res.request.retained ?? []).join(', ') || 'nothing'}.`,
     );
   };
-  const reject = (r: RequestRow) =>
+  const reject = (r: RequestItem) =>
     setAsk({ title: `Reject ${r.id}?`, body: 'The requester is told your reason. Use this for requests that fail verification or policy.', confirm: 'Reject Request', tone: 'red', onConfirm: (note) => {
+      if (live) return live.reject(r, note);
       const res = decideRequest(r, 'reject', { now: s.NOW, note });
       if (res.error) return toast(res.error);
       update(res.request);
       toast(`${r.id} rejected; ${r.name} has been told why.`);
     } });
-  const moreInfo = (r: RequestRow) =>
+  const moreInfo = (r: RequestItem) =>
     setAsk({ title: `Ask ${r.name} for more information`, body: 'Say what you need (ID document, proof of guardianship). The deadline pauses until they reply where the law allows.', confirm: 'Send Request', tone: 'blue', onConfirm: (note) => {
+      if (live) return live.moreInfo(r, note);
       const res = decideRequest(r, 'requestInfo', { now: s.NOW, note });
       update(res.request);
       toast(`Request sent to ${r.email}.`);
     } });
-  const verify = (r: RequestRow, what: 'identity' | 'guardian') => {
+  const verify = (r: RequestItem, what: 'identity' | 'guardian') => {
+    if (live) return live.verify(r, what);
     update(what === 'identity' ? { ...r, identityVerified: true } : { ...r, guardianVerified: true });
     toast(what === 'identity' ? `${r.name}'s identity verified against their ID and account.` : `${r.name} verified as parent or guardian of the learner (birth certificate and school record).`);
   };
@@ -94,7 +138,7 @@ function useRequests(s: S) {
     setTenant('All Tenants / Schools');
     setCountry('All Countries');
   };
-  return { list, rows, shown, tab, setTab: pick, query, setQuery, type, setType, types, status, setStatus, statuses, tenant, setTenant, tenants, country, setCountry, countries, clear, page: p, pages, setPage, open, setOpenId, approve, reject, moreInfo, verify, ask, setAsk, selected, toggle };
+  return { list, rows, shown, tab, setTab: pick, query, setQuery, type, setType, types, status, setStatus, statuses, tenant, setTenant, tenants, country, setCountry, countries, clear, page: p, pages, setPage, open, setOpenId, approve, reject, moreInfo, verify, ask, setAsk, selected, toggle, hidden, setHidden, choosing, setChoosing, live: !!live };
 }
 type U = ReturnType<typeof useRequests>;
 
@@ -103,8 +147,8 @@ function TypePill({ t }: { t: RequestRow['type'] }) {
   return <Pill label={t} tone={st.tone} icon={st.icon} size={10.5} />;
 }
 
-function requestCols(u: U, s: S): readonly Column<RequestRow>[] {
-  return [
+function requestCols(u: U, s: S): readonly Column<RequestItem>[] {
+  const all: readonly Column<RequestItem>[] = [
     { label: '#', width: 26, render: (r) => <Cell small>{r.n}</Cell> },
     { label: 'Requester', flex: 1.7, render: (r) => <PersonCell avatar={r.avatar} name={r.name} sub={r.email} size={26} /> },
     { label: 'Type', width: 90, render: (r) => <TypePill t={r.type} /> },
@@ -130,8 +174,26 @@ function requestCols(u: U, s: S): readonly Column<RequestRow>[] {
       },
     },
     { label: 'Status', width: 96, render: (r) => <Pill label={r.status} tone={STATUS_TONE[r.status]} size={10.5} /> },
+    { label: 'Verification', flex: 0.9, render: (r) => <Cell small lines={2}>{verification(r)}</Cell> },
+    { label: 'Retention holds', flex: 0.9, render: (r) => <Cell small lines={2}>{holds(r)}</Cell> },
+    { label: 'Link expiry', width: 84, render: (r) => <Cell small>{r.linkExpires ? `${new Date(r.linkExpires).toUTCString().slice(5, 22)} UTC` : NONE}</Cell> },
     { label: 'Actions', width: 62, render: (r) => <OutlineBtn label="View" small onPress={() => u.setOpenId(r.id)} /> },
   ];
+  return all.filter((c) => !u.hidden.has(c.label));
+}
+
+/** Whether the requester, and for a learner the guardian, is verified. */
+function verification(r: RequestItem): string {
+  const who = r.identityVerified ? 'Identity verified' : 'Identity pending';
+  if (!r.minor) return who;
+  return `${who}; guardian ${r.guardianVerified ? 'verified' : 'pending'}`;
+}
+
+/** What the law keeps of a deletion: what was kept once approved, or what will be. */
+function holds(r: RequestItem): string {
+  if (r.type !== 'Deletion') return NONE;
+  const kept = r.retained ?? deletionPlan(r.scope).retain.map((x) => x.item);
+  return kept.length ? kept.join(', ') : NONE;
 }
 
 function RequestPanel({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
@@ -257,10 +319,12 @@ function Filters({ u, range, setRange, ranges }: { u: U; range: string; setRange
 }
 
 /** Maple Command › Security › Data Requests on the desktop reference. */
-export function DataRequestsDesk({ c }: { c: CommandData }) {
+export function DataRequestsDesk({ c, live }: { c: RequestsData; live?: RequestsLive }) {
   const s = c.security;
-  const u = useRequests(s);
-  const [range, setRange] = useState(c.ranges[0]);
+  const u = useRequests(s, live);
+  const [localRange, setLocalRange] = useState(c.ranges[0]);
+  const range = live ? live.range : localRange;
+  const setRange = live ? live.setRange : setLocalRange;
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, data requests, or reference IDs..." active="Security" sub="Data Requests">
       <CmdHead
@@ -271,8 +335,8 @@ export function DataRequestsDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Data requests register')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Requests refreshed.')} />
+            <PrimaryBtn label="Export" chevron onPress={() => (live ? live.exportRequests(u.shown) : exportMenu('Data requests register'))} />
+            <OutlineBtn icon="sync" spoken="Refresh" onPress={() => (live ? live.refresh() : toast('Requests refreshed.'))} />
           </>
         }
       />
@@ -289,7 +353,7 @@ export function DataRequestsDesk({ c }: { c: CommandData }) {
         <Card style={[styles.tableCard, styles.flex]}>
           <View style={styles.inline}>
             <Text style={[styles.panelTitle, styles.flex]}>{`Data Requests (${u.shown.length})`}</Text>
-            <OutlineBtn label="Columns" icon="columns" small onPress={() => toast('Choose columns: verification, retention holds, link expiry.')} />
+            <OutlineBtn label="Columns" icon="columns" small onPress={() => (u.live ? u.setChoosing(true) : toast('Choose columns: verification, retention holds, link expiry.'))} />
           </View>
           <DataTable columns={requestCols(u, s)} rows={u.rows} rowKey={(r) => r.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={(r) => u.setOpenId(r.id)} onRowPress={(r) => u.setOpenId(r.id)} activeKey={u.open?.id} />
           <PageStrip label={`Showing ${u.shown.length ? (u.page - 1) * PER_PAGE + 1 : 0}–${Math.min(u.page * PER_PAGE, u.shown.length)} of ${u.shown.length} requests`} page={u.page} pages={u.pages} onPage={u.setPage} />
@@ -299,14 +363,15 @@ export function DataRequestsDesk({ c }: { c: CommandData }) {
         </View>
       </View>
       <ReasonModal ask={u.ask} onClose={() => u.setAsk(null)} />
+      <ColumnsModal open={u.choosing} columns={OPTIONAL_COLUMNS} hidden={u.hidden} onApply={u.setHidden} onClose={() => u.setChoosing(false)} />
     </CommandDesk>
   );
 }
 
 /** The phone version: counts, request tabs, the requests as cards; tapping one opens its review. */
-export function DataRequestsPhone({ c }: { c: CommandData }) {
+export function DataRequestsPhone({ c, live }: { c: RequestsData; live?: RequestsLive }) {
   const s = c.security;
-  const u = useRequests(s);
+  const u = useRequests(s, live);
   const [view, setView] = useState<'list' | 'request'>('list');
   if (view === 'request') {
     return (
@@ -335,8 +400,7 @@ export function DataRequestsPhone({ c }: { c: CommandData }) {
               u.setOpenId(r.id);
               setView('request');
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.name}, ${r.type} request, ${r.status}, ${d.label}`}>
+            accessibilityRole="button">
             <View style={styles.inline}>
               <View style={styles.flex}>
                 <PersonCell avatar={r.avatar} name={r.name} sub={r.tenant} size={38} />

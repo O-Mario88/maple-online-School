@@ -132,7 +132,7 @@ export const studioNew = {
   nav: [
     { label: 'Create New', icon: 'edit', go: '/teach/studio' },
     { label: 'My Subjects', icon: 'book', go: '/teach/course-editor' },
-    { label: 'Imported Content', icon: 'upload', go: '/learn/library' },
+    { label: 'Imported Content', icon: 'upload', go: '/teach/library' },
     { label: 'Question Bank', icon: 'clipboard', go: '/teach/studio' },
     { label: 'Templates', icon: 'columns', go: '/teach/studio' },
     { label: 'Competency Tags', icon: 'flag', go: '/teach/studio' },

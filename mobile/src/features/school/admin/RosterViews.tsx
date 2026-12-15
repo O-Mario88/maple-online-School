@@ -1,41 +1,81 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SOFT, type Tone, WHITE } from '@/features/portal/tokens';
-import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
-import type { RosterRow, RosterStatus } from '@/mock/school-admin';
+import { saveCsv } from '@/lib/files/save-csv';
+import { Maple } from '@/constants/maple';
+import { Overlay, Palette } from '@/constants/palette';
 
 import { AdminDesk, AdminPhone, Cell, type Column, DataTable, ListCard, ListRow, MiniBtn, PageHead, Search, Segments, StatusCell, Steps, useSelection } from '../kit/AdminKit';
 import { Donut, DonutLabel } from '../kit/Charts';
-import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { buildErrorRowsCsv, buildTemplateCsv, type RosterRow, type RosterStatus, type SchoolRosterLive, type SchoolRosterPageData, type SchoolRosterSectionData } from './rosters-data';
 
-type Admin = MockData['schoolAdmin'];
-type Roster = Admin['roster'];
+type Admin = SchoolRosterPageData;
+type Roster = SchoolRosterSectionData;
 
 const AUDIENCES = ['Students', 'Teachers', 'Parents'] as const;
 const STATUS_TONE: Readonly<Record<RosterStatus, Tone>> = { Ready: 'green', 'Missing email': 'red', Duplicate: 'orange' };
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 /** The import's working state: edited rows, the review tab and what's ticked. */
-function useImport(r: Roster) {
-  const [rows, setRows] = useState<readonly RosterRow[]>(r.rows);
+function useImport(r: Roster, live?: SchoolRosterLive) {
+  const [localRows, setLocalRows] = useState<readonly RosterRow[]>(r.rows);
   const [tab, setTab] = useState('All');
   const [selected, toggle, clear] = useSelection();
-  const fixEmail = (n: number, email: string) =>
-    setRows((prev) => prev.map((x) => (x.n === n ? { ...x, email, status: x.status === 'Missing email' && isEmail(email) ? 'Ready' : x.status } : x)));
-  const remove = (keys: ReadonlySet<string>) => setRows((prev) => prev.filter((x) => !keys.has(String(x.n))));
-  const fixed = r.rows.filter((x) => x.status === 'Missing email').length - rows.filter((x) => x.status === 'Missing email').length;
-  const counts = { ready: r.summary.ready + fixed, review: r.summary.review - fixed, duplicates: r.summary.duplicates };
+
+  const rows = live ? r.rows : localRows;
+
+  const fixEmail = (row: RosterRow, email: string) => {
+    if (live && row.id) {
+      live.onFixRow(row.id, { email });
+      return;
+    }
+    setLocalRows((prev) => prev.map((x) => (x.n === row.n ? { ...x, email, status: x.status === 'Missing email' && isEmail(email) ? 'Ready' : x.status } : x)));
+  };
+
+  const fixStatus = (row: RosterRow, status: RosterStatus) => {
+    if (live && row.id) {
+      live.onFixRow(row.id, { status });
+      return;
+    }
+    setLocalRows((prev) => prev.map((x) => (x.n === row.n ? { ...x, status } : x)));
+  };
+
+  const addLocal = (input: { first: string; last: string; cls: string; dob: string; gender: string; phone: string; email: string }) => {
+    const n = localRows.length + 1;
+    const status: RosterStatus = isEmail(input.email) ? 'Ready' : 'Missing email';
+    setLocalRows((prev) => [...prev, { id: Date.now(), n, ...input, status }]);
+  };
+
+  const remove = (keys: ReadonlySet<string>) => {
+    if (live) {
+      const ids = rows.filter((x) => keys.has(String(x.id ?? x.n)) && x.id).map((x) => x.id!);
+      if (ids.length > 0) live.onRemoveRows(ids);
+      return;
+    }
+    setLocalRows((prev) => prev.filter((x) => !keys.has(String(x.id ?? x.n))));
+  };
+
+  const fixed = live ? 0 : r.rows.filter((x) => x.status === 'Missing email').length - localRows.filter((x) => x.status === 'Missing email').length;
+  const counts = { ready: r.summary.ready + fixed, review: Math.max(0, r.summary.review - fixed), duplicates: r.summary.duplicates };
   const shown = rows.filter((x) => (tab === 'All' ? true : tab === 'Ready' ? x.status === 'Ready' : tab === 'Needs Review' ? x.status === 'Missing email' : x.status === 'Duplicate'));
-  return { rows, shown, tab, setTab, selected, toggle, clear, fixEmail, remove, counts };
+  return { rows, shown, tab, setTab, selected, toggle, clear, fixEmail, fixStatus, addLocal, remove, counts };
 }
 
 /** The drop zone: drag a spreadsheet here or choose a file, with the three templates under it. */
-function DropZone({ r, onChoose, phone = false }: { r: Roster; onChoose: () => void; phone?: boolean }) {
+function DropZone({
+  r,
+  onChoose,
+  onDownloadTemplate,
+  phone = false,
+}: {
+  r: Roster;
+  onChoose: () => void;
+  onDownloadTemplate: (label: string) => void;
+  phone?: boolean;
+}) {
   return (
     <View style={[styles.drop, phone ? styles.dropPhone : styles.dropDesk]}>
       <Icon name="cloudUpload" size={phone ? 48 : 54} color={BLUE} />
@@ -46,7 +86,7 @@ function DropZone({ r, onChoose, phone = false }: { r: Roster; onChoose: () => v
       {phone ? null : (
         <View style={styles.templates}>
           {r.templates.map((t) => (
-            <Pressable key={t} style={styles.template} onPress={() => toast(`Downloading ${t}…`)} accessibilityRole="button" accessibilityLabel={`Download ${t}`}>
+            <Pressable key={t} style={styles.template} onPress={() => onDownloadTemplate(t)} accessibilityRole="button" accessibilityLabel={`Download ${t}`}>
               <Icon name="download" size={17} color={BLUE} />
               <Text style={styles.templateText}>{t}</Text>
             </Pressable>
@@ -89,8 +129,7 @@ function Summary({ r, counts, onContinue }: { r: Roster; counts: { ready: number
 }
 
 /** Map Columns: each spreadsheet column beside the Maple field it fills. */
-function Mapping({ r }: { r: Roster }) {
-  const [map, setMap] = useState<readonly string[]>(r.mapping.map((m) => m[1]));
+function Mapping({ r, map, onCycle }: { r: Roster; map: readonly string[]; onCycle: (idx: number) => void }) {
   return (
     <View style={styles.flex}>
       <Text style={styles.paneTitle}>Map Columns</Text>
@@ -102,14 +141,14 @@ function Mapping({ r }: { r: Roster }) {
           <View style={styles.mapTick} />
         </View>
         {r.mapping.map((m, i) => {
-          const value = map[i];
+          const value = map[i] ?? m[1];
           const skip = value === 'Skip this column';
           return (
             <View key={m[0]} style={styles.mapRow}>
               <Text style={[styles.mapCol, styles.flex]}>{m[0]}</Text>
               <Pressable
                 style={[styles.mapSelect, styles.mapField]}
-                onPress={() => setMap((prev) => prev.map((v, k) => (k === i ? r.fields[(r.fields.indexOf(v) + 1) % r.fields.length] : v)))}
+                onPress={() => onCycle(i)}
                 accessibilityRole="button"
                 accessibilityLabel={`${m[0]} maps to ${value}. Tap to change`}>
                 <Text style={styles.mapValue} numberOfLines={1}>
@@ -158,15 +197,107 @@ function EmailField({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 /** Roster Manager on the desktop reference. */
-export function RosterDesk({ a }: { a: Admin }) {
+export function RosterDesk({ a, live }: { a: Admin; live?: SchoolRosterLive }) {
   const r = a.roster;
-  const imp = useImport(r);
+  const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>('Students');
   const [query, setQuery] = useState('');
+  const [classFilter, setClassFilter] = useState<string>('All');
+  const [map, setMap] = useState<readonly string[]>(() => r.mapping.map((m) => m[1]));
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [csvDraft, setCsvDraft] = useState('');
+  const [menuRow, setMenuRow] = useState<RosterRow | null>(null);
+  const [dispatchNotice, setDispatchNotice] = useState<string | null>(null);
+
+  // Add individual form state
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [cls, setCls] = useState('P4A');
+  const [phone, setPhone] = useState('+256 772 ');
+  const [email, setEmail] = useState('');
+
+  const classOptions = useMemo(() => ['All', ...Array.from(new Set(imp.rows.map((x) => x.cls).filter(Boolean)))], [imp.rows]);
+  const cycleClassFilter = () => {
+    const idx = classOptions.indexOf(classFilter);
+    setClassFilter(classOptions[(idx + 1) % classOptions.length]);
+  };
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? imp.shown.filter((x) => `${x.first} ${x.last} ${x.status} ${x.email}`.toLowerCase().includes(q)) : imp.shown;
-  }, [imp.shown, query]);
+    return imp.shown.filter((x) => {
+      if (classFilter !== 'All' && x.cls !== classFilter) return false;
+      if (!q) return true;
+      return `${x.first} ${x.last} ${x.status} ${x.email} ${x.cls}`.toLowerCase().includes(q);
+    });
+  }, [imp.shown, query, classFilter]);
+
+  const downloadTemplate = (label: string) => {
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    void saveCsv(`${slug}.csv`, buildTemplateCsv(label));
+  };
+
+  const exportErrors = () => {
+    void saveCsv('roster-errors.csv', buildErrorRowsCsv(imp.rows));
+  };
+
+  const submitAdd = () => {
+    if (!first.trim() || !last.trim()) return;
+    const payload = { audience, first: first.trim(), last: last.trim(), cls: cls.trim() || 'P4A', dob: '2015-01-01', gender: 'Female', phone: phone.trim(), email: email.trim() };
+    if (live) live.onAddRow(payload);
+    else imp.addLocal(payload);
+    setFirst('');
+    setLast('');
+    setEmail('');
+    setAddOpen(false);
+  };
+
+  const submitCsvUpload = () => {
+    const lines = csvDraft
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      const cols = line.split(',').map((c) => c.trim());
+      if (cols.length < 2 || cols[0].toLowerCase() === 'first name') continue;
+      const payload = {
+        audience,
+        first: cols[0],
+        last: cols[1],
+        cls: cols[2] || 'P4A',
+        dob: cols[3] || '2015-01-01',
+        gender: cols[4] || 'Female',
+        phone: cols[5] || '',
+        email: cols[6] || '',
+      };
+      if (live) live.onAddRow(payload);
+      else imp.addLocal(payload);
+    }
+    setCsvDraft('');
+    setUploadOpen(false);
+  };
+
+  const runImport = () => {
+    const selectedIds = imp.rows.filter((x) => imp.selected.has(String(x.id ?? x.n)) && x.id).map((x) => x.id!);
+    if (selectedIds.length === 0 && imp.selected.size === 0) return;
+    if (live) {
+      live.onImportRows(audience, selectedIds);
+    } else {
+      imp.remove(imp.selected);
+    }
+    imp.clear();
+  };
+
+  const runDispatch = (channel: 'qr' | 'sms') => {
+    const count = imp.selected.size || imp.counts.ready;
+    if (live) {
+      live.onDispatchCodes(channel, count);
+    } else {
+      setDispatchNotice(channel === 'qr' ? `Prepared Parent Claim QR cards for ${count} families.` : `Queued Parent Claim SMS codes for ${count} families.`);
+    }
+  };
+
   const columns: readonly Column<RosterRow>[] = [
     { label: '#', width: 34, render: (x) => <Cell>{x.n}</Cell> },
     { label: 'First Name', flex: 1, render: (x) => <Cell strong>{x.first}</Cell> },
@@ -175,26 +306,27 @@ export function RosterDesk({ a }: { a: Admin }) {
     { label: 'Date of Birth', flex: 1.05, render: (x) => <Cell>{x.dob}</Cell> },
     { label: 'Gender', flex: 0.8, render: (x) => <Cell>{x.gender}</Cell> },
     { label: 'Parent Phone', flex: 1.4, render: (x) => <Cell>{x.phone}</Cell> },
-    { label: 'Parent Email', flex: 1.9, render: (x) => <EmailField key={`${x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x.n, v)} /> },
+    { label: 'Parent Email', flex: 1.9, render: (x) => <EmailField key={`${x.id ?? x.n}-${x.status}`} value={x.email} onChange={(v) => imp.fixEmail(x, v)} /> },
     { label: 'Status', flex: 1.3, render: (x) => <StatusCell label={x.status} tone={STATUS_TONE[x.status]} icon={x.status === 'Ready' ? 'check' : 'alert'} /> },
   ];
   const n = imp.selected.size;
   const tabs = [`All (${r.summary.total})`, `Ready to Import (${imp.counts.ready})`, `Needs Review (${imp.counts.review})`, `Duplicates (${imp.counts.duplicates})`];
   const tabKey = (t: string) => (t.startsWith('All') ? 'All' : t.startsWith('Ready') ? 'Ready' : t.startsWith('Needs') ? 'Needs Review' : 'Duplicates');
+
   return (
     <AdminDesk me={a.me} search="Search students, teachers, classes, or reports..." active="Rosters">
       <PageHead title="Roster Manager" subtitle="Import and manage students, teachers and parents with smart CSV tools." />
       <View style={styles.toolbar}>
         <Segments items={AUDIENCES} active={audience} onChange={setAudience} />
         <View style={styles.flex} />
-        <MiniBtn label="Download Templates" icon="download" onPress={() => toast('Student, teacher and parent templates are downloading (CSV).')} />
-        <MiniBtn label="View Import History" icon="doc" onPress={() => toast('3 imports this term: 165 records added, 3 errors fixed.')} />
-        <Btn label="Add Individual" icon="plus" onPress={() => toast(`Add one ${audience.slice(0, -1).toLowerCase()} by hand.`)} height={44} />
+        <MiniBtn label="Download Templates" icon="download" onPress={() => downloadTemplate(`${audience} Roster Template`)} />
+        <MiniBtn label="View Import History" icon="doc" onPress={() => setHistoryOpen(true)} />
+        <Btn label="Add Individual" icon="plus" onPress={() => setAddOpen(true)} height={44} />
       </View>
       <Steps steps={r.steps} current={0} />
       <Card style={styles.importCard}>
         <View style={styles.dropCol}>
-          <DropZone r={r} onChoose={() => toast(`Choose a CSV or XLSX of ${audience.toLowerCase()}, up to 20 MB.`)} />
+          <DropZone r={r} onChoose={() => setUploadOpen(true)} onDownloadTemplate={downloadTemplate} />
         </View>
         <View style={styles.mapWrap}>
           <View style={styles.fileRow}>
@@ -203,16 +335,20 @@ export function RosterDesk({ a }: { a: Admin }) {
               <Text style={styles.fileName}>{r.file.name}</Text>
               <Text style={styles.fileMeta}>{`${r.file.size}  •  ${r.file.rows} rows`}</Text>
             </View>
-            <MiniBtn label="Change File" onPress={() => toast('Choose another file to replace this one.')} />
+            <MiniBtn label="Change File" onPress={() => setUploadOpen(true)} />
           </View>
           <View style={styles.panes}>
             <View style={styles.mapPane}>
-              <Mapping r={r} />
+              <Mapping
+                r={r}
+                map={map}
+                onCycle={(i) => setMap((prev) => prev.map((v, k) => (k === i ? r.fields[(r.fields.indexOf(v) + 1) % r.fields.length] : v)))}
+              />
             </View>
             <View style={styles.sumPane}>
               <View style={styles.sumHead}>
                 <Text style={styles.paneTitle}>Import Summary</Text>
-                <Pressable onPress={() => toast('Mapping reset to the columns we detected.')} accessibilityRole="button" accessibilityLabel="Reset Mapping">
+                <Pressable onPress={() => setMap(r.mapping.map((m) => m[1]))} accessibilityRole="button" accessibilityLabel="Reset Mapping">
                   <Text style={styles.reset}>Reset Mapping</Text>
                 </Pressable>
               </View>
@@ -228,8 +364,8 @@ export function RosterDesk({ a }: { a: Admin }) {
           right={
             <View style={styles.reviewTools}>
               <Search placeholder="Search by name or error..." value={query} onChange={setQuery} style={styles.reviewSearch} />
-              <MiniBtn label="Filters" icon="filter" onPress={() => toast('Filter by class, gender or status.')} />
-              <MiniBtn label="Export Errors" icon="download" onPress={() => toast(`Exported ${imp.counts.review + imp.counts.duplicates} rows with errors (CSV).`)} />
+              <MiniBtn label={classFilter === 'All' ? 'Filters' : `Class: ${classFilter}`} icon="filter" onPress={cycleClassFilter} />
+              <MiniBtn label="Export Errors" icon="download" onPress={exportErrors} />
             </View>
           }
         />
@@ -237,13 +373,14 @@ export function RosterDesk({ a }: { a: Admin }) {
         <DataTable
           columns={columns}
           rows={rows}
-          rowKey={(x) => String(x.n)}
+          rowKey={(x) => String(x.id ?? x.n)}
           check
           menu
           selected={imp.selected}
           onToggle={imp.toggle}
-          onMenu={(x) => toast(x.status === 'Duplicate' ? `${x.first} ${x.last} matches an existing learner. Merge or skip.` : `Edit ${x.first} ${x.last}.`)}
+          onMenu={setMenuRow}
         />
+        {dispatchNotice ? <Text style={styles.dispatchNote}>{dispatchNotice}</Text> : null}
         <View style={styles.footer}>
           <Text style={styles.footerText}>{`${n} of ${r.summary.total} selected`}</Text>
           <View style={styles.flex} />
@@ -252,26 +389,106 @@ export function RosterDesk({ a }: { a: Admin }) {
             icon="trash"
             tone="red"
             onPress={() => {
-              if (!n) return toast('Tick the rows to remove first.');
+              if (!n) return;
               imp.remove(imp.selected);
               imp.clear();
-              toast(`Removed ${n} rows from this import.`);
             }}
           />
-          <MiniBtn label="Print QR Codes" icon="qr" onPress={() => toast(`Printing Parent Claim QR codes for ${n || r.summary.ready} families…`)} />
-          <MiniBtn label="Send via SMS" icon="chat" onPress={() => toast(`Parent claim codes sent by SMS to ${n || r.summary.ready} parents.`)} />
-          <Btn
-            label="Import Selected"
-            onPress={() => {
-              if (!n) return toast('Tick the rows you want to import.');
-              toast(`Imported ${n} ${audience.toLowerCase()}.`);
-              imp.clear();
-            }}
-            height={44}
-            style={n ? undefined : styles.disabled}
-          />
+          <MiniBtn label="Print QR Codes" icon="qr" onPress={() => runDispatch('qr')} />
+          <MiniBtn label="Send via SMS" icon="chat" onPress={() => runDispatch('sms')} />
+          <Btn label="Import Selected" onPress={runImport} height={44} disabled={!n} style={n ? undefined : styles.disabled} />
         </View>
       </Card>
+
+      <Modal visible={addOpen} transparent animationType="fade" onRequestClose={() => setAddOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{`Add Individual ${audience.slice(0, -1)}`}</Text>
+            <TextInput style={styles.input} placeholder="First name" value={first} onChangeText={setFirst} accessibilityLabel="First name" />
+            <TextInput style={styles.input} placeholder="Last name" value={last} onChangeText={setLast} accessibilityLabel="Last name" />
+            <TextInput style={styles.input} placeholder="Class (e.g. P4A)" value={cls} onChangeText={setCls} accessibilityLabel="Class" />
+            <TextInput style={styles.input} placeholder="Parent phone" value={phone} onChangeText={setPhone} accessibilityLabel="Parent phone" />
+            <TextInput style={styles.input} placeholder="Parent email" value={email} onChangeText={setEmail} autoCapitalize="none" accessibilityLabel="Parent email" />
+            <View style={styles.modalActions}>
+              <Btn label="Cancel" kind="outline" onPress={() => setAddOpen(false)} height={44} style={styles.flex} />
+              <Btn label="Add to Roster" onPress={submitAdd} height={44} style={styles.flex} disabled={!first.trim() || !last.trim()} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={uploadOpen} transparent animationType="fade" onRequestClose={() => setUploadOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Upload CSV Rows</Text>
+            <Text style={styles.paneSub}>Paste comma-separated rows (First, Last, Class, DOB, Gender, Phone, Email) to stage into this import.</Text>
+            <TextInput
+              style={[styles.input, styles.csvArea]}
+              multiline
+              placeholder="Amina,Nambi,P4A,2015-05-10,Female,+256 772 555 111,amina@example.com"
+              value={csvDraft}
+              onChangeText={setCsvDraft}
+              accessibilityLabel="CSV rows"
+            />
+            <View style={styles.modalActions}>
+              <Btn label="Cancel" kind="outline" onPress={() => setUploadOpen(false)} height={44} style={styles.flex} />
+              <Btn label="Stage Rows" onPress={submitCsvUpload} height={44} style={styles.flex} disabled={!csvDraft.trim()} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={historyOpen} transparent animationType="fade" onRequestClose={() => setHistoryOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Recent Imports</Text>
+            {r.recent.map((x) => (
+              <View key={x.id ?? x.name} style={styles.histRow}>
+                <View style={styles.flex}>
+                  <Text style={styles.fileName}>{x.name}</Text>
+                  <Text style={styles.fileMeta}>{`${x.when} • ${x.detail}`}</Text>
+                </View>
+                <Pill label={x.status} tone={x.status.includes('errors') ? 'orange' : 'green'} size={12} />
+              </View>
+            ))}
+            <Btn label="Close" kind="outline" onPress={() => setHistoryOpen(false)} height={44} />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={menuRow !== null} transparent animationType="fade" onRequestClose={() => setMenuRow(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{menuRow ? `${menuRow.first} ${menuRow.last}` : ''}</Text>
+            <Text style={styles.paneSub}>{menuRow ? `${menuRow.cls} • ${menuRow.status} • ${menuRow.email || 'No email'}` : ''}</Text>
+            {menuRow ? (
+              <View style={styles.modalStack}>
+                {menuRow.status !== 'Ready' ? (
+                  <Btn
+                    label="Mark as Ready"
+                    kind="soft"
+                    onPress={() => {
+                      imp.fixStatus(menuRow, 'Ready');
+                      setMenuRow(null);
+                    }}
+                    height={44}
+                  />
+                ) : null}
+                <Pressable
+                  style={styles.dangerBtn}
+                  onPress={() => {
+                    imp.remove(new Set([String(menuRow.id ?? menuRow.n)]));
+                    setMenuRow(null);
+                  }}
+                  accessibilityRole="button">
+                  <Text style={styles.dangerBtnText}>Remove from Staging</Text>
+                </Pressable>
+                <Btn label="Close" kind="outline" onPress={() => setMenuRow(null)} height={44} />
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </AdminDesk>
   );
 }
@@ -292,16 +509,41 @@ function RecordCard({ x, onFix }: { x: RosterRow; onFix: (email: string) => void
 }
 
 /** The phone reference: audience tabs, the drop zone, templates, recent imports and quick actions. */
-export function RosterPhone({ a }: { a: Admin }) {
+export function RosterPhone({ a, live }: { a: Admin; live?: SchoolRosterLive }) {
   const r = a.roster;
-  const imp = useImport(r);
+  const imp = useImport(r, live);
   const [audience, setAudience] = useState<string>('Students');
   const [loaded, setLoaded] = useState(false);
+  const [showAllRecent, setShowAllRecent] = useState(false);
+  const [phoneNotice, setPhoneNotice] = useState<string | null>(null);
   const recentTone = (s: string): Tone => (s.includes('errors') ? 'orange' : 'green');
+
+  const downloadTemplate = (label: string) => {
+    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    void saveCsv(`${slug}.csv`, buildTemplateCsv(label));
+  };
+
+  const importReady = () => {
+    if (live) {
+      live.onImportRows(audience, []);
+    } else {
+      setPhoneNotice(`Imported ${imp.counts.ready} ${audience.toLowerCase()}. Parent claim codes ready.`);
+    }
+  };
+
+  const dispatch = (channel: 'qr' | 'sms') => {
+    if (live) {
+      live.onDispatchCodes(channel, r.summary.ready);
+    } else {
+      setPhoneNotice(channel === 'qr' ? `Prepared QR codes for ${r.summary.ready} families.` : `Sent SMS codes to ${r.summary.ready} families.`);
+    }
+  };
+
   return (
     <AdminPhone me={a.me}>
       <PageHead title="Roster Manager" subtitle="Import and manage students, teachers and parents." phone />
       <Segments items={AUDIENCES} active={audience} onChange={setAudience} stretch />
+      {phoneNotice ? <Text style={styles.dispatchNote}>{phoneNotice}</Text> : null}
       {loaded ? (
         <>
           <Card style={styles.phoneCard}>
@@ -321,27 +563,27 @@ export function RosterPhone({ a }: { a: Admin }) {
           </Card>
           <Segments items={['All', 'Ready', 'Needs Review', 'Duplicates']} active={imp.tab} onChange={imp.setTab} size={13} stretch />
           {imp.shown.map((x) => (
-            <RecordCard key={x.n} x={x} onFix={(v) => imp.fixEmail(x.n, v)} />
+            <RecordCard key={x.id ?? x.n} x={x} onFix={(v) => imp.fixEmail(x, v)} />
           ))}
-          <Btn label={`Import ${imp.counts.ready} Ready Records`} onPress={() => toast(`Imported ${imp.counts.ready} ${audience.toLowerCase()}. Parent claim codes are ready to send.`)} height={54} />
+          <Btn label={`Import ${imp.counts.ready} Ready Records`} onPress={importReady} height={54} />
         </>
       ) : (
         <>
-          <DropZone r={r} onChoose={() => setLoaded(true)} phone />
+          <DropZone r={r} onChoose={() => setLoaded(true)} onDownloadTemplate={downloadTemplate} phone />
           <Card style={styles.phoneCard}>
             <Text style={styles.paneTitleLarge}>Or download template</Text>
-            <Pressable style={styles.templatePhone} onPress={() => toast(`Downloading the ${audience.slice(0, -1)} Roster Template (CSV)…`)} accessibilityRole="button" accessibilityLabel="Download the roster template">
+            <Pressable style={styles.templatePhone} onPress={() => downloadTemplate(`${audience.slice(0, -1)} Roster Template`)} accessibilityRole="button" accessibilityLabel="Download the roster template">
               <Icon name="download" size={22} color={BLUE} />
               <Text style={styles.templateTextLarge}>{`${audience.slice(0, -1)} Roster Template (CSV)`}</Text>
             </Pressable>
           </Card>
         </>
       )}
-      <ListCard title="Recent Imports" onAll={() => toast('3 imports this term.')}>
-        {r.recent.map((x, i) => (
+      <ListCard title="Recent Imports" onAll={() => setShowAllRecent((v) => !v)}>
+        {(showAllRecent ? r.recent : r.recent.slice(0, 3)).map((x, i, arr) => (
           <ListRow
-            key={x.name}
-            last={i === r.recent.length - 1}
+            key={x.id ?? x.name}
+            last={i === arr.length - 1}
             lead={<IconTile icon="doc" tone="green" size={40} radius={10} />}
             title={x.name}
             body={x.when}
@@ -362,8 +604,8 @@ export function RosterPhone({ a }: { a: Admin }) {
         <View style={styles.quickRow}>
           {[
             { label: 'Import Roster', icon: 'upload' as const, run: () => setLoaded(true) },
-            { label: 'Print QR Codes', icon: 'qr' as const, run: () => toast(`Printing Parent Claim QR codes for ${r.summary.ready} families…`) },
-            { label: 'Send via SMS', icon: 'chat' as const, run: () => toast(`Parent claim codes sent by SMS to ${r.summary.ready} parents.`) },
+            { label: 'Print QR Codes', icon: 'qr' as const, run: () => dispatch('qr') },
+            { label: 'Send via SMS', icon: 'chat' as const, run: () => dispatch('sms') },
           ].map((q) => (
             <Pressable key={q.label} style={styles.quickTile} onPress={q.run} accessibilityRole="button" accessibilityLabel={q.label}>
               <Icon name={q.icon} size={30} color={BLUE} />
@@ -432,6 +674,7 @@ const styles = StyleSheet.create({
   td: { fontSize: 13.5, color: BODY },
   emailInput: { height: 32, paddingVertical: 0, paddingHorizontal: 10, borderRadius: 7, borderWidth: 1, borderColor: LINE, fontSize: 13, color: NAVY, backgroundColor: WHITE },
   emailBad: { borderColor: Palette.red300b, backgroundColor: Maple.errorSoft },
+  dispatchNote: { fontSize: 13.5, fontWeight: '600', color: GREEN, paddingHorizontal: 4 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 4 },
   footerText: { fontSize: 14, color: BODY },
   phoneCard: { gap: 12, padding: 16 },
@@ -448,4 +691,14 @@ const styles = StyleSheet.create({
   quickRow: { flexDirection: 'row', gap: 10 },
   quickTile: { flex: 1, minWidth: 0, alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 4, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   quickText: { fontSize: 13.5, color: BLUE },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 460, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 12, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
+  input: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: LINE, paddingHorizontal: 14, fontSize: 14.5, color: NAVY, backgroundColor: SOFT },
+  csvArea: { height: 110, paddingVertical: 10, textAlignVertical: 'top' },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  modalStack: { gap: 10 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: LINE },
+  dangerBtn: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: RED, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
+  dangerBtnText: { fontSize: 14.5, fontWeight: '700', color: RED },
 });

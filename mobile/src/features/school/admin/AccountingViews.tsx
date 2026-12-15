@@ -1,9 +1,11 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
@@ -67,7 +69,11 @@ export function AccountingDesk({ a }: { a: Admin }) {
   const [year, setYear, years] = useChoice(a.years);
   const [term, setTerm, terms] = useChoice(a.terms);
   const [campus, setCampus, campuses] = useChoice(a.campuses);
-  const [tab, setTab] = useState(acc.tabs[0]);
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const urlTab = tabParam && acc.tabs.includes(tabParam) ? tabParam : acc.tabs[0];
+  const [picked, setPicked] = useState<{ param: string | undefined; value: string }>({ param: tabParam, value: urlTab });
+  const tab = picked.param === tabParam ? picked.value : urlTab;
+  const setTab = (next: string) => setPicked({ param: tabParam, value: next });
   const [period, setPeriod, periods] = useChoice(['This Year', 'Last Year']);
   const [bank, setBank, banks] = useChoice(acc.bank.accounts);
   const [month, setMonth, months] = useChoice(acc.bank.months);
@@ -121,7 +127,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
       <HeadStats acc={acc} />
       {tab === 'Chart of Accounts' ? (
         <Card style={[styles.block, styles.mt]}>
-          <CardHead title="Chart of Accounts" subtitle="Your accounts and their balances." right={<Btn label="Add Account" icon="plus" onPress={() => toast('Add an account under assets, liabilities, equity, income or expenses.')} height={42} />} />
+          <CardHead title="Chart of Accounts" subtitle="Your accounts and their balances." right={<Btn label="Add Account" icon="plus" onPress={() => router.push('/admin/finance/chart-of-accounts')} height={42} />} />
           <DataTable columns={aCols} rows={acc.accounts} rowKey={(x) => x.code} menu dense />
         </Card>
       ) : null}
@@ -164,7 +170,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
         <View style={styles.row}>
           {showAll || tab === 'Journal Entries' ? (
             <Card style={[styles.block, styles.flex]}>
-              <CardHead title="Recent Journal Entries" link="View All" onLink={() => setTab('Journal Entries')} right={tab === 'Journal Entries' ? <Btn label="New Journal" icon="plus" onPress={() => toast('Debits must equal credits before you can post.')} height={40} /> : undefined} />
+              <CardHead title="Recent Journal Entries" link="View All" onLink={() => setTab('Journal Entries')} right={tab === 'Journal Entries' ? <Btn label="New Journal" icon="plus" onPress={() => router.push('/admin/finance/journal-entries')} height={40} /> : undefined} />
               <DataTable columns={jCols} rows={acc.journal} rowKey={(x) => x.id} dense />
             </Card>
           ) : null}
@@ -184,7 +190,16 @@ export function AccountingDesk({ a }: { a: Admin }) {
               <CardHead title="Financial Reports" />
               <View style={styles.reportGrid}>
                 {acc.reports.map((r) => (
-                  <Pressable key={r.title} style={styles.report} onPress={() => toast(`${r.title} for Term 1, 2026 is ready (PDF and Excel).`)} accessibilityRole="button" accessibilityLabel={r.title}>
+                  <Pressable
+                    key={r.title}
+                    style={styles.report}
+                    onPress={() => {
+                      const csv = ['Code,Account,Type,Balance', ...acc.accounts.map((x) => `${x.code},"${x.name}",${x.type},${x.balance}`)].join('\n');
+                      const slug = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                      void saveCsv(`school-${slug}.csv`, csv).then(() => toast(`${r.title} exported as CSV.`));
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={r.title}>
                     <IconTile icon={r.icon} tone={r.tone} solid size={40} radius={10} />
                     <View style={styles.flex}>
                       <Text style={styles.reportTitle}>{r.title}</Text>
@@ -240,6 +255,7 @@ export function AccountingPhone({ a }: { a: Admin }) {
     { value: 'UGX 123.4M', label: 'Total Expenses', delta: '↑ 5%', tone: 'red' as Tone },
     { value: 'UGX 62.2M', label: 'Surplus', delta: '↑ 28%', tone: 'blue' as Tone },
   ];
+  const [showReports, setShowReports] = useState(false);
   const pending = b.bills.filter((x) => x.status === 'Pending');
   return (
     <AdminPhone me={a.me}>
@@ -262,18 +278,47 @@ export function AccountingPhone({ a }: { a: Admin }) {
           </View>
         ))}
       </View>
-      <BigButton label="View Financial Reports" onPress={() => toast('Trial balance, income & expenditure and balance sheet for Term 1, 2026.')} />
+      <BigButton label={showReports ? 'Hide Financial Reports' : 'View Financial Reports'} onPress={() => setShowReports((v) => !v)} />
+      {showReports ? (
+        <ListCard title="Financial Reports" onAll={() => router.push('/admin/finance/chart-of-accounts')}>
+          {acc.reports.map((r, i) => (
+            <ListRow
+              key={r.title}
+              last={i === acc.reports.length - 1}
+              lead={<IconTile icon={r.icon} tone={r.tone} solid size={38} radius={10} />}
+              title={r.title}
+              body={r.body}
+              onPress={() => {
+                const csv = ['Code,Account,Type,Balance', ...acc.accounts.map((x) => `${x.code},"${x.name}",${x.type},${x.balance}`)].join('\n');
+                const slug = r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                void saveCsv(`school-${slug}.csv`, csv).then(() => toast(`${r.title} exported as CSV.`));
+              }}
+              right={<Icon name="chevronRight" size={18} color={BLUE} />}
+            />
+          ))}
+        </ListCard>
+      ) : null}
       <View style={styles.tiles}>
-        {acc.phoneTiles.map((t) => (
-          <Pressable key={t.label} style={styles.tile} onPress={() => toast(`${t.label} for Term 1, 2026.`)} accessibilityRole="button" accessibilityLabel={t.label}>
-            <IconTile icon={t.icon} tone={t.tone} solid size={34} radius={9} />
-            <Text style={styles.tileText} numberOfLines={2}>
-              {t.label}
-            </Text>
-          </Pressable>
-        ))}
+        {acc.phoneTiles.map((t) => {
+          const lower = t.label.toLowerCase();
+          const href = lower.includes('chart')
+            ? '/admin/finance/chart-of-accounts'
+            : lower.includes('journal')
+              ? '/admin/finance/journal-entries'
+              : lower.includes('fee') || lower.includes('budget')
+                ? '/admin/finance/fees'
+                : '/admin/finance/ledger';
+          return (
+            <Pressable key={t.label} style={styles.tile} onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={t.label}>
+              <IconTile icon={t.icon} tone={t.tone} solid size={34} radius={9} />
+              <Text style={styles.tileText} numberOfLines={2}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <ListCard title="Recent Transactions" onAll={() => toast('All transactions this term.')}>
+      <ListCard title="Recent Transactions" onAll={() => router.push('/admin/finance/ledger')}>
         {acc.recent.map((r, i) => (
           <ListRow
             key={r.title}
@@ -285,7 +330,7 @@ export function AccountingPhone({ a }: { a: Admin }) {
           />
         ))}
       </ListCard>
-      <ListCard title="Pending Approvals" onAll={() => toast('Approvals waiting for you.')}>
+      <ListCard title="Pending Approvals" onAll={() => router.push('/admin/finance/journal-entries')}>
         <ListRow
           lead={<IconTile icon="clock" tone="orange" solid size={40} radius={20} />}
           title={`${pending.length} Vendor Bills`}
@@ -293,7 +338,7 @@ export function AccountingPhone({ a }: { a: Admin }) {
           onPress={() => (pending[0] ? b.approve(pending[0].id) : toast('No bills waiting.'))}
           right={<Icon name="chevronRight" size={20} color={BLUE} />}
         />
-        <ListRow last lead={<IconTile icon={acc.approvals[1].icon} tone="red" solid size={40} radius={20} />} title={acc.approvals[1].title} body={acc.approvals[1].body} onPress={() => toast('3 journal adjustments approved and posted.')} right={<Icon name="chevronRight" size={20} color={BLUE} />} />
+        <ListRow last lead={<IconTile icon={acc.approvals[1].icon} tone="red" solid size={40} radius={20} />} title={acc.approvals[1].title} body={acc.approvals[1].body} onPress={() => router.push('/admin/finance/journal-entries')} right={<Icon name="chevronRight" size={20} color={BLUE} />} />
       </ListCard>
       <Pill label={b.reconciled ? 'Bank reconciled' : `${acc.bank.pct}% of the bank account reconciled`} tone={b.reconciled ? 'green' : 'orange'} size={13} />
     </AdminPhone>

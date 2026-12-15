@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { DeskHost } from '@/features/portal/PortalFrame';
+import { DeskHost, SearchField } from '@/features/portal/PortalFrame';
 import { Bar } from '@/features/portal/PortalParts';
-import { BLUE, BODY, CANVAS, LINE, NAVY, RED, TEXT, WHITE } from '@/features/portal/tokens';
+import { BLUE, CANVAS, LINE, NAVY, RED, TEXT, WHITE } from '@/features/portal/tokens';
+import { useCanOpen } from '@/lib/access/use-role';
 import { initials } from '@/lib/school/admin-me';
 import { useSwitcher } from '@/lib/switcher-context';
 import type { NavItem } from '@/mock/portal';
@@ -18,6 +19,7 @@ const AVATAR = Maple.blue;
 
 /** The full-height sidebar: logo, links (the current one solid blue) and the set-up progress card. */
 function Side({ nav, active, progress }: { nav: readonly NavItem[]; active: string; progress: number }) {
+  const may = useCanOpen();
   return (
     <View style={styles.side}>
       <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
@@ -27,7 +29,7 @@ function Side({ nav, active, progress }: { nav: readonly NavItem[]; active: stri
         </View>
       </Pressable>
       <View style={styles.nav} accessibilityRole="menu">
-        {nav.map((n) => {
+        {nav.filter((n) => may(n.href)).map((n) => {
           const on = n.label === active;
           return (
             <Pressable
@@ -56,10 +58,10 @@ function Side({ nav, active, progress }: { nav: readonly NavItem[]; active: stri
 }
 
 /** The top bar beside the sidebar: school switcher, search, alerts, help and the admin's initials. */
-function Top({ school, name, notifications }: { school: string; name: string; notifications: number }) {
+function Top({ school, name, notifications, nav }: { school: string; name: string; notifications: number; nav: readonly NavItem[] }) {
   const switcher = useSwitcher();
   return (
-    <View style={styles.top}>
+    <View style={[styles.top, styles.topLayer]}>
       <Pressable style={styles.school} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${school}. Switch school`}>
         <Icon name="school" size={21} color={NAVY} />
         <Text style={styles.schoolName} numberOfLines={1}>
@@ -68,10 +70,7 @@ function Top({ school, name, notifications }: { school: string; name: string; no
         <Icon name="chevronDown" size={16} color={NAVY} />
       </Pressable>
       <View style={styles.flex} />
-      <View style={styles.search}>
-        <Icon name="search" size={19} color={NAVY} />
-        <TextInput style={styles.searchInput} placeholder="Search students, classes, subjects..." placeholderTextColor={BODY} accessibilityLabel="Search" />
-      </View>
+      <SearchField placeholder="Search students, classes, subjects, or pages..." style={styles.searchWrap} items={nav} />
       <View style={styles.flex} />
       <Pressable onPress={() => router.push('/inbox')} accessibilityRole="button" accessibilityLabel={`Notifications, ${notifications} unread`} hitSlop={8}>
         <Icon name="bell" size={25} color={NAVY} />
@@ -114,7 +113,7 @@ export function AcademicsFrame({
       <View style={styles.root}>
         <Side nav={nav} active={active} progress={progress} />
         <View style={styles.right}>
-          <Top school={school} name={me.name} notifications={me.notifications} />
+          <Top school={school} name={me.name} notifications={me.notifications} nav={nav} />
           <View style={styles.main}>{children}</View>
         </View>
       </View>
@@ -144,10 +143,10 @@ const styles = StyleSheet.create({
   setupBar: { backgroundColor: WHITE },
   right: { flex: 1, minWidth: 0 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 22, height: 60, paddingLeft: 34, paddingRight: 36, backgroundColor: WHITE, borderBottomWidth: 1, borderColor: LINE },
+  topLayer: { zIndex: 40 },
   school: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 38, maxWidth: 320, paddingHorizontal: 14, borderRadius: 12, backgroundColor: Maple.blueSoft },
   schoolName: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: NAVY },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 386, height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: Maple.blueLine, backgroundColor: WHITE },
-  searchInput: { flex: 1, height: 38, paddingVertical: 0, fontSize: 14, color: NAVY },
+  searchWrap: { width: 386 },
   dot: { position: 'absolute', top: -1, right: -1, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: WHITE, backgroundColor: RED },
   me: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: AVATAR },

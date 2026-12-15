@@ -2,23 +2,23 @@ import { router } from 'expo-router';
 
 import { Badge, Body, Button, Card, ErrorText, Grid, Loading, ProgressBar, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
 import { CommandCurriculumCard } from '@/features/command/CommandCurriculumCard';
+import { LiveCommandHome } from '@/features/command/home/LiveCommandHome';
+import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { useUnreadCount } from '@/lib/inbox/queries';
 import { HomeStats } from '@/features/home/HomeStats';
 import { LearnersEntryCard } from '@/features/insights/LearnersEntryCard';
-import { ChildSupportCard } from '@/features/ops/ChildSupportCard';
-import { SuggestionsCard } from '@/features/ops/SuggestionsCard';
-import { AttendanceSection } from '@/features/learner/AttendanceSection';
-import { ChildrenCard } from '@/features/parent/ChildrenCard';
+import { LiveParentHome } from '@/features/parent/LiveParentHome';
 import {
   PARENT_HOME_REF_WIDTH,
   ParentHomeDesk,
   ParentHomePhone,
 } from '@/features/parent/ParentHomeViews';
-import { ParentResultsSection } from '@/features/parent/ParentResultsSection';
 import { LiveDashboard, SampleDashboard } from '@/features/learner/home/LearnerHome';
 import { RefScale } from '@/features/public/home/RefScale';
 import { mockData } from '@/lib/mock';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { LiveSchoolHomeAudit, LiveSchoolHomeClassMastery, LiveSchoolHomeStats } from '@/features/school/live/LiveSchoolHome';
 import { SchoolCurriculumCard } from '@/features/school/live/SchoolCurriculumCard';
 import { ReportsSection } from '@/features/shared/ReportsSection';
 import { TodaySection } from '@/features/shared/TodaySection';
@@ -48,6 +48,7 @@ export default function HomeScreen() {
   const { wide } = useShell();
   const { signOut } = useAuth();
   const { width } = useWindowDimensions();
+  const unread = useUnreadCount();
 
   if (me.isPending) {
     return (
@@ -79,8 +80,9 @@ export default function HomeScreen() {
     const sample = mockData()?.teacher.teacherHome;
     return sample ? <SampleTeacherHome h={sample} /> : <LiveTeacherHome firstName={firstName} />;
   }
-  const parentHome = portal === 'parent' ? mockData()?.family.parentHome : undefined;
-  if (parentHome) {
+  if (portal === 'parent') {
+    const parentHome = mockData()?.family.parentHome;
+    if (!parentHome) return <LiveParentHome />;
     // Design build: the parent dashboard reference (Image 2), with multi-child switcher and cross-school QR/login claiming.
     if (!wide) return <ParentHomePhone p={parentHome} />;
     return (
@@ -91,10 +93,17 @@ export default function HomeScreen() {
       </PageScroll>
     );
   }
-  // Design builds: the school dashboard sits in the same admin frame (sidebar, top bar, signed-in
+  // School dashboard sits in the same admin frame (sidebar, top bar, signed-in
   // person) as every other school page, so moving between them never swaps the shell.
-  const schoolAdmin = portal === 'school' ? mockData()?.schoolAdmin : undefined;
-  if (schoolAdmin) {
+  if (portal === 'school') {
+    const schoolAdmin = mockData()?.schoolAdmin;
+    const roleLabel = user.memberships[0]?.role ? humanize(user.memberships[0].role) : 'School Admin';
+    const adminMe = schoolAdmin?.me ?? {
+      name: user.full_name,
+      role: roleLabel,
+      initial: firstName.slice(0, 1).toUpperCase(),
+      notifications: 0,
+    };
     const title = `${greeting(now)}, ${firstName}`;
     const body = (
       <View style={dash.body}>
@@ -104,17 +113,46 @@ export default function HomeScreen() {
     );
     if (!wide) {
       return (
-        <AdminPhone me={schoolAdmin.me}>
+        <AdminPhone me={adminMe}>
           <PageHead phone title={title} subtitle={home.subtitle} />
           {body}
         </AdminPhone>
       );
     }
     return (
-      <AdminDesk me={schoolAdmin.me} search="Search students, payments, or reports..." active="Dashboard">
+      <AdminDesk me={adminMe} search="Search students, payments, or reports..." active="Dashboard">
         <PageHead title={title} subtitle={home.subtitle} />
         {body}
       </AdminDesk>
+    );
+  }
+  // Maple Command home sits in the same dark Command frame as every /command/* page so the sidebar never swaps.
+  if (portal === 'command') {
+    const cmdMe = {
+      name: user.full_name,
+      role: 'Global Administrator',
+      notifications: unread.data ?? 0,
+    };
+    const title = `${greeting(now)}, ${firstName}`;
+    const body = (
+      <View style={dash.body}>
+        <HomeStats portal={portal} user={user} />
+        <PortalHome portal={portal} user={user} />
+      </View>
+    );
+    if (!wide) {
+      return (
+        <CommandPhone me={cmdMe}>
+          <PageHead phone title={title} subtitle={home.subtitle} />
+          {body}
+        </CommandPhone>
+      );
+    }
+    return (
+      <CommandDesk me={cmdMe} search="Search schools, users, invoices, audit logs, or pages..." active="Overview">
+        <CmdHead icon="home" section="Overview" title={title} subtitle={home.subtitle} />
+        {body}
+      </CommandDesk>
     );
   }
   const today = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -156,7 +194,9 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
               <Stat label="Syllabus coverage" value={`${Math.round(lead.syllabusCoverage * 100)}%`} detail="Term 3 target: 75%" icon="book" tone="accent" />
               <Stat label="Fee collection" value={`${Math.round(lead.feeCollection * 100)}%`} detail="Term 3 invoices" icon="wallet" tone="good" />
             </Grid>
-          ) : null}
+          ) : (
+            <LiveSchoolHomeStats />
+          )}
           <Grid min={380}>
             {!mock ? <SchoolCurriculumCard user={user} /> : null}
             <TodaySection />
@@ -180,7 +220,9 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
                   />
                 ))}
               </Card>
-            ) : null}
+            ) : (
+              <LiveSchoolHomeClassMastery />
+            )}
             <ClassesSection />
             <ReportsSection staff />
             <SchoolsCard user={user} />
@@ -190,72 +232,74 @@ function PortalHome({ portal, user }: { portal: Portal; user: Me }) {
                   <Row key={`${a.when}-${a.action}`} title={a.action} detail={`${a.who} · ${a.when}`} />
                 ))}
               </Card>
-            ) : null}
+            ) : (
+              <LiveSchoolHomeAudit />
+            )}
           </Grid>
         </>
       );
     }
     case 'parent':
-      return (
-        <Grid min={380}>
-          <ChildrenCard user={user} />
-          <ChildSupportCard />
-          <SuggestionsCard title="Help for your child" subtitle="Verified tutors for the subjects your child finds hard" />
-          <ParentResultsSection />
-          <AttendanceSection />
-          <ReportsSection staff={false} />
-        </Grid>
-      );
+      return null;
     case 'command': {
       const cmd = mock?.command;
+      if (!cmd) {
+        return (
+          <>
+            <LiveCommandHome />
+            <Grid min={380}>
+              <CommandCurriculumCard />
+              <QuickActions
+                actions={[
+                  { title: 'Curriculum', detail: 'National curricula schools start from', href: '/curriculum', icon: 'map' },
+                  { title: 'Library moderation', detail: 'Review items shared with every school', href: '/learn/library', icon: 'library' },
+                ]}
+              />
+            </Grid>
+          </>
+        );
+      }
       return (
         <>
-          {cmd ? (
-            <Grid min={180}>
-              {cmd.northStar.map((n) => (
-                <Stat key={n.label} label={n.label} value={n.value} detail={n.delta || undefined} icon="chart" tone="accent" />
-              ))}
-            </Grid>
-          ) : null}
+          <Grid min={180}>
+            {cmd.northStar.map((n) => (
+              <Stat key={n.label} label={n.label} value={n.value} detail={n.delta || undefined} icon="chart" tone="accent" />
+            ))}
+          </Grid>
           <Grid min={380}>
-            {cmd ? (
-              <>
-                <Card title="Trust & safety queue" icon="flag">
-                  {cmd.trustQueue.map((t) => (
-                    <Row
-                      key={t.id}
-                      title={`${t.kind} · ${t.subject}`}
-                      detail={t.ai}
-                      badge={<Badge label={t.priority} tone={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'neutral'} />}
-                      onPress={() => router.navigate('/command/trust')}
-                    />
-                  ))}
-                </Card>
-                <Card title="School adoption pipeline" icon="school">
-                  {cmd.pipeline.map((p) => (
-                    <Row
-                      key={p.school}
-                      title={p.school}
-                      detail={`${p.teachersActive} active teachers · ${p.learners} learners`}
-                      badge={<Badge label={p.stage} tone={p.stage === 'Contract' ? 'good' : 'accent'} />}
-                      onPress={() => router.navigate('/command/institutions')}
-                    />
-                  ))}
-                </Card>
-                <Card title="Platform operations health" icon="live">
-                  {cmd.ops.map((o) => (
-                    <Row
-                      key={o.label}
-                      title={o.label}
-                      detail={o.value}
-                      badge={<Badge label={o.ok ? 'Healthy' : 'Attention'} tone={o.ok ? 'good' : 'warning'} />}
-                      onPress={() => router.navigate('/command/ops')}
-                    />
-                  ))}
-                </Card>
-              </>
-            ) : null}
-            {!mock ? <CommandCurriculumCard /> : null}
+            <Card title="Trust & safety queue" icon="flag">
+              {cmd.trustQueue.map((t) => (
+                <Row
+                  key={t.id}
+                  title={`${t.kind} · ${t.subject}`}
+                  detail={t.ai}
+                  badge={<Badge label={t.priority} tone={t.priority === 'urgent' || t.priority === 'high' ? 'warning' : 'neutral'} />}
+                  onPress={() => router.navigate('/command/trust')}
+                />
+              ))}
+            </Card>
+            <Card title="School adoption pipeline" icon="school">
+              {cmd.pipeline.map((p) => (
+                <Row
+                  key={p.school}
+                  title={p.school}
+                  detail={`${p.teachersActive} active teachers · ${p.learners} learners`}
+                  badge={<Badge label={p.stage} tone={p.stage === 'Contract' ? 'good' : 'accent'} />}
+                  onPress={() => router.navigate('/command/institutions')}
+                />
+              ))}
+            </Card>
+            <Card title="Platform operations health" icon="live">
+              {cmd.ops.map((o) => (
+                <Row
+                  key={o.label}
+                  title={o.label}
+                  detail={o.value}
+                  badge={<Badge label={o.ok ? 'Healthy' : 'Attention'} tone={o.ok ? 'good' : 'warning'} />}
+                  onPress={() => router.navigate('/command/ops')}
+                />
+              ))}
+            </Card>
             <QuickActions
               actions={[
                 { title: 'Curriculum', detail: 'National curricula schools start from', href: '/curriculum', icon: 'map' },

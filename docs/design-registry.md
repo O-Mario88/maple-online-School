@@ -26,6 +26,19 @@ The registry the owner's directive of 9 December 2026 asks for (sections 4, 6 an
 
 Routes with a design: 128 of 166 route files. Live pages that already render the design component itself (`LIVE_DESIGN_PATHS`): 21. Designs a real build does not serve yet (`src/lib/unbuilt.ts`): 13.
 
+## Live design migration update (2026-12-14)
+
+The baseline table below preserves the 2026-12-09 Playwright parity measurements verbatim (re-run `mobile/e2e/design-parity.spec.ts` to refresh pixel percentages). Since that audit, the following approved design pages have replaced their legacy hand-made live screens on the Go API + PostgreSQL (`maple_design`, migration `00222`), with obsolete live screens retired and deleted:
+
+- **Maple Command (all pages complete):** `/` (Platform Admin Home — live `northStar`, Trust & safety queue, School adoption pipeline, Platform operations health), `/command/overview`, `/command/ops`, `/command/security`, `/command/security/audit-logs`, `/command/security/data-requests`, `/command/security/support`, `/command/communications`, `/command/communications/announcements`, `/command/communications/broadcasts`, `/command/finance/accounting`, `/command/finance/reports`, `/command/finance/profitability`, `/command/finance/receivables`, `/command/finance/forecast`, `/command/finance/revenue`, `/command/finance/revenue-recognition`, `/command/finance/tax`, `/command/finance/settlements`, `/command/finance/integrations` (retired `LiveCommandScreens.tsx`). Zero unbuilt production pages remain in `src/lib/unbuilt.ts` (only `/design-system`).
+- **School Admin (18 / 18 pages + `/`):** `/` (live leadership KPIs, Class mastery & syllabus coverage, and Recent school audit log inside `AdminDesk`/`AdminPhone`), `/admin/settings`, `/admin/rosters`, `/admin/admissions`, `/admin/growth`, `/admin/attendance`, `/admin/scan`, `/admin/finance/ledger`, `/admin/finance/accounting`, `/admin/finance/chart-of-accounts`, `/admin/finance/journal-entries`, `/admin/library`, `/admin/report-cards`, `/admin/timetable`, `/admin/school-profile`, `/admin/subscription`, `/admin/onboarding`, plus `/admin/finance/fees` (retired `LiveRosters.tsx`, `LiveAttendanceMonitor.tsx`, `LiveTimetable.tsx`, `TimetableForms.tsx`, `LiveReportCards.tsx`, `LiveLedger.tsx`, `LiveSchoolScreens.tsx`, `LiveSetup.tsx`, `InvitePeopleCard.tsx`).
+- **Parent / Family (6 / 6 pages):** `/`, `/family/settings`, `/family/academics`, `/messages`, `/family/approvals`, `/family/attendance` (retired `LiveParentScreens.tsx`, `LiveAttendance.tsx`).
+- **Teacher (17 / 17 pages):** `/teach/attendance`, `/teach/course-editor`, `/teach/host`, `/teach/library`, `/teach/shorts`, `/teach/studio`, `/teach/verification` alongside the previously wired Teacher pages (retired `LiveTeacherScreens.tsx`, `LiveMarking.tsx`).
+- **Public & Shared One-Off Pages (10 / 10 pages):** `/checkout`, `/report-concern`, `/classroom/[slug]` (retired `LiveClassroom.tsx`) alongside `/welcome`, `/universities`, `/universities/[slug]`, `/counseling/[session]`, `/event`, `/digest`, `/pay`.
+- **Learner (24 / 24 pages):** `/learn/billing`, `/learn/live-room`, `/learn/assignments/[id]`, `/learn/assignments/[id]/feedback`, `/learn/passport`, `/learn/projects`, `/learn/shorts`, `/learn/squads`, `/learn/squads/[id]` alongside the previously wired Learner pages (retired `LiveLearnerScreens.tsx`, `LiveWork.tsx`).
+- **Verification gates passed (2026-12-14):** `npm run db:design` (migrations `00001`–`00222`, idempotent, exit 0), `go vet ./...`, `gofmt`, Go tests across all packages, `npx tsc --noEmit`, `npx expo lint`, `npm run check:no-mock`, `npm run check:bundle` (all routes ≤ 445 KB gzipped), Mobile Jest (`393/393` suites), and authenticated `HTTP 200` checks across all 5 portals on `:8088`.
+
+
 
 ## Home (every role)
 

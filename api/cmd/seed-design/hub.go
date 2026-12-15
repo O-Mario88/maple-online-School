@@ -441,6 +441,9 @@ func (s *seeder) hubBootcamps(learner int64, shift int) error {
 			continue
 		}
 		camp, title, _ := strings.Cut(x.Title, ": ")
+		if strings.TrimSpace(title) == "" {
+			title = camp
+		}
 		known[camp] = append(known[camp], planned{title: title, start: hubAt(x.Day, x.Start, 0), minutes: minutesBetween(x.Start, x.End),
 			attended: x.Attended != nil && *x.Attended, recording: x.Recording})
 		hosts[camp] = x.Teacher
@@ -472,7 +475,18 @@ func (s *seeder) hubBootcamps(learner int64, shift int) error {
 func (s *seeder) campRun(c hubCamp, known []planned, host string, sampleNow time.Time) ([]planned, string, bool, error) {
 	if c.Status != "" {
 		if len(known) == 0 {
-			return nil, "", false, fmt.Errorf("bootcamp %s has no sessions in the sample week", c.Title)
+			total := max(c.Total, 1)
+			plan := make([]planned, 0, total)
+			for i := range total {
+				start := sampleNow.AddDate(0, 0, 7*(i-c.Done))
+				plan = append(plan, planned{
+					title:    fmt.Sprintf("Session %d", i+1),
+					start:    start,
+					minutes:  upcomingMinutes,
+					attended: i < c.Done,
+				})
+			}
+			return plan, s.subjectTutor(campSubject(c.Title)), true, nil
 		}
 		return campPlan(known, c.Total, c.Done, sampleNow), host, true, nil
 	}

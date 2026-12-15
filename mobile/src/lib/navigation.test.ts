@@ -40,7 +40,7 @@ describe('navFor', () => {
 
   it.each(PORTALS)('%s hides design-only screens unless mock data is on', (portal) => {
     expect(navFor(portal, false).some((i) => i.preview)).toBe(false);
-    expect(navFor(portal, true).length).toBeGreaterThan(navFor(portal, false).length);
+    expect(navFor(portal, true).length).toBeGreaterThanOrEqual(navFor(portal, false).length);
   });
 
   it('gives staff and families messages, but not learners', () => {
@@ -83,14 +83,14 @@ describe('navFor', () => {
     }
   });
 
-  it('lets platform admins reach every Maple Command design page from the menu in a design build', () => {
-    const hrefs = navFor('command', true).map((i) => i.href);
-    for (const page of [
+  it('lets platform admins reach every Maple Command page from the menu in both design and live builds', () => {
+    const pages = [
       '/command/overview',
       '/command/trust',
       '/command/trust-queue',
       '/command/institutions',
       '/command/curricula',
+      '/command/alignment',
       '/command/finance/revenue',
       '/command/finance/payouts',
       '/command/finance/invoices',
@@ -117,20 +117,43 @@ describe('navFor', () => {
       '/command/communications',
       '/command/communications/announcements',
       '/command/communications/broadcasts',
-    ]) {
-      expect(hrefs).toContain(page);
+    ];
+    for (const mock of [true, false]) {
+      const hrefs = navFor('command', mock).map((i) => i.href);
+      for (const page of pages) {
+        expect(hrefs).toContain(page);
+      }
     }
-    // Real builds keep only the live Maple Command pages: the curriculum review is on the API.
-    expect(navFor('command', false).filter((i) => i.href.startsWith('/command/')).map((i) => i.href)).toEqual(['/command/alignment']);
   });
 
-  it('keeps the school menu of real builds on its live pages', () => {
-    const hrefs = navFor('school', false).map((i) => i.href);
-    expect(hrefs).toContain('/fees');
-    expect(hrefs).toContain('/learn/library');
-    // Fees and library open the live /fees and /learn/library pages; the accounting suite is design-only.
-    const designOnly = ['/admin/finance/fees', '/admin/finance/accounting', '/admin/finance/chart-of-accounts', '/admin/finance/journal-entries', '/admin/library'];
-    expect(hrefs.filter((h) => designOnly.includes(h))).toEqual([]);
+  it('exposes every live school-admin page in both design and real builds', () => {
+    const pages = [
+      '/admin/onboarding',
+      '/admin/academics',
+      '/admin/admissions',
+      '/admin/rosters',
+      '/admin/timetable',
+      '/admin/attendance',
+      '/admin/scan',
+      '/admin/report-cards',
+      '/admin/library',
+      '/admin/finance/fees',
+      '/admin/finance/ledger',
+      '/admin/finance/accounting',
+      '/admin/finance/chart-of-accounts',
+      '/admin/finance/journal-entries',
+      '/admin/growth',
+      '/network/school',
+      '/admin/school-profile',
+      '/admin/settings',
+      '/admin/subscription',
+    ];
+    for (const mock of [true, false]) {
+      const hrefs = navFor('school', mock).map((i) => i.href);
+      for (const page of pages) {
+        expect(hrefs).toContain(page);
+      }
+    }
   });
 
   it('sends learners to the designed pages once they run on the API, in every build', () => {
@@ -319,6 +342,17 @@ describe('the learner menu', () => {
 
   test('Subjects opens the Subject Library, never a single subject', () => {
     expect(items.find((i) => i.key === 'subjects')?.href).toBe('/learn/subjects');
+  });
+});
+
+describe('the teacher menu', () => {
+  test('gives teachers clean primary tabs and groups secondary tools under More', () => {
+    const sample = navFor('teacher', true);
+    expect(sample.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages', 'Library', 'Schedule', 'Students']);
+    expect([...new Set(sample.filter((i) => i.group).map((i) => i.group))]).toEqual(['More']);
+    expect(tabBar(sample).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
+    expect(tabBar(navFor('teacher', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
+    expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
   });
 });
 

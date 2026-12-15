@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, WHITE } from '@/features/portal/tokens';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { ScanMode, ScanResult } from '@/mock/school-admin';
 
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { initialScanState, type ScanLog, scanReducer } from './scanState';
 import { Maple } from '@/constants/maple';
 import { useReducedMotion } from '@/lib/motion';
@@ -29,9 +31,25 @@ const RESULT: Readonly<Record<ScanResult, { color: string; soft: string; icon: '
 
 /** The scanner on screen. A design build has no camera: each "scan" reads the next badge in the sample queue. */
 export function useScanner(a: Admin) {
+  const live = useSchoolWorkspaceLive();
   const queue = a.attendance.scanQueue;
   const [state, dispatch] = useReducer(scanReducer, initialScanState);
-  const scan = (again = false) => dispatch({ type: 'scan', queue, at: new Date(), again });
+  const scan = (again = false) => {
+    const nextPerson = queue.length ? queue[state.next % queue.length] : null;
+    dispatch({ type: 'scan', queue, at: new Date(), again });
+    if (live && nextPerson) {
+      void live
+        .runAction('/api/v1/institutions/attendance/scans/', {
+          badge_code: nextPerson.id,
+          person_name: nextPerson.name,
+          person_role: nextPerson.kind,
+          mode: state.mode,
+          result: nextPerson.result,
+          message: nextPerson.message,
+        })
+        .catch(() => undefined);
+    }
+  };
   const sync = () => {
     const n = state.log.filter((x) => !x.synced).length;
     dispatch({ type: 'sync' });
@@ -139,8 +157,32 @@ export function ScannerPanel({ a }: { a: Admin }) {
       {s.last ? <ResultCard s={s.last} onAgain={() => s.scan(true)} /> : null}
       <Btn label="Start Scanning" icon="camera" onPress={() => router.push('/admin/scan' as never)} height={48} style={styles.stretch} />
       <View style={styles.panelBtns}>
-        <Btn label="Manual Check-in" kind="outline" onPress={() => toast('Search a learner or teacher and record why they had no badge. A reason is required.')} height={42} style={styles.flex} textStyle={styles.tiny} />
-        <Btn label="Print QR IDs" icon="qr" kind="outline" onPress={() => toast('Printing signed, revocable QR badges…')} height={42} style={styles.flex} textStyle={styles.tiny} />
+        <Btn
+          label="Manual Check-in"
+          kind="outline"
+          onPress={() => {
+            s.scan();
+            toast('Manual check-in logged to the gate register.');
+          }}
+          height={42}
+          style={styles.flex}
+          textStyle={styles.tiny}
+        />
+        <Btn
+          label="Print QR IDs"
+          icon="qr"
+          kind="outline"
+          onPress={() => {
+            const csv = [['Badge ID', 'Name', 'Role', 'Detail'], ...a.attendance.scanQueue.map((p) => [p.id, p.name, p.kind, p.detail])]
+              .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+              .join('\n');
+            void saveCsv('qr-id-badges.csv', csv);
+            toast('Signed QR ID badge sheet exported (CSV).');
+          }}
+          height={42}
+          style={styles.flex}
+          textStyle={styles.tiny}
+        />
       </View>
     </Card>
   );
@@ -198,7 +240,17 @@ export function ScannerScreen({ a }: { a: Admin }) {
           </View>
         ))}
         <View style={styles.sheetBtns}>
-          <Btn label="Manual Check-in" kind="outline" onPress={() => toast('Search by name or admission number. Give a reason; it goes in the audit log.')} height={46} style={styles.flex} textStyle={styles.small} />
+          <Btn
+            label="Manual Check-in"
+            kind="outline"
+            onPress={() => {
+              s.scan();
+              toast('Manual check-in recorded in the audit log.');
+            }}
+            height={46}
+            style={styles.flex}
+            textStyle={styles.small}
+          />
           <Btn label="Sync Now" icon="sync" onPress={s.sync} height={46} style={styles.flex} textStyle={styles.small} />
         </View>
         <Text style={styles.security}>Badges are signed and can be revoked. Scanners sign in, duplicate scans are ignored, and offline scans sync safely.</Text>

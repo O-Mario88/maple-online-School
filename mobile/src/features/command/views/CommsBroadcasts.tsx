@@ -3,8 +3,8 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { CmdStat, CountTabs, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn } from '@/features/command/kit/CmdParts';
-import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { CmdStat, CountTabs, type Kpi, KpiGrid, OutlineBtn, PageStrip, PrimaryBtn } from '@/features/command/kit/CmdParts';
+import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { type BroadcastForm, type Group, reachEstimate, smsSegments, validateBroadcast } from '@/features/command/logic/comms';
 import { Card, Pill } from '@/features/portal/PortalParts';
@@ -12,12 +12,58 @@ import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } fr
 import { Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { BroadcastRow, BroadcastStatus, Channel } from '@/mock/command-center/comms';
 
-import { AudiencePill } from './CommsAnnouncements';
+import { type Audience, AudiencePill, COMMS_SEARCH } from './CommsAnnouncements';
 import { Maple } from '@/constants/maple';
 
-type M = CommandData['comms'];
+export type BroadcastStatus = 'Sent' | 'Completed' | 'Scheduled' | 'Sending' | 'Draft' | 'Failed';
+export type Channel = 'Email' | 'In-App Notification' | 'SMS' | 'WhatsApp';
+
+export interface BroadcastRow {
+  n: number;
+  id: string;
+  title: string;
+  preview: string;
+  audience: Audience;
+  channels: readonly Channel[];
+  status: BroadcastStatus;
+  when: string;
+  reach: number | null;
+  open: number | null;
+  click: number | null;
+  thumb: number | string;
+}
+
+export interface BroadcastsComms {
+  readonly NOW: string;
+  readonly broadcasts: readonly BroadcastRow[];
+  readonly broadcastStats: readonly Kpi[];
+  readonly broadcastTotals: Readonly<Record<'all' | 'Scheduled' | 'Sending' | 'Completed' | 'Failed', number>>;
+  readonly audienceSizes: Readonly<Record<Group, number>>;
+  readonly schools: readonly string[];
+  readonly templates: readonly { readonly title: string; readonly content: string }[];
+}
+
+export interface BroadcastsData {
+  readonly me: CmdMe;
+  readonly ranges: readonly string[];
+  readonly comms: BroadcastsComms;
+}
+
+export interface BroadcastsLive {
+  readonly sendBroadcast: (v: {
+    title: string;
+    content: string;
+    audience: Audience;
+    channels: readonly Channel[];
+    when: 'now' | 'later';
+    whenLabel?: string;
+    reach: number;
+  }) => Promise<{ id?: string; error?: string }>;
+}
+
+type M = BroadcastsComms;
+const imgSrc = (t: number | string) => (typeof t === 'string' ? { uri: t } : t);
 type TabKey = 'all' | 'Scheduled' | 'Sending' | 'Completed' | 'Failed';
 const PER_PAGE = 10;
 const STATUS_TONE: Readonly<Record<BroadcastStatus, Tone>> = { Sent: 'green', Completed: 'green', Scheduled: 'blue', Sending: 'orange', Draft: 'grey', Failed: 'red' };
@@ -55,8 +101,9 @@ function tableChannels(chosen: readonly string[]): readonly Channel[] {
   return TABLE_CHANNELS.filter((c) => chosen.includes(c) || (c === 'In-App Notification' && chosen.some((x) => x.startsWith('Push') || x === 'App Banner')));
 }
 
-function useBroadcasts(m: M) {
-  const [list, setList] = useState<readonly BroadcastRow[]>(m.broadcasts);
+function useBroadcasts(m: M, live?: BroadcastsLive) {
+  const [localList, setLocalList] = useState<readonly BroadcastRow[]>(m.broadcasts);
+  const list = live ? m.broadcasts : localList;
   const [tab, setTab] = useState(TABS[0].label);
   const [query, setQuery] = useState('');
   const [audience, setAudience, audiences] = useChoice(['All', 'Students', 'All Users', 'Parents', 'Teachers']);
@@ -95,6 +142,7 @@ function useBroadcasts(m: M) {
     setErrors([]);
   };
   const applyTemplate = () => {
+    if (!m.templates.length) return;
     const t = m.templates[template % m.templates.length];
     setTemplate((n) => n + 1);
     set({ title: t.title, content: t.content });
@@ -115,25 +163,53 @@ function useBroadcasts(m: M) {
     }
     const later = form.when === 'later';
     const single = form.audience === 'Specific Groups' && form.groups.length === 1 && form.groups[0] !== 'School Administrators' ? form.groups[0] : null;
+    const chosenAudience: Audience = single ?? 'All Users';
+    const chosenChannels = tableChannels(form.channels);
+    const segments = smsSegments(form.content);
+    const sms = form.channels.includes('SMS') ? ` SMS uses ${segments} message${segments > 1 ? 's' : ''} per person.` : '';
+
+    if (live) {
+      void live
+        .sendBroadcast({
+          title: form.title.trim(),
+          content: form.content.trim(),
+          audience: chosenAudience,
+          channels: chosenChannels.length ? chosenChannels : ['In-App Notification'],
+          when: later ? 'later' : 'now',
+          whenLabel: later ? `${day[0]}\n${time[0]}` : undefined,
+          reach,
+        })
+        .then((out) => {
+          if (out.error) {
+            toast(out.error);
+            return;
+          }
+          setTab(TABS[0].label);
+          setPage(1);
+          toast(later ? `Scheduled for ${day[0]} at ${time[0]} (EAT) to about ${people(reach)}.${sms}` : `Sending to about ${people(reach)} on ${form.channels.length} channel${form.channels.length > 1 ? 's' : ''}.${sms}`);
+          reset();
+        });
+      return true;
+    }
+
+    const fallbackThumb = m.broadcasts.length ? m.broadcasts[(list.length + 3) % m.broadcasts.length].thumb : '';
     const row: BroadcastRow = {
       n: list.length + 1,
       id: `bc-new-${Date.now()}`,
       title: form.title.trim(),
       preview: `${form.content.trim().slice(0, 44)}...`,
-      audience: single ?? 'All Users',
-      channels: tableChannels(form.channels),
+      audience: chosenAudience,
+      channels: chosenChannels,
       status: later ? 'Scheduled' : 'Sending',
       when: later ? `${day[0]}\n${time[0]}` : 'Sending now',
       reach: later ? null : reach,
       open: null,
       click: null,
-      thumb: m.broadcasts[(list.length + 3) % m.broadcasts.length].thumb,
+      thumb: fallbackThumb,
     };
-    setList((prev) => [row, ...prev]);
+    setLocalList((prev) => [row, ...prev]);
     setTab(TABS[0].label);
     setPage(1);
-    const segments = smsSegments(form.content);
-    const sms = form.channels.includes('SMS') ? ` SMS uses ${segments} message${segments > 1 ? 's' : ''} per person.` : '';
     toast(later ? `Scheduled for ${day[0]} at ${time[0]} (EAT) to about ${people(reach)}.${sms}` : `Sending to about ${people(reach)} on ${form.channels.length} channel${form.channels.length > 1 ? 's' : ''}.${sms}`);
     reset();
     return true;
@@ -143,9 +219,10 @@ function useBroadcasts(m: M) {
     toast(`"${b.title}" loaded into Create Broadcast to edit or resend.`);
   };
   const counts = (key: TabKey) => {
+    if (live) return m.broadcastTotals[key];
     const match = TABS.find((t) => t.key === key)?.match;
-    const live = (l: readonly BroadcastRow[]) => (match ? l.filter((b) => match.includes(b.status)).length : l.length);
-    return m.broadcastTotals[key] + live(list) - live(m.broadcasts);
+    const countOf = (l: readonly BroadcastRow[]) => (match ? l.filter((b) => match.includes(b.status)).length : l.length);
+    return m.broadcastTotals[key] + countOf(list) - countOf(m.broadcasts);
   };
   const pick = (x: string) => {
     setTab(x);
@@ -173,7 +250,7 @@ const COLS: readonly Column<BroadcastRow>[] = [
     flex: 2.2,
     render: (b) => (
       <View style={styles.inline}>
-        <Image decorative source={b.thumb} style={styles.thumb} contentFit="cover" />
+        <Image decorative source={imgSrc(b.thumb)} style={styles.thumb} contentFit="cover" />
         <View style={styles.flex}>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {b.title}
@@ -407,15 +484,15 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Communications › Broadcasts on the desktop reference. */
-export function BroadcastsDesk({ c }: { c: CommandData }) {
+export function BroadcastsDesk({ c, live }: { c: CommandData | BroadcastsData; live?: BroadcastsLive }) {
   const m = c.comms;
-  const u = useBroadcasts(m);
+  const u = useBroadcasts(m, live);
   const fresh = () => {
     u.reset();
     toast('Fill in Create Broadcast on the right.');
   };
   return (
-    <CommandDesk me={c.me} search="Search users, schools, classes, messages, or reference IDs..." active="Communications" sub="Broadcasts">
+    <CommandDesk me={c.me} search={COMMS_SEARCH} active="Communications" sub="Broadcasts">
       <CmdHead icon="send" section="Communications" title="Broadcasts" subtitle="Send targeted messages to teachers, students, parents, and schools across multiple channels." right={<PrimaryBtn label="New Broadcast" icon="plus" onPress={fresh} />} />
       <View style={styles.row}>
         <View style={[styles.flex, styles.stack]}>
@@ -440,9 +517,9 @@ export function BroadcastsDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: counts and the sent list; New Broadcast opens the four-step form. */
-export function BroadcastsPhone({ c }: { c: CommandData }) {
+export function BroadcastsPhone({ c, live }: { c: CommandData | BroadcastsData; live?: BroadcastsLive }) {
   const m = c.comms;
-  const u = useBroadcasts(m);
+  const u = useBroadcasts(m, live);
   const [view, setView] = useState<'list' | 'create'>('list');
   if (view === 'create') {
     return (
@@ -463,7 +540,7 @@ export function BroadcastsPhone({ c }: { c: CommandData }) {
       <Search placeholder="Search broadcasts..." value={u.query} onChange={u.setQuery} />
       {u.rows.map((b) => (
         <View key={b.id} style={styles.card} accessible accessibilityLabel={`${b.title}, ${b.status}, ${b.audience}`}>
-          <Image decorative source={b.thumb} style={styles.cardThumb} contentFit="cover" />
+          <Image decorative source={imgSrc(b.thumb)} style={styles.cardThumb} contentFit="cover" />
           <View style={[styles.flex, styles.cardBody]}>
             <Text style={styles.rowTitle}>{b.title}</Text>
             <View style={styles.wrap}>

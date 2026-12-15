@@ -8,6 +8,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AcademicAccessAuditLog struct {
+	ID            int64
+	ActorID       int64
+	ActorRole     string
+	Action        string
+	TargetLearner pgtype.Int8
+	InstitutionID pgtype.Int8
+	ResourcePath  string
+	Outcome       string
+	RecordedAt    pgtype.Timestamptz
+}
+
 type AccessLiveJoin struct {
 	UserID    int64
 	WeekStart pgtype.Date
@@ -176,6 +188,23 @@ type ActivityAttempt struct {
 	StartedAt      pgtype.Timestamptz
 	SavedAt        pgtype.Timestamptz
 	SubmittedAt    pgtype.Timestamptz
+}
+
+type AnalyticsProcessingEvent struct {
+	EventID           string
+	EventType         string
+	LearnerID         int64
+	AssessmentID      string
+	SkillCode         string
+	SubjectKey        string
+	CurriculumVersion string
+	Revision          int32
+	Payload           []byte
+	Status            string
+	Attempts          int16
+	LastError         string
+	OccurredAt        pgtype.Timestamptz
+	ProcessedAt       pgtype.Timestamptz
 }
 
 type AssessmentRubric struct {
@@ -560,6 +589,12 @@ type CoCurricularVisit struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type CommandAuditFilter struct {
+	Kind     string
+	Position int32
+	Name     string
+}
+
 type CommandCaseDecision struct {
 	ID        int64
 	CaseID    int64
@@ -568,6 +603,89 @@ type CommandCaseDecision struct {
 	DecidedBy pgtype.Int8
 	ByName    string
 	DecidedAt pgtype.Timestamptz
+}
+
+type CommandCommsFile struct {
+	ThreadID int64
+	Position int32
+	Name     string
+	Size     string
+	Kind     string
+	SharedOn pgtype.Date
+}
+
+type CommandCommsLink struct {
+	ThreadID int64
+	Position int32
+	Url      string
+}
+
+type CommandCommsMeeting struct {
+	ID       int64
+	ThreadID int64
+	StartsAt pgtype.Timestamptz
+	Minutes  int32
+	ByName   string
+	At       pgtype.Timestamptz
+}
+
+type CommandCommsMessage struct {
+	ID       int64
+	ThreadID int64
+	At       pgtype.Timestamptz
+	ByName   string
+	Body     string
+	Mentions []string
+	FileName string
+	FileSize string
+}
+
+type CommandCommsMute struct {
+	ThreadID int64
+	UserID   int64
+}
+
+type CommandCommsParticipant struct {
+	ThreadID int64
+	Position int32
+	Name     string
+	Role     string
+	PhotoKey string
+	Online   bool
+}
+
+type CommandCommsReaction struct {
+	Seq       int64
+	MessageID int64
+	Emoji     string
+	Who       string
+}
+
+type CommandCommsTask struct {
+	ID       int64
+	ThreadID int64
+	Body     string
+	ByName   string
+	At       pgtype.Timestamptz
+}
+
+type CommandCommsThread struct {
+	ID        int64
+	Ref       string
+	Name      string
+	Kind      string
+	Sub       string
+	Icon      string
+	Tone      string
+	PhotoKey  string
+	Verified  bool
+	CreatedAt pgtype.Timestamptz
+	CreatedBy string
+	Archived  bool
+	Unread    int32
+	Mentions  int32
+	Preview   string
+	LastAt    pgtype.Timestamptz
 }
 
 type CommandCurriculumFramework struct {
@@ -590,6 +708,11 @@ type CommandCurriculumFramework struct {
 	Position    int32
 	CreatedBy   pgtype.Int8
 	CreatedAt   pgtype.Timestamptz
+}
+
+type CommandFailedLogin struct {
+	Hour  pgtype.Timestamptz
+	Count int32
 }
 
 type CommandFrameworkSubject struct {
@@ -651,6 +774,68 @@ type CommandHubDecision struct {
 	DecidedAt     pgtype.Timestamptz
 }
 
+type CommandOpsIncident struct {
+	ID        int64
+	Ref       string
+	Position  int32
+	Severity  string
+	Title     string
+	Service   string
+	StartedAt pgtype.Timestamptz
+	Status    string
+}
+
+type CommandOpsIncidentStep struct {
+	ID         int64
+	IncidentID int64
+	FromStatus string
+	ToStatus   string
+	ByUser     pgtype.Int8
+	ByName     string
+	At         pgtype.Timestamptz
+}
+
+type CommandOpsPlaybook struct {
+	Position int32
+	Title    string
+	Body     string
+}
+
+type CommandOpsQuery struct {
+	Position int32
+	Query    string
+	AvgMs    float64
+}
+
+type CommandOpsQueue struct {
+	Name     string
+	Position int32
+	Jobs     int64
+}
+
+type CommandOpsReading struct {
+	Measure string
+	Value   float64
+	ReadAt  pgtype.Timestamptz
+}
+
+type CommandOpsRoom struct {
+	Room     string
+	Position int32
+	Title    string
+	Teacher  string
+	Students int32
+	Region   string
+	RttMs    int32
+	Loss     float64
+}
+
+type CommandOpsSample struct {
+	Metric string
+	At     pgtype.Timestamptz
+	Value  float64
+}
+
 type CommandPayoutApproval struct {
 	RequestID int64
 	ByUserID  int64
@@ -700,6 +885,66 @@ type CommandPayoutTransfer struct {
 	CreatedBy   pgtype.Int8
 }
 
+type CommandPrivacyRequest struct {
+	ID                 int64
+	Ref                string
+	Position           int32
+	Name               string
+	Email              string
+	PhotoKey           string
+	Kind               string
+	Subject            string
+	Reason             string
+	Tenant             string
+	SubmittedAt        pgtype.Timestamptz
+	Due                pgtype.Date
+	Status             string
+	Minor              bool
+	IdentityVerified   bool
+	GuardianVerified   bool
+	Scope              []string
+	RequestedBy        string
+	Flag               string
+	Country            string
+	Ip                 string
+	Reference          string
+	Notes              string
+	DecisionNote       string
+	Retained           []string
+	LinkExpires        pgtype.Timestamptz
+	DecidedAt          pgtype.Timestamptz
+	DecidedBy          string
+	IdentityVerifiedBy string
+	GuardianVerifiedBy string
+}
+
+type CommandPrivacyScope struct {
+	Item     string
+	Position int32
+	Info     string
+}
+
+type CommandPrivacyTenant struct {
+	Position int32
+	Name     string
+}
+
+type CommandRlsPolicy struct {
+	TableName       string
+	Position        int32
+	Enforced        bool
+	CrossTenantRows int32
+}
+
+type CommandRlsRun struct {
+	ID        int64
+	At        pgtype.Timestamptz
+	Scheduled bool
+	Failed    int32
+	ByUser    pgtype.Int8
+	ByName    string
+}
+
 type CommandSchoolPipeline struct {
 	ID             int64
 	Reference      string
@@ -743,6 +988,132 @@ type CommandScreeningDocument struct {
 	Position    int32
 	Title       string
 	FileName    string
+}
+
+type CommandSecurityAlert struct {
+	ID        int64
+	Ref       string
+	Title     string
+	Detail    string
+	Tenants   string
+	TableName string
+	RaisedAt  pgtype.Timestamptz
+	Status    string
+	Severity  string
+	Note      string
+}
+
+type CommandSecurityAlertStep struct {
+	AlertID    int64
+	FromStatus string
+	ToStatus   string
+	Note       string
+	ByUser     pgtype.Int8
+	ByName     string
+	At         pgtype.Timestamptz
+}
+
+type CommandSecurityEvent struct {
+	ID       int64
+	Ref      string
+	At       pgtype.Timestamptz
+	Actor    string
+	Email    string
+	PhotoKey string
+	Role     string
+	Tenant   string
+	Kind     string
+	Action   string
+	Resource string
+	Ip       string
+	Severity string
+	Seq      pgtype.Int8
+	N        int32
+	Agent    string
+	Hash     string
+	PrevHash string
+}
+
+type CommandSecurityEventDetail struct {
+	EventID      int64
+	At           pgtype.Timestamptz
+	IpPlace      string
+	ChangeField  string
+	ChangeBefore string
+	ChangeAfter  string
+	Reference    string
+	Details      string
+}
+
+type CommandSecurityEventRelated struct {
+	EventID  int64
+	Position int32
+	At       pgtype.Timestamptz
+	Label    string
+	Who      string
+}
+
+type CommandSecurityEventStep struct {
+	EventID  int64
+	Position int32
+	At       pgtype.Timestamptz
+	Label    string
+	ByName   string
+}
+
+type CommandSupportDay struct {
+	Day       pgtype.Date
+	Created   int32
+	Resolved  int32
+	Escalated int32
+}
+
+type CommandSupportMessage struct {
+	TicketID int64
+	Position int32
+	At       pgtype.Timestamptz
+	Author   string
+	Body     string
+}
+
+type CommandSupportNote struct {
+	ID       int64
+	TicketID int64
+	At       pgtype.Timestamptz
+	Body     string
+	ByName   string
+}
+
+type CommandSupportTeam struct {
+	Position int32
+	Name     string
+	PhotoKey string
+	L2Lead   bool
+}
+
+type CommandSupportTicket struct {
+	ID              int64
+	Ref             string
+	Position        int32
+	Subject         string
+	Category        string
+	Requester       string
+	Email           string
+	PhotoKey        string
+	Tenant          string
+	Priority        string
+	Status          string
+	CreatedAt       pgtype.Timestamptz
+	SlaHours        int32
+	Assignee        string
+	AssigneePhoto   string
+	Level           string
+	Description     string
+	Room            string
+	Device          string
+	Ip              string
+	IpPlace         string
+	EarlierMessages int32
 }
 
 type CommandTeacherScreening struct {
@@ -952,6 +1323,23 @@ type CurriculumFrameworkElement struct {
 	Position         int32
 	SourceDocumentID pgtype.Int8
 	Pages            string
+}
+
+type CurriculumSkill struct {
+	ID                  int64
+	SkillCode           string
+	CurriculumVersionID pgtype.Int8
+	ClassLevelID        pgtype.Int8
+	SubjectID           pgtype.Int8
+	TopicID             pgtype.Int8
+	CompetencyID        pgtype.Int8
+	TermLabel           string
+	Subtopic            string
+	Title               string
+	Description         string
+	SourceReference     string
+	MapleAuthored       bool
+	CreatedAt           pgtype.Timestamptz
 }
 
 type CurriculumSourceDocument struct {
@@ -1450,6 +1838,18 @@ type InterventionsStudentriskalert struct {
 	StudentID     int64
 }
 
+type LearnerAchievement struct {
+	ID                      int64
+	LearnerID               int64
+	AchievementCode         string
+	Title                   string
+	Category                string
+	Description             string
+	EvidenceRefs            []byte
+	IsOfficialQualification bool
+	AwardedAt               pgtype.Timestamptz
+}
+
 type LearnerBadge struct {
 	ID            int64
 	LearnerID     int64
@@ -1475,11 +1875,53 @@ type LearnerGoal struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type LearnerLearningGap struct {
+	ID           int64
+	LearnerID    int64
+	GapCode      string
+	SkillCode    string
+	SubjectKey   string
+	Category     string
+	Severity     string
+	Summary      string
+	EvidenceRefs []byte
+	ResolvedAt   pgtype.Timestamptz
+	DetectedAt   pgtype.Timestamptz
+}
+
+type LearnerMasteryHistory struct {
+	ID             int64
+	LearnerID      int64
+	SkillCode      string
+	PreviousScore  pgtype.Numeric
+	UpdatedScore   pgtype.Numeric
+	PreviousStatus pgtype.Text
+	UpdatedStatus  string
+	TriggerEventID string
+	PolicyVersion  int32
+	RecordedAt     pgtype.Timestamptz
+}
+
 type LearnerPreference struct {
 	AccountID        int64
 	DailyGoalMinutes int32
 	StudyTime        string
 	UpdatedAt        pgtype.Timestamptz
+}
+
+type LearnerRecommendation struct {
+	ID               int64
+	LearnerID        int64
+	RecCode          string
+	SkillCode        string
+	SubjectKey       string
+	Priority         int16
+	Why              string
+	EvidenceSummary  string
+	StepsJson        []byte
+	PrimaryAction    string
+	EstimatedMinutes int16
+	CreatedAt        pgtype.Timestamptz
 }
 
 type LearnerReminder struct {
@@ -1491,6 +1933,46 @@ type LearnerReminder struct {
 	SendAt    pgtype.Timestamptz
 	SentAt    pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+}
+
+type LearnerSkillMastery struct {
+	LearnerID              int64
+	SkillCode              string
+	SubjectKey             string
+	CurriculumVersion      string
+	PolicyKey              string
+	PolicyVersion          int32
+	AssignmentMasteryPct   pgtype.Numeric
+	ExerciseMasteryPct     pgtype.Numeric
+	PastPaperMasteryPct    pgtype.Numeric
+	WeightedMasteryScore   pgtype.Numeric
+	RequiredAssignments    int16
+	QualifyingAssignments  int16
+	RequiredExercises      int16
+	FullyPassedExercises   int16
+	RequiredPastPapers     int16
+	QualifyingPastPapers   int16
+	PracticalRequired      bool
+	PracticalVerified      bool
+	Status                 string
+	EvidenceSufficiency    string
+	CalculationExplanation string
+	RecommendedNextAction  string
+	SourceEvidenceJson     []byte
+	CalculationRevision    int64
+	LatestEvidenceAt       pgtype.Timestamptz
+	CalculatedAt           pgtype.Timestamptz
+}
+
+type LearnerSupportGoal struct {
+	ID         int64
+	LearnerID  int64
+	CreatedBy  int64
+	Origin     string
+	Title      string
+	TargetDate pgtype.Date
+	Completed  bool
+	CreatedAt  pgtype.Timestamptz
 }
 
 type LearningActivity struct {
@@ -1534,9 +2016,53 @@ type LearningActivityElement struct {
 	ElementID  int64
 }
 
+type LearningActivityEvent struct {
+	EventID           string
+	EventType         string
+	LearnerID         int64
+	InstitutionID     pgtype.Int8
+	CurriculumVersion string
+	AcademicClass     string
+	SubjectKey        string
+	TermLabel         string
+	TopicID           string
+	ResourceID        string
+	SessionID         string
+	SourceApp         string
+	SyncStatus        string
+	Payload           []byte
+	OccurredAt        pgtype.Timestamptz
+	ReceivedAt        pgtype.Timestamptz
+}
+
 type LearningActivityTopic struct {
 	ActivityID int64
 	TopicID    int64
+}
+
+type LearningIntervention struct {
+	ID                     int64
+	InstitutionID          pgtype.Int8
+	CreatedBy              int64
+	LearnerID              int64
+	SubjectKey             string
+	TopicID                string
+	SkillCode              string
+	Title                  string
+	Objective              string
+	SupportActivitiesJson  []byte
+	ReassessmentRef        string
+	Status                 string
+	BaselineMasteryPct     pgtype.Numeric
+	ReassessmentMasteryPct pgtype.Numeric
+	ActivitiesCompleted    int16
+	ActivitiesTotal        int16
+	NoteVisibility         string
+	TeacherNote            string
+	ParentSummary          string
+	FollowUpAt             pgtype.Timestamptz
+	CreatedAt              pgtype.Timestamptz
+	UpdatedAt              pgtype.Timestamptz
 }
 
 type LessonPlan struct {
@@ -2086,6 +2612,43 @@ type MarketplaceTeacherpayoutbatch struct {
 	TeacherID       int64
 }
 
+type MasteryEvidencePlan struct {
+	SkillID              int64
+	PolicyVersion        int32
+	RequiredAssignments  int16
+	PublishedAssignments int16
+	RequiredExercises    int16
+	PublishedExercises   int16
+	RequiredPastPapers   int16
+	PublishedPastPapers  int16
+	RequiresPractical    bool
+	RequiresProject      bool
+	RequiresIntegration  bool
+	UpdatedAt            pgtype.Timestamptz
+}
+
+type MasteryPolicy struct {
+	ID                         int64
+	PolicyKey                  string
+	Version                    int32
+	AssignmentWeight           int16
+	ExerciseWeight             int16
+	PastPaperWeight            int16
+	AssignmentMasteryThreshold pgtype.Numeric
+	PastPaperMasteryThreshold  pgtype.Numeric
+	OverallMasteryThreshold    pgtype.Numeric
+	RequireFullExercisePass    bool
+	MinAssignmentMasteryPct    pgtype.Numeric
+	MinPastPaperMasteryPct     pgtype.Numeric
+	MinDistinctAssignments     int16
+	MinDistinctExercises       int16
+	MinDistinctPastPapers      int16
+	IsActive                   bool
+	EffectiveFrom              pgtype.Timestamptz
+	ApprovedBy                 pgtype.Int8
+	CreatedAt                  pgtype.Timestamptz
+}
+
 type MediaFile struct {
 	ID          pgtype.UUID
 	OwnerID     pgtype.Int8
@@ -2389,6 +2952,16 @@ type ParentClaimCode struct {
 	ClaimedBy pgtype.Int8
 	ClaimedAt pgtype.Timestamptz
 	LinkID    pgtype.Int8
+}
+
+type ParentEncouragement struct {
+	ID        int64
+	ParentID  int64
+	LearnerID int64
+	Message   string
+	Category  string
+	ReadAt    pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
 }
 
 type ParentPortalParentstudentlink struct {
@@ -3003,6 +3576,13 @@ type SiteContent struct {
 	Key       string
 	Body      []byte
 	UpdatedAt pgtype.Timestamptz
+}
+
+type SkillDependency struct {
+	SkillID             int64
+	PrerequisiteSkillID int64
+	Relation            string
+	SyllabusVerified    bool
 }
 
 type TeacherApplication struct {

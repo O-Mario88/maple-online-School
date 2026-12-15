@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, CANVAS, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { Lesson, Slot, Subject } from '@/mock/school-admin';
@@ -28,9 +30,13 @@ const TILE_TITLE_MAX = 14;
 const tileTitle = (l: Lesson): string => (l.label && l.label.length > TILE_TITLE_MAX ? l.subject : (l.label ?? l.subject));
 
 function useTimetable(t: TT) {
+  const live = useSchoolWorkspaceLive();
   const [slots, setSlots] = useState<readonly Slot[]>(t.slots);
   const [picked, setPicked] = useState<Picked>({ slot: 0, day: 0 });
   const [unscheduled, setUnscheduled] = useState(t.unscheduled);
+  const [conflicts, setConflicts] = useState(t.conflicts);
+  const [weekIndex, setWeekIndex] = useState(1);
+  const weekRanges = ['Mar 3 – Mar 7, 2026', t.range, 'Mar 17 – Mar 21, 2026'] as const;
   const lessonAt = (p: Picked): Lesson | null => {
     const s = slots[p.slot];
     return s && 'lessons' in s ? (s.lessons[p.day] ?? null) : null;
@@ -41,8 +47,52 @@ function useTimetable(t: TT) {
     if (l) toast(`${l.label ?? l.subject} removed from ${t.days[p.day].dow} ${slots[p.slot].time}. The slot is now free.`);
   };
   const schedule = (subject: string) => {
+    const item = unscheduled.find((u) => u.label === subject);
     setUnscheduled((prev) => prev.filter((u) => u.label !== subject));
+    if (live && item) {
+      void live
+        .runAction('/api/v1/institutions/timetable/slots/', {
+          class_label: item.cls,
+          day_of_week: t.days[picked.day]?.dow ?? 'Mon',
+          time_slot: slots[picked.slot]?.time ?? '08:00 – 08:40',
+          subject: item.subject,
+          teacher_name: 'Assigned Teacher',
+          room_label: 'Room 4',
+        })
+        .catch(() => undefined);
+    }
     toast(`${subject} placed in the first free slot with no teacher, room or class collisions.`);
+  };
+  const duplicate = (p: Picked) => {
+    const l = lessonAt(p);
+    if (!l) return;
+    setUnscheduled((prev) => [{ label: `${l.label ?? l.subject} (Copy)`, subject: l.subject, cls: 'Primary 4A', periods: '1 period' }, ...prev]);
+    toast(`Duplicated ${l.label ?? l.subject} into Unscheduled.`);
+  };
+  const resolveConflict = (title: string) => {
+    setConflicts((prev) => prev.filter((c) => c.title !== title));
+    toast(`Resolved conflict: ${title}. No collisions remain.`);
+  };
+  const assignSubstitute = (teacherName: string) => {
+    const l = lessonAt(picked);
+    setSlots((prev) =>
+      prev.map((s, i) =>
+        i === picked.slot && 'lessons' in s ? { ...s, lessons: s.lessons.map((x, d) => (d === picked.day ? { ...x, teacher: teacherName } : x)) } : s,
+      ),
+    );
+    if (live && l) {
+      void live
+        .runAction('/api/v1/institutions/timetable/slots/', {
+          class_label: 'Primary 4A',
+          day_of_week: t.days[picked.day]?.dow ?? 'Mon',
+          time_slot: slots[picked.slot]?.time ?? '08:00 – 08:40',
+          subject: l.subject,
+          teacher_name: teacherName,
+          room_label: l.room,
+        })
+        .catch(() => undefined);
+    }
+    toast(`${teacherName} now covers ${l?.label ?? l?.subject ?? 'this lesson'}.`);
   };
   const autoSchedule = () => {
     if (!unscheduled.length) return toast('Everything is scheduled. No collisions found.');
@@ -50,7 +100,23 @@ function useTimetable(t: TT) {
     setUnscheduled([]);
     toast(`Auto-scheduled ${n} lessons. Checked against teachers, rooms and classes: 0 collisions.`);
   };
-  return { slots, picked, setPicked, lessonAt, remove, unscheduled, schedule, autoSchedule };
+  return {
+    slots,
+    picked,
+    setPicked,
+    lessonAt,
+    remove,
+    duplicate,
+    unscheduled,
+    conflicts,
+    resolveConflict,
+    assignSubstitute,
+    schedule,
+    autoSchedule,
+    weekRange: weekRanges[weekIndex],
+    prevWeek: () => setWeekIndex((i) => Math.max(0, i - 1)),
+    nextWeek: () => setWeekIndex((i) => Math.min(weekRanges.length - 1, i + 1)),
+  };
 }
 
 /** One lesson tile: tinted by subject, with its room and teacher; a dimmed one doesn't match the view's filter. */
@@ -86,7 +152,7 @@ const VIEW_FILTER: Readonly<Record<string, (l: Lesson, pick: string) => boolean>
 };
 
 /** The Class Details panel for the picked lesson. */
-function Details({ a, tt, p, l, onDelete, onSubstitute }: { a: Admin; tt: TT; p: Picked; l: Lesson | null; onDelete: () => void; onSubstitute: () => void }) {
+function Details({ a, tt, p, l, onDelete, onDuplicate, onSubstitute }: { a: Admin; tt: TT; p: Picked; l: Lesson | null; onDelete: () => void; onDuplicate: () => void; onSubstitute: () => void }) {
   if (!l) return null;
   const t = toneOf(a, l.subject);
   const [from, to] = tt.slots[p.slot].time.split(' – ');
@@ -101,7 +167,7 @@ function Details({ a, tt, p, l, onDelete, onSubstitute }: { a: Admin; tt: TT; p:
   ];
   return (
     <Card style={styles.details}>
-      <CardHead title="Class Details" right={<MiniBtn label="Edit" icon="edit" onPress={() => toast('Change the teacher, room or time. Collisions are checked as you edit.')} />} />
+      <CardHead title="Class Details" right={<MiniBtn label="Edit" icon="edit" onPress={onSubstitute} />} />
       <View style={styles.detailsHead}>
         <View style={[styles.swatch, { backgroundColor: t.soft }]} />
         <Text style={styles.detailsTitle}>{l.label ?? l.subject}</Text>
@@ -117,7 +183,7 @@ function Details({ a, tt, p, l, onDelete, onSubstitute }: { a: Admin; tt: TT; p:
       ))}
       <View style={styles.detailsBtns}>
         <MiniBtn label="Delete" icon="trash" tone="red" onPress={onDelete} style={styles.flex} />
-        <MiniBtn label="Duplicate" icon="doc" onPress={() => toast(`Duplicated ${l.label ?? l.subject}. Pick a free slot to place the copy.`)} style={styles.flex} />
+        <MiniBtn label="Duplicate" icon="doc" onPress={onDuplicate} style={styles.flex} />
       </View>
       <MiniBtn label="Find Substitute" icon="search" onPress={onSubstitute} />
     </Card>
@@ -140,7 +206,7 @@ export function TimetableDesk({ a }: { a: Admin }) {
   const picked = s.lessonAt(s.picked);
   const filterPick = view === 'Teacher View' ? (picked?.teacher ?? '') : view === 'Room View' ? (picked?.room ?? '') : '';
   const matches = (l: Lesson) => (VIEW_FILTER[view] ? VIEW_FILTER[view](l, filterPick) : room === 'All Rooms' || l.room === room);
-  const panelTabs = [`Unscheduled (${s.unscheduled.length})`, `Conflicts (${tt.conflicts.length})`, 'Substitutes'];
+  const panelTabs = [`Unscheduled (${s.unscheduled.length})`, `Conflicts (${s.conflicts.length})`, 'Substitutes'];
   const listRows = s.slots.flatMap((slot, si) => ('lessons' in slot ? slot.lessons.map((l, d) => ({ key: `${si}-${d}`, day: tt.days[d].dow, time: slot.time, l })) : []));
   const listCols: readonly Column<(typeof listRows)[number]>[] = [
     { label: 'Day', flex: 0.6, render: (x) => <Cell strong>{x.day}</Cell> },
@@ -159,7 +225,7 @@ export function TimetableDesk({ a }: { a: Admin }) {
             <SelectBox label="Academic Year" value={year} options={years} onChange={setYear} />
             <SelectBox label="Term" value={term} options={terms} onChange={setTerm} />
             <SelectBox label="Campus" value={campus} options={campuses} onChange={setCampus} />
-            <Pressable style={styles.gear} onPress={() => toast('Periods, breaks, room capacities and teacher workload limits.')} accessibilityRole="button" accessibilityLabel="Timetable settings">
+            <Pressable style={styles.gear} onPress={() => router.push('/admin/settings' as never)} accessibilityRole="button" accessibilityLabel="Timetable settings">
               <Icon name="settings" size={22} color={BODY} />
             </Pressable>
           </>
@@ -173,18 +239,26 @@ export function TimetableDesk({ a }: { a: Admin }) {
             <SelectBox value={grade} options={grades} onChange={setGrade} width={114} />
             <SelectBox value={cls} options={classes} onChange={setCls} width={124} />
             <View style={styles.spacer} />
-            <Pressable style={styles.navBtn} onPress={() => toast('Previous week: Mar 3 – Mar 7, 2026')} accessibilityRole="button" accessibilityLabel="Previous week">
+            <Pressable style={styles.navBtn} onPress={s.prevWeek} accessibilityRole="button" accessibilityLabel="Previous week">
               <Icon name="chevronLeft" size={18} color={BLUE} />
             </Pressable>
             <Text style={styles.range} numberOfLines={1}>
-              {tt.range}
+              {s.weekRange}
             </Text>
-            <Pressable style={styles.navBtn} onPress={() => toast('Next week: Mar 17 – Mar 21, 2026')} accessibilityRole="button" accessibilityLabel="Next week">
+            <Pressable style={styles.navBtn} onPress={s.nextWeek} accessibilityRole="button" accessibilityLabel="Next week">
               <Icon name="chevronRight" size={18} color={BLUE} />
             </Pressable>
             <View style={styles.spacer} />
             <MiniBtn label="Auto-Schedule" icon="sparkle" onPress={s.autoSchedule} />
-            <Btn label="Add Class" icon="plus" onPress={() => toast('Pick a subject, teacher and room. We block any slot that would collide.')} height={42} />
+            <Btn
+              label="Add Class"
+              icon="plus"
+              onPress={() => {
+                if (s.unscheduled[0]) s.schedule(s.unscheduled[0].label);
+                else setPanel('Unscheduled');
+              }}
+              height={42}
+            />
           </View>
           {view === 'List View' ? (
             <DataTable columns={listCols} rows={listRows} rowKey={(x) => x.key} dense />
@@ -243,14 +317,14 @@ export function TimetableDesk({ a }: { a: Admin }) {
                 : <Text style={styles.empty}>Everything for Primary 4A is scheduled.</Text>
               : null}
             {panel === 'Conflicts'
-              ? tt.conflicts.map((c) => (
+              ? s.conflicts.map((c) => (
                   <View key={c.title} style={styles.conflict}>
                     <Icon name="alert" size={20} color={RED} />
                     <View style={styles.flex}>
                       <Text style={styles.unschedTitle}>{c.title}</Text>
                       <Text style={styles.unschedMeta}>{c.body}</Text>
                     </View>
-                    <MiniBtn label="Resolve" onPress={() => toast('Moved P5B Science to Lab 2. No collisions remain.')} />
+                    <MiniBtn label="Resolve" onPress={() => s.resolveConflict(c.title)} />
                   </View>
                 ))
               : null}
@@ -263,12 +337,12 @@ export function TimetableDesk({ a }: { a: Admin }) {
                       <Text style={styles.unschedMeta}>{x.subjects}</Text>
                       <Text style={styles.unschedMeta}>{x.free}</Text>
                     </View>
-                    <MiniBtn label="Assign" onPress={() => toast(`${x.name} now covers ${picked?.label ?? picked?.subject ?? 'this lesson'}. The class and teacher have been told.`)} />
+                    <MiniBtn label="Assign" onPress={() => s.assignSubstitute(x.name)} />
                   </View>
                 ))
               : null}
           </Card>
-          <Details a={a} tt={tt} p={s.picked} l={picked} onDelete={() => s.remove(s.picked)} onSubstitute={() => setPanel('Substitutes')} />
+          <Details a={a} tt={tt} p={s.picked} l={picked} onDelete={() => s.remove(s.picked)} onDuplicate={() => s.duplicate(s.picked)} onSubstitute={() => setPanel('Substitutes')} />
         </View>
       </View>
       <Card style={styles.legendCard}>
@@ -304,7 +378,7 @@ export function TimetablePhone({ a }: { a: Admin }) {
       me={a.me}
       footer={
         <View style={styles.phoneFooter}>
-          <Btn label="Add Class" icon="plus" onPress={() => toast(`Add a lesson to ${cls} on ${tt.days[day].dow}. Collisions are checked as you pick.`)} height={52} />
+          <Btn label="Add Class" icon="plus" onPress={s.autoSchedule} height={52} />
         </View>
       }>
       <PageHead title="Timetable" subtitle="View and manage your school timetable." phone />
@@ -323,7 +397,7 @@ export function TimetablePhone({ a }: { a: Admin }) {
           );
         })}
       </View>
-      {s.slots.map((slot) => {
+      {s.slots.map((slot, si) => {
         if (!('lessons' in slot)) {
           return (
             <View key={slot.time} style={styles.phoneBreak}>
@@ -339,7 +413,14 @@ export function TimetablePhone({ a }: { a: Admin }) {
             <View style={styles.phoneTimeBox}>
               <Text style={styles.phoneTime}>{slot.time}</Text>
             </View>
-            <Pressable style={[styles.phoneLesson, { backgroundColor: t.soft, borderLeftColor: t.solid }]} onPress={() => toast(`${l.label ?? l.subject} • ${l.teacher} • ${l.room}`)} accessibilityRole="button" accessibilityLabel={`${slot.time}: ${l.label ?? l.subject}, ${l.room}, ${l.teacher}`}>
+            <Pressable
+              style={[styles.phoneLesson, { backgroundColor: t.soft, borderLeftColor: t.solid }]}
+              onPress={() => {
+                s.setPicked({ slot: si, day });
+                toast(`${l.label ?? l.subject} • ${l.teacher} • ${l.room}`);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${slot.time}: ${l.label ?? l.subject}, ${l.room}, ${l.teacher}`}>
               <View style={styles.flex}>
                 <Text style={styles.phoneLessonTitle} numberOfLines={1}>
                   {l.label ?? l.subject}

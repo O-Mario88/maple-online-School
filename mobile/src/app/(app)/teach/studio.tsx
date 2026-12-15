@@ -1,33 +1,25 @@
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions } from 'react-native';
 
-import { useShell } from '@/components/ui';
-import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherStudio } from '@/features/teacher/LiveTeacherScreens';
 import { STUDIO_REF_WIDTH, StudioDesk, StudioPhone } from '@/features/teacher/studio/StudioViews';
+import { LiveTeacherWorkspace } from '@/features/teacher/workspace/LiveTeacherWorkspace';
 import { mockData } from '@/lib/mock';
-import { PageScroll } from '@/components/shell/PageScroll';
+import type { MockData } from '@/mock';
+
+type StudioNew = MockData['teacher']['studioNew'];
 
 /** Inventory 37: turn a syllabus, worksheet, past paper or playlist into a 3-level course in about a minute. */
 export default function StudioScreen() {
   const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
-  const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherStudio />;
-  const h = mock.teacher.teacherHome;
-  const me = h.me;
-  const s = mock.teacher.studioNew;
-  if (!wide) return <StudioPhone s={s} me={me} />;
   return (
-    <PageScroll style={styles.bg}>
-      <RefScale width={width} refWidth={STUDIO_REF_WIDTH}>
-        <StudioDesk s={s} me={me} />
-      </RefScale>
-    </PageScroll>
+    <LiveTeacherWorkspace<StudioNew>
+      module="studio"
+      refWidth={STUDIO_REF_WIDTH}
+      bg={CANVAS}
+      loadingLabel="Loading course studio"
+      sample={mock ? { section: mock.teacher.studioNew, me: mock.teacher.teacherHome.me } : null}
+      renderDesk={(s, me) => <StudioDesk s={s} me={me} />}
+      renderPhone={(s, me) => <StudioPhone s={s} me={me} />}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  bg: { backgroundColor: CANVAS },
-});

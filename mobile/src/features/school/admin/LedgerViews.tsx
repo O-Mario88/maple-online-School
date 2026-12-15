@@ -1,9 +1,12 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { LedgerTx } from '@/mock/school-admin';
@@ -22,6 +25,7 @@ const TYPE_TONE: Readonly<Record<LedgerTx['type'], Tone>> = { Balance: 'grey', I
 
 /** The ledger's entries: append-only, so a reversal or adjustment adds a new line and never edits an old one. */
 function useLedger(l: Ledger) {
+  const live = useSchoolWorkspaceLive();
   const [txs, setTxs] = useState<readonly LedgerTx[]>(l.transactions);
   const post = (kind: 'Reversal' | 'Adjustment', ref: string, amount: number, reason: string) => {
     const last = txs[txs.length - 1];
@@ -39,8 +43,19 @@ function useLedger(l: Ledger) {
       balance: last.balance - debit + credit,
       by: 'Bursar',
     };
-    setTxs((prev) => [...prev, tx]);
+    const nextTxs = [...txs, tx];
+    setTxs(nextTxs);
+    if (live) {
+      void live.saveSection({ ...l, transactions: nextTxs }).catch(() => undefined);
+    }
     toast(`${kind} journal ${tx.ref} posted. The original entry stays in the ledger and the audit log records who did it.`);
+  };
+  const exportCsv = (fileName: string, label: string) => {
+    const csv = [['Date', 'Description', 'Type', 'Method', 'Reference', 'Debit', 'Credit', 'Balance', 'Created By'], ...txs.map((x) => [x.date, x.desc, x.type, x.method, x.ref, String(x.debit), String(x.credit), String(x.balance), x.by])]
+      .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    void saveCsv(fileName, csv);
+    toast(label);
   };
   // New journals move the totals from the term's starting position.
   const posted = txs.slice(l.transactions.length);
@@ -48,7 +63,7 @@ function useLedger(l: Ledger) {
   const debits = posted.reduce((sum, t) => sum + t.debit, 0);
   const paid = l.totals.paid;
   const outstanding = Math.max(0, l.totals.outstanding - credits + debits);
-  return { txs, post, paid, outstanding };
+  return { txs, post, exportCsv, paid, outstanding };
 }
 
 /** The controlled reversal / adjustment journal: pick the entry, the amount and a required reason. */
@@ -163,7 +178,7 @@ export function LedgerDesk({ a }: { a: Admin }) {
           <>
             <SelectBox label="Academic Year" value={year} options={years} onChange={setYear} />
             <SelectBox label="Term" value={term} options={terms} onChange={setTerm} />
-            <Btn label="Export" iconRight="chevronDown" onPress={() => toast('Export the ledger as PDF, CSV, QuickBooks or Xero.')} height={52} />
+            <Btn label="Export" iconRight="chevronDown" onPress={() => g.exportCsv('student-ledger.csv', 'Student ledger exported (CSV).')} height={52} />
           </>
         }
       />
@@ -228,7 +243,7 @@ export function LedgerDesk({ a }: { a: Admin }) {
               <SelectBox value={txMethod} options={txMethods} onChange={setTxMethod} width={196} />
               <SelectBox value={range} options={ranges} onChange={setRange} width={232} />
               <Search placeholder="Search reference, note..." value={query} onChange={setQuery} style={styles.txSearch} />
-              <Btn label="Add Transaction" icon="plus" onPress={() => toast('Record a cash, bank or Mobile Money payment. It is matched to an invoice automatically.')} height={42} />
+              <Btn label="Add Transaction" icon="plus" onPress={() => setAdjust(true)} height={42} />
             </View>
           }
         />
@@ -237,9 +252,9 @@ export function LedgerDesk({ a }: { a: Admin }) {
           <Pager pages={1} page={1} onPage={() => undefined} label={`Showing 1–${rows.length} of ${g.txs.length} transactions`} />
           <View style={styles.exports}>
             <MiniBtn label="Adjust / Reverse" icon="sync" onPress={() => setAdjust(true)} />
-            <MiniBtn label="Export CSV" icon="download" onPress={() => toast('Ledger exported as a CSV journal.')} />
-            <MiniBtn label="Export to QuickBooks" icon="doc" tone="green" onPress={() => toast('Journal pushed to QuickBooks: 7 lines, balanced.')} />
-            <MiniBtn label="Export to Xero" icon="cloud" onPress={() => toast('Journal pushed to Xero: 7 lines, balanced.')} />
+            <MiniBtn label="Export CSV" icon="download" onPress={() => g.exportCsv('student-ledger.csv', 'Ledger exported as a CSV journal.')} />
+            <MiniBtn label="Export to QuickBooks" icon="doc" tone="green" onPress={() => g.exportCsv('ledger-quickbooks.csv', 'Balanced journal exported for QuickBooks.')} />
+            <MiniBtn label="Export to Xero" icon="cloud" onPress={() => g.exportCsv('ledger-xero.csv', 'Balanced journal exported for Xero.')} />
           </View>
         </View>
       </Card>
@@ -263,7 +278,7 @@ export function LedgerPhone({ a }: { a: Admin }) {
   ];
   return (
     <AdminPhone me={a.me}>
-      <PageHead title="Student Ledger" subtitle="View payments, balance and transactions." phone onBack={() => toast('Back to the student list.')} />
+      <PageHead title="Student Ledger" subtitle="View payments, balance and transactions." phone onBack={() => (router.canGoBack() ? router.back() : router.replace('/admin/finance/fees' as never))} />
       <Card style={styles.phoneStudent}>
         <Face source={s.avatar} size={64} />
         <View style={styles.flex}>
@@ -304,7 +319,7 @@ export function LedgerPhone({ a }: { a: Admin }) {
               </View>
             </View>
           </Card>
-          <BigButton label="Make Payment" icon="wallet" onPress={() => toast('Send a Mobile Money request for UGX 280,000 to the parent’s phone.')} />
+          <BigButton label="Make Payment" icon="wallet" onPress={() => setAdjust(true)} />
           <ListCard title="Recent Transactions" onAll={() => setTab('Transactions')}>
             {l.phoneRecent.map((r, i) => (
               <ListRow

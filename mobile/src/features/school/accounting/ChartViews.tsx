@@ -9,6 +9,7 @@ import { Card, Pill } from '@/features/portal/PortalParts';
 import { PremiumTile } from '@/features/portal/Premium';
 import { BLUE, BODY, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
+import { saveCsv } from '@/lib/files/save-csv';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
@@ -323,8 +324,15 @@ export function ChartDesk({ a }: { a: Admin }) {
         subtitle="Manage your school's chart of accounts for accurate financial reporting and compliance."
         actions={
           <>
-            <OutlineBtn label="Import" icon="upload" onPress={() => toast('Import accounts from CSV or Excel. Codes are checked against their type ranges.')} />
-            <OutlineBtn label="Export" chevron onPress={() => toast('Chart of accounts export: CSV, XLSX or PDF.')} />
+            <OutlineBtn label="Import" icon="upload" onPress={() => u.setModal('add')} />
+            <OutlineBtn
+              label="Export"
+              chevron
+              onPress={() => {
+                const csv = ['Code,Name,Type,Subcategory', ...u.list.map((acc) => `${acc.code},"${acc.name}",${acc.type},"${acc.sub}"`)].join('\n');
+                void saveCsv('school-chart-of-accounts.csv', csv).then(() => toast(`Exported ${u.list.length} accounts.`));
+              }}
+            />
             <PrimaryBtn label="Add Account" icon="plus" onPress={() => u.setModal('add')} />
           </>
         }

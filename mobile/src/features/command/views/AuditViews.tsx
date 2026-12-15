@@ -3,37 +3,92 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { CmdSelect, CmdStat, DetailRow, Flag, KpiGrid, OutlineBtn, PageStrip, Panel, PersonCell, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
+import { ColumnsModal } from '@/features/command/views/ColumnsModal';
 import { buildChain, canExport, type Chained, maskEmail, maskIp, verifyChain } from '@/features/command/logic/security';
 import { Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice } from '@/features/school/kit/AdminKit';
 import { toast } from '@/lib/toast';
 import type { AuditEvent, Severity } from '@/mock/command-center/security';
+import type { KpiData } from '@/mock/command-center/shared';
 import { Maple } from '@/constants/maple';
 
-type S = CommandData['security'];
+/** An audit event as the log draws it; its picture is one in the app or a stored photo's address. */
+export type AuditRow = Omit<AuditEvent, 'avatar'> & { avatar?: number | string };
+
+/** The fuller record an event may keep: the moment to the second, what changed, its steps and related events. */
+export interface AuditRecord {
+  time: string;
+  ipPlace: string;
+  change: { field: string; before: string; after: string };
+  reference: string;
+  agent: string;
+  details: string;
+  timeline: readonly { time: string; text: string; by: string }[];
+  related: readonly { when: string; text: string; who: string }[];
+}
+
+/** What the log draws. */
+export interface AuditDash {
+  events: readonly AuditRow[];
+  auditStats: readonly KpiData[];
+  auditUsers: readonly string[];
+  auditTenants: readonly string[];
+  /** The record the design opens with (its first event's). */
+  eventDetail?: AuditRecord;
+}
+export interface AuditData {
+  me: CmdMe;
+  ranges: readonly string[];
+  security: AuditDash;
+}
+
+/** What a live build does where the design keeps the log, its masking and its chain on the page. */
+export interface AuditLive {
+  /** The log from the API, newest in the chain first, each with its fingerprint. */
+  events: readonly Chained<AuditRow>[];
+  unmasked: boolean;
+  reveal: (reason: string) => void;
+  mask: () => void;
+  exportLogs: (reason: string, rows: readonly Chained<AuditRow>[]) => void;
+  verify: () => void;
+  /** What the last integrity check found, as the design writes it. */
+  integrity: string;
+  recordFor: (e: AuditRow) => AuditRecord | null;
+  agentFor: (e: AuditRow) => string;
+  range: string;
+  setRange: (range: string) => void;
+}
+
+type S = AuditDash;
 const PER_PAGE = 15;
-type Ev = Chained<AuditEvent>;
+/** The columns a live log's Columns dialog offers; the last three, which the design's table leaves out, start hidden. */
+const EXTRA_COLUMNS = ['User Agent', 'Reference ID', 'Record hash'] as const;
+const OPTIONAL_COLUMNS = ['Role', 'Tenant / School', 'Event Type', 'Resource', 'IP Address', ...EXTRA_COLUMNS] as const;
+type Ev = Chained<AuditRow>;
 const SEV_TONE: Readonly<Record<Severity, Tone>> = { Critical: 'red', High: 'orange', Medium: 'orange', Low: 'green', Info: 'blue' };
 
-function useAudit(s: S, me: { name: string; role: string }) {
-  // The chain is built oldest first; the screen shows newest first.
-  const [raw, setRaw] = useState<readonly AuditEvent[]>(() => [...s.events].reverse());
+function useAudit(s: S, me: { name: string; role: string }, live?: AuditLive) {
+  // The chain is built oldest first; the screen shows newest first. A live build's chain comes from the API.
+  const [raw, setRaw] = useState<readonly AuditRow[]>(() => [...s.events].reverse());
   const chain = useMemo(() => buildChain(raw), [raw]);
-  const list = useMemo(() => [...chain].reverse(), [chain]);
+  const list = useMemo(() => live?.events ?? [...chain].reverse(), [live, chain]);
   const [query, setQuery] = useState('');
   const [type, setType, types] = useChoice(['All Event Types', 'User Management', 'Authentication', 'Data Export', 'Data Access', 'Security', 'Payments', 'Curriculum']);
   const [user, setUser, users] = useChoice(['All Users', ...s.auditUsers]);
   const [tenant, setTenant, tenants] = useChoice(['All Tenants', ...s.auditTenants]);
   const [severity, setSeverity, severities] = useChoice(['All Severity', 'Critical', 'High', 'Medium', 'Low', 'Info']);
   const [page, setPage] = useState(1);
-  const [openId, setOpenId] = useState<string | null>(s.events[0].id);
-  const [unmasked, setUnmasked] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(s.events[0]?.id ?? null);
+  const [localUnmasked, setUnmasked] = useState(false);
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
-  const [integrity, setIntegrity] = useState<string>('');
+  const [localIntegrity, setIntegrity] = useState<string>('');
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(EXTRA_COLUMNS));
+  const [choosing, setChoosing] = useState(false);
+  const unmasked = live ? live.unmasked : localUnmasked;
+  const integrity = live ? live.integrity : localIntegrity;
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return list.filter(
@@ -66,18 +121,20 @@ function useAudit(s: S, me: { name: string; role: string }) {
     setPage(1);
   };
   const verify = () => {
+    if (live) return live.verify();
     const r = verifyChain(chain);
     setIntegrity(r.ok ? `Chain verified: ${chain.length} records, last hash ${chain[chain.length - 1].hash}.` : `Chain broken at ${r.brokenAt}. Records from there on cannot be trusted.`);
     toast(r.ok ? 'Integrity check passed. No record has been changed or removed.' : `Tampering detected at ${r.brokenAt}.`);
   };
   const reveal = () => {
-    if (unmasked) return setUnmasked(false);
+    if (unmasked) return live ? live.mask() : setUnmasked(false);
     setAsk({
       title: 'Show unmasked emails and IP addresses?',
       body: 'Personal data is masked by default. Revealing it is logged with your reason and visible to other Security admins.',
       confirm: 'Reveal',
       tone: 'orange',
       onConfirm: (reason) => {
+        if (live) return live.reveal(reason);
         setUnmasked(true);
         record('Viewed unmasked audit data', reason);
       },
@@ -92,18 +149,26 @@ function useAudit(s: S, me: { name: string; role: string }) {
       onConfirm: (reason) => {
         const ok = canExport(me.role, reason);
         if (!ok.ok) return toast(ok.why ?? 'Export not allowed.');
+        if (live) return live.exportLogs(reason, shown);
         record('Exported audit logs', `${shown.length} events`);
         toast(`Export of ${shown.length} events is being prepared. The download link expires in 24 hours.`);
       },
     });
-  const email = (e: string) => (unmasked ? e : maskEmail(e));
-  const ip = (x: string) => (unmasked ? x : maskIp(x));
-  return { list, rows, shown, query, setQuery, type, setType, types, user, setUser, users, tenant, setTenant, tenants, severity, setSeverity, severities, clear, page: p, pages, setPage, open, setOpenId, unmasked, reveal, exportLogs, ask, setAsk, verify, integrity, email, ip };
+  // A live build's log comes masked from the API, so it is drawn as it came.
+  const email = (e: string) => (unmasked || live ? e : maskEmail(e));
+  const ip = (x: string) => (unmasked || live ? x : maskIp(x));
+  const recordFor = (e: AuditRow): AuditRecord | null => (live ? live.recordFor(e) : e.n === 1 ? (s.eventDetail ?? null) : null);
+  const agentFor = (e: AuditRow) => (live ? live.agentFor(e) : (s.eventDetail?.agent ?? ''));
+  const related = (e: AuditRow) => {
+    setQuery(live ? e.resource : 'john.doe');
+    toast(live ? `Showing every event about ${e.resource}.` : 'Showing every event about John Doe.');
+  };
+  return { list, rows, shown, query, setQuery, type, setType, types, user, setUser, users, tenant, setTenant, tenants, severity, setSeverity, severities, clear, page: p, pages, setPage, open, setOpenId, unmasked, reveal, exportLogs, ask, setAsk, verify, integrity, email, ip, recordFor, agentFor, related, live: !!live, hidden, setHidden, choosing, setChoosing };
 }
 type U = ReturnType<typeof useAudit>;
 
 function eventCols(u: U): readonly Column<Ev>[] {
-  return [
+  const all: readonly Column<Ev>[] = [
     { label: '#', width: 30, render: (e) => <Cell small>{e.n}</Cell> },
     { label: 'Date & Time', width: 112, render: (e) => <Cell small>{e.when}</Cell> },
     { label: 'User', flex: 1, render: (e) => <PersonCell avatar={e.avatar} name={e.user} size={22} /> },
@@ -114,14 +179,17 @@ function eventCols(u: U): readonly Column<Ev>[] {
     { label: 'Resource', flex: 0.9, render: (e) => <Cell small>{e.resource.includes('@') ? u.email(e.resource) : e.resource}</Cell> },
     { label: 'IP Address', width: 92, render: (e) => <Cell small>{u.ip(e.ip)}</Cell> },
     { label: 'Severity', width: 78, render: (e) => <Pill label={e.severity} tone={SEV_TONE[e.severity]} size={10.5} /> },
+    { label: 'User Agent', flex: 1, render: (e) => <Cell small>{u.agentFor(e)}</Cell> },
+    { label: 'Reference ID', flex: 1.1, render: (e) => <Cell small>{u.recordFor(e)?.reference ?? `${e.id}_${e.hash}`}</Cell> },
+    { label: 'Record hash', width: 84, render: (e) => <Cell small>{e.hash}</Cell> },
   ];
+  return all.filter((c) => !u.hidden.has(c.label));
 }
 
-function Details({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
+function Details({ u, onClose }: { u: U; onClose?: () => void }) {
   const e = u.open;
   if (!e) return <Card style={styles.panel}><Text style={styles.small}>Pick an event to see its details.</Text></Card>;
-  const d = s.eventDetail;
-  const isRef = e.n === 1;
+  const d = u.recordFor(e);
   return (
     <Card style={styles.panel}>
       <View style={styles.inline}>
@@ -142,7 +210,7 @@ function Details({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
         </View>
         <Pill label={e.severity} tone={SEV_TONE[e.severity]} size={11} />
       </View>
-      <DetailRow label="Date & Time" value={isRef ? d.time : `${e.when} (UTC+3)`} />
+      <DetailRow label="Date & Time" value={d ? d.time : `${e.when} (UTC+3)`} />
       <DetailRow label="User">
         <PersonCell avatar={e.avatar} name={`${e.user} (${u.email(e.email)})`} size={18} />
       </DetailRow>
@@ -151,15 +219,15 @@ function Details({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
       <DetailRow label="IP Address">
         <View style={styles.inline}>
           <Flag code="UG" size={13} />
-          <Text style={styles.detailValue}>{`${u.ip(e.ip)}${isRef ? ` (${d.ipPlace})` : ''}`}</Text>
+          <Text style={styles.detailValue}>{`${u.ip(e.ip)}${d ? ` (${d.ipPlace})` : ''}`}</Text>
         </View>
       </DetailRow>
       <DetailRow label="Resource" value={e.resource.includes('@') ? u.email(e.resource) : e.resource} />
-      <DetailRow label="Action" value={isRef ? `Changed role from ${d.change.before} to ${d.change.after}` : e.action} />
-      <DetailRow label="Reference ID" value={isRef ? d.reference : `${e.id}_${e.hash}`} />
+      <DetailRow label="Action" value={d ? `Changed ${d.change.field.toLowerCase()} from ${d.change.before} to ${d.change.after}` : e.action} />
+      <DetailRow label="Reference ID" value={d ? d.reference : `${e.id}_${e.hash}`} />
       <DetailRow label="Record hash" value={`${e.hash} (prev ${e.prevHash})`} />
-      <DetailRow label="User Agent" value={d.agent} />
-      {isRef ? (
+      <DetailRow label="User Agent" value={u.agentFor(e)} />
+      {d ? (
         <>
           <DetailRow label="Details" value={d.details} />
           <View style={styles.diff}>
@@ -183,12 +251,7 @@ function Details({ s, u, onClose }: { s: S; u: U; onClose?: () => void }) {
           ))}
           <View style={styles.inline}>
             <Text style={[styles.section, styles.flex]}>Related Events</Text>
-            <Pressable
-              onPress={() => {
-                u.setQuery('john.doe');
-                toast('Showing every event about John Doe.');
-              }}
-              accessibilityRole="link"
+            <Pressable onPress={() => u.related(e)} accessibilityRole="link"
               accessibilityLabel="View all related events">
               <Text style={styles.link}>View All</Text>
             </Pressable>
@@ -227,10 +290,12 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Security › Audit Logs on the desktop reference. */
-export function AuditDesk({ c }: { c: CommandData }) {
+export function AuditDesk({ c, live }: { c: AuditData; live?: AuditLive }) {
   const s = c.security;
-  const u = useAudit(s, c.me);
-  const [range, setRange] = useState(c.ranges[0]);
+  const u = useAudit(s, c.me, live);
+  const [localRange, setLocalRange] = useState(c.ranges[0]);
+  const range = live ? live.range : localRange;
+  const setRange = live ? live.setRange : setLocalRange;
   return (
     <CommandDesk me={c.me} search="Search users, schools, incidents, audit logs, or reference IDs..." active="Security" sub="Audit Logs">
       <CmdHead
@@ -242,7 +307,7 @@ export function AuditDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
             <PrimaryBtn label="Export" chevron onPress={u.exportLogs} />
-            <OutlineBtn icon="sync" onPress={u.verify} />
+            <OutlineBtn icon="sync" spoken="Verify integrity" onPress={u.verify} />
           </>
         }
       />
@@ -260,7 +325,7 @@ export function AuditDesk({ c }: { c: CommandData }) {
             <Text style={[styles.panelTitle, styles.flex]}>{`Audit Events (${u.shown.length.toLocaleString('en-US')})`}</Text>
             <OutlineBtn label={u.unmasked ? 'Mask data' : 'Unmask'} icon={u.unmasked ? 'eyeOff' : 'eye'} small onPress={u.reveal} />
             <OutlineBtn label="Verify integrity" icon="verified" small onPress={u.verify} />
-            <OutlineBtn label="Columns" icon="columns" small onPress={() => toast('Choose columns: user agent, reference ID, correlation ID, hash.')} />
+            <OutlineBtn label="Columns" icon="columns" small onPress={() => (u.live ? u.setChoosing(true) : toast('Choose columns: user agent, reference ID, correlation ID, hash.'))} />
           </View>
           {u.integrity ? (
             <View style={[styles.banner, u.integrity.startsWith('Chain verified') ? styles.bannerOk : styles.bannerBad]}>
@@ -272,24 +337,25 @@ export function AuditDesk({ c }: { c: CommandData }) {
           <PageStrip label={`Showing ${u.shown.length ? (u.page - 1) * PER_PAGE + 1 : 0}–${Math.min(u.page * PER_PAGE, u.shown.length)} of ${u.shown.length} events`} page={u.page} pages={u.pages} onPage={u.setPage} />
         </Card>
         <View style={styles.side}>
-          <Details s={s} u={u} onClose={() => u.setOpenId(null)} />
+          <Details u={u} onClose={() => u.setOpenId(null)} />
         </View>
       </View>
       <ReasonModal ask={u.ask} onClose={() => u.setAsk(null)} />
+      <ColumnsModal open={u.choosing} columns={OPTIONAL_COLUMNS} hidden={u.hidden} onApply={u.setHidden} onClose={() => u.setChoosing(false)} />
     </CommandDesk>
   );
 }
 
 /** The phone version: counts, search, the events as rows; tapping one shows its details. */
-export function AuditPhone({ c }: { c: CommandData }) {
+export function AuditPhone({ c, live }: { c: AuditData; live?: AuditLive }) {
   const s = c.security;
-  const u = useAudit(s, c.me);
+  const u = useAudit(s, c.me, live);
   const [view, setView] = useState<'list' | 'event'>('list');
   if (view === 'event') {
     return (
       <CommandPhone key="event" me={c.me}>
         <PageHead title="Audit Event" subtitle="Read-only record with its change history." phone onBack={() => setView('list')} />
-        <Details s={s} u={u} />
+        <Details u={u} />
       </CommandPhone>
     );
   }
@@ -320,8 +386,7 @@ export function AuditPhone({ c }: { c: CommandData }) {
               u.setOpenId(e.id);
               setView('event');
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${e.action} by ${e.user}, ${e.severity}`}>
+            accessibilityRole="button">
             <View style={styles.flex}>
               <Text style={styles.tlText}>{e.action}</Text>
               <Text style={styles.tiny}>{`${e.user} • ${e.type} • ${e.when}`}</Text>

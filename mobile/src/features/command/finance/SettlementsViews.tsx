@@ -14,36 +14,77 @@ import { toast } from '@/lib/toast';
 import type { BatchRow } from '@/mock/command-center/pf-payments';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { CheckList, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, ProviderBadge, RingLegend, ugx } from './FinKit';
+import { CheckList, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, ProviderBadge, RingLegend, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['payments'];
+export interface SettlementsPaymentsData {
+  readonly batches: readonly BatchRow[];
+  readonly settlementTotals: CommandData['platformFinance']['payments']['settlementTotals'];
+  readonly settlementStats: readonly Kpi[];
+  readonly flow: CommandData['platformFinance']['payments']['flow'];
+  readonly reconParts: CommandData['platformFinance']['payments']['reconParts'];
+  readonly topDifferences: CommandData['platformFinance']['payments']['topDifferences'];
+  readonly breakdown: CommandData['platformFinance']['payments']['breakdown'];
+  readonly providerCounts: CommandData['platformFinance']['payments']['providerCounts'];
+  readonly providerColor: Readonly<Record<string, string>>;
+  readonly bankAccounts: readonly string[];
+}
+
+export interface SettlementsData {
+  readonly platformFinance: {
+    readonly me: FinMe;
+    readonly payments: SettlementsPaymentsData;
+  };
+}
+
+export interface SettlementsLive {
+  readonly synced: boolean;
+  readonly activityLog: readonly string[];
+  readonly ranges?: readonly string[];
+  readonly matchDeposit: (batchId: string, deposit: number, bankAccount?: string) => Promise<{ status?: string; variance?: number; error?: string }>;
+  readonly resolveDifference: (batchId: string, note: string) => Promise<{ journalNote?: string; error?: string }>;
+  readonly escalateBatch: (batchId: string) => Promise<{ error?: string }>;
+  readonly syncProviders: () => Promise<{ providers?: number; batches?: number; error?: string }>;
+}
+
+type D = SettlementsData['platformFinance']['payments'];
 const PER_PAGE = 10;
 const TABS = ['Overview', 'Provider Settlements', 'Reconciliation', 'Differences & Exceptions', 'Payout Batches', 'Refunds & Chargebacks', 'Bank Deposits', 'History'] as const;
 const STATUS_TONE: Readonly<Record<ReconStatus, Tone>> = { Reconciled: 'green', Difference: 'orange', Investigate: 'red', 'Pending Match': 'blue' };
-const PROMO: Promo = { icon: 'building', color: Maple.blue, title: 'Settlement & Reconciliation', body: 'Match platform payments, fees, refunds and bank deposits.' };
+export const SETTLEMENTS_PROMO: Promo = { icon: 'building', color: Maple.blue, title: 'Settlement & Reconciliation', body: 'Match platform payments, fees, refunds and bank deposits.' };
+export const SETTLEMENTS_SEARCH = 'Search settlements, batch ID, provider, reference or amount...';
+const PROMO = SETTLEMENTS_PROMO;
 const RANGES = ['Oct 1 – Oct 31, 2026', 'Sep 1 – Sep 30, 2026'];
 
-function useSettlements(d: D) {
-  const [list, setList] = useState<readonly BatchRow[]>(d.batches);
+function useSettlements(d: D, live?: SettlementsLive) {
+  const [localList, setLocalList] = useState<readonly BatchRow[]>(d.batches);
   const [tab, setTab] = useState<string>(TABS[0]);
   const [provider, setProvider] = useState('All Providers');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<FormAsk | null>(null);
-  const [synced, setSynced] = useState(false);
-  const [log, setLog] = useState<readonly string[]>([]);
+  const [localSynced, setLocalSynced] = useState(false);
+  const [localLog, setLocalLog] = useState<readonly string[]>([]);
   const [selected, toggle] = useSelection();
+  const list = live ? d.batches : localList;
+  const synced = live ? live.synced : localSynced;
+  const log = live ? live.activityLog : localLog;
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inTab = (b: BatchRow) => (tab === 'Differences & Exceptions' || tab === 'Reconciliation' ? reconStatus(b) !== 'Reconciled' : tab === 'Bank Deposits' ? b.deposit !== null : true);
+    const inTab = (b: BatchRow) => {
+      if (tab === 'Differences & Exceptions' || tab === 'Reconciliation') return reconStatus(b) !== 'Reconciled';
+      if (tab === 'Payout Batches') return reconStatus(b) === 'Reconciled';
+      if (tab === 'Refunds & Chargebacks') return b.refunds > 0;
+      if (tab === 'Bank Deposits') return b.deposit !== null;
+      return true;
+    };
     return list.filter((b) => inTab(b) && (provider === 'All Providers' || b.provider === provider) && (!q || `${b.id} ${b.provider} ${b.period}`.toLowerCase().includes(q)));
   }, [list, tab, provider, query]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const update = (b: BatchRow) => setList((prev) => prev.map((x) => (x.id === b.id ? b : x)));
-  const note = (line: string) => setLog((l) => [`Oct 31, 2026 • ${line}`, ...l]);
+  const update = (b: BatchRow) => setLocalList((prev) => prev.map((x) => (x.id === b.id ? b : x)));
+  const note = (line: string) => setLocalLog((l) => [`Oct 31, 2026 • ${line}`, ...l]);
 
   const manage = (b: BatchRow) =>
     setAsk({
@@ -55,10 +96,16 @@ function useSettlements(d: D) {
         { key: 'note', label: 'Explanation (for resolving)', kind: 'text', placeholder: 'MTN late fee deducted at source' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Match bank deposit') {
           const n = amount(v.amount);
           if (!n) return 'Enter the amount that reached the bank.';
+          if (live) {
+            const res = await live.matchDeposit(b.id, n);
+            if (res.error) return res.error;
+            toast(res.status === 'Reconciled' ? `${b.id} reconciled.` : `${b.id} matched with a variance of ${ugx(res.variance ?? 0)}: ${res.status}.`);
+            return undefined;
+          }
           const next = matchDeposit(b, n);
           update(next);
           note(`${b.id} matched to a deposit of ${ugx(n)}`);
@@ -66,11 +113,23 @@ function useSettlements(d: D) {
           return undefined;
         }
         if (v.action === 'Resolve difference') {
+          if (live) {
+            const res = await live.resolveDifference(b.id, v.note ?? '');
+            if (res.error) return res.error;
+            toast(`${b.id} reconciled. Journal posted: ${res.journalNote ?? ''}.`);
+            return undefined;
+          }
           const r = resolveDifference(b, v.note);
           if (r.error) return r.error;
           update(r.batch);
           note(`${b.id} resolved: ${v.note.trim()}`);
           toast(`${b.id} reconciled. Journal posted: Dr ${r.entry?.[0].account}, Cr ${r.entry?.[1].account} (${ugx(Math.abs(variance(b)))}).`);
+          return undefined;
+        }
+        if (live) {
+          const res = await live.escalateBatch(b.id);
+          if (res.error) return res.error;
+          toast(`Ticket opened with ${b.provider} settlement support for ${b.id}. Replies land in Differences & Exceptions.`);
           return undefined;
         }
         if (variance(b) === 0 && b.deposit !== null) return `${b.id} has nothing to escalate.`;
@@ -90,11 +149,17 @@ function useSettlements(d: D) {
         { key: 'amount', label: 'Deposit on the statement (UGX)', kind: 'number', placeholder: '9250000' },
       ],
       confirm: 'Upload & Match',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const b = pending.find((x) => x.id === v.batch);
         if (!b) return 'Every batch is already matched.';
         const n = amount(v.amount);
         if (!n) return 'Enter the deposit amount from the statement.';
+        if (live) {
+          const res = await live.matchDeposit(b.id, n, v.account);
+          if (res.error) return res.error;
+          toast(`${b.id} ${res.status === 'Reconciled' ? 'reconciled' : `matched with a ${ugx(res.variance ?? 0)} variance`}.`);
+          return undefined;
+        }
         const next = matchDeposit(b, n);
         update(next);
         note(`Statement from ${v.account} matched to ${b.id}`);
@@ -103,19 +168,25 @@ function useSettlements(d: D) {
       },
     });
   };
-  const sync = () => {
-    setSynced(true);
+  const sync = async () => {
+    if (live) {
+      const res = await live.syncProviders();
+      if (res.error) return toast(res.error);
+      toast(`Synced Stripe, Flutterwave, Paystack, MTN MoMo, Airtel Money and Pesapal. ${res.batches ?? d.settlementTotals.batches} batches are current.`);
+      return;
+    }
+    setLocalSynced(true);
     note('Provider data synced: 6 providers, 24 batches');
     toast('Synced Stripe, Flutterwave, Paystack, MTN MoMo, Airtel Money and Pesapal. 24 batches are current.');
   };
-  const live = reconSummary(list);
-  const seed = reconSummary(d.batches);
+  const liveSum = reconSummary(list);
+  const seedSum = reconSummary(d.batches);
   const t0 = d.settlementTotals;
-  const exp = t0.expected;
-  const deposits = t0.deposits + live.deposits - seed.deposits;
-  const reconciled = t0.reconciled + live.reconciled - seed.reconciled;
-  const unreconciled = Math.max(0, t0.unreconciled + live.unreconciled - seed.unreconciled);
-  const exceptions = Math.max(0, t0.exceptions + live.exceptions - seed.exceptions);
+  const exp = Math.max(1, t0.expected);
+  const deposits = live ? t0.deposits : t0.deposits + liveSum.deposits - seedSum.deposits;
+  const reconciled = live ? t0.reconciled : t0.reconciled + liveSum.reconciled - seedSum.reconciled;
+  const unreconciled = live ? t0.unreconciled : Math.max(0, t0.unreconciled + liveSum.unreconciled - seedSum.unreconciled);
+  const exceptions = live ? t0.exceptions : Math.max(0, t0.exceptions + liveSum.exceptions - seedSum.exceptions);
   const pct = (n: number) => `${((n / exp) * 100).toFixed(1)}%`;
   const stats: readonly Kpi[] = [d.settlementStats[0], { ...d.settlementStats[1], value: ugx(deposits), caption: `${pct(deposits)} of expected` }, { ...d.settlementStats[2], value: ugx(reconciled), caption: pct(reconciled) }, { ...d.settlementStats[3], value: ugx(unreconciled) }, d.settlementStats[4], d.settlementStats[5]];
   const pick = (t: string) => {
@@ -271,19 +342,20 @@ function ProviderChips({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Settlement Reconciliation on the desktop reference. */
-export function SettlementsDesk({ c }: { c: CommandData }) {
-  const u = useSettlements(c.platformFinance.payments);
-  const [range, setRange] = useState(RANGES[0]);
+export function SettlementsDesk({ c, live }: { c: SettlementsData; live?: SettlementsLive }) {
+  const u = useSettlements(c.platformFinance.payments, live);
+  const ranges = live?.ranges?.length ? [...live.ranges] : RANGES;
+  const [range, setRange] = useState(ranges[0]);
   return (
-    <FinDesk c={c} sub="Settlements" search="Search settlements, batch ID, provider, reference or amount..." promo={PROMO}>
+    <FinDesk c={c} sub="Settlements" search={SETTLEMENTS_SEARCH} promo={PROMO}>
       <FinHead
         icon="layers"
         title="Settlement Reconciliation"
         subtitle="Match provider transactions, fees, refunds, chargebacks, payout batches and bank deposits."
         right={
           <>
-            <RangeBox value={range} options={RANGES} onChange={setRange} width={220} />
-            <OutlineBtn label="Sync Provider Data" icon="sync" onPress={u.sync} />
+            <RangeBox value={range} options={ranges} onChange={setRange} width={220} />
+            <OutlineBtn label="Sync Provider Data" icon="sync" onPress={() => void u.sync()} />
             <OutlineBtn label="Upload Bank Statement" icon="upload" onPress={u.upload} />
           </>
         }
@@ -316,14 +388,14 @@ export function SettlementsDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: tiles, reconciliation status and progress, the chart and batch cards. */
-export function SettlementsPhone({ c }: { c: CommandData }) {
-  const u = useSettlements(c.platformFinance.payments);
+export function SettlementsPhone({ c, live }: { c: SettlementsData; live?: SettlementsLive }) {
+  const u = useSettlements(c.platformFinance.payments, live);
   return (
     <FinPhone c={c} title="Settlements" subtitle="Match provider batches, fees, refunds and bank deposits.">
       <FinStats items={u.stats} phone title="Settlement Metrics" />
       <View style={styles.inline}>
         <PrimaryBtn label="Upload Statement" icon="upload" onPress={u.upload} style={styles.flex} />
-        <OutlineBtn label="Sync" icon="sync" onPress={u.sync} />
+        <OutlineBtn label="Sync" icon="sync" onPress={() => void u.sync()} />
       </View>
       <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
       <Status u={u} phone />

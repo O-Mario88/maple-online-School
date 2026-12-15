@@ -1,6 +1,6 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -31,7 +31,7 @@ export function useTeacherGo(): (dest: TeacherDest) => void {
         return;
       }
       if (first) router.push({ pathname: '/learners/[id]', params: { id: String(first.id), title: first.title } });
-      else router.push('/learn/live');
+      else openMenuPage('/teach/learners');
     },
     [first],
   );
@@ -39,22 +39,22 @@ export function useTeacherGo(): (dest: TeacherDest) => void {
 
 export type TopTab = 'Home' | 'Classes' | 'Students' | 'Assignments' | 'Library' | 'Analytics' | 'Earnings' | 'Studio' | 'Calendar' | 'Live';
 
-const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
-  { label: 'Classes', icon: 'book', go: '/learn/live' },
+  { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Library', icon: 'folder', go: '/teach/library' as TeacherDest },
   { label: 'Analytics', icon: 'chart', go: 'analytics' },
   { label: 'Earnings', icon: 'wallet', go: '/teach/earnings' },
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
 ];
 
-const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
-  { label: 'Classes', icon: 'book', go: '/learn/live' },
+  { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
   { label: 'Library', icon: 'folder', go: '/teach/library' as TeacherDest },
@@ -62,11 +62,11 @@ const CALENDAR_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }
   { label: 'Earnings', icon: 'wallet', go: '/teach/earnings' },
 ];
 
-const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
+export const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] = [
   { label: 'Home', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
   { label: 'Studio', icon: 'sparkle', go: '/teach/studio' },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
   { label: 'Live', icon: 'screen', go: '/teach/host' },
@@ -77,7 +77,7 @@ const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] =
 /** Who the frame shows in its header: name, photo, unread alerts and mode (as the reference prints it). */
 export interface TeacherMe {
   name: string;
-  avatar: number;
+  avatar: Picture;
   notifications: number;
   mode: string;
 }
@@ -103,6 +103,28 @@ function Logo({ small = false, markOnly = false }: { small?: boolean; markOnly?:
   );
 }
 
+export const TEACHER_SEARCH_TARGETS: readonly { label: string; section: string; go: TeacherDest }[] = [
+  { label: 'Dashboard', section: 'Teacher', go: '/' },
+  { label: 'Classes & Class Spaces', section: 'Teacher', go: '/teach/class-spaces' },
+  { label: 'Students & Mastery Heatmap', section: 'Teacher', go: '/teach/learners' },
+  { label: 'Assignments Hub', section: 'Teacher', go: '/teach/assignments' },
+  { label: 'Create Assignment', section: 'Teacher', go: '/teach/assignments/new' },
+  { label: 'Marking & SpeedGrader', section: 'Teacher', go: '/teach/grading' },
+  { label: 'Schedule & Calendar', section: 'Teacher', go: '/teach/calendar' },
+  { label: 'Schedule a Live Session', section: 'Teacher', go: '/teach/new-session' },
+  { label: 'Attendance Register', section: 'Teacher', go: '/teach/attendance' },
+  { label: 'Live Host Console', section: 'Teacher', go: '/teach/host' },
+  { label: 'AI Subject Studio', section: 'Create', go: '/teach/studio' },
+  { label: 'Subject Builder', section: 'Create', go: '/teach/course-editor' },
+  { label: 'Shorts Creator', section: 'Create', go: '/teach/shorts' },
+  { label: 'Resource Library', section: 'Grow & Share', go: '/teach/library' },
+  { label: 'Storefront', section: 'Grow & Share', go: '/teach/storefront' },
+  { label: 'Earnings & Payouts', section: 'Grow & Share', go: '/teach/earnings' },
+  { label: 'Verification & KYC', section: 'Grow & Share', go: '/teach/verification' },
+  { label: 'Messages', section: 'Communication', go: '/messages' },
+  { label: 'School Network', section: 'Community', go: '/network/teaching' },
+];
+
 /** The teacher references' top bar: logo, section tabs, search, language, alerts and the mode switcher. */
 export function TeacherTopBar({
   active,
@@ -117,6 +139,16 @@ export function TeacherTopBar({
 }) {
   const go = useTeacherGo();
   const switcher = useSwitcher();
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return TEACHER_SEARCH_TARGETS.filter((t) => `${t.label} ${t.section} ${String(t.go)}`.toLowerCase().includes(q)).slice(0, 7);
+  }, [query]);
+  const jump = (dest: TeacherDest) => {
+    setQuery('');
+    go(dest);
+  };
   const tabs =
     tabsVariant === 'live'
       ? LIVE_TABS
@@ -124,7 +156,7 @@ export function TeacherTopBar({
         ? CALENDAR_TABS
         : TABS;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, styles.barLayer]}>
       <Logo />
       <View style={styles.tabs} accessibilityRole="tablist">
         {tabs.map((t) => {
@@ -138,10 +170,36 @@ export function TeacherTopBar({
           );
         })}
       </View>
-      <View style={styles.search}>
-        <Icon name="search" size={15} color={BODY} />
-        <TextInput style={styles.searchInput} placeholder={placeholder} placeholderTextColor={Maple.secondary} accessibilityLabel="Search" />
-        {tabsVariant === 'live' ? null : <Text style={styles.kbd}>⌘K</Text>}
+      <View style={styles.searchWrap}>
+        <View style={styles.search}>
+          <Icon name="search" size={15} color={BODY} />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => {
+              if (matches[0]) jump(matches[0].go);
+            }}
+            placeholder={placeholder}
+            placeholderTextColor={Maple.secondary}
+            accessibilityLabel="Search"
+          />
+          {tabsVariant === 'live' ? null : <Text style={styles.kbd}>⌘K</Text>}
+        </View>
+        {query.trim() ? (
+          <View style={styles.jumpMenu}>
+            {matches.length === 0 ? (
+              <Text style={styles.jumpEmpty}>No matching Teacher pages</Text>
+            ) : (
+              matches.map((m) => (
+                <Pressable key={`${m.label}-${String(m.go)}`} style={styles.jumpRow} onPress={() => jump(m.go)} accessibilityRole="link">
+                  <Text style={styles.jumpLabel}>{m.label}</Text>
+                  <Text style={styles.jumpSection}>{m.section}</Text>
+                </Pressable>
+              ))
+            )}
+          </View>
+        ) : null}
       </View>
       <LanguageMenu style={styles.lang}>
         <Icon name="globe" size={18} color={INK} />
@@ -222,24 +280,28 @@ export function TeacherSideNav({ title, items, active, onItem, dense = false, ch
   );
 }
 
-const TEACHER_MAIN_NAV: readonly SideItem[] = [
+export const TEACHER_MAIN_NAV: readonly SideItem[] = [
   { label: 'Dashboard', icon: 'home', go: '/' },
   { label: 'Classes', icon: 'book', go: '/teach/class-spaces' },
   { label: 'Students', icon: 'people', go: '/teach/learners' as TeacherDest },
-  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments/new' as TeacherDest },
+  { label: 'Assignments', icon: 'clipboard', go: '/teach/assignments' as TeacherDest },
+  { label: 'Marking', icon: 'check', go: '/teach/grading' as TeacherDest },
   { label: 'Calendar', icon: 'calendar', go: '/teach/calendar' },
+  { label: 'Attendance', icon: 'qr', go: '/teach/attendance' },
   { label: 'Live', icon: 'screen', go: '/teach/host' },
+  { label: 'Messages', icon: 'chat', go: '/messages' },
   { label: 'Analytics', icon: 'chart', go: 'analytics' },
-  { label: 'Earnings', icon: 'shield', go: '/teach/earnings' },
+  { label: 'Earnings', icon: 'wallet', go: '/teach/earnings' },
 ];
 
-const DEFAULT_GROW_NAV: readonly SideItem[] = [
-  { label: 'Storefront', icon: 'grid', go: '/teach/storefront' },
-  { label: 'Promotions', icon: 'send', go: '/teach/storefront' },
-  { label: 'Reviews', icon: 'star', go: '/teach/storefront' },
+export const DEFAULT_GROW_NAV: readonly SideItem[] = [
+  { label: 'AI Studio', icon: 'sparkle', go: '/teach/studio' },
+  { label: 'Subject Builder', icon: 'edit', go: '/teach/course-editor' },
+  { label: 'Shorts Creator', icon: 'play', go: '/teach/shorts' },
   { label: 'Library', icon: 'book', go: '/teach/library' as TeacherDest },
+  { label: 'Storefront', icon: 'grid', go: '/teach/storefront' },
   { label: 'Verification', icon: 'shield', go: '/teach/verification' },
-  { label: 'Settings', icon: 'settings', go: '/teach/storefront' },
+  { label: 'School Network', icon: 'globe', go: '/network/teaching' },
 ];
 
 /** Two-section sidebar ("Teacher" + "Grow & Share") used by Storefront, Verification, Earnings, and Resource Library. */
@@ -287,6 +349,7 @@ export function TeacherGrowSideNav({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   bar: { height: TEACHER_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
+  barLayer: { zIndex: 40 },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   leaf: { width: 36, height: 38 },
   leafSmall: { width: 28, height: 30 },
@@ -300,8 +363,14 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 10.5, color: INK, letterSpacing: -0.1 },
   tabTextOn: { color: BLUE, fontWeight: '600' },
   tabLine: { position: 'absolute', left: 8, right: 8, bottom: 0, height: 3, borderRadius: 2, backgroundColor: BLUE },
-  search: { flex: 1, minWidth: 120, height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: LINE },
+  searchWrap: { flex: 1, minWidth: 120, position: 'relative', zIndex: 50 },
+  search: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, borderRadius: 8, backgroundColor: Maple.blueSoft, borderWidth: 1, borderColor: LINE },
   searchInput: { flex: 1, minWidth: 0, height: 32, paddingVertical: 0, fontSize: 11, color: INK },
+  jumpMenu: { position: 'absolute', top: 40, left: 0, right: 0, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface, paddingVertical: 4, zIndex: 60 },
+  jumpRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7 },
+  jumpLabel: { fontSize: 12, fontWeight: '600', color: INK },
+  jumpSection: { fontSize: 10.5, color: BODY },
+  jumpEmpty: { paddingHorizontal: 10, paddingVertical: 8, fontSize: 11.5, color: BODY },
   kbd: { fontSize: 10, fontWeight: '600', color: BODY, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: Maple.blueSelected },
   lang: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   langText: { fontSize: 12.5, fontWeight: '600', color: INK },

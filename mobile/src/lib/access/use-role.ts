@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { useMe } from '@/lib/auth/auth-context';
+import { useMe, useOptionalMe } from '@/lib/auth/auth-context';
 import { portalsFor } from '@/lib/navigation';
 
 import { canOpen, type Who } from './roles';
@@ -23,4 +23,18 @@ export function useWho(): Who {
 export function useCanOpen(): (path: string) => boolean {
   const who = useWho();
   return useCallback((path: string) => canOpen(path.split('?')[0], who), [who]);
+}
+
+/** Role checker for shared frames that may also render in isolated tests without AuthProvider. */
+export function useOptionalCanOpen(): ((path: string) => boolean) | null {
+  const person = useOptionalMe();
+  return useMemo(() => {
+    if (!person) return null;
+    const who: Who = {
+      portals: portalsFor(person),
+      schoolRoles: person.memberships.filter((m) => m.status === 'active').map((m) => m.role),
+      institution: person.role === 'institution',
+    };
+    return (path: string) => canOpen(path.split('?')[0], who);
+  }, [person]);
 }

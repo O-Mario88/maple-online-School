@@ -11,6 +11,7 @@ import { Image } from '@/components/picture';
 import { Button, Tap, Type } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import type { IconName } from '@/lib/icons';
 
 import type { DashboardLive, LearnerDashboard } from './dashboard';
@@ -27,16 +28,16 @@ export function Hero({ d, wide }: { d: D; wide: boolean }) {
       <LinearGradient colors={HERO_FADE} locations={[0.3, 0.55, 0.85]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
       <View style={[s.heroText, wide && s.heroTextWide]}>
         <Type role="eyebrow" tone="onDark">
-          {d.date}
+          {d.classLabel ? `${d.date} · ${d.classLabel}` : d.date}
         </Type>
         <Type role={wide ? 'displayTitle' : 'displayTitlePhone'} tone="onDark" pageTitle>
           {`${d.greeting} 👋`}
         </Type>
         <Type role={wide ? 'lead' : 'bodySecondary'} tone="onDark">
-          {d.progress === null ? 'Keep learning, keep growing.' : 'Keep learning, keep growing. You’re making great progress!'}
+          {d.coverageSummary ?? (d.progress === null ? 'Keep learning, keep growing.' : 'Keep learning, keep growing. You’re making great progress!')}
         </Type>
         <View style={s.heroButtons}>
-          <Button label="Continue Learning" variant="secondary" onPress={() => go('/learn/course')} />
+          <Button label="Continue Learning" variant="secondary" onPress={() => go('/learn/subjects')} />
           {wide ? <Button label="Join a Live Class" variant="inverse" icon="play" onPress={() => go('/learn/live')} /> : null}
         </View>
       </View>
@@ -176,14 +177,22 @@ export function SubjectsCard({ d, wide }: { d: D; wide: boolean }) {
   const tiles = d.subjects.map((sub) => {
     const look = subjectLook(sub.subject);
     return (
-      <View key={sub.subject} style={[s.subject, wide ? s.subjectWide : s.subjectPhone]}>
+      <Tap
+        key={sub.subject}
+        role="link"
+        label={`Open ${sub.subject} subject resources`}
+        onPress={() => go(subjectHrefFor(sub.subject))}
+        style={[s.subject, wide ? s.subjectWide : s.subjectPhone]}
+        hoverStyle={s.rowHover}>
         <IconDisc icon={look.icon} color={look.color} soft={look.soft} />
         <Type role="meta">
           {sub.subject}
         </Type>
-        <Type role="meta" style={s.subjectScore}>{`${sub.score}%`}</Type>
+        <Type role="meta" style={s.subjectScore}>
+          {sub.topicsTotal ? `${sub.topicsDone ?? 0}/${sub.topicsTotal} topics · ${sub.score}%` : `${sub.score}%`}
+        </Type>
         <Bar value={sub.score} color={look.color} label={`${sub.subject}, ${sub.score}%`} />
-      </View>
+      </Tap>
     );
   });
   return (

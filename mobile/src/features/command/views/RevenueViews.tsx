@@ -3,25 +3,78 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ComboChart } from '@/features/command/kit/CmdCharts';
-import { CmdSelect, CmdStat, CountTabs, KpiGrid, OutlineBtn, PageStrip, Panel, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone, LivePill } from '@/features/command/kit/CommandFrame';
+import { CmdSelect, CmdStat, CountTabs, type Kpi, KpiGrid, OutlineBtn, PageStrip, Panel, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
+import { type CmdMe, CommandDesk, CmdHead, CommandPhone, LivePill } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { CHART } from '@/features/command/kit/tokens';
-import { reconcile, summarise } from '@/features/command/logic/finance';
+import { type Batch, reconcile, summarise } from '@/features/command/logic/finance';
 import { Card, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, type Tone, WHITE } from '@/features/portal/tokens';
 import { Donut, DonutLabel } from '@/features/school/kit/Charts';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
+import { isServed } from '@/lib/served';
 import { toast } from '@/lib/toast';
-import type { BatchRow, Provider } from '@/mock/command-center/finance';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type F = CommandData['finance'];
+export type RevenueProvider = 'Stripe' | 'Flutterwave' | 'Paystack' | 'MTN MoMo' | 'Airtel Money';
+
+export interface RevenueBatchRow extends Batch {
+  n: number;
+  provider: RevenueProvider;
+  date: string;
+  txns: number;
+}
+
+export interface RevenueFinance {
+  readonly batches: readonly RevenueBatchRow[];
+  readonly revenueStats: readonly Kpi[];
+  readonly october: {
+    readonly gross: number;
+    readonly fees: number;
+    readonly escrow: number;
+    readonly commissionRate: number;
+    readonly marketplaceTxns: number;
+    readonly byosTxns: number;
+  };
+  readonly breakdown: {
+    readonly months: readonly string[];
+    readonly escrow: readonly number[];
+    readonly maple: readonly number[];
+    readonly fees: readonly number[];
+    readonly byos: readonly number[];
+  };
+  readonly marketVsByos: {
+    readonly months: readonly string[];
+    readonly market: readonly number[];
+    readonly byos: readonly number[];
+    readonly commission: readonly number[];
+  };
+  readonly methods: readonly { readonly label: string; readonly pct: number; readonly color: string }[];
+  readonly revenueTabs: readonly string[];
+}
+
+export interface RevenueData {
+  readonly me: CmdMe;
+  readonly ranges: readonly string[];
+  readonly finance: RevenueFinance;
+}
+
+export interface RevenueLive {
+  readonly reconcileBatch: (id: string) => Promise<{ batch?: RevenueBatchRow; balanced?: boolean; diff?: number; error?: string }>;
+  readonly reconcileLatest: () => Promise<{ reconciled?: boolean; batch?: RevenueBatchRow; balanced?: boolean; diff?: number; error?: string }>;
+  readonly refresh: () => Promise<void>;
+  readonly exportLedger: () => void;
+  readonly exportPayoutReport: () => void;
+}
+
+type F = RevenueFinance;
+export const REVENUE_SEARCH = 'Search transactions, schools, teachers, or reference numbers...';
 const PER_PAGE = 10;
 const ugx = (n: number) => `UGX ${Math.round(n).toLocaleString('en-US')}`;
+const shortBillions = (n: number) => (n >= 1e9 ? `UGX ${(n / 1e9).toFixed(2)}B` : ugx(n));
 
-const PROVIDER: Readonly<Record<Provider, { bg: string; fg: string; mark: string }>> = {
+const PROVIDER: Readonly<Record<RevenueProvider, { bg: string; fg: string; mark: string }>> = {
   Stripe: { bg: Maple.blue, fg: WHITE, mark: 'stripe' },
   Flutterwave: { bg: Maple.warningSoft, fg: Maple.warning, mark: 'FW' },
   Paystack: { bg: Palette.sky600c, fg: WHITE, mark: '≡' },
@@ -29,9 +82,9 @@ const PROVIDER: Readonly<Record<Provider, { bg: string; fg: string; mark: string
   'Airtel Money': { bg: Maple.error, fg: WHITE, mark: 'a' },
 };
 
-const STATUS_TONE: Readonly<Record<BatchRow['status'], Tone>> = { Settled: 'green', Settling: 'orange', Mismatch: 'red' };
+const STATUS_TONE: Readonly<Record<RevenueBatchRow['status'], Tone>> = { Settled: 'green', Settling: 'orange', Mismatch: 'red' };
 
-function ProviderCell({ p }: { p: Provider }) {
+function ProviderCell({ p }: { p: RevenueProvider }) {
   const s = PROVIDER[p];
   return (
     <View style={styles.inline}>
@@ -43,8 +96,9 @@ function ProviderCell({ p }: { p: Provider }) {
   );
 }
 
-function useRevenue(f: F) {
-  const [list, setList] = useState<readonly BatchRow[]>(f.batches);
+function useRevenue(f: F, live?: RevenueLive) {
+  const [localList, setLocalList] = useState<readonly RevenueBatchRow[]>(f.batches);
+  const list = live ? f.batches : localList;
   const [tab, setTab] = useState(f.revenueTabs[0]);
   const [query, setQuery] = useState('');
   const [provider, setProvider, providers] = useChoice(['All Providers', 'Stripe', 'Flutterwave', 'Paystack', 'MTN MoMo', 'Airtel Money']);
@@ -58,15 +112,78 @@ function useRevenue(f: F) {
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const check = (b: BatchRow) => {
+  const check = (b: RevenueBatchRow) => {
+    if (live) {
+      void live.reconcileBatch(b.id).then((out) => {
+        if (out.error) {
+          toast(out.error);
+          return;
+        }
+        toast(
+          out.balanced
+            ? `${b.id} balances: ${ugx(b.gross - b.fees)} = escrow + Maple revenue. Marked Settled.`
+            : `${b.id} is off by ${ugx(Math.abs(out.diff ?? 0))}. Held as a mismatch for the finance team.`,
+        );
+      });
+      return;
+    }
     const r = reconcile(b);
-    setList((prev) => prev.map((x) => (x.id === b.id ? r.batch : x)));
+    setLocalList((prev) => prev.map((x) => (x.id === b.id ? r.batch : x)));
     toast(r.balanced ? `${b.id} balances: ${ugx(b.gross - b.fees)} = escrow + Maple revenue. Marked Settled.` : `${b.id} is off by ${ugx(Math.abs(r.diff))}. Held as a mismatch for the finance team.`);
   };
   const reconcileLatest = () => {
+    if (live) {
+      void live.reconcileLatest().then((out) => {
+        if (out.error) {
+          toast(out.error);
+          return;
+        }
+        if (!out.reconciled || !out.batch) {
+          toast('Every batch is reconciled.');
+          return;
+        }
+        const b = out.batch;
+        toast(
+          out.balanced
+            ? `${b.id} balances: ${ugx(b.gross - b.fees)} = escrow + Maple revenue. Marked Settled.`
+            : `${b.id} is off by ${ugx(Math.abs(out.diff ?? 0))}. Held as a mismatch for the finance team.`,
+        );
+      });
+      return;
+    }
     const next = list.find((b) => b.status === 'Settling');
     if (!next) return toast('Every batch is reconciled.');
     check(next);
+  };
+  const exportLedger = () => {
+    if (live) {
+      live.exportLedger();
+      return;
+    }
+    exportMenu('Revenue ledger');
+  };
+  const payoutReport = () => {
+    if (live) {
+      live.exportPayoutReport();
+      return;
+    }
+    router.push('/command/finance/payouts' as never);
+  };
+  const taxReport = () => {
+    if (isServed('/command/finance/tax')) {
+      router.push('/command/finance/tax' as never);
+      return;
+    }
+    setTab('Platform Fees');
+  };
+  const openSummaryDetails = () => setTab('Maple Revenue Ledger');
+  const refresh = () => {
+    if (live) {
+      void live.refresh().then(() => toast('Settlement feeds refreshed from Stripe, Flutterwave, Paystack and MoMo.'));
+      return;
+    }
+    setPage(1);
+    toast('Settlement feeds refreshed from Stripe, Flutterwave, Paystack and MoMo.');
   };
   const settling = list.filter((b) => b.status === 'Settling').length;
   const mismatches = list.filter((b) => b.status === 'Mismatch').length;
@@ -74,11 +191,39 @@ function useRevenue(f: F) {
     setPage(1);
     setQuery(q);
   };
-  return { list, rows, shown, tab, setTab, query, setQuery: search, provider, setProvider, providers, status, setStatus, statuses, page: p, pages, setPage, selected, toggle, check, reconcileLatest, settling, mismatches };
+  return {
+    list,
+    rows,
+    shown,
+    tab,
+    setTab,
+    query,
+    setQuery: search,
+    provider,
+    setProvider,
+    providers,
+    status,
+    setStatus,
+    statuses,
+    page: p,
+    pages,
+    setPage,
+    selected,
+    toggle,
+    check,
+    reconcileLatest,
+    exportLedger,
+    payoutReport,
+    taxReport,
+    openSummaryDetails,
+    refresh,
+    settling,
+    mismatches,
+  };
 }
 type U = ReturnType<typeof useRevenue>;
 
-function batchCols(u: U): readonly Column<BatchRow>[] {
+function batchCols(u: U): readonly Column<RevenueBatchRow>[] {
   return [
     { label: '#', width: 26, render: (b) => <Cell small>{b.n}</Cell> },
     { label: 'Batch ID', width: 128, render: (b) => <Cell small>{b.id}</Cell> },
@@ -109,7 +254,7 @@ function OtherTab({ u, f }: { u: U; f: F }) {
   });
   const rows =
     u.tab === 'Platform Fees'
-      ? byProvider.map((x) => [x.p, `${x.count} batches`, ugx(x.fees), `${((x.fees / x.gross) * 100).toFixed(1)}% of gross`])
+      ? byProvider.map((x) => [x.p, `${x.count} batches`, ugx(x.fees), `${(x.gross ? (x.fees / x.gross) * 100 : 0).toFixed(1)}% of gross`])
       : u.tab === 'Escrow & Teacher Liabilities'
         ? byProvider.map((x) => [x.p, `${x.count} batches`, ugx(x.escrow), 'Held until teacher payout'])
         : u.tab === 'Maple Revenue Ledger'
@@ -165,7 +310,7 @@ function Methods({ f, phone = false }: { f: F; phone?: boolean }) {
     <Panel title="Payment Methods" style={[styles.block, !phone && styles.flex]}>
       <View style={styles.methods}>
         <Donut slices={f.methods.map((m) => ({ value: m.pct, color: m.color }))} size={phone ? 150 : 168} stroke={26}>
-          <DonutLabel value="UGX 2.48B" caption="Total GMV" size={phone ? 17 : 19} />
+          <DonutLabel value={shortBillions(f.october.gross)} caption="Total GMV" size={phone ? 17 : 19} />
         </Donut>
         <View style={styles.flex}>
           {f.methods.map((m) => (
@@ -223,7 +368,7 @@ function SidePanels({ f, u }: { f: F; u: U }) {
   const [period, setPeriod, periods] = useChoice(['This Month', 'Last Month']);
   return (
     <>
-      <Panel title="Revenue Summary (Oct 2026)" onAll={() => toast('Monthly statement with each batch, fee and escrow movement.')} allLabel="Details" style={styles.block}>
+      <Panel title="Revenue Summary (Oct 2026)" onAll={u.openSummaryDetails} allLabel="Details" style={styles.block}>
         {sumRows.map(([l, v, icon, tone, strong]) => (
           <View key={l} style={styles.sumRow}>
             <IconTile icon={icon} tone={tone} size={26} radius={7} iconSize={14} />
@@ -252,9 +397,9 @@ function SidePanels({ f, u }: { f: F; u: U }) {
       <Panel title="Quick Actions" style={styles.block}>
         <View style={styles.quick}>
           <PrimaryBtn label="Reconcile Latest Batch" onPress={u.reconcileLatest} style={styles.quickBtn} />
-          <OutlineBtn label="Export Ledger (CSV)" onPress={() => exportMenu('Revenue ledger')} style={styles.quickBtn} />
-          <OutlineBtn label="Generate Payout Report" onPress={() => toast('Payout report for October queued; you will get a signed PDF in a minute.')} style={styles.quickBtn} />
-          <OutlineBtn label="View Tax Report" onPress={() => toast('VAT and withholding tax on commission, by country, for October.')} style={styles.quickBtn} />
+          <OutlineBtn label="Export Ledger (CSV)" onPress={u.exportLedger} style={styles.quickBtn} />
+          <OutlineBtn label="Generate Payout Report" onPress={u.payoutReport} style={styles.quickBtn} />
+          <OutlineBtn label="View Tax Report" onPress={u.taxReport} style={styles.quickBtn} />
         </View>
         {u.settling || u.mismatches ? <Text style={styles.note}>{`${u.settling} settling, ${u.mismatches} mismatched batch${u.mismatches === 1 ? '' : 'es'}.`}</Text> : null}
       </Panel>
@@ -263,12 +408,12 @@ function SidePanels({ f, u }: { f: F; u: U }) {
 }
 
 /** Maple Command › Platform Revenue, Escrow & Commission Ledger on the desktop reference. */
-export function RevenueDesk({ c }: { c: CommandData }) {
+export function RevenueDesk({ c, live }: { c: CommandData | RevenueData; live?: RevenueLive }) {
   const f = c.finance;
-  const u = useRevenue(f);
+  const u = useRevenue(f, live);
   const [range, setRange] = useState(c.ranges[0]);
   return (
-    <CommandDesk me={c.me} search="Search transactions, schools, teachers, or reference numbers..." active="Finance" sub="Revenue & Escrow">
+    <CommandDesk me={c.me} search={REVENUE_SEARCH} active="Finance" sub="Revenue & Escrow">
       <CmdHead
         icon="database"
         title="Platform Revenue, Escrow & Commission Ledger"
@@ -277,8 +422,8 @@ export function RevenueDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
             <LivePill />
-            <PrimaryBtn label="Export" chevron onPress={() => exportMenu('Revenue')} />
-            <OutlineBtn icon="sync" onPress={() => toast('Settlement feeds refreshed from Stripe, Flutterwave, Paystack and MoMo.')} />
+            <PrimaryBtn label="Export" chevron onPress={u.exportLedger} />
+            <OutlineBtn icon="sync" onPress={u.refresh} />
           </>
         }
       />
@@ -319,9 +464,9 @@ export function RevenueDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: totals, charts stacked, the batches as cards. */
-export function RevenuePhone({ c }: { c: CommandData }) {
+export function RevenuePhone({ c, live }: { c: CommandData | RevenueData; live?: RevenueLive }) {
   const f = c.finance;
-  const u = useRevenue(f);
+  const u = useRevenue(f, live);
   return (
     <CommandPhone me={c.me}>
       <PageHead title="Revenue & Escrow" subtitle="Settlement batches, teacher escrow and Maple net revenue." phone />

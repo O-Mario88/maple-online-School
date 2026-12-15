@@ -7,10 +7,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Badge, Banner, Body, Button, Card, Chip, ChipRow, EmptyState, Grid, Loading, Row, Screen, Segmented, Stat, useShell } from '@/components/ui';
+import { Badge, Banner, Body, Button, Card, Chip, ChipRow, EmptyState, Grid, Loading, Row, Segmented, Stat, useShell } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { CmdHead, type CmdMe, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import { PageHead } from '@/features/school/kit/AdminKit';
+import { useMe } from '@/lib/auth/auth-context';
 import { STATUS_LABELS, STATUSES, reviewLevels, statusTone, summaryDetail, type AlignmentLevelPage, type AlignmentStatus } from '@/lib/curriculum/alignment';
 import { useProgramme } from '@/lib/curriculum/queries';
+import { useUnreadCount } from '@/lib/inbox/queries';
 
 import { useAlignmentLevel, type ResourceRef } from './alignment-api';
 import { CoverageView } from './CoverageView';
@@ -18,6 +22,10 @@ import { DevelopmentView } from './DevelopmentView';
 import { ReviewSheet } from './ReviewSheet';
 
 const COUNTRY = 'UG';
+const ALIGNMENT_SEARCH = 'Search curricula, subjects, learning outcomes, or past papers...';
+const ALIGNMENT_SUBTITLE =
+  "How each resource and past paper lines up with its level's curriculum, and what Maple covers for every topic and outcome. Nothing counts as aligned, CBC or official until a reviewer marks it here.";
+const ROLE_NAMES: Readonly<Record<string, string>> = { admin: 'Global Administrator' };
 
 type ReviewView = 'resources' | 'coverage' | 'development';
 
@@ -33,6 +41,13 @@ export function AlignmentScreen() {
   const [coverageClass, setCoverageClass] = useState<number | null>(null);
   const list = useAlignmentLevel(level, status, page);
   const { wide } = useShell();
+  const me = useMe();
+  const unread = useUnreadCount();
+  const person: CmdMe = {
+    name: me.data?.full_name ?? '',
+    role: ROLE_NAMES[me.data?.role ?? ''] ?? 'Maple staff',
+    notifications: unread.data ?? 0,
+  };
 
   const pick = (next: { level?: number; status?: AlignmentStatus | null }) => {
     if (next.level !== undefined) {
@@ -43,12 +58,8 @@ export function AlignmentScreen() {
     setPage(1);
   };
 
-  return (
-    <Screen
-      width="wide"
-      eyebrow="Maple Command"
-      title="Curriculum review"
-      subtitle="How each resource and past paper lines up with its level's curriculum, and what Maple covers for every topic and outcome. Nothing counts as aligned, CBC or official until a reviewer marks it here.">
+  const content = (
+    <View style={styles.stack}>
       {programme.isPending ? <Loading label="Loading the curriculum" /> : null}
       {programme.isError ? <Banner tone="danger" title="Could not load the curriculum" body={programme.error.message} /> : null}
       {programme.data && levels.length === 0 ? (
@@ -115,7 +126,22 @@ export function AlignmentScreen() {
         <Loading label="Loading the review" />
       ) : null}
       {open ? <ReviewSheet target={open} onClose={() => setOpen(null)} /> : null}
-    </Screen>
+    </View>
+  );
+
+  if (wide) {
+    return (
+      <CommandDesk me={person} search={ALIGNMENT_SEARCH} active="Learning & Academic">
+        <CmdHead icon="library" section="Learning & Academic" title="Curriculum review" subtitle={ALIGNMENT_SUBTITLE} />
+        {content}
+      </CommandDesk>
+    );
+  }
+  return (
+    <CommandPhone me={person}>
+      <PageHead phone title="Curriculum review" subtitle={ALIGNMENT_SUBTITLE} />
+      {content}
+    </CommandPhone>
   );
 }
 

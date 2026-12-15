@@ -1,0 +1,76 @@
+package account
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+
+	ctx := context.Background()
+	userID := w.Person("student", "", 0)
+
+	if _, err := w.Pool.Exec(ctx, `
+		INSERT INTO shared_checkout_config (id, item_title, seller_name, price_ugx, wallet_default_ugx, methods_json, guarantee_text)
+		VALUES (1, 'P7 Mathematics Revision Bootcamp', 'Ms. Sarah Kimani', 30000, 10000, '["MTN MoMo","Airtel Money","Card"]', 'Protected payment.')
+		ON CONFLICT (id) DO UPDATE SET item_title = EXCLUDED.item_title`); err != nil {
+		t.Fatalf("seed checkout config: %v", err)
+	}
+	if _, err := w.Pool.Exec(ctx, `
+		INSERT INTO shared_classroom_rooms (slug, payload_json)
+		VALUES ('fractions-live', '{"slug":"fractions-live","title":"Fractions Live"}')
+		ON CONFLICT (slug) DO UPDATE SET payload_json = EXCLUDED.payload_json`); err != nil {
+		t.Fatalf("seed classroom: %v", err)
+	}
+
+	// 1. Checkout GET + POST pay
+	code, body := w.Call(userID, http.MethodGet, pathSharedCheckout, nil)
+	if code != http.StatusOK || body["item"] == "" {
+		t.Fatalf("GET checkout = %d: %v", code, body)
+	}
+	code, body = w.Call(userID, http.MethodPost, pathSharedCheckout+"pay/", map[string]any{
+		"use_wallet":     true,
+		"payment_method": "MTN MoMo",
+		"phone_number":   "0772123456",
+	})
+	if code != http.StatusCreated || body["status"] != "completed" {
+		t.Fatalf("POST checkout pay = %d: %v", code, body)
+	}
+
+	// 2. Concerns GET + POST submit
+	code, body = w.Call(userID, http.MethodGet, pathSharedConcerns, nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET concerns = %d: %v", code, body)
+	}
+	code, body = w.Call(userID, http.MethodPost, pathSharedConcerns, map[string]any{
+		"kind":          "Child safety",
+		"description":   "Need moderation review.",
+		"attach_screen": true,
+		"screen_path":   "/classroom/fractions-live",
+	})
+	if code != http.StatusCreated || body["status"] != "received" {
+		t.Fatalf("POST concern = %d: %v", code, body)
+	}
+
+	// 3. Classroom GET + POST chat
+	code, body = w.Call(userID, http.MethodGet, pathSharedClassroom+"fractions-live/", nil)
+	if code != http.StatusOK || body["slug"] != "fractions-live" {
+		t.Fatalf("GET classroom = %d: %v", code, body)
+	}
+	code, body = w.Call(userID, http.MethodPost, pathSharedClassroom+"fractions-live/chat/", map[string]any{
+		"body": "Great explanation!",
+	})
+	if code != http.StatusCreated || body["body"] != "Great explanation!" {
+		t.Fatalf("POST classroom chat = %d: %v", code, body)
+	}
+}

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, WHITE } from '@/features/portal/tokens';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
@@ -45,6 +46,7 @@ export function AttendanceDesk({ a }: { a: Admin }) {
   const at = a.attendance;
   const [who, setWho] = useState('All');
   const [campus, setCampus, campuses] = useChoice(a.campuses);
+  const [day, setDay] = useState(at.date);
   const [weeks, setWeeks, weekOpts] = useChoice(['Last 4 Weeks', 'This Term']);
   const o = at.overview;
   const cCols: readonly Column<ClassRow>[] = [
@@ -64,7 +66,7 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           <>
             <Segments items={['All', 'Students', 'Teachers']} active={who} onChange={setWho} />
             <SelectBox value={campus} options={campuses} onChange={setCampus} width={170} />
-            <SelectBox value={at.date} options={[at.date, 'Mon, Mar 9, 2026']} onChange={() => toast('Showing Monday, Mar 9, 2026.')} width={180} />
+            <SelectBox value={day} options={[at.date, 'Mon, Mar 9, 2026']} onChange={setDay} width={180} />
           </>
         }
       />
@@ -139,11 +141,27 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           </View>
           <View style={styles.row}>
             <Card style={[styles.block, styles.colClass]}>
-              <CardHead title="Attendance by Grade/Class" size={17} link="View All" onLink={() => toast('Every class, with this week and term-to-date.')} />
+              <CardHead
+                title="Attendance by Grade/Class"
+                size={17}
+                link="View All"
+                onLink={() => {
+                  setWho('Students');
+                  toast('Showing student attendance across all grades.');
+                }}
+              />
               <DataTable columns={cCols} rows={at.byClass} rowKey={(x) => x.grade} dense />
             </Card>
             <Card style={[styles.block, styles.flex]}>
-              <CardHead title="Teacher Attendance & Punctuality" size={17} link="View All" onLink={() => toast('Gate arrival, lesson starts and leave, by teacher.')} />
+              <CardHead
+                title="Teacher Attendance & Punctuality"
+                size={17}
+                link="View All"
+                onLink={() => {
+                  setWho('Teachers');
+                  toast('Showing teacher attendance and punctuality.');
+                }}
+              />
               {at.teachers.map((t) => (
                 <View key={t.status} style={styles.tRow}>
                   <IconTile icon={t.icon} tone={t.tone} solid size={26} radius={13} iconSize={15} />
@@ -167,7 +185,7 @@ export function AttendanceDesk({ a }: { a: Admin }) {
           </View>
           <View style={styles.row}>
             <Card style={[styles.block, styles.colAlerts]}>
-              <CardHead title="Recent Alerts & Actions" size={17} link="View All" onLink={() => toast('All exceptions: lateness, missed scans, early exits and corrections.')} />
+              <CardHead title="Recent Alerts & Actions" size={17} link="View All" onLink={goScan} />
               {at.alerts.map((x, i) => (
                 <ListRow key={x.title} last={i === at.alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={x.body} right={<Text style={styles.when}>{x.when}</Text>} />
               ))}
@@ -277,7 +295,7 @@ export function AttendancePhone({ a }: { a: Admin }) {
           <ListRow key={p.name} last={i === at.live.length - 1} lead={<Face source={p.avatar} size={40} />} title={p.name} body={`${p.detail}  •  ${p.time}`} right={<Pill label={p.status} tone={p.status === 'Late' ? 'orange' : 'green'} size={12} />} />
         ))}
       </ListCard>
-      <ListCard title="Alerts & Exceptions" onAll={() => toast('All exceptions this week.')}>
+      <ListCard title="Alerts & Exceptions" onAll={goScan}>
         {at.alerts.map((x, i) => (
           <ListRow key={x.title} last={i === at.alerts.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} size={34} radius={17} />} title={x.title} body={`${x.body}  •  ${x.when}`} />
         ))}
@@ -292,7 +310,19 @@ export function AttendancePhone({ a }: { a: Admin }) {
           </View>
         ))}
       </Card>
-      <Btn label="Attendance Reports" icon="doc" kind="outline" onPress={() => toast('Daily, weekly and termly reports by learner, teacher, class or campus.')} height={50} />
+      <Btn
+        label="Attendance Reports"
+        icon="doc"
+        kind="outline"
+        onPress={() => {
+          const csv = [['Grade', 'Total', 'Present', 'Late', 'Absent', 'Rate'], ...at.byClass.map((c) => [c.grade, String(c.enrolled), String(c.present), String(c.late), String(c.absent), c.rate])]
+            .map((r) => r.join(','))
+            .join('\n');
+          void saveCsv('attendance-report.csv', csv);
+          toast('Attendance report downloaded (CSV).');
+        }}
+        height={50}
+      />
     </AdminPhone>
   );
 }

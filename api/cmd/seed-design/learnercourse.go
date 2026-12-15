@@ -205,7 +205,25 @@ func findCourseClass(ctx context.Context, tx pgx.Tx, c learnerCourseSeed, learne
 		JOIN curriculum_subject s ON s.id = isub.subject_id AND s.name = $1
 		JOIN institutions_institutionmembership m ON m.institution_id = isub.institution_id AND m.user_id = $2
 		ORDER BY isub.id LIMIT 1`, c.subject, k.learner).Scan(&k.subject, &k.offered, &k.school); err != nil {
-		return k, fmt.Errorf("no school of the design learner offers %s: %w", c.subject, err)
+		if err2 := tx.QueryRow(ctx, `SELECT isub.subject_id, isub.id, isub.institution_id
+			FROM institutions_institutionsubject isub
+			JOIN curriculum_subject s ON s.id = isub.subject_id AND s.name = $1
+			ORDER BY isub.id LIMIT 1`, c.subject).Scan(&k.subject, &k.offered, &k.school); err2 != nil {
+			// Ensure the primary school offers this subject if hub did not seed it earlier.
+			if err3 := tx.QueryRow(ctx, `SELECT id FROM curriculum_subject WHERE name = $1 ORDER BY id LIMIT 1`, c.subject).Scan(&k.subject); err3 != nil {
+				return k, fmt.Errorf("no curriculum subject %s: %w", c.subject, err3)
+			}
+			if err4 := tx.QueryRow(ctx, `SELECT institution_id FROM institutions_institutionmembership WHERE user_id = $1 ORDER BY id LIMIT 1`, k.learner).Scan(&k.school); err4 != nil {
+				if err5 := tx.QueryRow(ctx, `SELECT id FROM institutions_institution ORDER BY id LIMIT 1`).Scan(&k.school); err5 != nil {
+					return k, fmt.Errorf("no school for %s: %w", c.subject, err5)
+				}
+			}
+			if err6 := tx.QueryRow(ctx, `
+				INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
+				VALUES (true, '', $1, $2) RETURNING id`, k.school, k.subject).Scan(&k.offered); err6 != nil {
+				return k, fmt.Errorf("offer %s at school %d: %w", c.subject, k.school, err6)
+			}
+		}
 	}
 	err := tx.QueryRow(ctx, `SELECT id FROM curriculum_curriculumversion WHERE track_id = $1 AND is_active AND education_level_id IS NULL ORDER BY id LIMIT 1`, k.track).Scan(&k.version)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -126,6 +126,10 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClas
   const { wide } = useShell();
   const [editing, setEditing] = useState(false);
   const edit = () => setEditing(true);
+  const shown = useMemo(
+    () => (needsClass ? { ...d, classLabel: undefined, coverageSummary: undefined, progressDelta: null, achievement: null } : d),
+    [d, needsClass],
+  );
   return (
     <PageScroll style={s.bg} contentContainerStyle={wide ? s.deskWrap : s.phoneWrap}>
       {problem ? (
@@ -138,8 +142,8 @@ export function DashboardView({ d, onJoin, onSaveGoal, problem = null, needsClas
           <SetUpLearning />
         </View>
       ) : null}
-      {wide ? <Desk d={d} onJoin={onJoin} onEdit={edit} /> : <Phone d={d} onJoin={onJoin} onEdit={edit} />}
-      {editing ? <GoalSheet visible current={d.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
+      {wide ? <Desk d={shown} onJoin={onJoin} onEdit={edit} /> : <Phone d={shown} onJoin={onJoin} onEdit={edit} />}
+      {editing ? <GoalSheet visible current={shown.goal} onClose={() => setEditing(false)} onSave={onSaveGoal} /> : null}
     </PageScroll>
   );
 }

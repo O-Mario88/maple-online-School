@@ -36,6 +36,8 @@ type Config struct {
 	MediaDir string
 	// Offline is Maple Secure Offline Learning (docs/offline-learning.md), off until OFFLINE_LEARNING is on.
 	Offline Offline
+	// IntelligenceURL is Maple's Python Academic Intelligence service (default http://localhost:8091).
+	IntelligenceURL string
 }
 
 // Offline switches secure offline learning on and holds the Ed25519 key licences are signed with
@@ -76,6 +78,7 @@ func Load() (Config, error) {
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
 		DesignPages:       envBool("DESIGN_PAGES"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
+		IntelligenceURL:   env("INTELLIGENCE_URL", "http://localhost:8091"),
 		SMTP: SMTP{
 			Host: os.Getenv("SMTP_HOST"), Port: env("SMTP_PORT", "587"), Username: os.Getenv("SMTP_USERNAME"),
 			Password: os.Getenv("SMTP_PASSWORD"), From: env("MAIL_FROM", "no-reply@maple.school"),

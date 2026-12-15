@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, MUTED, NAVY, SELECT, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { LibraryRequest, Resource, ResourceKind } from '@/mock/school-admin';
@@ -29,9 +31,41 @@ const TABS = ['School Library', 'Maple Public Library', 'Other Schools', 'Access
 
 /** The library's working state: recommendations, access requests and their conversations. */
 function useLibrary(lib: Lib) {
+  const live = useSchoolWorkspaceLive();
+  const [resources, setResources] = useState<readonly Resource[]>(lib.resources);
   const [recommended, setRecommended] = useState<Readonly<Record<string, string>>>({});
   const [requests, setRequests] = useState<readonly LibraryRequest[]>(lib.requests);
   const [openReq, setOpenReq] = useState(lib.requests[0].id);
+  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const uploadResource = () => {
+    const idx = resources.length + 1;
+    const item: Resource = {
+      id: `res-live-${idx}`,
+      title: `Term Study Pack #${idx}`,
+      kind: 'Textbook',
+      format: 'PDF',
+      size: '2.4 MB',
+      cover: lib.resources[0]?.cover ?? 0,
+    };
+    setResources((prev) => [item, ...prev]);
+    if (live) {
+      void live
+        .runAction('/api/v1/institutions/library/items/', {
+          title: item.title,
+          kind: item.kind,
+          format: item.format,
+          size_label: item.size,
+          folder_name: activeFolder ?? 'General',
+        })
+        .catch(() => undefined);
+    }
+    toast(`Added “${item.title}” to the school library.`);
+  };
+  const download = (r: Resource) => {
+    const csv = `Title,Kind,Format,Size\n"${r.title.replace(/"/g, '""')}","${r.kind}","${r.format}","${r.size}"\n`;
+    void saveCsv(`${r.id}.csv`, csv);
+    toast(`Exported resource record for “${r.title}”.`);
+  };
   const recommend = (r: Resource) => {
     const current = recommended[r.id];
     const next = lib.recommendTo[(current ? lib.recommendTo.indexOf(current) + 1 : 0) % lib.recommendTo.length];
@@ -70,7 +104,7 @@ function useLibrary(lib: Lib) {
     );
     toast(approve ? 'Access approved. The Maple admin will set it up for the other school.' : 'Request declined. The other school has been told.');
   };
-  return { recommended, recommend, requests, requestAccess, openReq, setOpenReq, reply, decide };
+  return { resources, uploadResource, download, activeFolder, setActiveFolder, recommended, recommend, requests, requestAccess, openReq, setOpenReq, reply, decide };
 }
 
 /** A resource card: cover, title, format and size, its type, and the right action for its library. */
@@ -79,7 +113,7 @@ function ResourceCard({ r, action, onAction, actionDone }: { r: Resource; action
     <View style={styles.res}>
       <View>
         <Image source={r.cover} style={styles.cover} contentFit="cover" accessibilityLabel={`${r.title} cover`} />
-        <Pressable style={styles.resMenu} onPress={() => toast('Move, rename, share or delete this resource.')} accessibilityRole="button" accessibilityLabel={`Options for ${r.title}`} hitSlop={6}>
+        <Pressable style={styles.resMenu} onPress={onAction} accessibilityRole="button" accessibilityLabel={`Options for ${r.title}`} hitSlop={6}>
           <Icon name="more" size={16} color={NAVY} />
         </Pressable>
       </View>
@@ -188,14 +222,25 @@ function RequestThread({ q, school, onReply, onDecide }: { q: LibraryRequest; sc
 }
 
 /** The school library's own content: folders and recent resources. */
-function SchoolShelves({ lib }: { lib: Lib }) {
+function SchoolShelves({ lib, l }: { lib: Lib; l: ReturnType<typeof useLibrary> }) {
+  const shown = l.activeFolder ? l.resources.filter((r) => `${r.title} ${r.kind}`.toLowerCase().includes(l.activeFolder!.toLowerCase().split(' ')[0])) : l.resources;
+  const list = shown.length ? shown : l.resources;
   return (
     <>
       <Card style={styles.block}>
         <CardHead title="Folders" />
         <View style={styles.folders}>
           {lib.folders.map((f) => (
-            <Pressable key={f.name} style={styles.folder} onPress={() => toast(`${f.name}: ${f.count}`)} accessibilityRole="button" accessibilityLabel={`${f.name}, ${f.count}`}>
+            <Pressable
+              key={f.name}
+              style={styles.folder}
+              onPress={() => {
+                const next = l.activeFolder === f.name ? null : f.name;
+                l.setActiveFolder(next);
+                toast(next ? `Filtering by ${f.name} (${f.count}).` : 'Showing all library folders.');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${f.name}, ${f.count}`}>
               <View style={styles.folderTop}>
                 <Icon name="folder" size={34} color={TONES[f.tone].solid} />
                 <Icon name="more" size={14} color={NAVY} />
@@ -209,11 +254,18 @@ function SchoolShelves({ lib }: { lib: Lib }) {
         </View>
       </Card>
       <Card style={styles.block}>
-        <CardHead title="Recent Resources" link="View All" onLink={() => toast('1,842 resources in your library.')} />
+        <CardHead
+          title="Recent Resources"
+          link="View All"
+          onLink={() => {
+            l.setActiveFolder(null);
+            toast(`Showing all ${l.resources.length} library resources.`);
+          }}
+        />
         <ResourceGrid
-          items={lib.resources}
+          items={list}
           render={(r) => (
-            <ResourceCard r={r} action="download" onAction={() => toast(`Downloading ${r.title} (${r.size})…`)} />
+            <ResourceCard r={r} action="download" onAction={() => l.download(r)} />
           )}
         />
       </Card>
@@ -241,7 +293,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
       <PageHead
         title="Library"
         subtitle="Manage your school's digital textbooks, past papers, lesson plans and teaching resources."
-        right={<Btn label="Upload Resource" icon="plus" iconRight="chevronDown" onPress={() => toast('Upload a file, add a link, or import from Google Drive.')} height={46} />}
+        right={<Btn label="Upload Resource" icon="plus" iconRight="chevronDown" onPress={l.uploadResource} height={46} />}
       />
       <View style={styles.stats}>
         {lib.stats.map((s) => (
@@ -274,7 +326,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
       ) : null}
       <View style={styles.row}>
         <View style={styles.main}>
-          {tab === 'School Library' ? <SchoolShelves lib={lib} /> : null}
+          {tab === 'School Library' ? <SchoolShelves lib={lib} l={l} /> : null}
           {tab === 'Maple Public Library' ? (
             <Card style={styles.block}>
               <CardHead title="Maple Public Library" subtitle="Free, quality-checked resources for every Maple school. Recommend them to your classes alongside your own." />
@@ -313,7 +365,7 @@ export function LibraryDesk({ a }: { a: Admin }) {
               <Text style={styles.dropTitle}>Drag & drop files here</Text>
               <Text style={styles.dropLink}>or click to browse</Text>
               <Text style={styles.dropNote}>Supports PDF, DOC, DOCX, XLSX, PPT, MP4 (Max 100MB per file)</Text>
-              <Btn label="Choose Files" onPress={() => toast('Choose files to add to the school library.')} height={42} style={styles.dropBtn} />
+              <Btn label="Choose Files" onPress={l.uploadResource} height={42} style={styles.dropBtn} />
             </View>
           </Card>
           <Card style={styles.sideCard}>
@@ -324,13 +376,30 @@ export function LibraryDesk({ a }: { a: Admin }) {
             <Bar value={lib.storage.percent / 100} color={Maple.successText} height={10} />
             <View style={styles.storageHead}>
               <Text style={styles.dropNote}>{`${lib.storage.used} of ${lib.storage.total}`}</Text>
-              <Btn label="Manage" kind="soft" onPress={() => toast('Large files, duplicates and storage add-ons.')} height={34} style={styles.manage} />
+              <Btn
+                label="Manage"
+                kind="soft"
+                onPress={() => {
+                  setSort('Sort: Most used');
+                  toast('Sorted library by usage to review storage.');
+                }}
+                height={34}
+                style={styles.manage}
+              />
             </View>
           </Card>
           <Card style={styles.sideCard}>
             <Text style={styles.sideTitle}>Shared With</Text>
             {lib.sharing.map((s) => (
-              <Pressable key={s.title} style={styles.share} onPress={() => toast(`Share selected resources: ${s.body}.`)} accessibilityRole="button" accessibilityLabel={s.title}>
+              <Pressable
+                key={s.title}
+                style={styles.share}
+                onPress={() => {
+                  setTab('Other Schools');
+                  toast(`Opened shared resources for ${s.title}.`);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={s.title}>
                 <IconTile icon={s.icon} tone={s.tone} size={40} radius={10} />
                 <View style={styles.flex}>
                   <Text style={styles.shareTitle}>{s.title}</Text>
@@ -411,19 +480,41 @@ export function LibraryPhone({ a }: { a: Admin }) {
       <PageHead title="Library" subtitle="School digital resources, textbooks, past papers and lesson plans." phone />
       <View style={styles.searchRow}>
         <Search placeholder="Search resources..." style={styles.flex} />
-        <Pressable style={styles.filterBtn} onPress={() => toast('Filter by subject, grade or department.')} accessibilityRole="button" accessibilityLabel="Filters">
+        <Pressable
+          style={styles.filterBtn}
+          onPress={() => {
+            const opts = ['All', 'Textbooks', 'Past Papers', 'Lesson Plans'];
+            setChip(opts[(opts.indexOf(chip) + 1) % opts.length]);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Filters">
           <Icon name="filter" size={20} color={BLUE} />
         </Pressable>
       </View>
       <Segments items={['All', 'Textbooks', 'Past Papers', 'Lesson Plans']} active={chip} onChange={setChip} size={13.5} stretch />
       {lib.phoneMenu.map((m) => (
-        <MenuRow key={m.title} icon={m.icon} tone={m.tone} title={m.title} body={m.count} onPress={() => toast(`${m.title}: ${m.count}`)} />
+        <MenuRow
+          key={m.title}
+          icon={m.icon}
+          tone={m.tone}
+          title={m.title}
+          body={m.count}
+          onPress={() => {
+            setChip(m.title.includes('Past') ? 'Past Papers' : m.title.includes('Lesson') ? 'Lesson Plans' : 'Textbooks');
+            toast(`Filtered to ${m.title}.`);
+          }}
+        />
       ))}
       <MenuRow icon="globe" tone="green" title="Maple Public Library" body="Recommend free resources to learners" onPress={() => setView('public')} />
       <MenuRow icon="school" tone="purple" title="Other Schools" body="Request access to another school's resources" onPress={() => setView('schools')} />
       <MenuRow icon="chat" tone="orange" title="Access Requests" body={pending ? `${pending} awaiting your reply` : 'All up to date'} onPress={() => setView('requests')} />
-      <ListCard title="Recent Resources" onAll={() => toast('1,842 resources in your library.')}>
-        {lib.resources.slice(0, 3).map((r, i) => (
+      <ListCard
+        title="Recent Resources"
+        onAll={() => {
+          setChip('All');
+          toast(`Showing all ${l.resources.length} library resources.`);
+        }}>
+        {l.resources.slice(0, 3).map((r, i) => (
           <ListRow
             key={r.id}
             last={i === 2}
@@ -431,7 +522,7 @@ export function LibraryPhone({ a }: { a: Admin }) {
             title={r.title}
             body={`${r.kind}  •  Today`}
             right={
-              <Pressable onPress={() => toast(`Downloading ${r.title}…`)} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`} hitSlop={8}>
+              <Pressable onPress={() => l.download(r)} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`} hitSlop={8}>
                 <Icon name="download" size={20} color={BLUE} />
               </Pressable>
             }

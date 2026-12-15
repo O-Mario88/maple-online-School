@@ -22,8 +22,42 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/network/schools/')).toBe(false);
   });
 
-  it('is false for pages still on the plain layout or still design-only', () => {
+  it('includes every School Admin page and School Admin home', () => {
+    const adminPaths = [
+      '/admin/academics',
+      '/admin/admissions',
+      '/admin/attendance',
+      '/admin/finance/accounting',
+      '/admin/finance/chart-of-accounts',
+      '/admin/finance/fees',
+      '/admin/finance/journal-entries',
+      '/admin/finance/ledger',
+      '/admin/growth',
+      '/admin/library',
+      '/admin/onboarding',
+      '/admin/report-cards',
+      '/admin/rosters',
+      '/admin/scan',
+      '/admin/school-profile',
+      '/admin/settings',
+      '/admin/subscription',
+      '/admin/timetable',
+    ];
+    for (const path of adminPaths) expect(isLiveDesign(path)).toBe(true);
+    expect(isLiveDesign('/', 'school')).toBe(true);
+    for (const path of ['/teach/attendance', '/teach/course-editor', '/teach/host', '/teach/library', '/teach/studio', '/teach/verification']) {
+      expect(isLiveDesign(path)).toBe(true);
+    }
+  });
+
+  it('includes every Maple Command page and Command home', () => {
+    expect(isLiveDesign('/', 'command')).toBe(true);
+    expect(isLiveDesign('/command/alignment')).toBe(true);
+    expect(isLiveDesign('/command/finance/settlements')).toBe(true);
+    expect(isLiveDesign('/command/finance/integrations')).toBe(true);
+  });
+
+  it('is false for pages still on the plain layout', () => {
     expect(isLiveDesign('/fees')).toBe(false);
-    expect(isLiveDesign('/admin/settings')).toBe(false);
   });
 });

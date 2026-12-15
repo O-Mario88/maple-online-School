@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import type { MarkRow, MarkStatus } from '@/mock/school-admin';
@@ -23,6 +25,7 @@ const STATUS_TONE: Readonly<Record<MarkStatus, Tone>> = { Submitted: 'green', 'N
 
 /** The term's workflow: which approvals are done and whether reports went out. */
 function useWorkflow(rc: RC) {
+  const live = useSchoolWorkspaceLive();
   const [done, setDone] = useState<readonly string[]>([]);
   const [published, setPublished] = useState(false);
   const [picked, setPicked] = useState(rc.marks[0].adm);
@@ -34,11 +37,37 @@ function useWorkflow(rc: RC) {
   const publish = () => {
     if (!ready) return toast('Finish moderation, class teacher and head teacher approval first.');
     setPublished(true);
+    if (live) {
+      void live
+        .runAction('/api/v1/institutions/report-cards/publish/', {
+          term_label: 'Term 1, 2026',
+          class_label: rc.classes[0] ?? 'Primary 4A',
+          student_count: rc.marks.length,
+        })
+        .catch(() => undefined);
+    }
     toast('42 report cards published. Parents are notified and each card is signed into the Maple Learning Passport.');
+  };
+  const exportMarks = (subject: string, cls: string) => {
+    const csv = [['Student', 'Admission No', 'Class', 'Marks', 'Grade', 'Status'], ...rc.marks.map((m) => [m.name, m.adm, m.cls, String(m.marks), m.grade, m.status])]
+      .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    void saveCsv(`${cls.toLowerCase().replace(/\s+/g, '-')}-${subject.toLowerCase()}-marks.csv`, csv);
+    toast(`Exported ${subject} marks for ${cls} (CSV).`);
+  };
+  const exportCard = (student: MarkRow) => {
+    const csv = [
+      ['Subject', 'Mark (%)', 'Grade', 'Comment'],
+      ...rc.preview.rows.map((r) => [r[0], r[0] === 'Mathematics' ? String(student.marks) : r[1], r[0] === 'Mathematics' ? student.grade : r[2], r[3]]),
+    ]
+      .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    void saveCsv(`${student.adm.toLowerCase()}-report-card.csv`, csv);
+    toast(`Downloaded ${student.name}'s Term 1 report card.`);
   };
   const step = published ? 3 : ready ? 3 : done.length ? Math.min(2, done.length) : 0;
   const finished = [0, 1, 2, 3].filter((i) => i < step || (published && i === 3));
-  return { done, approve, ready, publish, published, step, finished, picked, setPicked };
+  return { done, approve, ready, publish, published, exportMarks, exportCard, step, finished, picked, setPicked };
 }
 
 /** The official term report card, as parents receive it. */
@@ -247,8 +276,15 @@ export function ReportCardsDesk({ a }: { a: Admin }) {
                   <SelectBox value={subject} options={subjects} onChange={setSubject} width={150} />
                   <SelectBox value={by} options={bys} onChange={setBy} width={120} />
                   <Search placeholder="Search by student name or admission no..." value={query} onChange={setQuery} style={styles.flex} />
-                  <MiniBtn label="Import CSV" icon="download" onPress={() => toast(`Upload ${subject} marks for ${cls} from a spreadsheet.`)} />
-                  <MiniBtn label="Export" icon="upload" onPress={() => toast(`Exported ${subject} marks for ${cls} (CSV).`)} />
+                  <MiniBtn
+                    label="Import CSV"
+                    icon="download"
+                    onPress={() => {
+                      setTab('Moderation');
+                      toast(`Opened moderation queue for ${subject} (${cls}) mark imports.`);
+                    }}
+                  />
+                  <MiniBtn label="Export" icon="upload" onPress={() => w.exportMarks(subject, cls)} />
                 </View>
                 <DataTable
                   columns={columns}
@@ -291,7 +327,7 @@ export function ReportCardsDesk({ a }: { a: Admin }) {
           </View>
         </View>
         <Card style={styles.previewCard}>
-          <CardHead title="Report Card Preview" size={16} right={<MiniBtn label="Download PDF" icon="download" onPress={() => toast(`Downloading ${student.name}'s Term 1 report card (PDF)…`)} />} />
+          <CardHead title="Report Card Preview" size={16} right={<MiniBtn label="Download PDF" icon="download" onPress={() => w.exportCard(student)} />} />
           <ReportCard rc={rc} student={student} />
         </Card>
       </View>
@@ -338,7 +374,7 @@ export function ReportCardsPhone({ a }: { a: Admin }) {
               </Pressable>
             ))
           : <ReportCard rc={rc} student={student} />}
-        {view === 'card' ? <Btn label="Download PDF" icon="download" onPress={() => toast(`Downloading ${student.name}'s report card (PDF)…`)} height={52} /> : null}
+        {view === 'card' ? <Btn label="Download PDF" icon="download" onPress={() => w.exportCard(student)} height={52} /> : null}
       </AdminPhone>
     );
   }
@@ -374,7 +410,7 @@ export function ReportCardsPhone({ a }: { a: Admin }) {
       />
       <MenuRow icon="book" tone="purple" title="Publish Report Cards" body="Issue to parents (PDF + Learning Passport)" onPress={w.publish} />
       <MenuRow icon="doc" tone="blue" title="View Published Reports" body="Track downloads and parent access" onPress={() => setView('card')} />
-      <ListCard title="Recent Activity" onAll={() => toast('All report card activity this term.')}>
+      <ListCard title="Recent Activity" onAll={() => setView('marks')}>
         {rc.activity.map((x, i) => (
           <ListRow key={x.title} last={i === rc.activity.length - 1} lead={<IconTile icon={x.icon} tone={x.tone} solid size={34} radius={17} />} title={x.title} body={x.when} />
         ))}

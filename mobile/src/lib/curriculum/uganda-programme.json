@@ -1,0 +1,4639 @@
+{
+  "country": "UG",
+  "tracks": [
+    {
+      "id": 1,
+      "name": "NCDC",
+      "levels": [
+        {
+          "id": 1,
+          "name": "Primary",
+          "classes": [
+            {
+              "id": 7,
+              "name": "P4",
+              "grade": 4,
+              "subjects": [
+                {
+                  "id": 25,
+                  "code": "CAPE",
+                  "name": "Creative Arts and Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 23,
+                  "code": "ISC",
+                  "name": "Integrated Science",
+                  "compulsory": true
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 24,
+                  "code": "SST",
+                  "name": "Social Studies",
+                  "compulsory": true
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "name": "P5",
+              "grade": 5,
+              "subjects": [
+                {
+                  "id": 25,
+                  "code": "CAPE",
+                  "name": "Creative Arts and Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 23,
+                  "code": "ISC",
+                  "name": "Integrated Science",
+                  "compulsory": true
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 24,
+                  "code": "SST",
+                  "name": "Social Studies",
+                  "compulsory": true
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "name": "P6",
+              "grade": 6,
+              "subjects": [
+                {
+                  "id": 25,
+                  "code": "CAPE",
+                  "name": "Creative Arts and Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 23,
+                  "code": "ISC",
+                  "name": "Integrated Science",
+                  "compulsory": true
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 24,
+                  "code": "SST",
+                  "name": "Social Studies",
+                  "compulsory": true
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "name": "P7",
+              "grade": 7,
+              "subjects": [
+                {
+                  "id": 25,
+                  "code": "CAPE",
+                  "name": "Creative Arts and Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 23,
+                  "code": "ISC",
+                  "name": "Integrated Science",
+                  "compulsory": true
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 24,
+                  "code": "SST",
+                  "name": "Social Studies",
+                  "compulsory": true
+                }
+              ]
+            }
+          ],
+          "curriculum": {
+            "id": 3,
+            "name": "Uganda Primary (P4\u2013P7) \u2014 Maple Competency-Based Adaptation",
+            "short_name": "Maple Primary CBC adaptation",
+            "version_label": "Maple adaptation 2026",
+            "status": "active",
+            "basis": "maple_adaptation",
+            "curriculum_authority": "NCDC (adapted by Maple)",
+            "exam_authority": "UNEB",
+            "qualification": "Primary Leaving Examination (PLE)",
+            "effective_date": null,
+            "source": {
+              "title": "Primary Seven Curriculum, Set One",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-117-95-6",
+              "status": "verified"
+            },
+            "elements": [
+              {
+                "id": 26,
+                "kind": "key_learning_outcome",
+                "code": "self-assured",
+                "name": "Self-assured individuals",
+                "summary": "Self-motivated and self-managing, aware of their strengths and limits, and able to relate well to others.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 27,
+                "kind": "key_learning_outcome",
+                "code": "responsible-citizens",
+                "name": "Responsible and patriotic citizens",
+                "summary": "Hold the curriculum's values, respect cultures, act on environmental and health awareness and contribute to their community and nation.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 28,
+                "kind": "key_learning_outcome",
+                "code": "lifelong-learners",
+                "name": "Lifelong learners",
+                "summary": "Plan, reflect on and direct their own learning, and seek learning for personal and professional growth.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 29,
+                "kind": "key_learning_outcome",
+                "code": "positive-contributors",
+                "name": "Positive contributors to society",
+                "summary": "Apply the generic skills, understand society's and the economy's needs, design and evaluate solutions and decide sustainably.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 30,
+                "kind": "generic_skill",
+                "code": "critical-thinking",
+                "name": "Critical thinking and problem-solving",
+                "summary": "Investigation, analysis, reasoning, evaluation and decision-making.",
+                "indicators": [
+                  "Plan and carry out investigations",
+                  "Sort and analyse information",
+                  "Identify problems and ways forward",
+                  "Predict outcomes and make reasoned decisions",
+                  "Evaluate different solutions"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 31,
+                "kind": "generic_skill",
+                "code": "creativity",
+                "name": "Creativity and innovation",
+                "summary": "Developing ideas, exploring alternatives and designing solutions.",
+                "indicators": [
+                  "Use imagination to explore possibilities",
+                  "Work with others to generate ideas",
+                  "Suggest and develop new solutions",
+                  "Try out innovative alternatives",
+                  "Look for patterns and make generalisations"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 32,
+                "kind": "generic_skill",
+                "code": "communication",
+                "name": "Communication",
+                "summary": "Listening, speaking, reading, writing and presenting ideas.",
+                "indicators": [
+                  "Listen attentively and with comprehension",
+                  "Talk confidently and explain ideas and opinions clearly",
+                  "Read accurately and fluently",
+                  "Write and present coherently",
+                  "Use a range of media to communicate ideas"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 33,
+                "kind": "generic_skill",
+                "code": "cooperation",
+                "name": "Co-operation and self-directed learning",
+                "summary": "Teamwork, independent learning, persistence and time management.",
+                "indicators": [
+                  "Work effectively in diverse teams",
+                  "Interact effectively with others",
+                  "Take responsibility for own learning",
+                  "Work independently with persistence",
+                  "Manage goals and time"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 34,
+                "kind": "generic_skill",
+                "code": "mathematics-ict",
+                "name": "Mathematical computations and ICT proficiency",
+                "summary": "Numeracy, data interpretation and effective use of technology.",
+                "indicators": [
+                  "Use numbers and measurements accurately",
+                  "Interpret and interrogate mathematical data",
+                  "Use mathematics to justify and support decisions",
+                  "Use technology to create, manipulate and process information",
+                  "Use technology to collaborate, communicate and refine work"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 35,
+                "kind": "value",
+                "code": "respect",
+                "name": "Respect for humanity and the environment",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 36,
+                "kind": "value",
+                "code": "honesty",
+                "name": "Honesty and truthfulness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 37,
+                "kind": "value",
+                "code": "justice",
+                "name": "Justice and fairness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 38,
+                "kind": "value",
+                "code": "hard-work",
+                "name": "Hard work for self-reliance",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 39,
+                "kind": "value",
+                "code": "integrity",
+                "name": "Integrity",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 40,
+                "kind": "value",
+                "code": "creativity",
+                "name": "Creativity and innovativeness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 41,
+                "kind": "value",
+                "code": "social-responsibility",
+                "name": "Social responsibility",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 42,
+                "kind": "value",
+                "code": "social-harmony",
+                "name": "Social harmony",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 43,
+                "kind": "value",
+                "code": "national-unity",
+                "name": "National unity",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 44,
+                "kind": "value",
+                "code": "patriotism",
+                "name": "National consciousness and patriotism",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 45,
+                "kind": "cross_cutting_issue",
+                "code": "environment",
+                "name": "Environmental awareness",
+                "summary": "Protecting the environment and acting on climate change.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 46,
+                "kind": "cross_cutting_issue",
+                "code": "health",
+                "name": "Health awareness",
+                "summary": "Major health challenges, sanitation, clean water, hygiene and their prevention.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 47,
+                "kind": "cross_cutting_issue",
+                "code": "mixed-abilities",
+                "name": "Mixed abilities and involvement",
+                "summary": "Gender mainstreaming and including learners with special learning needs.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 48,
+                "kind": "cross_cutting_issue",
+                "code": "socio-economic",
+                "name": "Socio-economic issues",
+                "summary": "Poverty, energy, population growth, unemployment and other challenges facing Uganda.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 49,
+                "kind": "cross_cutting_issue",
+                "code": "citizenship",
+                "name": "Citizenship and patriotism",
+                "summary": "Diversity, equality, democracy, the right to be heard and fair treatment.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 50,
+                "kind": "cross_cutting_issue",
+                "code": "life-skills",
+                "name": "Life skills",
+                "summary": "Informed decisions, healthy behaviour, managing risk and coping with stress.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              }
+            ]
+          },
+          "sources": [
+            {
+              "code": "ncdc-p7-set-one-2012",
+              "title": "Primary Seven Curriculum, Set One",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-117-95-6",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p7-set-two-2012",
+              "title": "Primary Seven Curriculum, Set Two",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-117-96-3",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p5-set-one-2010",
+              "title": "Primary 5 Curriculum, Set One",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-91-8",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p6-set-one-2010",
+              "title": "Primary Six Curriculum, Set One",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-93-2",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p6-set-two-2010",
+              "title": "Primary Six Curriculum, Set Two",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-94-9",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p5-set-two-2009",
+              "title": "Primary 5 Curriculum, Set Two: Creative Arts and Physical Education",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2009,
+              "isbn": "",
+              "status": "verified",
+              "subject": "CAPE",
+              "subject_name": "Creative Arts and Physical Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-english-2010",
+              "title": "Primary Four English Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-43-7",
+              "status": "verified",
+              "subject": "ENG",
+              "subject_name": "English",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-science-2009",
+              "title": "Primary Four Integrated Science Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2009,
+              "isbn": "978-9970-117-46-8",
+              "status": "verified",
+              "subject": "ISC",
+              "subject_name": "Integrated Science",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-maths-2010",
+              "title": "Primary Four Mathematics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-40-6",
+              "status": "verified",
+              "subject": "MATH",
+              "subject_name": "Mathematics",
+              "note": "Maple's adaptation of it is phase P6 of the primary plan (N7)."
+            },
+            {
+              "code": "ncdc-p4-sst-2010",
+              "title": "Primary Four Social Studies Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2010,
+              "isbn": "978-9970-117-49-9",
+              "status": "verified",
+              "subject": "SST",
+              "subject_name": "Social Studies",
+              "note": ""
+            },
+            {
+              "code": "ncdc-aep-social-studies",
+              "title": "Accelerated Education Programme: Social Studies Syllabus, Levels 2 and 3",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "978-9970-00-104-0",
+              "status": "reference",
+              "subject": "SST",
+              "subject_name": "Social Studies",
+              "note": "For out-of-school learners of primary age: reference only."
+            },
+            {
+              "code": "ncdc-p4-cape-syllabus",
+              "title": "Primary Four Creative Arts and Physical Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "CAPE",
+              "subject_name": "Creative Arts and Physical Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-local-language-syllabus",
+              "title": "Primary Four Local Language Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LL",
+              "subject_name": "Local Language",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-re-syllabus",
+              "title": "Primary Four Religious Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-p4-kiswahili-manual-2022",
+              "title": "Primary Four Kiswahili Syllabus Training Manual",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "978-9970-675-56-2",
+              "status": "reference",
+              "subject": "KIS",
+              "subject_name": "Kiswahili",
+              "note": "Guidance until Maple offers Kiswahili at primary (N7)."
+            }
+          ],
+          "assessment": null
+        },
+        {
+          "id": 2,
+          "name": "Lower Secondary",
+          "classes": [
+            {
+              "id": 11,
+              "name": "S1",
+              "grade": 8,
+              "subjects": [
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": true
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 31,
+                  "code": "ENT",
+                  "name": "Entrepreneurship",
+                  "compulsory": true
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": true
+                },
+                {
+                  "id": 28,
+                  "code": "HPE",
+                  "name": "History and Political Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 4,
+                  "code": "PE",
+                  "name": "Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 27,
+                  "code": "GSC",
+                  "name": "General Science",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 32,
+                  "code": "ICT",
+                  "name": "Information and Communication Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 30,
+                  "code": "NFT",
+                  "name": "Nutrition and Food Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 29,
+                  "code": "PA",
+                  "name": "Performing Arts",
+                  "compulsory": false
+                },
+                {
+                  "id": 26,
+                  "code": "SGN",
+                  "name": "Sign Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 33,
+                  "code": "TD",
+                  "name": "Technology and Design",
+                  "compulsory": false
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "name": "S2",
+              "grade": 9,
+              "subjects": [
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": true
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 31,
+                  "code": "ENT",
+                  "name": "Entrepreneurship",
+                  "compulsory": true
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": true
+                },
+                {
+                  "id": 28,
+                  "code": "HPE",
+                  "name": "History and Political Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 4,
+                  "code": "PE",
+                  "name": "Physical Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": true
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 27,
+                  "code": "GSC",
+                  "name": "General Science",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 32,
+                  "code": "ICT",
+                  "name": "Information and Communication Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 30,
+                  "code": "NFT",
+                  "name": "Nutrition and Food Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 29,
+                  "code": "PA",
+                  "name": "Performing Arts",
+                  "compulsory": false
+                },
+                {
+                  "id": 26,
+                  "code": "SGN",
+                  "name": "Sign Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 33,
+                  "code": "TD",
+                  "name": "Technology and Design",
+                  "compulsory": false
+                }
+              ]
+            },
+            {
+              "id": 13,
+              "name": "S3",
+              "grade": 10,
+              "subjects": [
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": true
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": true
+                },
+                {
+                  "id": 28,
+                  "code": "HPE",
+                  "name": "History and Political Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 31,
+                  "code": "ENT",
+                  "name": "Entrepreneurship",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 27,
+                  "code": "GSC",
+                  "name": "General Science",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 32,
+                  "code": "ICT",
+                  "name": "Information and Communication Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 30,
+                  "code": "NFT",
+                  "name": "Nutrition and Food Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 29,
+                  "code": "PA",
+                  "name": "Performing Arts",
+                  "compulsory": false
+                },
+                {
+                  "id": 4,
+                  "code": "PE",
+                  "name": "Physical Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 26,
+                  "code": "SGN",
+                  "name": "Sign Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 33,
+                  "code": "TD",
+                  "name": "Technology and Design",
+                  "compulsory": false
+                }
+              ]
+            },
+            {
+              "id": 14,
+              "name": "S4",
+              "grade": 11,
+              "subjects": [
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": true
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": true
+                },
+                {
+                  "id": 1,
+                  "code": "ENG",
+                  "name": "English",
+                  "compulsory": true
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": true
+                },
+                {
+                  "id": 28,
+                  "code": "HPE",
+                  "name": "History and Political Education",
+                  "compulsory": true
+                },
+                {
+                  "id": 2,
+                  "code": "MATH",
+                  "name": "Mathematics",
+                  "compulsory": true
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 31,
+                  "code": "ENT",
+                  "name": "Entrepreneurship",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 27,
+                  "code": "GSC",
+                  "name": "General Science",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 32,
+                  "code": "ICT",
+                  "name": "Information and Communication Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 30,
+                  "code": "NFT",
+                  "name": "Nutrition and Food Technology",
+                  "compulsory": false
+                },
+                {
+                  "id": 29,
+                  "code": "PA",
+                  "name": "Performing Arts",
+                  "compulsory": false
+                },
+                {
+                  "id": 4,
+                  "code": "PE",
+                  "name": "Physical Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 3,
+                  "code": "RE",
+                  "name": "Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 26,
+                  "code": "SGN",
+                  "name": "Sign Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 33,
+                  "code": "TD",
+                  "name": "Technology and Design",
+                  "compulsory": false
+                }
+              ]
+            }
+          ],
+          "curriculum": {
+            "id": 1,
+            "name": "Uganda Lower Secondary \u2014 Competency-Based Curriculum (CBC)",
+            "short_name": "Uganda Lower Secondary CBC",
+            "version_label": "Framework 2019",
+            "status": "active",
+            "basis": "official",
+            "curriculum_authority": "NCDC",
+            "exam_authority": "UNEB",
+            "qualification": "Uganda Certificate of Education (UCE)",
+            "effective_date": null,
+            "source": {
+              "title": "Lower Secondary Curriculum: Curriculum Framework",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-130-9",
+              "status": "verified"
+            },
+            "elements": [
+              {
+                "id": 1,
+                "kind": "key_learning_outcome",
+                "code": "self-assured",
+                "name": "Self-assured individuals",
+                "summary": "Self-motivated and self-managing, aware of their strengths and limits, and able to relate well to others.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 2,
+                "kind": "key_learning_outcome",
+                "code": "responsible-citizens",
+                "name": "Responsible and patriotic citizens",
+                "summary": "Hold the curriculum's values, respect cultures, act on environmental and health awareness and contribute to their community and nation.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 3,
+                "kind": "key_learning_outcome",
+                "code": "lifelong-learners",
+                "name": "Lifelong learners",
+                "summary": "Plan, reflect on and direct their own learning, and seek learning for personal and professional growth.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 4,
+                "kind": "key_learning_outcome",
+                "code": "positive-contributors",
+                "name": "Positive contributors to society",
+                "summary": "Apply the generic skills, understand society's and the economy's needs, design and evaluate solutions and decide sustainably.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "6"
+              },
+              {
+                "id": 5,
+                "kind": "generic_skill",
+                "code": "critical-thinking",
+                "name": "Critical thinking and problem-solving",
+                "summary": "Investigation, analysis, reasoning, evaluation and decision-making.",
+                "indicators": [
+                  "Plan and carry out investigations",
+                  "Sort and analyse information",
+                  "Identify problems and ways forward",
+                  "Predict outcomes and make reasoned decisions",
+                  "Evaluate different solutions"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 6,
+                "kind": "generic_skill",
+                "code": "creativity",
+                "name": "Creativity and innovation",
+                "summary": "Developing ideas, exploring alternatives and designing solutions.",
+                "indicators": [
+                  "Use imagination to explore possibilities",
+                  "Work with others to generate ideas",
+                  "Suggest and develop new solutions",
+                  "Try out innovative alternatives",
+                  "Look for patterns and make generalisations"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 7,
+                "kind": "generic_skill",
+                "code": "communication",
+                "name": "Communication",
+                "summary": "Listening, speaking, reading, writing and presenting ideas.",
+                "indicators": [
+                  "Listen attentively and with comprehension",
+                  "Talk confidently and explain ideas and opinions clearly",
+                  "Read accurately and fluently",
+                  "Write and present coherently",
+                  "Use a range of media to communicate ideas"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 8,
+                "kind": "generic_skill",
+                "code": "cooperation",
+                "name": "Co-operation and self-directed learning",
+                "summary": "Teamwork, independent learning, persistence and time management.",
+                "indicators": [
+                  "Work effectively in diverse teams",
+                  "Interact effectively with others",
+                  "Take responsibility for own learning",
+                  "Work independently with persistence",
+                  "Manage goals and time"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 9,
+                "kind": "generic_skill",
+                "code": "mathematics-ict",
+                "name": "Mathematical computations and ICT proficiency",
+                "summary": "Numeracy, data interpretation and effective use of technology.",
+                "indicators": [
+                  "Use numbers and measurements accurately",
+                  "Interpret and interrogate mathematical data",
+                  "Use mathematics to justify and support decisions",
+                  "Use technology to create, manipulate and process information",
+                  "Use technology to collaborate, communicate and refine work"
+                ],
+                "assessed": true,
+                "pages": "7\u20138"
+              },
+              {
+                "id": 10,
+                "kind": "value",
+                "code": "respect",
+                "name": "Respect for humanity and the environment",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 11,
+                "kind": "value",
+                "code": "honesty",
+                "name": "Honesty and truthfulness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 12,
+                "kind": "value",
+                "code": "justice",
+                "name": "Justice and fairness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 13,
+                "kind": "value",
+                "code": "hard-work",
+                "name": "Hard work for self-reliance",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 14,
+                "kind": "value",
+                "code": "integrity",
+                "name": "Integrity",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 15,
+                "kind": "value",
+                "code": "creativity",
+                "name": "Creativity and innovativeness",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 16,
+                "kind": "value",
+                "code": "social-responsibility",
+                "name": "Social responsibility",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 17,
+                "kind": "value",
+                "code": "social-harmony",
+                "name": "Social harmony",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 18,
+                "kind": "value",
+                "code": "national-unity",
+                "name": "National unity",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 19,
+                "kind": "value",
+                "code": "patriotism",
+                "name": "National consciousness and patriotism",
+                "summary": "",
+                "indicators": [],
+                "assessed": false,
+                "pages": "7"
+              },
+              {
+                "id": 20,
+                "kind": "cross_cutting_issue",
+                "code": "environment",
+                "name": "Environmental awareness",
+                "summary": "Protecting the environment and acting on climate change.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 21,
+                "kind": "cross_cutting_issue",
+                "code": "health",
+                "name": "Health awareness",
+                "summary": "Major health challenges, sanitation, clean water, hygiene and their prevention.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 22,
+                "kind": "cross_cutting_issue",
+                "code": "mixed-abilities",
+                "name": "Mixed abilities and involvement",
+                "summary": "Gender mainstreaming and including learners with special learning needs.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 23,
+                "kind": "cross_cutting_issue",
+                "code": "socio-economic",
+                "name": "Socio-economic issues",
+                "summary": "Poverty, energy, population growth, unemployment and other challenges facing Uganda.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 24,
+                "kind": "cross_cutting_issue",
+                "code": "citizenship",
+                "name": "Citizenship and patriotism",
+                "summary": "Diversity, equality, democracy, the right to be heard and fair treatment.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              },
+              {
+                "id": 25,
+                "kind": "cross_cutting_issue",
+                "code": "life-skills",
+                "name": "Life skills",
+                "summary": "Informed decisions, healthy behaviour, managing risk and coping with stress.",
+                "indicators": [],
+                "assessed": true,
+                "pages": "10"
+              }
+            ]
+          },
+          "sources": [
+            {
+              "code": "ncdc-lsc-framework-2019",
+              "title": "Lower Secondary Curriculum: Curriculum Framework",
+              "kind": "framework",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-130-9",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-agriculture-2019",
+              "title": "Lower Secondary Curriculum: Agriculture Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-120-0",
+              "status": "verified",
+              "subject": "AGR",
+              "subject_name": "Agriculture",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-arabic-2019",
+              "title": "Lower Secondary Curriculum: Arabic Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-122-4",
+              "status": "verified",
+              "subject": "ARA",
+              "subject_name": "Arabic",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-art-design-2019",
+              "title": "Lower Secondary Curriculum: Art and Design Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-125-5",
+              "status": "verified",
+              "subject": "ART",
+              "subject_name": "Art and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-biology-2019",
+              "title": "Lower Secondary Curriculum: Biology Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-115-6",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-chemistry-2019",
+              "title": "Lower Secondary Curriculum: Chemistry Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-116-3",
+              "status": "verified",
+              "subject": "CHE",
+              "subject_name": "Chemistry",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-general-science-2019",
+              "title": "Lower Secondary Curriculum: General Science Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-129-3",
+              "status": "verified",
+              "subject": "GSC",
+              "subject_name": "General Science",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-hpe-2019",
+              "title": "Lower Secondary Curriculum: History and Political Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-112-5",
+              "status": "verified",
+              "subject": "HPE",
+              "subject_name": "History and Political Education",
+              "note": "The June 2023 reissue is held and is the source (NR4)."
+            },
+            {
+              "code": "ncdc-lsc-ict-2019",
+              "title": "Lower Secondary Curriculum: Information and Communication Technology Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-121-7",
+              "status": "verified",
+              "subject": "ICT",
+              "subject_name": "Information and Communication Technology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-nft-2019",
+              "title": "Lower Secondary Curriculum: Nutrition and Food Technology Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-128-6",
+              "status": "verified",
+              "subject": "NFT",
+              "subject_name": "Nutrition and Food Technology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-pe-2019",
+              "title": "Lower Secondary Curriculum: Physical Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-117-0",
+              "status": "verified",
+              "subject": "PE",
+              "subject_name": "Physical Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-physics-2019",
+              "title": "Lower Secondary Curriculum: Physics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-114-9",
+              "status": "verified",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-td-2019",
+              "title": "Lower Secondary Curriculum: Technology and Design Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-127-9",
+              "status": "verified",
+              "subject": "TD",
+              "subject_name": "Technology and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-aep-biology-2023",
+              "title": "Accelerated Education Programme: Biology Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-60-6",
+              "status": "reference",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-biology-2019",
+              "title": "Accelerated Education Programme: Biology Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "reference",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-chemistry-2023",
+              "title": "Accelerated Education Programme: Chemistry Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-59-0",
+              "status": "reference",
+              "subject": "CHE",
+              "subject_name": "Chemistry",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-chemistry-2019",
+              "title": "Accelerated Education Programme: Chemistry Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "reference",
+              "subject": "CHE",
+              "subject_name": "Chemistry",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-english-2023",
+              "title": "Accelerated Education Programme: English Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-58-3",
+              "status": "reference",
+              "subject": "ENG",
+              "subject_name": "English",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-english-2019",
+              "title": "Accelerated Education Programme: English Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "reference",
+              "subject": "ENG",
+              "subject_name": "English",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-geography-2023",
+              "title": "Accelerated Education Programme: Geography Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-57-6",
+              "status": "reference",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-geography-2019",
+              "title": "Accelerated Education Programme: Geography Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-171-2",
+              "status": "reference",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-history-2023",
+              "title": "Accelerated Education Programme: History Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-53-8",
+              "status": "reference",
+              "subject": "HPE",
+              "subject_name": "History and Political Education",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-history-2019",
+              "title": "Accelerated Education Programme: History Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-167-5",
+              "status": "reference",
+              "subject": "HPE",
+              "subject_name": "History and Political Education",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-ict-2023",
+              "title": "Accelerated Education Programme: ICT Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-56-9",
+              "status": "reference",
+              "subject": "ICT",
+              "subject_name": "Information and Communication Technology",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-mathematics-2023",
+              "title": "Accelerated Education Programme: Mathematics Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-62-0",
+              "status": "reference",
+              "subject": "MATH",
+              "subject_name": "Mathematics",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-mathematics-2019",
+              "title": "Accelerated Education Programme: Mathematics Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "978-9970-00-165-1",
+              "status": "reference",
+              "subject": "MATH",
+              "subject_name": "Mathematics",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-pe-2023",
+              "title": "Accelerated Education Programme: Physical Education Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-54-5",
+              "status": "reference",
+              "subject": "PE",
+              "subject_name": "Physical Education",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-physics-2023",
+              "title": "Accelerated Education Programme: Physics Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-55-2",
+              "status": "reference",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-physics-2019",
+              "title": "Accelerated Education Programme: Physics Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "reference",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-cre-2023",
+              "title": "Accelerated Education Programme: Christian Religious Education Syllabus, Levels 1 and 2 (Revised Edition)",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2023,
+              "isbn": "978-9970-494-61-3",
+              "status": "reference",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-aep-cre-2019",
+              "title": "Accelerated Education Programme: Christian Religious Education Syllabus, Levels 1 and 2",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "reference",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": "For out-of-school learners; not the S1\u2013S4 syllabus (NR1)."
+            },
+            {
+              "code": "ncdc-lsc-chinese-syllabus",
+              "title": "Lower Secondary Curriculum: Chinese Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "CHI",
+              "subject_name": "Chinese",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-english-syllabus",
+              "title": "Lower Secondary Curriculum: English Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ENG",
+              "subject_name": "English",
+              "note": "Only the Accelerated Education Programme syllabus is held (NR1)."
+            },
+            {
+              "code": "ncdc-lsc-entrepreneurship-syllabus",
+              "title": "Lower Secondary Curriculum: Entrepreneurship Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ENT",
+              "subject_name": "Entrepreneurship",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-french-syllabus",
+              "title": "Lower Secondary Curriculum: French Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "FRE",
+              "subject_name": "French",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-geography-syllabus",
+              "title": "Lower Secondary Curriculum: Geography Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": "Only the Accelerated Education Programme syllabus is held (NR1)."
+            },
+            {
+              "code": "ncdc-lsc-german-syllabus",
+              "title": "Lower Secondary Curriculum: German Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GER",
+              "subject_name": "German",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-kiswahili-syllabus",
+              "title": "Lower Secondary Curriculum: Kiswahili Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "KIS",
+              "subject_name": "Kiswahili",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-latin-syllabus",
+              "title": "Lower Secondary Curriculum: Latin Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LAT",
+              "subject_name": "Latin",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-literature-syllabus",
+              "title": "Lower Secondary Curriculum: Literature in English Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LIT",
+              "subject_name": "Literature in English",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-local-language-syllabus",
+              "title": "Lower Secondary Curriculum: Local Language Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LL",
+              "subject_name": "Local Language",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-mathematics-syllabus",
+              "title": "Lower Secondary Curriculum: Mathematics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "MATH",
+              "subject_name": "Mathematics",
+              "note": "Only the Accelerated Education Programme syllabus is held (NR1)."
+            },
+            {
+              "code": "ncdc-lsc-performing-arts-syllabus",
+              "title": "Lower Secondary Curriculum: Performing Arts Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "PA",
+              "subject_name": "Performing Arts",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-cre-syllabus",
+              "title": "Lower Secondary Curriculum: Christian Religious Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": "Only the Accelerated Education Programme syllabus is held (NR1)."
+            },
+            {
+              "code": "ncdc-lsc-ire-syllabus",
+              "title": "Lower Secondary Curriculum: Islamic Religious Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-assessment-framework",
+              "title": "Lower Secondary Assessment Framework",
+              "kind": "assessment_framework",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "uneb-uce-guidelines",
+              "title": "Uganda Certificate of Education Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "UNEB",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-biology-2022",
+              "title": "Sample Assessment Items for S1 and S2: Biology",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-english-2022",
+              "title": "Sample Assessment Items for S1 and S2: English",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "ENG",
+              "subject_name": "English",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-general-science-2022",
+              "title": "Sample Assessment Items for S1 and S2: General Science",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "GSC",
+              "subject_name": "General Science",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-geography-2022",
+              "title": "Sample Assessment Items for S1 and S2: Geography",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-ict-2022",
+              "title": "Sample Assessment Items for S1 and S2: ICT",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "ICT",
+              "subject_name": "Information and Communication Technology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-literature-2022",
+              "title": "Sample Assessment Items for S1 and S2: Literature in English",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "LIT",
+              "subject_name": "Literature in English",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-mathematics-2022",
+              "title": "Sample Assessment Items for S1 and S2: Mathematics",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "MATH",
+              "subject_name": "Mathematics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-nft-2022",
+              "title": "Sample Assessment Items for S1 and S2: Nutrition and Food Technology",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "NFT",
+              "subject_name": "Nutrition and Food Technology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-pe-2022",
+              "title": "Sample Assessment Items for S1 and S2: Physical Education",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "PE",
+              "subject_name": "Physical Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-physics-2022",
+              "title": "Sample Assessment Items for S1 and S2: Physics",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-sample-td-2022",
+              "title": "Sample Assessment Items for S1 and S2: Technology and Design",
+              "kind": "sample_items",
+              "authority": "NCDC",
+              "year": 2022,
+              "isbn": "",
+              "status": "verified",
+              "subject": "TD",
+              "subject_name": "Technology and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-agriculture-prototype-2020",
+              "title": "Senior One Textbook Prototype: Agriculture",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "AGR",
+              "subject_name": "Agriculture",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-biology-prototype-2020",
+              "title": "Senior One Textbook Prototype: Biology",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-general-science-prototype-2020",
+              "title": "Senior One Textbook Prototype: General Science",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "GSC",
+              "subject_name": "General Science",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-geography-prototype-2020",
+              "title": "Senior One Textbook Prototype: Geography",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-nft-prototype-2020",
+              "title": "Senior One Textbook Prototype: Nutrition and Food Technology",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "NFT",
+              "subject_name": "Nutrition and Food Technology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-cre-prototype-2020",
+              "title": "Senior One Textbook Prototype: Christian Religious Education",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "RE",
+              "subject_name": "Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-td-prototype-2020",
+              "title": "Senior One Textbook Prototype: Technology and Design",
+              "kind": "prototype",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "TD",
+              "subject_name": "Technology and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-biology-tg-2020",
+              "title": "Senior One Teacher's Guide Prototype: Biology",
+              "kind": "teachers_guide",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-geography-tg-2020",
+              "title": "Senior One Teacher's Guide Prototype: Geography",
+              "kind": "teachers_guide",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s1-physics-tg-2020",
+              "title": "Senior One Teacher's Guide Prototype: Physics",
+              "kind": "teachers_guide",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "",
+              "status": "verified",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-s4-hpe-learners-book-2021",
+              "title": "History and Political Education: Senior Four Learner's Book",
+              "kind": "learners_book",
+              "authority": "NCDC",
+              "year": 2021,
+              "isbn": "978-9970-898-18-3",
+              "status": "verified",
+              "subject": "HPE",
+              "subject_name": "History and Political Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-lsc-pbl-guidelines-2024",
+              "title": "Guidelines on Project-Based Learning",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": 2024,
+              "isbn": "978-9970-494-69-9",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": "Sets the Project Work standards (N4)."
+            },
+            {
+              "code": "ncdc-lsc-school-time-2024",
+              "title": "Guidelines on the Utilisation of School Time after 2:55 pm",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": 2024,
+              "isbn": "978-9970-494-70-5",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": "Co-curricular time (N8)."
+            },
+            {
+              "code": "ncdc-aep-guidance-counselling-2019",
+              "title": "Accelerated Education Programme: Integration of Guidance and Counselling",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": 2019,
+              "isbn": "",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": "Guidance and counselling for staff (N8)."
+            },
+            {
+              "code": "ncdc-teacher-support-assessment",
+              "title": "Digital Content for Teacher Support, Module 4: Assessment in CBC",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-textbook-specification",
+              "title": "Textbook Specification",
+              "kind": "guideline",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": "How Maple's own learner books and teacher guides are built (N6)."
+            }
+          ],
+          "assessment": null
+        },
+        {
+          "id": 3,
+          "name": "Advanced Secondary",
+          "classes": [
+            {
+              "id": 15,
+              "name": "S5",
+              "grade": 12,
+              "subjects": [
+                {
+                  "id": 46,
+                  "code": "GP",
+                  "name": "General Paper",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": false
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 38,
+                  "code": "CRE",
+                  "name": "Christian Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 41,
+                  "code": "CT",
+                  "name": "Clothing and Textile",
+                  "compulsory": false
+                },
+                {
+                  "id": 36,
+                  "code": "ECO",
+                  "name": "Economics",
+                  "compulsory": false
+                },
+                {
+                  "id": 37,
+                  "code": "ENTED",
+                  "name": "Entrepreneurship Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 42,
+                  "code": "FN",
+                  "name": "Food and Nutrition",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 35,
+                  "code": "HIS",
+                  "name": "History",
+                  "compulsory": false
+                },
+                {
+                  "id": 39,
+                  "code": "IRE",
+                  "name": "Islamic Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 43,
+                  "code": "MW",
+                  "name": "Metal Work",
+                  "compulsory": false
+                },
+                {
+                  "id": 40,
+                  "code": "MUS",
+                  "name": "Music",
+                  "compulsory": false
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": false
+                },
+                {
+                  "id": 34,
+                  "code": "PMATH",
+                  "name": "Principal Mathematics",
+                  "compulsory": false
+                },
+                {
+                  "id": 48,
+                  "code": "SICT",
+                  "name": "Subsidiary ICT",
+                  "compulsory": false
+                },
+                {
+                  "id": 47,
+                  "code": "SMATH",
+                  "name": "Subsidiary Mathematics",
+                  "compulsory": false
+                },
+                {
+                  "id": 45,
+                  "code": "TDR",
+                  "name": "Technical Drawing",
+                  "compulsory": false
+                },
+                {
+                  "id": 44,
+                  "code": "WW",
+                  "name": "Wood Work",
+                  "compulsory": false
+                }
+              ]
+            },
+            {
+              "id": 16,
+              "name": "S6",
+              "grade": 13,
+              "subjects": [
+                {
+                  "id": 46,
+                  "code": "GP",
+                  "name": "General Paper",
+                  "compulsory": true
+                },
+                {
+                  "id": 7,
+                  "code": "AGR",
+                  "name": "Agriculture",
+                  "compulsory": false
+                },
+                {
+                  "id": 16,
+                  "code": "ARA",
+                  "name": "Arabic",
+                  "compulsory": false
+                },
+                {
+                  "id": 13,
+                  "code": "ART",
+                  "name": "Art and Design",
+                  "compulsory": false
+                },
+                {
+                  "id": 9,
+                  "code": "BIO",
+                  "name": "Biology",
+                  "compulsory": false
+                },
+                {
+                  "id": 10,
+                  "code": "CHE",
+                  "name": "Chemistry",
+                  "compulsory": false
+                },
+                {
+                  "id": 18,
+                  "code": "CHI",
+                  "name": "Chinese",
+                  "compulsory": false
+                },
+                {
+                  "id": 38,
+                  "code": "CRE",
+                  "name": "Christian Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 41,
+                  "code": "CT",
+                  "name": "Clothing and Textile",
+                  "compulsory": false
+                },
+                {
+                  "id": 36,
+                  "code": "ECO",
+                  "name": "Economics",
+                  "compulsory": false
+                },
+                {
+                  "id": 37,
+                  "code": "ENTED",
+                  "name": "Entrepreneurship Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 42,
+                  "code": "FN",
+                  "name": "Food and Nutrition",
+                  "compulsory": false
+                },
+                {
+                  "id": 14,
+                  "code": "FRE",
+                  "name": "French",
+                  "compulsory": false
+                },
+                {
+                  "id": 8,
+                  "code": "GEO",
+                  "name": "Geography",
+                  "compulsory": false
+                },
+                {
+                  "id": 15,
+                  "code": "GER",
+                  "name": "German",
+                  "compulsory": false
+                },
+                {
+                  "id": 35,
+                  "code": "HIS",
+                  "name": "History",
+                  "compulsory": false
+                },
+                {
+                  "id": 39,
+                  "code": "IRE",
+                  "name": "Islamic Religious Education",
+                  "compulsory": false
+                },
+                {
+                  "id": 6,
+                  "code": "KIS",
+                  "name": "Kiswahili",
+                  "compulsory": false
+                },
+                {
+                  "id": 17,
+                  "code": "LAT",
+                  "name": "Latin",
+                  "compulsory": false
+                },
+                {
+                  "id": 12,
+                  "code": "LIT",
+                  "name": "Literature in English",
+                  "compulsory": false
+                },
+                {
+                  "id": 5,
+                  "code": "LL",
+                  "name": "Local Language",
+                  "compulsory": false
+                },
+                {
+                  "id": 43,
+                  "code": "MW",
+                  "name": "Metal Work",
+                  "compulsory": false
+                },
+                {
+                  "id": 40,
+                  "code": "MUS",
+                  "name": "Music",
+                  "compulsory": false
+                },
+                {
+                  "id": 11,
+                  "code": "PHY",
+                  "name": "Physics",
+                  "compulsory": false
+                },
+                {
+                  "id": 34,
+                  "code": "PMATH",
+                  "name": "Principal Mathematics",
+                  "compulsory": false
+                },
+                {
+                  "id": 48,
+                  "code": "SICT",
+                  "name": "Subsidiary ICT",
+                  "compulsory": false
+                },
+                {
+                  "id": 47,
+                  "code": "SMATH",
+                  "name": "Subsidiary Mathematics",
+                  "compulsory": false
+                },
+                {
+                  "id": 45,
+                  "code": "TDR",
+                  "name": "Technical Drawing",
+                  "compulsory": false
+                },
+                {
+                  "id": 44,
+                  "code": "WW",
+                  "name": "Wood Work",
+                  "compulsory": false
+                }
+              ]
+            }
+          ],
+          "curriculum": null,
+          "sources": [
+            {
+              "code": "ncdc-asc-agriculture-2025",
+              "title": "Advanced Secondary Curriculum: Agriculture Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-45-6",
+              "status": "verified",
+              "subject": "AGR",
+              "subject_name": "Agriculture",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-biology-2025",
+              "title": "Advanced Secondary Curriculum: Biology Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-23-4",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-chemistry-2025",
+              "title": "Advanced Secondary Curriculum: Chemistry Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-43-2",
+              "status": "verified",
+              "subject": "CHE",
+              "subject_name": "Chemistry",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-cre-2025",
+              "title": "Advanced Secondary Curriculum: Christian Religious Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-33-3",
+              "status": "verified",
+              "subject": "CRE",
+              "subject_name": "Christian Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-clothing-textile-2025",
+              "title": "Advanced Secondary Curriculum: Clothing and Textiles Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-47-0",
+              "status": "verified",
+              "subject": "CT",
+              "subject_name": "Clothing and Textile",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-economics-2025",
+              "title": "Advanced Secondary Curriculum: Economics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-40-1",
+              "status": "verified",
+              "subject": "ECO",
+              "subject_name": "Economics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-entrepreneurship-2025",
+              "title": "Advanced Secondary Curriculum: Entrepreneurship Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-29-6",
+              "status": "verified",
+              "subject": "ENTED",
+              "subject_name": "Entrepreneurship Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-food-nutrition-2025",
+              "title": "Advanced Secondary Curriculum: Food and Nutrition Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-32-6",
+              "status": "verified",
+              "subject": "FN",
+              "subject_name": "Food and Nutrition",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-general-paper-2025",
+              "title": "Advanced Secondary Curriculum: General Paper Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-494-99-6",
+              "status": "verified",
+              "subject": "GP",
+              "subject_name": "General Paper",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-geography-2025",
+              "title": "Advanced Secondary Curriculum: Geography Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2025,
+              "isbn": "978-9970-675-52-8",
+              "status": "verified",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": ""
+            },
+            {
+              "code": "ncdc-uace-syllabi-2013-v1",
+              "title": "Teaching Syllabi for the Uganda Advanced Certificate of Education, Volume 1: Biology, Chemistry, Agriculture",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2013,
+              "isbn": "978-9970-00-046-3",
+              "status": "reference",
+              "subject": "",
+              "subject_name": "",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-uace-syllabi-2013-v2",
+              "title": "Teaching Syllabi for the Uganda Advanced Certificate of Education, Volume 2: Physics, Mathematics",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2013,
+              "isbn": "978-9970-00-047-0",
+              "status": "reference",
+              "subject": "",
+              "subject_name": "",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-uace-syllabi-2013-v3",
+              "title": "Teaching Syllabi for the Uganda Advanced Certificate of Education, Volume 3: Engineering Metalwork, Technical Drawing, Woodwork",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2013,
+              "isbn": "978-9970-00-048-7",
+              "status": "reference",
+              "subject": "",
+              "subject_name": "",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-uace-syllabi-2013-v4",
+              "title": "Teaching Syllabi for the Uganda Advanced Certificate of Education, Volume 4: Economics, Geography, History",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2013,
+              "isbn": "978-9970-00-049-4",
+              "status": "reference",
+              "subject": "",
+              "subject_name": "",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5). A 2016 printing is also held."
+            },
+            {
+              "code": "ncdc-uace-syllabi-2013-v7",
+              "title": "Teaching Syllabi for the Uganda Advanced Certificate of Education, Volume 7: Clothing and Textiles, Foods and Nutrition",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2013,
+              "isbn": "978-9970-00-052-4",
+              "status": "reference",
+              "subject": "",
+              "subject_name": "",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-uace-entrepreneurship-2012",
+              "title": "Entrepreneurship Education Teaching Syllabus for the Uganda Advanced Certificate of Education",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-00-000-5",
+              "status": "reference",
+              "subject": "ENTED",
+              "subject_name": "Entrepreneurship Education",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-al-general-paper-2020",
+              "title": "Advanced Level Syllabus: General Paper, Revised Edition",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "978-9970-898-16-9",
+              "status": "reference",
+              "subject": "GP",
+              "subject_name": "General Paper",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-al-subsidiary-mathematics-2020",
+              "title": "Advanced Level Syllabus: Subsidiary Mathematics, Revised Edition",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": 2020,
+              "isbn": "978-9970-898-15-2",
+              "status": "reference",
+              "subject": "SMATH",
+              "subject_name": "Subsidiary Mathematics",
+              "note": "Earlier syllabus, superseded by the 2025 curriculum, whose syllabus is awaited: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-asc-arabic-syllabus",
+              "title": "Advanced Secondary Curriculum: Arabic Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ARA",
+              "subject_name": "Arabic",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-art-design-syllabus",
+              "title": "Advanced Secondary Curriculum: Art and Design Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ART",
+              "subject_name": "Art and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-chinese-syllabus",
+              "title": "Advanced Secondary Curriculum: Chinese Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "CHI",
+              "subject_name": "Chinese",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-french-syllabus",
+              "title": "Advanced Secondary Curriculum: French Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "FRE",
+              "subject_name": "French",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-german-syllabus",
+              "title": "Advanced Secondary Curriculum: German Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GER",
+              "subject_name": "German",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-history-syllabus",
+              "title": "Advanced Secondary Curriculum: History Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "HIS",
+              "subject_name": "History",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-ire-syllabus",
+              "title": "Advanced Secondary Curriculum: Islamic Religious Education Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "IRE",
+              "subject_name": "Islamic Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-kiswahili-syllabus",
+              "title": "Advanced Secondary Curriculum: Kiswahili Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "KIS",
+              "subject_name": "Kiswahili",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-latin-syllabus",
+              "title": "Advanced Secondary Curriculum: Latin Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LAT",
+              "subject_name": "Latin",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-literature-syllabus",
+              "title": "Advanced Secondary Curriculum: Literature in English Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LIT",
+              "subject_name": "Literature in English",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-local-languages-syllabus",
+              "title": "Advanced Secondary Curriculum: Local Languages Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LL",
+              "subject_name": "Local Language",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-metal-work-syllabus",
+              "title": "Advanced Secondary Curriculum: Metal Work Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "MW",
+              "subject_name": "Metal Work",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-music-syllabus",
+              "title": "Advanced Secondary Curriculum: Music Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "MUS",
+              "subject_name": "Music",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-physics-syllabus",
+              "title": "Advanced Secondary Curriculum: Physics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-principal-mathematics-syllabus",
+              "title": "Advanced Secondary Curriculum: Principal Mathematics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "PMATH",
+              "subject_name": "Principal Mathematics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-subsidiary-ict-syllabus",
+              "title": "Advanced Secondary Curriculum: Subsidiary ICT Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "SICT",
+              "subject_name": "Subsidiary ICT",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-subsidiary-mathematics-syllabus",
+              "title": "Advanced Secondary Curriculum: Subsidiary Mathematics Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "SMATH",
+              "subject_name": "Subsidiary Mathematics",
+              "note": "The 2020 revised edition of the earlier syllabus is held."
+            },
+            {
+              "code": "ncdc-asc-technical-drawing-syllabus",
+              "title": "Advanced Secondary Curriculum: Technical Drawing Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "TDR",
+              "subject_name": "Technical Drawing",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-wood-work-syllabus",
+              "title": "Advanced Secondary Curriculum: Wood Work Syllabus",
+              "kind": "syllabus",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "WW",
+              "subject_name": "Wood Work",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-assessment-framework-2026",
+              "title": "Assessment Framework for the Advanced Secondary Curriculum",
+              "kind": "assessment_framework",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-50-7",
+              "status": "verified",
+              "subject": "",
+              "subject_name": "",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-agriculture-guidelines-2026",
+              "title": "Agriculture Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9913-06-112-4",
+              "status": "verified",
+              "subject": "AGR",
+              "subject_name": "Agriculture",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-biology-guidelines-2026",
+              "title": "Biology Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9913-06-110-0",
+              "status": "verified",
+              "subject": "BIO",
+              "subject_name": "Biology",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-chemistry-guidelines-2026",
+              "title": "Chemistry Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-57-6",
+              "status": "verified",
+              "subject": "CHE",
+              "subject_name": "Chemistry",
+              "note": "Prints the same ISBN as an Accelerated Education Programme syllabus (NR7)."
+            },
+            {
+              "code": "ncdc-asc-cre-guidelines-2026",
+              "title": "Christian Religious Education Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-58-3",
+              "status": "verified",
+              "subject": "CRE",
+              "subject_name": "Christian Religious Education",
+              "note": "Prints the same ISBN as an Accelerated Education Programme syllabus (NR7)."
+            },
+            {
+              "code": "ncdc-asc-clothing-textile-guidelines-2026",
+              "title": "Clothing and Textile Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9900-494-53-8",
+              "status": "verified",
+              "subject": "CT",
+              "subject_name": "Clothing and Textile",
+              "note": "Its ISBN, as printed, differs from an Accelerated Education Programme syllabus's only in its prefix (NR7)."
+            },
+            {
+              "code": "ncdc-asc-economics-guidelines-2026",
+              "title": "Economics Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-63-7",
+              "status": "verified",
+              "subject": "ECO",
+              "subject_name": "Economics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-food-nutrition-guidelines-2026",
+              "title": "Food and Nutrition Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-54-5",
+              "status": "verified",
+              "subject": "FN",
+              "subject_name": "Food and Nutrition",
+              "note": "Prints the same ISBN as an Accelerated Education Programme syllabus (NR7)."
+            },
+            {
+              "code": "ncdc-asc-literature-guidelines-2026",
+              "title": "Literature Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-60-6",
+              "status": "verified",
+              "subject": "LIT",
+              "subject_name": "Literature in English",
+              "note": "Prints the same ISBN as an Accelerated Education Programme syllabus (NR7)."
+            },
+            {
+              "code": "ncdc-asc-principal-mathematics-guidelines-2026",
+              "title": "Principal Mathematics Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9913-06-116-2",
+              "status": "verified",
+              "subject": "PMATH",
+              "subject_name": "Principal Mathematics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-ict-guidelines-2026",
+              "title": "ICT Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9913-06-118-6",
+              "status": "verified",
+              "subject": "SICT",
+              "subject_name": "Subsidiary ICT",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-arabic-guidelines",
+              "title": "Arabic Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ARA",
+              "subject_name": "Arabic",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-art-design-guidelines",
+              "title": "Art and Design Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ART",
+              "subject_name": "Art and Design",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-chinese-guidelines",
+              "title": "Chinese Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "CHI",
+              "subject_name": "Chinese",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-entrepreneurship-guidelines",
+              "title": "Entrepreneurship Education Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "ENTED",
+              "subject_name": "Entrepreneurship Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-french-guidelines",
+              "title": "French Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "FRE",
+              "subject_name": "French",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-general-paper-guidelines",
+              "title": "General Paper Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GP",
+              "subject_name": "General Paper",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-geography-guidelines",
+              "title": "Geography Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GEO",
+              "subject_name": "Geography",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-german-guidelines",
+              "title": "German Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "GER",
+              "subject_name": "German",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-history-guidelines",
+              "title": "History Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "HIS",
+              "subject_name": "History",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-ire-guidelines",
+              "title": "Islamic Religious Education Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "IRE",
+              "subject_name": "Islamic Religious Education",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-kiswahili-guidelines",
+              "title": "Kiswahili Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "KIS",
+              "subject_name": "Kiswahili",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-latin-guidelines",
+              "title": "Latin Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LAT",
+              "subject_name": "Latin",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-local-languages-guidelines",
+              "title": "Local Languages Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "LL",
+              "subject_name": "Local Language",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-metal-work-guidelines",
+              "title": "Metal Work Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "MW",
+              "subject_name": "Metal Work",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-music-guidelines",
+              "title": "Music Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "MUS",
+              "subject_name": "Music",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-physics-guidelines",
+              "title": "Physics Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "PHY",
+              "subject_name": "Physics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-subsidiary-mathematics-guidelines",
+              "title": "Subsidiary Mathematics Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "SMATH",
+              "subject_name": "Subsidiary Mathematics",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-technical-drawing-guidelines",
+              "title": "Technical Drawing Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "TDR",
+              "subject_name": "Technical Drawing",
+              "note": ""
+            },
+            {
+              "code": "ncdc-asc-wood-work-guidelines",
+              "title": "Wood Work Assessment Guidelines",
+              "kind": "assessment_guidelines",
+              "authority": "NCDC",
+              "year": null,
+              "isbn": "",
+              "status": "awaiting",
+              "subject": "WW",
+              "subject_name": "Wood Work",
+              "note": ""
+            },
+            {
+              "code": "ncdc-uace-entrepreneurship-tg-2012",
+              "title": "Entrepreneurship Education Teacher's Guide for Advanced Level, Senior Five and Six",
+              "kind": "teachers_guide",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-00-002-9",
+              "status": "reference",
+              "subject": "ENTED",
+              "subject_name": "Entrepreneurship Education",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            },
+            {
+              "code": "ncdc-uace-entrepreneurship-s6-2012",
+              "title": "Entrepreneurship Education Learner's Book for Advanced Level, Senior 6",
+              "kind": "learners_book",
+              "authority": "NCDC",
+              "year": 2012,
+              "isbn": "978-9970-00-004-3",
+              "status": "reference",
+              "subject": "ENTED",
+              "subject_name": "Entrepreneurship Education",
+              "note": "Superseded by the 2025 curriculum: reference only (NR5)."
+            }
+          ],
+          "assessment": {
+            "version_label": "Curriculum 2025",
+            "status": "draft",
+            "pages": "4\u201311",
+            "source": {
+              "title": "Assessment Framework for the Advanced Secondary Curriculum",
+              "authority": "NCDC",
+              "year": 2026,
+              "isbn": "978-9970-494-50-7",
+              "status": "verified"
+            },
+            "subjects": [
+              {
+                "id": 7,
+                "code": "AGR",
+                "name": "Agriculture",
+                "constructs": 3,
+                "papers": 2
+              },
+              {
+                "id": 16,
+                "code": "ARA",
+                "name": "Arabic",
+                "constructs": 1,
+                "papers": 2
+              },
+              {
+                "id": 13,
+                "code": "ART",
+                "name": "Art and Design",
+                "constructs": 2,
+                "papers": 2
+              },
+              {
+                "id": 9,
+                "code": "BIO",
+                "name": "Biology",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 10,
+                "code": "CHE",
+                "name": "Chemistry",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 18,
+                "code": "CHI",
+                "name": "Chinese",
+                "constructs": 1,
+                "papers": 2
+              },
+              {
+                "id": 38,
+                "code": "CRE",
+                "name": "Christian Religious Education",
+                "constructs": 5,
+                "papers": 2
+              },
+              {
+                "id": 41,
+                "code": "CT",
+                "name": "Clothing and Textile",
+                "constructs": 3,
+                "papers": 2
+              },
+              {
+                "id": 36,
+                "code": "ECO",
+                "name": "Economics",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 37,
+                "code": "ENTED",
+                "name": "Entrepreneurship Education",
+                "constructs": 3,
+                "papers": 2
+              },
+              {
+                "id": 42,
+                "code": "FN",
+                "name": "Food and Nutrition",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 14,
+                "code": "FRE",
+                "name": "French",
+                "constructs": 1,
+                "papers": 2
+              },
+              {
+                "id": 46,
+                "code": "GP",
+                "name": "General Paper",
+                "constructs": 2,
+                "papers": 1
+              },
+              {
+                "id": 8,
+                "code": "GEO",
+                "name": "Geography",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 15,
+                "code": "GER",
+                "name": "German",
+                "constructs": 1,
+                "papers": 2
+              },
+              {
+                "id": 35,
+                "code": "HIS",
+                "name": "History",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 39,
+                "code": "IRE",
+                "name": "Islamic Religious Education",
+                "constructs": 5,
+                "papers": 2
+              },
+              {
+                "id": 6,
+                "code": "KIS",
+                "name": "Kiswahili",
+                "constructs": 2,
+                "papers": 2
+              },
+              {
+                "id": 17,
+                "code": "LAT",
+                "name": "Latin",
+                "constructs": 1,
+                "papers": 2
+              },
+              {
+                "id": 12,
+                "code": "LIT",
+                "name": "Literature in English",
+                "constructs": 2,
+                "papers": 2
+              },
+              {
+                "id": 5,
+                "code": "LL",
+                "name": "Local Language",
+                "constructs": 3,
+                "papers": 2
+              },
+              {
+                "id": 43,
+                "code": "MW",
+                "name": "Metal Work",
+                "constructs": 2,
+                "papers": 2
+              },
+              {
+                "id": 40,
+                "code": "MUS",
+                "name": "Music",
+                "constructs": 4,
+                "papers": 3
+              },
+              {
+                "id": 11,
+                "code": "PHY",
+                "name": "Physics",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 34,
+                "code": "PMATH",
+                "name": "Principal Mathematics",
+                "constructs": 5,
+                "papers": 2
+              },
+              {
+                "id": 48,
+                "code": "SICT",
+                "name": "Subsidiary ICT",
+                "constructs": 4,
+                "papers": 2
+              },
+              {
+                "id": 47,
+                "code": "SMATH",
+                "name": "Subsidiary Mathematics",
+                "constructs": 4,
+                "papers": 1
+              },
+              {
+                "id": 45,
+                "code": "TDR",
+                "name": "Technical Drawing",
+                "constructs": 4,
+                "papers": 3
+              },
+              {
+                "id": 44,
+                "code": "WW",
+                "name": "Wood Work",
+                "constructs": 1,
+                "papers": 2
+              }
+            ]
+          }
+        }
+      ],
+      "rules": [
+        {
+          "key": "approach-s5-s6",
+          "kind": "approach",
+          "classes": [
+            "S5",
+            "S6"
+          ],
+          "approach": "competency_based",
+          "structure": [
+            "Subject",
+            "Topics",
+            "Competencies",
+            "Lessons",
+            "Live classes",
+            "Assignments",
+            "Activities of integration",
+            "Assessments"
+          ]
+        },
+        {
+          "key": "approach-s1-s4",
+          "kind": "approach",
+          "classes": [
+            "S1",
+            "S2",
+            "S3",
+            "S4"
+          ],
+          "approach": "competency_based",
+          "structure": [
+            "Subject",
+            "Topics",
+            "Competencies",
+            "Lessons",
+            "Assessments"
+          ]
+        },
+        {
+          "key": "components-re-primary",
+          "kind": "components",
+          "choose": 1,
+          "classes": [
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "subject": "RE",
+          "components": [
+            "Christian Religious Education (CRE)",
+            "Islamic Religious Education (IRE)"
+          ]
+        },
+        {
+          "key": "a-level-groups",
+          "kind": "subject_groups",
+          "groups": [
+            {
+              "code": "A",
+              "name": "Sciences and Mathematics",
+              "subjects": [
+                "BIO",
+                "CHE",
+                "PHY",
+                "PMATH",
+                "AGR"
+              ]
+            },
+            {
+              "code": "B",
+              "name": "Humanities and Social Sciences",
+              "subjects": [
+                "GEO",
+                "HIS",
+                "ECO",
+                "ENTED",
+                "CRE",
+                "IRE",
+                "LIT"
+              ]
+            },
+            {
+              "code": "C",
+              "name": "Languages",
+              "subjects": [
+                "ARA",
+                "CHI",
+                "FRE",
+                "GER",
+                "KIS",
+                "LAT",
+                "LL"
+              ]
+            },
+            {
+              "code": "D",
+              "name": "Creative, Technical and Vocational",
+              "subjects": [
+                "ART",
+                "MUS",
+                "CT",
+                "FN",
+                "MW",
+                "WW",
+                "TDR"
+              ]
+            },
+            {
+              "code": "E",
+              "name": "Subsidiary",
+              "subjects": [
+                "GP",
+                "SMATH",
+                "SICT"
+              ]
+            }
+          ],
+          "classes": [
+            "S5",
+            "S6"
+          ]
+        },
+        {
+          "key": "approach-p4-p7",
+          "kind": "approach",
+          "classes": [
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "approach": "subject",
+          "structure": [
+            "Subject",
+            "Topics",
+            "Competencies",
+            "Lessons",
+            "Assessments"
+          ]
+        },
+        {
+          "key": "alt-sign-language",
+          "kind": "alternative",
+          "note": "Sign Language may be taken in place of English.",
+          "source": {
+            "pages": "15",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2",
+            "S3",
+            "S4"
+          ],
+          "subject": "SGN",
+          "replaces": [
+            "ENG"
+          ],
+          "requires": "approved_accommodation"
+        },
+        {
+          "key": "components-cape",
+          "kind": "components",
+          "classes": [
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "subject": "CAPE",
+          "components": [
+            "CAPE 1: Music, Dance and Drama",
+            "CAPE 2: Physical Education",
+            "CAPE 3: Art and Technology"
+          ]
+        },
+        {
+          "key": "components-isc",
+          "kind": "components",
+          "classes": [
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "subject": "ISC",
+          "components": [
+            "Science",
+            "Agriculture"
+          ]
+        },
+        {
+          "key": "components-ll",
+          "kind": "components",
+          "choose": 1,
+          "classes": [
+            "P4",
+            "P5",
+            "P6",
+            "P7",
+            "S1",
+            "S2",
+            "S3",
+            "S4",
+            "S5",
+            "S6"
+          ],
+          "subject": "LL",
+          "components": [
+            "Luganda",
+            "Ateso",
+            "Leb Acoli",
+            "Other approved local languages"
+          ]
+        },
+        {
+          "key": "alt-general-science",
+          "kind": "alternative",
+          "note": "General Science may replace Biology, Chemistry and Physics for some learners with special educational needs.",
+          "source": {
+            "pages": "11, 15",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2",
+            "S3",
+            "S4"
+          ],
+          "subject": "GSC",
+          "replaces": [
+            "BIO",
+            "CHE",
+            "PHY"
+          ],
+          "requires": "approved_accommodation"
+        },
+        {
+          "key": "approach-p1-p3",
+          "kind": "approach",
+          "classes": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "approach": "thematic",
+          "structure": [
+            "Learning area",
+            "Themes",
+            "Competencies",
+            "Lessons",
+            "Activities",
+            "Assessments"
+          ]
+        },
+        {
+          "key": "exam-uace",
+          "kind": "exam",
+          "name": "Uganda Advanced Certificate of Education (UACE)",
+          "board": "UNEB",
+          "classes": [
+            "S6"
+          ]
+        },
+        {
+          "key": "electives-s3-s4",
+          "kind": "elective_limit",
+          "note": "Seven compulsory subjects and one or two electives: eight or nine subjects in all.",
+          "source": {
+            "pages": "11\u201312",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S3",
+            "S4"
+          ],
+          "max_electives": 2,
+          "min_electives": 1
+        },
+        {
+          "key": "a-level-combinations",
+          "kind": "combinations",
+          "note": "Common combinations offered by schools, and schools may configure their own.",
+          "classes": [
+            "S5",
+            "S6"
+          ],
+          "combinations": [
+            {
+              "code": "PCM",
+              "subjects": [
+                "PHY",
+                "CHE",
+                "PMATH"
+              ]
+            },
+            {
+              "code": "PCB",
+              "subjects": [
+                "PHY",
+                "CHE",
+                "BIO"
+              ]
+            },
+            {
+              "code": "BCM",
+              "subjects": [
+                "BIO",
+                "CHE",
+                "PMATH"
+              ]
+            },
+            {
+              "code": "PEM",
+              "subjects": [
+                "PHY",
+                "ECO",
+                "PMATH"
+              ]
+            },
+            {
+              "code": "MEG",
+              "subjects": [
+                "PMATH",
+                "ECO",
+                "GEO"
+              ]
+            },
+            {
+              "code": "HEG",
+              "subjects": [
+                "HIS",
+                "ECO",
+                "GEO"
+              ]
+            },
+            {
+              "code": "HED",
+              "subjects": [
+                "HIS",
+                "ECO",
+                "CRE"
+              ]
+            },
+            {
+              "code": "HEL",
+              "subjects": [
+                "HIS",
+                "ECO",
+                "LIT"
+              ]
+            },
+            {
+              "code": "LEG",
+              "subjects": [
+                "LIT",
+                "ECO",
+                "GEO"
+              ]
+            },
+            {
+              "code": "DEG",
+              "subjects": [
+                "CRE",
+                "ECO",
+                "GEO"
+              ]
+            },
+            {
+              "code": "BAG",
+              "subjects": [
+                "BIO",
+                "AGR",
+                "GEO"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "exam-ple",
+          "kind": "exam",
+          "name": "Primary Leaving Examination (PLE)",
+          "note": "Religious Education is assessed within Social Studies.",
+          "board": "UNEB",
+          "classes": [
+            "P7"
+          ],
+          "subjects": [
+            "ENG",
+            "MATH",
+            "ISC",
+            "SST"
+          ]
+        },
+        {
+          "key": "components-cpa",
+          "kind": "components",
+          "classes": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "subject": "CPA",
+          "components": [
+            "Art and Crafts",
+            "Music"
+          ]
+        },
+        {
+          "key": "a-level-principals",
+          "kind": "principal_subjects",
+          "note": "Learners study three principal subjects with General Paper and one subsidiary.",
+          "classes": [
+            "S5",
+            "S6"
+          ],
+          "principals": 3,
+          "subsidiaries": {
+            "required": [
+              "GP"
+            ],
+            "choose_one": [
+              "SMATH",
+              "SICT"
+            ]
+          }
+        },
+        {
+          "key": "exam-uce",
+          "kind": "exam",
+          "name": "Uganda Certificate of Education (UCE)",
+          "board": "UNEB",
+          "classes": [
+            "S4"
+          ]
+        },
+        {
+          "key": "groups-s1-s2",
+          "kind": "subject_groups",
+          "note": "Learners choose one elective.",
+          "groups": [
+            {
+              "code": "E",
+              "name": "Electives",
+              "subjects": [
+                "AGR",
+                "ICT",
+                "TD",
+                "FRE",
+                "GER",
+                "LAT",
+                "ARA",
+                "CHI",
+                "LL",
+                "LIT",
+                "ART",
+                "PA",
+                "NFT"
+              ]
+            }
+          ],
+          "source": {
+            "pages": "12",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2"
+          ]
+        },
+        {
+          "key": "groups-s3-s4",
+          "kind": "subject_groups",
+          "note": "Learners choose one or two electives.",
+          "groups": [
+            {
+              "code": "P",
+              "name": "Practical (pre-vocational)",
+              "subjects": [
+                "AGR",
+                "ENT",
+                "ART",
+                "ICT",
+                "NFT",
+                "PA",
+                "PE",
+                "TD"
+              ]
+            },
+            {
+              "code": "L",
+              "name": "Languages",
+              "subjects": [
+                "FRE",
+                "GER",
+                "LAT",
+                "ARA",
+                "CHI",
+                "LL",
+                "KIS",
+                "LIT"
+              ]
+            },
+            {
+              "code": "R",
+              "name": "Religious Education",
+              "subjects": [
+                "RE"
+              ]
+            }
+          ],
+          "source": {
+            "pages": "12, 14",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S3",
+            "S4"
+          ]
+        },
+        {
+          "key": "components-re-secondary",
+          "kind": "components",
+          "choose": 1,
+          "source": {
+            "pages": "12",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2",
+            "S3",
+            "S4"
+          ],
+          "subject": "RE",
+          "components": [
+            "Christian Religious Education (CRE)",
+            "Islamic Religious Education (IRE)"
+          ]
+        },
+        {
+          "key": "periods-s3-s4",
+          "kind": "periods",
+          "note": "The framework's recommendation; schools allocate time themselves. Practical electives take 4 periods, others 3.",
+          "other": [
+            {
+              "name": "School programme",
+              "periods": 2
+            },
+            {
+              "name": "Library period",
+              "periods": 1
+            }
+          ],
+          "total": 40,
+          "source": {
+            "pages": "13\u201314",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S3",
+            "S4"
+          ],
+          "minutes": 40,
+          "subjects": {
+            "BIO": 4,
+            "CHE": 4,
+            "ENG": 6,
+            "GEO": 3,
+            "GSC": 6,
+            "HPE": 3,
+            "PHY": 4,
+            "MATH": 5
+          },
+          "electives": 3,
+          "practical_electives": 4
+        },
+        {
+          "key": "electives-s1-s2",
+          "kind": "elective_limit",
+          "note": "Eleven compulsory subjects and one elective.",
+          "source": {
+            "pages": "11\u201312",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2"
+          ],
+          "max_electives": 1,
+          "min_electives": 1
+        },
+        {
+          "key": "periods-s1-s2",
+          "kind": "periods",
+          "note": "The framework's recommendation; schools allocate time themselves.",
+          "other": [
+            {
+              "name": "School programme",
+              "periods": 3
+            },
+            {
+              "name": "Library period",
+              "periods": 1
+            }
+          ],
+          "total": 40,
+          "source": {
+            "pages": "13",
+            "document": "ncdc-lsc-framework-2019"
+          },
+          "classes": [
+            "S1",
+            "S2"
+          ],
+          "minutes": 40,
+          "subjects": {
+            "PE": 2,
+            "RE": 2,
+            "AGR": 2,
+            "BIO": 3,
+            "CHE": 3,
+            "ENG": 6,
+            "ENT": 2,
+            "GEO": 3,
+            "GSC": 6,
+            "HPE": 3,
+            "KIS": 2,
+            "PHY": 3,
+            "MATH": 5
+          },
+          "electives": 2
+        }
+      ],
+      "sources": [
+        {
+          "code": "ncdc-translation-guidelines-2024",
+          "title": "NCDC Translation Guidelines",
+          "kind": "guideline",
+          "authority": "NCDC",
+          "year": 2024,
+          "isbn": "978-9970-675-18-0",
+          "status": "verified",
+          "subject": "",
+          "subject_name": "",
+          "note": "Local Language and translation work."
+        },
+        {
+          "code": "ncdc-terminology-handbook-2024",
+          "title": "Terminology Development Handbook: Facilitator's Guide",
+          "kind": "guideline",
+          "authority": "NCDC",
+          "year": 2024,
+          "isbn": "978-9970-494-81-1",
+          "status": "verified",
+          "subject": "",
+          "subject_name": "",
+          "note": "Local Language and translation work."
+        },
+        {
+          "code": "ncdc-materials-quality-assurance",
+          "title": "Materials Quality Assurance: Illustration and Layout Process",
+          "kind": "guideline",
+          "authority": "NCDC",
+          "year": null,
+          "isbn": "",
+          "status": "verified",
+          "subject": "",
+          "subject_name": "",
+          "note": "Maple's book quality review (N6)."
+        }
+      ]
+    }
+  ]
+}

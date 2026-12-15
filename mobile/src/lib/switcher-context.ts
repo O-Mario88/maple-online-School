@@ -1,4 +1,6 @@
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
+
+import { createAppContext } from '@/lib/dev-context';
 
 /** Opens the role and school switcher sheet; present only inside the signed-in app shell. */
 export interface Switcher {
@@ -7,7 +9,7 @@ export interface Switcher {
   label: string;
 }
 
-export const SwitcherContext = createContext<Switcher | null>(null);
+export const SwitcherContext = createAppContext<Switcher | null>('SWITCHER', null);
 
 export function useSwitcher(): Switcher | null {
   return useContext(SwitcherContext);

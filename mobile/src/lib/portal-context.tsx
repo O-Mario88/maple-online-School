@@ -3,9 +3,10 @@
  * a parent can switch without signing out; the choice lasts for the session.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import { useMe } from '@/lib/auth/auth-context';
+import { createAppContext } from '@/lib/dev-context';
 import { mockApi } from '@/lib/mock';
 import { type Portal, PORTALS, portalsFor } from '@/lib/navigation';
 
@@ -15,7 +16,7 @@ interface PortalState {
   setPortal: (portal: Portal) => void;
 }
 
-const PortalContext = createContext<PortalState | null>(null);
+const PortalContext = createAppContext<PortalState | null>('PORTAL', null);
 
 // The last choice, kept outside React: switching modes navigates home, and on iOS and Android that
 // can rebuild this provider, which would otherwise forget the choice and fall back to the default.

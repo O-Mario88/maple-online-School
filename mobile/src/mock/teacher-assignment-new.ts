@@ -43,7 +43,7 @@ export interface AssignClassItem {
 export const assignmentBuilder = {
   sideNav: [
     { label: 'Create Assignment', icon: 'notes' as IconName, go: '/teach/assignments/new' as TeacherDest },
-    { label: 'My Assignments', icon: 'clipboard' as IconName, go: '/teach/assignments/new' as TeacherDest },
+    { label: 'My Assignments', icon: 'clipboard' as IconName, go: '/teach/assignments' as TeacherDest },
     { label: 'Drafts', icon: 'book' as IconName, go: '/teach/assignments/new' as TeacherDest },
     { label: 'Scheduled', icon: 'clock' as IconName, go: '/teach/calendar' as TeacherDest },
     { label: 'Submitted Work', icon: 'folder' as IconName, go: '/teach/grading' as TeacherDest },

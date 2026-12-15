@@ -4,14 +4,14 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { useShell } from '@/components/ui';
-import { type Home } from '@/features/learner/home/HomeFrame';
+import { Button, ErrorText, Loading, useShell } from '@/components/ui';
+import { HomeCanvas, type Home } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
 import { ProjectList, StatCards } from '@/features/learner/projects/ProjectList';
 import { type Page, type ProjectsState, useProjects } from '@/features/learner/projects/useProjects';
-import { HomeCanvas } from '@/features/learner/home/HomeFrame';
-import { LiveProjects } from '@/features/learner/LiveLearnerScreens';
+import { postLearnerAction, resolveLearnerAssets, useLearnerWorkspace } from '@/features/learner/workspace/learner-workspace-api';
+import { API_URL } from '@/lib/api/client';
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -56,7 +56,7 @@ function SubjectMenu({ page, s }: { page: Page; s: ProjectsState }) {
 }
 
 /** A learner proposes their own project idea; it waits for the teacher's approval. */
-function NewProject({ page, s, open, onClose }: { page: Page; s: ProjectsState; open: boolean; onClose: () => void }) {
+function NewProject({ page, s, open, onClose, live }: { page: Page; s: ProjectsState; open: boolean; onClose: () => void; live?: boolean }) {
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState(page.subjects[0]);
@@ -82,7 +82,11 @@ function NewProject({ page, s, open, onClose }: { page: Page; s: ProjectsState; 
               style={[styles.btn, !title.trim() && styles.off]}
               disabled={!title.trim()}
               onPress={() => {
-                s.propose(title.trim(), subject);
+                const clean = title.trim();
+                s.propose(clean, subject);
+                if (live) {
+                  void postLearnerAction('/api/v1/learner/workspace/projects/propose/', { title: clean, subject }).catch(() => undefined);
+                }
                 setTitle('');
                 onClose();
               }}
@@ -181,14 +185,35 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
   );
 }
 
+function LiveProjectsDesign() {
+  const query = useLearnerWorkspace('projects');
+  const adapted = useMemo(() => {
+    if (!query.data) return null;
+    const page = resolveLearnerAssets(query.data.section, API_URL) as Page;
+    const h = resolveLearnerAssets(query.data.home, API_URL) as Home;
+    return { page, h };
+  }, [query.data]);
+
+  if (query.isPending && !adapted) return <View style={styles.stateWrap}><Loading label="Loading projects" /></View>;
+  if (query.isError || !adapted) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load projects.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  return <ProjectsView page={adapted.page} h={adapted.h} live />;
+}
+
 /** Inventory: the learner's NCDC projects: list, detail, RACE assessment and competency identifiers. */
 export default function ProjectsScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveProjects />;
+  if (!mock) return <LiveProjectsDesign />;
   return <ProjectsView page={mock.learner.projectsPage} h={mock.learner.learnerHome} />;
 }
 
-function ProjectsView({ page, h }: { page: Page; h: Home }) {
+function ProjectsView({ page, h, live = false }: { page: Page; h: Home; live?: boolean }) {
   const s = useProjects(page);
   const { wide } = useShell();
   const [newOpen, setNewOpen] = useState(false);
@@ -203,7 +228,7 @@ function ProjectsView({ page, h }: { page: Page; h: Home }) {
       ) : (
         <Phone page={page} h={h} s={s} onNew={() => setNewOpen(true)} />
       )}
-      <NewProject page={page} s={s} open={newOpen} onClose={() => setNewOpen(false)} />
+      <NewProject page={page} s={s} open={newOpen} onClose={() => setNewOpen(false)} live={live} />
     </View>
   );
 }
@@ -259,4 +284,5 @@ const styles = StyleSheet.create({
   btnGhost: { borderWidth: 1.5, borderColor: BLUE, backgroundColor: Maple.surface },
   btnText: { fontSize: 13.5, fontWeight: '600', color: Maple.surface },
   off: { opacity: 0.45 },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

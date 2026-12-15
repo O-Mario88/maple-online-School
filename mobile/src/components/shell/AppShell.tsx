@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
-  const designed = (design || isLiveDesign(path)) && !locked;
+  const designed = (design || isLiveDesign(path, portal)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
   // (PortalScreen), so the frame never swaps as you move around the portal. Design builds only for now.
   const layout = design && !locked ? layoutFrame(portal, path) : null;
@@ -111,8 +111,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   // The Pricing page draws its own frame (its design) on wide screens.
   const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
-  // The learner's one header and sidebar, on every learner page except full-screen rooms and Pricing.
-  const learnerChrome = wide && portal === 'learner' && !ownFrame;
+  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms and Pricing).
+  const learnerChrome = wide && (portal === 'learner' || portal === 'teacher') && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
   const sideWidth = learnerChrome && mode === 'sidebar' ? learnerSideWidth(width) : 0;
   // Every wide page in the shell draws at one width at most (lib/layout) and centres it in its own
@@ -132,10 +132,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ShellContext.Provider value={shell}>
       <FrameRuleContext.Provider value={frameRule}>
         <StatusBar style={darkHeader ? 'light' : 'dark'} />
-        {learnerChrome ? <LearnerHeader mode={mode} /> : null}
+        {learnerChrome ? <LearnerHeader mode={mode} portal={portal} /> : null}
         {phoneTop ? <SignedInPhoneTop /> : null}
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>
-          {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
+          {learnerChrome ? sideWidth ? <LearnerSidebar portal={portal} /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
             {/* Wide screens show the free-month strip on top; phones above the tab bar, clear of the notch. */}
             {wide && !noBars && !pricingPage ? <TrialStrip /> : null}

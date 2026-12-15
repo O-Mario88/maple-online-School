@@ -413,7 +413,7 @@ func storeHomeReading(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHom
 		publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version,
 		is_featured, created_at, updated_at, uploaded_by_id, thumbnail, published_at, subject_id)
 		SELECT gen_random_uuid(), $1, '', 'textbook', 'platform', 'secondary', 'global', 'published', 'approved', '', '', '', '', 'none', 'en', 1,
-		       false, $2, $2, $3, $4, $2, s.id FROM curriculum_subject s WHERE s.name = $5
+		       false, $2, $2, $3, $4, $2, s.id FROM curriculum_subject s ORDER BY (s.name = $5) DESC, s.id ASC LIMIT 1
 		RETURNING id::text`, r.title, now, k.teacher, r.cover, r.subject).Scan(&item); err != nil {
 		return fmt.Errorf("the book %s: %w", r.title, err)
 	}

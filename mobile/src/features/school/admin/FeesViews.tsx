@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
 import { Card, CardHead, IconTile } from '@/features/portal/PortalParts';
 import { BLUE } from '@/features/portal/tokens';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
@@ -94,13 +95,24 @@ function useSampleBoard(a: Admin): FeesBoard {
               <ListRow key={s.name} last={i === f.scholarships.length - 1} lead={<IconTile icon="cap" tone="green" size={40} radius={10} />} title={s.name} body={`${s.covers}  •  ${s.learners} learners`} right={<Text style={boardText.strong}>{s.budget}</Text>} />
             ))
           : REPORTS.map((x, i) => (
-              <ListRow key={x} last={i === REPORTS.length - 1} lead={<IconTile icon="doc" tone="blue" size={40} radius={10} />} title={x} body="PDF or CSV" onPress={() => toast(`${x} report is downloading…`)} right={<Icon name="download" size={18} color={BLUE} />} />
+              <ListRow
+                key={x}
+                last={i === REPORTS.length - 1}
+                lead={<IconTile icon="doc" tone="blue" size={40} radius={10} />}
+                title={x}
+                body="PDF or CSV"
+                onPress={() => {
+                  const csv = ['Fee,Grades,Amount', ...f.structures.map((r) => `"${r.item}","${r.grade}","${r.amount}"`)].join('\n');
+                  void saveCsv(`${x.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, csv).then(() => toast(`Downloaded ${x} CSV.`));
+                }}
+                right={<Icon name="download" size={18} color={BLUE} />}
+              />
             ))}
       </Card>
     ),
     phone: {
       right: <SelectBox value={phoneTerm} options={phoneTerms} onChange={setPhoneTerm} />,
-      main: { label: 'View Collection Details', onPress: () => toast('UGX 185.6M collected of UGX 237.9M target. 78% this term.') },
+      main: { label: 'View Collection Details', onPress: () => router.push('/admin/finance/ledger' as never) },
       menu: f.phoneMenu.map((m) => ({
         ...m,
         onPress: () => {

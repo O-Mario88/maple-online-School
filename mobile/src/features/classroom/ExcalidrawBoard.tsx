@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -29,7 +29,7 @@ interface Props {
   viewModeEnabled: boolean;
   activeDrawerName: string;
   teacherName: string;
-  teacherPhoto: number;
+  teacherPhoto: Picture;
   pipInCorner: boolean;
   onTogglePipLocation: () => void;
   onSaveSnapshot: (snapshot: BoardSnapshot) => void;

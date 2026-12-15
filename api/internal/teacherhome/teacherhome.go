@@ -163,6 +163,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathHome, h.get)
 		r.Post(pathIntervene, h.intervene)
+		h.mountWorkspace(r)
 	})
 }
 

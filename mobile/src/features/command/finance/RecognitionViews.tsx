@@ -14,11 +14,44 @@ import { toast } from '@/lib/toast';
 import type { RecRow } from '@/mock/command-center/pf-revenue';
 
 import { type FormAsk, FormModal } from './FinForm';
-import { CheckList, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, SumLine, ugx } from './FinKit';
+import { CheckList, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, SumLine, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
-type D = CommandData['platformFinance']['revenue'];
+export type RecLine = Omit<RecRow, 'avatar'> & { avatar?: number | string };
+
+const RULE_OPTIONS = ['Straight-line over contract', 'Over access period', 'At service delivery'] as const;
+export type RecognitionRule = (typeof RULE_OPTIONS)[number];
+export interface RecognitionRules {
+  subscriptions: RecognitionRule;
+  courses: RecognitionRule;
+  commissions: RecognitionRule;
+}
+
+export interface RecognitionBooks {
+  TODAY: string;
+  recItems: readonly RecLine[];
+  recStats: readonly Kpi[];
+  recTotals: { cash: number; earned: number; deferred: number; month: number; adjustments: number; records: number };
+  position: { opening: number; prepayments: number; recognized: number; cancellations: number };
+  recTrend: { labels: readonly string[]; cash: readonly number[]; earned: readonly number[]; deferred: readonly number[] };
+  upcoming: readonly { date: string; amount: number }[];
+  policy: readonly { bold: string; text: string }[];
+  rules?: RecognitionRules;
+}
+
+export interface RecognitionData {
+  platformFinance: { me: FinMe; revenue: RecognitionBooks };
+}
+
+export interface RecognitionLive {
+  cancel: (id: string, reason: string) => Promise<{ error?: string; earned?: number; reversed?: number }>;
+  deliver: (id: string) => Promise<{ error?: string }>;
+  saveRules: (rules: RecognitionRules) => Promise<{ error?: string; changed?: number }>;
+  exportRows: (rows: readonly RecLine[]) => void;
+}
+
+type D = RecognitionBooks;
 const PER_PAGE = 10;
 const LABEL_H = 20;
 const TABS = ['Overview', 'Recognition Schedule', 'Deferred Revenue', 'Earned Revenue', 'Contracts & Plans', 'Adjustments (Discounts & Cancellations)', 'Policy & Settings'] as const;
@@ -26,28 +59,24 @@ const TYPE_TONE: Readonly<Record<RecRow['type'], Tone>> = { Subscription: 'purpl
 type Status = 'Active' | 'Completed' | 'Recognized' | 'Cancelled';
 const STATUS_TONE: Readonly<Record<Status, Tone>> = { Active: 'green', Completed: 'green', Recognized: 'blue', Cancelled: 'red' };
 const METHOD_LABEL: Readonly<Record<Method, string>> = { straight: 'Straight-line', access: 'Over access period', delivery: 'At service delivery' };
-const RULE_OPTIONS = ['Straight-line over contract', 'Over access period', 'At service delivery'] as const;
-type Rule = (typeof RULE_OPTIONS)[number];
-interface Rules {
-  subscriptions: Rule;
-  courses: Rule;
-  commissions: Rule;
-}
-const PROMO: Promo = { icon: 'layers', color: Maple.blue, title: 'Revenue & Recognition', body: 'Track cash, earned revenue and deferred (unearned) revenue with full control.' };
+type Rule = RecognitionRule;
+type Rules = RecognitionRules;
+export const RECOGNITION_PROMO: Promo = { icon: 'layers', color: Maple.blue, title: 'Revenue & Recognition', body: 'Track cash, earned revenue and deferred (unearned) revenue with full control.' };
+export const RECOGNITION_SEARCH = 'Search by contract, invoice, plan, institution or transaction...';
 const RANGES = ['Last 10 Months', 'This Quarter', 'Year to Date'];
 const FILTERS = { type: ['All Revenue Types', 'Subscription', 'Subject Access', 'Marketplace Commission', 'Cancellation'], status: ['All Statuses', 'Active', 'Completed', 'Recognized', 'Cancelled'] } as const;
 const LEDGER = { deferred: '2400 Deferred Revenue', revenue: '4000 Subscription Revenue', commission: '4100 Marketplace Commission', refunds: '2410 Refunds Payable' } as const;
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const paren = (n: number) => `(${num(n)})`;
-const methodText = (r: RecRow) => {
+const methodText = (r: RecLine) => {
   if (r.cancelled) return 'Reversal (unearned)';
   if (r.method === 'delivery') return 'On delivery (completion)';
   return `${METHOD_LABEL[r.method]} (${r.periods} ${r.method === 'straight' ? 'months' : 'weeks'})`;
 };
 
 /** One schedule row as of today: earned, still deferred, status and the next recognition. */
-function lineOf(r: RecRow, today: string) {
+function lineOf(r: RecLine, today: string) {
   if (r.cancelled) {
     const c = cancelItem(r, r.cancelled);
     return { recognized: c.earned, deferred: 0, reversed: c.reversed, status: 'Cancelled' as Status, next: null };
@@ -56,8 +85,8 @@ function lineOf(r: RecRow, today: string) {
   return { recognized: x.recognized, deferred: x.deferred, reversed: 0, status: x.status as Status, next: nextRecognition(r, today) };
 }
 
-function useRecognition(d: D) {
-  const [list, setList] = useState<readonly RecRow[]>(d.recItems);
+function useRecognition(d: D, live?: RecognitionLive) {
+  const [localList, setLocalList] = useState<readonly RecLine[]>(d.recItems);
   const [tab, setTab] = useState<string>(TABS[0]);
   const [type, setType] = useState<string>(FILTERS.type[0]);
   const [status, setStatus] = useState<string>(FILTERS.status[0]);
@@ -65,12 +94,16 @@ function useRecognition(d: D) {
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<FormAsk | null>(null);
   const [selected, toggle] = useSelection();
-  const [rules, setRules] = useState<Rules>({ subscriptions: RULE_OPTIONS[0], courses: RULE_OPTIONS[1], commissions: RULE_OPTIONS[2] });
+  const [localRules, setLocalRules] = useState<Rules>(
+    d.rules ?? { subscriptions: RULE_OPTIONS[0], courses: RULE_OPTIONS[1], commissions: RULE_OPTIONS[2] },
+  );
+  const list = live ? d.recItems : localList;
+  const rules = live && d.rules ? d.rules : localRules;
   const today = d.TODAY;
-  const line = (r: RecRow) => lineOf(r, today);
+  const line = (r: RecLine) => lineOf(r, today);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inTab = (r: RecRow) => {
+    const inTab = (r: RecLine) => {
       const l = lineOf(r, today);
       if (tab === 'Deferred Revenue') return l.deferred > 0;
       if (tab === 'Earned Revenue') return l.recognized > 0;
@@ -83,16 +116,16 @@ function useRecognition(d: D) {
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const update = (r: RecRow) => setList((prev) => prev.map((x) => (x.id === r.id ? r : x)));
+  const update = (r: RecLine) => setLocalList((prev) => prev.map((x) => (x.id === r.id ? r : x)));
 
-  const journal = (r: RecRow) => {
+  const journal = (r: RecLine) => {
     const l = line(r);
     const credit = r.type === 'Marketplace Commission' ? LEDGER.commission : LEDGER.revenue;
     const entries = [`Cash in: Dr 1100 Bank, Cr ${LEDGER.deferred} ${num(r.cash)}`, `Earned to date: Dr ${LEDGER.deferred}, Cr ${credit} ${num(l.recognized)}`];
     if (l.reversed) entries.push(`Cancellation: Dr ${LEDGER.deferred}, Cr ${LEDGER.refunds} ${num(l.reversed)}`);
     return entries.join(' • ');
   };
-  const manage = (r: RecRow) => {
+  const manage = (r: RecLine) => {
     const l = line(r);
     const actions = [...(l.status === 'Active' && r.method !== 'delivery' ? ['Cancel and reverse unearned'] : []), ...(r.method === 'delivery' && !r.delivered ? ['Mark service delivered'] : []), 'Show journal entries'];
     setAsk({
@@ -103,15 +136,28 @@ function useRecognition(d: D) {
         { key: 'reason', label: 'Reason (for cancellations)', kind: 'text', placeholder: 'School closed its second campus' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Cancel and reverse unearned') {
           if (!v.reason?.trim()) return 'Give the reason for the cancellation; it goes on the audit trail.';
+          if (live) {
+            const out = await live.cancel(r.id, v.reason.trim());
+            if (out.error) return out.error;
+            const c = cancelItem(r, today);
+            toast(`${r.id} cancelled. ${ugx(out.earned ?? c.earned)} stays earned; ${ugx(out.reversed ?? c.reversed)} reversed: Dr ${c.entry[0].account}, Cr ${c.entry[1].account}.`);
+            return undefined;
+          }
           const c = cancelItem(r, today);
           update({ ...r, cancelled: today });
           toast(`${r.id} cancelled. ${ugx(c.earned)} stays earned; ${ugx(c.reversed)} reversed: Dr ${c.entry[0].account}, Cr ${c.entry[1].account}.`);
           return undefined;
         }
         if (v.action === 'Mark service delivered') {
+          if (live) {
+            const out = await live.deliver(r.id);
+            if (out.error) return out.error;
+            toast(`${r.id} delivered. ${ugx(r.total)} recognised: Dr ${LEDGER.deferred}, Cr ${LEDGER.commission}.`);
+            return undefined;
+          }
           update({ ...r, delivered: true });
           toast(`${r.id} delivered. ${ugx(r.total)} recognised: Dr ${LEDGER.deferred}, Cr ${LEDGER.commission}.`);
           return undefined;
@@ -131,28 +177,41 @@ function useRecognition(d: D) {
         { key: 'commissions', label: 'Marketplace commissions', kind: 'choice', options: [rules.commissions, ...RULE_OPTIONS.filter((o) => o !== rules.commissions)] },
       ],
       confirm: 'Save Rules',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const next: Rules = { subscriptions: v.subscriptions as Rule, courses: v.courses as Rule, commissions: v.commissions as Rule };
+        if (live) {
+          const out = await live.saveRules(next);
+          if (out.error) return out.error;
+          const changed = out.changed ?? 0;
+          toast(changed ? `${changed} rule${changed > 1 ? 's' : ''} updated for new contracts. Logged to the audit trail.` : 'No rule changed.');
+          return undefined;
+        }
         const changed = (Object.keys(next) as (keyof Rules)[]).filter((k) => next[k] !== rules[k]).length;
-        setRules(next);
+        setLocalRules(next);
         toast(changed ? `${changed} rule${changed > 1 ? 's' : ''} updated for new contracts. Logged to the audit trail.` : 'No rule changed.');
         return undefined;
       },
     });
-  const exportSchedule = () => toast(`Recognition schedule exported: ${shown.length} records (CSV).`);
+  const exportSchedule = () => {
+    if (live) {
+      live.exportRows(shown);
+      return;
+    }
+    toast(`Recognition schedule exported: ${shown.length} records (CSV).`);
+  };
 
   // Platform totals plus what this session changed on the sample rows.
-  const sum = (xs: readonly RecRow[]) => xs.reduce((s, r) => {
+  const sum = (xs: readonly RecLine[]) => xs.reduce((s, r) => {
     const l = lineOf(r, today);
     return { recognized: s.recognized + l.recognized, deferred: s.deferred + l.deferred, reversed: s.reversed + l.reversed };
   }, { recognized: 0, deferred: 0, reversed: 0 });
-  const live = sum(list);
+  const currentSum = sum(list);
   const seed = sum(d.recItems);
   const t = d.recTotals;
-  const earned = t.earned + live.recognized - seed.recognized;
-  const deferred = t.deferred + live.deferred - seed.deferred;
-  const adjustments = t.adjustments + live.reversed - seed.reversed;
-  const pos = { ...d.position, recognized: d.position.recognized + live.recognized - seed.recognized, cancellations: d.position.cancellations + live.reversed - seed.reversed };
+  const earned = t.earned + currentSum.recognized - seed.recognized;
+  const deferred = t.deferred + currentSum.deferred - seed.deferred;
+  const adjustments = t.adjustments + currentSum.reversed - seed.reversed;
+  const pos = { ...d.position, recognized: d.position.recognized + currentSum.recognized - seed.recognized, cancellations: d.position.cancellations + currentSum.reversed - seed.reversed };
   const closing = rollForward(pos);
   const stats: readonly Kpi[] = [
     { ...d.recStats[0], value: ugx(t.cash) },
@@ -169,7 +228,7 @@ function useRecognition(d: D) {
 }
 type U = ReturnType<typeof useRecognition>;
 
-function Customer({ r }: { r: RecRow }) {
+function Customer({ r }: { r: RecLine }) {
   return (
     <View style={styles.inline}>
       {r.avatar ? <Image decorative source={r.avatar} style={styles.avatar} contentFit="cover" accessibilityIgnoresInvertColors /> : <Icon name="building" size={20} color={NAVY} />}
@@ -181,7 +240,7 @@ function Customer({ r }: { r: RecRow }) {
   );
 }
 
-function cols(u: U): readonly Column<RecRow>[] {
+function cols(u: U): readonly Column<RecLine>[] {
   return [
     { label: 'Contract / Invoice', width: 102, render: (r) => <Text style={styles.linkCell} numberOfLines={1}>{r.id}</Text> },
     { label: 'Institution / Customer', flex: 1, render: (r) => <Customer r={r} /> },
@@ -315,10 +374,10 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Revenue Recognition & Deferred Revenue on the desktop reference. */
-export function RecognitionDesk({ c }: { c: CommandData }) {
-  const u = useRecognition(c.platformFinance.revenue);
+export function RecognitionDesk({ c, live }: { c: CommandData | RecognitionData; live?: RecognitionLive }) {
+  const u = useRecognition(c.platformFinance.revenue, live);
   return (
-    <FinDesk c={c} sub="Revenue Recognition" search="Search by contract, invoice, plan, institution or transaction..." promo={PROMO}>
+    <FinDesk c={c} sub="Revenue Recognition" search={RECOGNITION_SEARCH} promo={RECOGNITION_PROMO}>
       <FinHead
         icon="layers"
         title="Revenue Recognition & Deferred Revenue"
@@ -332,31 +391,45 @@ export function RecognitionDesk({ c }: { c: CommandData }) {
       />
       <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <Trend d={u.d} />
-        <Waterfall u={u} />
-        <View style={styles.side}>
-          <Position u={u} />
+      {u.tab === 'Policy & Settings' ? (
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Policy u={u} />
+          </View>
+          <View style={styles.side}>
+            <Position u={u} />
+            <Upcoming u={u} />
+          </View>
         </View>
-      </View>
-      <View style={styles.row}>
-        <FinPanel icon="people" title={`Revenue Recognition Schedule (${num(u.d.recTotals.records)})`} right={<Filters u={u} />} style={styles.flex}>
-          <DataTable columns={cols(u)} rows={u.rows} rowKey={(r) => r.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
-          <PageStrip label={`Showing 1 – ${u.rows.length} of ${num(u.d.recTotals.records)} records`} page={u.page} pages={u.pages} onPage={u.setPage} />
-        </FinPanel>
-        <View style={styles.side}>
-          <Upcoming u={u} />
-          <Policy u={u} />
-        </View>
-      </View>
+      ) : (
+        <>
+          <View style={styles.row}>
+            <Trend d={u.d} />
+            <Waterfall u={u} />
+            <View style={styles.side}>
+              <Position u={u} />
+            </View>
+          </View>
+          <View style={styles.row}>
+            <FinPanel icon="people" title={`Revenue Recognition Schedule (${num(u.d.recTotals.records)})`} right={<Filters u={u} />} style={styles.flex}>
+              <DataTable columns={cols(u)} rows={u.rows} rowKey={(r) => r.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
+              <PageStrip label={`Showing 1 – ${u.rows.length} of ${num(u.d.recTotals.records)} records`} page={u.page} pages={u.pages} onPage={u.setPage} />
+            </FinPanel>
+            <View style={styles.side}>
+              <Upcoming u={u} />
+              <Policy u={u} />
+            </View>
+          </View>
+        </>
+      )}
       <FormModal ask={u.ask} onClose={() => u.setAsk(null)} />
     </FinDesk>
   );
 }
 
 /** The phone version: tiles, the revenue position, the flow and schedule cards. */
-export function RecognitionPhone({ c }: { c: CommandData }) {
-  const u = useRecognition(c.platformFinance.revenue);
+export function RecognitionPhone({ c, live }: { c: CommandData | RecognitionData; live?: RecognitionLive }) {
+  const u = useRecognition(c.platformFinance.revenue, live);
   return (
     <FinPhone c={c} title="Revenue Recognition" subtitle="Cash received versus revenue earned.">
       <FinStats items={u.stats} phone title="Recognition at a Glance" />

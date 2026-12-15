@@ -10,6 +10,7 @@ import {
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type {
   AttendanceRegister,
@@ -58,6 +59,10 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
     'Attendance Register' | 'Engagement Analytics' | 'Participation Details' | 'Notes & Follow-up'
   >('Attendance Register');
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | AttendanceStatusKey>('All');
+  const [playing, setPlaying] = useState(false);
+  const [activeTimestamp, setActiveTimestamp] = useState('0:00');
+  const [savedCount, setSavedCount] = useState(0);
   const [activeSide, setActiveSide] = useState('Attendance & Engagement');
   const [page, setPage] = useState(1);
 
@@ -110,8 +115,33 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
   };
 
   const filtered = rows.filter(
-    (st) => !query.trim() || st.name.toLowerCase().includes(query.trim().toLowerCase()),
+    (st) =>
+      (statusFilter === 'All' || st.status === statusFilter) &&
+      (!query.trim() || st.name.toLowerCase().includes(query.trim().toLowerCase())),
   );
+
+  const cycleFilter = () => {
+    const order: ('All' | AttendanceStatusKey)[] = ['All', 'Present Engaged', 'Partial', 'Late', 'Absent'];
+    const next = order[(order.indexOf(statusFilter) + 1) % order.length];
+    setStatusFilter(next);
+    toast(next === 'All' ? 'Showing all students.' : `Filtered to ${next}.`);
+  };
+
+  const bulkMarkPresent = () => {
+    const picked = Object.keys(selectedIds).filter((id) => selectedIds[id]);
+    const targetSet = new Set(picked.length ? picked : filtered.map((st) => st.id));
+    setRows((prev) => prev.map((st) => (targetSet.has(st.id) ? { ...st, status: 'Present Engaged' } : st)));
+    setSelectedIds({});
+    toast(`Marked ${targetSet.size} student${targetSet.size === 1 ? '' : 's'} Present Engaged.`);
+  };
+
+  const exportCsv = () => {
+    const csv = [
+      'Student,Status,Engagement,Join,Leave,Duration',
+      ...filtered.map((st) => `"${st.name}","${st.status}","${st.engagementPct ?? ''}","${st.joinTime}","${st.leaveTime}","${st.duration}"`),
+    ].join('\n');
+    void saveCsv('attendance-engagement-register.csv', csv).then(() => toast(`Exported ${filtered.length} student rows.`));
+  };
 
   return (
     <View style={s.page}>
@@ -145,11 +175,29 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
           <View style={s.sideList}>
             {r.sideNav.map((item) => {
               const on = item.label === activeSide;
+              const onPick = () => {
+                setActiveSide(item.label);
+                if (item.go && item.go !== '/teach/attendance') {
+                  router.push(item.go as never);
+                  return;
+                }
+                if (item.label === 'Class Analytics' || item.label === 'Quiz Results') {
+                  setActiveTab('Engagement Analytics');
+                } else if (item.label === 'Recording & Chapters' || item.label === 'Chat & Questions') {
+                  setActiveTab('Participation Details');
+                } else if (item.label === 'Student Feedback') {
+                  setActiveTab('Notes & Follow-up');
+                } else {
+                  setActiveTab('Attendance Register');
+                }
+              };
               return (
                 <Pressable
                   key={item.label}
                   style={[s.sideItem, on && s.sideItemOn]}
-                  onPress={() => setActiveSide(item.label)}>
+                  onPress={onPick}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected: on }}>
                   <Icon name={item.icon} size={15} color={on ? BLUE : Maple.body} />
                   <Text style={[s.sideText, on && s.sideTextOn]} numberOfLines={1}>
                     {item.label}
@@ -179,13 +227,16 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
             <View style={s.headerBtns}>
               <Pressable
                 style={s.outlineBtn}
-                onPress={() => toast('Downloaded attendance & engagement CSV report.')}>
+                onPress={exportCsv}>
                 <Icon name="download" size={13} color={INK} />
                 <Text style={s.outlineBtnText}>Download Report</Text>
               </Pressable>
               <Pressable
                 style={s.saveBtn}
-                onPress={() => toast('Saved attendance register changes.')}>
+                onPress={() => {
+                  setSavedCount((c) => c + 1);
+                  toast(`Saved attendance register (${rows.length} students${savedCount ? `, rev ${savedCount + 1}` : ''}).`);
+                }}>
                 <Text style={s.saveBtnText}>Save Changes</Text>
               </Pressable>
             </View>
@@ -257,14 +308,14 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
 
                 <Pressable
                   style={s.filterBtn}
-                  onPress={() => toast('Filtered attendance register.')}>
+                  onPress={cycleFilter}>
                   <Icon name="list" size={11} color={INK} />
-                  <Text style={s.filterBtnText}>Filter</Text>
+                  <Text style={s.filterBtnText}>{statusFilter === 'All' ? 'Filter' : statusFilter}</Text>
                 </Pressable>
 
                 <Pressable
                   style={s.filterBtn}
-                  onPress={() => toast('Marked selected students Present Engaged.')}>
+                  onPress={bulkMarkPresent}>
                   <Text style={s.filterBtnText}>Bulk Actions</Text>
                   <Icon name="chevronDown" size={10} color={INK} />
                 </Pressable>
@@ -402,7 +453,10 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
               </View>
               <Pressable
                 style={s.playOverlayCircle}
-                onPress={() => toast('Playing class recording from 00:00.')}>
+                onPress={() => {
+                  setPlaying((p) => !p);
+                  toast(playing ? `Paused recording at ${activeTimestamp}.` : `Playing class recording from ${activeTimestamp}.`);
+                }}>
                 <Icon name="playFill" size={18} color={Maple.surface} />
               </Pressable>
 
@@ -412,7 +466,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                 </View>
                 <View style={s.videoControlsBottomRow}>
                   <Icon name="playFill" size={10} color={Maple.surface} />
-                  <Text style={s.videoTimeText}>0:00 / 1:00:00</Text>
+                  <Text style={s.videoTimeText}>{`${activeTimestamp} / 1:00:00`}</Text>
                   <View style={{ flex: 1 }} />
                   <View style={s.speedChip}>
                     <Text style={s.speedChipText}>1x</Text>
@@ -432,7 +486,11 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                 <Pressable
                   key={ch.id}
                   style={s.chapterRow}
-                  onPress={() => toast(`Jumped recording to ${ch.timestamp} — ${ch.title.replace('\n', ' ')}`)}>
+                  onPress={() => {
+                    setActiveTimestamp(ch.timestamp);
+                    setPlaying(true);
+                    toast(`Jumped recording to ${ch.timestamp} — ${ch.title.replace('\n', ' ')}`);
+                  }}>
                   <Text style={s.chapterTime}>{ch.timestamp}</Text>
                   <Image decorative source={ch.thumb} style={s.chapterThumb} contentFit="cover" />
                   <View style={{ flex: 1 }}>

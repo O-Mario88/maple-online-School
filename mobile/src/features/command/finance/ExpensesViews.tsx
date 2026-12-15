@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -372,15 +373,24 @@ export function ExpensesDesk({ c, live }: { c: ExpensesData; live?: ExpensesLive
           </>
         }
       />
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+      />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <Trend d={u.d} />
-        <ByCategory u={u} />
-        <View style={styles.side}>
-          <Approvals u={u} />
+      {u.tab === 'Overview' || u.tab === 'Budgets' ? (
+        <View style={styles.row}>
+          <Trend d={u.d} />
+          <ByCategory u={u} />
+          <View style={styles.side}>
+            <Approvals u={u} />
+          </View>
         </View>
-      </View>
+      ) : null}
       <View style={styles.row}>
         <FinPanel icon="calendar" title={`Recent Expenses (${num(u.d.expTotals.count + u.shown.length - u.d.expenses.length)})`} right={<Filters u={u} />} style={styles.flex}>
           <DataTable columns={cols()} rows={u.rows} rowKey={(e) => e.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
@@ -407,7 +417,15 @@ export function ExpensesPhone({ c, live }: { c: ExpensesData; live?: ExpensesLiv
         <PrimaryBtn label="Record Expense" icon="plus" onPress={() => u.record(false)} style={styles.flex} />
         <OutlineBtn label="Pay" icon="wallet" onPress={() => u.payBill()} />
       </View>
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+        phone
+      />
       <ApSummary u={u} />
       <Approvals u={u} />
       {u.rows.map((e) => (

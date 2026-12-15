@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -12,31 +12,77 @@ import { toast } from '@/lib/toast';
 import type { Integration, IntegrationType, IntException } from '@/mock/command-center/pf-ops';
 
 import { type FormAsk, FormModal } from './FinForm';
-import { ActionGrid, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend } from './FinKit';
+import { ActionGrid, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type O = CommandData['platformFinance']['ops'];
+export interface IntegrationsOpsData {
+  readonly integrations: readonly Integration[];
+  readonly intStats: CommandData['platformFinance']['ops']['intStats'];
+  readonly imports: CommandData['platformFinance']['ops']['imports'];
+  readonly webhooks: CommandData['platformFinance']['ops']['webhooks'];
+  readonly exceptions: readonly IntException[];
+  readonly syncLog: CommandData['platformFinance']['ops']['syncLog'];
+}
+
+export interface IntegrationsData {
+  readonly platformFinance: {
+    readonly me: FinMe;
+    readonly ops: IntegrationsOpsData;
+  };
+}
+
+export interface IntegrationsLive {
+  readonly today: string;
+  readonly auditLog: readonly string[];
+  readonly syncSchedule: string;
+  readonly createIntegration: (input: { name: string; type: IntegrationType; entity: string; secret: string }) => Promise<{ secret?: string; error?: string }>;
+  readonly syncIntegrations: (refId?: string) => Promise<{ syncedCount?: number; accepted?: number; duplicates?: number; error?: string }>;
+  readonly updateStatus: (refId: string, status: 'Connected' | 'Paused') => Promise<{ error?: string }>;
+  readonly rotateCredential: (refId: string) => Promise<{ secret?: string; error?: string }>;
+  readonly actOnException: (refId: string, action: 'review' | 'resolve' | 'retry', note?: string) => Promise<{ message?: string; error?: string }>;
+  readonly updateSchedule: (every: string) => Promise<{ error?: string }>;
+  readonly healthCheck: () => Promise<{ summary?: string; error?: string }>;
+}
+
+type O = IntegrationsOpsData;
 const TODAY = '2026-10-31';
 const TABS = ['Overview', 'Bank Feeds', 'Payment Gateways', 'Accounting Export', 'Transaction Imports', 'Webhooks', 'Exceptions', 'Settings'] as const;
 const TYPES: readonly IntegrationType[] = ['Bank Feed', 'Payment Gateway', 'Accounting Export', 'Webhook'];
 const STATUS_TONE: Readonly<Record<Integration['status'], Tone>> = { Connected: 'green', Paused: 'orange', Error: 'red' };
 const EX_TONE: Readonly<Record<IntException['status'], Tone>> = { Open: 'red', 'In Progress': 'orange', Retrying: 'blue', Resolved: 'green' };
-const PROMO: Promo = { icon: 'link', color: Maple.blue, title: 'Financial Integrations', body: 'Connect banks, payment gateways, accounting tools and webhooks for reliable, automated operations.' };
+export const INTEGRATIONS_PROMO: Promo = { icon: 'link', color: Maple.blue, title: 'Financial Integrations', body: 'Connect banks, payment gateways, accounting tools and webhooks for reliable, automated operations.' };
+export const INTEGRATIONS_SEARCH = 'Search integrations, transactions, syncs, or exceptions...';
+const PROMO = INTEGRATIONS_PROMO;
 const NOW = 'Oct 31, 2026, 10:45 AM';
 
-function useIntegrations(o: O, me: string) {
-  const [list, setList] = useState<readonly Integration[]>(o.integrations);
-  const [exceptions, setExceptions] = useState<readonly IntException[]>(o.exceptions);
-  const [log, setLog] = useState(o.syncLog);
-  const [audit, setAudit] = useState<readonly string[]>([]);
+function useIntegrations(o: O, me: string, live?: IntegrationsLive) {
+  const [localList, setLocalList] = useState<readonly Integration[]>(o.integrations);
+  const [localExceptions, setLocalExceptions] = useState<readonly IntException[]>(o.exceptions);
+  const [localLog, setLocalLog] = useState(o.syncLog);
+  const [localAudit, setLocalAudit] = useState<readonly string[]>([]);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set(['mtn:MM-784532', 'stanbic:SB-20261031-0099']));
-  const [imports, setImports] = useState(o.imports);
+  const [localImports, setLocalImports] = useState(o.imports);
   const [tab, setTab] = useState<string>(TABS[0]);
   const [ask, setAsk] = useState<FormAsk | null>(null);
-  const note = (line: string) => setAudit((a) => [`${NOW} • ${me} • ${line}`, ...a]);
-  const update = (i: Integration) => setList((prev) => prev.map((x) => (x.id === i.id ? i : x)));
+  const today = live?.today ?? TODAY;
+  const list = live ? o.integrations : localList;
+  const exceptions = live ? o.exceptions : localExceptions;
+  const log = live ? o.syncLog : localLog;
+  const audit = live ? live.auditLog : localAudit;
+  const imports = live ? o.imports : localImports;
+  const note = (line: string) => setLocalAudit((a) => [`${NOW} • ${me} • ${line}`, ...a]);
+  const update = (i: Integration) => setLocalList((prev) => prev.map((x) => (x.id === i.id ? i : x)));
 
-  const sync = (only?: Integration) => {
+  const sync = async (only?: Integration) => {
+    if (live) {
+      const res = await live.syncIntegrations(only?.id);
+      if (res.error) return toast(res.error);
+      const n = res.syncedCount ?? 0;
+      const acc = res.accepted ?? 0;
+      const dup = res.duplicates ?? 0;
+      toast(`Synced ${n} integration${n === 1 ? '' : 's'}: ${acc} new transactions imported; ${dup} already-seen reference${dup === 1 ? '' : 's'} skipped (idempotency key).`);
+      return;
+    }
     const targets = (only ? [only] : list).filter((i) => i.status === 'Connected' && i.type !== 'Accounting Export');
     // Each feed re-sends its last reference plus new ones; the idempotency key stops double posting.
     const batch = targets.flatMap((i, k) => {
@@ -45,9 +91,9 @@ function useIntegrations(o: O, me: string) {
     });
     const r = ingest(batch, seen);
     setSeen(r.seen);
-    setImports((x) => ({ ...x, ok: x.ok + r.accepted.length }));
-    setList((prev) => prev.map((x) => (targets.some((t) => t.id === x.id) ? { ...x, lastSync: NOW, today: x.today + r.accepted.filter((a) => a.provider === x.name.split(' ')[0].toLowerCase()).length } : x)));
-    setLog((l) => [{ at: NOW, integration: only?.name ?? 'All integrations', activity: 'Manual sync', records: r.accepted.length }, ...l]);
+    setLocalImports((x) => ({ ...x, ok: x.ok + r.accepted.length }));
+    setLocalList((prev) => prev.map((x) => (targets.some((t) => t.id === x.id) ? { ...x, lastSync: NOW, today: x.today + r.accepted.filter((a) => a.provider === x.name.split(' ')[0].toLowerCase()).length } : x)));
+    setLocalLog((l) => [{ at: NOW, integration: only?.name ?? 'All integrations', activity: 'Manual sync', records: r.accepted.length }, ...l]);
     note(`manual sync: ${r.accepted.length} imported, ${r.duplicates} duplicate${r.duplicates === 1 ? '' : 's'} skipped`);
     toast(`Synced ${targets.length} integration${targets.length === 1 ? '' : 's'}: ${r.accepted.length} new transactions imported; ${r.duplicates} already-seen reference${r.duplicates === 1 ? '' : 's'} skipped (idempotency key).`);
   };
@@ -62,13 +108,24 @@ function useIntegrations(o: O, me: string) {
         { key: 'secret', label: 'API key / client secret', kind: 'text', placeholder: 'Paste the key from the provider' },
       ],
       confirm: 'Connect',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const entity = (v.entity ?? '').startsWith('A school') ? 'school' : 'corporate';
         if (!canUseFeed(entity)) return 'Option C: schools do not connect live feeds. They upload bank statements on the school accounting page.';
         if (!(v.name ?? '').trim()) return 'Name the integration.';
         if ((v.secret ?? '').trim().length < 12) return 'Paste the full API key (at least 12 characters).';
-        const i: Integration = { id: `INT-${String(list.length + 1).padStart(2, '0')}`, name: (v.name ?? '').trim(), type: v.type as IntegrationType, badge: (v.name ?? '?').trim().slice(0, 2).toUpperCase(), color: Maple.blue, status: 'Connected', lastSync: 'Never', today: 0, secret: (v.secret ?? '').trim(), lastRotated: TODAY };
-        setList((prev) => [...prev, i]);
+        if (live) {
+          const res = await live.createIntegration({
+            name: (v.name ?? '').trim(),
+            type: v.type as IntegrationType,
+            entity,
+            secret: (v.secret ?? '').trim(),
+          });
+          if (res.error) return res.error;
+          toast(`${(v.name ?? '').trim()} connected. Key stored as ${res.secret ?? maskSecret((v.secret ?? '').trim())}. First sync runs on the next schedule.`);
+          return undefined;
+        }
+        const i: Integration = { id: `INT-${String(list.length + 1).padStart(2, '0')}`, name: (v.name ?? '').trim(), type: v.type as IntegrationType, badge: (v.name ?? '?').trim().slice(0, 2).toUpperCase(), color: Maple.blue, status: 'Connected', lastSync: 'Never', today: 0, secret: (v.secret ?? '').trim(), lastRotated: today };
+        setLocalList((prev) => [...prev, i]);
         note(`connected ${i.name} (${i.type}); key ${maskSecret(i.secret)}`);
         toast(`${i.name} connected. Key stored as ${maskSecret(i.secret)}. First sync runs on the next schedule.`);
         return undefined;
@@ -77,23 +134,36 @@ function useIntegrations(o: O, me: string) {
   const manage = (i: Integration) =>
     setAsk({
       title: `${i.name} • ${i.type}`,
-      body: `Status ${i.status}. Last sync ${i.lastSync}. Credential ${maskSecret(i.secret)}, rotated ${i.lastRotated}${rotationDue(i.lastRotated, TODAY) ? ' – rotation due (over 90 days)' : ''}.`,
+      body: `Status ${i.status}. Last sync ${i.lastSync}. Credential ${maskSecret(i.secret)}, rotated ${i.lastRotated}${rotationDue(i.lastRotated, today) ? ' – rotation due (over 90 days)' : ''}.`,
       fields: [{ key: 'action', label: 'Action', kind: 'choice', options: [...(i.status === 'Connected' ? ['Sync now', 'Pause'] : ['Resume']), 'Rotate credential', 'Show audit log'] }],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Sync now') {
-          setTimeout(() => sync(i), 0);
+          void sync(i);
           return undefined;
         }
         if (v.action === 'Pause' || v.action === 'Resume') {
-          update({ ...i, status: v.action === 'Pause' ? 'Paused' : 'Connected' });
+          const nextStatus = v.action === 'Pause' ? 'Paused' : 'Connected';
+          if (live) {
+            const res = await live.updateStatus(i.id, nextStatus);
+            if (res.error) return res.error;
+            toast(`${i.name} ${nextStatus === 'Paused' ? 'paused; incoming data queues until resumed' : 'resumed'}.`);
+            return undefined;
+          }
+          update({ ...i, status: nextStatus });
           note(`${v.action.toLowerCase()}d ${i.name}`);
           toast(`${i.name} ${v.action === 'Pause' ? 'paused; incoming data queues until resumed' : 'resumed'}.`);
           return undefined;
         }
         if (v.action === 'Rotate credential') {
+          if (live) {
+            const res = await live.rotateCredential(i.id);
+            if (res.error) return res.error;
+            toast(`${i.name} credential rotated. The old key is revoked; the new one is ${res.secret ?? maskSecret(i.secret)}.`);
+            return undefined;
+          }
           const secret = `${i.secret.slice(0, i.secret.length - 4)}${String(Math.floor(1000 + ((i.today * 7) % 9000)))}`;
-          update({ ...i, secret, lastRotated: TODAY });
+          update({ ...i, secret, lastRotated: today });
           note(`rotated the ${i.name} credential; now ${maskSecret(secret)}`);
           toast(`${i.name} credential rotated. The old key is revoked; the new one is ${maskSecret(secret)}.`);
           return undefined;
@@ -112,8 +182,14 @@ function useIntegrations(o: O, me: string) {
         { key: 'note', label: 'Resolution note', kind: 'text', placeholder: 'Matched to the bank deposit of Oct 31' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const action = v.action === 'Resolve' ? 'resolve' : v.action === 'Retry' ? 'retry' : 'review';
+        if (live) {
+          const res = await live.actOnException(e.id, action, v.note ?? '');
+          if (res.error) return res.error;
+          if (res.message) toast(res.message);
+          return undefined;
+        }
         const r = resolveException(e, action, v.note ?? '', me, '10:45');
         if (r.error || !r.exception) return r.error;
         let next = r.exception;
@@ -122,13 +198,19 @@ function useIntegrations(o: O, me: string) {
           next = { ...next, attempts: e.attempts + 1, status: step.status === 'Exception' ? 'Open' : 'Retrying' };
           toast(step.status === 'Exception' ? `${e.id}: last automatic attempt used. It stays open for manual handling.` : `${e.id} queued: retry ${e.attempts + 1} in ${step.waitMinutes} minute${step.waitMinutes === 1 ? '' : 's'}.`);
         } else toast(action === 'resolve' ? `${e.id} resolved and logged.` : `${e.id} is in review by ${me}.`);
-        setExceptions((prev) => prev.map((x) => (x.id === e.id ? next : x)));
+        setLocalExceptions((prev) => prev.map((x) => (x.id === e.id ? next : x)));
         note(`${e.id}: ${v.action}`);
         return undefined;
       },
     });
-  const health = () => {
-    const due = list.filter((i) => rotationDue(i.lastRotated, TODAY));
+  const health = async () => {
+    if (live) {
+      const res = await live.healthCheck();
+      if (res.error) return toast(res.error);
+      if (res.summary) toast(res.summary);
+      return;
+    }
+    const due = list.filter((i) => rotationDue(i.lastRotated, today));
     const paused = list.filter((i) => i.status !== 'Connected');
     const open = exceptions.filter((e) => e.status !== 'Resolved');
     toast(`Health check: ${list.length - paused.length}/${list.length} connected • ${due.length} credential${due.length === 1 ? '' : 's'} due for rotation${due.length ? ` (${due.map((i) => i.name).join(', ')})` : ''} • ${open.length} open exceptions on this page • webhooks ${webhookHealth(o.webhooks).healthy}/${o.webhooks.length} healthy.`);
@@ -137,28 +219,48 @@ function useIntegrations(o: O, me: string) {
     setAsk({
       title: 'Sync schedule',
       body: 'Bank feeds and gateways sync on this interval; QuickBooks exports the general ledger daily at 23:00.',
-      fields: [{ key: 'every', label: 'Sync every', kind: 'choice', options: ['15 minutes', '5 minutes', '1 hour'] }],
+      fields: [{ key: 'every', label: 'Sync every', kind: 'choice', options: ['15 minutes', '5 minutes', '1 hour'], initial: live?.syncSchedule ?? '15 minutes' }],
       confirm: 'Save',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
+        if (live) {
+          const res = await live.updateSchedule(v.every ?? '15 minutes');
+          if (res.error) return res.error;
+          toast(`Feeds now sync every ${v.every}.`);
+          return undefined;
+        }
         note(`sync schedule set to every ${v.every}`);
         toast(`Feeds now sync every ${v.every}.`);
         return undefined;
       },
     });
+  const inspectInfo = (title: string, body: string) =>
+    setAsk({
+      title,
+      body,
+      fields: [],
+      confirm: 'Close',
+      onSubmit: () => undefined,
+    });
   const wh = webhookHealth(o.webhooks);
   const count = (xs: readonly Integration[], t: IntegrationType) => xs.filter((i) => i.type === t).length;
-  const live = (t: IntegrationType, base: number) => base + count(list, t) - count(o.integrations, t);
-  const open = o.intStats.exceptions - o.exceptions.filter((e) => e.status !== 'Resolved').length + exceptions.filter((e) => e.status !== 'Resolved').length;
+  const liveCount = (t: IntegrationType, base: number) => (live ? base : base + count(list, t) - count(o.integrations, t));
+  const open = live ? o.intStats.exceptions : o.intStats.exceptions - o.exceptions.filter((e) => e.status !== 'Resolved').length + exceptions.filter((e) => e.status !== 'Resolved').length;
   const stats: readonly Kpi[] = [
-    { label: 'Sync Transactions (YTD)', value: num(o.intStats.syncedYtd + imports.ok - o.imports.ok), delta: '18.6%', icon: 'layers', tone: 'green' },
-    { label: 'Connected Banks', value: String(live('Bank Feed', o.intStats.banks)), caption: 'All Active', icon: 'building', tone: 'blue' },
-    { label: 'Payment Gateways', value: String(live('Payment Gateway', o.intStats.gateways)), caption: 'Healthy', icon: 'wallet', tone: 'purple' },
-    { label: 'Accounting Exports', value: String(live('Accounting Export', o.intStats.exports)), caption: 'Scheduled', icon: 'doc', tone: 'blue' },
+    { label: 'Sync Transactions (YTD)', value: num(live ? o.intStats.syncedYtd : o.intStats.syncedYtd + imports.ok - o.imports.ok), delta: '18.6%', icon: 'layers', tone: 'green' },
+    { label: 'Connected Banks', value: String(liveCount('Bank Feed', o.intStats.banks)), caption: 'All Active', icon: 'building', tone: 'blue' },
+    { label: 'Payment Gateways', value: String(liveCount('Payment Gateway', o.intStats.gateways)), caption: 'Healthy', icon: 'wallet', tone: 'purple' },
+    { label: 'Accounting Exports', value: String(liveCount('Accounting Export', o.intStats.exports)), caption: 'Scheduled', icon: 'doc', tone: 'blue' },
     { label: 'Webhooks', value: String(wh.total), caption: `${wh.healthy} Healthy`, icon: 'link', tone: 'green' },
     { label: 'Integration Exceptions', value: String(open), caption: open ? 'Needs Attention' : 'All clear', icon: 'alert', tone: 'red', valueTone: 'red' },
   ];
+  const filteredList = useMemo(() => {
+    if (tab === 'Bank Feeds') return list.filter((i) => i.type === 'Bank Feed');
+    if (tab === 'Payment Gateways') return list.filter((i) => i.type === 'Payment Gateway');
+    if (tab === 'Accounting Export') return list.filter((i) => i.type === 'Accounting Export');
+    return list;
+  }, [list, tab]);
   const allOk = list.every((i) => i.status === 'Connected');
-  return { o, list, exceptions, log, audit, imports, tab, setTab, ask, setAsk, sync, add, manage, handle, health, schedule, stats, wh, allOk, open };
+  return { o, list, filteredList, exceptions, log, audit, imports, tab, setTab, ask, setAsk, sync, add, manage, handle, health, schedule, inspectInfo, stats, wh, allOk, open };
 }
 type U = ReturnType<typeof useIntegrations>;
 
@@ -237,7 +339,11 @@ function Webhooks({ u, phone = false }: { u: U; phone?: boolean }) {
 
 function SyncLog({ u, phone = false }: { u: U; phone?: boolean }) {
   return (
-    <FinPanel icon="sync" title="Recent Sync Activity" onAll={() => toast(`${u.log.length} sync runs today. Full logs are kept for 7 years.`)} allLabel="View Sync Logs">
+    <FinPanel
+      icon="sync"
+      title="Recent Sync Activity"
+      onAll={() => u.inspectInfo('Sync Activity Log', `${u.log.length} sync runs recorded. Full logs are retained for 7 years.\n\n${u.log.slice(0, 8).map((s) => `${s.at} • ${s.integration} – ${s.activity}`).join('\n')}`)}
+      allLabel="View Sync Logs">
       {u.log.slice(0, 5).map((s, k) => (
         <View key={`${s.at}-${k}`} style={styles.line}>
           {phone ? null : <Text style={[styles.cell, styles.when]}>{s.at.replace('Oct 31, 2026, ', '')}</Text>}
@@ -286,12 +392,12 @@ function Controls({ u }: { u: U }) {
       <ActionGrid
         columns={3}
         items={[
-          { icon: 'sync', label: 'Run Manual Sync', onPress: () => u.sync() },
+          { icon: 'sync', label: 'Run Manual Sync', onPress: () => void u.sync() },
           { icon: 'calendar', label: 'Sync Schedule', onPress: u.schedule },
-          { icon: 'doc', label: 'Accounting Export', onPress: () => toast('QuickBooks Online: daily GL export at 23:00, mapped by account code (1100 → Bank, 4000 → Subscription Revenue…). School ledgers are never exported.') },
-          { icon: 'link', label: 'Webhook Endpoints', onPress: () => toast(u.o.webhooks.map((w) => `${w.name} (${w.ms} ms)`).join(' • ')) },
-          { icon: 'layers', label: 'Data Mapping & Rules', onPress: () => toast('Mapping: provider reference → idempotency key; provider fees → 5200; settlements → 1150 Provider Clearing; unmatched → exceptions.') },
-          { icon: 'shield', label: 'Integration Health Check', onPress: u.health },
+          { icon: 'doc', label: 'Accounting Export', onPress: () => u.inspectInfo('Accounting Export', 'QuickBooks Online: daily GL export at 23:00, mapped by account code (1100 → Bank, 4000 → Subscription Revenue…). School ledgers are never exported.') },
+          { icon: 'link', label: 'Webhook Endpoints', onPress: () => u.inspectInfo('Webhook Endpoints', u.o.webhooks.map((w) => `${w.name} (${w.ms} ms)`).join(' • ')) },
+          { icon: 'layers', label: 'Data Mapping & Rules', onPress: () => u.inspectInfo('Data Mapping & Rules', 'Mapping: provider reference → idempotency key; provider fees → 5200; settlements → 1150 Provider Clearing; unmatched → exceptions.') },
+          { icon: 'shield', label: 'Integration Health Check', onPress: () => void u.health() },
         ]}
       />
     </FinPanel>
@@ -299,10 +405,10 @@ function Controls({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Financial Integrations on the desktop reference. */
-export function IntegrationsDesk({ c }: { c: CommandData }) {
-  const u = useIntegrations(c.platformFinance.ops, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''));
+export function IntegrationsDesk({ c, live }: { c: IntegrationsData; live?: IntegrationsLive }) {
+  const u = useIntegrations(c.platformFinance.ops, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), live);
   return (
-    <FinDesk c={c} sub="Integrations" search="Search integrations, transactions, syncs, or exceptions..." promo={PROMO}>
+    <FinDesk c={c} sub="Integrations" search={INTEGRATIONS_SEARCH} promo={PROMO}>
       <FinHead
         icon="link"
         title="Financial Integrations"
@@ -311,52 +417,83 @@ export function IntegrationsDesk({ c }: { c: CommandData }) {
           <>
             <Pill label={u.allOk ? 'All Systems Operational' : 'Some Integrations Paused'} tone={u.allOk ? 'green' : 'orange'} icon={u.allOk ? 'check' : 'alert'} size={12} />
             <PrimaryBtn label="Add Integration" icon="plus" onPress={u.add} />
-            <OutlineBtn label="Health Check" icon="shield" onPress={u.health} />
+            <OutlineBtn label="Health Check" icon="shield" onPress={() => void u.health()} />
           </>
         }
       />
       <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <FinPanel icon="link" title="Connected Integrations" onAll={u.add} allLabel="Add" style={styles.flex}>
-          <DataTable columns={cols()} rows={u.list} rowKey={(i) => i.id} compact menu onMenu={u.manage} onRowPress={u.manage} />
-        </FinPanel>
-        <Imports u={u} />
-      </View>
-      <View style={styles.row}>
-        <View style={[styles.left, styles.stack]}>
+      {u.tab === 'Overview' || u.tab === 'Bank Feeds' || u.tab === 'Payment Gateways' || u.tab === 'Accounting Export' ? (
+        <View style={styles.row}>
+          <FinPanel icon="link" title={u.tab === 'Overview' ? 'Connected Integrations' : `${u.tab} (${u.filteredList.length})`} onAll={u.add} allLabel="Add" style={styles.flex}>
+            <DataTable columns={cols()} rows={u.filteredList} rowKey={(i) => i.id} compact menu onMenu={u.manage} onRowPress={u.manage} />
+          </FinPanel>
+          {u.tab === 'Overview' ? <Imports u={u} /> : null}
+        </View>
+      ) : null}
+      {u.tab === 'Transaction Imports' ? (
+        <View style={styles.row}>
+          <Imports u={u} />
+          <View style={styles.flex}>
+            <SyncLog u={u} />
+          </View>
+        </View>
+      ) : null}
+      {u.tab === 'Webhooks' ? (
+        <View style={styles.stack}>
           <Webhooks u={u} />
-          <SyncLog u={u} />
+          <FinPanel icon="link" title={`Webhook Endpoints (${u.o.webhooks.length})`}>
+            {u.o.webhooks.map((w) => (
+              <View key={w.name} style={styles.line}>
+                <Text style={[styles.cellStrong, styles.flex]}>{w.name}</Text>
+                <Text style={styles.cell}>{`${w.ms} ms`}</Text>
+                <Text style={styles.cell}>{`${(w.success * 100).toFixed(2)}%`}</Text>
+                <Pill label={w.healthy ? 'Healthy' : 'Degraded'} tone={w.healthy ? 'green' : 'red'} size={10} />
+              </View>
+            ))}
+          </FinPanel>
         </View>
-        <View style={[styles.flex, styles.stack]}>
-          <Exceptions u={u} />
-          <Controls u={u} />
+      ) : null}
+      {u.tab === 'Exceptions' ? <Exceptions u={u} /> : null}
+      {u.tab === 'Settings' ? <Controls u={u} /> : null}
+      {u.tab === 'Overview' ? (
+        <View style={styles.row}>
+          <View style={[styles.left, styles.stack]}>
+            <Webhooks u={u} />
+            <SyncLog u={u} />
+          </View>
+          <View style={[styles.flex, styles.stack]}>
+            <Exceptions u={u} />
+            <Controls u={u} />
+          </View>
         </View>
-      </View>
+      ) : null}
       <FormModal ask={u.ask} onClose={() => u.setAsk(null)} />
     </FinDesk>
   );
 }
 
 /** The phone version: integration cards, imports, exceptions and controls. */
-export function IntegrationsPhone({ c }: { c: CommandData }) {
-  const u = useIntegrations(c.platformFinance.ops, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''));
+export function IntegrationsPhone({ c, live }: { c: IntegrationsData; live?: IntegrationsLive }) {
+  const u = useIntegrations(c.platformFinance.ops, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), live);
   return (
     <FinPhone c={c} title="Integrations" subtitle="Banks, gateways, exports and webhooks.">
       <FinStats items={u.stats} phone title="Integrations at a Glance" />
       <View style={styles.inline}>
-        <PrimaryBtn label="Run Sync" icon="sync" onPress={() => u.sync()} style={styles.flex} />
+        <PrimaryBtn label="Run Sync" icon="sync" onPress={() => void u.sync()} style={styles.flex} />
         <OutlineBtn label="Add" icon="plus" onPress={u.add} />
       </View>
       <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
-      {u.list.map((i) => (
-        <PhoneRow key={i.id} lead={<Badge i={i} size={30} />} title={i.name} sub={`${i.type} • ${i.lastSync} • ${maskSecret(i.secret)}`} pill={<Pill label={i.status} tone={STATUS_TONE[i.status]} size={11} />} onPress={() => u.manage(i)} />
-      ))}
-      <Imports u={u} phone />
-      <Exceptions u={u} phone />
-      <Webhooks u={u} phone />
-      <Controls u={u} />
-      <SyncLog u={u} phone />
+      {u.tab === 'Overview' || u.tab === 'Bank Feeds' || u.tab === 'Payment Gateways' || u.tab === 'Accounting Export'
+        ? u.filteredList.map((i) => (
+            <PhoneRow key={i.id} lead={<Badge i={i} size={30} />} title={i.name} sub={`${i.type} • ${i.lastSync} • ${maskSecret(i.secret)}`} pill={<Pill label={i.status} tone={STATUS_TONE[i.status]} size={11} />} onPress={() => u.manage(i)} />
+          ))
+        : null}
+      {u.tab === 'Overview' || u.tab === 'Transaction Imports' ? <Imports u={u} phone /> : null}
+      {u.tab === 'Overview' || u.tab === 'Exceptions' ? <Exceptions u={u} phone /> : null}
+      {u.tab === 'Overview' || u.tab === 'Webhooks' ? <Webhooks u={u} phone /> : null}
+      {u.tab === 'Overview' || u.tab === 'Settings' ? <Controls u={u} /> : null}
+      {u.tab === 'Overview' || u.tab === 'Transaction Imports' ? <SyncLog u={u} phone /> : null}
       <FormModal ask={u.ask} onClose={() => u.setAsk(null)} />
     </FinPhone>
   );

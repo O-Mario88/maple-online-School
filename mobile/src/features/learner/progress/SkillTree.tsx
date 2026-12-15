@@ -25,8 +25,11 @@ export const TONE: Record<MapState, { fill: string; border: string; dot: string;
 };
 
 type Box = { x: number; y: number; w: number; h: number };
-/** The reference's tree card is 663 × 740; every position below is in its pixels. */
-export const TREE_CARD = { w: 663, h: 740 };
+const BASE_W = 663;
+const Y0 = 136;
+const BASE_H = 532;
+/** Reference proportions kept exported for tests/callers. */
+export const TREE_CARD = { w: BASE_W, h: 672 };
 const ROOT: Box = { x: 253, y: 145, w: 170, h: 64 };
 const CAP: Box = { x: 237, y: 592, w: 199, h: 64 };
 const TOPICS: readonly (Box & { arrow: number })[] = [
@@ -64,7 +67,9 @@ const elbow = (x1: number, y1: number, yr: number, x2: number, y2: number, r = 9
   return `M${x1},${y1} V${yr - r} Q${x1},${yr} ${x1 + d * r},${yr} H${x2 - d * r} Q${x2},${yr} ${x2},${yr + r} V${y2}`;
 };
 
-function Connectors({ s }: { s: ProgressState }) {
+function Connectors({ s, sx, sy, width, height }: { s: ProgressState; sx: number; sy: number; width: number; height: number }) {
+  const px = (x: number) => Math.round(x * sx * 10) / 10;
+  const py = (y: number) => Math.round((y - Y0) * sy * 10) / 10;
   const t = s.tree.topics;
   const has = (ti: number, li: number) => (t[ti]?.leaves.length ?? 0) > li;
   const solid: string[] = [];
@@ -72,62 +77,62 @@ function Connectors({ s }: { s: ProgressState }) {
   const heads: { d: string; color: string }[] = [];
   const rootX = ROOT.x + ROOT.w / 2;
   t.forEach((_, i) => {
-    solid.push(elbow(rootX, ROOT.y + ROOT.h, 235, TOPICS[i].arrow, 262));
-    heads.push({ d: arrowDown(TOPICS[i].arrow, 266), color: LINE });
+    solid.push(elbow(px(rootX), py(ROOT.y + ROOT.h), py(235), px(TOPICS[i].arrow), py(262)));
+    heads.push({ d: arrowDown(px(TOPICS[i].arrow), py(266)), color: LINE });
   });
   // First branch: a fork to its first two skills, and a line down each column.
   if (has(0, 0)) {
     [52, 145].forEach((x, i) => {
       if (!has(0, i)) return;
-      solid.push(elbow(TOPICS[0].arrow, 329, 353, x, 368));
-      heads.push({ d: arrowDown(x, 372), color: LINE });
+      solid.push(elbow(px(TOPICS[0].arrow), py(329), py(353), px(x), py(368)));
+      heads.push({ d: arrowDown(px(x), py(372)), color: LINE });
       if (has(0, i + 2)) {
-        solid.push(`M${x},423 V439`);
-        heads.push({ d: arrowDown(x, 443), color: LINE });
+        solid.push(`M${px(x)},${py(423)} V${py(439)}`);
+        heads.push({ d: arrowDown(px(x), py(443)), color: LINE });
       }
     });
   }
   // Second branch: its first skill points up into it; the next unlocks after it.
   if (has(1, 0)) {
-    solid.push('M258,372 V335');
-    heads.push({ d: arrowUp(258, 330), color: TONE[topicState(s.tree, t[1].id)].dot });
+    solid.push(`M${px(258)},${py(372)} V${py(335)}`);
+    heads.push({ d: arrowUp(px(258), py(330)), color: TONE[topicState(s.tree, t[1].id)].dot });
     if (has(1, 1)) {
-      dashed.push('M262,346 Q262,352 270,352 H328 Q336,352 336,360 V382');
-      heads.push({ d: arrowDown(336, 388), color: DASH });
+      dashed.push(`M${px(262)},${py(346)} Q${px(262)},${py(352)} ${px(270)},${py(352)} H${px(328)} Q${px(336)},${py(352)} ${px(336)},${py(360)} V${py(382)}`);
+      heads.push({ d: arrowDown(px(336), py(388)), color: DASH });
     }
   }
   // Fourth branch: a fork to its first two skills; the left column continues solid, the right dashed.
   if (has(3, 0)) {
     [509, 612].forEach((x, i) => {
       if (!has(3, i)) return;
-      solid.push(elbow(TOPICS[3].arrow, 329, 353, x, 368));
-      heads.push({ d: arrowDown(x, 372), color: LINE });
+      solid.push(elbow(px(TOPICS[3].arrow), py(329), py(353), px(x), py(368)));
+      heads.push({ d: arrowDown(px(x), py(372)), color: LINE });
       if (has(3, i + 2)) {
-        (i === 0 ? solid : dashed).push(`M${x},426 V448`);
-        heads.push({ d: arrowDown(x, 454), color: i === 0 ? LINE : DASH });
+        (i === 0 ? solid : dashed).push(`M${px(x)},${py(426)} V${py(448)}`);
+        heads.push({ d: arrowDown(px(x), py(454)), color: i === 0 ? LINE : DASH });
       }
     });
   }
   // The third branch feeds the fourth branch and the capstone.
   if (t[2]) {
-    heads.push({ d: arrowUp(423, 330), color: TONE[topicState(s.tree, t[2].id)].dot });
-    if (has(3, 0)) dashed.push('M423,336 V385 Q423,401 439,401 H453');
-    dashed.push('M423,336 V505 Q423,535 385,545 Q342,556 340,580');
+    heads.push({ d: arrowUp(px(423), py(330)), color: TONE[topicState(s.tree, t[2].id)].dot });
+    if (has(3, 0)) dashed.push(`M${px(423)},${py(336)} V${py(385)} Q${px(423)},${py(401)} ${px(439)},${py(401)} H${px(453)}`);
+    dashed.push(`M${px(423)},${py(336)} V${py(505)} Q${px(423)},${py(535)} ${px(385)},${py(545)} Q${px(342)},${py(556)} ${px(340)},${py(580)}`);
   }
   // Dashed lines down into the capstone from the bottom of each branch.
   const bottom0 = has(0, 2) ? 501 : 423;
-  if (has(0, 0)) dashed.push(`M70,${bottom0} V515 Q70,545 120,548 H284 Q306,550 306,580`);
-  if (has(0, 1)) dashed.push(`M140,${bottom0} V512 Q140,540 175,546`);
-  if (has(1, 0)) dashed.push('M258,439 V505 Q258,535 296,545 Q338,556 340,580');
-  if (has(3, 0)) dashed.push(`M${has(3, 3) ? 573 : 610},${has(3, 3) ? 507 : 426} V520 Q573,548 520,549 H398 Q372,551 372,580`);
-  [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(x, 586), color: DASH }));
+  if (has(0, 0)) dashed.push(`M${px(70)},${py(bottom0)} V${py(515)} Q${px(70)},${py(545)} ${px(120)},${py(548)} H${px(284)} Q${px(306)},${py(550)} ${px(306)},${py(580)}`);
+  if (has(0, 1)) dashed.push(`M${px(140)},${py(bottom0)} V${py(512)} Q${px(140)},${py(540)} ${px(175)},${py(546)}`);
+  if (has(1, 0)) dashed.push(`M${px(258)},${py(439)} V${py(505)} Q${px(258)},${py(535)} ${px(296)},${py(545)} Q${px(338)},${py(556)} ${px(340)},${py(580)}`);
+  if (has(3, 0)) dashed.push(`M${px(has(3, 3) ? 573 : 610)},${py(has(3, 3) ? 507 : 426)} V${py(520)} Q${px(573)},${py(548)} ${px(520)},${py(549)} H${px(398)} Q${px(372)},${py(551)} ${px(372)},${py(580)}`);
+  [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(px(x), py(586)), color: DASH }));
   return (
-    <Svg style={StyleSheet.absoluteFill} width={TREE_CARD.w} height={TREE_CARD.h} pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
       {solid.map((d, i) => (
-        <Path key={`s${i}`} d={d} stroke={LINE} strokeWidth={1.6} fill="none" />
+        <Path key={`s${i}`} d={d} stroke={LINE} strokeWidth={1.8} fill="none" />
       ))}
       {dashed.map((d, i) => (
-        <Path key={`d${i}`} d={d} stroke={DASH} strokeWidth={1.4} strokeDasharray="4 4" fill="none" />
+        <Path key={`d${i}`} d={d} stroke={DASH} strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
       ))}
       {heads.map((h, i) => (
         <Path key={`h${i}`} d={h.d} fill={h.color} />
@@ -145,7 +150,7 @@ function Badge({ state, size }: { state: MapState; size: number }) {
   );
 }
 
-function TopicNode({ s, box, id, name, done, total }: { s: ProgressState; box: Box; id: string; name: string; done: number; total: number }) {
+function TopicNode({ s, box, id, name, done, total, roomy = false }: { s: ProgressState; box: Box; id: string; name: string; done: number; total: number; roomy?: boolean }) {
   const st = topicState(s.tree, id);
   const t = TONE[st];
   return (
@@ -154,12 +159,12 @@ function TopicNode({ s, box, id, name, done, total }: { s: ProgressState; box: B
       onPress={() => s.pick({ id })}
       accessibilityRole="button"
       accessibilityLabel={`${name}: ${t.label}, ${done} of ${total} skills`}>
-      <Badge state={st} size={32} />
+      <Badge state={st} size={roomy ? 36 : 32} />
       <View style={styles.flex}>
-        <Text style={styles.topicName} numberOfLines={2}>
+        <Text style={[styles.topicName, roomy && styles.topicNameRoomy]} numberOfLines={2}>
           {name}
         </Text>
-        <Text style={styles.topicCount}>{`${done} / ${total} skills`}</Text>
+        <Text style={[styles.topicCount, roomy && styles.topicCountRoomy]}>{`${done} / ${total} skills`}</Text>
       </View>
       {st === 'mastered' ? (
         <View style={styles.check}>
@@ -170,20 +175,20 @@ function TopicNode({ s, box, id, name, done, total }: { s: ProgressState; box: B
   );
 }
 
-function LeafNode({ s, box, topic, leaf }: { s: ProgressState; box: Box; topic: Topic; leaf: Leaf }) {
+function LeafNode({ s, box, topic, leaf, roomy = false }: { s: ProgressState; box: Box; topic: Topic; leaf: Leaf; roomy?: boolean }) {
   const st = leafState(s.tree, topic, leaf);
   const t = TONE[st];
   const icon: IconName = st === 'locked' && leaf.after ? 'star' : t.icon;
   return (
     <Pressable
-      style={[styles.leaf, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]}
+      style={[styles.leaf, roomy && styles.leafRoomy, { left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: t.fill, borderColor: st === 'locked' ? Maple.border : t.border }]}
       onPress={() => s.pick({ id: leaf.id, topic: topic.id })}
       accessibilityRole="button"
       accessibilityLabel={`${leaf.name}: ${t.label}`}>
-      <View style={[styles.leafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
-        <Icon name={icon} size={9} color={Maple.surface} />
+      <View style={[styles.leafDot, roomy && styles.leafDotRoomy, { backgroundColor: t.dot, borderColor: t.halo }]}>
+        <Icon name={icon} size={roomy ? 10 : 9} color={Maple.surface} />
       </View>
-      <Text style={styles.leafName} numberOfLines={3}>
+      <Text style={[styles.leafName, roomy && styles.leafNameRoomy]} numberOfLines={3}>
         {leaf.name}
       </Text>
     </Pressable>
@@ -203,52 +208,91 @@ export function Legend({ inline = false }: { inline?: boolean }) {
   );
 }
 
-/** The skill tree card, laid out exactly on the reference's 663 × 740 card. */
-export function SkillTreeCard({ s, onExpand }: { s: ProgressState; onExpand?: () => void }) {
+/**
+ * Responsive fluid Skill Tree card: header and legend span 100% of the card width, and the
+ * vector diagram + topic/skill nodes scale smoothly edge-to-edge with crisp native typography.
+ */
+export function SkillTreeCard({ s, onExpand, frameless = false }: { s: ProgressState; onExpand?: () => void; frameless?: boolean }) {
   const [menu, setMenu] = useState(false);
+  const [measuredW, setMeasuredW] = useState(BASE_W);
   const tree = s.tree;
+
+  const canvasW = Math.max(BASE_W, measuredW);
+  const sx = canvasW / BASE_W;
+  const sy = Math.min(1.18, Math.max(1, sx * 0.85));
+  const canvasH = Math.round(BASE_H * sy);
+  const roomy = sx >= 1.15;
+  const fit = (b: Box): Box => ({
+    x: b.x * sx,
+    y: (b.y - Y0) * sy,
+    w: b.w * sx,
+    h: b.h * sy,
+  });
+
   return (
-    <View style={styles.card}>
-      <Image decorative source={s.subject.icon} style={styles.headIcon} contentFit="cover" />
-      <Text style={styles.title}>{`${s.subject.name} Skill Tree`}</Text>
-      <Text style={styles.desc}>{`Explore the key skills in ${s.subject.name}. Click on any skill to see practice, or continue learning.`}</Text>
-      <View style={styles.curriculum}>
-        <Pressable style={styles.curriculumBtn} onPress={() => setMenu(!menu)} accessibilityRole="button" accessibilityState={{ expanded: menu }} accessibilityLabel={`Curriculum: ${s.curriculum}`}>
-          <Text style={styles.curriculumText}>{s.curriculum}</Text>
-          <Icon name="chevronDown" size={13} color={NAVY} />
-        </Pressable>
-        {menu ? (
-          <View style={styles.menu}>
-            {['O-Level Curriculum', 'UNEB UCE Syllabus', 'Cambridge IGCSE'].map((c) => (
-              <Pressable
-                key={c}
-                style={styles.menuItem}
-                onPress={() => {
-                  s.setCurriculum(c);
-                  setMenu(false);
-                }}
-                accessibilityRole="menuitem">
-                <Text style={[styles.menuText, c === s.curriculum && styles.menuOn]}>{c}</Text>
-              </Pressable>
-            ))}
+    <View style={[styles.card, frameless && styles.cardFrameless]}>
+      {/* Edge-to-edge header */}
+      <View style={styles.headRow}>
+        <Image decorative source={s.subject.icon} style={styles.headIcon} contentFit="cover" />
+        <View style={styles.headText}>
+          <Text style={styles.title}>{`${s.subject.name} Skill Tree`}</Text>
+          <Text style={styles.desc}>{`Explore the key skills in ${s.subject.name}. Click on any skill to see practice, or continue learning.`}</Text>
+        </View>
+        <View style={styles.headActions}>
+          <View style={styles.curriculum}>
+            <Pressable style={styles.curriculumBtn} onPress={() => setMenu(!menu)} accessibilityRole="button" accessibilityState={{ expanded: menu }} accessibilityLabel={`Curriculum: ${s.curriculum}`}>
+              <Text style={styles.curriculumText} numberOfLines={1}>{s.curriculum}</Text>
+              <Icon name="chevronDown" size={13} color={NAVY} />
+            </Pressable>
+            {menu ? (
+              <View style={styles.menu}>
+                {['Uganda NCDC (Lower Secondary)', 'UNEB UCE Syllabus', 'Uganda NCDC (Upper Secondary)'].map((c) => (
+                  <Pressable
+                    key={c}
+                    style={styles.menuItem}
+                    onPress={() => {
+                      s.setCurriculum(c);
+                      setMenu(false);
+                    }}
+                    accessibilityRole="menuitem">
+                    <Text style={[styles.menuText, c === s.curriculum && styles.menuOn]}>{c}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
-        ) : null}
+          {onExpand ? (
+            <Pressable style={styles.expand} onPress={onExpand} accessibilityRole="button" accessibilityLabel="Expand the skill tree">
+              <Icon name="expand" size={14} color={NAVY} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-      {onExpand ? (
-        <Pressable style={styles.expand} onPress={onExpand} accessibilityRole="button" accessibilityLabel="Expand the skill tree">
-          <Icon name="expand" size={14} color={NAVY} />
-        </Pressable>
-      ) : null}
+
+      {/* Edge-to-edge status legend */}
       <View style={styles.legendBox}>
         <Legend />
       </View>
-      <Connectors s={s} />
-      <TopicNode s={s} box={ROOT} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} />
-      {tree.topics.map((tp, i) => (
-        <TopicNode key={tp.id} s={s} box={TOPICS[i]} id={tp.id} name={tp.name} done={tp.done} total={tp.total} />
-      ))}
-      {tree.topics.flatMap((tp, i) => tp.leaves.slice(0, LEAVES[i].length).map((l, j) => <LeafNode key={l.id} s={s} box={LEAVES[i][j]} topic={tp} leaf={l} />))}
-      <TopicNode s={s} box={CAP} id={tree.capstone.id} name={tree.capstone.name} done={tree.capstone.done} total={tree.capstone.total} />
+
+      {/* Fluid edge-to-edge skill tree canvas */}
+      <View
+        style={[styles.canvas, { height: canvasH }]}
+        onLayout={(e) => {
+          const w = Math.floor(e.nativeEvent.layout.width);
+          if (w > 0 && Math.abs(w - measuredW) > 2) setMeasuredW(w);
+        }}>
+        <Connectors s={s} sx={sx} sy={sy} width={canvasW} height={canvasH} />
+        <TopicNode s={s} box={fit(ROOT)} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} roomy={roomy} />
+        {tree.topics.map((tp, i) => (
+          <TopicNode key={tp.id} s={s} box={fit(TOPICS[i])} id={tp.id} name={tp.name} done={tp.done} total={tp.total} roomy={roomy} />
+        ))}
+        {tree.topics.flatMap((tp, i) =>
+          tp.leaves.slice(0, LEAVES[i].length).map((l, j) => (
+            <LeafNode key={l.id} s={s} box={fit(LEAVES[i][j])} topic={tp} leaf={l} roomy={roomy} />
+          )),
+        )}
+        <TopicNode s={s} box={fit(CAP)} id={tree.capstone.id} name={tree.capstone.name} done={tree.capstone.done} total={tree.capstone.total} roomy={roomy} />
+      </View>
     </View>
   );
 }
@@ -335,34 +379,44 @@ export function PhoneTree({ s }: { s: ProgressState }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { width: TREE_CARD.w, height: TREE_CARD.h, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  headIcon: { position: 'absolute', left: 12, top: 11, width: 51, height: 51, borderRadius: 10 },
-  title: { position: 'absolute', left: 76, top: 13, fontSize: 19, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },
-  desc: { position: 'absolute', left: 76, top: 39, width: 360, fontSize: 12.5, lineHeight: 17, color: Maple.body },
-  curriculum: { position: 'absolute', left: 456, top: 11, zIndex: 20 },
-  curriculumBtn: { width: 160, height: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  curriculumText: { fontSize: 11.5, color: NAVY },
-  menu: { marginTop: 4, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
-  menuItem: { height: 28, justifyContent: 'center', paddingHorizontal: 12 },
-  menuText: { fontSize: 11.5, color: NAVY },
+  card: { width: '100%', padding: 14, gap: 12, borderRadius: 12, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  cardFrameless: { borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', padding: 6 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 20 },
+  headIcon: { width: 48, height: 48, borderRadius: 10 },
+  headText: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontSize: 19, fontWeight: '800', color: NAVY, letterSpacing: -0.3 },
+  desc: { fontSize: 12.5, lineHeight: 17, color: Maple.body },
+  headActions: { flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 30 },
+  curriculum: { position: 'relative', zIndex: 30 },
+  curriculumBtn: { minWidth: 184, height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.white },
+  curriculumText: { fontSize: 12, fontWeight: '600', color: NAVY },
+  menu: { position: 'absolute', right: 0, top: 36, minWidth: 230, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.white, shadowColor: Maple.navy, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  menuItem: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
+  menuText: { fontSize: 12, color: NAVY },
   menuOn: { fontWeight: '700', color: Maple.blue },
-  expand: { position: 'absolute', left: 625, top: 11, width: 28, height: 29, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: Maple.blueSelected },
-  legendBox: { position: 'absolute', left: 12, top: 83, width: 640, height: 44, justifyContent: 'center', paddingHorizontal: 6, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 26 },
+  expand: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.white },
+  legendBox: { width: '100%', minHeight: 42, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
+  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 24 },
   legendInline: { flexWrap: 'wrap', gap: 14 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 2 },
   legendLocked: { paddingHorizontal: 8, borderRadius: 8, backgroundColor: Maple.canvas },
   legendDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
-  legendText: { fontSize: 11.5, color: Maple.body },
+  legendText: { fontSize: 12, color: Maple.body },
+  canvas: { width: '100%', position: 'relative' },
   badge: { alignItems: 'center', justifyContent: 'center' },
-  topic: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 11, paddingRight: 10, borderRadius: 10, borderWidth: 2 },
+  topic: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 2 },
   glow: { shadowColor: Maple.warning, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  topicName: { fontSize: 10.5, lineHeight: 13, fontWeight: '700', color: NAVY, letterSpacing: -0.25 },
-  topicCount: { marginTop: 3, fontSize: 10.5, color: BODY },
-  check: { position: 'absolute', right: 3, top: 4, width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: Maple.warning },
-  leaf: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1.5 },
+  topicName: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: NAVY, letterSpacing: -0.2 },
+  topicNameRoomy: { fontSize: 12.5, lineHeight: 16 },
+  topicCount: { marginTop: 2, fontSize: 10.5, color: BODY },
+  topicCountRoomy: { fontSize: 11.5 },
+  check: { position: 'absolute', right: -6, top: -6, width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: Maple.warning, borderWidth: 2, borderColor: Maple.white },
+  leaf: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1.5 },
+  leafRoomy: { gap: 8, paddingHorizontal: 10 },
   leafDot: { width: 17, height: 17, alignItems: 'center', justifyContent: 'center', borderRadius: 9, borderWidth: 2 },
-  leafName: { flex: 1, fontSize: 9.5, lineHeight: 12, color: NAVY, letterSpacing: -0.1 },
+  leafDotRoomy: { width: 20, height: 20, borderRadius: 10 },
+  leafName: { flex: 1, fontSize: 10, lineHeight: 13, color: NAVY, letterSpacing: -0.1 },
+  leafNameRoomy: { fontSize: 11.5, lineHeight: 14.5, fontWeight: '500' },
   pTree: { alignItems: 'center' },
   pTopic: { width: '100%', minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 2 },
   pTopicWide: { width: '72%' },

@@ -393,7 +393,7 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
 export function CommunityDesk({ a }: { a: Admin }) {
   const x = useCommunity(a);
   return (
-    <AdminDesk me={a.me} search="Search Maple..." active="Community">
+    <AdminDesk me={a.me} search="Search Maple..." active="School Network">
       <Page x={x} phone={false} />
     </AdminDesk>
   );

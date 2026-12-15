@@ -4,9 +4,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
+import type { ParentAcademicsData, ParentAcademicsPortalData } from '@/features/portal/portalTypes';
 import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
-import type { ParentPortal } from '@/mock/portal';
+import { PAGE_TITLE } from '@/lib/fonts/type';
 
+import type { ParentAcademicsLive } from './academics-data';
 import {
   FeedbackCard,
   GradesList,
@@ -18,7 +20,6 @@ import {
   TeacherNotesCard,
   TermPicker,
 } from './AcademicsCards';
-import { PAGE_TITLE } from '@/lib/fonts/type';
 
 const TABS = ['Overview', 'Assignments', 'Grades', 'Report Cards'] as const;
 type Tab = (typeof TABS)[number];
@@ -32,7 +33,7 @@ function useTab(): [Tab, (t: string) => void] {
 }
 
 /** The page heading: title with its line beside it, and the term picker on the right. */
-function Heading({ p, wide }: { p: ParentPortal; wide: boolean }) {
+function Heading({ p, wide, live }: { p: ParentAcademicsPortalData; wide: boolean; live?: ParentAcademicsLive }) {
   return (
     <View style={styles.headRow}>
       <View style={[styles.headText, wide && styles.headTextWide]}>
@@ -41,18 +42,18 @@ function Heading({ p, wide }: { p: ParentPortal; wide: boolean }) {
         </Text>
         <Text style={styles.subtitle}>{wide ? 'Track assignments, view grades, and download report cards.' : 'Track assignments, view grades, access feedback, and download report cards.'}</Text>
       </View>
-      <TermPicker term={p.term} />
+      <TermPicker term={p.term} terms={live?.availableTerms} onSelect={live?.onSelectTerm} />
     </View>
   );
 }
 
 /** Child Assignments, Grades & Digital Report Cards on the desktop reference (with the Parent sidebar). */
-export function AcademicsDesk({ p }: { p: ParentPortal }) {
+export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
   return (
     <ParentDesk list={p.children} me={p.me} search="Search assignments, grades, or resources..." active="Academics">
-      <Heading p={p} wide={false} />
+      <Heading p={p} wide={false} live={live} />
       <UnderTabs items={TABS} active={tab} onChange={setTab} size={16} style={styles.tabs} />
       {tab === 'Overview' ? (
         <>
@@ -78,19 +79,19 @@ export function AcademicsDesk({ p }: { p: ParentPortal }) {
               <FeedbackCard f={a.feedback} title="Annotated Feedback" layout="stack" primary />
             </View>
             <View style={[styles.col, styles.colReports]}>
-              <ReportCardsCard a={a} title="Report Cards" compact={false} phone />
+              <ReportCardsCard a={a} title="Report Cards" compact={false} phone live={live} onViewAll={() => setTab('Report Cards')} />
             </View>
           </View>
         </>
       ) : (
-        <FocusedTab tab={tab} a={a} />
+        <FocusedTab tab={tab} a={a} live={live} />
       )}
     </ParentDesk>
   );
 }
 
 /** One tab on its own (Assignments, Grades or Report Cards), full width. */
-function FocusedTab({ tab, a }: { tab: Tab; a: ParentPortal['academics'] }) {
+function FocusedTab({ tab, a, live }: { tab: Tab; a: ParentAcademicsData; live?: ParentAcademicsLive }) {
   if (tab === 'Assignments') {
     return (
       <Card style={[styles.gap, styles.focus]}>
@@ -114,20 +115,20 @@ function FocusedTab({ tab, a }: { tab: Tab; a: ParentPortal['academics'] }) {
   }
   return (
     <View style={styles.focusNarrow}>
-      <ReportCardsCard a={a} title="Term Report Cards" compact={false} />
+      <ReportCardsCard a={a} title="Term Report Cards" compact={false} live={live} />
     </View>
   );
 }
 
 /** The tablet reference: the same page without the sidebar, in three columns. */
-export function AcademicsTablet({ p }: { p: ParentPortal }) {
+export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
   return (
     <DeskHost minWidth={TABLET_WIDTH}>
       <ParentTopBar list={p.children} me={p.me} />
       <View style={styles.tabletMain}>
-        <Heading p={p} wide />
+        <Heading p={p} wide live={live} />
         <UnderTabs items={TABS} active={tab} onChange={setTab} size={18} style={styles.tabs} />
         {tab === 'Overview' ? (
           <View style={styles.row}>
@@ -150,11 +151,11 @@ export function AcademicsTablet({ p }: { p: ParentPortal }) {
             </View>
             <View style={[styles.col, styles.tCol3]}>
               <TeacherNotesCard notes={a.teacherNotes} layout="stack" />
-              <ReportCardsCard a={a} title="Term Report Cards" compact={false} />
+              <ReportCardsCard a={a} title="Term Report Cards" compact={false} live={live} />
             </View>
           </View>
         ) : (
-          <FocusedTab tab={tab} a={a} />
+          <FocusedTab tab={tab} a={a} live={live} />
         )}
       </View>
     </DeskHost>
@@ -177,7 +178,7 @@ function SectionHead({ title, onAll }: { title: string; onAll?: () => void }) {
 }
 
 /** The phone reference: child cards, tabs, upcoming homework and recent grades, then feedback and report cards. */
-export function AcademicsPhone({ p }: { p: ParentPortal }) {
+export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
   const [tab, setTab] = useTab();
   const a = p.academics;
   const show = (t: Tab) => tab === 'Overview' || tab === t;
@@ -204,7 +205,7 @@ export function AcademicsPhone({ p }: { p: ParentPortal }) {
           ) : null}
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
           {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" /> : null}
-          {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone /> : null}
+          {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
           {tab === 'Overview' ? (
             <Pressable onPress={() => router.push('/messages')} accessibilityRole="link" accessibilityLabel="Message a teacher">
               <Text style={styles.footLink}>Questions about a grade? Message the teacher</Text>

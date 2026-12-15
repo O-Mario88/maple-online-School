@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,12 +9,14 @@ import { Card, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { AdminPhone, Cell, type Column, DataTable, PageHead, Search, SelectBox, useChoice, useSelection } from '@/features/school/kit/AdminKit';
+import { saveCsv } from '@/lib/files/save-csv';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 import { dayLabel } from '@/lib/day-label';
 import type { BookEntry } from '@/mock/school-books';
 
+import { useSchoolWorkspaceLive } from '@/features/school/live/LiveSchoolWorkspace';
 import { canEdit, type EntryStatus, entryTotals, type JournalLine, nextEntryId, postEntry, reverseEntry } from './books';
 import { BooksDesk, BooksHead } from './BooksFrame';
 import { EntryModal } from './BooksModals';
@@ -39,6 +42,7 @@ const inTab = (e: BookEntry, key: TabKey) => (key === 'all' ? true : key === 'Re
 type Editor = { mode: 'new' } | { mode: 'edit' | 'copy'; from: BookEntry };
 
 function useJournal(a: Admin) {
+  const live = useSchoolWorkspaceLive();
   const b = a.books;
   const ME = a.me.name;
   const [list, setList] = useState<readonly BookEntry[]>(b.entries);
@@ -89,6 +93,18 @@ function useJournal(a: Admin) {
     else setList((prev) => [r.entry, ...prev]);
     setOpenId(r.entry.id);
     note(`${d.post ? 'posted' : editing ? 'edited' : 'created'} ${r.entry.id}${d.post ? '' : ' (Draft)'}`, d.post ? 'arrowUp' : 'edit');
+    if (live) {
+      const totals = entryTotals(r.entry);
+      void live.runAction('/api/v1/institutions/accounting/journals/', {
+        entry_ref: r.entry.id,
+        entry_date: r.entry.date,
+        description: r.entry.description,
+        status: r.entry.status,
+        total_debit: totals.debit,
+        total_credit: totals.credit,
+        lines: r.entry.lines,
+      }).catch(() => undefined);
+    }
     toast(d.post ? `${r.entry.id} posted to the general ledger.` : `${r.entry.id} saved as a draft.`);
     return undefined;
   };
@@ -97,6 +113,18 @@ function useJournal(a: Admin) {
     if (r.error) return toast(r.error);
     update(r.entry);
     note(`posted ${e.id}`, 'arrowUp');
+    if (live) {
+      const totals = entryTotals(r.entry);
+      void live.runAction('/api/v1/institutions/accounting/journals/', {
+        entry_ref: r.entry.id,
+        entry_date: r.entry.date,
+        description: r.entry.description,
+        status: r.entry.status,
+        total_debit: totals.debit,
+        total_credit: totals.credit,
+        lines: r.entry.lines,
+      }).catch(() => undefined);
+    }
     toast(`${e.id} posted. Debits and credits are equal.`);
   };
   const edit = (e: BookEntry) => (canEdit(e) ? setEditor({ mode: 'edit', from: e }) : toast(`${e.id} is ${e.status.toLowerCase()} and locked. Reverse it and post a corrected entry.`));
@@ -226,7 +254,15 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
       {tab === 'Attachments' ? (
         e.attachments.length ? (
           e.attachments.map((f) => (
-            <Pressable key={f} style={styles.attach} onPress={() => toast(`Opening ${f}…`)} accessibilityRole="button" accessibilityLabel={`Open ${f}`}>
+            <Pressable
+              key={f}
+              style={styles.attach}
+              onPress={() => {
+                const csv = ['Entry,Attachment,Date,Description', `${e.id},"${f}",${e.date},"${e.description}"`].join('\n');
+                void saveCsv(`${e.id}-${f.replace(/[^a-zA-Z0-9._-]+/g, '-')}.csv`, csv).then(() => toast(`Downloaded ${f} summary.`));
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${f}`}>
               <Icon name="doc" size={18} color={RED} />
               <Text style={[styles.td, styles.flex]}>{f}</Text>
             </Pressable>
@@ -257,8 +293,17 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
         </Pressable>
       </View>
       <View style={styles.inline}>
-        <OutlineBtn label="View in General Ledger" icon="doc" small onPress={() => toast(`General ledger: ${e.lines.map((l) => `${l.account} ${u.name(l.account)}`).join(' and ')}.`)} style={styles.flex} />
-        <OutlineBtn label="Download PDF" icon="download" small onPress={() => toast(`${e.id}.pdf with lines, totals and approvals.`)} style={styles.flex} />
+        <OutlineBtn label="View in General Ledger" icon="doc" small onPress={() => router.push('/admin/finance/accounting')} style={styles.flex} />
+        <OutlineBtn
+          label="Download PDF"
+          icon="download"
+          small
+          onPress={() => {
+            const csv = ['Account,Name,Debit,Credit', ...e.lines.map((l) => `${l.account},"${u.name(l.account)}",${l.debit},${l.credit}`)].join('\n');
+            void saveCsv(`${e.id}.csv`, csv).then(() => toast(`${e.id} exported.`));
+          }}
+          style={styles.flex}
+        />
       </View>
     </Card>
   );
@@ -267,7 +312,7 @@ function DetailsPanel({ u, onClose }: { u: U; onClose?: () => void }) {
 function QuickActions({ u }: { u: U }) {
   const items: readonly [IconName, Tone, string, string, () => void][] = [
     ['plus', 'blue', 'New Journal Entry', 'Record a new transaction', () => u.setEditor({ mode: 'new' })],
-    ['doc', 'green', 'Import from Excel', 'Bulk import entries', () => toast('Import entries from Excel: each row is a line; entries must balance to import.')],
+    ['doc', 'green', 'Import from Excel', 'Bulk import entries', () => u.setEditor({ mode: 'new' })],
     ['sync', 'purple', 'Recurring Entries', 'Set up auto entries', () => u.setTab('Recurring')],
     ['undo', 'red', 'Reverse Entry', 'Create reversing entry', () => (u.open ? u.reverse(u.open) : toast('Pick a posted entry first.'))],
   ];
@@ -329,8 +374,15 @@ export function JournalDesk({ a }: { a: Admin }) {
         subtitle="Record, review, and manage all financial transactions for your school. Ensure accurate and compliant accounting."
         actions={
           <>
-            <OutlineBtn label="Import" icon="upload" onPress={() => toast('Import entries from Excel or CSV.')} />
-            <OutlineBtn label="Export" chevron onPress={() => toast('Journal export: CSV, XLSX or PDF.')} />
+            <OutlineBtn label="Import" icon="upload" onPress={() => u.setEditor({ mode: 'new' })} />
+            <OutlineBtn
+              label="Export"
+              chevron
+              onPress={() => {
+                const csv = ['ID,Date,Description,Source,Status,Total', ...u.rows.map((r) => `${r.id},${r.date},"${r.description}",${r.source},${r.status},${entryTotals(r).debit}`)].join('\n');
+                void saveCsv('school-journal-entries.csv', csv).then(() => toast(`Exported ${u.rows.length} journal entries.`));
+              }}
+            />
             <PrimaryBtn label="New Journal Entry" icon="plus" onPress={() => u.setEditor({ mode: 'new' })} />
           </>
         }

@@ -4,7 +4,7 @@
  * share live in FinParts and are exported from here too.
  */
 import { Image } from '@/components/picture';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -24,11 +24,12 @@ const F = '/command/finance';
 /** The finance references are drawn 1672 wide; pages lay out at that width and scale to the window. */
 export const FIN_WIDTH = 1672;
 
-/** The Platform Finance sidebar from the references. Items without a page of their own open the closest one. */
+/** The Platform Finance sidebar, aligned with Maple Command so every admin page is one click away. */
 export const FIN_NAV: readonly NavGroup[] = [
   { label: 'Dashboard', icon: 'home', href: '/command/overview' },
   { label: 'Users & Institutions', icon: 'people', href: '/command/institutions' },
   { label: 'Learning & Content', icon: 'book', href: '/command/curricula' },
+  { label: 'Curriculum Review', icon: 'library', href: '/command/alignment' },
   { label: 'Marketplace', icon: 'cart', href: `${F}/revenue` },
   {
     label: 'Finance',
@@ -43,7 +44,9 @@ export const FIN_NAV: readonly NavGroup[] = [
       { label: 'Receivables', href: `${F}/receivables` },
       { label: 'Revenue Recognition', href: `${F}/revenue-recognition` },
       { label: 'Contracts', href: `${F}/contracts` },
+      { label: 'Payouts', href: `${F}/payouts` },
       { label: 'Teacher Payables', href: `${F}/teacher-payables` },
+      { label: 'Invoices', href: `${F}/invoices` },
       { label: 'Treasury', href: `${F}/forecast` },
       { label: 'Expenses', href: `${F}/expenses` },
       { label: 'Payroll', href: `${F}/payroll` },
@@ -56,7 +59,43 @@ export const FIN_NAV: readonly NavGroup[] = [
       { label: 'Tax & Compliance', href: `${F}/tax` },
     ],
   },
-  { label: 'Settings', icon: 'settings' },
+  {
+    label: 'Operations',
+    icon: 'settings',
+    href: '/command/ops',
+    children: [{ label: 'System Operations', href: '/command/ops' }],
+  },
+  {
+    label: 'Security',
+    icon: 'shield',
+    href: '/command/security',
+    children: [
+      { label: 'Security Dashboard', href: '/command/security' },
+      { label: 'Audit Logs', href: '/command/security/audit-logs' },
+      { label: 'Data Requests', href: '/command/security/data-requests' },
+      { label: 'Support Escalations', href: '/command/security/support' },
+    ],
+  },
+  {
+    label: 'Trust & Safety',
+    icon: 'verified',
+    href: '/command/trust',
+    children: [
+      { label: 'Trust Hub', href: '/command/trust' },
+      { label: 'Verification Queue', href: '/command/trust-queue' },
+    ],
+  },
+  {
+    label: 'Communications',
+    icon: 'chat',
+    href: '/command/communications',
+    children: [
+      { label: 'Messages', href: '/command/communications' },
+      { label: 'Announcements', href: '/command/communications/announcements' },
+      { label: 'Broadcasts', href: '/command/communications/broadcasts' },
+    ],
+  },
+  { label: 'Settings', icon: 'settings', href: `${F}/integrations` },
 ];
 
 /** The person signed in, as the finance frame draws them; a real build has no photo, so it draws their initials. */
@@ -77,14 +116,57 @@ type Me = FinMe;
 /** The finance top bar: menu, search, the Platform Finance workspace chip, alerts, help and the director. */
 function FinTopBar({ search, me, folded, onMenu }: { search: string; me: Me; folded: boolean; onMenu: () => void }) {
   const switcher = useSwitcher();
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const items: { label: string; group?: string; href: string }[] = [];
+    for (const g of FIN_NAV) {
+      if (g.href) items.push({ label: g.label, href: g.href });
+      for (const c of g.children ?? []) {
+        if (c.href) items.push({ label: c.label, group: g.label, href: c.href });
+      }
+    }
+    return items.filter((item) => `${item.label} ${item.group ?? ''} ${item.href}`.toLowerCase().includes(q)).slice(0, 8);
+  }, [query]);
+  const jump = (href: string) => {
+    setQuery('');
+    router.push(href as never);
+  };
   return (
-    <View style={styles.top}>
+    <View style={[styles.top, styles.topLayer]}>
       <Pressable onPress={onMenu} accessibilityRole="button" accessibilityLabel="Menu" accessibilityState={{ expanded: !folded }} hitSlop={8}>
         <Icon name="menu" size={24} color={BLUE} />
       </Pressable>
-      <View style={styles.search}>
-        <Icon name="search" size={18} color={BLUE} />
-        <TextInput style={styles.searchInput} placeholder={search} placeholderTextColor={MUTED} accessibilityLabel="Search finance" />
+      <View style={styles.searchWrap}>
+        <View style={styles.search}>
+          <Icon name="search" size={18} color={BLUE} />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => {
+              if (matches[0]) jump(matches[0].href);
+            }}
+            placeholder={search}
+            placeholderTextColor={MUTED}
+            accessibilityLabel="Search finance"
+          />
+        </View>
+        {query.trim() ? (
+          <View style={styles.jumpMenu}>
+            {matches.length === 0 ? (
+              <Text style={styles.jumpEmpty}>No matching Finance pages</Text>
+            ) : (
+              matches.map((item) => (
+                <Pressable key={`${item.label}-${item.href}`} style={styles.jumpRow} onPress={() => jump(item.href)} accessibilityRole="link">
+                  <Text style={styles.jumpLabel}>{item.label}</Text>
+                  {item.group ? <Text style={styles.jumpGroup}>{item.group}</Text> : null}
+                </Pressable>
+              ))
+            )}
+          </View>
+        ) : null}
       </View>
       <View style={styles.flex} />
       <Pressable style={styles.chip} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel="Workspace: Platform Finance" accessibilityHint="Opens the mode switcher">
@@ -158,8 +240,15 @@ export function FinPhone({ c, title, subtitle, children, footer, onBack }: { c: 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 18, height: 62, paddingHorizontal: 22, backgroundColor: WHITE, borderBottomWidth: 1, borderColor: LINE },
+  topLayer: { zIndex: 40 },
+  searchWrap: { position: 'relative', zIndex: 50 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 640, height: 38, paddingHorizontal: 14, borderRadius: 10, backgroundColor: Maple.blueSoft },
   searchInput: { flex: 1, minWidth: 0, height: 38, paddingVertical: 0, fontSize: 13.5, color: NAVY },
+  jumpMenu: { position: 'absolute', top: 44, left: 0, right: 0, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, paddingVertical: 6, zIndex: 60 },
+  jumpRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 9 },
+  jumpLabel: { fontSize: 13, fontWeight: '600', color: NAVY },
+  jumpGroup: { fontSize: 11.5, color: MUTED },
+  jumpEmpty: { paddingHorizontal: 14, paddingVertical: 10, fontSize: 12.5, color: MUTED },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 36, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   chipText: { fontSize: 13.5, fontWeight: '700', color: NAVY },
   me: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, borderLeftWidth: 1, borderColor: LINE },

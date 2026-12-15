@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
@@ -11,7 +11,7 @@ import type { IconName } from '@/lib/icons';
 import { useMe } from '@/lib/auth/auth-context';
 import { frameIdentity } from '@/lib/frame-identity';
 import { toast } from '@/lib/toast';
-import type { NavItem } from '@/mock/portal';
+import type { NavItem } from '@/features/portal/portalTypes';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
@@ -24,11 +24,14 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Academics', icon: 'cap', href: '/admin/academics' },
   { label: 'Timetable', icon: 'calendar', href: '/admin/timetable' },
   { label: 'Attendance', icon: 'qr', href: '/admin/attendance' },
+  { label: 'QR Scanner', icon: 'scan', href: '/admin/scan' },
   { label: 'Report Cards', icon: 'clipboard', href: '/admin/report-cards' },
   { label: 'Library', icon: 'library', href: '/admin/library' },
   { label: 'Fees & Finance', icon: 'wallet', href: '/admin/finance/fees' },
   { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
   { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
+  { label: 'Chart of Accounts', icon: 'clipboard', href: '/admin/finance/chart-of-accounts' },
+  { label: 'Journal Entries', icon: 'doc', href: '/admin/finance/journal-entries' },
   { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
   { label: 'School Network', icon: 'globe', href: '/network/school' },
   { label: 'Rosters', icon: 'columns', href: '/admin/rosters' },
@@ -36,12 +39,13 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
   { label: 'Settings', icon: 'settings', href: '/admin/settings' },
   { label: 'Subscription & Billing', icon: 'receipt', href: '/admin/subscription' },
+  { label: 'Onboarding', icon: 'scan', href: '/admin/onboarding' },
 ];
 
 export interface AdminMe {
   name: string;
   role: string;
-  avatar?: number;
+  avatar?: Picture;
   initial: string;
   notifications: number;
 }
@@ -422,7 +426,7 @@ export function ListRow({ lead, title, body, right, last = false, onPress }: { l
 }
 
 /** A round photo. */
-export function Face({ source, size = 36 }: { source: number; size?: number }) {
+export function Face({ source, size = 36 }: { source: Picture; size?: number }) {
   return <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
