@@ -36064,6 +36064,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/applications/{id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep your half-filled application on Maple until you send it; only you see it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NetworkDraft"];
+                };
+            };
+            responses: {
+                /** @description Kept */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            draft: components["schemas"]["NetworkDraft"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Already submitted */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tutoring/tutors/": {
         parameters: {
             query?: never;
@@ -43899,6 +43957,15 @@ export interface components {
             started_at: string;
             /** Format: date-time */
             submitted_at: string | null;
+            draft?: components["schemas"]["NetworkDraft"];
+        };
+        /** @description A half-filled application as the app holds it, kept for the learner only while it is unsent (at most 32 KB). */
+        NetworkDraft: {
+            /** @enum {string} */
+            step: "applicant" | "academic" | "documents" | "review";
+            form: {
+                [key: string]: unknown;
+            };
         };
         /** @description The school's four-step application form. Every required document needs a file, and only those. */
         NetworkSubmission: {

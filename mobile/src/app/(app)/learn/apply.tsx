@@ -11,10 +11,12 @@ import { NetworkStatus, useLiveNetwork } from '@/lib/network/live';
 function LiveApply({ id }: { id?: string }) {
   const { wide } = useShell();
   const live = useLiveNetwork();
-  if (!live.net) return <NetworkStatus pending={live.pending} error={live.error} />;
-  const school = live.net.schools.find((c) => c.id === id);
+  const { net } = live;
+  if (!net) return <NetworkStatus pending={live.pending} error={live.error} />;
+  // Without a school named, the learner's own draft is opened, as the design opens its sample's.
+  const school = net.schools.find((c) => c.id === (id ?? net.apply.draft?.schoolId));
   if (!school) return <NetworkStatus pending={false} error={new Error('This school isn’t taking applications through the School Network.')} />;
-  const props = { net: live.net, school, actions: live.apply };
+  const props = { net, school, actions: live.apply };
   return wide ? <ApplyDesk key={school.id} {...props} /> : <ApplyPhone key={school.id} {...props} />;
 }
 

@@ -361,6 +361,11 @@ func run() error {
 		return fmt.Errorf("learner course: %w", err)
 	}
 	fmt.Printf("Stored the design learner's course %s.\n", learnerCourse)
+	draftSchool, err := seedApplicationDraft(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("school network draft application: %w", err)
+	}
+	fmt.Printf("Stored the design learner's draft application to %s.\n", draftSchool)
 	schemes, err := seedSchools(ctx, pool, exported, *appRoot)
 	if err != nil {
 		return fmt.Errorf("schools page: %w", err)

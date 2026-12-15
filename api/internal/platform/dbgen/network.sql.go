@@ -366,7 +366,7 @@ func (q *Queries) ListProfiles(ctx context.Context, arg ListProfilesParams) ([]L
 }
 
 const myApplication = `-- name: MyApplication :one
-SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at
+SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at, a.draft, COALESCE(a.draft_step, '')::text AS draft_step
 FROM network_applications a
 JOIN institutions_institution i ON i.id = a.school_id
 WHERE a.id = $1 AND a.user_id = $2
@@ -385,6 +385,8 @@ type MyApplicationRow struct {
 	Shared      []byte
 	StartedAt   pgtype.Timestamptz
 	SubmittedAt pgtype.Timestamptz
+	Draft       []byte
+	DraftStep   string
 }
 
 func (q *Queries) MyApplication(ctx context.Context, arg MyApplicationParams) (MyApplicationRow, error) {
@@ -398,12 +400,14 @@ func (q *Queries) MyApplication(ctx context.Context, arg MyApplicationParams) (M
 		&i.Shared,
 		&i.StartedAt,
 		&i.SubmittedAt,
+		&i.Draft,
+		&i.DraftStep,
 	)
 	return i, err
 }
 
 const myApplications = `-- name: MyApplications :many
-SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at
+SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at, a.draft, COALESCE(a.draft_step, '')::text AS draft_step
 FROM network_applications a
 JOIN institutions_institution i ON i.id = a.school_id
 WHERE a.user_id = $1
@@ -418,6 +422,8 @@ type MyApplicationsRow struct {
 	Shared      []byte
 	StartedAt   pgtype.Timestamptz
 	SubmittedAt pgtype.Timestamptz
+	Draft       []byte
+	DraftStep   string
 }
 
 func (q *Queries) MyApplications(ctx context.Context, userID int64) ([]MyApplicationsRow, error) {
@@ -437,6 +443,8 @@ func (q *Queries) MyApplications(ctx context.Context, userID int64) ([]MyApplica
 			&i.Shared,
 			&i.StartedAt,
 			&i.SubmittedAt,
+			&i.Draft,
+			&i.DraftStep,
 		); err != nil {
 			return nil, err
 		}
@@ -509,6 +517,32 @@ type SaveSchoolParams struct {
 func (q *Queries) SaveSchool(ctx context.Context, arg SaveSchoolParams) error {
 	_, err := q.db.Exec(ctx, saveSchool, arg.UserID, arg.SchoolID)
 	return err
+}
+
+const saveApplicationDraft = `-- name: SaveApplicationDraft :execrows
+UPDATE network_applications SET draft = $3, draft_step = $4
+WHERE id = $1 AND user_id = $2 AND status = 'started'
+`
+
+type SaveApplicationDraftParams struct {
+	ID        int64
+	UserID    int64
+	Draft     []byte
+	DraftStep pgtype.Text
+}
+
+// Keeps the learner's half-filled form while the application is still theirs to send.
+func (q *Queries) SaveApplicationDraft(ctx context.Context, arg SaveApplicationDraftParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveApplicationDraft,
+		arg.ID,
+		arg.UserID,
+		arg.Draft,
+		arg.DraftStep,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const schoolTotals = `-- name: SchoolTotals :one
@@ -606,7 +640,7 @@ func (q *Queries) SchoolVacancies(ctx context.Context, schoolIds []int64) ([]Sch
 
 const submitApplication = `-- name: SubmitApplication :execrows
 UPDATE network_applications
-SET status = 'submitted', shared = $3, consent_text = $4, consented_at = now(), submitted_at = now()
+SET status = 'submitted', shared = $3, consent_text = $4, consented_at = now(), submitted_at = now(), draft = NULL, draft_step = NULL
 WHERE id = $1 AND user_id = $2 AND status = 'started'
 `
 

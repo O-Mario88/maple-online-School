@@ -11,7 +11,7 @@ import type { NetActions } from '@/features/learner/schools/useSchoolNetwork';
 import { pickFile } from '@/lib/pick-file';
 import { todayISO } from '@/lib/today';
 
-import { useNetworkApplications, useNetworkSaves, useNetworkSchools, useSetSaved, useStartApplication, useSubmitApplication, useViewSchool } from './queries';
+import { useNetworkApplications, useNetworkSaves, useNetworkSchools, useSaveDraft, useSetSaved, useStartApplication, useSubmitApplication, useViewSchool } from './queries';
 import { networkData, toApplicationBody } from './school-network';
 
 const HERO = require('@/assets/images/school-network-hero.png') as number;
@@ -24,6 +24,7 @@ export function useLiveNetwork() {
   const start = useStartApplication();
   const submit = useSubmitApplication();
   const view = useViewSchool();
+  const draft = useSaveDraft();
 
   const queries = [schools, saves, applications];
   const setSaved = async (id: string, on: boolean) => {
@@ -39,6 +40,11 @@ export function useLiveNetwork() {
     submit: async (id, form) => {
       const app = await start.mutateAsync(Number(id));
       await submit.mutateAsync({ id: app.id, body: toApplicationBody(form) });
+    },
+    // Starting again returns the same application, so this finds its id before keeping the draft.
+    saveDraft: async (id, form, step) => {
+      const app = await start.mutateAsync(Number(id));
+      await draft.mutateAsync({ id: app.id, body: { step, form: { ...form } } });
     },
     pickFile,
   };

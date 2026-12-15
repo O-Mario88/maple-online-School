@@ -13010,6 +13010,30 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: Already submitted }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/network/applications/{id}/draft/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Keep your half-filled application on Maple until you send it; only you see it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetworkDraft" }
+      responses:
+        "200":
+          description: Kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, draft]
+                properties:
+                  id: { type: integer, format: int64 }
+                  draft: { $ref: "#/components/schemas/NetworkDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Already submitted }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/v1/tutoring/tutors/:
     get:
       summary: Tutors taking Homework Rescue sessions now, most reviewed first
@@ -18043,6 +18067,14 @@ components:
         shared: { allOf: [{ $ref: "#/components/schemas/NetworkShared" }], nullable: true }
         started_at: { type: string, format: date-time }
         submitted_at: { type: string, format: date-time, nullable: true }
+        draft: { $ref: "#/components/schemas/NetworkDraft" }
+    NetworkDraft:
+      type: object
+      description: A half-filled application as the app holds it, kept for the learner only while it is unsent (at most 32 KB).
+      required: [step, form]
+      properties:
+        step: { type: string, enum: [applicant, academic, documents, review] }
+        form: { type: object, additionalProperties: true }
     NetworkSubmission:
       type: object
       description: The school's four-step application form. Every required document needs a file, and only those.

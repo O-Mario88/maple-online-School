@@ -1,6 +1,7 @@
 package network
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -21,7 +22,12 @@ const (
 	maxFilter = 120
 	// writeLimit caps saves and applications per client per minute.
 	writeLimit = 60
+	// maxDraftBytes caps a saved draft: the form's own fields, never its documents' contents.
+	maxDraftBytes = 32 << 10
 )
+
+// draftSteps are the application form's steps a draft can be on.
+var draftSteps = []string{"applicant", "academic", "documents", "review"}
 
 // categories the directory can filter by on the server. "Near me" needs the
 // learner's location, which Maple doesn't collect.
@@ -40,6 +46,7 @@ type Store interface {
 	Application(ctx context.Context, user, id int64) (Application, error)
 	Form(ctx context.Context, school int64) (ApplyForm, error)
 	Submit(ctx context.Context, user, id int64, shared Shared, consent string) (Application, error)
+	SaveDraft(ctx context.Context, user, id int64, d Draft) error
 	LeadsSchool(ctx context.Context, user, school int64) (bool, error)
 	HasProfile(ctx context.Context, school int64) (bool, error)
 	Totals(ctx context.Context, school int64) (Totals, error)
@@ -69,6 +76,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Delete("/api/v1/network/schools/{id}/save/", h.save(false))
 			r.Post("/api/v1/network/schools/{id}/applications/", h.start)
 			r.Post("/api/v1/network/applications/{id}/submit/", h.submit)
+			r.Put("/api/v1/network/applications/{id}/draft/", h.saveDraft)
 		})
 	})
 }
@@ -213,6 +221,53 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	default:
 		httpx.WriteJSON(w, http.StatusOK, done)
 	}
+}
+
+// saveDraft keeps the learner's half-filled form on Maple until they send it.
+func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
+	user := identity.UserFrom(r.Context()).ID
+	var d Draft
+	if err := httpx.DecodeJSON(r, &d); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
+	if problem := draftProblem(d); problem != "" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", problem)
+		return
+	}
+	app, err := h.store.Application(r.Context(), user, pathID(r))
+	if errors.Is(err, ErrNotFound) {
+		notFound(w)
+		return
+	}
+	if err != nil {
+		serverError(w, "load application", err)
+		return
+	}
+	err = h.store.SaveDraft(r.Context(), user, app.ID, d)
+	switch {
+	case errors.Is(err, ErrSubmitted):
+		httpx.WriteError(w, http.StatusConflict, "submitted", "This application has already been sent.")
+	case err != nil:
+		serverError(w, "save application draft", err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": app.ID, "draft": d})
+	}
+}
+
+// draftProblem says what is wrong with a draft, or "" when Maple can keep it.
+func draftProblem(d Draft) string {
+	if !slices.Contains(draftSteps, d.Step) {
+		return "Choose one of the form's steps."
+	}
+	form := bytes.TrimSpace(d.Form)
+	if len(form) == 0 || form[0] != '{' {
+		return "Send the form as it stands."
+	}
+	if len(form) > maxDraftBytes {
+		return "This draft is too long to keep."
+	}
+	return ""
 }
 
 // insights gives a school's own leaders totals only, each hidden below MinCohort.

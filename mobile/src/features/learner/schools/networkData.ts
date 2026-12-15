@@ -5,7 +5,7 @@
  */
 import type { IconName } from '@/lib/icons';
 
-import type { ApplicationForm } from './applicationForm';
+import type { ApplicationForm, StepKey } from './applicationForm';
 import type { Category, NetworkSchool, SchoolPrefs } from './schoolNetwork';
 
 export interface ExamCentre {
@@ -90,7 +90,8 @@ export interface NetApply extends SchoolApply {
   years: readonly string[];
   streams: readonly string[];
   subjects: readonly string[];
-  draft?: { schoolId: string; form: ApplicationForm };
+  /** The learner's half-filled form and the step they left it on (the sample's draft in design builds). */
+  draft?: { schoolId: string; form: ApplicationForm; step?: StepKey };
 }
 
 export interface SchoolNetworkData {

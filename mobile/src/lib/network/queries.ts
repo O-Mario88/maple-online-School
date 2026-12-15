@@ -76,6 +76,17 @@ export function useStartApplication() {
   });
 }
 
+/** Keeps the learner's half-filled application on Maple; only they see it. */
+export function useSaveDraft() {
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: number; body: components['schemas']['NetworkDraft'] }) => {
+      const { data, error } = await api.PUT('/api/v1/network/applications/{id}/draft/', { params: { path: { id } }, body });
+      if (error || !data) fail(error, 'Could not save your draft.');
+      return data;
+    },
+  });
+}
+
 export function useSubmitApplication() {
   const client = useQueryClient();
   return useMutation({

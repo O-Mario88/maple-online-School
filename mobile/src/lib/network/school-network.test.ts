@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import type { ApplicationForm } from '@/features/learner/schools/applicationForm';
 
-import { formatDay, networkData, toApplicationBody, toCard } from './school-network';
+import { draftForm, formatDay, networkData, toApplicationBody, toCard } from './school-network';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 
@@ -152,5 +152,32 @@ describe('School Network from the API', () => {
     expect(body.guardian).toMatchObject({ email: 'john@example.com', occupation: 'Accountant' });
     expect(body.current).toEqual({ school: 'Bright Future Junior School', grade: 'P.7' });
     expect(body.academic).toMatchObject({ subjects: ['Physics'], boarding: 'Boarding', needs: 'Asthma inhaler' });
+  });
+
+  test("the learner's newest unsent draft on Maple is the form's draft, at the step they left it", () => {
+    const { apply } = networkData({
+      schools: [],
+      saved: [],
+      applications: [
+        { school: 9, status: 'submitted' },
+        { school: 7, status: 'started', draft: { step: 'academic', form: { first: 'Aisha', guardian: { name: 'John Kato' } } } },
+        { school: 8, status: 'started', draft: { step: 'applicant', form: { first: 'Older' } } },
+      ],
+      today: '2026-11-05',
+    });
+    expect(apply.draft?.schoolId).toBe('7');
+    expect(apply.draft?.step).toBe('academic');
+    expect(apply.draft?.form.first).toBe('Aisha');
+    expect(apply.draft?.form.guardian).toEqual({ name: 'John Kato', relationship: '', phone: '', email: '', occupation: '', address: '' });
+  });
+
+  test('a stored draft is read field by field: anything not a string, list or switch is left blank', () => {
+    const f = draftForm({ first: 42, middle: 'N', academic: { subjects: ['Physics', 3], stream: null }, documents: { report: 'r.pdf', bad: 1 }, consent: 'yes' });
+    expect(f.first).toBe('');
+    expect(f.middle).toBe('N');
+    expect(f.academic.subjects).toEqual(['Physics']);
+    expect(f.academic.stream).toBe('');
+    expect(f.documents).toEqual({ report: 'r.pdf' });
+    expect(f.consent).toBe(false);
   });
 });

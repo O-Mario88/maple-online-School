@@ -3,14 +3,15 @@
  * applications into what the designed pages draw, and a filled-in form into the submit body.
  * Maple doesn't know distance or reviews yet, so those stay empty rather than invented.
  */
-import type { ApplicationForm } from '@/features/learner/schools/applicationForm';
+import { type ApplicationForm, STEPS, type StepKey } from '@/features/learner/schools/applicationForm';
 import { APPLY_CHOICES, NETWORK_COPY, type NetApply, type NetVacancy, recentYears, type SchoolCard, type SchoolNetworkData } from '@/features/learner/schools/networkData';
-import { type Category, inCategory } from '@/features/learner/schools/schoolNetwork';
+import { type Category, inCategory, type Stay } from '@/features/learner/schools/schoolNetwork';
 import type { components } from '@/lib/api/schema';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 type Submission = components['schemas']['NetworkSubmission'];
 type Status = components['schemas']['NetworkApplication']['status'];
+type ApiDraft = components['schemas']['NetworkDraft'];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_TAGS = 4;
@@ -66,8 +67,8 @@ const choices = (lists: readonly (readonly string[])[]) => [...new Set(lists.fla
 export interface NetworkInput {
   schools: readonly ApiSchool[];
   saved: readonly { school: number }[];
-  /** The learner's applications, most recent first. */
-  applications: readonly { school: number; status: Status }[];
+  /** The learner's applications, most recent first, each unsent one with the draft Maple keeps for them. */
+  applications: readonly { school: number; status: Status; draft?: ApiDraft }[];
   /** YYYY-MM-DD, for the form's year lists. */
   today: string;
   hero?: number;
@@ -94,10 +95,58 @@ export function networkData({ schools, saved, applications, today, hero }: Netwo
     levels: choices(cards.map((c) => c.levels)),
     saved: saved.map((x) => String(x.school)),
     applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status === 'submitted' })),
-    apply: baseForm(today),
+    apply: { ...baseForm(today), ...draftOf(applications) },
     vacancies,
     plans: [],
   };
+}
+
+type Raw = Record<string, unknown>;
+const record = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const STAYS: readonly Stay[] = ['Day', 'Boarding', 'Day & Boarding'];
+const stay = (v: unknown): Stay | '' => STAYS.find((x) => x === v) ?? '';
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** A draft as Maple stored it, read field by field: anything not a string, list or switch is left blank. */
+export function draftForm(raw: unknown): ApplicationForm {
+  const f = record(raw);
+  const g = record(f.guardian);
+  const c = record(f.current);
+  const a = record(f.academic);
+  const docs = Object.entries(record(f.documents)).filter((e): e is [string, string] => typeof e[1] === 'string');
+  return {
+    applyingFor: str(f.applyingFor),
+    first: str(f.first),
+    middle: str(f.middle),
+    last: str(f.last),
+    dob: str(f.dob),
+    gender: str(f.gender),
+    nationality: str(f.nationality),
+    guardian: { name: str(g.name), relationship: str(g.relationship), phone: str(g.phone), email: str(g.email), occupation: str(g.occupation), address: str(g.address) },
+    current: { school: str(c.school), grade: str(c.grade), year: str(c.year) },
+    academic: {
+      stream: str(a.stream),
+      subjects: strings(a.subjects),
+      pleAggregate: str(a.pleAggregate),
+      pleIndex: str(a.pleIndex),
+      pleYear: str(a.pleYear),
+      boarding: stay(a.boarding),
+      needs: str(a.needs),
+    },
+    documents: Object.fromEntries(docs),
+    consent: f.consent === true,
+  };
+}
+
+const isStep = (s: string): s is StepKey => STEPS.some((x) => x.key === s);
+
+/** The learner's newest unsent application with a draft, as the form's draft; nothing when there is none. */
+function draftOf(applications: NetworkInput['applications']): Pick<NetApply, 'draft'> {
+  const app = applications.find((x) => x.status === 'started' && x.draft);
+  if (!app?.draft) return {};
+  const step = isStep(app.draft.step) ? app.draft.step : 'applicant';
+  return { draft: { schoolId: String(app.school), form: draftForm(app.draft.form), step } };
 }
 
 /** Trimmed values with empty ones left out. */
