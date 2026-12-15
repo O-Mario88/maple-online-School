@@ -383,6 +383,10 @@ func run() error {
 		return fmt.Errorf("learner home: %w", err)
 	}
 	fmt.Printf("Stored the design learner's home (a streak of %d days).\n", streak)
+	if err := seedAccountPhotos(ctx, pool, exported, *appRoot, s.accountEmails); err != nil {
+		return fmt.Errorf("account photos: %w", err)
+	}
+	fmt.Println("Stored the design learner's and teacher's photos.")
 	billingReceipts, err := seedLearnerBilling(ctx, pool, exported, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner billing: %w", err)
