@@ -101,3 +101,41 @@ func TestTeacherRelationalRecordsAndIsolation(t *testing.T) {
 		t.Fatalf("teacher B must see 0 shorts, got %d: %v", code, body)
 	}
 }
+
+// The live host, the AI subject studio and the Shorts creator are teachers' tools: a learner or a parent
+// gets 403 from every one of them, reading or writing, and nothing is saved.
+func TestTeacherToolsRefuseLearnersAndParents(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, nil, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+
+	calls := []struct {
+		method, path string
+		body         map[string]any
+	}{
+		{http.MethodGet, pathTeacherHost, nil},
+		{http.MethodPost, pathTeacherHost + "events/", map[string]any{"kind": "hand"}},
+		{http.MethodPost, pathTeacherHost + "chat/", map[string]any{"body": "hello"}},
+		{http.MethodGet, pathTeacherStudio, nil},
+		{http.MethodPost, pathTeacherStudio + "drafts/", map[string]any{"title": "S3 Physics Motion", "subject": "Physics", "board": "Uganda NCDC"}},
+		{http.MethodGet, pathTeacherShorts, nil},
+		{http.MethodPost, pathTeacherShorts, map[string]any{"clip_ref": "clip-1", "title": "Fractions"}},
+	}
+	for _, role := range []string{"student", "parent"} {
+		person := w.Person(role, "", 0)
+		for _, c := range calls {
+			if code, body := w.Call(person, c.method, c.path, c.body); code != http.StatusForbidden {
+				t.Errorf("%s %s %s = %d %v, want 403", role, c.method, c.path, code, body)
+			}
+		}
+		var drafts int
+		if err := w.Pool.QueryRow(context.Background(), `SELECT count(*) FROM teacher_studio_courses WHERE teacher_user_id = $1`, person).Scan(&drafts); err != nil {
+			t.Fatal(err)
+		}
+		if drafts != 0 {
+			t.Errorf("%s saved %d studio drafts", role, drafts)
+		}
+	}
+}

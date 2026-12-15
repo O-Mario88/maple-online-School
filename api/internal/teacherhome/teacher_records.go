@@ -32,7 +32,10 @@ type TeacherMeDTO struct {
 	Mode          string `json:"mode"`
 }
 
+// mountTeacherRecords mounts the live host, the AI subject studio and the Shorts creator. They are teachers'
+// tools, so every route first passes authorizeTeacher: a learner or a parent gets 403 and nothing is saved.
 func (h *Handler) mountTeacherRecords(r chi.Router) {
+	r = r.With(h.teachersOnly)
 	r.Get(pathTeacherHost, h.getTeacherHost)
 	r.Post(pathTeacherHost+"events/", h.postTeacherHostEvent)
 	r.Post(pathTeacherHost+"chat/", h.postTeacherHostChat)
@@ -40,6 +43,15 @@ func (h *Handler) mountTeacherRecords(r chi.Router) {
 	r.Post(pathTeacherStudio+"drafts/", h.postTeacherStudioDraft)
 	r.Get(pathTeacherShorts, h.getTeacherShorts)
 	r.Post(pathTeacherShorts, h.postTeacherShort)
+}
+
+// teachersOnly lets a request through only for an account authorizeTeacher accepts.
+func (h *Handler) teachersOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, _, ok := h.authorizeTeacher(r.Context(), w, r); ok {
+			next.ServeHTTP(w, r)
+		}
+	})
 }
 
 func (h *Handler) buildTeacherMe(user identity.User) TeacherMeDTO {
