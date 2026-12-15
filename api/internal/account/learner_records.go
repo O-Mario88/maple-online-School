@@ -20,9 +20,10 @@ import (
 )
 
 const (
-	pathLearnerPassport   = "/api/v1/learner/passport/"
-	pathLearnerShorts     = "/api/v1/learner/shorts/"
-	pathLearnerProjects   = "/api/v1/learner/projects/"
+	pathLearnerPassport = "/api/v1/learner/passport/"
+	pathLearnerShorts   = "/api/v1/learner/shorts/"
+	// The Projects page (/learn/projects). /api/v1/learner/projects/ is the subjects' project list (internal/subjects).
+	pathLearnerProjects   = "/api/v1/learner/project-board/"
 	pathLearnerSquads     = "/api/v1/learner/squads/"
 	pathLearnerAssignment = "/api/v1/learner/assignments/"
 )

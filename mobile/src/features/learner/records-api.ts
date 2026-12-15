@@ -160,7 +160,7 @@ export function adaptProjectsPage(raw: ApiLearnerProjectsResponse): Page {
 export function useLearnerProjects() {
   return useQuery<ApiLearnerProjectsResponse>({
     queryKey: ['learner', 'projects'],
-    queryFn: () => apiJson<ApiLearnerProjectsResponse>('/api/v1/learner/projects/'),
+    queryFn: () => apiJson<ApiLearnerProjectsResponse>('/api/v1/learner/project-board/'),
   });
 }
 
@@ -168,7 +168,7 @@ export function useProposeLearnerProject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { title: string; subject: string }) =>
-      apiJson<{ id: string; title: string; subject: string; status: string }>('/api/v1/learner/projects/', {
+      apiJson<{ id: string; title: string; subject: string; status: string }>('/api/v1/learner/project-board/', {
         method: 'POST',
         body: JSON.stringify(input),
       }),
