@@ -157,6 +157,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		Role:           user.Role,
 		CountryCode:    user.CountryCode,
 		GuardianStatus: user.GuardianStatus,
+		PhotoURL:       photoURL(user.PhotoKey),
 		Memberships:    nonNil(memberships),
 		Children:       nonNil(children),
 	})
@@ -237,4 +238,13 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
+}
+
+// photoURL is where a person's photo is served from the site's images, or nil when they have none.
+func photoURL(key *string) *string {
+	if key == nil || *key == "" {
+		return nil
+	}
+	u := "/api/v1/site/assets/" + *key
+	return &u
 }

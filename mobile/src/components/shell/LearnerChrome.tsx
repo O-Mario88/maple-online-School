@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { ShellContext, useShell } from '@/components/ui';
 import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { isLiveSection } from '@/lib/careers/sections';
 import { useUnreadCount } from '@/lib/inbox/queries';
@@ -23,6 +24,7 @@ import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
 import { HIDDEN } from '@/lib/hidden';
+import { personPhoto } from '@/lib/person-photo';
 import { workspaceName } from '@/lib/teacher-workspace';
 
 import { useChosenWorkspace, usePortalMenu, useTeacherWorkspaces } from './use-teacher-menu';
@@ -68,7 +70,8 @@ export function LearnerHeader({ mode = 'sidebar', portal = 'learner' }: { mode?:
   const isTeacher = portal === 'teacher';
   const name = me.data?.full_name ?? (isTeacher ? 'Teacher' : 'Learner');
   const roleLabel = PORTAL_LABELS[portal];
-  const avatar = isTeacher ? mockData()?.teacher.teacherHome.me.avatar : mockData()?.learner.learnerHome.avatar;
+  const sample = isTeacher ? mockData()?.teacher.teacherHome.me.avatar : mockData()?.learner.learnerHome.avatar;
+  const avatar = sample ?? personPhoto(me.data?.photo_url, API_URL);
   const searchHref: Href = isTeacher ? '/teach/library' : '/learn/explore';
   const searchPlaceholder = isTeacher ? 'Search classes, students, or resources...' : 'Search subjects, lessons, past papers...';
   const top = mode === 'topbar';

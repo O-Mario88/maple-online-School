@@ -14427,6 +14427,10 @@ components:
         role: { $ref: "#/components/schemas/Role" }
         country_code: { type: string }
         guardian_status: { $ref: "#/components/schemas/GuardianStatus" }
+        photo_url:
+          type: string
+          nullable: true
+          description: Where the person's photo is served, or null when they have none
         memberships:
           type: array
           items: { $ref: "#/components/schemas/Membership" }

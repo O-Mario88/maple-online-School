@@ -22,6 +22,8 @@ type User struct {
 	// GuardianStatus is "pending" for a learner under 18 whose parent or guardian hasn't agreed yet, else
 	// "not_required" or "approved".
 	GuardianStatus string
+	// PhotoKey is the site image of the person's photo, if they have one.
+	PhotoKey *string
 }
 
 // Membership is a user's role inside one school.
@@ -47,9 +49,11 @@ type Me struct {
 	Role        string `json:"role"`
 	CountryCode string `json:"country_code"`
 	// GuardianStatus is "pending" while a learner under 18 waits for a guardian (the app asks one).
-	GuardianStatus string       `json:"guardian_status"`
-	Memberships    []Membership `json:"memberships"`
-	Children       []Child      `json:"children"`
+	GuardianStatus string `json:"guardian_status"`
+	// PhotoURL is where the person's photo is served, or null.
+	PhotoURL    *string      `json:"photo_url"`
+	Memberships []Membership `json:"memberships"`
+	Children    []Child      `json:"children"`
 }
 
 // UserReader looks up accounts.

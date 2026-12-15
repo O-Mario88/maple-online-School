@@ -30162,6 +30162,8 @@ export interface components {
             role: components["schemas"]["Role"];
             country_code: string;
             guardian_status?: components["schemas"]["GuardianStatus"];
+            /** @description Where the person's photo is served, or null when they have none */
+            photo_url?: string | null;
             memberships: components["schemas"]["Membership"][];
             /** @description Only children linked through an approved guardian link */
             children: components["schemas"]["Child"][];

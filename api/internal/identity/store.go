@@ -82,6 +82,7 @@ func toUser(row dbgen.UserByIDRow, err error) (User, error) {
 		FullName:       row.FullName,
 		Role:           row.Role,
 		CountryCode:    row.CountryCode,
+		PhotoKey:       row.PhotoKey,
 		PasswordHash:   row.Password,
 		IsActive:       row.IsActive,
 		EmailVerified:  row.EmailVerified,
