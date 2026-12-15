@@ -14389,6 +14389,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/work/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's Assignments list
+         * @description Every published piece of work set for a class the learner is actively in (or a class space they joined), newest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's work */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["LearnerWork"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/work/{id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The learner's draft of a piece of work
+         * @description Their unsent answers kept on Maple ({} and no saved_at when there is none). Learners only; 404 for work they can't see.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerWorkDraft"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Keep the learner's unsent answers on Maple
+         * @description Saves (or replaces) the learner's draft so it is there on any device. Only the learner reads it; the teacher sees only what is handed in. 409 once the work is handed in; 404 for work they can't see.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        answers_data?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerWorkDraft"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Already handed in */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/subjects/": {
         parameters: {
             query?: never;
@@ -41033,6 +41168,36 @@ export interface components {
                     started: boolean;
                 }[];
             }[];
+        };
+        LearnerWork: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** @description assignment */
+            kind: string;
+            /** @description The class level it is set for */
+            level: string;
+            subject: string;
+            topic: string | null;
+            /** Format: date-time */
+            due_at: string | null;
+            max_score: number;
+            /** @enum {string} */
+            state: "due" | "draft" | "submitted" | "graded";
+            /** Format: date-time */
+            draft_saved_at: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            score: number | null;
+            /** Format: date-time */
+            marked_at: string | null;
+        };
+        LearnerWorkDraft: {
+            answers_data: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            saved_at: string | null;
         };
         /** @description One of the app's icons in a tile colour. */
         LearnerCourseIcon: {

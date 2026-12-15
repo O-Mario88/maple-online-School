@@ -5337,6 +5337,67 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/work/:
+    get:
+      summary: The signed-in learner's Assignments list
+      description: >-
+        Every published piece of work set for a class the learner is actively in (or a class space they joined),
+        newest first, with its class level, subject and topic and where the learner stands on it. Learners only.
+      responses:
+        "200":
+          description: The learner's work
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { $ref: "#/components/schemas/LearnerWork" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/work/{id}/draft/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: The learner's draft of a piece of work
+      description: Their unsent answers kept on Maple ({} and no saved_at when there is none). Learners only; 404 for work they can't see.
+      responses:
+        "200":
+          description: The draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerWorkDraft" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Keep the learner's unsent answers on Maple
+      description: >-
+        Saves (or replaces) the learner's draft so it is there on any device. Only the learner reads it; the teacher
+        sees only what is handed in. 409 once the work is handed in; 404 for work they can't see.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers_data: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerWorkDraft" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Already handed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /api/v1/learner/subjects/:
     get:
       summary: The signed-in learner's Subject Library
@@ -14917,6 +14978,29 @@ components:
                     watched: { type: integer, format: int64, description: Seconds of the recordings the learner attended (all once done). }
                     done: { type: boolean, description: Attended for the recordings' length (or at all, with none). }
                     started: { type: boolean, description: Attended for less than the recordings' length. }
+    LearnerWork:
+      type: object
+      required: [id, title, kind, level, subject, topic, due_at, max_score, state, draft_saved_at, submitted_at, score, marked_at]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        kind: { type: string, description: assignment, quiz, test, exam or exercise. }
+        level: { type: string, description: The class level it is set for, such as S3. }
+        subject: { type: string }
+        topic: { type: string, nullable: true }
+        due_at: { type: string, format: date-time, nullable: true }
+        max_score: { type: number }
+        state: { type: string, enum: [due, draft, submitted, graded] }
+        draft_saved_at: { type: string, format: date-time, nullable: true }
+        submitted_at: { type: string, format: date-time, nullable: true }
+        score: { type: number, nullable: true }
+        marked_at: { type: string, format: date-time, nullable: true }
+    LearnerWorkDraft:
+      type: object
+      required: [answers_data, saved_at]
+      properties:
+        answers_data: { type: object, additionalProperties: true }
+        saved_at: { type: string, format: date-time, nullable: true }
     LearnerCourseIcon:
       type: object
       description: One of the app's icons in a tile colour.

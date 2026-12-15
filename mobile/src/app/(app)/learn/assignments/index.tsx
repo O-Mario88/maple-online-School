@@ -6,55 +6,12 @@ import { PreviewScreen } from '@/features/preview/PreviewScreen';
 import { projectLine, teamBadge } from '@/features/learner/subjects/project';
 import { useLearnerProjects } from '@/features/learner/subjects/project-api';
 import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
-import { curriculumAlignmentLabel, parseBuilderConfig } from '@/features/teacher/assignments/assignment-builder-data';
-import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
-import { studentWork, type WorkItem, type WorkState } from '@/lib/learning/work';
-import { dueLabel, isOverdue } from '@/lib/format/dates';
+import { useLearnerWork } from '@/features/learner/assignments/work-api';
+import type { WorkRow, WorkState } from '@/features/learner/assignments/work-data';
 import { mockData } from '@/lib/mock';
-import type { AssignmentState } from '@/mock/learner';
 
-type LiveFilter = WorkState | 'all' | 'projects';
-
-const LIVE_FILTERS: { value: LiveFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'todo', label: 'To do' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'graded', label: 'Marked' },
-  { value: 'projects', label: 'Project Work' },
-];
-const LIVE_TONE = { todo: 'warning', submitted: 'neutral', graded: 'good' } as const;
-const LIVE_LABEL = { todo: 'To do', submitted: 'Submitted', graded: 'Marked' } as const;
-/** How many projects show under All; Project Work shows every one. */
+/** How many projects show under All; All Projects opens every one. */
 const PROJECTS_UNDER_ALL = 4;
-
-/** One piece of class work: the curriculum its teacher aligned it to, then its due date and marks or feedback. */
-function WorkRow({ w, aligned }: { w: WorkItem; aligned: string | undefined }) {
-  const standing =
-    w.state === 'graded' && w.feedback
-      ? w.feedback
-      : [w.state === 'todo' ? dueLabel(w.dueAt) : null, `Out of ${w.maxScore} marks`].filter(Boolean).join(' · ');
-  return (
-    <Row
-      icon="clipboard"
-      title={w.title}
-      detail={[aligned, standing].filter(Boolean).join(' · ')}
-      badge={
-        w.state === 'todo' && isOverdue(w.dueAt) ? (
-          <Badge label="Overdue" tone="danger" />
-        ) : (
-          <Badge label={w.state === 'graded' ? `${w.score}/${w.maxScore}` : LIVE_LABEL[w.state]} tone={LIVE_TONE[w.state]} />
-        )
-      }
-      onPress={() =>
-        router.push(
-          w.state === 'graded'
-            ? { pathname: '/learn/assignments/[id]/feedback', params: { id: String(w.assessmentId) } }
-            : { pathname: '/learn/assignments/[id]', params: { id: String(w.assessmentId) } },
-        )
-      }
-    />
-  );
-}
 
 /** The learner's projects across their subjects; each opens in its subject's Projects. */
 function ProjectWork({ all }: { all: boolean }) {
@@ -120,62 +77,7 @@ function YourSubjects() {
   );
 }
 
-/** The same list on the real API: every published assignment, with where the learner stands on each and the
- * curriculum its teacher aligned it to, beside the learner's projects and subjects. */
-function LiveAssignments() {
-  const [filter, setFilter] = useState<LiveFilter>('all');
-  const assignments = useAssignments();
-  const submissions = useSubmissions();
-  const grades = useGrades();
-  const projects = useLearnerProjects();
-  const error = assignments.error ?? submissions.error ?? grades.error;
-  const pending = assignments.isPending || submissions.isPending || grades.isPending;
-  const aligned = useMemo(() => {
-    const labels = new Map<number, string>();
-    for (const a of assignments.data ?? []) {
-      const label = curriculumAlignmentLabel(parseBuilderConfig((a as { builder_config?: unknown }).builder_config).curriculum);
-      if (label) labels.set(a.id, label);
-    }
-    return labels;
-  }, [assignments.data]);
-  const work = studentWork(assignments.data ?? [], submissions.data ?? [], grades.data ?? []);
-  const rows = work.filter((w) => filter === 'all' || w.state === filter);
-  const projectCount = projects.data?.length ?? 0;
-  return (
-    <Screen title="Assignments" subtitle="Everything your teachers have set for you" width="wide">
-      <ChipRow>
-        {LIVE_FILTERS.map((f) => (
-          <Chip
-            key={f.value}
-            label={f.value === 'projects' && projectCount > 0 ? `${f.label} (${projectCount})` : f.label}
-            selected={f.value === filter}
-            onPress={() => setFilter(f.value)}
-          />
-        ))}
-      </ChipRow>
-      {filter === 'projects' ? (
-        <ProjectWork all={false} />
-      ) : (
-        <>
-          {pending ? <Loading label="Loading your assignments" /> : null}
-          <ErrorText message={error?.message} />
-          {!pending && !error && rows.length === 0 ? <EmptyState icon="clipboard" title="Nothing here" body="New work from your teachers appears here." /> : null}
-          {rows.length > 0 ? (
-            <Card title="Class assignments" icon="clipboard">
-              {rows.map((w) => (
-                <WorkRow key={w.assessmentId} w={w} aligned={aligned.get(w.assessmentId)} />
-              ))}
-            </Card>
-          ) : null}
-          {filter === 'all' ? <ProjectWork all /> : null}
-        </>
-      )}
-      <YourSubjects />
-    </Screen>
-  );
-}
-
-const FILTERS: { value: AssignmentState | 'all'; label: string }[] = [
+const FILTERS: { value: WorkState | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'due', label: 'Due soon' },
   { value: 'draft', label: 'Offline drafts' },
@@ -186,6 +88,57 @@ const FILTERS: { value: AssignmentState | 'all'; label: string }[] = [
 const TONE = { due: 'warning', draft: 'info', submitted: 'neutral', graded: 'good' } as const;
 const LABEL = { due: 'Due', draft: 'Draft', submitted: 'Submitted', graded: 'Marked' } as const;
 
+const open = (w: WorkRow) =>
+  router.push(w.state === 'graded' ? { pathname: '/learn/assignments/[id]/feedback', params: { id: w.id } } : { pathname: '/learn/assignments/[id]', params: { id: w.id } });
+
+/** The design's list: everything set for the learner under its filters, each opening its workspace, or its feedback once marked. */
+function WorkList({ rows }: { rows: readonly WorkRow[] }) {
+  const [filter, setFilter] = useState<WorkState | 'all'>('all');
+  const shown = rows.filter((w) => filter === 'all' || w.state === filter);
+  return (
+    <>
+      <ChipRow>
+        {FILTERS.map((f) => (
+          <Chip key={f.value} label={f.label} selected={f.value === filter} onPress={() => setFilter(f.value)} />
+        ))}
+      </ChipRow>
+      {shown.length === 0 ? (
+        <EmptyState icon="clipboard" title="Nothing here" body="New work from your teachers appears here." />
+      ) : (
+        <Card>
+          {shown.map((w) => (
+            <Row
+              key={w.id}
+              icon="clipboard"
+              title={w.title}
+              detail={`${w.subject} · ${w.due}`}
+              badge={<Badge label={w.state === 'graded' && w.score !== undefined ? `${w.score}/${w.max}` : LABEL[w.state]} tone={TONE[w.state]} />}
+              onPress={() => open(w)}
+            />
+          ))}
+        </Card>
+      )}
+    </>
+  );
+}
+
+const TITLE = 'Assignments';
+const SUBTITLE = 'Everything set for you, with drafts saved offline';
+
+/** The list on the real API (GET /api/v1/learner/work/), with the learner's projects and subjects under it. */
+function LiveAssignments() {
+  const work = useLearnerWork();
+  return (
+    <Screen title={TITLE} subtitle={SUBTITLE} width="wide">
+      {work.isPending ? <Loading label="Loading your assignments" /> : null}
+      <ErrorText message={work.error?.message} />
+      {work.data ? <WorkList rows={work.data} /> : null}
+      <ProjectWork all />
+      <YourSubjects />
+    </Screen>
+  );
+}
+
 /** Inventory 26: everything set for the learner. Each opens its workspace, or its feedback once marked. */
 export default function AssignmentsScreen() {
   const design = useMemo(() => mockData() != null, []);
@@ -193,33 +146,9 @@ export default function AssignmentsScreen() {
 }
 
 function DesignAssignments() {
-  const [filter, setFilter] = useState<AssignmentState | 'all'>('all');
   return (
-    <PreviewScreen title="Assignments" subtitle="Everything set for you, with drafts saved offline">
-      {(m) => {
-        const rows = m.learner.assignments.filter((a) => filter === 'all' || a.state === filter);
-        return (
-          <>
-            <ChipRow>
-              {FILTERS.map((f) => (
-                <Chip key={f.value} label={f.label} selected={f.value === filter} onPress={() => setFilter(f.value)} />
-              ))}
-            </ChipRow>
-            <Card>
-              {rows.map((a) => (
-                <Row
-                  key={a.id}
-                  icon="clipboard"
-                  title={a.title}
-                  detail={`${a.subject} · ${a.due}`}
-                  badge={<Badge label={a.state === 'graded' && 'score' in a ? `${a.score}/${a.max}` : LABEL[a.state]} tone={TONE[a.state]} />}
-                  onPress={() => router.push(a.state === 'graded' ? { pathname: '/learn/assignments/[id]/feedback', params: { id: a.id } } : { pathname: '/learn/assignments/[id]', params: { id: a.id } })}
-                />
-              ))}
-            </Card>
-          </>
-        );
-      }}
+    <PreviewScreen title={TITLE} subtitle={SUBTITLE}>
+      {(m) => <WorkList rows={m.learner.assignments as readonly WorkRow[]} />}
     </PreviewScreen>
   );
 }

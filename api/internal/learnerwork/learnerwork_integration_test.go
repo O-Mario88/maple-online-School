@@ -1,0 +1,145 @@
+package learnerwork
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"testing"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+type workWorld struct {
+	w                              *testkit.World
+	learner, other, teacher, class int64
+	topic                          int64
+	subject                        string
+}
+
+func (c workWorld) scalar(q string, args ...any) int64 {
+	c.w.T.Helper()
+	var id int64
+	if err := c.w.Pool.QueryRow(context.Background(), q, args...).Scan(&id); err != nil {
+		c.w.T.Fatalf("fixture: %v", err)
+	}
+	return id
+}
+
+func (c workWorld) exec(q string, args ...any) {
+	c.w.T.Helper()
+	if _, err := c.w.Pool.Exec(context.Background(), q, args...); err != nil {
+		c.w.T.Fatalf("fixture: %v", err)
+	}
+}
+
+func newWorkWorld(t *testing.T) workWorld {
+	t.Helper()
+	w := testkit.New(t)
+	r := chi.NewRouter()
+	NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
+	w.Router = r
+	school := w.School("Work School")
+	c := workWorld{w: w, teacher: w.Person("teacher", "teacher", school), learner: w.Person("student", "student", school), other: w.Person("student", "student", school)}
+	c.subject = fmt.Sprintf("Work Test %d", c.learner)
+	subject := c.scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, c.subject)
+	offered := c.scalar(`INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) VALUES (true, $1, $2) RETURNING id`, school, subject)
+	level := w.ClassLevel()
+	c.topic = c.scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Quadratic Equations', 1, $1, $2) RETURNING id`, level, subject)
+	c.class = w.Class(school, c.teacher)
+	c.exec(`UPDATE classes_class SET class_level_id = $1, institution_subject_id = $2 WHERE id = $3`, level, offered, c.class)
+	w.Enrol(c.class, c.learner)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = w.Pool.Exec(ctx, `UPDATE assessments_assessment SET topic_id = NULL WHERE topic_id = $1`, c.topic)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = $1`, c.topic)
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE institution_subject_id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = $1`, subject)
+	})
+	return c
+}
+
+// work sets a piece of work for the class, created days ago (newer work is listed first).
+func (c workWorld) work(title string, published bool, createdDaysAgo int, topic bool) int64 {
+	var t any
+	if topic {
+		t = c.topic
+	}
+	id := c.scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, created_by_id, instructions, is_published, title, due_at, topic_id)
+		VALUES ('assignment', 'manual_school_test', 20, now() - make_interval(days => $1), $2, 'Do it.', $3, $4, now() + interval '2 days', $5) RETURNING id`,
+		createdDaysAgo, c.teacher, published, title, t)
+	c.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, id, c.class)
+	return id
+}
+
+func TestALearnerSeesTheirClassWorkWithWhereTheyStand(t *testing.T) {
+	c := newWorkWorld(t)
+	// Listed open work first, then drafts, handed-in and marked work, whatever order it was set in.
+	drafted := c.work("Practical Evidence Report", true, 0, false)
+	due := c.work("Activity of Integration", true, 1, true)
+	handed := c.work("Formal Letter", true, 2, false)
+	marked := c.work("Foundation Exercise", true, 3, true)
+	c.work("Not published yet", false, 0, false)
+	sub := c.scalar(`INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id) VALUES ('submitted', now() - interval '2 days', '{}', $1, $2) RETURNING id`, handed, c.learner)
+	graded := c.scalar(`INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id) VALUES ('graded', now() - interval '9 days', '{}', 17, $1, $2) RETURNING id`, marked, c.learner)
+	c.exec(`INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES (17, 'Good.', now() - interval '8 days', $1)`, graded)
+	_ = sub
+
+	if code, body := c.w.Call(c.learner, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", drafted), map[string]any{"answers_data": map[string]any{"text": "My notes"}}); code != http.StatusOK || body["saved_at"] == nil {
+		t.Fatalf("saving a draft: %d %v", code, body)
+	}
+	code, body := c.w.Call(c.learner, http.MethodGet, "/api/v1/learner/work/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("list: %d %v", code, body)
+	}
+	rows, _ := body["results"].([]any)
+	if len(rows) != 4 {
+		t.Fatalf("the learner's published work, newest first: %v", rows)
+	}
+	want := []struct {
+		id    int64
+		state string
+	}{{due, "due"}, {drafted, "draft"}, {handed, "submitted"}, {marked, "graded"}}
+	for i, w := range want {
+		row := rows[i].(map[string]any)
+		if fmt.Sprint(row["id"]) != fmt.Sprint(w.id) || row["state"] != w.state {
+			t.Errorf("row %d: %v, want %d %s", i, row, w.id, w.state)
+		}
+	}
+	first := rows[0].(map[string]any)
+	if first["subject"] != c.subject || first["topic"] != "Quadratic Equations" || first["level"] == "" || first["due_at"] == nil || fmt.Sprint(first["max_score"]) != "20" {
+		t.Errorf("the work's class, subject and topic: %v", first)
+	}
+	c.exec(`UPDATE assessments_assessment SET builder_config = '{"curriculum": {"class_level_name": "S3", "subject_name": "Biology", "topic_name": "Respiration"}}' WHERE id = $1`, handed)
+	if _, body := c.w.Call(c.learner, http.MethodGet, "/api/v1/learner/work/", nil); fmt.Sprint(body["results"].([]any)[2].(map[string]any)["topic"]) != "Respiration" {
+		t.Errorf("the curriculum the teacher aligned the work to wins: %v", body["results"].([]any)[2])
+	}
+	if rows[1].(map[string]any)["topic"] != nil || rows[1].(map[string]any)["draft_saved_at"] == nil {
+		t.Errorf("a draft without a topic: %v", rows[1])
+	}
+	if rows[2].(map[string]any)["submitted_at"] == nil {
+		t.Errorf("handed in: %v", rows[2])
+	}
+	last := rows[3].(map[string]any)
+	if fmt.Sprint(last["score"]) != "17" || last["marked_at"] == nil {
+		t.Errorf("marked: %v", last)
+	}
+
+	if code, body := c.w.Call(c.learner, http.MethodGet, fmt.Sprintf("/api/v1/learner/work/%d/draft/", drafted), nil); code != http.StatusOK || fmt.Sprint(body["answers_data"]) != "map[text:My notes]" {
+		t.Errorf("reading the draft back: %d %v", code, body)
+	}
+	if code, _ := c.w.Call(c.learner, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", handed), map[string]any{"answers_data": map[string]any{}}); code != http.StatusConflict {
+		t.Errorf("a draft of handed-in work: %d", code)
+	}
+	if code, _ := c.w.Call(c.other, http.MethodPut, fmt.Sprintf("/api/v1/learner/work/%d/draft/", due), map[string]any{"answers_data": map[string]any{}}); code != http.StatusNotFound {
+		t.Errorf("a learner outside the class: %d", code)
+	}
+	if code, body := c.w.Call(c.other, http.MethodGet, "/api/v1/learner/work/", nil); code != http.StatusOK || len(body["results"].([]any)) != 0 {
+		t.Errorf("a learner outside the class sees none of it: %d %v", code, body)
+	}
+	if code, _ := c.w.Call(c.teacher, http.MethodGet, "/api/v1/learner/work/", nil); code != http.StatusForbidden {
+		t.Errorf("a teacher: %d", code)
+	}
+}

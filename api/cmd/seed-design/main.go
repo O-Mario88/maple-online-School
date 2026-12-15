@@ -604,6 +604,12 @@ func run() error {
 		return fmt.Errorf("messages: %w", err)
 	}
 	fmt.Printf("Stored %d conversations with their people, messages, reactions, files and links, their faces and the inbox's figures.\n", conversations)
+	// After the pages that store the S3 topics the work is set on (videolessons, schools_page).
+	work, err := seedLearnerWork(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learner assignments: %w", err)
+	}
+	fmt.Printf("Stored the design learner's %d assignments.\n", work)
 	linked, err := setUnsetWork(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("the classes work is set for: %w", err)

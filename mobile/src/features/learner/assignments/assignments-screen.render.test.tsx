@@ -1,7 +1,7 @@
 /**
- * The learner's Assignments on the real API: each piece of class work shows the curriculum its teacher aligned it
- * to, the learner's projects sit under their own filter and open in their subject, and the learner's subjects are
- * one press away. Nothing names a curriculum the API did not.
+ * The learner's Assignments on the real API, drawn as its design: each piece of work under the design's filters with
+ * its class, subject and topic and when it is due, a draft kept on Maple under Offline drafts, a mark as its score;
+ * the learner's projects open in their subject, and their subjects are one press away.
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,37 +15,18 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
   router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() },
 }));
-jest.mock('@/lib/learning/queries', () => {
-  const answer = (data: unknown) => () => ({ data, isPending: false, isError: false, error: null });
-  return {
-    useAssignments: answer([
-      {
-        id: 41,
-        title: 'Sharing fractions',
-        instructions: '',
-        type: 'assignment',
-        max_score: '20.00',
-        is_published: true,
-        due_at: null,
-        builder_config: {
-          curriculum: {
-            country: 'UG',
-            class_level_id: 6,
-            class_level_name: 'P6',
-            subject_id: 1,
-            subject_name: 'Mathematics',
-            topic_id: 61,
-            topic_name: 'Fractions',
-            outcome_ids: [1, 2],
-            outcome_count: 2,
-          },
-        },
-      },
-    ]),
-    useSubmissions: answer([]),
-    useGrades: answer([]),
-  };
-});
+jest.mock('@/features/learner/assignments/work-api', () => ({
+  useLearnerWork: () => ({
+    data: [
+      { id: '41', title: 'Sharing fractions', subject: 'P6 · Mathematics · Fractions', due: 'Fri 18 Dec · 23:59', state: 'due', max: 20 },
+      { id: '42', title: 'Plant cells', subject: 'P6 · Science', due: 'Fri', state: 'draft', max: 20 },
+      { id: '43', title: 'Long division', subject: 'P6 · Mathematics', due: 'Marked last week', state: 'graded', max: 20, score: 17 },
+    ],
+    isPending: false,
+    isError: false,
+    error: null,
+  }),
+}));
 jest.mock('@/features/learner/subjects/project-api', () => ({
   useLearnerProjects: () => ({
     data: [
@@ -108,15 +89,28 @@ const draw = () =>
 describe('Assignments on the API', () => {
   beforeEach(() => mockPush.mockClear());
 
-  it('shows the curriculum the teacher aligned the work to', async () => {
+  it('shows each piece of work with its class, subject and topic and when it is due', async () => {
     await draw();
-    expect(screen.getByText(/P6 · Mathematics · Fractions · 2 outcomes/)).toBeTruthy();
+    expect(screen.getByText('P6 · Mathematics · Fractions · Fri 18 Dec · 23:59')).toBeTruthy();
+    expect(screen.getByText('17/20')).toBeTruthy();
   });
 
-  it('lists the learner’s projects under Project Work and opens one in its subject', async () => {
+  it('keeps drafts under Offline drafts and opens one in its workspace', async () => {
     await draw();
-    await fireEvent.press(screen.getByText('Project Work (1)'));
+    await fireEvent.press(screen.getByText('Offline drafts'));
     expect(screen.queryByText('Sharing fractions')).toBeNull();
+    await fireEvent.press(screen.getByText('Plant cells'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]', params: { id: '42' } });
+  });
+
+  it('opens marked work at its feedback', async () => {
+    await draw();
+    await fireEvent.press(screen.getByText('Long division'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/learn/assignments/[id]/feedback', params: { id: '43' } });
+  });
+
+  it('lists the learner’s projects and opens one in its subject', async () => {
+    await draw();
     await fireEvent.press(screen.getByText('A school garden plan'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/learn/subjects/[key]',
