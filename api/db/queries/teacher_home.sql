@@ -15,11 +15,15 @@ FROM scheduling_academicterm t
 JOIN institutions_institutionmembership m
   ON m.institution_id = t.institution_id AND m.user_id = $1 AND m.status = 'active'
 WHERE t.start_date <= sqlc.arg(on_date)::date AND t.end_date >= sqlc.arg(on_date)::date
+  -- Workspace (internal/teacherscope): 0 = any school, -1 = personal (no school term), else that school.
+  AND (sqlc.arg(workspace_school)::bigint = 0 OR t.institution_id = sqlc.arg(workspace_school)::bigint)
 ORDER BY t.is_active DESC, t.start_date DESC
 LIMIT 1;
 
 -- name: TeacherFirstClassID :one
-SELECT id FROM classes_class WHERE teacher_id = $1 ORDER BY id LIMIT 1;
+SELECT id FROM classes_class
+WHERE teacher_id = $1 AND (sqlc.arg(workspace_school)::bigint = 0 OR institution_id = sqlc.arg(workspace_school)::bigint)
+ORDER BY id LIMIT 1;
 
 -- name: TeacherClassForIntervention :one
 SELECT id, institution_id, title FROM classes_class WHERE id = $1 AND teacher_id = $2;
@@ -189,6 +193,7 @@ FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
 JOIN accounts_user u ON u.id = e.student_id AND u.is_active
 WHERE c.teacher_id = sqlc.arg(teacher_id)
+  AND (sqlc.arg(workspace_school)::bigint = 0 OR c.institution_id = sqlc.arg(workspace_school)::bigint)
 ORDER BY c.id, u.full_name;
 
 -- name: TeacherEarningsEntries :many

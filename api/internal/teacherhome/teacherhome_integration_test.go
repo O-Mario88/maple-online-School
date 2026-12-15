@@ -3,6 +3,7 @@ package teacherhome
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 
@@ -182,5 +183,52 @@ func TestIndependentTeacherHomeServesScheduleUngradedFlaggedAndEarnings(t *testi
 	code, _ = tw.w.Call(tw.student, http.MethodGet, "/api/v1/teacher/home/", nil)
 	if code != http.StatusForbidden {
 		t.Errorf("student calling teacher home = %d, want 403", code)
+	}
+}
+
+// TestTeacherHomeFollowsTheChosenSchool checks that the X-Maple-School header limits
+// a two-school teacher's home to that school's classes.
+func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, nil, w.Auth.RequireUser)
+	h.now = func() time.Time { return time.Date(2026, 10, 26, 9, 35, 0, 0, kampala) }
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+
+	a := w.School("Home A")
+	b := w.School("Home B")
+	teacher := w.Person("teacher", "subject_teacher", a)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, b, teacher); err != nil {
+		t.Fatal(err)
+	}
+	classA := w.Class(a, teacher)
+	classB := w.Class(b, teacher)
+	student := w.Person("student", "student", b)
+	w.Enrol(classB, student)
+	in := func(school int64) map[string]string {
+		return map[string]string{"X-Maple-School": strconv.FormatInt(school, 10)}
+	}
+
+	for school, want := range map[int64]int64{a: classA, b: classB} {
+		code, body := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(school))
+		if code != http.StatusOK {
+			t.Fatalf("home in %d = %d %v", school, code, body)
+		}
+		if got, _ := body["first_class_id"].(float64); int64(got) != want {
+			t.Fatalf("home in %d first_class_id = %v, want %d", school, body["first_class_id"], want)
+		}
+	}
+
+	if code, _ := w.CallWithHeaders(teacher, http.MethodGet, pathHome, nil, in(w.School("Home C"))); code != http.StatusForbidden {
+		t.Fatalf("home in another school = %d, want 403", code)
+	}
+
+	// Support for a school B learner can't be sent from school A.
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPost, pathIntervene, map[string]any{
+		"class_id": classB, "student_id": student,
+	}, in(a)); code != http.StatusNotFound {
+		t.Fatalf("intervene on school B class from A = %d, want 404", code)
 	}
 }

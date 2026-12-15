@@ -19,7 +19,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -27,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -123,7 +123,14 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := dbgen.New(h.pool).ListTeacherClassSpaces(ctx, user.ID)
+	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	rows, err := q.ListTeacherClassSpaces(ctx, dbgen.ListTeacherClassSpacesParams{
+		TeacherID: user.ID, WorkspaceSchool: ws.Filter,
+	})
 	if err != nil {
 		failed(w, err)
 		return
@@ -182,6 +189,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		Capacity   int    `json:"capacity"`
 		JoinMethod string `json:"join_method"`
 		Status     string `json:"status"`
+		ClassID    *int64 `json:"class_id"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid class space details.")
@@ -250,8 +258,16 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	classID, err := ws.ClassFor(ctx, q, user.ID, in.ClassID)
+	if err != nil {
+		teacherscope.WriteError(w, err)
+		return
+	}
 	var created dbgen.CreateTeacherClassSpaceRow
-	var err error
 	for attempt := 0; attempt < 5; attempt++ {
 		code, genErr := generateJoinCode()
 		if genErr != nil {
@@ -260,7 +276,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		created, err = q.CreateTeacherClassSpace(ctx, dbgen.CreateTeacherClassSpaceParams{
 			TeacherID:          user.ID,
-			ClassID:            pgtype.Int8{},
+			ClassID:            classID,
 			Title:              title,
 			GradeLevel:         grade,
 			Subject:            subject,
@@ -309,9 +325,14 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
 	cur, err := q.GetTeacherClassSpaceByID(ctx, dbgen.GetTeacherClassSpaceByIDParams{
-		ID:        id,
-		TeacherID: user.ID,
+		ID:              id,
+		TeacherID:       user.ID,
+		WorkspaceSchool: ws.Filter,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -445,9 +466,15 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid class space id.")
 		return
 	}
-	n, err := dbgen.New(h.pool).DeleteTeacherClassSpace(ctx, dbgen.DeleteTeacherClassSpaceParams{
-		ID:        id,
-		TeacherID: user.ID,
+	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	n, err := q.DeleteTeacherClassSpace(ctx, dbgen.DeleteTeacherClassSpaceParams{
+		ID:              id,
+		TeacherID:       user.ID,
+		WorkspaceSchool: ws.Filter,
 	})
 	if err != nil {
 		failed(w, err)

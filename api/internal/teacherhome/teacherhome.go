@@ -28,6 +28,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -208,7 +209,17 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		selected = parsed
 	}
-	out, err := h.buildHome(ctx, user.ID, independent, now, selected)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, dbgen.New(h.pool), w, r, user)
+	if !ok {
+		return
+	}
+	switch {
+	case ws.Filter == teacherscope.Personal:
+		independent = true
+	case ws.School() != 0:
+		independent = false
+	}
+	out, err := h.buildHome(ctx, user.ID, ws, independent, now, selected)
 	if err != nil {
 		failed(w, err)
 		return
@@ -219,6 +230,10 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) intervene(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user, _, ok := h.authorizeTeacher(ctx, w, r)
+	if !ok {
+		return
+	}
+	ws, ok := teacherscope.ResolveOrWrite(ctx, dbgen.New(h.pool), w, r, user)
 	if !ok {
 		return
 	}
@@ -243,6 +258,13 @@ func (h *Handler) intervene(w http.ResponseWriter, r *http.Request) {
 	var res InterventionResult
 	err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
+		inWorkspace, err := ws.HasClass(ctx, q, user.ID, in.ClassID)
+		if err != nil {
+			return err
+		}
+		if !inWorkspace {
+			return insights.ErrNotFound
+		}
 		cls, err := q.TeacherClassForIntervention(ctx, dbgen.TeacherClassForInterventionParams{
 			ID: in.ClassID, TeacherID: user.ID,
 		})
@@ -295,13 +317,15 @@ func (h *Handler) intervene(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) buildHome(ctx context.Context, teacherID int64, independent bool, now, selected time.Time) (Home, error) {
+// buildHome fills the home for one workspace: the teacher's classes, term and learners
+// are limited to it.
+func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscope.Workspace, independent bool, now, selected time.Time) (Home, error) {
 	q := dbgen.New(h.pool)
 	pics, err := loadPictures(ctx, q)
 	if err != nil {
 		return Home{}, err
 	}
-	week, weeks, err := termWeek(ctx, q, teacherID, selected)
+	week, weeks, err := termWeek(ctx, q, teacherID, ws, selected)
 	if err != nil {
 		return Home{}, err
 	}
@@ -314,7 +338,9 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, independent bo
 		Schedule:    []ScheduleSlot{},
 	}
 
-	if cid, err := q.TeacherFirstClassID(ctx, teacherID); err == nil {
+	if cid, err := q.TeacherFirstClassID(ctx, dbgen.TeacherFirstClassIDParams{
+		TeacherID: teacherID, WorkspaceSchool: ws.Filter,
+	}); err == nil {
 		out.FirstClassID = &cid
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return Home{}, fmt.Errorf("read first class: %w", err)
@@ -411,8 +437,9 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, independent bo
 
 	// 3. Struggling / flagged students across all of this teacher's classes.
 	signals, err := q.TeacherLearnerSignals(ctx, dbgen.TeacherLearnerSignalsParams{
-		Since:     pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
-		TeacherID: pgtype.Int8{Int64: teacherID, Valid: true},
+		Since:           pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
+		TeacherID:       pgtype.Int8{Int64: teacherID, Valid: true},
+		WorkspaceSchool: ws.Filter,
 	})
 	if err != nil {
 		return Home{}, fmt.Errorf("read learner signals: %w", err)
@@ -522,10 +549,11 @@ func (h *Handler) buildFlagged(ctx context.Context, rows []dbgen.TeacherLearnerS
 	return out, total, nil
 }
 
-func termWeek(ctx context.Context, q *dbgen.Queries, teacherID int64, selected time.Time) (int, int, error) {
+func termWeek(ctx context.Context, q *dbgen.Queries, teacherID int64, ws teacherscope.Workspace, selected time.Time) (int, int, error) {
 	row, err := q.TeacherActiveTerm(ctx, dbgen.TeacherActiveTermParams{
-		UserID: teacherID,
-		OnDate: pgtype.Date{Time: selected, Valid: true},
+		UserID:          teacherID,
+		OnDate:          pgtype.Date{Time: selected, Valid: true},
+		WorkspaceSchool: ws.Filter,
 	})
 	if err == nil && row.StartDate.Valid && row.EndDate.Valid {
 		start := row.StartDate.Time

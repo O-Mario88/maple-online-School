@@ -137,3 +137,71 @@ func TestTeacherLearnersIndependentFlow(t *testing.T) {
 		t.Fatalf("unexpected interventions/groups: ints=%d groups=%+v", len(final.Interventions), final.Groups)
 	}
 }
+
+// TestCohortsStayInTheirSchool checks that the X-Maple-School header limits a
+// two-school teacher's cohorts, and the marks and support they give, to that school.
+func TestCohortsStayInTheirSchool(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	ctx := context.Background()
+
+	a := w.School("Cohorts A")
+	b := w.School("Cohorts B")
+	teacher := w.Person("teacher", "subject_teacher", a)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, b, teacher); err != nil {
+		t.Fatal(err)
+	}
+	classA := w.Class(a, teacher)
+	classB := w.Class(b, teacher)
+	in := func(school int64) map[string]string {
+		return map[string]string{"X-Maple-School": strconv.FormatInt(school, 10)}
+	}
+	create := func(school, class int64) int64 {
+		t.Helper()
+		code, body := w.CallWithHeaders(teacher, http.MethodPost, "/api/v1/teacher/learners/cohorts/", map[string]any{
+			"title": "Cohort", "class_id": class, "competencies": []string{"Algebra"},
+		}, in(school))
+		if code != http.StatusCreated {
+			t.Fatalf("create cohort in %d = %d %v", school, code, body)
+		}
+		return int64(body["id"].(float64))
+	}
+
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPost, "/api/v1/teacher/learners/cohorts/", map[string]any{
+		"title": "Cohort", "class_id": classB,
+	}, in(a)); code != http.StatusBadRequest {
+		t.Fatalf("school A cohort on school B's class = %d, want 400", code)
+	}
+	cohortA := create(a, classA)
+	cohortB := create(b, classB)
+
+	code, body := w.CallWithHeaders(teacher, http.MethodGet, "/api/v1/teacher/learners/", nil, in(a))
+	if code != http.StatusOK {
+		t.Fatalf("GET learners in A = %d %v", code, body)
+	}
+	cohorts, _ := body["cohorts"].([]any)
+	if len(cohorts) != 1 || int64(cohorts[0].(map[string]any)["id"].(float64)) != cohortA {
+		t.Fatalf("school A cohorts = %v, want only %d", cohorts, cohortA)
+	}
+	code, body = w.Call(teacher, http.MethodGet, "/api/v1/teacher/learners/", nil)
+	if cohorts, _ = body["cohorts"].([]any); code != http.StatusOK || len(cohorts) != 2 {
+		t.Fatalf("no header = %d, %d cohorts, want both", code, len(cohorts))
+	}
+
+	// School B's cohort can't be marked or given support from school A.
+	student := w.Person("student", "", 0)
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPut, "/api/v1/teacher/learners/scores/", map[string]any{
+		"cohort_id": cohortB, "student_id": student, "competency_id": 1, "score": 50,
+	}, in(a)); code != http.StatusNotFound {
+		t.Fatalf("score school B cohort from A = %d, want 404", code)
+	}
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPost, "/api/v1/teacher/learners/interventions/", map[string]any{
+		"cohort_id": cohortB, "student_ids": []int64{student}, "kind": "check_in", "summary": "Help",
+	}, in(a)); code != http.StatusNotFound {
+		t.Fatalf("support school B cohort from A = %d, want 404", code)
+	}
+}

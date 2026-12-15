@@ -17,13 +17,16 @@ FROM scheduling_academicterm t
 JOIN institutions_institutionmembership m
   ON m.institution_id = t.institution_id AND m.user_id = $1 AND m.status = 'active'
 WHERE t.start_date <= $2::date AND t.end_date >= $2::date
+  -- Workspace (internal/teacherscope): 0 = any school, -1 = personal (no school term), else that school.
+  AND ($3::bigint = 0 OR t.institution_id = $3::bigint)
 ORDER BY t.is_active DESC, t.start_date DESC
 LIMIT 1
 `
 
 type TeacherActiveTermParams struct {
-	UserID int64
-	OnDate pgtype.Date
+	UserID          int64
+	OnDate          pgtype.Date
+	WorkspaceSchool int64
 }
 
 type TeacherActiveTermRow struct {
@@ -33,7 +36,7 @@ type TeacherActiveTermRow struct {
 
 // The active academic term of a school the teacher works at, if any.
 func (q *Queries) TeacherActiveTerm(ctx context.Context, arg TeacherActiveTermParams) (TeacherActiveTermRow, error) {
-	row := q.db.QueryRow(ctx, teacherActiveTerm, arg.UserID, arg.OnDate)
+	row := q.db.QueryRow(ctx, teacherActiveTerm, arg.UserID, arg.OnDate, arg.WorkspaceSchool)
 	var i TeacherActiveTermRow
 	err := row.Scan(&i.StartDate, &i.EndDate)
 	return i, err
@@ -96,11 +99,18 @@ func (q *Queries) TeacherEarningsEntries(ctx context.Context, userID int64) ([]T
 }
 
 const teacherFirstClassID = `-- name: TeacherFirstClassID :one
-SELECT id FROM classes_class WHERE teacher_id = $1 ORDER BY id LIMIT 1
+SELECT id FROM classes_class
+WHERE teacher_id = $1 AND ($2::bigint = 0 OR institution_id = $2::bigint)
+ORDER BY id LIMIT 1
 `
 
-func (q *Queries) TeacherFirstClassID(ctx context.Context, teacherID int64) (int64, error) {
-	row := q.db.QueryRow(ctx, teacherFirstClassID, teacherID)
+type TeacherFirstClassIDParams struct {
+	TeacherID       int64
+	WorkspaceSchool int64
+}
+
+func (q *Queries) TeacherFirstClassID(ctx context.Context, arg TeacherFirstClassIDParams) (int64, error) {
+	row := q.db.QueryRow(ctx, teacherFirstClassID, arg.TeacherID, arg.WorkspaceSchool)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -166,12 +176,14 @@ FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
 JOIN accounts_user u ON u.id = e.student_id AND u.is_active
 WHERE c.teacher_id = $2
+  AND ($3::bigint = 0 OR c.institution_id = $3::bigint)
 ORDER BY c.id, u.full_name
 `
 
 type TeacherLearnerSignalsParams struct {
-	Since     pgtype.Date
-	TeacherID pgtype.Int8
+	Since           pgtype.Date
+	TeacherID       pgtype.Int8
+	WorkspaceSchool int64
 }
 
 type TeacherLearnerSignalsRow struct {
@@ -191,7 +203,7 @@ type TeacherLearnerSignalsRow struct {
 // Active learners across all classes taught by this teacher, with their 30-day attendance,
 // assessment completion, subject/assessment average, and most recent intervention.
 func (q *Queries) TeacherLearnerSignals(ctx context.Context, arg TeacherLearnerSignalsParams) ([]TeacherLearnerSignalsRow, error) {
-	rows, err := q.db.Query(ctx, teacherLearnerSignals, arg.Since, arg.TeacherID)
+	rows, err := q.db.Query(ctx, teacherLearnerSignals, arg.Since, arg.TeacherID, arg.WorkspaceSchool)
 	if err != nil {
 		return nil, err
 	}

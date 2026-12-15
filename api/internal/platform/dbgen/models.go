@@ -2352,6 +2352,8 @@ type LiveSessionsLivesession struct {
 	Status             string
 	ArtifactSyncStatus string
 	LessonID           int64
+	AttendanceSyncedAt pgtype.Timestamptz
+	RecordingSyncedAt  pgtype.Timestamptz
 }
 
 type LiveSessionsMissedsessionrecovery struct {
@@ -4446,27 +4448,29 @@ type TeacherCohortStudent struct {
 }
 
 type TeacherCourse struct {
-	ID          int64
-	TeacherID   int64
-	Title       string
-	Description string
-	Board       string
-	Subject     string
-	Status      string
-	ReviewNote  string
-	CaseID      pgtype.Int8
-	PriceKind   string
-	PriceUgx    int64
-	Access      string
-	Enrol       string
-	VideoDone   int16
-	QuizPass    int16
-	Certificate string
-	ItemID      pgtype.Int8
-	PublishedAt pgtype.Timestamptz
-	CreatedAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	CoverFileID pgtype.Int8
+	ID           int64
+	TeacherID    int64
+	Title        string
+	Description  string
+	Board        string
+	Subject      string
+	Status       string
+	ReviewNote   string
+	CaseID       pgtype.Int8
+	PriceKind    string
+	PriceUgx     int64
+	Access       string
+	Enrol        string
+	VideoDone    int16
+	QuizPass     int16
+	Certificate  string
+	ItemID       pgtype.Int8
+	PublishedAt  pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	CoverFileID  pgtype.Int8
+	SubjectID    pgtype.Int8
+	ClassLevelID pgtype.Int8
 }
 
 type TeacherCourseBlock struct {
@@ -4495,6 +4499,7 @@ type TeacherCourseLesson struct {
 	Comments  bool
 	InNav     bool
 	Notes     string
+	TopicID   pgtype.Int8
 }
 
 type TeacherCourseMark struct {

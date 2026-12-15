@@ -111,16 +111,24 @@ func (q *Queries) CreateTeacherClassSpace(ctx context.Context, arg CreateTeacher
 
 const deleteTeacherClassSpace = `-- name: DeleteTeacherClassSpace :execrows
 DELETE FROM teacher_class_spaces
-WHERE id = $1 AND teacher_id = $2
+WHERE teacher_class_spaces.id = $1 AND teacher_class_spaces.teacher_id = $2
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND ($3::bigint = 0
+       OR ($3::bigint = -1 AND teacher_class_spaces.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = teacher_class_spaces.class_id AND wc.teacher_id = teacher_class_spaces.teacher_id
+                    AND wc.institution_id = $3::bigint))
 `
 
 type DeleteTeacherClassSpaceParams struct {
-	ID        int64
-	TeacherID int64
+	ID              int64
+	TeacherID       int64
+	WorkspaceSchool int64
 }
 
 func (q *Queries) DeleteTeacherClassSpace(ctx context.Context, arg DeleteTeacherClassSpaceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteTeacherClassSpace, arg.ID, arg.TeacherID)
+	result, err := q.db.Exec(ctx, deleteTeacherClassSpace, arg.ID, arg.TeacherID, arg.WorkspaceSchool)
 	if err != nil {
 		return 0, err
 	}
@@ -151,11 +159,19 @@ SELECT
     s.updated_at
 FROM teacher_class_spaces s
 WHERE s.id = $1 AND s.teacher_id = $2
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND ($3::bigint = 0
+       OR ($3::bigint = -1 AND s.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                    AND wc.institution_id = $3::bigint))
 `
 
 type GetTeacherClassSpaceByIDParams struct {
-	ID        int64
-	TeacherID int64
+	ID              int64
+	TeacherID       int64
+	WorkspaceSchool int64
 }
 
 type GetTeacherClassSpaceByIDRow struct {
@@ -179,7 +195,7 @@ type GetTeacherClassSpaceByIDRow struct {
 }
 
 func (q *Queries) GetTeacherClassSpaceByID(ctx context.Context, arg GetTeacherClassSpaceByIDParams) (GetTeacherClassSpaceByIDRow, error) {
-	row := q.db.QueryRow(ctx, getTeacherClassSpaceByID, arg.ID, arg.TeacherID)
+	row := q.db.QueryRow(ctx, getTeacherClassSpaceByID, arg.ID, arg.TeacherID, arg.WorkspaceSchool)
 	var i GetTeacherClassSpaceByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -228,8 +244,20 @@ SELECT
     s.updated_at
 FROM teacher_class_spaces s
 WHERE s.teacher_id = $1
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- otherwise only spaces linked to this teacher's class at that school.
+  AND ($2::bigint = 0
+       OR ($2::bigint = -1 AND s.class_id IS NULL)
+       OR EXISTS (SELECT 1 FROM classes_class wc
+                  WHERE wc.id = s.class_id AND wc.teacher_id = s.teacher_id
+                    AND wc.institution_id = $2::bigint))
 ORDER BY s.updated_at DESC, s.id DESC
 `
+
+type ListTeacherClassSpacesParams struct {
+	TeacherID       int64
+	WorkspaceSchool int64
+}
 
 type ListTeacherClassSpacesRow struct {
 	ID                 int64
@@ -252,8 +280,8 @@ type ListTeacherClassSpacesRow struct {
 }
 
 // Queries for the Teacher Class Spaces Manager (/teach/class-spaces).
-func (q *Queries) ListTeacherClassSpaces(ctx context.Context, teacherID int64) ([]ListTeacherClassSpacesRow, error) {
-	rows, err := q.db.Query(ctx, listTeacherClassSpaces, teacherID)
+func (q *Queries) ListTeacherClassSpaces(ctx context.Context, arg ListTeacherClassSpacesParams) ([]ListTeacherClassSpacesRow, error) {
+	rows, err := q.db.Query(ctx, listTeacherClassSpaces, arg.TeacherID, arg.WorkspaceSchool)
 	if err != nil {
 		return nil, err
 	}
