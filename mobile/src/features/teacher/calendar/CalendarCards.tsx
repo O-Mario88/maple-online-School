@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -219,7 +220,7 @@ export function AvailabilitySettingsCard({ c, ctl }: { c: TeacherCalendar; ctl: 
 
       <Pressable
         style={styles.advLinkRow}
-        onPress={() => toast('Advanced availability rules: Mon–Sat 8:00 AM – 8:00 PM EAT, Sunday Personal Time.')}
+        onPress={() => router.push('/teach/storefront')}
         accessibilityRole="link"
         accessibilityLabel="Advanced Availability Settings">
         <Text style={styles.advLinkText}>Advanced Availability Settings</Text>
@@ -245,7 +246,7 @@ export function UpcomingEventsCard({ c }: { c: TeacherCalendar }) {
           Upcoming (Next 7 Days)
         </Text>
         <Pressable
-          onPress={() => toast('Showing all upcoming sessions for the next 7 days.')}
+          onPress={() => go('/teach/calendar')}
           accessibilityRole="link"
           accessibilityLabel="See All Upcoming">
           <Text style={styles.seeAllLink}>See All</Text>
@@ -472,7 +473,13 @@ export function SidebarSectionBanner({ c, ctl }: { c: TeacherCalendar; ctl: Cale
               </View>
               <Pressable
                 style={styles.connectBtn}
-                onPress={() => toast(`Copied link: https://${m.url}`)}
+                onPress={() => {
+                  const link = `https://${m.url}`;
+                  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                    void navigator.clipboard.writeText(link);
+                  }
+                  toast(`Copied link: ${link}`);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Copy ${m.label} link`}>
                 <Text style={styles.connectBtnText}>Copy Link</Text>

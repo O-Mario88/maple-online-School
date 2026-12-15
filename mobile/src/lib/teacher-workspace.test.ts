@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
-import { openTeacherWorkspace, setTeacherWorkspace, teacherWorkspace, withTeacherWorkspace, WORKSPACE_HEADER, workspaceToOpen } from './teacher-workspace';
+import { openTeacherWorkspace, setTeacherWorkspace, subscribeTeacherWorkspace, teacherWorkspace, withTeacherWorkspace, WORKSPACE_HEADER, workspaceName, workspaceToOpen } from './teacher-workspace';
 
 const API = 'http://localhost:8000';
 
@@ -85,5 +85,38 @@ describe('the workspace a teacher starts in', () => {
 
   test('none while their workspaces are still loading', () => {
     expect(workspaceToOpen(null, [])).toBeNull();
+  });
+});
+
+describe('following the chosen workspace', () => {
+  afterEach(() => setTeacherWorkspace(null));
+
+  test('the menu hears when the teacher opens another workspace, and stops hearing once it lets go', () => {
+    const heard: (string | null)[] = [];
+    const stop = subscribeTeacherWorkspace(() => heard.push(teacherWorkspace()));
+    setTeacherWorkspace('7');
+    setTeacherWorkspace('7');
+    setTeacherWorkspace('personal');
+    stop();
+    setTeacherWorkspace('9');
+    expect(heard).toEqual(['7', 'personal']);
+  });
+});
+
+describe('the name of the workspace', () => {
+  const workspaces = { schools: [{ id: 7, name: 'Kampala Hill School', roles: ['class_teacher'] }], personal: true };
+
+  test("a school's workspace is named after the school", () => {
+    expect(workspaceName(workspaces, '7')).toBe('Kampala Hill School');
+  });
+
+  test('the personal workspace is the independent tutor', () => {
+    expect(workspaceName(workspaces, 'personal')).toBe('Independent Tutor');
+  });
+
+  test('nothing is named before the workspaces load or one is chosen', () => {
+    expect(workspaceName(undefined, '7')).toBeNull();
+    expect(workspaceName(workspaces, null)).toBeNull();
+    expect(workspaceName(workspaces, '99')).toBeNull();
   });
 });

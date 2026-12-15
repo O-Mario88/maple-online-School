@@ -31,17 +31,11 @@ const LEARNER_REF_PATHS: readonly string[] = [
 ];
 
 /** Teacher pages that draw the teacher frame in any mode (a link can open one from another mode). */
-const TEACHER_REF_PATHS: readonly string[] = ['/teach/studio', '/teach/course-editor', '/teach/calendar', '/teach/new-session', '/teach/host'];
+const TEACHER_REF_PATHS: readonly string[] = ['/teach/studio', '/teach/course-editor', '/teach/host'];
 const TEACHER_REF_PREFIXES: readonly string[] = [
   '/teach/live-host',
-  '/teach/assignments',
   '/teach/attendance',
-  '/teach/grading',
-  '/teach/learners',
-  '/teach/class-spaces',
-  '/teach/storefront',
   '/teach/verification',
-  '/teach/earnings',
   '/teach/library',
 ];
 
@@ -102,8 +96,8 @@ export function routePath(name: string, params?: Readonly<Record<string, unknown
 export function ownFrame(portal: string, path: string): PageFrame | null {
   // School Network draws its own navy frame for every role.
   if (path === '/network' || path.startsWith('/network/')) return portal === 'command' ? 'school' : (portal as PageFrame);
-  if (isSchoolRefPath(path) || isCommandRefPath(path) || (portal === 'school' && path === '/')) return 'school';
-  if (isTeacherRefPath(path) || (portal === 'teacher' && path === '/')) return 'teacher';
+  if (isSchoolRefPath(path) || isCommandRefPath(path) || ((portal === 'school' || portal === 'command') && path === '/')) return 'school';
+  if (isTeacherRefPath(path)) return 'teacher';
   if (portal === 'parent' && (path === '/' || PARENT_REF_PATHS.includes(path))) return 'parent';
   if (portal === 'learner' && (LEARNER_REF_PATHS.includes(path) || path.startsWith('/learn/library/'))) return 'learner';
   return null;
@@ -112,9 +106,43 @@ export function ownFrame(portal: string, path: string): PageFrame | null {
 /** The portal frame the layout draws around this page, or null when the page needs none from it. */
 export function layoutFrame(portal: string, path: string): FramePortal | null {
   if (!FRAMED_PORTALS.includes(portal)) return null;
+  if (
+    portal === 'teacher' &&
+    (path === '/' ||
+      path === '/teach/calendar' ||
+      path === '/teach/new-session' ||
+      path === '/teach/learners' ||
+      path === '/teach/class-spaces' ||
+      path === '/teach/grading' ||
+      path.startsWith('/teach/grading/') ||
+      path === '/teach/assignments' ||
+      path.startsWith('/teach/assignments/') ||
+      path === '/teach/storefront' ||
+      path.startsWith('/teach/storefront/') ||
+      path === '/teach/earnings' ||
+      path.startsWith('/teach/earnings/') ||
+      path === '/messages' ||
+      path.startsWith('/messages/') ||
+      path === '/inbox' ||
+      path === '/learn/library' ||
+      path === '/learn/past-papers')
+  ) {
+    return null;
+  }
   if (FULL_SCREEN_PATHS.includes(path) || FULL_SCREEN_PREFIXES.some((p) => path.startsWith(p))) return null;
   if (ownFrame(portal, path) !== null) return null;
   return portal as FramePortal;
+}
+
+/**
+ * The frame the layout draws in this build. A design build frames every portal; a real build frames
+ * the school portal, whose frame names the signed-in person from the API. The parent and teacher
+ * frames still read sample data, so real builds leave them out until they are ported.
+ */
+export function buildLayoutFrame(portal: string, path: string, design: boolean): FramePortal | null {
+  const frame = layoutFrame(portal, path);
+  if (design) return frame;
+  return frame === 'school' ? frame : null;
 }
 
 interface MenuLink {

@@ -52,6 +52,7 @@ import {
   type MasteryViewModel,
   type StatusFilter,
 } from './learners-data';
+import { TeacherSupportCasePanel } from './TeacherSupportCasePanel';
 
 type MainTab = 'heatmap' | 'competencies' | 'interventions' | 'parents';
 type DrawerTab = 'overview' | 'gaps' | 'interventions' | 'history';
@@ -956,6 +957,7 @@ function TeacherLearnersBoard({
                 {/* TAB 3: INTERVENTION CENTRE */}
                 {mainTab === 'interventions' ? (
                   <View style={styles.tabBody}>
+                    <TeacherSupportCasePanel />
                     {vm.groups.length > 0 ? (
                       <View style={styles.sectionBlock}>
                         <Type role="label">Active Small Groups ({vm.groups.length})</Type>

@@ -131,6 +131,9 @@ func (w *world) cleanup() {
 		`DELETE FROM grading_graderecord WHERE submission_id IN (SELECT id FROM assessments_submission WHERE student_id = ANY($1))`,
 		`DELETE FROM assessments_submission WHERE student_id = ANY($1)`,
 		`DELETE FROM assessments_assessment WHERE created_by_id = ANY($1)`,
+		`DELETE FROM classes_classenrollment WHERE student_id = ANY($1)`,
+		`DELETE FROM teacher_class_spaces WHERE teacher_id = ANY($1)`,
+		`DELETE FROM classes_class WHERE teacher_id = ANY($1)`,
 		`DELETE FROM parent_portal_parentstudentlink WHERE parent_profile_id IN (SELECT id FROM accounts_parentprofile WHERE user_id = ANY($1))`,
 		`DELETE FROM accounts_parentprofile WHERE user_id = ANY($1)`,
 		`DELETE FROM accounts_studentprofile WHERE user_id = ANY($1)`,
@@ -146,6 +149,38 @@ func (w *world) cleanup() {
 		w.t.Errorf("cleanup schools: %v", err)
 	}
 	w.pool.Close()
+}
+
+// class makes a class the teacher teaches with these learners in it, and the teacher's class space for
+// it; it returns the space, which is what a teacher picks when setting work.
+func (w *world) class(teacher, school int64, learners ...int64) int64 {
+	w.t.Helper()
+	ctx := context.Background()
+	var class, space int64
+	if err := w.pool.QueryRow(ctx, `INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
+		VALUES ('Class ' || $1, 'institution', true, now(), (SELECT min(id) FROM curriculum_classlevel), $2, $3) RETURNING id`,
+		suffix(), school, teacher).Scan(&class); err != nil {
+		w.t.Fatal(err)
+	}
+	for _, l := range learners {
+		if _, err := w.pool.Exec(ctx, `INSERT INTO classes_classenrollment (status, enrolled_at, enrolled_class_id, student_id) VALUES ('active', now(), $1, $2)`, class, l); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+	if err := w.pool.QueryRow(ctx, `INSERT INTO teacher_class_spaces (teacher_id, class_id, title, join_code) VALUES ($1, $2, 'Space', $3) RETURNING id`,
+		teacher, class, suffix()[:6]).Scan(&space); err != nil {
+		w.t.Fatal(err)
+	}
+	return space
+}
+
+// setFor is an assignment body set for the given class spaces.
+func setFor(body map[string]any, spaces ...int64) map[string]any {
+	out := map[string]any{"builder_config": map[string]any{"class_ids": spaces}}
+	for k, v := range body {
+		out[k] = v
+	}
+	return out
 }
 
 func (w *world) call(user int64, method, path string, body any) (int, map[string]any) {
@@ -196,12 +231,13 @@ func TestAssignmentLoopEndToEnd(t *testing.T) {
 	teacher := w.person("teacher", "subject_teacher", school)
 	student := w.person("student", "student", school)
 	classmate := w.person("student", "student", school)
+	space := w.class(teacher, school, student, classmate)
 
-	// Teacher publishes an assignment.
-	code, created := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{
+	// Teacher publishes an assignment for the class.
+	code, created := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
 		"title": "Essay 1", "instructions": "Two paragraphs on squares.", "type": "assignment",
 		"max_score": "100", "is_published": true,
-	})
+	}, space))
 	if code != http.StatusCreated {
 		t.Fatalf("create: %d %v", code, created)
 	}
@@ -266,10 +302,11 @@ func TestDraftsAreHiddenFromStudents(t *testing.T) {
 	school := w.school("Draft School")
 	teacher := w.person("teacher", "subject_teacher", school)
 	student := w.person("student", "student", school)
+	space := w.class(teacher, school, student)
 
-	_, draft := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{
+	_, draft := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
 		"title": "Draft", "instructions": "Not yet.", "max_score": "10", "is_published": false,
-	})
+	}, space))
 	_, page := w.call(student, http.MethodGet, assessmentsURL, nil)
 	if contains(ids(page), idOf(draft)) {
 		t.Fatal("students must not see drafts")
@@ -291,7 +328,7 @@ func TestStudentsCannotCreateOrGrade(t *testing.T) {
 	if code, _ := w.call(student, http.MethodPost, assessmentsURL, map[string]any{"title": "Mine", "instructions": "x", "max_score": "10"}); code != http.StatusForbidden {
 		t.Fatalf("student create: want 403, got %d", code)
 	}
-	_, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "A", "instructions": "x", "max_score": "10", "is_published": true})
+	_, a := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "A", "instructions": "x", "max_score": "10", "is_published": true}, w.class(teacher, school, student)))
 	_, s := w.call(student, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{}})
 	if code, _ := w.call(student, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s), "score": "10"}); code != http.StatusForbidden {
 		t.Fatalf("student grading: want 403, got %d", code)
@@ -304,7 +341,7 @@ func TestGradeMustFitTheAssignment(t *testing.T) {
 	teacher := w.person("teacher", "subject_teacher", school)
 	student := w.person("student", "student", school)
 
-	_, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Quiz", "instructions": "x", "max_score": "20", "is_published": true})
+	_, a := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "Quiz", "instructions": "x", "max_score": "20", "is_published": true}, w.class(teacher, school, student)))
 	_, s := w.call(student, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{}})
 	for _, score := range []string{"21", "-1", "abc"} {
 		if code, _ := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s), "score": score}); code != http.StatusBadRequest {
@@ -322,7 +359,7 @@ func TestOtherSchoolsSeeNothing(t *testing.T) {
 	outsider := w.person("teacher", "subject_teacher", away)
 	outsideStudent := w.person("student", "student", away)
 
-	_, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Private", "instructions": "x", "max_score": "10", "is_published": true})
+	_, a := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "Private", "instructions": "x", "max_score": "10", "is_published": true}, w.class(teacher, home, student)))
 	_, s := w.call(student, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{}})
 	_, g := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s), "score": "7"})
 
@@ -353,7 +390,7 @@ func TestParentsSeeOnlyApprovedChildrensGrades(t *testing.T) {
 	w.linkParent(parent, child, "approved")
 	w.linkParent(parent, pendingChild, "pending")
 
-	_, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Homework", "instructions": "x", "max_score": "10", "is_published": true})
+	_, a := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "Homework", "instructions": "x", "max_score": "10", "is_published": true}, w.class(teacher, school, child, pendingChild)))
 	_, s1 := w.call(child, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{}})
 	_, s2 := w.call(pendingChild, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(a), "answers_data": map[string]any{}})
 	_, g1 := w.call(teacher, http.MethodPost, gradesURL, map[string]any{"submission": idOf(s1), "score": "9"})
@@ -394,7 +431,7 @@ func TestAssignmentsCarryTheirDueDate(t *testing.T) {
 	student := w.person("student", "student", school)
 
 	due := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
-	code, a := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Essay", "instructions": "Write 300 words.", "is_published": true, "due_at": due.Format(time.RFC3339)})
+	code, a := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{"title": "Essay", "instructions": "Write 300 words.", "is_published": true, "due_at": due.Format(time.RFC3339)}, w.class(teacher, school, student)))
 	if code != http.StatusCreated {
 		t.Fatalf("create with a due date: %d %v", code, a)
 	}
@@ -417,5 +454,90 @@ func TestAssignmentsCarryTheirDueDate(t *testing.T) {
 	}
 	if code, body := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{"title": "Open", "instructions": "x"}); code != http.StatusCreated || body["due_at"] != nil {
 		t.Errorf("an assignment may have no due date: %d %v", code, body["due_at"])
+	}
+}
+
+func TestLearnersSeeOnlyWorkSetForTheirOwnClasses(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Classes School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	inClass := w.person("student", "student", school)
+	otherClass := w.person("student", "student", school)
+	noClass := w.person("student", "student", school)
+	parent := w.person("parent", "", 0)
+	w.linkParent(parent, inClass, "approved")
+	space := w.class(teacher, school, inClass)
+	w.class(teacher, school, otherClass)
+
+	code, set := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "For 3A", "instructions": "x", "max_score": "10", "is_published": true,
+	}, space))
+	if code != http.StatusCreated {
+		t.Fatalf("create: %d %v", code, set)
+	}
+	_, unset := w.call(teacher, http.MethodPost, assessmentsURL, map[string]any{
+		"title": "For nobody yet", "instructions": "x", "max_score": "10", "is_published": true,
+	})
+	detail := func(id int64) string { return fmt.Sprintf("%s%d/", assessmentsURL, id) }
+
+	// The learner in the class sees it and can hand it in; work set for no class reaches no learner.
+	_, page := w.call(inClass, http.MethodGet, assessmentsURL, nil)
+	if !contains(ids(page), idOf(set)) || contains(ids(page), idOf(unset)) {
+		t.Errorf("the class's learner sees its work only: %v", ids(page))
+	}
+	if code, _ := w.call(inClass, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(set), "answers_data": map[string]any{}}); code != http.StatusCreated {
+		t.Errorf("handing it in: %d", code)
+	}
+	// Learners at the same school outside the class see nothing of it.
+	for name, learner := range map[string]int64{"another class": otherClass, "no class": noClass} {
+		_, page := w.call(learner, http.MethodGet, assessmentsURL, nil)
+		if len(ids(page)) != 0 {
+			t.Errorf("%s: sees %v", name, ids(page))
+		}
+		if code, _ := w.call(learner, http.MethodGet, detail(idOf(set)), nil); code != http.StatusNotFound {
+			t.Errorf("%s: detail %d", name, code)
+		}
+		if code, _ := w.call(learner, http.MethodPost, submissionsURL, map[string]any{"assessment": idOf(set), "answers_data": map[string]any{}}); code != http.StatusNotFound {
+			t.Errorf("%s: handing it in %d", name, code)
+		}
+	}
+	// A learner who joined a teacher's own class space, with no school class behind it, sees work set for it.
+	joined := w.person("student", "student", 0)
+	var personal int64
+	if err := w.pool.QueryRow(context.Background(), `INSERT INTO teacher_class_spaces (teacher_id, title, join_code, personal) VALUES ($1, 'Tutoring', $2, true) RETURNING id`,
+		teacher, suffix()[:6]).Scan(&personal); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.pool.Exec(context.Background(), `INSERT INTO teacher_class_space_members (space_id, student_id) VALUES ($1, $2)`, personal, joined); err != nil {
+		t.Fatal(err)
+	}
+	_, tutoring := w.call(teacher, http.MethodPost, assessmentsURL, setFor(map[string]any{
+		"title": "Tutoring work", "instructions": "x", "max_score": "10", "is_published": true,
+	}, personal))
+	if _, page := w.call(joined, http.MethodGet, assessmentsURL, nil); !contains(ids(page), idOf(tutoring)) || contains(ids(page), idOf(set)) {
+		t.Errorf("the space's member sees its work only: %v", ids(page))
+	}
+
+	// A parent sees the work set for their child's classes.
+	if _, page := w.call(parent, http.MethodGet, assessmentsURL, nil); !contains(ids(page), idOf(set)) || contains(ids(page), idOf(unset)) {
+		t.Errorf("the parent sees their child's class work: %v", ids(page))
+	}
+	// The teacher still sees both.
+	if _, page := w.call(teacher, http.MethodGet, assessmentsURL, nil); !contains(ids(page), idOf(set)) || !contains(ids(page), idOf(unset)) {
+		t.Errorf("the teacher sees their work: %v", ids(page))
+	}
+}
+
+func TestTeachersSetWorkOnlyForTheirOwnClasses(t *testing.T) {
+	w := newWorld(t)
+	school := w.school("Own Classes School")
+	teacher := w.person("teacher", "subject_teacher", school)
+	colleague := w.person("teacher", "subject_teacher", school)
+	theirs := w.class(colleague, school)
+	body := map[string]any{"title": "Mine", "instructions": "x", "max_score": "10", "is_published": true}
+	for name, spaces := range map[string][]int64{"a colleague's class": {theirs}, "no such class": {theirs + 100000}} {
+		if code, _ := w.call(teacher, http.MethodPost, assessmentsURL, setFor(body, spaces...)); code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d", name, code)
+		}
 	}
 }

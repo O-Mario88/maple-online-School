@@ -1,14 +1,13 @@
 /**
  * Career Compass from the API (GET /api/v1/learner/careers/) in the shape the design draws, and the
  * learner's own Career Compass back in the API's words (PUT /api/v1/learner/careers/mine/). Only what
- * the design can draw is kept; in the learner's Career Compass, universities, programs, counselors and
- * communities stay empty and their sections hidden (lib/careers/sections.ts). The public University &
- * Programs Directory (GET /api/v1/universities/) draws the institutions and programs (directoryFromApi).
+ * the design can draw is kept. Counsellors come from their own service (counselling-data.ts). The public
+ * University & Programs Directory (GET /api/v1/universities/) draws the institutions and programs (directoryFromApi).
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 import { ICON_NAMES, type IconName } from '@/lib/icons';
-import type { Career, CareerArea, CareerEvent, CompassPhotos, Program, Scholarship, StudyLevelName, University } from '@/mock/career-compass';
+import type { Career, CareerArea, CareerEvent, Community, CompassPhotos, Program, Scholarship, StudyLevelName, University } from '@/mock/career-compass';
 
 import type { Answers } from './careers';
 import type { Preferences } from './profile';
@@ -23,6 +22,8 @@ type ApiEvent = components['schemas']['CompassEvent'];
 type ApiDirectory = components['schemas']['Universities'];
 type ApiUniversity = components['schemas']['CompassUniversity'];
 type ApiProgram = components['schemas']['CompassProgram'];
+type ApiCommunity = Api['compass']['communities'][number];
+type ApiGroupSession = NonNullable<Api['compass']['group_session']>;
 
 /** Who is signed in: their name, their class (null before they choose one) and their subjects. */
 export interface CompassLearner {
@@ -98,8 +99,7 @@ function careerOf(c: ApiCareer, pic: Pic): Career | null {
     pathways: c.pathways.flatMap((p) => (isRoute(p.level) ? [{ level: p.level, title: p.title, years: p.years }] : [])),
     progression: c.progression,
     related: c.related,
-    // Universities and programs aren't served yet, so no career lists programs.
-    programIds: [],
+    programIds: c.program_ids,
     market: c.market,
     advice: c.advice,
   };
@@ -143,6 +143,15 @@ function programOf(p: ApiProgram): Program | null {
   };
 }
 
+function communityOf(g: ApiCommunity, pic: Pic): Community {
+  const { active_this_week: activeThisWeek, photo, ...rest } = g;
+  return { ...rest, activeThisWeek, photo: pic(photo) ?? null };
+}
+
+const NO_GROUP_SESSION = { id: '', title: '', host: '', date: '', time: '', photo: undefined };
+
+const groupSessionOf = (gs: ApiGroupSession | null, pic: Pic): CC['groupSession'] => (gs ? { ...gs, photo: pic(gs.photo) } : NO_GROUP_SESSION);
+
 const kept = <T>(xs: readonly (T | null)[]): T[] => xs.filter((x): x is T => x !== null);
 
 const picFrom =
@@ -154,12 +163,12 @@ const picFrom =
 const NOTHING_KEPT = {
   answers: { interests: [], strengths: [], environments: [] },
   preferences: {},
-  saved: { careers: [], programs: [], scholarships: [], scholarshipPlans: [], communities: [] },
+  saved: { careers: [], programs: [], institutions: [], scholarships: [], scholarshipPlans: [], communities: [] },
   viewed: [],
   actions: [],
   registrations: {},
   communities: [],
-  groupSession: { id: '', title: '', host: '', date: '', time: '', photo: undefined },
+  groupSession: NO_GROUP_SESSION,
   counseling: { included: 0, credits: 0, pricePerSessionUGX: 0, counselors: [], slots: [], booked: [], topics: [] },
 } satisfies Partial<CC>;
 
@@ -208,6 +217,9 @@ export function compassFromApi(api: Api, base: string, learner: CompassLearner):
   const pics = (urls: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(urls).map(([k, u]) => [k, pic(u)]));
   const { compass: d, mine } = api;
   const careers = kept(d.careers.map((c) => careerOf(c, pic)));
+  const universities = kept(d.universities.map((u) => universityOf(u, pic)));
+  const listed = new Set(universities.map((u) => u.id));
+  const communities = d.communities.map((g) => communityOf(g, pic));
   const photos: CompassPhotos = {
     hero: pic(d.photos.hero),
     heroPhone: pic(d.photos.hero_phone),
@@ -220,7 +232,7 @@ export function compassFromApi(api: Api, base: string, learner: CompassLearner):
     interests: pics(d.photos.interests),
     careers: Object.fromEntries(careers.map((c) => [c.id, c.photo])),
     events: {},
-    communities: {},
+    communities: Object.fromEntries(communities.flatMap((g) => (g.photo ? [[g.id, g.photo]] : []))),
     counselors: {},
   };
   return {
@@ -229,19 +241,26 @@ export function compassFromApi(api: Api, base: string, learner: CompassLearner):
     areas: kept(d.areas.map((a) => (isArea(a.id) && isIcon(a.icon) ? { id: a.id, label: a.label, icon: a.icon } : null))),
     learner: { name: learner.name, level: levelOf(learner.className), subjects: [...learner.subjects] },
     careers,
-    universities: [],
-    programs: [],
+    universities,
+    programs: kept(d.programs.map(programOf)).filter((p) => listed.has(p.universityId)),
     scholarships: kept(d.scholarships.map(scholarshipOf)),
     options: d.options,
     answers: mine.answers,
     preferences: mine.preferences,
-    saved: { careers: mine.saved_careers, programs: [], scholarships: mine.saved_scholarships, scholarshipPlans: mine.scholarship_plans, communities: [] },
+    saved: {
+      careers: mine.saved_careers,
+      programs: mine.saved_programs,
+      institutions: mine.saved_institutions,
+      scholarships: mine.saved_scholarships,
+      scholarshipPlans: mine.scholarship_plans,
+      communities: mine.communities,
+    },
     viewed: mine.viewed,
     actions: mine.actions,
     events: kept(d.events.map((e) => eventOf(e, pic))),
     registrations: Object.fromEntries(Object.entries(mine.registrations).filter(([, v]) => isStatus(v))),
-    communities: [],
-    groupSession: { id: '', title: '', host: '', date: '', time: '', photo: undefined },
+    communities,
+    groupSession: groupSessionOf(d.group_session, pic),
     counseling: { included: 0, credits: 0, pricePerSessionUGX: 0, counselors: [], slots: [], booked: [], topics: [] },
   };
 }
@@ -253,6 +272,9 @@ export interface MineState {
   viewed: readonly string[];
   saves: {
     careers: readonly string[];
+    programs: readonly string[];
+    institutions: readonly string[];
+    communities: readonly string[];
     scholarships: readonly string[];
     scholarshipPlans: readonly string[];
     actions: readonly CareerAction[];
@@ -268,6 +290,9 @@ export function mineOf(m: MineState): ApiMine {
     saved_careers: [...m.saves.careers],
     saved_scholarships: [...m.saves.scholarships],
     scholarship_plans: [...m.saves.scholarshipPlans],
+    saved_programs: [...m.saves.programs],
+    saved_institutions: [...m.saves.institutions],
+    communities: [...m.saves.communities],
     viewed: [...m.viewed],
     actions: m.saves.actions.map((a) => ({ ...a })),
     registrations: { ...m.saves.events },

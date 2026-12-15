@@ -74,3 +74,19 @@ func TestAnUpcomingBootcampStartsOnItsDay(t *testing.T) {
 		t.Error("an unreadable start is an error")
 	}
 }
+
+func TestAHubSessionsTitleNamesItsLevelSubjectAndTopic(t *testing.T) {
+	cases := []struct{ title, level, subject, topic string }{
+		{"S3 Mathematics · Quadratic Equations", "S3", "Mathematics", "Quadratic Equations"},
+		{"S3 Physics · Linear & Non-Linear Motion", "S3", "Physics", "Linear & Non-Linear Motion"},
+		{"Mathematics - Fractions and Decimals", "", "Mathematics", "Fractions and Decimals"},
+		{"UNEB UCE Mathematics Construct Clinic", "", "", "UNEB UCE Mathematics Construct Clinic"},
+		{"S3–S4 Mathematics · UCE Construct Prep", "", "", "S3–S4 Mathematics · UCE Construct Prep"},
+	}
+	for _, c := range cases {
+		level, subject, topic := subjectOf(c.title)
+		if level != c.level || subject != c.subject || topic != c.topic {
+			t.Errorf("%q: got %q, %q, %q", c.title, level, subject, topic)
+		}
+	}
+}

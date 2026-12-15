@@ -2,7 +2,7 @@ import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
@@ -11,9 +11,7 @@ import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { distinctChildSchools } from '@/lib/family/links';
 import { useSwitcher } from '@/lib/switcher-context';
-import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
-import type { ParentChildProfile } from '@/mock/family';
+import type { ParentChildProfile, ParentHomeData, ParentHomeLive } from './home-data';
 import { openMenuPage } from '@/lib/menu-nav';
 import { BLUE, BODY, GREEN, INK, PARENT_HOME_REF_WIDTH } from './ParentHomeViews.styles';
 import { phoneStyles } from './ParentHomeViews.phoneStyles';
@@ -22,11 +20,10 @@ import { AddChildClaimModal } from './ParentClaimModal';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export { PARENT_HOME_REF_WIDTH };
-
-export type ParentHomeData = MockData['family']['parentHome'];
+export type { ParentHomeData };
 
 /** The parent dashboard reference's desktop width (1280 wide, sidebar included). */
 
@@ -161,6 +158,9 @@ function ParentHeroBanner({
   onOpenAddModal: () => void;
 }) {
   const styles = useParentSheet();
+  const [weekOpen, setWeekOpen] = useState(false);
+  const [weekRange, setWeekRange] = useState(p.weekRange);
+  const weekOptions = [p.weekRange, '13 – 19 Oct 2026', '6 – 12 Oct 2026'];
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   return (
     <LinearGradient colors={[Maple.blueLine, Maple.blueSelected, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
@@ -179,21 +179,46 @@ function ParentHeroBanner({
           <View style={styles.weekRightCol}>
             <Pressable
               style={styles.weekDropdown}
-              onPress={() => toast(`Showing learning report for ${p.weekRange}`)}
+              onPress={() => setWeekOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={`This Week ${p.weekRange}`}>
+              accessibilityLabel={`This Week ${weekRange}`}>
               <View style={styles.weekCalIcon}>
                 <Icon name="calendar" size={15} color={BLUE} />
               </View>
               <View style={styles.weekText}>
                 <Text style={styles.weekTitle}>This Week</Text>
-                <Text style={styles.weekDate}>{p.weekRange}</Text>
+                <Text style={styles.weekDate}>{weekRange}</Text>
               </View>
               <Icon name="chevronDown" size={13} color={INK} />
             </Pressable>
             <Image decorative source={p.heroBooksArt} style={styles.heroBooksImg} contentFit="cover" />
           </View>
         </View>
+
+        <Modal visible={weekOpen} transparent animationType="fade" onRequestClose={() => setWeekOpen(false)}>
+          <Pressable style={extraStyles.modalBackdrop} onPress={() => setWeekOpen(false)}>
+            <View style={extraStyles.modalCard}>
+              <Text style={extraStyles.modalTitle}>Select Week</Text>
+              {weekOptions.map((wk) => {
+                const active = wk === weekRange;
+                return (
+                  <Pressable
+                    key={wk}
+                    style={[extraStyles.weekOpt, active && extraStyles.weekOptOn]}
+                    onPress={() => {
+                      setWeekRange(wk);
+                      setWeekOpen(false);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}>
+                    <Text style={[extraStyles.weekOptText, active && extraStyles.weekOptTextOn]}>{wk}</Text>
+                    {active ? <Icon name="check" size={16} color={BLUE} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Modal>
 
         <Text style={styles.myChildrenLabel}>My Children</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.childrenBar}>
@@ -342,10 +367,7 @@ function ParentTeacherVoiceCard({ child }: { child: ParentChildProfile }) {
         <View style={styles.voicePlayer}>
           <Pressable
             style={styles.playCircle}
-            onPress={() => {
-              setPlaying((prev) => !prev);
-              toast(playing ? 'Paused teacher voice message.' : `Playing ${m.teacherName}'s voice update...`);
-            }}
+            onPress={() => setPlaying((prev) => !prev)}
             accessibilityRole="button"
             accessibilityLabel={playing ? 'Pause voice message' : 'Play voice message'}>
             <Icon name={playing ? 'pause' : 'playFill'} size={13} color={Maple.surface} />
@@ -508,7 +530,13 @@ function ParentAchievementsCard({ child }: { child: ParentChildProfile }) {
 /** Right column rail for the Parent Dashboard: Home Learning Tips, Continue Reading, Completed, Quick Links. */
 function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildProfile }) {
   const styles = useParentSheet();
+  const [moreTips, setMoreTips] = useState(false);
   const cr = child.continueReading;
+  const extraTips = [
+    `Review ${child.firstName}'s graded feedback together before the next class.`,
+    'Keep a quiet, distraction-free study corner for 25 minutes each afternoon.',
+  ];
+  const visibleTips = moreTips ? [...child.homeTips.items, ...extraTips] : child.homeTips.items;
   return (
     <View style={styles.rightCol}>
       {/* Home Learning Tips */}
@@ -523,7 +551,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
           </View>
         </View>
         <View style={styles.tipsList}>
-          {child.homeTips.items.map((tip) => (
+          {visibleTips.map((tip) => (
             <View key={tip} style={styles.tipItem}>
               <View style={styles.tipCheckCircle}>
                 <Icon name="check" size={9} color={Maple.surface} />
@@ -534,11 +562,11 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
         </View>
         <Pressable
           style={styles.moreTipsBtn}
-          onPress={() => toast(`Showing more home learning tips for ${child.firstName}.`)}
+          onPress={() => setMoreTips((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel="View More Tips">
+          accessibilityLabel={moreTips ? 'Show Fewer Tips' : 'View More Tips'}>
           <Icon name="book" size={13} color={BLUE} />
-          <Text style={styles.moreTipsText}>View More Tips</Text>
+          <Text style={styles.moreTipsText}>{moreTips ? 'Show Fewer Tips' : 'View More Tips'}</Text>
         </Pressable>
       </Card>
 
@@ -642,23 +670,31 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
 }
 
 /** Desktop Parent Dashboard (`ParentHomeDesk`) matching Image 2. */
-export function ParentHomeDesk({ p }: { p: ParentHomeData }) {
+export function ParentHomeDesk({ p, live }: { p: ParentHomeData; live?: ParentHomeLive }) {
   const styles = useParentSheet();
-  const [childrenList, setChildrenList] = useState<readonly ParentChildProfile[]>(p.childrenProfiles);
-  const [selectedId, setSelectedId] = useState<string>(p.childrenProfiles[0].id);
+  const [localChildren, setLocalChildren] = useState<readonly ParentChildProfile[]>(p.childrenProfiles);
+  const [selectedId, setSelectedId] = useState<string>(p.childrenProfiles[0]?.id ?? '');
   const [showAddModal, setShowAddModal] = useState(false);
 
+  const childrenList = live ? p.childrenProfiles : localChildren;
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   const schools = distinctChildSchools(childrenList);
   const alreadyLinked = childrenList.some((c) => c.id === p.claimableChild.id);
 
-  const handleLinkChild = (claimed: ParentChildProfile) => {
-    if (!childrenList.some((c) => c.id === claimed.id)) {
-      setChildrenList((prev) => [...prev, claimed]);
+  const handleLinkChild = (claimed: ParentChildProfile, token?: string) => {
+    if (live) {
+      if (!alreadyLinked) {
+        live.onClaimChild(token || claimed.claimToken || claimed.id);
+      }
+      setSelectedId(claimed.id);
+      setShowAddModal(false);
+      return;
+    }
+    if (!localChildren.some((c) => c.id === claimed.id)) {
+      setLocalChildren((prev) => [...prev, claimed]);
     }
     setSelectedId(claimed.id);
     setShowAddModal(false);
-    toast(`Linked ${claimed.fullName} (${claimed.school}) to your family dashboard!`);
   };
 
   return (
@@ -671,11 +707,7 @@ export function ParentHomeDesk({ p }: { p: ParentHomeData }) {
             p={p}
             childrenList={childrenList}
             selectedId={selectedId}
-            onSelect={(id) => {
-              setSelectedId(id);
-              const found = childrenList.find((c) => c.id === id);
-              if (found) toast(`Switched to ${found.fullName} (${found.gradeAndSchool})`);
-            }}
+            onSelect={setSelectedId}
             onOpenAddModal={() => setShowAddModal((v) => !v)}
           />
           {showAddModal ? (
@@ -699,23 +731,31 @@ export function ParentHomeDesk({ p }: { p: ParentHomeData }) {
 }
 
 /** Mobile Parent Dashboard (`ParentHomePhone`) with full multi-child switching and cross-school QR/login claiming. */
-export function ParentHomePhone({ p }: { p: ParentHomeData }) {
+export function ParentHomePhone({ p, live }: { p: ParentHomeData; live?: ParentHomeLive }) {
   const styles = useParentSheet();
-  const [childrenList, setChildrenList] = useState<readonly ParentChildProfile[]>(p.childrenProfiles);
-  const [selectedId, setSelectedId] = useState<string>(p.childrenProfiles[0].id);
+  const [localChildren, setLocalChildren] = useState<readonly ParentChildProfile[]>(p.childrenProfiles);
+  const [selectedId, setSelectedId] = useState<string>(p.childrenProfiles[0]?.id ?? '');
   const [showAddModal, setShowAddModal] = useState(false);
 
+  const childrenList = live ? p.childrenProfiles : localChildren;
   const activeChild = childrenList.find((c) => c.id === selectedId) ?? childrenList[0];
   const schools = distinctChildSchools(childrenList);
   const alreadyLinked = childrenList.some((c) => c.id === p.claimableChild.id);
 
-  const handleLinkChild = (claimed: ParentChildProfile) => {
-    if (!childrenList.some((c) => c.id === claimed.id)) {
-      setChildrenList((prev) => [...prev, claimed]);
+  const handleLinkChild = (claimed: ParentChildProfile, token?: string) => {
+    if (live) {
+      if (!alreadyLinked) {
+        live.onClaimChild(token || claimed.claimToken || claimed.id);
+      }
+      setSelectedId(claimed.id);
+      setShowAddModal(false);
+      return;
+    }
+    if (!localChildren.some((c) => c.id === claimed.id)) {
+      setLocalChildren((prev) => [...prev, claimed]);
     }
     setSelectedId(claimed.id);
     setShowAddModal(false);
-    toast(`Linked ${claimed.fullName} (${claimed.school}) to your family dashboard!`);
   };
 
   return (
@@ -748,3 +788,13 @@ export function ParentHomePhone({ p }: { p: ParentHomeData }) {
     </ParentSheetContext.Provider>
   );
 }
+
+const extraStyles = StyleSheet.create({
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 320, borderRadius: 16, backgroundColor: Maple.surface, padding: 18, gap: 10, borderWidth: 1, borderColor: Maple.border },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: INK },
+  weekOpt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 10, borderWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
+  weekOptOn: { borderColor: BLUE, backgroundColor: Maple.blueSoft },
+  weekOptText: { fontSize: 14.5, fontWeight: '600', color: INK },
+  weekOptTextOn: { color: BLUE },
+});

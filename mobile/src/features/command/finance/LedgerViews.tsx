@@ -6,43 +6,87 @@ import { Icon } from '@/components/icon';
 import { ComboChart } from '@/features/command/kit/CmdCharts';
 import { type Kpi, OutlineBtn, PageStrip, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
-import { approveClose, bankRec, bookItem, canPostOn, type Period, requestClose, statements, trialBalance } from '@/features/command/logic/ledger';
+import { approveClose, type BankItem, bankRec, bookItem, canPostOn, type Period, requestClose, statements, trialBalance } from '@/features/command/logic/ledger';
 import { Pill } from '@/features/portal/PortalParts';
 import { BODY, LINE, NAVY, TONES, type Tone } from '@/features/portal/tokens';
-import { accountBalance, entryTotals, postEntry, reverseEntry, validateEntry } from '@/features/school/accounting/books';
+import { type Account, accountBalance, entryTotals, postEntry, reverseEntry, validateEntry } from '@/features/school/accounting/books';
 import { type Column, DataTable, Search, useSelection } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
+import { isServed } from '@/lib/served';
 import { toast } from '@/lib/toast';
 import type { LedgerEntry } from '@/mock/command-center/pf-ledger';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { ActionGrid, FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, SumLine, ugx } from './FinKit';
+import { ActionGrid, FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, SumLine, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['ledger'];
+export interface LedgerBooks {
+  TODAY: string;
+  LEDGER: string;
+  financialYear: string;
+  journalCount: number;
+  accounts: readonly Account[];
+  groups: readonly { code: string; name: string; type: string; tone: Tone }[];
+  entries: readonly LedgerEntry[];
+  periods: readonly Period[];
+  bank: { account: string; code: string; statement: number; income: string; charges: string };
+  bankItems: readonly BankItem[];
+  incomeTrend: { labels: readonly string[]; revenue: readonly number[]; expenses: readonly number[] };
+}
+
+export interface LedgerData {
+  platformFinance: {
+    me: FinMe;
+    ledger: LedgerBooks;
+    corporate: { preparer: string; approvers: readonly string[] };
+  };
+}
+
+export interface LedgerLive {
+  createJournal: (v: {
+    date: string;
+    narration: string;
+    debitAccount: string;
+    creditAccount: string;
+    amountUGX: number;
+    post: boolean;
+  }) => Promise<{ error?: string; id?: string }>;
+  postJournal: (no: string) => Promise<{ error?: string }>;
+  reverseJournal: (no: string, reason: string, date: string) => Promise<{ error?: string; id?: string }>;
+  bookBankItems: () => Promise<{ error?: string; count?: number }>;
+  requestClose: (name: string, actingAs: string) => Promise<{ error?: string }>;
+  approveClose: (name: string, actingAs: string) => Promise<{ error?: string }>;
+  exportRows: (rows: readonly LedgerEntry[]) => void;
+}
+
+type D = LedgerBooks;
 const PER_PAGE = 5;
 const TABS = ['Overview', 'Chart of Accounts', 'Journals', 'General Ledger', 'Trial Balance', 'Bank Reconciliation', 'Financial Periods', 'Reports', 'Settings'] as const;
 const STATUS_TONE: Readonly<Record<LedgerEntry['status'], Tone>> = { Draft: 'grey', Posted: 'green', Reversing: 'orange' };
 const PERIOD_TONE: Readonly<Record<Period['status'], Tone>> = { Open: 'green', Closing: 'orange', Closed: 'grey' };
 const TB_LABEL = { Asset: 'Assets', Liability: 'Liabilities', Equity: 'Equity (opening)', Income: 'Revenue', Expense: 'Expenses' } as const;
-const PROMO: Promo = { icon: 'book', color: Maple.blue, title: 'General Ledger', body: 'Chart of accounts, journals, ledger, trial balance, bank reconciliation and financial periods.' };
+export const LEDGER_PROMO: Promo = { icon: 'book', color: Maple.blue, title: 'General Ledger', body: 'Chart of accounts, journals, ledger, trial balance, bank reconciliation and financial periods.' };
+export const LEDGER_SEARCH = 'Search by account, journal, transaction, reference, or narration...';
 const RANGES = ['Last 10 Months', 'Year to Date'];
 const FILTERS = { source: ['All Journals', 'Manual', 'Auto', 'Subscriptions', 'Payables', 'Expenses', 'Payroll', 'Bank'] } as const;
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const shortM = (n: number) => `${(n / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 })}M`;
 
-function useLedger(d: D, me: string, preparer: string, approvers: readonly string[]) {
+function useLedger(d: D, me: string, preparer: string, approvers: readonly string[], live?: LedgerLive) {
   const today = d.TODAY;
-  const [list, setList] = useState<readonly LedgerEntry[]>(d.entries);
-  const [periods, setPeriods] = useState<readonly Period[]>(d.periods);
-  const [items, setItems] = useState(d.bankItems);
+  const [localList, setLocalList] = useState<readonly LedgerEntry[]>(d.entries);
+  const [localPeriods, setLocalPeriods] = useState<readonly Period[]>(d.periods);
+  const [localItems, setLocalItems] = useState(d.bankItems);
   const [tab, setTab] = useState<string>(TABS[0]);
   const [source, setSource] = useState<string>(FILTERS.source[0]);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<FormAsk | null>(null);
   const [selected, toggle] = useSelection();
+  const list = live ? d.entries : localList;
+  const periods = live ? d.periods : localPeriods;
+  const items = live ? d.bankItems : localItems;
   const acctName = (code: string) => d.accounts.find((x) => x.code === code)?.name ?? code;
   const label = (code: string) => `${code} – ${acctName(code)}`;
   const nextId = (xs: readonly LedgerEntry[], offset = 0) => `JRN-${String(10_249 + xs.length - d.entries.length + offset).padStart(6, '0')}`;
@@ -76,7 +120,7 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
         { key: 'post', label: 'Save as', kind: 'choice', options: draftOnly ? ['Draft (review before posting)'] : ['Post now', 'Draft (review before posting)'] },
       ],
       confirm: draftOnly ? 'Import' : 'Save Journal',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const when = (v.date ?? '').trim();
         const locked = canPostOn(when, periods);
         if (locked) return locked;
@@ -84,17 +128,26 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
         const debit = (v.debit ?? '').slice(0, 4);
         const credit = (v.credit ?? '').slice(0, 4);
         if (debit === credit) return 'Debit and credit accounts must be different.';
-        const draft: LedgerEntry = { id: nextId(list), date: when, description: (v.narration ?? '').trim() || 'Manual journal', source: 'Manual', status: 'Draft', createdBy: me, lines: [{ account: debit, debit: n, credit: 0 }, { account: credit, debit: 0, credit: n }] };
+        const postNow = (v.post ?? '').startsWith('Post');
+        const narration = (v.narration ?? '').trim() || 'Manual journal';
+        if (live) {
+          const out = await live.createJournal({ date: when, narration, debitAccount: debit, creditAccount: credit, amountUGX: n, post: postNow });
+          if (out.error) return out.error;
+          const jid = out.id ?? 'Journal';
+          toast(postNow ? `${jid} posted: Dr ${label(debit)}, Cr ${label(credit)} ${ugx(n)}.` : `${jid} saved as a draft. Post it before closing ${current.name}.`);
+          return undefined;
+        }
+        const draft: LedgerEntry = { id: nextId(list), date: when, description: narration, source: 'Manual', status: 'Draft', createdBy: me, lines: [{ account: debit, debit: n, credit: 0 }, { account: credit, debit: 0, credit: n }] };
         const errors = validateEntry(draft, d.accounts);
         if (errors.length) return errors[0];
-        if ((v.post ?? '').startsWith('Post')) {
+        if (postNow) {
           const r = postEntry(draft, d.accounts, me, today);
           if (r.error) return r.error;
-          setList((prev) => [...prev, r.entry]);
+          setLocalList((prev) => [...prev, r.entry]);
           toast(`${draft.id} posted: Dr ${label(debit)}, Cr ${label(credit)} ${ugx(n)}.`);
           return undefined;
         }
-        setList((prev) => [...prev, draft]);
+        setLocalList((prev) => [...prev, draft]);
         toast(`${draft.id} saved as a draft. Post it before closing ${current.name}.`);
         return undefined;
       },
@@ -109,13 +162,19 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
         { key: 'reason', label: 'Reason (for reversals)', kind: 'text', placeholder: 'Posted to the wrong cost account' },
       ],
       confirm: 'Apply',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         if (v.action === 'Post journal') {
           const locked = canPostOn(e.date, periods);
           if (locked) return locked;
+          if (live) {
+            const out = await live.postJournal(e.id);
+            if (out.error) return out.error;
+            toast(`${e.id} posted.`);
+            return undefined;
+          }
           const r = postEntry(e, d.accounts, me, today);
           if (r.error) return r.error;
-          setList((prev) => prev.map((x) => (x.id === e.id ? r.entry : x)));
+          setLocalList((prev) => prev.map((x) => (x.id === e.id ? r.entry : x)));
           toast(`${e.id} posted.`);
           return undefined;
         }
@@ -123,10 +182,16 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
           if (!(v.reason ?? '').trim()) return 'Give the reason for the reversal; it stays on the audit trail.';
           const locked = canPostOn(today, periods);
           if (locked) return locked;
+          if (live) {
+            const out = await live.reverseJournal(e.id, (v.reason ?? '').trim(), today);
+            if (out.error) return out.error;
+            toast(`${e.id} reversed by ${out.id ?? 'reversal'}. The original stays posted and unchanged.`);
+            return undefined;
+          }
           const r = reverseEntry(e, nextId(list), today, me);
           if (r.error || !r.reversal) return r.error;
           const reversal: LedgerEntry = { ...r.reversal, source: 'Manual', route: undefined, description: `${r.reversal.description} (${(v.reason ?? '').trim()})` };
-          setList((prev) => [...prev.map((x) => (x.id === e.id ? r.original : x)), reversal]);
+          setLocalList((prev) => [...prev.map((x) => (x.id === e.id ? r.original : x)), reversal]);
           toast(`${e.id} reversed by ${reversal.id}. The original stays posted and unchanged.`);
           return undefined;
         }
@@ -151,11 +216,17 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
       body: `Bank statement ${ugx(d.bank.statement)}, books ${ugx(book)}, difference ${ugx(rec.difference)}. Booking these items posts a journal for each: ${open.map((i) => `${i.description} (${ugx(i.amount)})`).join('; ')}.`,
       fields: [{ key: 'ok', label: 'Confirm', kind: 'choice', options: ['Book all outstanding items'] }],
       confirm: 'Book & Reconcile',
-      onSubmit: () => {
+      onSubmit: async () => {
         if (canPostOn(today, periods)) return canPostOn(today, periods);
+        if (live) {
+          const out = await live.bookBankItems();
+          if (out.error) return out.error;
+          toast(`${out.count ?? open.length} items booked. Books now ${ugx(book + rec.explained)} = bank ${ugx(d.bank.statement)}. Reconciled.`);
+          return undefined;
+        }
         const posted = open.map((i, k): LedgerEntry => ({ id: nextId(list, k), date: today, description: i.description, source: 'Bank', status: 'Posted', createdBy: me, postedBy: me, postedAt: today, lines: bookItem(i, d.bank.code, d.bank.income, d.bank.charges) }));
-        setList((prev) => [...prev, ...posted]);
-        setItems((prev) => prev.map((i) => ({ ...i, booked: true })));
+        setLocalList((prev) => [...prev, ...posted]);
+        setLocalItems((prev) => prev.map((i) => ({ ...i, booked: true })));
         toast(`${posted.length} items booked. Books now ${ugx(book + rec.explained)} = bank ${ugx(d.bank.statement)}. Reconciled.`);
         return undefined;
       },
@@ -172,18 +243,30 @@ function useLedger(d: D, me: string, preparer: string, approvers: readonly strin
         { key: 'as', label: 'Acting as', kind: 'choice', options: pd.status === 'Open' ? [preparer, me] : [me, preparer, ...approvers] },
       ],
       confirm: 'Continue',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const who = (v.as ?? me).replace(/ \(.*\)$/, '');
+        if (live) {
+          const out = v.action === 'Request close' ? await live.requestClose(pd.name, who) : await live.approveClose(pd.name, who);
+          if (out.error) return out.error;
+          toast(v.action === 'Approve close' ? `${pd.name} closed by ${who}. It is locked for posting.` : `Close of ${pd.name} requested by ${who}. Awaiting a second person's approval.`);
+          return undefined;
+        }
         const r = v.action === 'Request close' ? requestClose(pd, who) : approveClose(pd, who, checks);
         if (r.error || !r.period) return r.error;
         const next = r.period;
-        setPeriods((prev) => prev.map((x) => (x.name === pd.name ? next : x)));
+        setLocalPeriods((prev) => prev.map((x) => (x.name === pd.name ? next : x)));
         toast(next.status === 'Closed' ? `${pd.name} closed by ${who}. It is locked for posting.` : `Close of ${pd.name} requested by ${who}. Awaiting a second person's approval.`);
         return undefined;
       },
     });
   };
-  const exportGl = () => toast(`General ledger exported: ${shown.length} journals with lines and audit fields (CSV).`);
+  const exportGl = () => {
+    if (live) {
+      live.exportRows(shown);
+      return;
+    }
+    toast(`General ledger exported: ${shown.length} journals with lines and audit fields (CSV).`);
+  };
 
   const stats: readonly Kpi[] = [
     { label: 'Total Assets', value: ugx(st.assets), delta: '11.9%', icon: 'layers', tone: 'green' },
@@ -321,7 +404,14 @@ function Quick({ u }: { u: U }) {
     { icon: 'building', label: 'Reconcile Bank', onPress: u.reconcile },
     { icon: 'lock', label: 'Lock Period', onPress: u.closePeriod },
     { icon: 'layers', label: 'Chart of Accounts', onPress: () => u.setTab('Chart of Accounts') },
-    { icon: 'doc', label: 'Financial Reports', onPress: () => router.push('/command/finance/reports' as never) },
+    {
+      icon: 'doc',
+      label: 'Financial Reports',
+      onPress: () => {
+        if (isServed('/command/finance/reports')) router.push('/command/finance/reports' as never);
+        else u.setTab('Reports');
+      },
+    },
   ];
   return (
     <FinPanel icon="sparkle" title="Quick Accounting Actions">
@@ -406,10 +496,10 @@ function Journals({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Corporate General Ledger on the desktop reference. */
-export function LedgerDesk({ c }: { c: CommandData }) {
-  const u = useLedger(c.platformFinance.ledger, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), c.platformFinance.corporate.preparer, c.platformFinance.corporate.approvers);
+export function LedgerDesk({ c, live }: { c: CommandData | LedgerData; live?: LedgerLive }) {
+  const u = useLedger(c.platformFinance.ledger, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), c.platformFinance.corporate.preparer, c.platformFinance.corporate.approvers, live);
   return (
-    <FinDesk c={c} sub="Accounting" search="Search by account, journal, transaction, reference, or narration..." promo={PROMO}>
+    <FinDesk c={c} sub="Accounting" search={LEDGER_SEARCH} promo={LEDGER_PROMO}>
       <FinHead
         icon="book"
         title="Corporate General Ledger"
@@ -423,34 +513,58 @@ export function LedgerDesk({ c }: { c: CommandData }) {
           </>
         }
       />
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(next) => {
+          if (next === 'Reports') return router.push('/command/finance/reports');
+          if (next === 'Settings') return router.push('/command/finance/integrations');
+          u.setTab(next);
+        }}
+      />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <View style={[styles.flex, styles.stack]}>
-          <View style={styles.row}>
-            <IncomeChart d={u.d} />
+      {u.tab === 'Overview' ? (
+        <View style={styles.row}>
+          <View style={[styles.flex, styles.stack]}>
+            <View style={styles.row}>
+              <IncomeChart d={u.d} />
+              <Snapshot u={u} />
+            </View>
+            <Journals u={u} />
+            <View style={styles.row}>
+              <Trial u={u} />
+              <Bank u={u} />
+            </View>
+          </View>
+          <View style={styles.side}>
+            <Chart u={u} />
+            <Periods u={u} />
+            <Quick u={u} />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <View style={[styles.flex, styles.stack]}>
+            {u.tab === 'Chart of Accounts' ? <Chart u={u} /> : null}
+            {u.tab === 'Journals' || u.tab === 'General Ledger' ? <Journals u={u} /> : null}
+            {u.tab === 'Trial Balance' ? <Trial u={u} /> : null}
+            {u.tab === 'Bank Reconciliation' ? <Bank u={u} /> : null}
+            {u.tab === 'Financial Periods' ? <Periods u={u} /> : null}
+          </View>
+          <View style={styles.side}>
             <Snapshot u={u} />
-          </View>
-          <Journals u={u} />
-          <View style={styles.row}>
-            <Trial u={u} />
-            <Bank u={u} />
+            <Quick u={u} />
           </View>
         </View>
-        <View style={styles.side}>
-          <Chart u={u} />
-          <Periods u={u} />
-          <Quick u={u} />
-        </View>
-      </View>
+      )}
       <FormModal ask={u.ask} onClose={() => u.setAsk(null)} />
     </FinDesk>
   );
 }
 
 /** The phone version: statement tiles, trial balance, bank and journal cards. */
-export function LedgerPhone({ c }: { c: CommandData }) {
-  const u = useLedger(c.platformFinance.ledger, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), c.platformFinance.corporate.preparer, c.platformFinance.corporate.approvers);
+export function LedgerPhone({ c, live }: { c: CommandData | LedgerData; live?: LedgerLive }) {
+  const u = useLedger(c.platformFinance.ledger, c.platformFinance.me.name.replace(/^Mr\.\s*/, ''), c.platformFinance.corporate.preparer, c.platformFinance.corporate.approvers, live);
   return (
     <FinPhone c={c} title="General Ledger" subtitle="Maple's own books: journals, trial balance and periods.">
       <FinStats items={u.stats} phone title="Books at a Glance" />

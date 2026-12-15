@@ -37,8 +37,9 @@ export interface LogFilter {
   to?: string;
 }
 
-export function useSchoolActivity(school: number, filter: LogFilter) {
+export function useSchoolActivity(school: number, filter: LogFilter, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...key(school), 'activity', filter],
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/schools/{school}/settings/activity/', { params: { path: { school }, query: filter } });

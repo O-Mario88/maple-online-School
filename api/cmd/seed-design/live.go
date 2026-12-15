@@ -16,7 +16,7 @@ import (
 // The design's live class page (publicPages.liveSession), stored as a bootcamp with its page: what the
 // design writes about it, its one session (moved to the next same weekday at the same time, so the
 // countdown runs), its seats, and the other live classes it lists as bootcamps of their own. Seats booked
-// are counted from enrolments: the design's learners take seats, up to the number the sample shows.
+// are the enrolments of the design's learners and, past them, seats brought forward from before Maple kept records.
 // Its teacher is the storefront's (the sample names the same teacher), with their counted figures.
 
 const week = 7 * 24 * time.Hour
@@ -75,17 +75,23 @@ type liveMore struct {
 	start                       time.Time
 }
 
+// sampleIntroSeconds is how long the design's introduction player runs.
+const sampleIntroSeconds = 120
+
 type liveSeed struct {
 	slug, title, accent, subject, host, badge, sub, photo string
 	levelTitle, levelDetail, access, about, forWho        string
 	aboutPoints                                           []string
 	price, was                                            int64
 	capacity, booked, minutes                             int
-	certificate                                           bool
-	start                                                 time.Time
-	perks, features, syllabus                             json.RawMessage
-	more                                                  []liveMore
-	assets                                                map[string]string
+	// intro is the introduction video the hero's play button opens, introSeconds its length.
+	intro                     string
+	introSeconds              int
+	certificate               bool
+	start                     time.Time
+	perks, features, syllabus json.RawMessage
+	more                      []liveMore
+	assets                    map[string]string
 }
 
 // toneOf names the design colour a feature or syllabus line is drawn in; the app maps tones to its tokens.
@@ -159,6 +165,7 @@ func liveFromExport(raw json.RawMessage, now time.Time) (liveSeed, error) {
 		badge: e.Badge, sub: e.Sub, levelTitle: e.Level.Title, levelDetail: e.Level.Detail, access: e.Access, about: e.About,
 		forWho: e.ForWho, aboutPoints: e.AboutPoints, price: e.PriceUGX, was: e.WasUGX, capacity: e.Capacity, booked: e.Booked,
 		minutes: e.Minutes, start: sampleStart.AddDate(0, 0, 7*weeks), perks: e.Perks, assets: map[string]string{},
+		intro: sampleRecordings + "live/" + e.Slug + "-intro.mp4", introSeconds: sampleIntroSeconds,
 	}
 	l.subject = campSubject(l.title)
 	if len(e.Breadcrumb) > 0 {
@@ -212,16 +219,21 @@ func seedLive(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoo
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO bootcamp_pages (bootcamp_id, badge, title_accent, sub, photo_asset, level_title, level_detail,
-				was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+				was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus, intro_url, intro_seconds)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
 			camp, l.badge, l.accent, l.sub, nullIfEmpty(l.photo), l.levelTitle, l.levelDetail, positive(l.was), positive(int64(l.capacity)),
-			l.access, string(l.perks), string(l.features), l.about, l.aboutPoints, l.forWho, string(l.syllabus)); err != nil {
+			l.access, string(l.perks), string(l.features), l.about, l.aboutPoints, l.forWho, string(l.syllabus), l.intro, l.introSeconds); err != nil {
 			return fmt.Errorf("live class page: %w", err)
 		}
 		// The design's learners take seats, as many as the sample shows booked.
 		if _, err := tx.Exec(ctx, `INSERT INTO bootcamp_enrolments (bootcamp_id, learner_id)
 			SELECT $1, id FROM accounts_user WHERE role = 'student' AND is_active ORDER BY id LIMIT $2`, camp, l.booked); err != nil {
 			return fmt.Errorf("live class seats: %w", err)
+		}
+		// Seats the design shows beyond its learners were taken before Maple kept enrolment records: brought forward.
+		if _, err := tx.Exec(ctx, `UPDATE bootcamp_pages SET booked_before = GREATEST($2 - (SELECT count(*) FROM bootcamp_enrolments WHERE bootcamp_id = $1), 0)
+			WHERE bootcamp_id = $1`, camp, l.booked); err != nil {
+			return fmt.Errorf("live class seats brought forward: %w", err)
 		}
 		for _, m := range l.more {
 			id, err := liveBootcamp(ctx, tx, host, m.slug, m.title, m.subject, false, m.price, m.start, l.minutes)

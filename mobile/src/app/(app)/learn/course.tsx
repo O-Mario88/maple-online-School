@@ -13,6 +13,7 @@ import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
 import { useLearnerCourse } from '@/features/learner/course/course-api';
 import { courseFromApi } from '@/features/learner/course/course-data';
+import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
 import { domainOf } from '@/lib/cbc';
@@ -68,7 +69,9 @@ function Heading({ c, phone = false }: { c: Course; phone?: boolean }) {
       </Pressable>
       <View style={styles.chips}>
         <Image decorative source={c.subjectIcon} style={styles.subjIcon} />
-        <Text style={styles.subj}>{c.subject}</Text>
+        <Pressable onPress={() => router.push(subjectHrefFor(c.subject))} accessibilityRole="link" accessibilityLabel={`Open ${c.subject} subject resources`}>
+          <Text style={styles.subj}>{`${c.subject} →`}</Text>
+        </Pressable>
         <Text style={styles.level}>{c.level}</Text>
       </View>
       <Text style={[styles.title, phone && styles.titleP]} {...PAGE_TITLE}>

@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { hidesAppBars, layoutFrame, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { buildLayoutFrame, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -95,24 +95,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
   const designed = (design || isLiveDesign(path)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
-  // (PortalScreen), so the frame never swaps as you move around the portal. Design builds only for now.
-  const layout = design && !locked ? layoutFrame(portal, path) : null;
+  // (PortalScreen), so the frame never swaps as you move around the portal. Real builds frame the school
+  // portal only for now (lib/portal-frame buildLayoutFrame).
+  const layout = !locked ? buildLayoutFrame(portal, path, design) : null;
   const { lockFor } = access;
   const phase = access.access?.phase ?? null;
   const pricingSeen = access.pricingSeen;
   // The same decision for any screen of the stack, from its own path (a screen behind this one keeps its frame).
   const frameRule = useCallback<FrameRule>(
     (p, id) => {
-      if (!design) return null;
       if (accessRedirect({ path: p, phase, lock: lockFor(p, id), pricingSeen }) !== null) return null;
-      return layoutFrame(portal, p);
+      return buildLayoutFrame(portal, p, design);
     },
     [design, phase, lockFor, pricingSeen, portal],
   );
   // The Pricing page draws its own frame (its design) on wide screens.
   const ownFrame = wide && (((parentFrame || teacherFrame || schoolFrame) && designed) || (networkPage && designed) || layout !== null || noBars || pricingPage);
-  // The learner's one header and sidebar, on every learner page except full-screen rooms and Pricing.
-  const learnerChrome = wide && portal === 'learner' && !ownFrame;
+  // The unified white top bar / collapsible sidebar for learners and teachers (except full-screen rooms and Pricing).
+  const learnerChrome = wide && (portal === 'learner' || portal === 'teacher') && !ownFrame;
   // An installed app on a computer gets the sidebar; a browser tab gets the top bar.
   const sideWidth = learnerChrome && mode === 'sidebar' ? learnerSideWidth(width) : 0;
   // Every wide page in the shell draws at one width at most (lib/layout) and centres it in its own
@@ -125,17 +125,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   // The teacher references don't show the shared tab bar: they have their own white one.
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
-  // Design builds give parent mode (and the two school-admin references) the references' own phone tab bar.
-  const portalTabs = designed ? (isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance.
+  const portalTabs = designed ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
 
   return (
     <ShellContext.Provider value={shell}>
       <FrameRuleContext.Provider value={frameRule}>
         <StatusBar style={darkHeader ? 'light' : 'dark'} />
-        {learnerChrome ? <LearnerHeader mode={mode} /> : null}
+        {learnerChrome ? <LearnerHeader mode={mode} portal={portal} /> : null}
         {phoneTop ? <SignedInPhoneTop /> : null}
         <View style={[styles.frame, wide && !ownFrame && styles.frameWide]}>
-          {learnerChrome ? sideWidth ? <LearnerSidebar /> : null : wide && !ownFrame ? <Sidebar /> : null}
+          {learnerChrome ? sideWidth ? <LearnerSidebar portal={portal} /> : null : wide && !ownFrame ? <Sidebar /> : null}
           <View style={styles.content}>
             {/* Wide screens show the free-month strip on top; phones above the tab bar, clear of the notch. */}
             {wide && !noBars && !pricingPage ? <TrialStrip /> : null}

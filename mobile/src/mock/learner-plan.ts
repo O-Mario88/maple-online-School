@@ -1,6 +1,7 @@
 /** Sample data for My Personalized Learning Plan: the goal, the journey, this week's focus, each subject, advice and what to watch next. Illustrative. */
 import type { Href } from 'expo-router';
 
+import type { Picture } from '@/components/picture';
 import type { Session } from '@/features/learner/plan/schedule';
 import type { IconName } from '@/lib/icons';
 
@@ -8,10 +9,10 @@ import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
 export const learnerPlan = {
-  hero: photos.learnerHome['sdash-boy'],
-  goal: 'Pass UNEB (UACE)',
-  goals: ['Pass UNEB (UACE)', 'Pass UNEB (UCE)', 'Top grades in Sciences', 'University entry: Engineering'],
-  level: 'Intermediate',
+  hero: photos.learnerHome['sdash-boy'] as Picture,
+  goal: 'UNEB UCE (Lower Secondary)',
+  goals: ['UNEB UCE (Lower Secondary)', 'UNEB UACE (S5–S6)', 'UNEB PLE (Primary 7)', 'S5–S6 STEM Combination (PCM/PCB)'],
+  level: 'Senior 3 · Uganda NCDC',
   target: 'Oct 2027',
   targets: ['Mar 2027', 'Jul 2027', 'Oct 2027', 'Nov 2027'],
   week: 7,
@@ -20,37 +21,37 @@ export const learnerPlan = {
   style: 'Visual + Practice',
   styles: ['Visual + Practice', 'Reading + Practice', 'Listening + Practice', 'Practice first'],
   phases: [
-    { title: 'Build Foundations', from: 1, to: 6, about: 'Get the core of every subject in place.' },
-    { title: 'Improve Subject Mastery', from: 7, to: 12, about: 'Complete core topics and practice questions.' },
-    { title: 'Mock Practice & Revision', from: 13, to: 20, about: 'Attempt full past papers and review.' },
-    { title: 'Final Preparation', from: 21, to: 24, about: 'Revise all subjects, focus on weak areas and build exam confidence.' },
+    { title: 'NCDC Topic Foundations', from: 1, to: 6, about: 'Master core S3 syllabus topics and Foundation exercises.' },
+    { title: 'Activities of Integration & Labs', from: 7, to: 12, about: 'Apply concepts in real-life AoI tasks and practicals.' },
+    { title: 'UNEB Construct Practice', from: 13, to: 20, about: 'Attempt UNEB UCE construct papers and Applied questions.' },
+    { title: 'Final UCE Readiness', from: 21, to: 24, about: 'Close remaining outcome gaps across every S3–S4 subject.' },
   ],
   /** What reaching the goal takes, in one line. */
-  goalNote: 'Complete key topics, practice past papers, and achieve at least 70% overall.',
+  goalNote: 'Follow Uganda NCDC 40-minute weekly periods, finish Activities of Integration, and master every syllabus outcome.',
   focus: [
-    { id: 'f1', text: 'Complete 3 lessons in Mathematics', done: true, href: '/learn/lessons?subject=Mathematics' as Href },
-    { id: 'f2', text: 'Watch: Forces and Motion (Physics)', done: false, href: '/learn/lesson?id=vl-p1' as Href },
-    { id: 'f3', text: 'Practice 10 past paper questions (Chemistry)', done: false, href: '/learn/past-papers' as Href },
-    { id: 'f4', text: 'Submit assignment: Essay Writing (English)', done: false, href: '/learn/assignments' as Href },
+    { id: 'f1', text: 'S3 Maths · Complete 3 lessons on Quadratic Equations', done: true, href: '/learn/lessons?subject=Mathematics' as Href },
+    { id: 'f2', text: 'S3 Physics · Watch Linear & Non-Linear Motion (Period 1)', done: false, href: '/learn/lesson?id=vl-p1' as Href },
+    { id: 'f3', text: 'S3 Chemistry · Practise 10 Applied items on Acids, Bases & Salts', done: false, href: '/learn/past-papers' as Href },
+    { id: 'f4', text: 'S3 English · Submit Formal Writing Activity of Integration', done: false, href: '/learn/assignments' as Href },
   ],
   subjects: [
-    { name: 'Mathematics', icon: 'sigma' as IconName, tint: Maple.blue, progress: 0.75, next: 'Quadratic equations' },
-    { name: 'Physics', icon: 'atom' as IconName, tint: Maple.blue, progress: 0.58, next: 'Motion and forces' },
-    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'Chemical bonding' },
-    { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'Human physiology' },
-    { name: 'English', icon: 'book' as IconName, tint: '#DB2777', progress: 0.62, next: 'Essay writing & comprehension' },
+    { name: 'Mathematics', icon: 'sigma' as IconName, tint: Maple.blue, progress: 0.75, next: 'S3 Topic 6 · Quadratic Equations' },
+    { name: 'Physics', icon: 'atom' as IconName, tint: Maple.blue, progress: 0.58, next: 'S3 Topic 4 · Linear & Non-Linear Motion' },
+    { name: 'Chemistry', icon: 'flask' as IconName, tint: Maple.successText, progress: 0.7, next: 'S3 Topic 3 · Acids, Bases & Salts' },
+    { name: 'Biology', icon: 'leaf' as IconName, tint: Maple.successText, progress: 0.88, next: 'S3 Topic 5 · Respiration & Gaseous Exchange' },
+    { name: 'English', icon: 'book' as IconName, tint: '#DB2777', progress: 0.62, next: 'S3 Topic 4 · Formal Letters & Reports' },
   ],
   /** Video lessons picked for this learner (ids on the Video Lessons page). */
   recommended: ['vl-m4', 'vl-c1', 'vl-p1', 'vl-m6'],
-  /** The study schedule: what each day of the week holds. */
+  /** The study schedule: aligned to NCDC 40-minute periods. */
   schedule: [
-    { day: 'Mon', items: ['Mathematics · 45 min', 'Physics · 30 min'] },
-    { day: 'Tue', items: ['Chemistry · 45 min', 'English reading · 20 min'] },
-    { day: 'Wed', items: ['Live class: Mathematics · 4:00 PM', 'Biology · 30 min'] },
-    { day: 'Thu', items: ['Physics · 45 min', 'Past paper: Chemistry · 30 min'] },
-    { day: 'Fri', items: ['English essay · 40 min', 'Mathematics practice · 30 min'] },
-    { day: 'Sat', items: ['Revision bootcamp · 2 h'] },
-    { day: 'Sun', items: ['Rest, then plan next week · 15 min'] },
+    { day: 'Mon', items: ['S3 Mathematics · 40 min (Period)', 'S3 Physics · 40 min (Period)'] },
+    { day: 'Tue', items: ['S3 Chemistry · 40 min (Period)', 'S3 English · 40 min (Period)'] },
+    { day: 'Wed', items: ['Live S3 Maths · 40 min', 'S3 Biology · 40 min (Period)'] },
+    { day: 'Thu', items: ['S3 Physics · 40 min (Period)', 'UNEB Chemistry Practice · 40 min'] },
+    { day: 'Fri', items: ['S3 English AoI · 40 min', 'S3 Maths Applied Exercise · 40 min'] },
+    { day: 'Sat', items: ['NCDC Practicals & Project Work · 80 min'] },
+    { day: 'Sun', items: ['Review NCDC weekly topics & plan next week · 20 min'] },
   ],
   /** The learner's goals on the way to the main goal. */
   milestones: [

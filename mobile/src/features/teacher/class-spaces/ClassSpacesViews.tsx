@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -371,7 +372,7 @@ export function ClassSpacesDesk({ c, me, phone = false }: { c: ClassSpacesManage
 
                 <Pressable
                   style={s.termsFilterBtn}
-                  onPress={() => toast('Filtering by Term 3 (2026) & Holiday 2026.')}>
+                  onPress={() => router.push('/teach/calendar')}>
                   <Text style={s.termsFilterText}>All Terms</Text>
                   <Icon name="chevronDown" size={9} color={INK} />
                 </Pressable>
@@ -530,7 +531,7 @@ export function ClassSpacesDesk({ c, me, phone = false }: { c: ClassSpacesManage
                     </Pressable>
                     <Pressable
                       style={s.moreDotsBtn}
-                      onPress={() => toast(`More actions for ${row.title}`)}>
+                      onPress={() => router.push('/teach/course-editor')}>
                       <Text style={s.moreDotsText}>•••</Text>
                     </Pressable>
                   </View>
@@ -648,7 +649,7 @@ export function ClassSpacesDesk({ c, me, phone = false }: { c: ClassSpacesManage
 
             <Pressable
               style={s.watchGuideBtn}
-              onPress={() => toast('Playing 2-minute Class Spaces setup guide.')}>
+              onPress={() => router.push('/help')}>
               <View style={s.playCircleSmall}>
                 <Icon name="playFill" size={8} color={BLUE} />
               </View>

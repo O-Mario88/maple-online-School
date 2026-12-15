@@ -60,3 +60,29 @@ export function useJoinBootcampSession() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ['bootcamps', 'sessions'] }),
   });
 }
+
+/** The ids of the bootcamps the signed-in person saved with the heart on their pages. */
+export function useSavedBootcamps(enabled: boolean) {
+  return useQuery({
+    queryKey: ['bootcamps', 'saved'],
+    enabled,
+    queryFn: async (): Promise<number[]> => {
+      const { data, error } = await api.GET('/api/v1/bootcamps/saved/');
+      if (error || !data) fail(error, 'Could not load your saved live classes.');
+      return data.results;
+    },
+  });
+}
+
+/** Saves a bootcamp, or takes it off the saved list. */
+export function useSaveBootcamp() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, save }: { id: number; save: boolean }) => {
+      const params = { params: { path: { id } } };
+      const { error } = save ? await api.PUT('/api/v1/bootcamps/{id}/save/', params) : await api.DELETE('/api/v1/bootcamps/{id}/save/', params);
+      if (error) fail(error, save ? 'Could not save this live class.' : 'Could not remove it from your saved live classes.');
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['bootcamps', 'saved'] }),
+  });
+}

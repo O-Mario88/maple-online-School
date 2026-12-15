@@ -48,6 +48,12 @@ type Store interface {
 	SchoolVerified(ctx context.Context, schoolID int64) (bool, error)
 	VerifyUser(ctx context.Context, userID, adminID int64) error
 	VerifySchool(ctx context.Context, schoolID, adminID int64) error
+	SchoolRosters(ctx context.Context, user identity.User, audience string) (SchoolRostersResponse, error)
+	AddRosterRow(ctx context.Context, user identity.User, in RosterRowCreateInput, ip string) (RosterRowItem, error)
+	UpdateRosterRow(ctx context.Context, user identity.User, rowID int64, patch RosterRowPatchInput) (RosterRowItem, error)
+	RemoveRosterRows(ctx context.Context, user identity.User, ids []int64) (int64, error)
+	ImportRosterRows(ctx context.Context, user identity.User, in RosterIDsInput, ip string) (int64, error)
+	DispatchRosterCodes(ctx context.Context, user identity.User, in RosterDispatchInput, ip string) (int, error)
 }
 
 // Invitee is someone a school just invited, with what an invitation link
@@ -96,6 +102,12 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get("/api/v1/institutions/", h.listSchools)
 		r.Post("/api/v1/institutions/", h.createSchool)
+		r.Get(rostersPrefix, h.getSchoolRosters)
+		r.Post(rostersPrefix+"rows/", h.postRosterRow)
+		r.Patch(rostersPrefix+"rows/{id}/", h.patchRosterRow)
+		r.Post(rostersPrefix+"rows/remove/", h.postRemoveRosterRows)
+		r.Post(rostersPrefix+"import/", h.postImportRosterRows)
+		r.Post(rostersPrefix+"dispatch-codes/", h.postDispatchRosterCodes)
 		r.Patch("/api/v1/institutions/{id}/", h.updateSchool)
 		r.Post("/api/v1/institutions/{id}/bulk_invite/", h.invite)
 		r.Post("/api/v1/institutions/{id}/verify/", h.verifySchool)

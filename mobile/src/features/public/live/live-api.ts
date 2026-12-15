@@ -2,7 +2,7 @@
  * A live class page from the API (GET /api/v1/bootcamps/{slug}/), drawn with the design's components:
  * what Maple wrote about the bootcamp, its time from its first session (in Kampala), seats booked counted
  * from enrolments, its teacher with their counted figures, and other live classes with pages of their own.
- * What Maple can't do yet (an introduction video, saving a class) is switched off so the page hides it.
+ * Its introduction video plays where Maple has one; anyone signed in saves the class with the heart.
  */
 import { useQuery } from '@tanstack/react-query';
 
@@ -98,7 +98,7 @@ export function liveFromBootcamp(b: BootcampPage, base: string = API_URL): LiveP
     startUTC: start,
     minutes: c.minutes,
     when: when(start, c.minutes),
-    where: { title: 'Live on Maple', detail: 'Join from any device' },
+    where: { title: 'Live on Maple', detail: 'Interactive Classroom' },
     level: { title: p.level_title, detail: p.level_detail },
     booked: c.booked,
     capacity: p.capacity ?? undefined,
@@ -124,8 +124,9 @@ export function liveFromBootcamp(b: BootcampPage, base: string = API_URL): LiveP
         slug: m.slug,
       };
     }),
-    hasIntro: false,
-    canSave: false,
+    hasIntro: p.intro_url !== '',
+    introSeconds: p.intro_seconds || undefined,
+    canSave: true,
   };
 }
 

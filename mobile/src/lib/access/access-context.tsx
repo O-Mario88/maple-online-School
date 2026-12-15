@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useGlobalSearchParams } from 'expo-router';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import { api } from '@/lib/api/client';
 import { useAuth, useMe } from '@/lib/auth/auth-context';
+import { createAppContext } from '@/lib/dev-context';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
 import type { PayPlan } from '@/mock/access';
@@ -49,7 +50,7 @@ interface AccessValue {
   markPricingSeen: () => void;
 }
 
-const AccessContext = createContext<AccessValue | null>(null);
+const AccessContext = createAppContext<AccessValue | null>('ACCESS', null);
 
 /** The free month and plan of whoever is signed in, for the mode in use. */
 export function AccessProvider({ children }: { children: ReactNode }) {

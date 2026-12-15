@@ -1,18 +1,18 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
+import { Button, ErrorText, Loading, useContentWidth, useShell } from '@/components/ui';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { AnnotatedStrip, AnnotatedViewer, VideoFeedback } from '@/features/learner/feedback/FeedbackMedia';
 import { raceSummary } from '@/features/learner/cbc/CbcParts';
 import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreCard, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
 import { BLUE, BODY, GREEN, INK } from '@/features/learner/work/MathText';
-import { LiveFeedback } from '@/features/learner/work/LiveWork';
 import { Crumbs } from '@/features/learner/work/WorkSide';
+import { useLearnerAssignmentFeedback } from '@/features/learner/records-api';
 import { RefScale } from '@/features/public/home/RefScale';
 import { identifierFor } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
@@ -131,7 +131,7 @@ function PhoneScore({ f }: { f: Feedback }) {
   );
 }
 
-function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
+function Phone({ f, a }: { f: Feedback; a: Actions; avatar?: Picture }) {
   const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>('Overview');
   const t = raceSummary(f.race);
   return (
@@ -201,16 +201,30 @@ function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
   );
 }
 
+function LiveAssignmentFeedback({ id }: { id: string }) {
+  const query = useLearnerAssignmentFeedback(id);
+
+  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading feedback" /></View>;
+  if (query.isError || !query.data) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load assignment feedback.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  return <FeedbackView f={query.data} />;
+}
+
 /** Inventory 28: marked work: rubric, annotated pages, the teacher's voice and video feedback, and one-tap practice. */
 export default function FeedbackScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  // Real builds show the teacher's mark and comment from the API; design builds keep the reference's sample.
-  if (!mock) return <LiveFeedback id={Number(id)} />;
+  if (!mock) return <LiveAssignmentFeedback id={String(id ?? '')} />;
   return <FeedbackView f={mock.learner.assignmentFeedback} avatar={mock.learner.dashboard.avatar} />;
 }
 
-function FeedbackView({ f, avatar }: { f: Feedback; avatar: number }) {
+function FeedbackView({ f, avatar }: { f: Feedback; avatar?: Picture }) {
   const { wide } = useShell();
   const width = useContentWidth();
   const [practice, setPractice] = useState(false);
@@ -308,4 +322,5 @@ const styles = StyleSheet.create({
   btnLineText: { fontSize: 13.5, fontWeight: '500' },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
   toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

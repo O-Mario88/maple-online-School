@@ -170,7 +170,7 @@ export function SpeedGraderDesk({ g, me, phone = false }: { g: SpeedGrader; me: 
 
           <Pressable
             style={s.studentViewBtn}
-            onPress={() => toast(`Previewing ${currentSub.name}'s graded feedback view.`)}>
+            onPress={() => router.push('/learn/assignments/1/feedback')}>
             <Icon name="cap" size={13} color={INK} />
             <Text style={s.studentViewText}>Student View</Text>
           </Pressable>

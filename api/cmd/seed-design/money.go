@@ -152,7 +152,7 @@ func (s *seeder) bill(fin *finance.PostgresStore, class, by int64, items []finan
 }
 
 func (s *seeder) pay(fin *finance.PostgresStore, studentName string, amountMinor int64, how, ref string, by int64, at *time.Time) error {
-	student, err := s.user(studentName)
+	student, err := s.schoolLearner(studentName)
 	if err != nil {
 		return err
 	}
@@ -225,8 +225,9 @@ func (s *seeder) fakeFinance(fin *finance.PostgresStore, head int64) error {
 	}
 	early := termStart(time.Now()).AddDate(0, 0, earlyPaymentDays).Add(2 * time.Hour)
 	for i, inv := range invoices {
-		// The ledger design's learner pays as that design shows, not as the sample API's invoice did.
-		if inv.PaidMinor > 0 && s.fakeStudents[inv.Student] != s.ledgerStudent {
+		// The ledger design's learner pays as that design shows, not as the sample API's invoice did, and the design
+		// learner isn't in the fake API's billed classes (see isDesignLearner), so has no bill there.
+		if inv.PaidMinor > 0 && s.fakeStudents[inv.Student] != s.ledgerStudent && !s.isDesignLearner(s.fakeStudents[inv.Student]) {
 			if err := s.pay(fin, s.fakeStudents[inv.Student], inv.PaidMinor, "bank", fmt.Sprintf("FAKE-%d", i+1), head, &early); err != nil {
 				return err
 			}

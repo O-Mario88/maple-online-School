@@ -4,14 +4,13 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { useShell } from '@/components/ui';
-import { type Home } from '@/features/learner/home/HomeFrame';
+import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
+import { HomeCanvas } from '@/features/learner/home/HomeFrame';
 import { ProjectAssessment } from '@/features/learner/projects/ProjectAssessment';
 import { ProjectDetail } from '@/features/learner/projects/ProjectDetail';
 import { ProjectList, StatCards } from '@/features/learner/projects/ProjectList';
 import { type Page, type ProjectsState, useProjects } from '@/features/learner/projects/useProjects';
-import { HomeCanvas } from '@/features/learner/home/HomeFrame';
-import { LiveProjects } from '@/features/learner/LiveLearnerScreens';
+import { adaptProjectsPage, useLearnerProjects, useProposeLearnerProject } from '@/features/learner/records-api';
 import { mockData } from '@/lib/mock';
 import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -56,10 +55,10 @@ function SubjectMenu({ page, s }: { page: Page; s: ProjectsState }) {
 }
 
 /** A learner proposes their own project idea; it waits for the teacher's approval. */
-function NewProject({ page, s, open, onClose }: { page: Page; s: ProjectsState; open: boolean; onClose: () => void }) {
+function NewProject({ page, s, open, onClose, onPropose }: { page: Page; s?: ProjectsState; open: boolean; onClose: () => void; onPropose?: (title: string, subject: string) => void }) {
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState(page.subjects[0]);
+  const [subject, setSubject] = useState(page.subjects[0] ?? 'Integrated');
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.scrim, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
@@ -82,7 +81,9 @@ function NewProject({ page, s, open, onClose }: { page: Page; s: ProjectsState; 
               style={[styles.btn, !title.trim() && styles.off]}
               disabled={!title.trim()}
               onPress={() => {
-                s.propose(title.trim(), subject);
+                const clean = title.trim();
+                s?.propose(clean, subject);
+                onPropose?.(clean, subject);
                 setTitle('');
                 onClose();
               }}
@@ -96,7 +97,7 @@ function NewProject({ page, s, open, onClose }: { page: Page; s: ProjectsState; 
   );
 }
 
-function Desktop({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; onNew: () => void }) {
+function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
   return (
     <View style={styles.canvas}>
       <Image decorative source={page.pageIcon} style={styles.pageIcon} />
@@ -140,7 +141,7 @@ function Desktop({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState;
   );
 }
 
-function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; onNew: () => void }) {
+function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => void }) {
   const [detail, setDetail] = useState(false);
   return (
     <View style={styles.phoneRoot}>
@@ -181,14 +182,50 @@ function Phone({ page, h, s, onNew }: { page: Page; h: Home; s: ProjectsState; o
   );
 }
 
+function LiveProjectsDesign() {
+  const query = useLearnerProjects();
+  const propose = useProposeLearnerProject();
+  const [newOpen, setNewOpen] = useState(false);
+  const page = useMemo(() => (query.data ? adaptProjectsPage(query.data) : null), [query.data]);
+
+  if (query.isPending && !page) return <View style={styles.stateWrap}><Loading label="Loading projects" /></View>;
+  if (query.isError || !page) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load projects.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  if (page.projects.length === 0) {
+    return (
+      <Screen title="Projects" subtitle="Explore, create, and submit projects that build real-world skills and NCDC competencies.">
+        <EmptyState
+          icon="sparkle"
+          title="No projects assigned yet"
+          body="Your teacher's NCDC competency projects appear here, or you can propose a project idea."
+          action={<Button label="Propose a project" icon="plus" onPress={() => setNewOpen(true)} />}
+        />
+        <NewProject
+          page={page}
+          open={newOpen}
+          onClose={() => setNewOpen(false)}
+          onPropose={(title, subject) => propose.mutate({ title, subject })}
+        />
+      </Screen>
+    );
+  }
+  return <ProjectsView page={page} onPropose={(title, subject) => propose.mutate({ title, subject })} />;
+}
+
 /** Inventory: the learner's NCDC projects: list, detail, RACE assessment and competency identifiers. */
 export default function ProjectsScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <LiveProjects />;
-  return <ProjectsView page={mock.learner.projectsPage} h={mock.learner.learnerHome} />;
+  if (!mock) return <LiveProjectsDesign />;
+  return <ProjectsView page={mock.learner.projectsPage} />;
 }
 
-function ProjectsView({ page, h }: { page: Page; h: Home }) {
+function ProjectsView({ page, onPropose }: { page: Page; onPropose?: (title: string, subject: string) => void }) {
   const s = useProjects(page);
   const { wide } = useShell();
   const [newOpen, setNewOpen] = useState(false);
@@ -197,13 +234,13 @@ function ProjectsView({ page, h }: { page: Page; h: Home }) {
       {wide ? (
         <PageScroll style={styles.deskBg}>
           <HomeCanvas refWidth={PROJ_REF_WIDTH} trim={PROJ_TRIM}>
-            <Desktop page={page} h={h} s={s} onNew={() => setNewOpen(true)} />
+            <Desktop page={page} s={s} onNew={() => setNewOpen(true)} />
           </HomeCanvas>
         </PageScroll>
       ) : (
-        <Phone page={page} h={h} s={s} onNew={() => setNewOpen(true)} />
+        <Phone page={page} s={s} onNew={() => setNewOpen(true)} />
       )}
-      <NewProject page={page} s={s} open={newOpen} onClose={() => setNewOpen(false)} />
+      <NewProject page={page} s={s} open={newOpen} onClose={() => setNewOpen(false)} onPropose={onPropose} />
     </View>
   );
 }
@@ -259,4 +296,5 @@ const styles = StyleSheet.create({
   btnGhost: { borderWidth: 1.5, borderColor: BLUE, backgroundColor: Maple.surface },
   btnText: { fontSize: 13.5, fontWeight: '600', color: Maple.surface },
   off: { opacity: 0.45 },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

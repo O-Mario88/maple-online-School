@@ -93,6 +93,9 @@ type Store interface {
 	Join(ctx context.Context, learner, session int64, now time.Time) (string, error)
 	Page(ctx context.Context, slug string, now time.Time) (BootcampPage, error)
 	Next(ctx context.Context, now time.Time) (string, error)
+	Saved(ctx context.Context, user int64) ([]int64, error)
+	Save(ctx context.Context, user, bootcamp int64) error
+	Unsave(ctx context.Context, user, bootcamp int64) error
 }
 
 type PostgresStore struct {
@@ -268,6 +271,9 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Post(prefix+"{id}/enrol/", h.enrol)
 		r.Get(prefix+"sessions/", h.sessions)
 		r.Post(prefix+"sessions/{id}/join/", h.join)
+		r.Get(prefix+"saved/", h.saved)
+		r.Put(prefix+"{id}/save/", h.save)
+		r.Delete(prefix+"{id}/save/", h.save)
 	})
 }
 

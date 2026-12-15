@@ -8,13 +8,14 @@ import { Icon } from '@/components/icon';
 import { ShellContext, useShell } from '@/components/ui';
 import { Breakpoints } from '@/constants/theme';
 import { useOptionalAccess } from '@/lib/access/access-context';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { isLiveSection } from '@/lib/careers/sections';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
-import { DESIGN_DATA, mockData } from '@/lib/mock';
-import { useCanOpen } from '@/lib/access/use-role';
-import { activeKey, type NavItem, navFor, type NavMode, navMode, onlyAllowed, type Portal, topBarSplit } from '@/lib/navigation';
+import { useUnreadMessages } from '@/lib/messages/unread';
+import { mockData } from '@/lib/mock';
+import { activeKey, type NavItem, type NavMode, navMode, type Portal, PORTAL_LABELS, topBarSplit } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { useInstalled } from '@/lib/use-installed';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -23,11 +24,15 @@ import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
 import { HIDDEN } from '@/lib/hidden';
+import { personPhoto } from '@/lib/person-photo';
+import { workspaceName } from '@/lib/teacher-workspace';
+
+import { useChosenWorkspace, usePortalMenu, useTeacherWorkspaces } from './use-teacher-menu';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
 export const LEARNER_RAIL = 76;
-const HEADER = 68;
+const HEADER = 64;
 const C = {
   navy: Maple.navyDeep,
   ink: Maple.navy,
@@ -50,20 +55,25 @@ export function useNavMode(): NavMode {
   return navMode({ os: Platform.OS, width, installed });
 }
 
-const TOP_TAB = 76;
-const TOP_TAB_W = TOP_TAB - 2;
-const TOP_BRAND = 200;
-/** Search, notifications and the profile chip. */
-const TOP_RIGHT = 330;
+const TOP_TAB = 82;
+const TOP_TAB_W = 76;
+const TOP_BRAND = 192;
+/** Search, notifications, divider, and the profile chip. */
+const TOP_RIGHT = 256;
 
-/** The learner's one header: brand, search, notifications and the profile and mode menu. */
-export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
+/** The shared top header (learner and teacher portals): brand, tabs/search, notifications and account menu. */
+export function LearnerHeader({ mode = 'sidebar', portal = 'learner' }: { mode?: NavMode; portal?: Portal }) {
   const me = useMe();
   const switcher = useSwitcher();
   const unread = useUnreadCount().data ?? 0;
   const { width } = useWindowDimensions();
-  const name = me.data?.full_name ?? 'Learner';
-  const avatar = mockData()?.learner.learnerHome.avatar;
+  const isTeacher = portal === 'teacher';
+  const name = me.data?.full_name ?? (isTeacher ? 'Teacher' : 'Learner');
+  const roleLabel = PORTAL_LABELS[portal];
+  const sample = isTeacher ? mockData()?.teacher.teacherHome.me.avatar : mockData()?.learner.learnerHome.avatar;
+  const avatar = sample ?? personPhoto(me.data?.photo_url, API_URL);
+  const searchHref: Href = isTeacher ? '/teach/library' : '/learn/explore';
+  const searchPlaceholder = isTeacher ? 'Search classes, students, or resources...' : 'Search subjects, lessons, past papers...';
   const top = mode === 'topbar';
   return (
     <View style={s.header}>
@@ -77,59 +87,72 @@ export function LearnerHeader({ mode = 'sidebar' }: { mode?: NavMode }) {
           <MapleLogo markStyle={s.leaf} markOnly={!(mode === 'topbar' || width >= Breakpoints.extraWide)} />
         </Pressable>
         {mode === 'topbar' ? (
-          <>
-            <TopTabs />
-            <Pressable
-              style={s.searchIcon}
-              onPress={() => openMenuPage('/learn/explore')}
-              accessibilityRole="search"
-              accessibilityLabel="Search subjects, lessons, past papers">
-              <Icon name="search" size={20} color={C.ink} />
-            </Pressable>
-          </>
+          <TopTabs portal={portal} />
         ) : (
           <>
             <Pressable
               style={s.search}
-              onPress={() => openMenuPage('/learn/explore')}
+              onPress={() => openMenuPage(searchHref)}
               accessibilityRole="search"
-              accessibilityLabel="Search subjects, lessons, past papers">
-              <Icon name="search" size={19} color={C.body} />
+              accessibilityLabel={searchPlaceholder}>
+              <Icon name="search" size={18} color={C.body} />
               <Text style={s.searchText} numberOfLines={1}>
-                Search subjects, lessons, past papers...
+                {searchPlaceholder}
               </Text>
             </Pressable>
             <View style={s.flex} />
           </>
         )}
-        <Pressable
-          style={s.bell}
-          onPress={() => openMenuPage('/inbox')}
-          accessibilityRole="button"
-          accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-          hitSlop={8}>
-          <Icon name="bell" size={22} color={C.ink} />
-          {unread > 0 ? <View style={s.bellDot} /> : null}
-        </Pressable>
-        <Pressable
-          style={s.me}
-          onPress={switcher?.open}
-          disabled={!switcher}
-          accessibilityRole="button"
-          accessibilityHint={switcher ? 'Opens the mode switcher' : undefined}
-          testID="signed-in-person">
-          {avatar ? (
-            <Image decorative source={avatar} style={s.avatar} contentFit="cover" />
-          ) : (
-            <View style={[s.avatar, s.avatarBlank]} {...HIDDEN}>
-              <Text style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
+        <View style={s.rightGroup}>
+          {mode === 'topbar' ? (
+            <Pressable
+              style={({ hovered }: { hovered?: boolean }) => [s.iconBtn, hovered && s.hover]}
+              onPress={() => openMenuPage(searchHref)}
+              accessibilityRole="search"
+              accessibilityLabel={searchPlaceholder}
+              hitSlop={4}>
+              <Icon name="search" size={19} color={C.ink} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            style={({ hovered }: { hovered?: boolean }) => [s.iconBtn, hovered && s.hover]}
+            onPress={() => openMenuPage('/inbox')}
+            accessibilityRole="button"
+            accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            hitSlop={4}>
+            <Icon name="bell" size={19} color={C.ink} />
+            {unread > 0 ? <View style={s.bellDot} /> : null}
+          </Pressable>
+          <View style={s.rightDivider} />
+          <Pressable
+            style={({ hovered }: { hovered?: boolean }) => [s.me, hovered && s.meHover]}
+            onPress={switcher?.open}
+            disabled={!switcher}
+            accessibilityRole="button"
+            accessibilityHint={switcher ? 'Opens the mode switcher' : undefined}
+            testID="signed-in-person">
+            {avatar ? (
+              <Image decorative source={avatar} style={s.avatar} contentFit="cover" />
+            ) : (
+              <View style={[s.avatar, s.avatarBlank]} {...HIDDEN}>
+                <Text style={s.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
+              </View>
+            )}
+            <View style={s.meInfo}>
+              <Text style={s.name} numberOfLines={1}>
+                {name}
+              </Text>
+              {isTeacher ? (
+                <TeacherWorkspaceLabel fallback={roleLabel} />
+              ) : (
+                <Text style={s.roleSub} numberOfLines={1}>
+                  {roleLabel}
+                </Text>
+              )}
             </View>
-          )}
-          <Text style={s.name} numberOfLines={1}>
-            {name}
-          </Text>
-          <Icon name="chevronDown" size={16} color={C.ink} />
-        </Pressable>
+            <Icon name="chevronDown" size={14} color={C.body} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -229,16 +252,28 @@ function GoPremium({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Under a teacher's name, the workspace they're working in: the school's name, or Independent Tutor (proposal, section 15). */
+function TeacherWorkspaceLabel({ fallback }: { fallback: string }) {
+  const workspace = workspaceName(useTeacherWorkspaces(true), useChosenWorkspace());
+  return (
+    <Text style={s.roleSub} numberOfLines={1}>
+      {workspace ?? fallback}
+    </Text>
+  );
+}
+
 /** A portal's menu: the main pages, the open section's children, More, and (for learners) Go Premium. */
 export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: boolean; onNavigate?: () => void }) {
   const path = usePathname();
-  const may = useCanOpen();
   // Only what this account's role may open (the API would refuse the rest).
-  const items = useMemo(() => onlyAllowed(navFor(portal, DESIGN_DATA), may), [portal, may]);
+  const items = usePortalMenu(portal);
   const active = activeKey(items, path);
   const main = items.filter((i) => !i.group);
   const more = items.filter((i) => i.group);
-  const [moreOpen, setMoreOpen] = useState(() => more.some((i) => i.key === active));
+  const moreActive = more.some((i) => i.key === active);
+  const [moreState, setMoreState] = useState<{ forActive: string | undefined; open: boolean }>({ forActive: active, open: moreActive });
+  const moreOpen = moreState.forActive === active ? moreState.open : moreActive || moreState.open;
+  const toggleMore = () => setMoreState({ forActive: active, open: !moreOpen });
   const go = (href: string) => {
     onNavigate?.();
     openMenuPage(href as Href);
@@ -254,14 +289,14 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
         ))}
         {more.length ? (
           <Pressable
-            style={[s.item, rail && s.itemRail]}
-            onPress={() => setMoreOpen(!moreOpen)}
+            style={[s.item, rail && s.itemRail, !moreOpen && moreActive && s.itemOn]}
+            onPress={toggleMore}
             accessibilityRole="button"
             accessibilityState={{ expanded: moreOpen }}
             accessibilityLabel="More pages">
-            <Icon name="more" size={21} color={C.ink} />
-            {!rail ? <Text style={s.itemText}>More</Text> : null}
-            {!rail ? <Icon name={moreOpen ? 'chevronDown' : 'chevronRight'} size={14} color={C.body} /> : null}
+            <Icon name="more" size={21} color={!moreOpen && moreActive ? C.white : C.ink} />
+            {!rail ? <Text style={[s.itemText, !moreOpen && moreActive && s.itemTextOn]}>More</Text> : null}
+            {!rail ? <Icon name={moreOpen ? 'chevronDown' : 'chevronRight'} size={14} color={!moreOpen && moreActive ? C.white : C.body} /> : null}
           </Pressable>
         ) : null}
         {moreOpen
@@ -273,22 +308,22 @@ export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: 
   );
 }
 
-/** The learner's one sidebar (an installed app on a computer, or a tablet). */
-export function LearnerSidebar() {
+/** The light collapsible sidebar (an installed app on a computer, or a tablet). */
+export function LearnerSidebar({ portal = 'learner' }: { portal?: Portal } = {}) {
   const { width } = useWindowDimensions();
   return (
     <View style={[s.side, { width: learnerSideWidth(width) }]}>
-      <PortalNav portal="learner" rail={width < Breakpoints.extraWide} />
+      <PortalNav portal={portal} rail={width < Breakpoints.extraWide} />
     </View>
   );
 }
 
 /** The browser top bar's menu: the main pages that fit, and More for the rest. */
-function TopTabs() {
+function TopTabs({ portal }: { portal: Portal }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
-  const may = useCanOpen();
-  const items = useMemo(() => onlyAllowed(navFor('learner', DESIGN_DATA), may), [may]);
+  const unreadMessages = useUnreadMessages();
+  const items = usePortalMenu(portal);
   const active = activeKey(items, path);
   const row = pageWidth(width) - PAGE_GUTTER * 2;
   const slots = Math.floor((row - TOP_BRAND - TOP_RIGHT) / TOP_TAB) - 1;
@@ -301,6 +336,7 @@ function TopTabs() {
       <View style={s.topTabList} accessibilityRole="tablist">
         {tabs.map((i) => {
           const on = i.key === active;
+          const hasDot = i.key === 'messages' && unreadMessages > 0;
           return (
             <Pressable
               key={i.key}
@@ -310,7 +346,10 @@ function TopTabs() {
               accessibilityState={{ selected: on }}
               // The name it's read by is the label it shows (WCAG 2.5.3), so "Videos" is "Videos" to everyone.
               accessibilityLabel={i.short ?? i.label}>
-              <Icon name={i.icon} size={20} color={on ? C.blue : C.ink} />
+              <View style={s.tabIconWrap}>
+                <Icon name={i.icon} size={18} color={on ? C.blue : C.ink} />
+                {hasDot ? <View style={s.tabDot} /> : null}
+              </View>
               <Text style={[s.topTabText, on && s.topTabTextOn]} numberOfLines={1}>
                 {i.short ?? i.label}
               </Text>
@@ -319,34 +358,40 @@ function TopTabs() {
           );
         })}
       </View>
-      <Pressable
-        style={({ hovered }) => [s.topTab, moreOn && s.topTabOn, hovered && !moreOn && s.hover]}
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel="More pages">
-        <Icon name="more" size={20} color={moreOn ? C.blue : C.ink} />
-        <Text style={[s.topTabText, moreOn && s.topTabTextOn]}>More</Text>
-        {moreOn ? <View style={s.topLine} /> : null}
-      </Pressable>
+      {more.length > 0 ? (
+        <Pressable
+          style={({ hovered }) => [s.topTab, moreOn && s.topTabOn, hovered && !moreOn && s.hover]}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel="More pages">
+          <View style={s.tabIconWrap}>
+            <Icon name="more" size={18} color={moreOn ? C.blue : C.ink} />
+          </View>
+          <Text style={[s.topTabText, moreOn && s.topTabTextOn]}>More</Text>
+          {moreOn ? <View style={s.topLine} /> : null}
+        </Pressable>
+      ) : null}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.menuScrim} onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu">
-          <View style={s.menu}>
-            <ScrollView contentContainerStyle={s.menuList}>
-              {more.map((i) => (
-                <Item
-                  key={i.key}
-                  item={i}
-                  sub
-                  rail={false}
-                  active={i.key === active}
-                  onPress={() => {
-                    setOpen(false);
-                    openMenuPage(i.href as Href);
-                  }}
-                />
-              ))}
-            </ScrollView>
+          <View style={s.menuAlign}>
+            <View style={s.menu}>
+              <ScrollView contentContainerStyle={s.menuList}>
+                {more.map((i) => (
+                  <Item
+                    key={i.key}
+                    item={i}
+                    sub
+                    rail={false}
+                    active={i.key === active}
+                    onPress={() => {
+                      setOpen(false);
+                      openMenuPage(i.href as Href);
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            </View>
           </View>
         </Pressable>
       </Modal>
@@ -402,8 +447,8 @@ const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   root: { flex: 1, backgroundColor: C.canvas },
   row: { flex: 1, flexDirection: 'row' },
-  header: { height: HEADER, borderBottomWidth: 1, borderBottomColor: Maple.blueSelected, backgroundColor: C.white },
-  headerRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 18, paddingRight: 28 },
+  header: { height: HEADER, borderBottomWidth: 1, borderBottomColor: Maple.border, backgroundColor: C.white },
+  headerRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, paddingRight: PAGE_GUTTER },
   headerRowTop: {
     flex: 1,
     width: '100%',
@@ -411,35 +456,54 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 18,
+    justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: PAGE_GUTTER,
   },
-  brandTop: { width: TOP_BRAND, paddingLeft: 0 },
+  brandTop: { minWidth: TOP_BRAND, flexShrink: 0, paddingLeft: 0 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 22 },
-  leaf: { width: 36, height: 38 },
+  leaf: { width: 34, height: 34 },
   brandName: { fontSize: 21, lineHeight: 23, fontWeight: '700', color: C.navy },
   brandSub: { fontSize: 10.5, lineHeight: 12, fontWeight: '600', color: C.navy },
   search: {
     flex: 1,
-    maxWidth: 620,
-    height: 42,
+    maxWidth: 560,
+    height: 38,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    borderRadius: 21,
+    gap: 10,
+    paddingHorizontal: 14,
+    borderRadius: 19,
     borderWidth: 1,
-    borderColor: Maple.disabledBorder,
-    backgroundColor: C.white,
+    borderColor: Maple.border,
+    backgroundColor: Maple.canvas,
   },
-  searchText: { flex: 1, fontSize: 14, color: C.body },
-  bell: { padding: 4 },
-  bellDot: { position: 'absolute', right: 2, top: 2, width: 9, height: 9, borderRadius: 5, backgroundColor: Maple.error },
-  me: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 38, height: 38, borderRadius: 19 },
+  searchText: { flex: 1, fontSize: 13.5, color: C.body },
+  rightGroup: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+  },
+  rightDivider: { width: 1, height: 22, backgroundColor: Maple.border, marginHorizontal: 2 },
+  bellDot: { position: 'absolute', right: 6, top: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: Maple.error, borderWidth: 1.5, borderColor: C.white },
+  me: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+  },
+  meHover: { backgroundColor: Maple.blueSoft },
+  meInfo: { gap: 1, maxWidth: 130 },
+  avatar: { width: 34, height: 34, borderRadius: 17 },
   avatarBlank: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSelected },
-  avatarText: { fontSize: 15, fontWeight: '700', color: C.blue },
-  name: { maxWidth: 180, fontSize: 15, fontWeight: '600', color: C.navy },
+  avatarText: { fontSize: 14, fontWeight: '700', color: C.blue },
+  name: { fontSize: 13.5, lineHeight: 16, fontWeight: '600', color: C.navy },
+  roleSub: { fontSize: 11, lineHeight: 13, fontWeight: '500', color: Maple.muted },
   side: { borderRightWidth: 1, borderRightColor: Maple.blueSelected, backgroundColor: C.white },
   nav: { gap: 3, paddingTop: 12, paddingBottom: 12 },
   item: {
@@ -462,23 +526,33 @@ const s = StyleSheet.create({
   subOn: { backgroundColor: C.soft },
   subText: { flex: 1, fontSize: 13, color: C.ink },
   subTextOn: { fontWeight: '600', color: C.blue },
-  searchIcon: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Maple.disabledBorder,
-  },
-  topTabs: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  topTabList: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  topTab: { width: TOP_TAB_W, height: 58, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
+  topTabs: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  topTabList: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  topTab: { width: TOP_TAB_W, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
   topTabOn: { backgroundColor: C.soft },
-  topTabText: { fontSize: 11, color: C.ink },
+  tabIconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  tabDot: {
+    position: 'absolute',
+    right: -4,
+    top: -2,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: Maple.error,
+    borderWidth: 1,
+    borderColor: C.white,
+  },
+  topTabText: { fontSize: 11.5, fontWeight: '500', color: C.ink },
   topTabTextOn: { fontWeight: '600', color: C.blue },
-  topLine: { position: 'absolute', left: 14, right: 14, bottom: -5, height: 3, borderRadius: 2, backgroundColor: C.blue },
-  menuScrim: { flex: 1, alignItems: 'flex-end', paddingTop: HEADER, paddingRight: 24 },
+  topLine: { position: 'absolute', left: 12, right: 12, bottom: -6, height: 3, borderRadius: 2, backgroundColor: C.blue },
+  menuScrim: { flex: 1, paddingTop: HEADER },
+  menuAlign: {
+    width: '100%',
+    maxWidth: PAGE_MAX_WIDTH,
+    alignSelf: 'center',
+    alignItems: 'flex-end',
+    paddingHorizontal: PAGE_GUTTER,
+  },
   menu: {
     width: 260,
     maxHeight: 520,

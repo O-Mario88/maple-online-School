@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Image } from '@/components/picture';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -478,15 +479,24 @@ export function PayablesDesk({ c, live }: { c: PayablesData; live?: PayablesLive
           </>
         }
       />
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+      />
       <FinStats items={u.stats} />
-      <View style={styles.row}>
-        <Trend d={u.d} />
-        <StatusRing u={u} />
-        <View style={styles.side}>
-          <EligibilityPanel u={u} />
+      {u.tab === 'Overview' || u.tab === 'Settings' ? (
+        <View style={styles.row}>
+          <Trend d={u.d} />
+          <StatusRing u={u} />
+          <View style={styles.side}>
+            <EligibilityPanel u={u} />
+          </View>
         </View>
-      </View>
+      ) : null}
       <View style={styles.row}>
         <FinPanel icon="people" title={`Teacher Payables (${num(u.d.tpTotals.teachers)})`} right={<Filters u={u} />} style={styles.flex}>
           <DataTable columns={cols()} rows={u.rows} rowKey={(t) => t.id} check selected={u.selected} onToggle={u.toggle} compact menu onMenu={u.manage} onRowPress={u.manage} />
@@ -513,7 +523,15 @@ export function PayablesPhone({ c, live }: { c: PayablesData; live?: PayablesLiv
         <PrimaryBtn label="Process Payouts" icon="send" onPress={u.processAll} style={styles.flex} />
         <OutlineBtn label="Adjust" icon="plus" onPress={() => u.adjustment()} />
       </View>
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+        phone
+      />
       <EligibilityPanel u={u} />
       <Breakdown u={u} />
       {u.rows.map((t) => (

@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -24,7 +24,7 @@ const TAB_ICON: Record<SquadTab, IconName> = { Overview: 'grid', Chat: 'chat', '
 export const invite = (s: SquadState) =>
   Share.share({ message: `Join my study squad "${s.squad.name}" on Maple with the code ${s.squad.code}. A teacher moderates the chat.` }).catch(() => undefined);
 
-export function CardHead({ icon, title, right }: { icon?: number; title: string; right?: React.ReactNode }) {
+export function CardHead({ icon, title, right }: { icon?: Picture; title: string; right?: React.ReactNode }) {
   return (
     <View style={styles.cardHead}>
       {icon ? <Image decorative source={icon} style={styles.cardIcon} contentFit="contain" /> : null}

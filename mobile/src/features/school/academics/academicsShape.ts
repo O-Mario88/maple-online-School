@@ -1,5 +1,6 @@
 import type { IconName } from '@/lib/icons';
 import type { AdminTable, NavItem, SubjectTone } from '@/mock/portal';
+import { toSchoolFlatNav } from '@/features/school/navigation/school-navigation';
 
 /** A table on the page; rowMenu is false for one whose rows open nothing, so they draw no options menu. */
 export type AcademicsTable = AdminTable & { rowMenu?: boolean };
@@ -7,19 +8,8 @@ export type AcademicsTable = AdminTable & { rowMenu?: boolean };
 /** A configuration table's layout: its title, buttons and columns. Rows come from sample or real data. */
 export type AdminTableShape = Omit<AcademicsTable, 'rows'>;
 
-/** The Academics page's own sidebar. */
-export const ACADEMICS_NAV = [
-  { label: 'Dashboard', icon: 'home', href: '/' },
-  { label: 'Students', icon: 'people', href: '/admin/rosters' },
-  { label: 'Teachers', icon: 'people', href: '/admin/rosters' },
-  { label: 'Classes', icon: 'columns', href: '/admin/rosters' },
-  { label: 'Academics', icon: 'cap', href: '/admin/academics' },
-  { label: 'Attendance', icon: 'calendar', href: '/admin/attendance' },
-  { label: 'Fees & Billing', icon: 'wallet', href: '/admin/accounting' },
-  { label: 'Reports', icon: 'chart', href: '/admin/attendance' },
-  { label: 'Communication', icon: 'chat', href: '/messages' },
-  { label: 'Settings', icon: 'settings', href: '/admin/settings' },
-] as readonly NavItem[];
+/** Shared Institution Admin navigation list projected from the single authoritative registry. */
+export const ACADEMICS_NAV: readonly NavItem[] = toSchoolFlatNav();
 
 /** The summary strip's parts; counts come from sample or real data. */
 export const ACADEMICS_SECTIONS = [

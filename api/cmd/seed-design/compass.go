@@ -17,13 +17,26 @@ import (
 // The design's Career Compass (learner.careerCompass, /learn/careers): its careers, scholarships and
 // events, universities and programs become the directory Maple writes (site_content "career-compass"),
 // its pictures (institutions' photos and crests included) site images under careers/, and the sample
-// learner's answers, saves, steps and event sign-ups the design learner's own (learner_compass).
-// Counselors and communities stay out.
+// learner's answers, saves, steps and event sign-ups the design learner's own (learner_compass). Its
+// moderated communities and their next group session join the directory, each community's member count
+// as the figure brought forward. Counsellors are seeded with counselling (counselling.go).
 
 type sampleCareer struct {
 	compass.Career
-	Photo  *assetRef `json:"photo"`
-	OLevel string    `json:"oLevel"`
+	Photo      *assetRef `json:"photo"`
+	OLevel     string    `json:"oLevel"`
+	ProgramIDs []string  `json:"programIds"`
+}
+
+type sampleCommunity struct {
+	compass.Community
+	ActiveThisWeek int       `json:"activeThisWeek"`
+	Photo          *assetRef `json:"photo"`
+}
+
+type sampleGroupSession struct {
+	compass.GroupSession
+	Photo *assetRef `json:"photo"`
 }
 
 type sampleEvent struct {
@@ -77,12 +90,16 @@ type exportedCompass struct {
 	Events       []sampleEvent         `json:"events"`
 	Universities []sampleUniversity    `json:"universities"`
 	Programs     []sampleProgram       `json:"programs"`
+	Communities  []sampleCommunity     `json:"communities"`
+	GroupSession *sampleGroupSession   `json:"groupSession"`
 	Answers      compass.Answers       `json:"answers"`
 	Preferences  map[string]int        `json:"preferences"`
 	Saved        struct {
 		Careers          []string `json:"careers"`
 		Scholarships     []string `json:"scholarships"`
 		ScholarshipPlans []string `json:"scholarshipPlans"`
+		Programs         []string `json:"programs"`
+		Communities      []string `json:"communities"`
 	} `json:"saved"`
 	Viewed        []string          `json:"viewed"`
 	Actions       []compass.Action  `json:"actions"`
@@ -138,7 +155,7 @@ func compassFromExport(raw json.RawMessage) (compassSeed, error) {
 	}
 	for _, c := range s.Careers {
 		career := c.Career
-		career.OLevel, career.Photo = c.OLevel, picture(c.Photo)
+		career.OLevel, career.Photo, career.ProgramIDs = c.OLevel, picture(c.Photo), c.ProgramIDs
 		d.Careers = append(d.Careers, career)
 	}
 	for _, e := range s.Events {
@@ -162,9 +179,20 @@ func compassFromExport(raw json.RawMessage) (compassSeed, error) {
 		p.Accreditation = compass.Accreditation{Status: sp.Accreditation.Status, VerifiedOn: sp.Accreditation.VerifiedOn, Evidence: sp.Accreditation.Evidence}
 		d.Programs = append(d.Programs, p)
 	}
+	for _, c := range s.Communities {
+		g := c.Community
+		g.ActiveThisWeek, g.Photo = c.ActiveThisWeek, picture(c.Photo)
+		d.Communities = append(d.Communities, g)
+	}
+	if s.GroupSession != nil {
+		gs := s.GroupSession.GroupSession
+		gs.Photo = picture(s.GroupSession.Photo)
+		d.GroupSession = &gs
+	}
 	m := compass.Mine{
 		Answers: s.Answers, Preferences: s.Preferences, SavedCareers: s.Saved.Careers, SavedScholarships: s.Saved.Scholarships,
-		ScholarshipPlans: s.Saved.ScholarshipPlans, Viewed: s.Viewed, Actions: s.Actions, Registrations: s.Registrations,
+		ScholarshipPlans: s.Saved.ScholarshipPlans, SavedPrograms: s.Saved.Programs, Communities: s.Saved.Communities,
+		Viewed: s.Viewed, Actions: s.Actions, Registrations: s.Registrations,
 	}
 	if problem := compass.Check(m, d); problem != "" {
 		return compassSeed{}, fmt.Errorf("the sample learner's Career Compass doesn't fit the sample directory: %s", problem)

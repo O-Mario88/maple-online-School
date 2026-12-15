@@ -41,14 +41,18 @@ type Action struct {
 // Mine is a learner's own Career Compass. Private to them: no institution sees who saved or
 // registered for anything.
 type Mine struct {
-	Answers           Answers           `json:"answers"`
-	Preferences       map[string]int    `json:"preferences"`
-	SavedCareers      []string          `json:"saved_careers"`
-	SavedScholarships []string          `json:"saved_scholarships"`
-	ScholarshipPlans  []string          `json:"scholarship_plans"`
-	Viewed            []string          `json:"viewed"`
-	Actions           []Action          `json:"actions"`
-	Registrations     map[string]string `json:"registrations"`
+	Answers           Answers        `json:"answers"`
+	Preferences       map[string]int `json:"preferences"`
+	SavedCareers      []string       `json:"saved_careers"`
+	SavedScholarships []string       `json:"saved_scholarships"`
+	ScholarshipPlans  []string       `json:"scholarship_plans"`
+	SavedPrograms     []string       `json:"saved_programs"`
+	SavedInstitutions []string       `json:"saved_institutions"`
+	// Communities are the career communities the learner joined.
+	Communities   []string          `json:"communities"`
+	Viewed        []string          `json:"viewed"`
+	Actions       []Action          `json:"actions"`
+	Registrations map[string]string `json:"registrations"`
 }
 
 func orEmpty[T any](xs []T) []T {
@@ -71,6 +75,9 @@ func tidy(m Mine) Mine {
 	out.SavedCareers = orEmpty(m.SavedCareers)
 	out.SavedScholarships = orEmpty(m.SavedScholarships)
 	out.ScholarshipPlans = orEmpty(m.ScholarshipPlans)
+	out.SavedPrograms = orEmpty(m.SavedPrograms)
+	out.SavedInstitutions = orEmpty(m.SavedInstitutions)
+	out.Communities = orEmpty(m.Communities)
 	out.Viewed = orEmpty(m.Viewed)
 	out.Actions = orEmpty(m.Actions)
 	return out
@@ -147,6 +154,15 @@ func Check(m Mine, d Directory) string {
 	careers := ids(d.Careers, func(c Career) string { return c.ID })
 	scholarships := ids(d.Scholarships, func(s Scholarship) string { return s.ID })
 	events := ids(d.Events, func(e Event) string { return e.ID })
+	// Only a program at a listed institution is offered, so only those can be saved.
+	listed := ids(d.Universities, func(u University) string { return u.ID })
+	programs := []string{}
+	for _, p := range d.Programs {
+		if slices.Contains(listed, p.UniversityID) {
+			programs = append(programs, p.ID)
+		}
+	}
+	communities := ids(d.Communities, func(c Community) string { return c.ID })
 	for _, problem := range []string{
 		within("interests", m.Answers.Interests, d.Options.Interests),
 		within("strengths", m.Answers.Strengths, d.Options.Strengths),
@@ -156,6 +172,9 @@ func Check(m Mine, d Directory) string {
 		within("careers", m.Viewed, careers),
 		within("scholarships", m.SavedScholarships, scholarships),
 		within("scholarships", m.ScholarshipPlans, scholarships),
+		within("programs", m.SavedPrograms, programs),
+		within("institutions", m.SavedInstitutions, listed),
+		within("communities", m.Communities, communities),
 		checkRegistrations(m.Registrations, events),
 		checkActions(m.Actions),
 	} {

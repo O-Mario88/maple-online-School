@@ -42,12 +42,15 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/inbox"
 	"github.com/O-Mario88/maple-online-School/api/internal/insights"
 	"github.com/O-Mario88/maple-online-School/api/internal/institutions"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerbilling"
 	"github.com/O-Mario88/maple-online-School/api/internal/learnerhome"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerplan"
 	"github.com/O-Mario88/maple-online-School/api/internal/learning"
 	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/lessons"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
+	"github.com/O-Mario88/maple-online-School/api/internal/mastery"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
 	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
@@ -206,7 +209,7 @@ func run() error {
 	join := signup.NewHandler(signup.NewPostgresStore(pool), signup.Signer{Key: cfg.JWTSigningKey}, mailer(cfg.SMTP), cfg.AppURL)
 
 	storefrontH := storefront.NewHandler(storefront.NewPostgresStore(pool))
-	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, teacherhome.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, teachercalendar.NewHandler(pool, signedIn).Mount, teacherlearners.NewHandler(pool, signedIn).Mount, teacherclasses.NewHandler(pool, signedIn).Mount, teacherscope.NewHandler(pool, signedIn).Mount, teacherlibrary.NewHandler(pool, teacherlibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn).Mount, teacherearnings.NewHandler(pool, signedIn).Mount, teachergrading.NewHandler(pool, signedIn).Mount, teacherattendance.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, certificates.NewHandler(certificates.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefrontH.Mount, func(r chi.Router) { storefrontH.MountEditor(r, signedIn) }, ops.NewHandler(ops.NewPostgresStore(pool).WithCharger(tutoringStore), signedIn).Mount, applications.Mount, saved.Mount}
+	modules := []func(chi.Router){auth.Mount, work.Mount, classes.Mount, cards.Mount, week.Mount, schools.Mount, catalog.Mount, curriculum.NewSetupHandler(pool, signedIn).Mount, account.NewHandler(pool, signedIn).Mount, careercompass.NewHandler(pool, signedIn).Mount, course.NewHandler(pool, signedIn).Mount, subjects.NewHandler(pool, library.NewPostgresStore(pool), signedIn).Mount, videolessons.NewHandler(pool, signedIn).Mount, learnerhome.NewHandler(pool, signedIn).Mount, learnerplan.NewHandler(pool, signedIn).Mount, teacherhome.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, teachercalendar.NewHandler(pool, signedIn).Mount, teacherlearners.NewHandler(pool, signedIn).Mount, teacherclasses.NewHandler(pool, signedIn).Mount, teacherscope.NewHandler(pool, signedIn).Mount, teacherlibrary.NewHandler(pool, teacherlibrary.Files{Blobs: media.DiskBlobs{Dir: cfg.MediaDir}, Links: library.FileSigner(cfg.JWTSigningKey)}, media.NewPhotoLinks(pool, signer), signedIn).Mount, teacherearnings.NewHandler(pool, signedIn).Mount, teachergrading.NewHandler(pool, signedIn).Mount, teacherattendance.NewHandler(pool, media.NewPhotoLinks(pool, signer), signedIn).Mount, plans.Mount, live.Mount, join.Mount, shelf.Mount, fees.Mount, households.Mount, notes.Mount, watch.Mount, talk.Mount, compass.Mount, directory.Mount, standing.Mount, images.Mount, rescue.Mount, camps.Mount, open.Mount, reminders.NewHandler(remind, signedIn).Mount, feed.Mount, site.NewHandler(site.NewPostgresStore(pool)).Mount, pastpapers.NewHandler(pastpapers.NewPostgresStore(pool)).Mount, certificates.NewHandler(certificates.NewPostgresStore(pool)).Mount, practice.NewHandler(pool, signedIn).Mount, catalogue.NewHandler(catalogue.NewPostgresStore(pool)).Mount, storefrontH.Mount, func(r chi.Router) { storefrontH.MountEditor(r, signedIn) }, ops.NewHandler(ops.NewPostgresStore(pool).WithCharger(tutoringStore), signedIn).Mount, applications.Mount, saved.Mount}
 	// A learner under 18 asks a parent or guardian, who agrees from a private link (guardian consent, T-44).
 	modules = append(modules, func(r chi.Router) { join.MountConsent(r, signedIn) })
 	// Signing in without a password: a phone approves a shared computer's code, and a learner uses their school badge.
@@ -240,6 +243,12 @@ func run() error {
 	schoolBooks := schoolbooks.NewHandler(pool, signedIn, media.DiskBlobs{Dir: cfg.MediaDir}).WithMailer(mailer(cfg.SMTP), cfg.AppURL)
 	modules = append(modules, schoolBooks.Mount)
 	go runSchoolTaxAlerts(ctx, schoolBooks, ledgerPass)
+	// Learner Billing & Subscriptions (/learn/billing), with sandbox checkout.
+	modules = append(modules, learnerbilling.NewHandler(pool, signedIn, cfg.Finance.Sandbox).Mount)
+	// Python-powered Academic Intelligence, Skill Tree & Evidence-Based Mastery Engine.
+	masteryClient := mastery.NewClient(cfg.IntelligenceURL)
+	modules = append(modules, mastery.NewHandler(pool, masteryClient, signedIn).Mount)
+	go mastery.NewOutboxDispatcher(pool, masteryClient).Run(ctx, 15*time.Second)
 	if cfg.DesignPages {
 		// The local design database's sample pages (config allows this only on a *_design database, never in production).
 		modules = append(modules, designpages.NewHandler(designpages.NewPostgresStore(pool)).Mount)

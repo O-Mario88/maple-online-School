@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -26,7 +26,7 @@ type Tab = (typeof TABS)[number];
 
 const asId = (n: number) => identifierFor(n, 3);
 
-function Row({ icon, label, id, color }: { icon: number; label: string; id: number; color?: string }) {
+function Row({ icon, label, id, color }: { icon: Picture; label: string; id: number; color?: string }) {
   const identifier = asId(id);
   return (
     <View style={styles.row} accessible accessibilityLabel={`${label}: identifier ${id}, ${identifier.label}`}>

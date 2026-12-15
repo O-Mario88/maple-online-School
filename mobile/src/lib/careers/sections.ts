@@ -1,5 +1,4 @@
 import type { IconName } from '@/lib/icons';
-import { MOCK_DATA } from '@/lib/mock';
 
 /** Career Compass sections, in the desktop reference's sidebar order. The key is the page's `?tab=`; `nav` fits the sidebar. */
 export const COMPASS_SECTIONS = [
@@ -18,14 +17,8 @@ export type CompassSection = (typeof COMPASS_SECTIONS)[number]['key'];
 
 export const isCompassSection = (v: unknown): v is CompassSection => COMPASS_SECTIONS.some((x) => x.key === v);
 
-/** Sections a real build leaves out until Maple has them: universities and programs (and the planner that plans them), and communities. */
-const HELD: readonly CompassSection[] = ['programs', 'applications', 'communities'];
-
-/** The sections a build shows: all of them in a sample build, the ones Maple can serve in a real one. */
-export const liveSections = (sample: boolean) => (sample ? COMPASS_SECTIONS : COMPASS_SECTIONS.filter((x) => !HELD.includes(x.key)));
-
-/** This build's sections, for the sidebar, the page's tabs and the address (?tab=). */
-export const LIVE_COMPASS_SECTIONS = liveSections(MOCK_DATA);
+/** This build's sections, for the sidebar, the page's tabs and the address (?tab=): every one, each served by the API. */
+export const LIVE_COMPASS_SECTIONS = COMPASS_SECTIONS;
 
 export const isLiveSection = (v: unknown): v is CompassSection => LIVE_COMPASS_SECTIONS.some((x) => x.key === v);
 export const compassHref = (key: CompassSection) => (key === 'home' ? '/learn/careers' : `/learn/careers?tab=${key}`);

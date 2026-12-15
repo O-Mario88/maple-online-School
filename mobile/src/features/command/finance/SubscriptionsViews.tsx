@@ -114,8 +114,18 @@ function useSubs(d: D, live?: SubscriptionsLive) {
     const nameOf = (id: string) => plans.find((x) => x.id === id)?.name ?? id;
     const due = (s: SubLine, n: number) => renewalsDue([s], d.TODAY, n).length > 0;
     const inTab = (s: SubLine) =>
-      tab === 'Renewals' ? due(s, 30) : tab === 'Trials' ? s.status === 'Trial' : tab === 'Failed Payments' ? s.status === 'Past Due' : tab === 'Cancellations' ? s.status === 'Cancelled' : true;
-    return list.filter(
+      tab === 'Renewals'
+        ? due(s, 30)
+        : tab === 'Trials'
+          ? s.status === 'Trial'
+          : tab === 'Failed Payments'
+            ? s.status === 'Past Due'
+            : tab === 'Cancellations'
+              ? s.status === 'Cancelled'
+              : tab === 'Upgrades & Downgrades' || tab === 'Recurring Revenue'
+                ? s.status === 'Active'
+                : true;
+    const filtered = list.filter(
       (s) =>
         inTab(s) &&
         (kind === 'All' || s.kind === kind) &&
@@ -126,6 +136,11 @@ function useSubs(d: D, live?: SubscriptionsLive) {
         (period === 'Period: All Time' || s.start.startsWith(d.TODAY.slice(0, 4))) &&
         (!q || `${s.subscriber} ${s.ref} ${nameOf(s.plan)}`.toLowerCase().includes(q)),
     );
+    if (tab === 'Recurring Revenue' || tab === 'Upgrades & Downgrades') {
+      const priceOf = (id: string) => plans.find((x) => x.id === id)?.price ?? 0;
+      return [...filtered].sort((a, b) => priceOf(b.plan) * CYCLE[b.billing] - priceOf(a.plan) * CYCLE[a.billing]);
+    }
+    return filtered;
   }, [list, tab, kind, status, planF, billing, renewal, period, query, d.TODAY, plans]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);

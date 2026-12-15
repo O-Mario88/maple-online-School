@@ -1,20 +1,21 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router, usePathname } from 'expo-router';
-import { type ReactNode, useSyncExternalStore } from 'react';
+import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { RefScale } from '@/features/public/home/RefScale';
-import { useCanOpen } from '@/lib/access/use-role';
+import { UnifiedSchoolSidebar } from '@/features/school/navigation/SchoolSidebar';
+import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
-import type { NavItem, PortalChild } from '@/mock/portal';
+import type { NavItem, PortalChild } from './portalTypes';
 import { openMenuPage } from '@/lib/menu-nav';
 import { isSchoolRefPath } from '@/lib/portal-frame';
 
 import { CountBadge } from './PortalParts';
 import { BLUE, BODY, CANVAS, DESK_MIN_WIDTH, LINE, MUTED, NAVY, SELECT, WHITE } from './tokens';
+import { FloatingTabBar } from '@/components/shell/FloatingTabBar';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -22,6 +23,8 @@ import { Overlay } from '@/constants/palette';
 import { isServed } from '@/lib/served';
 import { HIDDEN } from '@/lib/hidden';
 
+
+const useSafeCanOpen = typeof useOptionalCanOpen === 'function' ? useOptionalCanOpen : useCanOpen;
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
 export const PORTAL_TOP_HEIGHT = 86;
@@ -94,18 +97,57 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
   );
 }
 
-/** A grey rounded search field. */
-export function SearchField({ placeholder, style }: { placeholder: string; style?: object }) {
+/** A grey rounded search field with role-filtered instant portal route handoff when `items` are supplied. */
+export function SearchField({ placeholder, style, items }: { placeholder: string; style?: object; items?: readonly NavItem[] }) {
+  const [query, setQuery] = useState('');
+  const may = useSafeCanOpen();
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || !items?.length) return [];
+    return items
+      .filter((n) => n.href && (!may || may(n.href)) && `${n.label} ${n.href}`.toLowerCase().includes(q))
+      .slice(0, 7);
+  }, [items, may, query]);
+  const jump = (href: string) => {
+    setQuery('');
+    router.push(href as never);
+  };
   return (
-    <View style={[styles.search, style]}>
-      <Icon name="search" size={19} color={BODY} />
-      <TextInput style={styles.searchInput} placeholder={placeholder} placeholderTextColor={MUTED} accessibilityLabel="Search" />
+    <View style={[styles.searchWrap, style]}>
+      <View style={styles.search}>
+        <Icon name="search" size={19} color={BODY} />
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => {
+            if (matches[0]?.href) jump(matches[0].href);
+          }}
+          placeholder={placeholder}
+          placeholderTextColor={MUTED}
+          accessibilityLabel="Search"
+        />
+      </View>
+      {query.trim() && items?.length ? (
+        <View style={styles.jumpMenu}>
+          {matches.length === 0 ? (
+            <Text style={styles.jumpEmpty}>No matching pages</Text>
+          ) : (
+            matches.map((n) => (
+              <Pressable key={`${n.label}-${n.href}`} style={styles.jumpRow} onPress={() => n.href && jump(n.href)} accessibilityRole="link">
+                <Icon name={n.icon} size={16} color={BLUE} />
+                <Text style={styles.jumpLabel}>{n.label}</Text>
+              </Pressable>
+            ))
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 /** The signed-in person at the right of the desktop top bar; opens the mode switcher. */
-export function MeChip({ name, role, avatar, initial }: { name: string; role: string; avatar?: number; initial?: string }) {
+export function MeChip({ name, role, avatar, initial }: { name: string; role: string; avatar?: Picture; initial?: string }) {
   const switcher = useSwitcher();
   return (
     <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
@@ -189,7 +231,7 @@ export function ParentTopBar({
   search,
 }: {
   list: readonly PortalChild[];
-  me: { name: string; mode: string; avatar: number; notifications: number };
+  me: { name: string; mode: string; avatar: Picture; notifications: number };
   search?: string;
 }) {
   return (
@@ -199,7 +241,7 @@ export function ParentTopBar({
       </View>
       <ChildPills list={list} compact={!search} />
       <View style={styles.flex} />
-      {search ? <SearchField placeholder={search} style={styles.topSearch} /> : null}
+      {search ? <SearchField placeholder={search} style={styles.topSearch} items={PARENT_NAV} /> : null}
       <Bell count={me.notifications} />
       <MeChip name={me.name} role={me.mode} avatar={me.avatar} />
     </View>
@@ -212,6 +254,8 @@ export const PARENT_NAV: readonly NavItem[] = [
   { label: 'Academics', icon: 'book', href: '/family/academics' },
   { label: 'Messages', icon: 'chat', href: '/messages' },
   { label: 'Calendar', icon: 'calendar', href: '/family/attendance' },
+  { label: 'Approvals', icon: 'check', href: '/family/approvals' },
+  { label: 'Fees', icon: 'wallet', href: '/fees' },
   { label: 'Library', icon: 'library', href: '/learn/library' },
   { label: 'Settings', icon: 'settings', href: '/family/settings' },
 ];
@@ -225,7 +269,7 @@ export function ParentDesk({
   children,
 }: {
   list: readonly PortalChild[];
-  me: { name: string; mode: string; avatar: number; notifications: number };
+  me: { name: string; mode: string; avatar: Picture; notifications: number };
   search: string;
   active: string;
   children: ReactNode;
@@ -246,17 +290,19 @@ export function SchoolTopBar({
   search,
   me,
   help = false,
+  nav,
 }: {
   search: string;
-  me: { name: string; role: string; avatar?: number; initial: string; notifications: number };
+  me: { name: string; role: string; avatar?: Picture; initial: string; notifications: number };
   help?: boolean;
+  nav?: readonly NavItem[];
 }) {
   return (
-    <View style={styles.top}>
+    <View style={[styles.top, styles.topLayer]}>
       <View style={styles.topLogo}>
         <Logo />
       </View>
-      <SearchField placeholder={search} style={styles.schoolSearch} />
+      <SearchField placeholder={search} style={styles.schoolSearch} items={nav} />
       <View style={styles.flex} />
       {help && isServed('/help') ? (
         <Pressable onPress={() => router.push('/help')} accessibilityRole="link" accessibilityLabel="Help" hitSlop={8}>
@@ -270,27 +316,29 @@ export function SchoolTopBar({
   );
 }
 
-/** A school-admin desktop page: top bar, sidebar and the page beside it. */
+/** A school-admin desktop page: top bar, unified light institutional sidebar, and the page beside it. */
 export function SchoolDesk({
   search,
   me,
   help,
   nav,
   active,
+  sub,
   children,
 }: {
   search: string;
-  me: { name: string; role: string; avatar?: number; initial: string; notifications: number };
+  me: { name: string; role: string; avatar?: Picture; initial: string; notifications: number };
   help?: boolean;
   nav: readonly NavItem[];
   active: string;
+  sub?: string;
   children: ReactNode;
 }) {
   return (
     <DeskHost>
-      <SchoolTopBar search={search} me={me} help={help} />
+      <SchoolTopBar search={search} me={me} help={help} nav={nav} />
       <View style={styles.body}>
-        <SideNav items={nav} active={active} />
+        <UnifiedSchoolSidebar fallbackActive={active} fallbackSub={sub} />
         <View style={styles.main}>{children}</View>
       </View>
     </DeskHost>
@@ -351,7 +399,7 @@ const ADMIN_TABS: readonly PortalTab[] = [
   { label: 'Dashboard', icon: 'home', href: '/' },
   { label: 'Students', icon: 'book', href: '/admin/rosters' },
   { label: 'Academics', icon: 'cap', href: '/admin/academics' },
-  { label: 'Reports', icon: 'clipboard', href: '/admin/attendance' },
+  { label: 'Reports', icon: 'clipboard', href: '/admin/report-cards' },
   { label: 'More', icon: 'more', href: '/more' },
 ];
 
@@ -371,8 +419,16 @@ function schoolTabs(path: string): readonly PortalTab[] {
   if (path === '/admin/report-cards') return [home, students, { label: 'Reports', icon: 'clipboard', href: path }, messages, more];
   if (path === '/admin/library') return [home, students, { label: 'Library', icon: 'columns', href: path }, messages, more];
   if (path === '/admin/attendance' || path === '/admin/scan') return [home, students, { label: 'Attendance', icon: 'qr', href: '/admin/attendance' }, { label: 'Scan', icon: 'scan', href: '/admin/scan' }, more];
-  if (path.startsWith('/admin/finance') || path === '/admin/accounting') return [home, students, { ...finance, href: path }, reports, more];
-  if (path === '/admin/settings') return [home, students, finance, messages, { ...more, href: path }];
+  if (path.startsWith('/admin/finance') || path === '/admin/accounting') {
+    return [
+      home,
+      { label: 'Fees', icon: 'wallet', href: '/admin/finance/fees' },
+      { label: 'Ledger', icon: 'doc', href: '/admin/finance/ledger' },
+      { label: 'Books', icon: 'chart', href: '/admin/finance/accounting' },
+      more,
+    ];
+  }
+  if (path === '/admin/settings') return [home, students, finance, messages, more];
   if (path === '/admin/onboarding') return ONBOARDING_TABS;
   return ADMIN_TABS;
 }
@@ -387,10 +443,9 @@ export function portalTabsFor(portal: string, path: string): readonly PortalTab[
 
 /** The white phone tab bar of the parent and school-admin references. */
 export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
-  const insets = useSafeAreaInsets();
   const path = usePathname();
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
+    <FloatingTabBar canvas={CANVAS}>
       {tabs.map((t) => {
         const on = t.href === path;
         const color = on ? BLUE : BODY;
@@ -411,7 +466,7 @@ export function PortalTabBar({ tabs }: { tabs: readonly PortalTab[] }) {
           </Pressable>
         );
       })}
-    </View>
+    </FloatingTabBar>
   );
 }
 
@@ -438,6 +493,12 @@ const styles = StyleSheet.create({
     borderColor: LINE,
   },
   topLogo: { width: 200 },
+  topLayer: { zIndex: 40 },
+  searchWrap: { position: 'relative', zIndex: 50 },
+  jumpMenu: { position: 'absolute', top: 52, left: 0, right: 0, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, paddingVertical: 6, zIndex: 60 },
+  jumpRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9 },
+  jumpLabel: { fontSize: 13.5, fontWeight: '600', color: NAVY },
+  jumpEmpty: { paddingHorizontal: 14, paddingVertical: 10, fontSize: 12.5, color: MUTED },
   topSearch: { width: 340 },
   schoolSearch: { width: 600, marginLeft: 24 },
   topDivider: { width: 1, height: 40, backgroundColor: LINE },
@@ -475,8 +536,7 @@ const styles = StyleSheet.create({
   cardName: { fontSize: 14, fontWeight: '700', color: NAVY },
   cardLevel: { fontSize: 12.5, color: BODY },
   cardMore: { width: 22, height: 60, alignItems: 'center', justifyContent: 'center' },
-  tabBar: { flexDirection: 'row', paddingTop: 10, backgroundColor: WHITE, borderTopWidth: 1, borderColor: LINE },
-  tabItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
+  tabItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 50, paddingHorizontal: 2 },
   tabLabel: { fontSize: 12 },
   tabLabelOn: { fontWeight: '600' },
   tabBadgeAt: { position: 'absolute', top: -6, right: -12 },

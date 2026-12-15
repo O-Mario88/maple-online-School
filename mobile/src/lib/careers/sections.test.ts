@@ -1,14 +1,8 @@
-import { COMPASS_SECTIONS, liveSections } from './sections';
+import { COMPASS_SECTIONS, LIVE_COMPASS_SECTIONS } from './sections';
 
 describe('Career Compass sections', () => {
-  test('a sample build shows every section of the design', () => {
-    expect(liveSections(true).map((s) => s.key)).toEqual(COMPASS_SECTIONS.map((s) => s.key));
-  });
-
-  test('a real build leaves out the sections Maple has no service for yet', () => {
-    const keys = liveSections(false).map((s) => s.key);
-    expect(keys).toEqual(['home', 'interests', 'explorer', 'counselor', 'scholarships', 'events']);
-    // Universities and programs (and the planner that plans them) and communities wait.
-    for (const held of ['programs', 'applications', 'communities']) expect(keys).not.toContain(held);
+  test('every build shows every section of the design, each served by the API', () => {
+    expect(LIVE_COMPASS_SECTIONS.map((s) => s.key)).toEqual(COMPASS_SECTIONS.map((s) => s.key));
+    expect(LIVE_COMPASS_SECTIONS.map((s) => s.key)).toEqual(expect.arrayContaining(['programs', 'applications', 'communities']));
   });
 });

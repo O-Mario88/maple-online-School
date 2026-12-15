@@ -5,6 +5,8 @@
  * Items marked `preview` are design screens built on mock data; they only
  * appear in builds with EXPO_PUBLIC_MOCK_DATA=true (see lib/mock.ts).
  */
+import { commandShellNavItems } from '@/features/command/navigation/command-navigation';
+import { schoolShellNavItems } from '@/features/school/navigation/school-navigation';
 import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
 import { PUBLIC_PREVIEWS } from './public-previews';
@@ -46,6 +48,8 @@ export interface NavItem {
   children?: readonly NavItem[];
   /** Its place in the phone tab bar, when the menu names its tabs. */
   tab?: number;
+  /** Shown only in the teacher's personal (independent tutor) workspace, such as Storefront and Earnings. */
+  personalOnly?: boolean;
 }
 
 // Matches the Go API's roles: Leaders, Finance and Staff.
@@ -79,7 +83,6 @@ const lessons: NavItem = { ...item('lessons', 'Lessons', '/learn/live', 'play'),
 const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers'] };
 const curriculum = item('curriculum', 'Curriculum', '/curriculum', 'map');
 const fees = item('fees', 'Fees', '/fees', 'wallet');
-const school = item('school', 'Set-up', '/admin/onboarding', 'school');
 const messages = item('messages', 'Messages', '/messages', 'chat');
 
 // Order matters: on phones the first four (or five) become tabs, unless the menu numbers its tabs.
@@ -88,18 +91,18 @@ const pricing = p('pricing', 'Pricing', '/plans', 'wallet');
 
 const inGroup = (group: string, items: readonly NavItem[]): NavItem[] => items.map((i) => ({ ...i, group }));
 const tab = (n: number, i: NavItem): NavItem => ({ ...i, tab: n });
-const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => p(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
+const compassSections: readonly NavItem[] = LIVE_COMPASS_SECTIONS.map((sec) => item(`careers-${sec.key}`, sec.nav, compassHref(sec.key), sec.icon));
 
 const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   // The one learner menu: the sidebar on wide screens (in the references' order, the rest under More),
   // and on phones the four numbered tabs plus More (the Dec 2026 home design: Home, Subjects, Classes, Library).
   learner: [
     tab(1, home),
-    p('plan', 'My Plan', '/learn/plan', 'target'),
+    item('plan', 'My Plan', '/learn/plan', 'target'),
     // The Subject Library: every subject of the learner's class, on the API in every build. A class's course
     // page opens from it, so it lights Subjects too.
     tab(2, { ...item('subjects', 'Subjects', '/learn/subjects', 'book'), also: ['/learn/course'] }),
-    { ...p('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
+    { ...item('video-lessons', 'Video Lessons', '/learn/lessons', 'play'), short: 'Videos', also: ['/learn/lesson'] },
     tab(3, { ...lessons, label: 'Live Classes', short: 'Classes', icon: 'live', also: ['/learn/live', '/learn/live-room'] }),
     // Ported to the API: the designed page in every build.
     { key: 'assignments', label: 'Assignments', href: '/learn/assignments', icon: 'clipboard' },
@@ -107,119 +110,61 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     tab(4, library),
     // School Network: the shared network, on the API in every build (school discovery is inside it).
     { ...item('schools', 'School Network', '/network', 'building'), short: 'Network', also: ['/learn/schools', '/learn/apply'] },
-    { ...p('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
+    { ...item('careers', 'Career Compass', '/learn/careers', 'map'), short: 'Careers', also: ['/universities'], children: compassSections },
     ...inGroup('More', [
-      p('explore', 'Explore', '/learn/explore', 'search'),
-      p('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
-      p('exam', 'Exam Practice', '/learn/paper', 'timer'),
-      p('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
-      p('passport', 'Achievements', '/learn/passport', 'trophy'),
-      p('squad', 'Study Squads', '/learn/squads', 'people'),
+      item('explore', 'Explore', '/learn/explore', 'search'),
+      item('shorts', 'Shorts', '/learn/shorts', 'sparkle'),
+      item('exam', 'Exam Practice', '/learn/paper', 'timer'),
+      item('past-papers', 'Past Papers', '/learn/past-papers', 'doc'),
+      item('passport', 'Achievements', '/learn/passport', 'trophy'),
+      item('squad', 'Study Squads', '/learn/squads', 'people'),
       item('projects', 'Projects', '/learn/projects', 'folder'),
-      p('account', 'My Account', '/learn/account', 'person'),
-      p('billing', 'Billing', '/learn/billing', 'wallet'),
+      item('account', 'My Account', '/learn/account', 'person'),
+      item('billing', 'Billing', '/learn/billing', 'wallet'),
       pricing,
       fees,
       curriculum,
     ]),
   ],
   teacher: [
-    home,
-    p('calendar', 'Calendar', '/teach/calendar', 'calendar'),
-    lessons,
-    messages,
-    item('grading', 'Marking', '/teach/grading', 'check'),
-    p('assignments-new', 'Create assignment', '/teach/assignments/new', 'clipboard'),
-    p('attendance-register', 'Attendance register', '/teach/attendance', 'calendar'),
-    p('learners-heatmap', 'Mastery heatmap', '/teach/learners', 'chart'),
-    library,
-    curriculum,
-    p('studio', 'AI studio', '/teach/studio', 'sparkle'),
-    p('course-editor', 'Subject builder', '/teach/course-editor', 'book'),
-    p('host', 'Live host', '/teach/host', 'live'),
-    p('shorts-creator', 'Shorts creator', '/teach/shorts', 'play'),
-    p('class-spaces', 'Class spaces', '/teach/class-spaces', 'people'),
-    p('storefront', 'Storefront', '/teach/storefront', 'person'),
-    p('earnings', 'Earnings', '/teach/earnings', 'wallet'),
-    pricing,
-    p('verification', 'Verification', '/teach/verification', 'check'),
+    tab(1, home),
+    tab(2, { ...item('lessons', 'Classes', '/teach/class-spaces', 'live'), short: 'Classes', also: ['/teach/class-spaces', '/learn/live', '/learn/lessons'] }),
+    tab(3, {
+      ...item('grading', 'Assignments', '/teach/assignments', 'clipboard'),
+      short: 'Assignments',
+      also: ['/teach/assignments', '/teach/assignments/new', '/teach/grading', '/new-assignment'],
+    }),
+    tab(4, { ...messages, short: 'Messages' }),
+    { ...item('library', 'Library', '/teach/library', 'library'), also: ['/teach/library', '/learn/library', '/learn/past-papers'] },
+    { ...item('calendar', 'Schedule', '/teach/calendar', 'calendar'), also: ['/teach/calendar', '/teach/new-session'] },
+    { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners'] },
+    ...inGroup('More', [
+      curriculum,
+      { ...item('storefront', 'Storefront', '/teach/storefront', 'person'), personalOnly: true },
+      { ...item('earnings', 'Earnings', '/teach/earnings', 'wallet'), personalOnly: true },
+      item('verification', 'Verification', '/teach/verification', 'check'),
+      item('attendance-register', 'Attendance', '/teach/attendance', 'calendar'),
+      item('course-editor', 'Subject builder', '/teach/course-editor', 'book'),
+      item('host', 'Live host', '/teach/host', 'live'),
+      item('studio', 'AI studio', '/teach/studio', 'sparkle'),
+      item('shorts-creator', 'Shorts creator', '/teach/shorts', 'play'),
+      item('teacher-network', 'School Network', '/network/teaching', 'globe'),
+      pricing,
+    ]),
   ],
   parent: [
     { ...home, label: 'Family' },
+    item('family-academics', 'Academics', '/family/academics', 'book'),
     messages,
     fees,
     lessons,
     library,
     item('attendance', 'Attendance', '/family/attendance', 'calendar'),
-    p('approvals', 'Approvals', '/family/approvals', 'check'),
+    item('approvals', 'Approvals', '/family/approvals', 'check'),
     item('family-settings', 'Settings', '/family/settings', 'person'),
   ],
-  school: [
-    { ...home, label: 'Dashboard' },
-    school,
-    // Design builds open the school-admin references; real builds keep the live fees and library pages.
-    { ...fees, designHref: '/admin/finance/fees' },
-    lessons,
-    { ...library, designHref: '/admin/library' },
-    messages,
-    curriculum,
-    item('rosters', 'Rosters', '/admin/rosters', 'people'),
-    item('timetable', 'Timetable', '/admin/timetable', 'calendar'),
-    item('attendance-monitor', 'Attendance', '/admin/attendance', 'check'),
-    p('qr-scanner', 'QR scanner', '/admin/scan', 'scan'),
-    item('report-cards', 'Report cards', '/admin/report-cards', 'clipboard'),
-    item('academics', 'Academic year', '/admin/academics', 'map'),
-    item('ledger', 'Student ledger', '/admin/finance/ledger', 'wallet'),
-    p('accounting', 'Accounting', '/admin/finance/accounting', 'chart'),
-    p('chart-of-accounts', 'Chart of accounts', '/admin/finance/chart-of-accounts', 'clipboard'),
-    p('journal-entries', 'Journal entries', '/admin/finance/journal-entries', 'doc'),
-    pricing,
-    p('admin-settings', 'Roles and audit', '/admin/settings', 'person'),
-    p('subscription', 'Subscription & billing', '/admin/subscription', 'receipt'),
-    p('admissions', 'Admissions', '/admin/admissions', 'clipboard'),
-    p('school-growth', 'School growth', '/admin/growth', 'pulse'),
-    // School Community merged into School Network (docs/school-network.md): the school's dashboard there.
-    p('community', 'School Network', '/network/school', 'globe'),
-    p('school-profile', 'School profile', '/admin/school-profile', 'building'),
-  ],
-  command: [
-    // Design builds open the Maple Command references; real builds keep the live home and curriculum.
-    { ...home, label: 'Overview' },
-    p('executive', 'Executive overview', '/command/overview', 'chart'),
-    { ...p('trust', 'Trust and safety', '/command/trust', 'flag'), short: 'Trust' },
-    p('trust-queue', 'Verification queue', '/command/trust-queue', 'check'),
-    p('institutions', 'Schools', '/command/institutions', 'school'),
-    p('revenue', 'Revenue', '/command/finance/revenue', 'chart'),
-    p('payouts', 'Payouts', '/command/finance/payouts', 'wallet'),
-    p('invoices', 'Invoices', '/command/finance/invoices', 'receipt'),
-    p('tax', 'Tax and compliance', '/command/finance/tax', 'percent'),
-    p('pf-subscriptions', 'Subscriptions', '/command/finance/subscriptions', 'sync'),
-    p('pf-transactions', 'Payment transactions', '/command/finance/transactions', 'wallet'),
-    p('pf-settlements', 'Settlements', '/command/finance/settlements', 'layers'),
-    p('pf-receivables', 'Receivables', '/command/finance/receivables', 'database'),
-    p('pf-recognition', 'Revenue recognition', '/command/finance/revenue-recognition', 'layers'),
-    p('pf-contracts', 'Contracts', '/command/finance/contracts', 'doc'),
-    p('pf-teacher-payables', 'Teacher payables', '/command/finance/teacher-payables', 'people'),
-    p('pf-expenses', 'Corporate expenses', '/command/finance/expenses', 'wallet'),
-    p('pf-payroll', 'Corporate payroll', '/command/finance/payroll', 'people'),
-    p('pf-ledger', 'General ledger', '/command/finance/accounting', 'book'),
-    p('pf-forecast', 'Forecasting', '/command/finance/forecast', 'chart'),
-    p('pf-reports', 'Financial reports', '/command/finance/reports', 'doc'),
-    p('pf-profitability', 'Profitability', '/command/finance/profitability', 'chart'),
-    p('pf-integrations', 'Integrations', '/command/finance/integrations', 'link'),
-    { ...curriculum, designHref: '/command/curricula' },
-    // Phase 3 of docs/curriculum-cbc.md: on the API in every build, for platform admins.
-    { ...item('alignment', 'Curriculum review', '/command/alignment', 'check'), short: 'Review' },
-    library,
-    p('ops', 'Operations', '/command/ops', 'live'),
-    p('security', 'Security', '/command/security', 'alert'),
-    p('audit-logs', 'Audit logs', '/command/security/audit-logs', 'clipboard'),
-    p('data-requests', 'Data requests', '/command/security/data-requests', 'lock'),
-    p('support', 'Support', '/command/security/support', 'help'),
-    p('communications', 'Communications', '/command/communications', 'chat'),
-    p('announcements', 'Announcements', '/command/communications/announcements', 'megaphone'),
-    p('broadcasts', 'Broadcasts', '/command/communications/broadcasts', 'send'),
-  ],
+  school: [...schoolShellNavItems(), pricing],
+  command: commandShellNavItems(),
 };
 
 export function navFor(portal: Portal, mock = false): readonly NavItem[] {
@@ -285,6 +230,15 @@ export function topBarSplit(items: readonly NavItem[], slots: number): { tabs: N
 }
 
 /** A menu without the items (and sections) the account's role may not open. */
+/**
+ * A teacher's menu for the workspace they chose (Edwin's proposal, section 10): a school's workspace leaves out the
+ * personal commercial tools, which stay in the independent tutor workspace. Before one is chosen, everything shows.
+ */
+export function forWorkspace(items: readonly NavItem[], workspace: string | null): readonly NavItem[] {
+  if (workspace === null || workspace === 'personal') return items;
+  return items.filter((i) => !i.personalOnly);
+}
+
 export function onlyAllowed(items: readonly NavItem[], may: (href: string) => boolean): NavItem[] {
   return items.filter((i) => may(i.href)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => may(c.href)) } : i));
 }

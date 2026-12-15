@@ -10,7 +10,7 @@ const sampleLearnerHomeJSON = `{
   "date": "WEDNESDAY, 2 DECEMBER", "greeting": "Good morning, Daniel",
   "hero": {"$asset": "src/mock/images/ldash-hero.png"},
   "progress": 89, "progressDelta": "+4% this week", "toDo": 2, "marked": 12, "upcoming": 15,
-  "work": [{"id": "w1", "title": "Algebra Worksheet", "due": "Due Fri, 4 Dec", "state": "todo", "href": "/learn/assignments"}],
+  "work": [{"id": "w1", "title": "S3 Maths · Algebra Worksheet", "due": "Due Fri, 4 Dec", "state": "todo", "href": "/learn/assignments"}],
   "live": {"title": "Fractions and Decimals", "day": "Wed, 2 Dec", "time": "09:00 – 10:00", "teacher": "Ms. Achieng", "href": "/learn/live"},
   "liveArt": {"$asset": "src/mock/images/ldash-live.png"},
   "subjects": [{"subject": "Mathematics", "score": 92}, {"subject": "Physics", "score": 86}, {"subject": "Biology", "score": 90}],
@@ -98,5 +98,67 @@ func TestTheMarkedWorkMakesTheSamplesStreak(t *testing.T) {
 	}
 	if d := markedDays(8, 3); len(d) != 3 || d[2] != 2 {
 		t.Errorf("fewer pieces than streak days: %v", d)
+	}
+}
+
+func TestTheSampleLearnersWorkIsSetForTheSubjectClassItNames(t *testing.T) {
+	raw := json.RawMessage(`{"date": "WEDNESDAY, 2 DECEMBER", "goal": 90, "marked": 1, "streak": {"days": 1},
+	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
+	  "subjects": [{"subject": "Mathematics", "score": 92}, {"subject": "Biology", "score": 90}, {"subject": "Chemistry", "score": 88}],
+	  "work": [
+	    {"id": "w1", "title": "S3 Maths · Quadratic Equations", "due": "Due Fri, 4 Dec", "state": "todo"},
+	    {"id": "w2", "title": "S3 Biology · Respiration Practical Report", "due": "Due Sat, 5 Dec", "state": "todo"},
+	    {"id": "w3", "title": "S3 Chemistry · Acids, Bases & Salts", "due": null, "state": "submitted"}]}`)
+	h, err := learnerHomeFromExport(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []homeWorkSeed{
+		{title: "S3 Maths · Quadratic Equations", subject: "Mathematics", dueInDays: 2},
+		{title: "S3 Biology · Respiration Practical Report", subject: "Biology", dueInDays: 3},
+		{title: "S3 Chemistry · Acids, Bases & Salts", subject: "Chemistry", handedIn: true},
+	}
+	if len(h.work) != len(want) {
+		t.Fatalf("each piece of work: %+v", h.work)
+	}
+	for i, w := range want {
+		if h.work[i] != w {
+			t.Errorf("work %d: got %+v, want %+v", i, h.work[i], w)
+		}
+	}
+	bad := json.RawMessage(`{"goal": 90, "subjects": [{"subject": "Biology", "score": 90}],
+	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
+	  "work": [{"title": "S3 History · Kingdoms", "state": "todo"}]}`)
+	if _, err := learnerHomeFromExport(bad); err == nil {
+		t.Error("work in a subject the learner doesn't take is refused")
+	}
+}
+
+// The approved learner home's sample names its work without a subject, so the seeder says which of
+// Daniel's subject classes each piece is set for.
+func TestTheApprovedSamplesWorkIsSetForItsSubjectClass(t *testing.T) {
+	raw := json.RawMessage(`{"date": "WEDNESDAY, 2 DECEMBER", "goal": 90, "marked": 1, "streak": {"days": 1},
+	  "recorded": [{"title": "Cells", "subject": "Biology", "level": "S3", "length": "10:00"}],
+	  "subjects": [{"subject": "Mathematics", "score": 92}, {"subject": "Physics", "score": 86}],
+	  "work": [
+	    {"id": "w1", "title": "Algebra Worksheet", "due": "Due Fri, 4 Dec", "state": "todo"},
+	    {"id": "w2", "title": "Science Lab Report", "due": "Due Sat, 5 Dec", "state": "todo"},
+	    {"id": "w3", "title": "Quadratic Equations – Problem Set 2", "due": null, "state": "submitted"}]}`)
+	h, err := learnerHomeFromExport(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []homeWorkSeed{
+		{title: "Algebra Worksheet", subject: "Mathematics", dueInDays: 2},
+		{title: "Science Lab Report", subject: "Physics", dueInDays: 3},
+		{title: "Quadratic Equations – Problem Set 2", subject: "Mathematics", handedIn: true},
+	}
+	if len(h.work) != len(want) {
+		t.Fatalf("each piece of work: %+v", h.work)
+	}
+	for i, w := range want {
+		if h.work[i] != w {
+			t.Errorf("work %d: got %+v, want %+v", i, h.work[i], w)
+		}
 	}
 }

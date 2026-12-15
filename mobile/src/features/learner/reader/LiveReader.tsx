@@ -18,6 +18,7 @@ import { Button, IconButton, Tap } from '@/components/ui';
 import { IconSize, Maple, Space } from '@/constants/maple';
 import { Radius, Type } from '@/constants/theme';
 import type { IconName } from '@/lib/icons';
+import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useHoldReaderFocus } from '@/lib/reader-focus';
 import { frameBody } from '@/features/learner/home/frameBody';
 
@@ -135,8 +136,8 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
   }, [focus]);
 
   const flip = (t: ToolId) => setTool((open) => (open === t ? null : t));
-  return (
-    <View style={styles.desk}>
+  const content = (
+    <View style={[styles.desk, !focus && styles.deskFramed]}>
       {side && !focus ? (
         <ScrollView style={styles.side} contentContainerStyle={styles.sideScroll} keyboardShouldPersistTaps="handled">
           <ReaderSide b={b} reading={reading} tab={tab} onTab={setTab} onGo={reading.turnTo} />
@@ -167,6 +168,12 @@ export function LiveReaderDesk({ b, reading, onComplete, saving }: ReadingProps)
           <IconButton icon="panelRightOpen" label="Show reading tools" onPress={() => setRail(true)} />
         </View>
       )}
+    </View>
+  );
+  if (focus) return content;
+  return (
+    <View style={styles.deskShell}>
+      <View style={styles.deskContainer}>{content}</View>
     </View>
   );
 }
@@ -361,7 +368,10 @@ const styles = StyleSheet.create({
   onDark: { color: Maple.onBlueMuted },
   onDarkStrong: { color: Maple.white },
   hoverSoft: { backgroundColor: Maple.blueSelected },
+  deskShell: { flex: 1, minHeight: 0, backgroundColor: Maple.canvas },
+  deskContainer: { flex: 1, minHeight: 0, width: '100%', maxWidth: PAGE_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: PAGE_GUTTER },
   desk: { flex: 1, minHeight: 0, flexDirection: 'row', backgroundColor: Maple.canvas },
+  deskFramed: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: Maple.border },
   side: { width: 320, flexGrow: 0, borderRightWidth: 1, borderColor: Maple.border, backgroundColor: Maple.surface },
   sideScroll: { padding: Space.md, paddingBottom: Space.xl },
   center: { flex: 1, minWidth: 0, minHeight: 0 },

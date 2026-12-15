@@ -19,6 +19,7 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrAlreadySubmitted = errors.New("already submitted")
 	ErrScoreTooHigh     = errors.New("score is above the assignment's maximum")
+	ErrNotYourClass     = errors.New("not one of the teacher's class spaces")
 )
 
 // JSON shapes match the Django serializers so existing clients keep working.
@@ -91,6 +92,8 @@ type NewAssessment struct {
 	CreatedBy     int64
 	DueAt         *time.Time
 	BuilderConfig json.RawMessage
+	// Spaces are the teacher's class spaces the work is set for (builder_config.class_ids).
+	Spaces []int64
 }
 
 // ---- decimals ---------------------------------------------------------------

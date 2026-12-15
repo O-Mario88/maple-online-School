@@ -1,7 +1,7 @@
 import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useContext, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -30,6 +30,8 @@ import {
   subjectAction,
   type SubjectLevel,
 } from './plan';
+import type { Kept } from './plan-api';
+import { PlanSaveContext } from './plan-save';
 import type { Session } from './schedule';
 import { Maple } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -54,8 +56,10 @@ const LEVEL_TONE: Readonly<Record<SubjectLevel, { fg: string; bg: string }>> = {
 };
 const AMBER = Maple.warning;
 
-/** Everything both layouts need: the plan as the learner has set it, this week's ticks, and what the buttons do. */
+/** Everything both layouts need: the plan as the learner has set it, this week's ticks, and what the buttons do.
+ * In the real app each change is saved (PlanSaveContext); the design build keeps it on screen. */
 export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTab?: string) {
+  const persist = useContext(PlanSaveContext);
   const [tab, setTab] = useState<Tab>(planTabFromLink(startTab) ?? 'plan');
   // A link with ?tab= can arrive while the page is open, so follow it when it changes.
   const [linkTab, setLinkTab] = useState(startTab);
@@ -75,6 +79,8 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
   const [subjects, setSubjects] = useState(plan.subjects);
   const overall = overallProgress(plan.subjects.map((x) => x.progress));
   const week = Math.min(plan.week, weeks);
+  // The whole plan as it stands with one change made, saved where the page keeps it.
+  const keep = (change: Partial<Kept>) => persist?.({ goal, target, weeks, style, focus, milestones: goals, sessions, subjects, ...change });
   return {
     plan,
     tab,
@@ -90,7 +96,11 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     week,
     phases: scalePhases(plan.phases, plan.weeks, weeks),
     focus,
-    toggle: (id: string) => setFocus((f) => f.map((x) => (x.id === id ? { ...x, done: !x.done } : x))),
+    toggle: (id: string) => {
+      const next = focus.map((x) => (x.id === id ? { ...x, done: !x.done } : x));
+      setFocus(next);
+      keep({ focus: next });
+    },
     overall,
     status: planStatus(overall, week, weeks),
     recommended: plan.recommended.map((id) => lessons.find((l) => l.id === id)).filter((l): l is VideoLessonItem => !!l),
@@ -98,23 +108,34 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     setAdjusting,
     goals,
     addGoal: (title: string, week: number) => {
-      setGoals([...goals, { id: `g-${Date.now()}`, title, week, done: false, progress: 0 }]);
+      const next = [...goals, { id: `g-${Date.now()}`, title, week, done: false, progress: 0 }];
+      setGoals(next);
+      keep({ milestones: next });
       toast('Goal added to your plan.');
     },
-    toggleGoal: (id: string) => setGoals(goals.map((g) => (g.id === id ? { ...g, done: !g.done, progress: g.done ? g.progress : 1 } : g))),
+    toggleGoal: (id: string) => {
+      const next = goals.map((g) => (g.id === id ? { ...g, done: !g.done, progress: g.done ? g.progress : 1 } : g));
+      setGoals(next);
+      keep({ milestones: next });
+    },
     sessions,
     addSession: (s: Session) => {
-      setSessions([...sessions, s]);
+      const next = [...sessions, s];
+      setSessions(next);
+      keep({ sessions: next });
       toast('Study session added.');
     },
     subjects,
     addSubject: (name: string) => {
       if (subjects.some((x) => x.name === name)) return;
-      setSubjects([...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }]);
+      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }];
+      setSubjects(next);
+      keep({ subjects: next });
       toast(`${name} added to your plan.`);
     },
     save: () => {
       setAdjusting(false);
+      keep({});
       toast('Your plan is updated.');
     },
     openSubject: (name: string) => router.push(`/learn/lessons?subject=${encodeURIComponent(name)}` as Href),

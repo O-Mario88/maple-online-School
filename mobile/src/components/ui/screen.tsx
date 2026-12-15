@@ -3,13 +3,14 @@
  * header (back link, eyebrow, title, subtitle and actions).
  */
 import { router } from 'expo-router';
-import { createContext, type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { createAppContext } from '@/lib/dev-context';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -24,7 +25,7 @@ export interface ShellState {
   contentWidth?: number;
 }
 
-export const ShellContext = createContext<ShellState>({ inShell: false, wide: false });
+export const ShellContext = createAppContext<ShellState>('SHELL', { inShell: false, wide: false });
 
 export function useShell(): ShellState {
   return useContext(ShellContext);

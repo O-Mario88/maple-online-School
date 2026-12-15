@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
@@ -143,6 +146,10 @@ func (s *seeder) seedAssessments() error {
 			return fmt.Errorf("assignment %s: %w", a.Title, err)
 		}
 		s.assessments[a.ID] = id
+		s.assessmentClass[id] = class
+		if err := s.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, id, class); err != nil {
+			return fmt.Errorf("the class of %s: %w", a.Title, err)
+		}
 	}
 	subs, err := apiList[apiSubmission](s.data, "/api/v1/assessments/submission/")
 	if err != nil {
@@ -152,6 +159,13 @@ func (s *seeder) seedAssessments() error {
 		student, err := s.user(s.fakeStudents[sub.Student])
 		if err != nil {
 			return err
+		}
+		// Only a learner in the class the work is set for hands it in.
+		if in, err := s.enrolled(student, s.assessmentClass[s.assessments[sub.Assessment]]); err != nil || !in {
+			if err != nil {
+				return err
+			}
+			continue
 		}
 		answers, err := json.Marshal(map[string]string{"text": sub.TextEntry})
 		if err != nil {
@@ -169,8 +183,12 @@ func (s *seeder) seedAssessments() error {
 		return err
 	}
 	for _, g := range grades {
+		submission, ok := s.submissions[g.Submission]
+		if !ok {
+			continue // its work was handed in by a learner outside the class
+		}
 		err := s.exec(`INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at) VALUES ($1, $2, $3, $4)`,
-			s.submissions[g.Submission], g.Score, g.Feedback, g.GradedAt)
+			submission, g.Score, g.Feedback, g.GradedAt)
 		if err != nil {
 			return fmt.Errorf("grade for submission %d: %w", g.Submission, err)
 		}
@@ -227,6 +245,9 @@ func (s *seeder) fakeMark(fakeStudent, class int64, score string) error {
 	if err != nil {
 		return err
 	}
+	if in, err := s.enrolled(student, class); err != nil || !in {
+		return err // a learner not in the class has no mark in it
+	}
 	teacher, err := s.classTeacher(class)
 	if err != nil {
 		return err
@@ -243,11 +264,17 @@ func (s *seeder) reportCard(c apiReport, class int64) error {
 	if err != nil {
 		return err
 	}
+	school := s.classSchool[class]
+	if s.isDesignLearner(s.fakeStudents[c.Student]) {
+		// The design learner's report card is his own school's, for the classes he is in there.
+		school = s.schools[1]
+	} else if in, err := s.enrolled(student, class); err != nil || !in {
+		return err // a learner not in the class has no report card for it
+	}
 	total, err := strconv.ParseFloat(c.OverallScore, 64)
 	if err != nil {
 		return fmt.Errorf("unreadable overall score %q", c.OverallScore)
 	}
-	school := s.classSchool[class]
 	return s.exec(`INSERT INTO grading_reportcard (overall_score, overall_grade_letter, class_teacher_remarks, headteacher_remarks,
 		  is_published, published_at, generated_at, institution_id, student_id, term_id)
 		VALUES ($1, $2, $3, $4, $5, CASE WHEN $5 THEN now() END, now(), $6, $7, $8)`,
@@ -261,7 +288,7 @@ func (s *seeder) designMarks() error {
 		return err
 	}
 	for _, m := range s.data.School.Marks {
-		student, err := s.user(m.Name)
+		student, err := s.schoolLearner(m.Name)
 		if err != nil {
 			return err
 		}
@@ -320,4 +347,21 @@ func endOfSchoolDay(t time.Time) time.Time {
 	}
 	local := t.In(kampala)
 	return time.Date(local.Year(), local.Month(), local.Day(), schoolDueHour, 0, 0, 0, kampala)
+}
+
+// setUnsetWork sets each piece of sample work that names no class for its author's classes that the
+// learners who handed it in are in. Work no learner of the author handed in stays the teacher's own:
+// a learner sees only work set for a class they are in.
+func setUnsetWork(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	tag, err := pool.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id)
+		SELECT DISTINCT a.id, c.id
+		FROM assessments_assessment a
+		JOIN assessments_submission s ON s.assessment_id = a.id
+		JOIN classes_classenrollment e ON e.student_id = s.student_id AND e.status = 'active'
+		JOIN classes_class c ON c.id = e.enrolled_class_id AND c.teacher_id = a.created_by_id
+		WHERE NOT EXISTS (SELECT 1 FROM assessment_classes t WHERE t.assessment_id = a.id)`)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }

@@ -19,8 +19,9 @@ const SAVE_FAILED = 'Couldn’t save your Career Compass. Check your connection 
 
 const problem = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
 
-export function useCareerCompass() {
+export function useCareerCompass(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: COMPASS_KEY,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/learner/careers/');

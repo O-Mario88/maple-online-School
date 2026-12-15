@@ -124,7 +124,7 @@ export function SettingsSection({ a }: { a: AccountView }) {
       ) : null}
       <Card title="Your data" icon="lock">
         <Button label="Read the Privacy Policy" variant="secondary" onPress={() => router.push('/privacy')} />
-        {a.canAskForData ? <Button label="Ask for a copy of my data" variant="secondary" onPress={() => toast('We’ll send a copy of your data to your guardian within 7 days.')} /> : null}
+        {a.canAskForData ? <Button label="Ask for a copy of my data" variant="secondary" onPress={() => router.push('/report-concern')} /> : null}
       </Card>
       <Button label="Sign out" icon="logout" variant="danger" onPress={() => signOut().catch(() => toast('Could not sign out. Check your connection and try again.'))} />
     </>

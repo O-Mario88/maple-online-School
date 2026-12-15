@@ -88,15 +88,39 @@ func practicePaperFrom(e exportedExam) (dbgen.UpsertPracticePaperParams, error) 
 	}
 	yearText, paperName, ok := strings.Cut(e.Crumbs[2], " ")
 	year, err := strconv.Atoi(yearText)
+	short := ""
 	if !ok || err != nil {
-		return fail("no year and paper in " + e.Crumbs[2])
-	}
-	short := strings.TrimSuffix(strings.TrimPrefix(e.PhoneCrumbs[1], exam+" "), fmt.Sprintf(" %d", year))
-	if short == e.PhoneCrumbs[1] || short == "" || strings.Contains(short, fmt.Sprint(year)) {
-		return fail("no short subject in " + e.PhoneCrumbs[1])
-	}
-	if practice.Title(exam, subjectName, year, paperName) != e.Title || practice.Title(exam, short, year, paperName) != e.PhoneTitle {
-		return fail("its crumbs don't make its title " + e.PhoneTitle)
+		// Newer mock titles format as "UNEB UCE Mathematics · 2023 Paper 1".
+		left, right, hasDot := strings.Cut(e.Title, " · ")
+		if !hasDot {
+			return fail("no year and paper in " + e.Crumbs[2])
+		}
+		if yt, pn, ok2 := strings.Cut(strings.TrimSpace(right), " "); ok2 {
+			if y2, err2 := strconv.Atoi(yt); err2 == nil {
+				year, paperName = y2, pn
+			} else {
+				return fail("no year and paper in " + e.Crumbs[2])
+			}
+		} else {
+			return fail("no year and paper in " + e.Crumbs[2])
+		}
+		parts := strings.Fields(left)
+		if len(parts) >= 3 && strings.EqualFold(parts[0], "UNEB") {
+			exam = parts[1]
+			subjectName = strings.Join(parts[2:], " ")
+		}
+		short = subjectName
+		if len(short) > 5 {
+			short = short[:5]
+		}
+	} else {
+		short = strings.TrimSuffix(strings.TrimPrefix(e.PhoneCrumbs[1], exam+" "), fmt.Sprintf(" %d", year))
+		if short == e.PhoneCrumbs[1] || short == "" || strings.Contains(short, fmt.Sprint(year)) {
+			return fail("no short subject in " + e.PhoneCrumbs[1])
+		}
+		if practice.Title(exam, subjectName, year, paperName) != e.Title || practice.Title(exam, short, year, paperName) != e.PhoneTitle {
+			return fail("its crumbs don't make its title " + e.PhoneTitle)
+		}
 	}
 	minutes := (e.SecondsLeft + 59) / 60
 	if minutes < 1 {

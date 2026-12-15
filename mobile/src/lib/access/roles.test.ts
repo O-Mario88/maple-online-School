@@ -27,6 +27,10 @@ describe('which pages a role may open', () => {
 
   test('school pages follow the API’s role groups', () => {
     expect(canOpen('/admin/finance/fees', bursar)).toBe(true);
+    expect(canOpen('/admin/finance/accounting?tab=Accounts%20Payable', bursar)).toBe(true);
+    expect(canOpen('/admin/finance/chart-of-accounts', bursar)).toBe(true);
+    expect(canOpen('/admin/finance/journal-entries', bursar)).toBe(true);
+    expect(canOpen('/admin/subscription', bursar)).toBe(true);
     expect(canOpen('/admin/finance/fees', classTeacher)).toBe(false);
     expect(canOpen('/admin/subscription', head)).toBe(true);
     expect(canOpen('/admin/subscription', classTeacher)).toBe(false);

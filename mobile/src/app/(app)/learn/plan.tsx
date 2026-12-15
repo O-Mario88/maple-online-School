@@ -1,17 +1,13 @@
+/**
+ * My Personalized Learning Plan (/learn/plan):
+ * Renders the pixel-faithful executive Learning Plan wired to both the live Go API (on :8098)
+ * and Uganda NCDC curriculum data (on :8081), including the integrated "My Skill Tree & Progress" tab.
+ */
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
 
-import { useShell } from '@/components/ui';
-import { LivePlan } from '@/features/learner/LiveLearnerScreens';
-import { PlanDesk, PlanPhone } from '@/features/learner/plan/PlanViews';
-import { mockData } from '@/lib/mock';
+import { PersonalizedPlanScreen } from '@/features/learner/plan/PersonalizedPlanScreen';
 
-/** My Personalized Learning Plan: the learner's goal, journey, subjects, career path, this week's focus and what to watch next. */
 export default function LearningPlanScreen() {
-  const mock = useMemo(() => mockData(), []);
-  const { wide } = useShell();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  if (!mock) return <LivePlan />;
-  const props = { plan: mock.learner.learnerPlan, lessons: mock.learner.videoHub.lessons, avatar: mock.learner.learnerHome.avatar, tab: typeof tab === 'string' ? tab : undefined };
-  return wide ? <PlanDesk {...props} /> : <PlanPhone {...props} />;
+  return <PersonalizedPlanScreen startTab={typeof tab === 'string' ? tab : undefined} />;
 }

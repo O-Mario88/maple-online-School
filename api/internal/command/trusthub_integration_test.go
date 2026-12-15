@@ -50,21 +50,27 @@ func trustCase(t *testing.T, w *testkit.World, tab, risk, status string) string 
 	return ref
 }
 
-// keepForward sets a figure brought forward for the test and puts the old one back after it.
+// keepForward sets a figure the hub brought forward for the test and puts the old one back after it.
 func keepForward(t *testing.T, w *testkit.World, measure string, amount int64) {
 	t.Helper()
+	keepForwardOn(t, w, "trust", measure, amount)
+}
+
+// keepForwardOn sets a figure a page brought forward for the test and puts the old one back after it.
+func keepForwardOn(t *testing.T, w *testkit.World, page, measure string, amount int64) {
+	t.Helper()
 	var kept int64
-	had := w.Pool.QueryRow(t.Context(), `SELECT amount FROM maple_brought_forward WHERE page = 'trust' AND measure = $1 AND period = 'all'`, measure).Scan(&kept) == nil
-	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ('trust', $1, 'all', $2)
-		ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, measure, amount); err != nil {
+	had := w.Pool.QueryRow(t.Context(), `SELECT amount FROM maple_brought_forward WHERE page = $1 AND measure = $2 AND period = 'all'`, page, measure).Scan(&kept) == nil
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO maple_brought_forward (page, measure, period, amount) VALUES ($1, $2, 'all', $3)
+		ON CONFLICT (page, measure, period) DO UPDATE SET amount = EXCLUDED.amount`, page, measure, amount); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		if had {
-			_, _ = w.Pool.Exec(context.Background(), `UPDATE maple_brought_forward SET amount = $2 WHERE page = 'trust' AND measure = $1 AND period = 'all'`, measure, kept)
+			_, _ = w.Pool.Exec(context.Background(), `UPDATE maple_brought_forward SET amount = $3 WHERE page = $1 AND measure = $2 AND period = 'all'`, page, measure, kept)
 			return
 		}
-		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = 'trust' AND measure = $1 AND period = 'all'`, measure)
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_brought_forward WHERE page = $1 AND measure = $2 AND period = 'all'`, page, measure)
 	})
 }
 

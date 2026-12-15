@@ -46,6 +46,8 @@ type Config struct {
 	ArchiveDir string
 	// Offline is Maple Secure Offline Learning (docs/offline-learning.md), off until OFFLINE_LEARNING is on.
 	Offline Offline
+	// IntelligenceURL is Maple's Python Academic Intelligence service (default http://localhost:8091).
+	IntelligenceURL string
 	// IntegrationsKey seals Maple's financial integrations' credentials (INTEGRATIONS_KEY, 32 bytes in base64).
 	IntegrationsKey []byte
 	// PassportKey signs published report cards for the Maple Learning Passport (PASSPORT_SIGNING_KEY, a 32-byte
@@ -94,6 +96,7 @@ func Load() (Config, error) {
 		Finance:           Finance{WebhookSecret: []byte(os.Getenv("FINANCE_WEBHOOK_SECRET")), Sandbox: envBool("FINANCE_SANDBOX")},
 		DesignPages:       envBool("DESIGN_PAGES"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
+		IntelligenceURL:   env("INTELLIGENCE_URL", "http://localhost:8091"),
 		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),
 		Teams: msteams.Config{
 			TenantID: os.Getenv("MS_TENANT_ID"), ClientID: os.Getenv("MS_CLIENT_ID"),

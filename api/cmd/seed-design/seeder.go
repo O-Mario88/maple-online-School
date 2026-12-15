@@ -40,8 +40,14 @@ type seeder struct {
 	ledgerStudent string            // the Student Ledger design's learner, who pays as that design shows
 	lessons       map[int64]int64   // fake API lesson id -> id
 	assessments   map[int64]int64
-	submissions   map[int64]int64
-	pages         pagesExport // every sample page, for the steps that store one
+	namesake      int64 // the school samples' Primary 4A learner who shares the design learner's name
+	// classmates are the learners the fake API's class lists put beside the design learner: they are
+	// in his class at his school (hubSchoolClasses).
+	classmates []string
+	// assessmentClass is the class each fake assignment is set for, by its id.
+	assessmentClass map[int64]int64
+	submissions     map[int64]int64
+	pages           pagesExport // every sample page, for the steps that store one
 }
 
 type step struct {
@@ -55,7 +61,7 @@ func newSeeder(ctx context.Context, pool *pgxpool.Pool, data designData, passwor
 		users: map[string]int64{}, roles: map[string]string{}, accountEmails: map[string]string{},
 		schools: map[int64]int64{}, terms: map[int64]int64{}, classes: map[int64]int64{}, classSchool: map[int64]int64{},
 		designClasses: map[string]int64{}, levels: map[string]int64{}, subjects: map[string]int64{},
-		fakeStudents: map[int64]string{}, lessons: map[int64]int64{}, assessments: map[int64]int64{}, submissions: map[int64]int64{},
+		fakeStudents: map[int64]string{}, lessons: map[int64]int64{}, assessments: map[int64]int64{}, assessmentClass: map[int64]int64{}, submissions: map[int64]int64{},
 	}
 }
 
@@ -78,10 +84,12 @@ func (s *seeder) steps() []step {
 		{"library", s.seedLibrary},
 		{"messages", s.seedMessages},
 		{"notifications", s.seedNotices},
-		{"school network", s.seedNetwork},
-		{"school network posts", s.seedNetworkFeed},
 		{"plans and free months", s.seedAccess},
 		{"live classes hub", s.seedHub},
+		// After the hub, which makes the design learner's classes: his classmates post on the network.
+		{"school network", s.seedNetwork},
+		{"school network posts", s.seedNetworkFeed},
+		{"a test learner for every class level", s.seedLevelLearners},
 	}
 }
 

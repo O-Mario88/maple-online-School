@@ -5883,6 +5883,1541 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/command/ops/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: System Operations
+         * @description What the platform's monitoring last read, for the window asked, ending with the hour of its latest reading: each chart's readings averaged over its points (0 where there was none), the latest figures, the slowest queries, the job queues, the live rooms, and the incidents that began in the window or are still open, each with who moved it on. The job and room totals count the stored records plus what was brought forward; changes are each figure's change from the previous window in percent. Maple's own monitoring doesn't feed these yet.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    window?: "1h" | "24h" | "7d";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpsPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/ops/incidents/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: move an incident to its next step
+         * @description Investigating moves to Monitoring and Monitoring to Resolved, recorded with the signed-in admin's name. A resolved incident stays resolved (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Where the incident now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            /** @enum {string} */
+                            status: "Investigating" | "Monitoring" | "Resolved";
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The incident is already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/ops/jobs/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: requeue the failed jobs
+         * @description Moves the recorded failed jobs into the pending count. Maple has no job queue of its own yet, so nothing else runs. With no failed jobs it answers 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description How many were requeued and how many are now pending */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            requeued: number;
+                            /** Format: int64 */
+                            pending: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description No failed jobs */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Security dashboard
+         * @description The dashboard read from the day of the audit log's latest event. The figures count the records (critical and high events in the 30 days to that event, deletion requests still open, escalated tickets, that day's failed sign-ins and alerts not yet resolved) plus what was brought forward from before them, with the admins' 2FA figures brought forward only (Maple has no 2FA yet); changes are each figure's change from last month in percent. The alerts and the three feeds are those of the range asked, the latest event's month by default, with every alert not yet resolved. The tenant audit's policies and the failed sign-ins are kept as evidence: nothing reads them from the database yet.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The dashboard */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/alerts/{ref}/advance/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: contain or resolve a cross-tenant alert
+         * @description An open alert is contained; a contained one is resolved with a note saying what was fixed (400 without one). Each step is recorded with the signed-in admin's name. A resolved alert stays resolved (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Where the alert now stands */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            /** @enum {string} */
+                            status: "Open" | "Contained" | "Resolved";
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The alert is already resolved */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/rls/run/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: run the tenant row-level security audit
+         * @description Records a run by the signed-in admin over the stored policies, answers the tables that fail (policy off or rows visible to another tenant) and opens a critical alert for each failing table with no alert still open or contained.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The failing tables and the alerts opened */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            failed: {
+                                table: string;
+                                why: string;
+                            }[];
+                            opened: string[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Audit Logs
+         * @description The audit log's events in the range asked (the latest event's month by default), newest in the chain first, each with its fingerprint and the one before it and, for some, a fuller record; emails and IP addresses are masked. The figures count the range's events, the critical ones, the privileged (critical or high), the reads and exports of data and the sign-ins, plus what was brought forward from before the records; changes are each figure's change from last month in percent. Users and tenants are what the log's filters offer.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The log */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/unmask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: see the audit log unmasked
+         * @description Records why the signed-in admin needs the log's emails and IP addresses (at least 5 characters, 400 otherwise) as an event in the log, linked into its chain, then answers the range's log unmasked.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The log unmasked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: record an export of the audit log
+         * @description Records that the signed-in admin exported this many events and why (at least 10 characters, 400 otherwise) as an event in the log, linked into its chain. The app saves the events it shows, masked.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        count: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The event that records the export */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/audit/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: check the audit log's chain
+         * @description Recomputes every event's fingerprint, oldest first, against the stored record and the one before it. The fingerprint shows an edit or a removal; it is not a signature.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Whether the chain holds, and where it first breaks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            count: number;
+                            last_hash: string;
+                            broken_at: string;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Support & Escalations
+         * @description The tickets raised in the range (the desk's latest month by default), newest first, each with its conversation and internal notes; the tiles, tabs, categories and SLA counted from them plus what Maple counted before these records, with each tile's change; the daily volume; and the support team. SLA is read at as_of, the later of the desk's latest record and when the figures brought forward were counted.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The desk */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupportPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/escalate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: escalate a support ticket
+         * @description Hands the ticket to the L2 lead or to Trust & Safety, with a note naming the signed-in admin. A resolved ticket, or one already at that level, is refused (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        level: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/note/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: add an internal note to a ticket
+         * @description Keeps the note with the signed-in admin's name. An empty note is refused (400); a resolved ticket (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/reassign/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: hand a ticket to the next on the team
+         * @description Hands it to whoever follows the current assignee on the support team; an open ticket becomes In Progress.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/support/tickets/{ref}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: close a ticket with its resolution
+         * @description Resolves it with the resolution kept in its notes. Without one it is refused (400); a resolved ticket stays closed (409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        resolution: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The ticket's new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                            status: string;
+                            assignee: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The ticket is resolved, or already where it was sent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Data Requests
+         * @description The privacy requests submitted in the range (the register's latest month by default), newest first, each with its scope, the records the law keeps, and what was decided and by whom; the tiles and tabs counted from them plus what Maple counted before these records, with each tile's change; the scope items' descriptions and the schools the tenant filter offers.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The register */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: approve a data request
+         * @description Once the requester (and, for a learner, the guardian) is verified: a deletion starts, keeping what the law holds; an export or access request completes with a 72-hour download window; a correction completes. Logged in the audit chain as Data Access. No email or file is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: reject a data request
+         * @description Rejects it with the reason, kept with the request and in the audit chain. A blank reason is refused (400).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: ask the requester for more information
+         * @description Puts the request under review with the note of what is needed, kept with the request and in the audit chain. No message is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/security/requests/{ref}/verify/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: verify the requester or the guardian
+         * @description Marks the requester's identity (what = identity) or the parent or guardian (what = guardian, only for a request about a minor) as verified by the signed-in admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        what: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The request's new state and the audit log event recording it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrivacyAnswer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The request is already decided, not yet verified, or already verified */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maple Command: Messages
+         * @description Maple's inbox: every conversation, the latest first, with its people, messages (each with its file and who reacted), shared files and links, tasks and meetings, and whether the signed-in admin muted it; the tiles count the messages and moving conversations in the range (the inbox's latest month by default) and its unread conversations, plus what Maple counted before these records, with each tile's change and the tabs' counts.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The inbox */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CommsPage"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: start a conversation
+         * @description Starts an internal conversation from "Name: message" (without a name, a new conversation) with the message as its first, written by the signed-in admin. No one outside Maple Command is told by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/messages/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: write in a conversation
+         * @description Adds the message under the signed-in admin's name; it becomes the preview and the conversation counts as read. Names after an @ are kept as mentions. No notification is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/reactions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: react to a message
+         * @description Adds the admin's thumbs up or heart to a message in the conversation, or takes it back if it is already there.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        message: number;
+                        emoji: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reacted: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: mark a conversation read
+         * @description Clears its unread and mention counts.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/archive/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: archive a conversation
+         * @description Archives it, or brings it back to the inbox.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        archived: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            archived: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/mute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: mute a conversation
+         * @description Mutes it, or turns its notifications back on, for the signed-in admin only.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        muted: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            muted: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/tasks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: make a task from a conversation
+         * @description Keeps a task with the conversation under the admin's name.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ref: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/command/communications/threads/{ref}/meetings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple Command: book a meeting from a conversation
+         * @description Books a 45-minute meeting for ten tomorrow, Kampala time, kept with the conversation. No invitation or call link is sent by this call.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            starts_at: string;
+                            minutes: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/command/payouts/": {
         parameters: {
             query?: never;
@@ -12625,6 +14160,89 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's Personalized Learning Plan: what Maple offers every plan, the learner's own choices (a fresh plan on the first choices until they save one) and the week of it they are in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/plan/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the learner's plan, checked against what Maple offers. The plan's weeks count from the first save. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LearnerPlanMine"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerPlanMine"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -35423,6 +37041,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bootcamps/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bootcamps the signed-in person saved with the heart on their pages, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their ids */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: number[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/{id}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a published bootcamp (saving it again changes nothing) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a bootcamp off the signed-in person's saved list */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not saved now */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/next/": {
         parameters: {
             query?: never;
@@ -40960,6 +42679,35 @@ export interface components {
             mine: components["schemas"]["CompassMine"];
         };
         CompassDirectory: {
+            /** @description Moderated career communities. Members are the count Maple brought forward with the learners who joined here. */
+            communities: {
+                id: string;
+                title: string;
+                topic: string;
+                field: string;
+                members: number;
+                active_this_week: number;
+                /** Format: date */
+                created: string;
+                /** @description The vetted mentor; null when the community has none */
+                mentor: string | null;
+                about: string;
+                tags: string[];
+                /** @description The latest discussion's title */
+                latest: string;
+                photo: string | null;
+                suggested: boolean;
+            }[];
+            /** @description The communities' next live group session; null when none is planned */
+            group_session: {
+                id: string;
+                title: string;
+                host: string;
+                /** Format: date */
+                date: string;
+                time: string;
+                photo: string | null;
+            } | null;
             photos: {
                 hero: string | null;
                 hero_phone: string | null;
@@ -41131,6 +42879,8 @@ export interface components {
             }[];
             progression: string[];
             related: string[];
+            /** @description The directory's programs that lead to this career */
+            program_ids: string[];
             market: {
                 note: string;
                 source: string;
@@ -41239,6 +42989,88 @@ export interface components {
                 photo: string;
             };
         };
+        LearnerPlan: {
+            /** @description What Maple offers every plan */
+            plan: {
+                hero: string | null;
+                goals: string[];
+                targets: string[];
+                lengths: number[];
+                /** @description The usual length */
+                weeks: number;
+                styles: string[];
+                phases: {
+                    title: string;
+                    from: number;
+                    to: number;
+                    about: string;
+                }[];
+                goal_note: string;
+                schedule: {
+                    day: string;
+                    items: string[];
+                }[];
+                tips: {
+                    id: string;
+                    title: string;
+                    sub: string;
+                    subject: string;
+                    /** @enum {string} */
+                    action: "lesson" | "practice" | "review";
+                    href: string;
+                }[];
+                /** @description Video lesson ids */
+                recommended: string[];
+                picks: {
+                    [key: string]: "Lessons" | "Practice" | "Revision";
+                };
+                addable: string[];
+            };
+            mine: components["schemas"]["LearnerPlanMine"];
+            /** @description The plan's week, from 1, counted from the day it was first saved */
+            week: number;
+            /** @description The subjects the learner set up, then those added to the plan, with progress made before Maple kept their records (0 to 1) and the topic they are on next */
+            subjects: {
+                name: string;
+                progress_before: number;
+                next: string;
+            }[];
+        };
+        /** @description The learner's own plan, private to them. */
+        LearnerPlanMine: {
+            goal: string;
+            target: string;
+            weeks: number;
+            style: string;
+            focus: {
+                id: string;
+                text: string;
+                done: boolean;
+                /** @description A page on Maple */
+                href: string;
+            }[];
+            milestones: {
+                id: string;
+                title: string;
+                week: number;
+                done: boolean;
+                progress: number;
+            }[];
+            sessions: {
+                /** @enum {string} */
+                day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+                /** @description HH:MM */
+                start: string;
+                /** @description HH:MM */
+                end: string;
+                subject: string;
+                topic: string;
+                /** @enum {string} */
+                kind: "study" | "break";
+            }[];
+            /** @description Subjects the learner added to the plan */
+            subjects: string[];
+        };
         /** @description The learner's own Career Compass, private to them. */
         CompassMine: {
             answers: components["schemas"]["CompassAnswers"];
@@ -41249,6 +43081,12 @@ export interface components {
             saved_careers: string[];
             saved_scholarships: string[];
             scholarship_plans: string[];
+            /** @description Programs at listed institutions the learner saved */
+            saved_programs: string[];
+            /** @description Listed institutions the learner saved */
+            saved_institutions: string[];
+            /** @description The career communities the learner joined */
+            communities: string[];
             viewed: string[];
             actions: {
                 id: string;
@@ -45456,6 +47294,8 @@ export interface components {
             role: components["schemas"]["Role"];
             country_code: string;
             guardian_status?: components["schemas"]["GuardianStatus"];
+            /** @description Where the person's photo is served, or null when they have none */
+            photo_url?: string | null;
             memberships: components["schemas"]["Membership"][];
             /** @description Only children linked through an approved guardian link */
             children: components["schemas"]["Child"][];
@@ -46374,7 +48214,7 @@ export interface components {
                 /** @description The first session's length */
                 minutes: number;
                 sessions: number;
-                /** @description Learners enrolled */
+                /** @description Seats taken */
                 booked: number;
                 /** @enum {string} */
                 status: "upcoming" | "ongoing" | "completed";
@@ -46408,6 +48248,10 @@ export interface components {
                 about: string;
                 about_points: string[];
                 for_who: string;
+                /** @description The introduction video; empty when the page has none */
+                intro_url: string;
+                /** @description The introduction video's length */
+                intro_seconds: number;
                 syllabus: {
                     title: string;
                     detail: string;
@@ -47445,6 +49289,526 @@ export interface components {
             by: string;
             /** Format: date-time */
             at: string;
+        };
+        OpsPage: {
+            /** @enum {string} */
+            window: "1h" | "24h" | "7d";
+            /**
+             * Format: date-time
+             * @description When the monitoring last read the charts
+             */
+            read_at: string;
+            /** @description The charts' axis labels */
+            labels: string[];
+            series: {
+                latency_p50: number[];
+                latency_p95: number[];
+                latency_p99: number[];
+                conn_active: number[];
+                conn_idle: number[];
+                conn_waiting: number[];
+                throughput: number[];
+                error_rate: number[];
+                quality_good: number[];
+                quality_fair: number[];
+                quality_poor: number[];
+            };
+            /** @description The latest figures by measure (pg_active, pg_max, pg_pool, pg_query_ms, pg_lag, jobs_pending, jobs_failed, jobs_avg_min, rtt_ms, loss, throughput, error_rate); a figure not yet read is absent */
+            readings: {
+                [key: string]: number;
+            };
+            totals: {
+                /** Format: int64 */
+                processed: number;
+                /** Format: int64 */
+                rooms: number;
+                /** Format: int64 */
+                participants: number;
+            };
+            changes: {
+                /** Format: int64 */
+                latency: number;
+                /** Format: int64 */
+                throughput: number;
+                /** Format: int64 */
+                error_rate: number;
+                /** Format: int64 */
+                processed: number;
+                /** Format: int64 */
+                pending: number;
+                /** Format: int64 */
+                failed: number;
+                /** Format: int64 */
+                avg_duration: number;
+            };
+            queries: {
+                query: string;
+                avg_ms: number;
+            }[];
+            queues: {
+                name: string;
+                /** Format: int64 */
+                jobs: number;
+            }[];
+            rooms: {
+                room: string;
+                title: string;
+                teacher: string;
+                students: number;
+                region: string;
+                rtt_ms: number;
+                loss: number;
+            }[];
+            incidents: components["schemas"]["OpsIncident"][];
+            /** @description What the incident playbook covers */
+            playbook: string[];
+        };
+        OpsIncident: {
+            ref: string;
+            /** @enum {string} */
+            severity: "Critical" | "Warning" | "Info";
+            title: string;
+            service: string;
+            /** Format: date-time */
+            started_at: string;
+            /** @enum {string} */
+            status: "Investigating" | "Monitoring" | "Resolved";
+            trail: {
+                from: string;
+                to: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        PrivacyAnswer: {
+            ref: string;
+            status: string;
+            identity_verified: boolean;
+            guardian_verified: boolean;
+            note: string;
+            retained: string[];
+            /** Format: date-time */
+            link_expires: string | null;
+            audit: string;
+        };
+        PrivacyPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                total: number;
+                pending: number;
+                processing: number;
+                completed: number;
+                rejected: number;
+            };
+            changes: {
+                [key: string]: number;
+            };
+            tabs: {
+                export: number;
+                deletion: number;
+                access: number;
+                correction: number;
+                other: number;
+            };
+            tenants: string[];
+            scopes: {
+                item: string;
+                info: string;
+            }[];
+            requests: components["schemas"]["PrivacyRequest"][];
+        };
+        PrivacyRequest: {
+            n: number;
+            ref: string;
+            name: string;
+            email: string;
+            photo: string | null;
+            kind: string;
+            subject: string;
+            reason: string;
+            tenant: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date */
+            due: string;
+            status: string;
+            minor: boolean;
+            identity_verified: boolean;
+            guardian_verified: boolean;
+            scope: string[];
+            holds: {
+                item: string;
+                why: string;
+            }[];
+            retained: string[];
+            requested_by: string;
+            flag: string;
+            country: string;
+            ip: string;
+            reference: string;
+            notes: string;
+            note: string;
+            /** Format: date-time */
+            link_expires: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            decided_by: string;
+            identity_verified_by: string;
+            guardian_verified_by: string;
+        };
+        CommsPage: {
+            /** Format: date-time */
+            as_of: string;
+            figures: {
+                messages: number;
+                conversations: number;
+                announcements: number;
+                reach: number;
+                broadcasts: number;
+                open_rate: number;
+                pending: number;
+            };
+            changes: {
+                [key: string]: number;
+            };
+            tabs: {
+                all: number;
+                unread: number;
+                mentions: number;
+                announcements: number;
+                broadcasts: number;
+            };
+            threads: components["schemas"]["CommsThread"][];
+        };
+        CommsThread: {
+            ref: string;
+            name: string;
+            kind: string;
+            sub: string;
+            icon: string;
+            tone: string;
+            photo: string | null;
+            verified: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            created_by: string;
+            archived: boolean;
+            muted: boolean;
+            unread: number;
+            mentions: number;
+            preview: string;
+            /** Format: date-time */
+            last_at: string;
+            participants: {
+                name: string;
+                role: string;
+                photo: string | null;
+                online: boolean;
+            }[];
+            files: {
+                name: string;
+                size: string;
+                /** @enum {string} */
+                kind: "pdf" | "doc" | "xls";
+                /** Format: date */
+                shared_on: string;
+            }[];
+            links: string[];
+            tasks: {
+                body: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            meetings: {
+                /** Format: date-time */
+                starts_at: string;
+                minutes: number;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+            messages: {
+                id: number;
+                by: string;
+                /** Format: date-time */
+                at: string;
+                body: string;
+                mentions: string[];
+                file: {
+                    name: string;
+                    size: string;
+                } | null;
+                reactions: {
+                    emoji: string;
+                    who: string[];
+                }[];
+            }[];
+        };
+        SupportPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            me: string;
+            figures: {
+                total: number;
+                open: number;
+                resolved: number;
+                escalated: number;
+                unassigned: number;
+                awaiting: number;
+                mine: number;
+                sla_within: number;
+                sla_breached: number;
+                response_minutes: number;
+                csat_tenths: number;
+                csat_before_tenths: number;
+            };
+            changes: {
+                total: number;
+                open: number;
+                resolved: number;
+                escalated: number;
+                response_minutes: number;
+                csat_tenths: number;
+            };
+            categories: {
+                label: string;
+                count: number;
+            }[];
+            days: {
+                /** Format: date */
+                day: string;
+                created: number;
+                resolved: number;
+                escalated: number;
+            }[];
+            team: {
+                name: string;
+                photo: string | null;
+                l2_lead: boolean;
+            }[];
+            tickets: {
+                n: number;
+                ref: string;
+                subject: string;
+                category: string;
+                requester: string;
+                email: string;
+                photo: string | null;
+                tenant: string;
+                /** @enum {string} */
+                priority: "High" | "Medium" | "Low";
+                /** @enum {string} */
+                status: "Open" | "In Progress" | "Under Review" | "Awaiting Customer" | "Escalated" | "Resolved";
+                /** Format: date-time */
+                created_at: string;
+                sla_hours: number;
+                assignee: string;
+                assignee_photo: string | null;
+                level: string;
+                description: string;
+                room: string;
+                device: string;
+                ip: string;
+                ip_place: string;
+                earlier_messages: number;
+                messages: {
+                    /** Format: date-time */
+                    at: string;
+                    author: string;
+                    body: string;
+                }[];
+                notes: {
+                    /** Format: date-time */
+                    at: string;
+                    body: string;
+                    by: string;
+                }[];
+            }[];
+        };
+        AuditPage: {
+            /** Format: date-time */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                total: number;
+                critical: number;
+                admin: number;
+                data_access: number;
+                auth: number;
+            };
+            changes: {
+                total: number;
+                critical: number;
+                admin: number;
+                data_access: number;
+                auth: number;
+            };
+            masked: boolean;
+            users: string[];
+            tenants: string[];
+            events: {
+                n: number;
+                ref: string;
+                /** Format: date-time */
+                at: string;
+                actor: string;
+                email: string;
+                photo: string | null;
+                role: string;
+                tenant: string;
+                kind: string;
+                action: string;
+                resource: string;
+                ip: string;
+                /** @enum {string} */
+                severity: "Critical" | "High" | "Medium" | "Low" | "Info";
+                agent: string;
+                hash: string;
+                prev_hash: string;
+                detail: {
+                    /** Format: date-time */
+                    at: string;
+                    ip_place: string;
+                    field: string;
+                    before: string;
+                    after: string;
+                    reference: string;
+                    details: string;
+                    steps: {
+                        /** Format: date-time */
+                        at: string;
+                        label: string;
+                        by: string;
+                    }[];
+                    related: {
+                        /** Format: date-time */
+                        at: string;
+                        label: string;
+                        who: string;
+                    }[];
+                } | null;
+            }[];
+        };
+        SecurityAlert: {
+            ref: string;
+            title: string;
+            detail: string;
+            tenants: string;
+            /** @description The tenant table the audit found leaking */
+            table: string;
+            /** Format: date-time */
+            raised_at: string;
+            /** @enum {string} */
+            status: "Open" | "Contained" | "Resolved";
+            /** @enum {string} */
+            severity: "Critical" | "High" | "Medium";
+            /** @description What was fixed */
+            note: string;
+            /** @description Every step an admin moved the alert on, oldest first */
+            trail: {
+                from: string;
+                to: string;
+                note: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        SecurityPage: {
+            /**
+             * Format: date-time
+             * @description When the audit log last recorded an event
+             */
+            as_of: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            figures: {
+                /** Format: int64 */
+                privileged: number;
+                /** Format: int64 */
+                open_alerts: number;
+                /** Format: int64 */
+                erasure: number;
+                /** Format: int64 */
+                escalated: number;
+                /** Format: int64 */
+                failed_logins: number;
+                /** Format: int64 */
+                admins: number;
+                /** Format: int64 */
+                admins_without_2fa: number;
+            };
+            changes: {
+                /** Format: int64 */
+                privileged: number;
+                /** Format: int64 */
+                escalated: number;
+                /** Format: int64 */
+                failed_logins: number;
+            };
+            alerts: components["schemas"]["SecurityAlert"][];
+            policies: {
+                table: string;
+                enforced: boolean;
+                /** Format: int32 */
+                cross_tenant_rows: number;
+            }[];
+            last_run: {
+                /** Format: date-time */
+                at: string;
+                scheduled: boolean;
+                by: string;
+            } | null;
+            privileged: {
+                ref: string;
+                /** Format: date-time */
+                at: string;
+                actor: string;
+                photo: string | null;
+                action: string;
+                /** @enum {string} */
+                severity: "Critical" | "High" | "Medium" | "Low" | "Info";
+            }[];
+            erasure: {
+                ref: string;
+                name: string;
+                photo: string | null;
+                /** @enum {string} */
+                kind: "Export" | "Deletion" | "Access" | "Correction";
+                subject: string;
+                /** Format: date */
+                due: string;
+                /** @enum {string} */
+                status: "Pending" | "Processing" | "Under Review";
+            }[];
+            escalated: {
+                ref: string;
+                subject: string;
+                category: string;
+                photo: string | null;
+                level: string;
+                assignee: string;
+                /** @enum {string} */
+                status: "Open" | "In Progress" | "Under Review" | "Awaiting Customer" | "Escalated" | "Resolved";
+            }[];
+            /** @description Failed sign-ins in each hour of the latest event's day */
+            failed_logins: number[];
         };
         TrustCase: {
             ref: string;

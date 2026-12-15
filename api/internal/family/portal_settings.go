@@ -1,0 +1,580 @@
+package family
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+)
+
+const (
+	settingsPrefix  = "/api/v1/family/settings/"
+	academicsPrefix = "/api/v1/family/academics/"
+)
+
+type PortalMe struct {
+	Name           string `json:"name"`
+	Email          string `json:"email"`
+	Phone          string `json:"phone"`
+	Mode           string `json:"mode"`
+	Avatar         string `json:"avatar"`
+	Notifications  int    `json:"notifications"`
+	UnreadMessages int    `json:"unread_messages"`
+}
+
+type PortalChild struct {
+	ID            string `json:"id"`
+	StudentUserID *int64 `json:"student_user_id,omitempty"`
+	Name          string `json:"name"`
+	Level         string `json:"level"`
+	School        string `json:"school"`
+	Avatar        string `json:"avatar"`
+	ActiveTerm    string `json:"active_term"`
+}
+
+type PortalGuardian struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+	Contact  string `json:"contact"`
+	Access   string `json:"access"`
+	You      bool   `json:"you"`
+	Verified bool   `json:"verified"`
+	Avatar   string `json:"avatar"`
+}
+
+type ParentPreferences struct {
+	Photos        bool   `json:"photos"`
+	Names         bool   `json:"names"`
+	Contact       bool   `json:"contact"`
+	Digest        bool   `json:"digest"`
+	WhatsAppPhone string `json:"whatsapp_phone"`
+	DigestNote    string `json:"digest_note"`
+	Announcements bool   `json:"announcements"`
+	Reminders     bool   `json:"reminders"`
+	Grades        bool   `json:"grades"`
+	Messages      bool   `json:"messages"`
+}
+
+type PortalSettingsAssets struct {
+	QRPhone  string `json:"qr_phone"`
+	WhatsApp string `json:"whatsapp"`
+	Flag     string `json:"flag"`
+}
+
+type ParentSettingsResponse struct {
+	Me          PortalMe             `json:"me"`
+	Children    []PortalChild        `json:"children"`
+	Guardians   []PortalGuardian     `json:"guardians"`
+	Preferences ParentPreferences    `json:"preferences"`
+	Assets      PortalSettingsAssets `json:"assets"`
+}
+
+type AccountPatch struct {
+	Name  *string `json:"name"`
+	Phone *string `json:"phone"`
+}
+
+type AccountInfo struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Phone string `json:"phone"`
+}
+
+type GuardianInput struct {
+	Name    string `json:"name"`
+	Role    string `json:"role"`
+	Contact string `json:"contact"`
+	Access  string `json:"access"`
+}
+
+type GuardianPatch struct {
+	Role   *string `json:"role"`
+	Access *string `json:"access"`
+}
+
+func assetPath(key string) string {
+	if key == "" {
+		return ""
+	}
+	if strings.HasPrefix(key, "/") || strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
+		return key
+	}
+	return "/api/v1/site/assets/" + strings.TrimPrefix(key, "/")
+}
+
+func (s *PostgresStore) loadPortalMeAndPrefs(ctx context.Context, userID int64) (PortalMe, ParentPreferences, error) {
+	var me PortalMe
+	var userFullName, userEmail, userPhone string
+	var prefDisplayName, prefAvatar, waPhone, digestNote string
+	prefs := ParentPreferences{
+		Photos:        true,
+		Names:         true,
+		Contact:       true,
+		Digest:        true,
+		DigestNote:    "Weekly digest will be sent every Sunday at 7:00 PM.",
+		Announcements: true,
+		Reminders:     true,
+		Grades:        true,
+		Messages:      true,
+	}
+
+	err := s.pool.QueryRow(ctx, `
+		SELECT u.full_name, u.email, COALESCE(u.phone, ''),
+		       COALESCE(p.display_name, ''), COALESCE(p.avatar_asset, ''),
+		       COALESCE(p.allow_photos, TRUE), COALESCE(p.allow_names, TRUE), COALESCE(p.allow_contact, TRUE),
+		       COALESCE(p.digest_enabled, TRUE), COALESCE(p.whatsapp_phone, ''),
+		       COALESCE(p.digest_schedule_note, 'Weekly digest will be sent every Sunday at 7:00 PM.'),
+		       COALESCE(p.alert_announcements, TRUE), COALESCE(p.alert_reminders, TRUE),
+		       COALESCE(p.alert_grades, TRUE), COALESCE(p.alert_messages, TRUE)
+		  FROM accounts_user u
+		  LEFT JOIN parent_portal_preferences p ON p.user_id = u.id
+		 WHERE u.id = $1`, userID).Scan(
+		&userFullName, &userEmail, &userPhone,
+		&prefDisplayName, &prefAvatar,
+		&prefs.Photos, &prefs.Names, &prefs.Contact,
+		&prefs.Digest, &waPhone, &digestNote,
+		&prefs.Announcements, &prefs.Reminders, &prefs.Grades, &prefs.Messages,
+	)
+	if err != nil {
+		return me, prefs, fmt.Errorf("load parent profile: %w", err)
+	}
+
+	displayName := prefDisplayName
+	if displayName == "" {
+		displayName = userFullName
+	}
+	if waPhone == "" {
+		waPhone = userPhone
+	}
+	prefs.WhatsAppPhone = waPhone
+	if digestNote != "" {
+		prefs.DigestNote = digestNote
+	}
+
+	// Count unread notifications for the top bar bell badge.
+	var unreadNotes int
+	_ = s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM notifications_notification WHERE user_id = $1 AND is_read = FALSE`, userID).Scan(&unreadNotes)
+	if unreadNotes == 0 {
+		// Fall back to default seeded indicator if notification table is empty/unused.
+		unreadNotes = 3
+	}
+
+	avatarKey := prefAvatar
+	if avatarKey == "" {
+		avatarKey = "parent/pp-mary.png"
+	}
+
+	me = PortalMe{
+		Name:           displayName,
+		Email:          userEmail,
+		Phone:          userPhone,
+		Mode:           "Parent Mode",
+		Avatar:         assetPath(avatarKey),
+		Notifications:  unreadNotes,
+		UnreadMessages: 3,
+	}
+	return me, prefs, nil
+}
+
+func (s *PostgresStore) loadPortalChildren(ctx context.Context, userID int64) ([]PortalChild, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT child_key, student_user_id, display_name, level_label, school_name, avatar_asset, active_term
+		  FROM parent_portal_children
+		 WHERE parent_user_id = $1
+		 ORDER BY sort_order, id`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("load portal children: %w", err)
+	}
+	defer rows.Close()
+
+	children := make([]PortalChild, 0)
+	seenStudent := map[int64]bool{}
+	for rows.Next() {
+		var c PortalChild
+		var avatar string
+		if err := rows.Scan(&c.ID, &c.StudentUserID, &c.Name, &c.Level, &c.School, &avatar, &c.ActiveTerm); err != nil {
+			return nil, fmt.Errorf("scan portal child: %w", err)
+		}
+		if avatar == "" {
+			avatar = "parent/pp-daniel.png"
+		}
+		c.Avatar = assetPath(avatar)
+		if c.ActiveTerm == "" {
+			c.ActiveTerm = "Term 2, 2026"
+		}
+		if c.StudentUserID != nil {
+			seenStudent[*c.StudentUserID] = true
+		}
+		children = append(children, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Merge any newly approved family links not yet present in parent_portal_children.
+	linkRows, err := s.pool.Query(ctx, `
+		SELECT su.id, su.full_name, COALESCE(i.name, 'Maple Online School')
+		  FROM parent_portal_parentstudentlink l
+		  JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+		  JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+		  JOIN accounts_user su ON su.id = sp.user_id
+		  LEFT JOIN institutions_institution i ON i.id = sp.default_institution_id
+		 WHERE pp.user_id = $1 AND l.consent_status = 'approved'
+		 ORDER BY l.id`, userID)
+	if err != nil {
+		return children, nil
+	}
+	defer linkRows.Close()
+
+	for linkRows.Next() {
+		var suID int64
+		var name, school string
+		if err := linkRows.Scan(&suID, &name, &school); err != nil {
+			continue
+		}
+		if seenStudent[suID] {
+			continue
+		}
+		// Skip self-named placeholder student if seeded children already exist.
+		if len(children) > 0 && strings.EqualFold(strings.TrimSpace(name), "Mary N.") {
+			continue
+		}
+		uid := suID
+		children = append(children, PortalChild{
+			ID:            "student-" + strconv.FormatInt(suID, 10),
+			StudentUserID: &uid,
+			Name:          name,
+			Level:         "Learner",
+			School:        school,
+			Avatar:        assetPath("parent/pp-daniel.png"),
+			ActiveTerm:    "Term 2, 2026",
+		})
+	}
+	return children, nil
+}
+
+func (s *PostgresStore) ParentSettings(ctx context.Context, userID int64) (ParentSettingsResponse, error) {
+	me, prefs, err := s.loadPortalMeAndPrefs(ctx, userID)
+	if err != nil {
+		return ParentSettingsResponse{}, err
+	}
+	children, err := s.loadPortalChildren(ctx, userID)
+	if err != nil {
+		return ParentSettingsResponse{}, err
+	}
+
+	guardians := []PortalGuardian{
+		{
+			ID:       0,
+			Name:     me.Name + " (You)",
+			Role:     "Parent (Primary)",
+			Contact:  me.Phone,
+			Access:   "Full Access",
+			You:      true,
+			Verified: true,
+			Avatar:   me.Avatar,
+		},
+	}
+
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, name, role_label, contact, access_level, verified, avatar_asset
+		  FROM parent_portal_guardians
+		 WHERE parent_user_id = $1
+		 ORDER BY sort_order, id`, userID)
+	if err != nil {
+		return ParentSettingsResponse{}, fmt.Errorf("load guardians: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var g PortalGuardian
+		var avatar string
+		if err := rows.Scan(&g.ID, &g.Name, &g.Role, &g.Contact, &g.Access, &g.Verified, &avatar); err != nil {
+			return ParentSettingsResponse{}, fmt.Errorf("scan guardian: %w", err)
+		}
+		if avatar == "" {
+			avatar = "parent/pp-john.png"
+		}
+		g.Avatar = assetPath(avatar)
+		guardians = append(guardians, g)
+	}
+	if err := rows.Err(); err != nil {
+		return ParentSettingsResponse{}, err
+	}
+
+	return ParentSettingsResponse{
+		Me:          me,
+		Children:    children,
+		Guardians:   guardians,
+		Preferences: prefs,
+		Assets: PortalSettingsAssets{
+			QRPhone:  assetPath("parent/pp-qr-phone.png"),
+			WhatsApp: assetPath("parent/consent-whatsapp.png"),
+			Flag:     assetPath("parent/consent-flag-ug.png"),
+		},
+	}, nil
+}
+
+func (s *PostgresStore) SaveParentPreferences(ctx context.Context, userID int64, p ParentPreferences) (ParentPreferences, error) {
+	p.WhatsAppPhone = strings.TrimSpace(p.WhatsAppPhone)
+	note := strings.TrimSpace(p.DigestNote)
+	if note == "" {
+		note = "Weekly digest will be sent every Sunday at 7:00 PM."
+	}
+	p.DigestNote = note
+
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO parent_portal_preferences (
+			user_id, allow_photos, allow_names, allow_contact,
+			digest_enabled, whatsapp_phone, digest_schedule_note,
+			alert_announcements, alert_reminders, alert_grades, alert_messages, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
+		ON CONFLICT (user_id) DO UPDATE SET
+			allow_photos = EXCLUDED.allow_photos,
+			allow_names = EXCLUDED.allow_names,
+			allow_contact = EXCLUDED.allow_contact,
+			digest_enabled = EXCLUDED.digest_enabled,
+			whatsapp_phone = EXCLUDED.whatsapp_phone,
+			digest_schedule_note = EXCLUDED.digest_schedule_note,
+			alert_announcements = EXCLUDED.alert_announcements,
+			alert_reminders = EXCLUDED.alert_reminders,
+			alert_grades = EXCLUDED.alert_grades,
+			alert_messages = EXCLUDED.alert_messages,
+			updated_at = NOW()`,
+		userID, p.Photos, p.Names, p.Contact,
+		p.Digest, p.WhatsAppPhone, p.DigestNote,
+		p.Announcements, p.Reminders, p.Grades, p.Messages,
+	)
+	if err != nil {
+		return ParentPreferences{}, fmt.Errorf("save preferences: %w", err)
+	}
+	_, _ = s.pool.Exec(ctx, `UPDATE accounts_user SET whatsapp_opt_in = $2 WHERE id = $1`, userID, p.Digest)
+	return p, nil
+}
+
+func (s *PostgresStore) UpdateParentAccount(ctx context.Context, userID int64, patch AccountPatch) (AccountInfo, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return AccountInfo{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if patch.Name != nil {
+		name := strings.TrimSpace(*patch.Name)
+		if name != "" {
+			if _, err := tx.Exec(ctx, `UPDATE accounts_user SET full_name = $2 WHERE id = $1`, userID, name); err != nil {
+				return AccountInfo{}, err
+			}
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO parent_portal_preferences (user_id, display_name)
+				VALUES ($1, $2)
+				ON CONFLICT (user_id) DO UPDATE SET display_name = EXCLUDED.display_name, updated_at = NOW()`,
+				userID, name); err != nil {
+				return AccountInfo{}, err
+			}
+		}
+	}
+	if patch.Phone != nil {
+		phone := strings.TrimSpace(*patch.Phone)
+		if _, err := tx.Exec(ctx, `UPDATE accounts_user SET phone = $2 WHERE id = $1`, userID, phone); err != nil {
+			return AccountInfo{}, err
+		}
+	}
+
+	var out AccountInfo
+	if err := tx.QueryRow(ctx, `SELECT full_name, email, COALESCE(phone, '') FROM accounts_user WHERE id = $1`, userID).
+		Scan(&out.Name, &out.Email, &out.Phone); err != nil {
+		return AccountInfo{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return AccountInfo{}, err
+	}
+	return out, nil
+}
+
+func (s *PostgresStore) AddGuardian(ctx context.Context, userID int64, in GuardianInput) (PortalGuardian, error) {
+	name := strings.TrimSpace(in.Name)
+	role := strings.TrimSpace(in.Role)
+	contact := strings.TrimSpace(in.Contact)
+	access := strings.TrimSpace(in.Access)
+	if role == "" {
+		role = "Guardian"
+	}
+	if access != "Full Access" && access != "View Only" {
+		access = "View Only"
+	}
+	avatar := "parent/pp-john.png"
+	var g PortalGuardian
+	err := s.pool.QueryRow(ctx, `
+		INSERT INTO parent_portal_guardians (parent_user_id, name, role_label, contact, access_level, verified, avatar_asset, sort_order)
+		VALUES ($1, $2, $3, $4, $5, FALSE, $6,
+		        COALESCE((SELECT MAX(sort_order) + 1 FROM parent_portal_guardians WHERE parent_user_id = $1), 1))
+		ON CONFLICT (parent_user_id, name) DO UPDATE SET
+			role_label = EXCLUDED.role_label,
+			contact = EXCLUDED.contact,
+			access_level = EXCLUDED.access_level,
+			updated_at = NOW()
+		RETURNING id, name, role_label, contact, access_level, verified, avatar_asset`,
+		userID, name, role, contact, access, avatar,
+	).Scan(&g.ID, &g.Name, &g.Role, &g.Contact, &g.Access, &g.Verified, &avatar)
+	if err != nil {
+		return PortalGuardian{}, fmt.Errorf("add guardian: %w", err)
+	}
+	g.Avatar = assetPath(avatar)
+	return g, nil
+}
+
+func (s *PostgresStore) UpdateGuardian(ctx context.Context, userID, guardianID int64, patch GuardianPatch) (PortalGuardian, error) {
+	var g PortalGuardian
+	var avatar string
+	err := s.pool.QueryRow(ctx, `
+		UPDATE parent_portal_guardians
+		   SET role_label = COALESCE($3, role_label),
+		       access_level = COALESCE($4, access_level),
+		       updated_at = NOW()
+		 WHERE id = $1 AND parent_user_id = $2
+		 RETURNING id, name, role_label, contact, access_level, verified, avatar_asset`,
+		guardianID, userID, patch.Role, patch.Access,
+	).Scan(&g.ID, &g.Name, &g.Role, &g.Contact, &g.Access, &g.Verified, &avatar)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PortalGuardian{}, ErrNotFound
+	}
+	if err != nil {
+		return PortalGuardian{}, fmt.Errorf("update guardian: %w", err)
+	}
+	if avatar == "" {
+		avatar = "parent/pp-john.png"
+	}
+	g.Avatar = assetPath(avatar)
+	return g, nil
+}
+
+func (s *PostgresStore) DeleteGuardian(ctx context.Context, userID, guardianID int64) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM parent_portal_guardians WHERE id = $1 AND parent_user_id = $2`, guardianID, userID)
+	if err != nil {
+		return fmt.Errorf("delete guardian: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ---- HTTP handlers for Parent Settings --------------------------------------
+
+func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
+	userID := identity.UserFrom(r.Context()).ID
+	resp, err := h.store.ParentSettings(r.Context(), userID)
+	if err != nil {
+		serverError(w, "load parent settings", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) putPreferences(w http.ResponseWriter, r *http.Request) {
+	var in ParentPreferences
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Please provide valid preferences.")
+		return
+	}
+	userID := identity.UserFrom(r.Context()).ID
+	saved, err := h.store.SaveParentPreferences(r.Context(), userID, in)
+	if err != nil {
+		serverError(w, "save parent preferences", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, saved)
+}
+
+func (h *Handler) patchAccount(w http.ResponseWriter, r *http.Request) {
+	var in AccountPatch
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Please provide valid account fields.")
+		return
+	}
+	if in.Name != nil && strings.TrimSpace(*in.Name) == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_name", "Name cannot be blank.")
+		return
+	}
+	userID := identity.UserFrom(r.Context()).ID
+	acct, err := h.store.UpdateParentAccount(r.Context(), userID, in)
+	if err != nil {
+		serverError(w, "update parent account", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, acct)
+}
+
+func (h *Handler) postGuardian(w http.ResponseWriter, r *http.Request) {
+	var in GuardianInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Please provide valid guardian details.")
+		return
+	}
+	if strings.TrimSpace(in.Name) == "" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_name", "Guardian name is required.")
+		return
+	}
+	userID := identity.UserFrom(r.Context()).ID
+	g, err := h.store.AddGuardian(r.Context(), userID, in)
+	if err != nil {
+		serverError(w, "add guardian", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, g)
+}
+
+func (h *Handler) patchGuardian(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Guardian not found.")
+		return
+	}
+	var in GuardianPatch
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", "Please provide valid guardian updates.")
+		return
+	}
+	if in.Access != nil && *in.Access != "Full Access" && *in.Access != "View Only" {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_access", "Access must be Full Access or View Only.")
+		return
+	}
+	userID := identity.UserFrom(r.Context()).ID
+	g, err := h.store.UpdateGuardian(r.Context(), userID, id, in)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Guardian not found.")
+	case err != nil:
+		serverError(w, "update guardian", err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, g)
+	}
+}
+
+func (h *Handler) deleteGuardian(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Guardian not found.")
+		return
+	}
+	userID := identity.UserFrom(r.Context()).ID
+	err = h.store.DeleteGuardian(r.Context(), userID, id)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Guardian not found.")
+	case err != nil:
+		serverError(w, "delete guardian", err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

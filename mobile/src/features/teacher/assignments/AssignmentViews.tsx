@@ -192,13 +192,13 @@ export function AssignmentDesk({ a, me, phone = false }: { a: AssignmentBuilder;
             </Pressable>
             <Pressable
               style={s.attachChip}
-              onPress={() => toast('Linked resource from curriculum library.')}>
+              onPress={() => router.push('/teach/library')}>
               <Icon name="link" size={12} color={BLUE} />
               <Text style={s.attachChipText}>Link Resource</Text>
             </Pressable>
             <Pressable
               style={s.attachChip}
-              onPress={() => toast('Added worksheet from Library.')}>
+              onPress={() => router.push('/teach/library')}>
               <Icon name="folder" size={12} color={BLUE} />
               <Text style={s.attachChipText}>Use from Library</Text>
             </Pressable>
@@ -522,7 +522,7 @@ export function AssignmentDesk({ a, me, phone = false }: { a: AssignmentBuilder;
           </View>
           <Pressable
             style={s.previewStudentBtn}
-            onPress={() => toast('Opened Student Preview for Quadratic Equations – Problem Set 2.')}>
+            onPress={() => router.push('/learn/assignments/1')}>
             <Icon name="eye" size={11} color={INK} />
             <Text style={s.previewStudentBtnText}>Preview as Student</Text>
           </Pressable>

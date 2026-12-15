@@ -57,6 +57,8 @@ func (f *fakeStore) Revoke(_ context.Context, jti string, _ int64, _ time.Time) 
 	return true, nil
 }
 
+var aminaPhoto = "people/amina.png"
+
 func newTestServer(t *testing.T, requireVerified bool) (*fakeStore, http.Handler) {
 	t.Helper()
 	hash, err := HashPassword("PilotPass!")
@@ -65,7 +67,7 @@ func newTestServer(t *testing.T, requireVerified bool) (*fakeStore, http.Handler
 	}
 	store := &fakeStore{
 		users: map[int64]User{
-			3: {ID: 3, Email: "student.a@pilot.maple", FullName: "Amina", Role: "student", CountryCode: "UG", PasswordHash: hash, IsActive: true, EmailVerified: true},
+			3: {ID: 3, Email: "student.a@pilot.maple", FullName: "Amina", Role: "student", CountryCode: "UG", PasswordHash: hash, IsActive: true, EmailVerified: true, PhotoKey: &aminaPhoto},
 			4: {ID: 4, Email: "parent.a@pilot.maple", FullName: "Parent Apio", Role: "parent", CountryCode: "UG", PasswordHash: hash, IsActive: true, EmailVerified: true},
 			5: {ID: 5, Email: "gone@pilot.maple", FullName: "Gone", Role: "student", PasswordHash: hash, IsActive: false, EmailVerified: true},
 			6: {ID: 6, Email: "new@pilot.maple", FullName: "New", Role: "student", PasswordHash: hash, IsActive: true, EmailVerified: false},
@@ -236,6 +238,24 @@ func TestMeReturnsRoleAndMemberships(t *testing.T) {
 	}
 	if me.Children == nil || len(me.Children) != 0 {
 		t.Fatalf("a student has an empty children list, got %+v", me.Children)
+	}
+}
+
+func TestMeGivesThePersonsPhotoWhenTheyHaveOne(t *testing.T) {
+	_, srv := newTestServer(t, false)
+	for email, want := range map[string]string{"student.a@pilot.maple": "/api/v1/site/assets/people/amina.png", "parent.a@pilot.maple": ""} {
+		rec := do(t, srv, http.MethodGet, "/api/v1/auth/me/", login(t, srv, email).Access, nil)
+		var me map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil {
+			t.Fatal(err)
+		}
+		got, has := me["photo_url"]
+		if want == "" && (!has || got != nil) {
+			t.Errorf("%s has no photo: photo_url %v", email, got)
+		}
+		if want != "" && got != want {
+			t.Errorf("%s's photo: got %v, want %s", email, got, want)
+		}
 	}
 }
 

@@ -186,11 +186,11 @@ const answers: Record<number, number> = Object.fromEntries(
 
 export const examSimulator = {
   id: 'uce-math-2023-p1',
-  crumbs: ['Past Papers', 'UCE Mathematics', '2023 Paper 1', 'Section A'],
-  phoneCrumbs: ['Past Papers', 'UCE Math 2023'],
-  title: 'UCE Mathematics - 2023 Paper 1',
-  phoneTitle: 'UCE Math - 2023 Paper 1',
-  sub: 'Practice the end-of-cycle exam (80% of your UCE result) with instant feedback and teacher explanations.',
+  crumbs: ['Uganda NCDC', 'UNEB UCE', 'S4 Mathematics', '2023 Paper 1'],
+  phoneCrumbs: ['NCDC · UNEB UCE', 'S4 Math 2023'],
+  title: 'UNEB UCE Mathematics · 2023 Paper 1',
+  phoneTitle: 'UCE Math · 2023 Paper 1',
+  sub: 'End-of-cycle UNEB UCE construct exam (Lower Secondary S1–S4 · NCDC). Activities of Integration are reported separately.',
   secondsLeft: 1 * 3600 + 28 * 60 + 45,
   sections: [
     { key: 'A', title: 'Section A', sub: '40 questions • 1 mark each' },

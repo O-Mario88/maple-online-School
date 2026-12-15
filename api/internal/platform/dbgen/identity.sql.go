@@ -112,7 +112,7 @@ func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
 FROM accounts_user
 WHERE lower(email) = lower($1)
 LIMIT 1
@@ -128,6 +128,7 @@ type UserByEmailRow struct {
 	IsActive       bool
 	EmailVerified  bool
 	GuardianStatus string
+	PhotoKey       *string
 }
 
 // Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
@@ -144,12 +145,13 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (UserByEmailRow
 		&i.IsActive,
 		&i.EmailVerified,
 		&i.GuardianStatus,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const userByID = `-- name: UserByID :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
 FROM accounts_user
 WHERE id = $1
 `
@@ -164,6 +166,7 @@ type UserByIDRow struct {
 	IsActive       bool
 	EmailVerified  bool
 	GuardianStatus string
+	PhotoKey       *string
 }
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
@@ -179,6 +182,7 @@ func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
 		&i.IsActive,
 		&i.EmailVerified,
 		&i.GuardianStatus,
+		&i.PhotoKey,
 	)
 	return i, err
 }

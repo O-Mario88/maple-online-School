@@ -139,7 +139,8 @@ func (s *seeder) seedStudentLedger(fin *finance.PostgresStore, school int64) err
 	if err != nil {
 		return err
 	}
-	student, err := s.user(plan.student)
+	// The ledger sample's Primary 4A learner is the school's own, not the design learner of the same name.
+	student, err := s.schoolLearner(plan.student)
 	if err != nil {
 		return err
 	}

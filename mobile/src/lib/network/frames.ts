@@ -324,15 +324,11 @@ const schoolSpace: FeedFrame = {
   nav: [
     {
       items: nav([
-        ['home', 'Home', 'home', '/network/school'],
-        ['profile', 'School Profile', 'building', MY_SCHOOL],
+        ['back', '← School Dashboard', 'arrowLeft', '/'],
+        ['home', 'Network Home', 'home', '/network/school'],
+        ['profile', 'Public School Profile', 'building', MY_SCHOOL],
         ['posts', 'Posts & Updates', 'edit', '/network'],
         ['admissions', 'Admissions', 'cap', '/admin/admissions'],
-        ['jobs', 'Teaching Opportunities', 'briefcase', '/network/school'],
-        ['events', 'Events', 'calendar', '/network/school'],
-        ['partnerships', 'Partnerships', 'people', '/network/school'],
-        ['analytics', 'Analytics', 'chart', '/network/school'],
-        ['community', 'Community', 'people', '/network'],
         ['messages', 'Messages', 'chat', '/messages'],
         ['settings', 'Settings', 'settings', '/admin/settings'],
       ]),

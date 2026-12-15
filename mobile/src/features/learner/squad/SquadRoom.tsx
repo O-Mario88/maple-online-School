@@ -1,3 +1,4 @@
+import type { Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { pageContentWidth } from '@/lib/layout';
 import { useState } from 'react';
@@ -111,7 +112,7 @@ function Toast({ text }: { text: string | null }) {
 }
 
 /** The Study Squad room for one squad. Rendered by /learn/squads and /learn/squads/[id]. */
-export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; avatar: number }) {
+export function SquadRoom({ room, squad, avatar }: { room: Room; squad: Squad; avatar?: Picture }) {
   const s = useSquad(room, squad);
   const [dialog, setDialog] = useState<Dialog>(null);
   const { wide } = useShell();

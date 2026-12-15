@@ -2161,6 +2161,790 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/ops/:
+    get:
+      summary: "Maple Command: System Operations"
+      description: >-
+        What the platform's monitoring last read, for the window asked, ending with the hour of its latest reading:
+        each chart's readings averaged over its points (0 where there was none), the latest figures, the slowest
+        queries, the job queues, the live rooms, and the incidents that began in the window or are still open, each
+        with who moved it on. The job and room totals count the stored records plus what was brought forward; changes
+        are each figure's change from the previous window in percent. Maple's own monitoring doesn't feed these yet.
+      parameters:
+        - { name: window, in: query, required: false, schema: { type: string, enum: [1h, 24h, 7d], default: 24h } }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OpsPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/ops/incidents/{ref}/advance/:
+    post:
+      summary: "Maple Command: move an incident to its next step"
+      description: Investigating moves to Monitoring and Monitoring to Resolved, recorded with the signed-in admin's name. A resolved incident stays resolved (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Where the incident now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status]
+                properties:
+                  ref: { type: string }
+                  status: { type: string, enum: [Investigating, Monitoring, Resolved] }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The incident is already resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/ops/jobs/retry/:
+    post:
+      summary: "Maple Command: requeue the failed jobs"
+      description: Moves the recorded failed jobs into the pending count. Maple has no job queue of its own yet, so nothing else runs. With no failed jobs it answers 409.
+      responses:
+        "200":
+          description: How many were requeued and how many are now pending
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requeued, pending]
+                properties:
+                  requeued: { type: integer, format: int64 }
+                  pending: { type: integer, format: int64 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: No failed jobs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/:
+    get:
+      summary: "Maple Command: Security dashboard"
+      description: >-
+        The dashboard read from the day of the audit log's latest event. The figures count the records (critical and high
+        events in the 30 days to that event, deletion requests still open, escalated tickets, that day's failed sign-ins and
+        alerts not yet resolved) plus what was brought forward from before them, with the admins' 2FA figures brought forward
+        only (Maple has no 2FA yet); changes are each figure's change from last month in percent. The alerts and the three
+        feeds are those of the range asked, the latest event's month by default, with every alert not yet resolved. The
+        tenant audit's policies and the failed sign-ins are kept as evidence: nothing reads them from the database yet.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/alerts/{ref}/advance/:
+    post:
+      summary: "Maple Command: contain or resolve a cross-tenant alert"
+      description: >-
+        An open alert is contained; a contained one is resolved with a note saying what was fixed (400 without one). Each
+        step is recorded with the signed-in admin's name. A resolved alert stays resolved (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: Where the alert now stands
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status]
+                properties:
+                  ref: { type: string }
+                  status: { type: string, enum: [Open, Contained, Resolved] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The alert is already resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/rls/run/:
+    post:
+      summary: "Maple Command: run the tenant row-level security audit"
+      description: >-
+        Records a run by the signed-in admin over the stored policies, answers the tables that fail (policy off or rows
+        visible to another tenant) and opens a critical alert for each failing table with no alert still open or contained.
+      responses:
+        "200":
+          description: The failing tables and the alerts opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [failed, opened]
+                properties:
+                  failed:
+                    type: array
+                    items:
+                      type: object
+                      required: [table, why]
+                      properties:
+                        table: { type: string }
+                        why: { type: string }
+                  opened: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/:
+    get:
+      summary: "Maple Command: Audit Logs"
+      description: >-
+        The audit log's events in the range asked (the latest event's month by default), newest in the chain first, each
+        with its fingerprint and the one before it and, for some, a fuller record; emails and IP addresses are masked. The
+        figures count the range's events, the critical ones, the privileged (critical or high), the reads and exports of
+        data and the sign-ins, plus what was brought forward from before the records; changes are each figure's change
+        from last month in percent. Users and tenants are what the log's filters offer.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/unmask/:
+    post:
+      summary: "Maple Command: see the audit log unmasked"
+      description: >-
+        Records why the signed-in admin needs the log's emails and IP addresses (at least 5 characters, 400 otherwise) as
+        an event in the log, linked into its chain, then answers the range's log unmasked.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 200 }
+      responses:
+        "200":
+          description: The log unmasked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/export/:
+    post:
+      summary: "Maple Command: record an export of the audit log"
+      description: >-
+        Records that the signed-in admin exported this many events and why (at least 10 characters, 400 otherwise) as an
+        event in the log, linked into its chain. The app saves the events it shows, masked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, count]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 200 }
+                count: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: The event that records the export
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/audit/verify/:
+    get:
+      summary: "Maple Command: check the audit log's chain"
+      description: >-
+        Recomputes every event's fingerprint, oldest first, against the stored record and the one before it. The
+        fingerprint shows an edit or a removal; it is not a signature.
+      responses:
+        "200":
+          description: Whether the chain holds, and where it first breaks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, count, last_hash, broken_at]
+                properties:
+                  ok: { type: boolean }
+                  count: { type: integer }
+                  last_hash: { type: string }
+                  broken_at: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/support/:
+    get:
+      summary: "Maple Command: Support & Escalations"
+      description: >-
+        The tickets raised in the range (the desk's latest month by default), newest first, each with its conversation
+        and internal notes; the tiles, tabs, categories and SLA counted from them plus what Maple counted before these
+        records, with each tile's change; the daily volume; and the support team. SLA is read at as_of, the later of the
+        desk's latest record and when the figures brought forward were counted.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The desk
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/support/tickets/{ref}/escalate/:
+    post:
+      summary: "Maple Command: escalate a support ticket"
+      description: >-
+        Hands the ticket to the L2 lead or to Trust & Safety, with a note naming the signed-in admin. A resolved ticket, or one already at that level, is refused (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [level]
+              properties:
+                  level: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/note/:
+    post:
+      summary: "Maple Command: add an internal note to a ticket"
+      description: >-
+        Keeps the note with the signed-in admin's name. An empty note is refused (400); a resolved ticket (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                  note: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/reassign/:
+    post:
+      summary: "Maple Command: hand a ticket to the next on the team"
+      description: >-
+        Hands it to whoever follows the current assignee on the support team; an open ticket becomes In Progress.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/support/tickets/{ref}/close/:
+    post:
+      summary: "Maple Command: close a ticket with its resolution"
+      description: >-
+        Resolves it with the resolution kept in its notes. Without one it is refused (400); a resolved ticket stays closed (409).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                  resolution: { type: string }
+      responses:
+        "200":
+          description: The ticket's new state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref, status, assignee]
+                properties:
+                  ref: { type: string }
+                  status: { type: string }
+                  assignee: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The ticket is resolved, or already where it was sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/:
+    get:
+      summary: "Maple Command: Data Requests"
+      description: >-
+        The privacy requests submitted in the range (the register's latest month by default), newest first, each with
+        its scope, the records the law keeps, and what was decided and by whom; the tiles and tabs counted from them
+        plus what Maple counted before these records, with each tile's change; the scope items' descriptions and the
+        schools the tenant filter offers.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The register
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/security/requests/{ref}/approve/:
+    post:
+      summary: "Maple Command: approve a data request"
+      description: >-
+        Once the requester (and, for a learner, the guardian) is verified: a deletion starts, keeping what the law holds; an export or access request completes with a 72-hour download window; a correction completes. Logged in the audit chain as Data Access. No email or file is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/reject/:
+    post:
+      summary: "Maple Command: reject a data request"
+      description: >-
+        Rejects it with the reason, kept with the request and in the audit chain. A blank reason is refused (400).
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                  reason: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/info/:
+    post:
+      summary: "Maple Command: ask the requester for more information"
+      description: >-
+        Puts the request under review with the note of what is needed, kept with the request and in the audit chain. No message is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                  note: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/security/requests/{ref}/verify/:
+    post:
+      summary: "Maple Command: verify the requester or the guardian"
+      description: >-
+        Marks the requester's identity (what = identity) or the parent or guardian (what = guardian, only for a request about a minor) as verified by the signed-in admin.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [what]
+              properties:
+                  what: { type: string }
+      responses:
+        "200":
+          description: The request's new state and the audit log event recording it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacyAnswer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The request is already decided, not yet verified, or already verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/command/communications/messages/:
+    get:
+      summary: "Maple Command: Messages"
+      description: >-
+        Maple's inbox: every conversation, the latest first, with its people, messages (each with its file and who
+        reacted), shared files and links, tasks and meetings, and whether the signed-in admin muted it; the tiles count
+        the messages and moving conversations in the range (the inbox's latest month by default) and its unread
+        conversations, plus what Maple counted before these records, with each tile's change and the tabs' counts.
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The inbox
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommsPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/communications/threads/:
+    post:
+      summary: "Maple Command: start a conversation"
+      description: >-
+        Starts an internal conversation from "Name: message" (without a name, a new conversation) with the message as its first, written by the signed-in admin. No one outside Maple Command is told by this call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/command/communications/threads/{ref}/messages/:
+    post:
+      summary: "Maple Command: write in a conversation"
+      description: >-
+        Adds the message under the signed-in admin's name; it becomes the preview and the conversation counts as read. Names after an @ are kept as mentions. No notification is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/reactions/:
+    post:
+      summary: "Maple Command: react to a message"
+      description: >-
+        Adds the admin's thumbs up or heart to a message in the conversation, or takes it back if it is already there.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message, emoji]
+              properties:
+                message: { type: integer }
+                emoji: { type: string }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reacted]
+                properties:
+                  reacted: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/read/:
+    post:
+      summary: "Maple Command: mark a conversation read"
+      description: >-
+        Clears its unread and mention counts.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/archive/:
+    post:
+      summary: "Maple Command: archive a conversation"
+      description: >-
+        Archives it, or brings it back to the inbox.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [archived]
+              properties:
+                archived: { type: boolean }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [archived]
+                properties:
+                  archived: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/mute/:
+    post:
+      summary: "Maple Command: mute a conversation"
+      description: >-
+        Mutes it, or turns its notifications back on, for the signed-in admin only.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [muted]
+              properties:
+                muted: { type: boolean }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [muted]
+                properties:
+                  muted: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/tasks/:
+    post:
+      summary: "Maple Command: make a task from a conversation"
+      description: >-
+        Keeps a task with the conversation under the admin's name.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ref]
+                properties:
+                  ref: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/command/communications/threads/{ref}/meetings/:
+    post:
+      summary: "Maple Command: book a meeting from a conversation"
+      description: >-
+        Books a 45-minute meeting for ten tomorrow, Kampala time, kept with the conversation. No invitation or call link is sent by this call.
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [starts_at, minutes]
+                properties:
+                  starts_at: { type: string }
+                  minutes: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/command/payouts/:
     get:
       summary: "Maple Command: Teacher Payout Approvals, Disbursals & Dispute Center (platform admins)"
@@ -4473,6 +5257,30 @@ paths:
         "200":
           description: The directory
           content: { application/json: { schema: { $ref: "#/components/schemas/Universities" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/plan/:
+    get:
+      summary: "The learner's Personalized Learning Plan: what Maple offers every plan, the learner's own choices (a fresh plan on the first choices until they save one) and the week of it they are in"
+      responses:
+        "200":
+          description: The plan
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlan" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/plan/mine/:
+    put:
+      summary: Save the learner's plan, checked against what Maple offers. The plan's weeks count from the first save.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlanMine" } } }
+      responses:
+        "200":
+          description: Saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlanMine" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/mine/:
     put:
@@ -12504,6 +13312,34 @@ paths:
           description: The link has expired, or the school cancelled the invoice
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/bootcamps/saved/:
+    get:
+      summary: The bootcamps the signed-in person saved with the heart on their pages, newest first
+      responses:
+        "200":
+          description: Their ids
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { type: integer, format: int64 } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/bootcamps/{id}/save/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Save a published bootcamp (saving it again changes nothing)
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a bootcamp off the signed-in person's saved list
+      responses:
+        "204": { description: Not saved now }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/bootcamps/next/:
     get:
       summary: "The next live event (no sign-in): the slug of the soonest published bootcamp with a public page that hasn't ended; not found when none is open"
@@ -15941,8 +16777,40 @@ components:
         mine: { $ref: "#/components/schemas/CompassMine" }
     CompassDirectory:
       type: object
-      required: [photos, tiles, areas, options, careers, scholarships, events, universities, programs]
+      required: [photos, tiles, areas, options, careers, scholarships, events, universities, programs, communities, group_session]
       properties:
+        communities:
+          type: array
+          description: Moderated career communities. Members are the count Maple brought forward with the learners who joined here.
+          items:
+            type: object
+            required: [id, title, topic, field, members, active_this_week, created, mentor, about, tags, latest, photo, suggested]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              topic: { type: string }
+              field: { type: string }
+              members: { type: integer }
+              active_this_week: { type: integer }
+              created: { type: string, format: date }
+              mentor: { type: string, nullable: true, description: The vetted mentor; null when the community has none }
+              about: { type: string }
+              tags: { type: array, items: { type: string } }
+              latest: { type: string, description: The latest discussion's title }
+              photo: { type: string, nullable: true }
+              suggested: { type: boolean }
+        group_session:
+          description: The communities' next live group session; null when none is planned
+          nullable: true
+          type: object
+          required: [id, title, host, date, time, photo]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            host: { type: string }
+            date: { type: string, format: date }
+            time: { type: string }
+            photo: { type: string, nullable: true }
         photos:
           type: object
           required: [hero, hero_phone, assessment, interests_hero, directory_hero, journey, heroes, art, interests]
@@ -16077,7 +16945,7 @@ components:
         scholarship_ids: { type: array, items: { type: string } }
     CompassCareer:
       type: object
-      required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, market, advice]
+      required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, program_ids, market, advice]
       properties:
         id: { type: string }
         title: { type: string }
@@ -16100,6 +16968,7 @@ components:
             properties: { level: { type: string }, title: { type: string }, years: { type: string } }
         progression: { type: array, items: { type: string } }
         related: { type: array, items: { type: string } }
+        program_ids: { type: array, items: { type: string }, description: The directory's programs that lead to this career }
         market:
           type: object
           required: [note, source, date]
@@ -16211,10 +17080,111 @@ components:
             name: { type: string }
             title: { type: string }
             photo: { type: string }
+    LearnerPlan:
+      type: object
+      required: [plan, mine, week, subjects]
+      properties:
+        plan:
+          type: object
+          description: What Maple offers every plan
+          required: [hero, goals, targets, lengths, weeks, styles, phases, goal_note, schedule, tips, recommended, picks, addable]
+          properties:
+            hero: { type: string, nullable: true }
+            goals: { type: array, items: { type: string } }
+            targets: { type: array, items: { type: string } }
+            lengths: { type: array, items: { type: integer } }
+            weeks: { type: integer, description: The usual length, in weeks }
+            styles: { type: array, items: { type: string } }
+            phases:
+              type: array
+              items:
+                type: object
+                required: [title, from, to, about]
+                properties: { title: { type: string }, from: { type: integer }, to: { type: integer }, about: { type: string } }
+            goal_note: { type: string }
+            schedule:
+              type: array
+              items:
+                type: object
+                required: [day, items]
+                properties: { day: { type: string }, items: { type: array, items: { type: string } } }
+            tips:
+              type: array
+              items:
+                type: object
+                required: [id, title, sub, subject, action, href]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  sub: { type: string }
+                  subject: { type: string }
+                  action: { type: string, enum: [lesson, practice, review] }
+                  href: { type: string }
+            recommended: { type: array, items: { type: string }, description: Video lesson ids }
+            picks: { type: object, additionalProperties: { type: string, enum: [Lessons, Practice, Revision] } }
+            addable: { type: array, items: { type: string } }
+        mine: { $ref: "#/components/schemas/LearnerPlanMine" }
+        week: { type: integer, description: "The plan's week, from 1, counted from the day it was first saved" }
+        subjects:
+          type: array
+          description: "The subjects the learner set up, then those added to the plan, with progress made before Maple kept their records (0 to 1) and the topic they are on next"
+          items:
+            type: object
+            required: [name, progress_before, next]
+            properties:
+              name: { type: string }
+              progress_before: { type: number, minimum: 0, maximum: 1 }
+              next: { type: string }
+    LearnerPlanMine:
+      type: object
+      description: The learner's own plan, private to them.
+      required: [goal, target, weeks, style, focus, milestones, sessions, subjects]
+      properties:
+        goal: { type: string }
+        target: { type: string }
+        weeks: { type: integer }
+        style: { type: string }
+        focus:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, text, done, href]
+            properties:
+              id: { type: string, maxLength: 40 }
+              text: { type: string, minLength: 1, maxLength: 200 }
+              done: { type: boolean }
+              href: { type: string, description: A page on Maple, starting with / }
+        milestones:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            required: [id, title, week, done, progress]
+            properties:
+              id: { type: string, maxLength: 40 }
+              title: { type: string, minLength: 1, maxLength: 200 }
+              week: { type: integer, minimum: 1 }
+              done: { type: boolean }
+              progress: { type: number, minimum: 0, maximum: 1 }
+        sessions:
+          type: array
+          maxItems: 60
+          items:
+            type: object
+            required: [day, start, end, subject, topic, kind]
+            properties:
+              day: { type: string, enum: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] }
+              start: { type: string, description: "HH:MM" }
+              end: { type: string, description: "HH:MM" }
+              subject: { type: string }
+              topic: { type: string }
+              kind: { type: string, enum: [study, break] }
+        subjects: { type: array, items: { type: string }, description: Subjects the learner added to the plan }
     CompassMine:
       type: object
       description: The learner's own Career Compass, private to them.
-      required: [answers, preferences, saved_careers, saved_scholarships, scholarship_plans, viewed, actions, registrations]
+      required: [answers, preferences, saved_careers, saved_scholarships, scholarship_plans, saved_programs, saved_institutions, communities, viewed, actions, registrations]
       properties:
         answers: { $ref: "#/components/schemas/CompassAnswers" }
         preferences:
@@ -16224,6 +17194,9 @@ components:
         saved_careers: { type: array, items: { type: string } }
         saved_scholarships: { type: array, items: { type: string } }
         scholarship_plans: { type: array, items: { type: string } }
+        saved_programs: { type: array, items: { type: string }, description: Programs at listed institutions the learner saved }
+        saved_institutions: { type: array, items: { type: string }, description: Listed institutions the learner saved }
+        communities: { type: array, items: { type: string }, description: The career communities the learner joined }
         viewed: { type: array, items: { type: string } }
         actions:
           type: array
@@ -20472,6 +21445,10 @@ components:
         role: { $ref: "#/components/schemas/Role" }
         country_code: { type: string }
         guardian_status: { $ref: "#/components/schemas/GuardianStatus" }
+        photo_url:
+          type: string
+          nullable: true
+          description: Where the person's photo is served, or null when they have none
         memberships:
           type: array
           items: { $ref: "#/components/schemas/Membership" }
@@ -21296,14 +22273,14 @@ components:
             starts_at: { type: string, format: date-time, description: The first session's start }
             minutes: { type: integer, description: The first session's length }
             sessions: { type: integer }
-            booked: { type: integer, description: Learners enrolled }
+            booked: { type: integer, description: Seats taken, the learners enrolled and any taken before Maple kept enrolment records }
             status: { type: string, enum: [upcoming, ongoing, completed] }
         page:
           description: What Maple wrote about it; null when it has no page yet
           oneOf:
             - type: "null"
             - type: object
-              required: [badge, title_accent, sub, photo_url, level_title, level_detail, was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus]
+              required: [badge, title_accent, sub, photo_url, level_title, level_detail, was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus, intro_url, intro_seconds]
               properties:
                 badge: { type: string }
                 title_accent: { type: string, description: The end of the title drawn in the accent colour }
@@ -21329,6 +22306,8 @@ components:
                 about: { type: string }
                 about_points: { type: array, items: { type: string } }
                 for_who: { type: string }
+                intro_url: { type: string, description: The introduction video; empty when the page has none }
+                intro_seconds: { type: integer, description: The introduction video's length }
                 syllabus:
                   type: array
                   items:
@@ -22234,6 +23213,603 @@ components:
         override: { type: boolean }
         by: { type: string }
         at: { type: string, format: date-time }
+    OpsPage:
+      type: object
+      required: [window, read_at, labels, series, readings, totals, changes, queries, queues, rooms, incidents, playbook]
+      properties:
+        window: { type: string, enum: [1h, 24h, 7d] }
+        read_at: { type: string, format: date-time, description: When the monitoring last read the charts }
+        labels: { type: array, items: { type: string }, description: The charts' axis labels, the last left blank }
+        series:
+          type: object
+          required: [latency_p50, latency_p95, latency_p99, conn_active, conn_idle, conn_waiting, throughput, error_rate, quality_good, quality_fair, quality_poor]
+          properties:
+            latency_p50: { type: array, items: { type: number } }
+            latency_p95: { type: array, items: { type: number } }
+            latency_p99: { type: array, items: { type: number } }
+            conn_active: { type: array, items: { type: number } }
+            conn_idle: { type: array, items: { type: number } }
+            conn_waiting: { type: array, items: { type: number } }
+            throughput: { type: array, items: { type: number } }
+            error_rate: { type: array, items: { type: number } }
+            quality_good: { type: array, items: { type: number } }
+            quality_fair: { type: array, items: { type: number } }
+            quality_poor: { type: array, items: { type: number } }
+        readings:
+          type: object
+          description: The latest figures by measure (pg_active, pg_max, pg_pool, pg_query_ms, pg_lag, jobs_pending, jobs_failed, jobs_avg_min, rtt_ms, loss, throughput, error_rate); a figure not yet read is absent
+          additionalProperties: { type: number }
+        totals:
+          type: object
+          required: [processed, rooms, participants]
+          properties:
+            processed: { type: integer, format: int64 }
+            rooms: { type: integer, format: int64 }
+            participants: { type: integer, format: int64 }
+        changes:
+          type: object
+          required: [latency, throughput, error_rate, processed, pending, failed, avg_duration]
+          properties:
+            latency: { type: integer, format: int64 }
+            throughput: { type: integer, format: int64 }
+            error_rate: { type: integer, format: int64 }
+            processed: { type: integer, format: int64 }
+            pending: { type: integer, format: int64 }
+            failed: { type: integer, format: int64 }
+            avg_duration: { type: integer, format: int64 }
+        queries:
+          type: array
+          items:
+            type: object
+            required: [query, avg_ms]
+            properties:
+              query: { type: string }
+              avg_ms: { type: number }
+        queues:
+          type: array
+          items:
+            type: object
+            required: [name, jobs]
+            properties:
+              name: { type: string }
+              jobs: { type: integer, format: int64 }
+        rooms:
+          type: array
+          items:
+            type: object
+            required: [room, title, teacher, students, region, rtt_ms, loss]
+            properties:
+              room: { type: string }
+              title: { type: string }
+              teacher: { type: string }
+              students: { type: integer }
+              region: { type: string }
+              rtt_ms: { type: integer }
+              loss: { type: number }
+        incidents:
+          type: array
+          items: { $ref: "#/components/schemas/OpsIncident" }
+        playbook: { type: array, items: { type: string }, description: What the incident playbook covers }
+    OpsIncident:
+      type: object
+      required: [ref, severity, title, service, started_at, status, trail]
+      properties:
+        ref: { type: string }
+        severity: { type: string, enum: [Critical, Warning, Info] }
+        title: { type: string }
+        service: { type: string }
+        started_at: { type: string, format: date-time }
+        status: { type: string, enum: [Investigating, Monitoring, Resolved] }
+        trail:
+          type: array
+          items:
+            type: object
+            required: [from, to, by, at]
+            properties:
+              from: { type: string }
+              to: { type: string }
+              by: { type: string }
+              at: { type: string, format: date-time }
+    PrivacyAnswer:
+      type: object
+      required: [ref, status, identity_verified, guardian_verified, note, retained, link_expires, audit]
+      properties:
+        ref: { type: string }
+        status: { type: string }
+        identity_verified: { type: boolean }
+        guardian_verified: { type: boolean }
+        note: { type: string }
+        retained: { type: array, items: { type: string } }
+        link_expires: { type: string, format: date-time, nullable: true }
+        audit: { type: string }
+    PrivacyPage:
+      type: object
+      required: [as_of, from, to, figures, changes, tabs, tenants, scopes, requests]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [total, pending, processing, completed, rejected]
+          properties:
+            total: { type: integer }
+            pending: { type: integer }
+            processing: { type: integer }
+            completed: { type: integer }
+            rejected: { type: integer }
+        changes: { type: object, additionalProperties: { type: integer } }
+        tabs:
+          type: object
+          required: [export, deletion, access, correction, other]
+          properties:
+            export: { type: integer }
+            deletion: { type: integer }
+            access: { type: integer }
+            correction: { type: integer }
+            other: { type: integer }
+        tenants: { type: array, items: { type: string } }
+        scopes:
+          type: array
+          items:
+            type: object
+            required: [item, info]
+            properties:
+              item: { type: string }
+              info: { type: string }
+        requests:
+          type: array
+          items: { $ref: "#/components/schemas/PrivacyRequest" }
+    PrivacyRequest:
+      type: object
+      required: [n, ref, name, email, photo, kind, subject, reason, tenant, submitted_at, due, status, minor, identity_verified,
+        guardian_verified, scope, holds, retained, requested_by, flag, country, ip, reference, notes, note, link_expires, decided_at,
+        decided_by, identity_verified_by, guardian_verified_by]
+      properties:
+        n: { type: integer }
+        ref: { type: string }
+        name: { type: string }
+        email: { type: string }
+        photo: { type: string, nullable: true }
+        kind: { type: string }
+        subject: { type: string }
+        reason: { type: string }
+        tenant: { type: string }
+        submitted_at: { type: string, format: date-time }
+        due: { type: string, format: date }
+        status: { type: string }
+        minor: { type: boolean }
+        identity_verified: { type: boolean }
+        guardian_verified: { type: boolean }
+        scope: { type: array, items: { type: string } }
+        holds:
+          type: array
+          items:
+            type: object
+            required: [item, why]
+            properties:
+              item: { type: string }
+              why: { type: string }
+        retained: { type: array, items: { type: string } }
+        requested_by: { type: string }
+        flag: { type: string }
+        country: { type: string }
+        ip: { type: string }
+        reference: { type: string }
+        notes: { type: string }
+        note: { type: string }
+        link_expires: { type: string, format: date-time, nullable: true }
+        decided_at: { type: string, format: date-time, nullable: true }
+        decided_by: { type: string }
+        identity_verified_by: { type: string }
+        guardian_verified_by: { type: string }
+    CommsPage:
+      type: object
+      required: [as_of, figures, changes, tabs, threads]
+      properties:
+        as_of: { type: string, format: date-time }
+        figures:
+          type: object
+          required: [messages, conversations, announcements, reach, broadcasts, open_rate, pending]
+          properties:
+            messages: { type: integer }
+            conversations: { type: integer }
+            announcements: { type: integer }
+            reach: { type: integer }
+            broadcasts: { type: integer }
+            open_rate: { type: integer }
+            pending: { type: integer }
+        changes: { type: object, additionalProperties: { type: integer } }
+        tabs:
+          type: object
+          required: [all, unread, mentions, announcements, broadcasts]
+          properties:
+            all: { type: integer }
+            unread: { type: integer }
+            mentions: { type: integer }
+            announcements: { type: integer }
+            broadcasts: { type: integer }
+        threads: { type: array, items: { $ref: "#/components/schemas/CommsThread" } }
+    CommsThread:
+      type: object
+      required: [ref, name, kind, sub, icon, tone, photo, verified, created_at, created_by, archived, muted, unread, mentions, preview,
+        last_at, participants, files, links, tasks, meetings, messages]
+      properties:
+        ref: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        sub: { type: string }
+        icon: { type: string }
+        tone: { type: string }
+        photo: { type: string, nullable: true }
+        verified: { type: boolean }
+        created_at: { type: string, format: date-time, nullable: true }
+        created_by: { type: string }
+        archived: { type: boolean }
+        muted: { type: boolean }
+        unread: { type: integer }
+        mentions: { type: integer }
+        preview: { type: string }
+        last_at: { type: string, format: date-time }
+        participants:
+          type: array
+          items:
+            type: object
+            required: [name, role, photo, online]
+            properties:
+              name: { type: string }
+              role: { type: string }
+              photo: { type: string, nullable: true }
+              online: { type: boolean }
+        files:
+          type: array
+          items:
+            type: object
+            required: [name, size, kind, shared_on]
+            properties:
+              name: { type: string }
+              size: { type: string }
+              kind: { type: string, enum: [pdf, doc, xls] }
+              shared_on: { type: string, format: date }
+        links: { type: array, items: { type: string } }
+        tasks:
+          type: array
+          items:
+            type: object
+            required: [body, by, at]
+            properties:
+              body: { type: string }
+              by: { type: string }
+              at: { type: string, format: date-time }
+        meetings:
+          type: array
+          items:
+            type: object
+            required: [starts_at, minutes, by, at]
+            properties:
+              starts_at: { type: string, format: date-time }
+              minutes: { type: integer }
+              by: { type: string }
+              at: { type: string, format: date-time }
+        messages:
+          type: array
+          items:
+            type: object
+            required: [id, by, at, body, mentions, file, reactions]
+            properties:
+              id: { type: integer }
+              by: { type: string }
+              at: { type: string, format: date-time }
+              body: { type: string }
+              mentions: { type: array, items: { type: string } }
+              file:
+                type: object
+                nullable: true
+                required: [name, size]
+                properties:
+                  name: { type: string }
+                  size: { type: string }
+              reactions:
+                type: array
+                items:
+                  type: object
+                  required: [emoji, who]
+                  properties:
+                    emoji: { type: string }
+                    who: { type: array, items: { type: string } }
+    SupportPage:
+      type: object
+      required: [as_of, from, to, me, figures, changes, categories, days, team, tickets]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        me: { type: string }
+        figures:
+          type: object
+          required: [total, open, resolved, escalated, unassigned, awaiting, mine, sla_within, sla_breached, response_minutes, csat_tenths, csat_before_tenths]
+          properties:
+            total: { type: integer }
+            open: { type: integer }
+            resolved: { type: integer }
+            escalated: { type: integer }
+            unassigned: { type: integer }
+            awaiting: { type: integer }
+            mine: { type: integer }
+            sla_within: { type: integer }
+            sla_breached: { type: integer }
+            response_minutes: { type: integer }
+            csat_tenths: { type: integer }
+            csat_before_tenths: { type: integer }
+        changes:
+          type: object
+          required: [total, open, resolved, escalated, response_minutes, csat_tenths]
+          properties:
+            total: { type: integer }
+            open: { type: integer }
+            resolved: { type: integer }
+            escalated: { type: integer }
+            response_minutes: { type: integer }
+            csat_tenths: { type: integer }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [label, count]
+            properties:
+              label: { type: string }
+              count: { type: integer }
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, created, resolved, escalated]
+            properties:
+              day: { type: string, format: date }
+              created: { type: integer }
+              resolved: { type: integer }
+              escalated: { type: integer }
+        team:
+          type: array
+          items:
+            type: object
+            required: [name, photo, l2_lead]
+            properties:
+              name: { type: string }
+              photo: { type: string, nullable: true }
+              l2_lead: { type: boolean }
+        tickets:
+          type: array
+          items:
+            type: object
+            required: [n, ref, subject, category, requester, email, photo, tenant, priority, status, created_at, sla_hours, assignee, assignee_photo, level, description, room, device, ip, ip_place, earlier_messages, messages, notes]
+            properties:
+              n: { type: integer }
+              ref: { type: string }
+              subject: { type: string }
+              category: { type: string }
+              requester: { type: string }
+              email: { type: string }
+              photo: { type: string, nullable: true }
+              tenant: { type: string }
+              priority: { type: string, enum: [High, Medium, Low] }
+              status: { type: string, enum: [Open, In Progress, Under Review, Awaiting Customer, Escalated, Resolved] }
+              created_at: { type: string, format: date-time }
+              sla_hours: { type: integer }
+              assignee: { type: string }
+              assignee_photo: { type: string, nullable: true }
+              level: { type: string }
+              description: { type: string }
+              room: { type: string }
+              device: { type: string }
+              ip: { type: string }
+              ip_place: { type: string }
+              earlier_messages: { type: integer }
+              messages:
+                type: array
+                items:
+                  type: object
+                  required: [at, author, body]
+                  properties:
+                    at: { type: string, format: date-time }
+                    author: { type: string }
+                    body: { type: string }
+              notes:
+                type: array
+                items:
+                  type: object
+                  required: [at, body, by]
+                  properties:
+                    at: { type: string, format: date-time }
+                    body: { type: string }
+                    by: { type: string }
+    AuditPage:
+      type: object
+      required: [as_of, from, to, figures, changes, masked, events, users, tenants]
+      properties:
+        as_of: { type: string, format: date-time }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [total, critical, admin, data_access, auth]
+          properties:
+            total: { type: integer }
+            critical: { type: integer }
+            admin: { type: integer }
+            data_access: { type: integer }
+            auth: { type: integer }
+        changes:
+          type: object
+          required: [total, critical, admin, data_access, auth]
+          properties:
+            total: { type: integer }
+            critical: { type: integer }
+            admin: { type: integer }
+            data_access: { type: integer }
+            auth: { type: integer }
+        masked: { type: boolean }
+        users: { type: array, items: { type: string } }
+        tenants: { type: array, items: { type: string } }
+        events:
+          type: array
+          items:
+            type: object
+            required: [n, ref, at, actor, email, photo, role, tenant, kind, action, resource, ip, severity, agent, hash, prev_hash, detail]
+            properties:
+              n: { type: integer }
+              ref: { type: string }
+              at: { type: string, format: date-time }
+              actor: { type: string }
+              email: { type: string }
+              photo: { type: string, nullable: true }
+              role: { type: string }
+              tenant: { type: string }
+              kind: { type: string }
+              action: { type: string }
+              resource: { type: string }
+              ip: { type: string }
+              severity: { type: string, enum: [Critical, High, Medium, Low, Info] }
+              agent: { type: string }
+              hash: { type: string }
+              prev_hash: { type: string }
+              detail:
+                type: object
+                nullable: true
+                required: [at, ip_place, field, before, after, reference, details, steps, related]
+                properties:
+                  at: { type: string, format: date-time }
+                  ip_place: { type: string }
+                  field: { type: string }
+                  before: { type: string }
+                  after: { type: string }
+                  reference: { type: string }
+                  details: { type: string }
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, label, by]
+                      properties:
+                        at: { type: string, format: date-time }
+                        label: { type: string }
+                        by: { type: string }
+                  related:
+                    type: array
+                    items:
+                      type: object
+                      required: [at, label, who]
+                      properties:
+                        at: { type: string, format: date-time }
+                        label: { type: string }
+                        who: { type: string }
+    SecurityAlert:
+      type: object
+      required: [ref, title, detail, tenants, table, raised_at, status, severity, note, trail]
+      properties:
+        ref: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        tenants: { type: string }
+        table: { type: string, description: The tenant table the audit found leaking, if the alert came from it }
+        raised_at: { type: string, format: date-time }
+        status: { type: string, enum: [Open, Contained, Resolved] }
+        severity: { type: string, enum: [Critical, High, Medium] }
+        note: { type: string, description: What was fixed, once resolved }
+        trail:
+          type: array
+          description: Every step an admin moved the alert on, oldest first
+          items:
+            type: object
+            required: [from, to, note, by, at]
+            properties:
+              from: { type: string }
+              to: { type: string }
+              note: { type: string }
+              by: { type: string }
+              at: { type: string, format: date-time }
+    SecurityPage:
+      type: object
+      required: [as_of, from, to, figures, changes, alerts, policies, last_run, privileged, erasure, escalated, failed_logins]
+      properties:
+        as_of: { type: string, format: date-time, description: When the audit log last recorded an event }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        figures:
+          type: object
+          required: [privileged, open_alerts, erasure, escalated, failed_logins, admins, admins_without_2fa]
+          properties:
+            privileged: { type: integer, format: int64 }
+            open_alerts: { type: integer, format: int64 }
+            erasure: { type: integer, format: int64 }
+            escalated: { type: integer, format: int64 }
+            failed_logins: { type: integer, format: int64 }
+            admins: { type: integer, format: int64 }
+            admins_without_2fa: { type: integer, format: int64 }
+        changes:
+          type: object
+          required: [privileged, escalated, failed_logins]
+          properties:
+            privileged: { type: integer, format: int64 }
+            escalated: { type: integer, format: int64 }
+            failed_logins: { type: integer, format: int64 }
+        alerts: { type: array, items: { $ref: "#/components/schemas/SecurityAlert" } }
+        policies:
+          type: array
+          items:
+            type: object
+            required: [table, enforced, cross_tenant_rows]
+            properties:
+              table: { type: string }
+              enforced: { type: boolean }
+              cross_tenant_rows: { type: integer, format: int32 }
+        last_run:
+          type: object
+          nullable: true
+          required: [at, scheduled, by]
+          properties:
+            at: { type: string, format: date-time }
+            scheduled: { type: boolean }
+            by: { type: string }
+        privileged:
+          type: array
+          items:
+            type: object
+            required: [ref, at, actor, photo, action, severity]
+            properties:
+              ref: { type: string }
+              at: { type: string, format: date-time }
+              actor: { type: string }
+              photo: { type: string, nullable: true }
+              action: { type: string }
+              severity: { type: string, enum: [Critical, High, Medium, Low, Info] }
+        erasure:
+          type: array
+          items:
+            type: object
+            required: [ref, name, photo, kind, subject, due, status]
+            properties:
+              ref: { type: string }
+              name: { type: string }
+              photo: { type: string, nullable: true }
+              kind: { type: string, enum: [Export, Deletion, Access, Correction] }
+              subject: { type: string }
+              due: { type: string, format: date }
+              status: { type: string, enum: [Pending, Processing, Under Review] }
+        escalated:
+          type: array
+          items:
+            type: object
+            required: [ref, subject, category, photo, level, assignee, status]
+            properties:
+              ref: { type: string }
+              subject: { type: string }
+              category: { type: string }
+              photo: { type: string, nullable: true }
+              level: { type: string }
+              assignee: { type: string }
+              status: { type: string, enum: [Open, In Progress, Under Review, Awaiting Customer, Escalated, Resolved] }
+        failed_logins: { type: array, items: { type: integer, format: int32 }, description: Failed sign-ins in each hour of the latest event's day }
     TrustCase:
       type: object
       required: [ref, tab, title, owner, flag, signal, risk, reported_at, status, ai, note, history, post_id]

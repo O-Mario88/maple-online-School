@@ -1,0 +1,54 @@
+import { adaptParentAcademics, type ApiParentAcademicsResponse } from './academics-data';
+
+describe('adaptParentAcademics', () => {
+  const sample: ApiParentAcademicsResponse = {
+    me: {
+      name: 'Mary N.',
+      email: 'parent@maple.school',
+      phone: '+256 772 345 678',
+      mode: 'Parent Mode',
+      avatar: '/api/v1/site/assets/parent/pp-mary.png',
+      notifications: 3,
+      unread_messages: 3,
+    },
+    children: [
+      {
+        id: 'daniel',
+        student_user_id: 5,
+        name: 'Daniel',
+        level: 'O-Level',
+        school: 'Maple Online School',
+        avatar: '/api/v1/site/assets/parent/pp-daniel.png',
+        active_term: 'Term 2, 2026',
+      },
+    ],
+    selected_child_id: 'daniel',
+    term: 'Term 2, 2026',
+    available_terms: ['Term 2, 2026', 'Term 1, 2026'],
+    subjects: [{ subject: 'Mathematics', score: 86, delta: 12, tone: 'blue', icon: 'calculator' }],
+    homework: [{ id: 1, title: 'Maths Worksheet', topic: 'Algebra', subject: 'Mathematics', due: 'Today', date: 'Today', status: 'Due Today', tone: 'blue', icon: 'doc' }],
+    grades: [{ id: 2, assessment: 'Mathematics Test 1', title: 'Mathematics Test', topic: 'Algebra', subject: 'Mathematics', score: 92, grade: 'A', date: '24 Oct', tone: 'blue', icon: 'doc' }],
+    teacher_notes: [{ id: 3, teacher: 'Ms. Sarah N.', role: 'Mathematics Teacher', avatar: '/api/v1/site/assets/parent/pp-sarah.png', duration: '0:20', text: 'Great work!', date: '24 Oct' }],
+    feedback: {
+      title: 'Mathematics Test 1',
+      topic: 'Algebra – Fractions',
+      status: 'Graded',
+      score: '92%',
+      date: '24 Oct',
+      duration: '0:20',
+      text: 'Good understanding of fractions.',
+      paper: '/api/v1/site/assets/parent/pp-paper.png',
+    },
+    report_card: { id: 10, title: 'Term 1 Report Card', year: 'Academic Year 2026', status: 'Published', date: '15 Sept 2026', size: '2.0 MB' },
+    past_reports: [{ id: 11, term: 'Term 3, 2025', size: '2.1 MB' }],
+  };
+
+  it('maps API payload onto ParentAcademicsPortalData with resolved URLs and IDs', () => {
+    const out = adaptParentAcademics(sample, 'http://localhost:8088');
+    expect(out.term).toBe('Term 2, 2026');
+    expect(out.academics.subjects[0].score).toBe(86);
+    expect(out.academics.feedback.paper).toEqual({ uri: 'http://localhost:8088/api/v1/site/assets/parent/pp-paper.png' });
+    expect(out.academics.reportCard.id).toBe(10);
+    expect(out.academics.pastReports[0].id).toBe(11);
+  });
+});

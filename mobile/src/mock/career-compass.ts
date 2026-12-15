@@ -498,7 +498,7 @@ export const careerCompass = {
   answers: { interests: ['science', 'technology', 'the environment'], strengths: ['Biology', 'Chemistry'], environments: ['hospital', 'lab'] },
   /** The learner's agree/disagree answers (3 strongly agree … 0 disagree). */
   preferences: { 'real-world': 3, 'living-things': 3, creativity: 1, numbers: 2, helping: 2, outdoors: 2 } as Readonly<Record<string, number>>,
-  saved: { careers: ['nurse'], programs: ['klu-bns'], scholarships: ['health-futures', 'women-in-stem'], scholarshipPlans: ['health-futures'], communities: ['g1'] },
+  saved: { careers: ['nurse'], programs: ['klu-bns'], institutions: [] as readonly string[], scholarships: ['health-futures', 'women-in-stem'], scholarshipPlans: ['health-futures'], communities: ['g1'] },
   /** Career profiles the learner has opened. */
   viewed: ['nurse', 'doctor'],
   /** The learner's agreed career actions. */

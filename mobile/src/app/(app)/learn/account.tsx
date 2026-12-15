@@ -106,8 +106,7 @@ export default function AccountScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
   const current: AccountSection = isSection(section) ? section : 'profile';
   const sample = useMemo(() => mockData(), []);
-  if (!sample) return <LiveAccount current={current} />;
-  return (
+  return sample ? (
     <PreviewScreen back title={SECTION_LABELS[current]} subtitle={SUBTITLE}>
       {(m) => (
         <AccountTabs
@@ -118,5 +117,5 @@ export default function AccountScreen() {
         />
       )}
     </PreviewScreen>
-  );
+  ) : <LiveAccount current={current} />;
 }

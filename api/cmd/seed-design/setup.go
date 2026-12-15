@@ -10,9 +10,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The design's set-up wizard (publicPages.onboardingWizard, /get-started), stored as the design
-// learner's saved set-up (internal/curriculum/setup.go): the country, class and subjects the wizard
-// opens on, taken from the seeded Uganda curriculum. The real page then draws the sample's choices.
+// The design learner's saved set-up (internal/curriculum/setup.go): the wizard's country
+// (publicPages.onboardingWizard) and the class and subjects every learner design shows him in
+// (learner.learnerPlan: Senior 3 and his subjects), taken from the seeded Uganda curriculum. The wizard
+// still opens on its own default class for someone new.
+
+// planLearner is the class and subjects in the design learner's plan.
+type planLearner struct {
+	Level    string `json:"level"`
+	Subjects []struct {
+		Name string `json:"name"`
+	} `json:"subjects"`
+}
 
 type setupExport struct {
 	Countries []struct {
@@ -39,17 +48,29 @@ func classOf(grade string) string {
 	return grade
 }
 
-// setupFromExport reads what the wizard opens on: its first country, its default grade and its first
-// subject, the one it ticks.
-func setupFromExport(raw json.RawMessage) (setupSeed, error) {
+// setupFromExport is the wizard's first country with the class ("Senior 3 · Uganda NCDC" → S3) and
+// subjects of the design learner's plan.
+func setupFromExport(wizard, plan json.RawMessage) (setupSeed, error) {
 	var e setupExport
-	if err := json.Unmarshal(raw, &e); err != nil {
+	if err := json.Unmarshal(wizard, &e); err != nil {
 		return setupSeed{}, fmt.Errorf("read the sample wizard: %w", err)
 	}
-	if len(e.Countries) == 0 || e.DefaultGrade == "" || len(e.Subjects) == 0 {
-		return setupSeed{}, errors.New("the sample wizard names no country, grade or subject")
+	if len(e.Countries) == 0 {
+		return setupSeed{}, errors.New("the sample wizard names no country")
 	}
-	return setupSeed{country: e.Countries[0].Name, class: classOf(e.DefaultGrade), subjects: []string{e.Subjects[0].Name}}, nil
+	var p planLearner
+	if err := json.Unmarshal(plan, &p); err != nil {
+		return setupSeed{}, fmt.Errorf("read the sample plan: %w", err)
+	}
+	grade, _, _ := strings.Cut(p.Level, " · ")
+	if strings.TrimSpace(grade) == "" || len(p.Subjects) == 0 {
+		return setupSeed{}, errors.New("the sample plan names no class or subject")
+	}
+	s := setupSeed{country: e.Countries[0].Name, class: classOf(strings.TrimSpace(grade))}
+	for _, sub := range p.Subjects {
+		s.subjects = append(s.subjects, sub.Name)
+	}
+	return s, nil
 }
 
 // seedSetup saves the sample's set-up for the account with email; it returns the class.
@@ -60,7 +81,13 @@ func seedSetup(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, email
 	if err := json.Unmarshal(pages.Pages["publicPages"], &public); err != nil || len(public.Wizard) == 0 {
 		return "", fmt.Errorf("the sample pages have no set-up wizard (publicPages.onboardingWizard): %v", err)
 	}
-	s, err := setupFromExport(public.Wizard)
+	var learner struct {
+		Plan json.RawMessage `json:"learnerPlan"`
+	}
+	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.Plan) == 0 {
+		return "", fmt.Errorf("the sample pages have no learner plan (learner.learnerPlan): %v", err)
+	}
+	s, err := setupFromExport(public.Wizard, learner.Plan)
 	if err != nil {
 		return "", err
 	}

@@ -1,4 +1,4 @@
-import { activeKey, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, forWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -40,7 +40,7 @@ describe('navFor', () => {
 
   it.each(PORTALS)('%s hides design-only screens unless mock data is on', (portal) => {
     expect(navFor(portal, false).some((i) => i.preview)).toBe(false);
-    expect(navFor(portal, true).length).toBeGreaterThan(navFor(portal, false).length);
+    expect(navFor(portal, true).length).toBeGreaterThanOrEqual(navFor(portal, false).length);
   });
 
   it('gives staff and families messages, but not learners', () => {
@@ -83,14 +83,14 @@ describe('navFor', () => {
     }
   });
 
-  it('lets platform admins reach every Maple Command design page from the menu in a design build', () => {
-    const hrefs = navFor('command', true).map((i) => i.href);
-    for (const page of [
+  it('lets platform admins reach every Maple Command page from the menu in both design and live builds', () => {
+    const pages = [
       '/command/overview',
       '/command/trust',
       '/command/trust-queue',
       '/command/institutions',
       '/command/curricula',
+      '/command/alignment',
       '/command/finance/revenue',
       '/command/finance/payouts',
       '/command/finance/invoices',
@@ -117,20 +117,43 @@ describe('navFor', () => {
       '/command/communications',
       '/command/communications/announcements',
       '/command/communications/broadcasts',
-    ]) {
-      expect(hrefs).toContain(page);
+    ];
+    for (const mock of [true, false]) {
+      const hrefs = navFor('command', mock).map((i) => i.href);
+      for (const page of pages) {
+        expect(hrefs).toContain(page);
+      }
     }
-    // Real builds keep only the live Maple Command pages: the curriculum review is on the API.
-    expect(navFor('command', false).filter((i) => i.href.startsWith('/command/')).map((i) => i.href)).toEqual(['/command/alignment']);
   });
 
-  it('keeps the school menu of real builds on its live pages', () => {
-    const hrefs = navFor('school', false).map((i) => i.href);
-    expect(hrefs).toContain('/fees');
-    expect(hrefs).toContain('/learn/library');
-    // Fees and library open the live /fees and /learn/library pages; the accounting suite is design-only.
-    const designOnly = ['/admin/finance/fees', '/admin/finance/accounting', '/admin/finance/chart-of-accounts', '/admin/finance/journal-entries', '/admin/library'];
-    expect(hrefs.filter((h) => designOnly.includes(h))).toEqual([]);
+  it('exposes every live school-admin page in both design and real builds', () => {
+    const pages = [
+      '/admin/onboarding',
+      '/admin/academics',
+      '/admin/admissions',
+      '/admin/rosters',
+      '/admin/timetable',
+      '/admin/attendance',
+      '/admin/scan',
+      '/admin/report-cards',
+      '/admin/library',
+      '/admin/finance/fees',
+      '/admin/finance/ledger',
+      '/admin/finance/accounting',
+      '/admin/finance/chart-of-accounts',
+      '/admin/finance/journal-entries',
+      '/admin/growth',
+      '/network/school',
+      '/admin/school-profile',
+      '/admin/settings',
+      '/admin/subscription',
+    ];
+    for (const mock of [true, false]) {
+      const hrefs = navFor('school', mock).map((i) => i.href);
+      for (const page of pages) {
+        expect(hrefs).toContain(page);
+      }
+    }
   });
 
   it('sends learners to the designed pages once they run on the API, in every build', () => {
@@ -301,10 +324,9 @@ describe('the learner menu', () => {
     expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
   });
 
-  test('Career Compass carries the sections a real build can serve, each opening its tab', () => {
+  test("Career Compass carries every section of the design, each opening its tab", () => {
     const compass = items.find((i) => i.key === 'careers');
-    // Universities, Applications and Communities wait for Maple (sections.test.ts has the sample build's).
-    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Scholarships', 'Career Events']);
+    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Universities', 'Scholarships', 'Applications', 'Career Events', 'Communities']);
     expect(compass?.children?.[0].href).toBe('/learn/careers');
     expect(compass?.children?.[2].href).toBe('/learn/careers?tab=explorer');
   });
@@ -319,6 +341,17 @@ describe('the learner menu', () => {
 
   test('Subjects opens the Subject Library, never a single subject', () => {
     expect(items.find((i) => i.key === 'subjects')?.href).toBe('/learn/subjects');
+  });
+});
+
+describe('the teacher menu', () => {
+  test('gives teachers clean primary tabs and groups secondary tools under More', () => {
+    const sample = navFor('teacher', true);
+    expect(sample.filter((i) => !i.group).map((i) => i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages', 'Library', 'Schedule', 'Students']);
+    expect([...new Set(sample.filter((i) => i.group).map((i) => i.group))]).toEqual(['More']);
+    expect(tabBar(sample).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
+    expect(tabBar(navFor('teacher', false)).tabs.map((i) => i.short ?? i.label)).toEqual(['Home', 'Classes', 'Assignments', 'Messages']);
+    expect(activeKey(sample, '/learners/14')).toBe('learners-heatmap');
   });
 });
 
@@ -384,5 +417,23 @@ describe('deployment menus', () => {
       return file !== null && comingSoon(file);
     });
     expect(previews.map((i) => `${i.label} (${i.href})`)).toEqual([]);
+  });
+});
+
+describe('the teacher menu in a workspace', () => {
+  const keys = (workspace: string | null) => forWorkspace(navFor('teacher', true), workspace).map((i) => i.key);
+
+  it('keeps the personal commercial tools in the independent tutor workspace', () => {
+    expect(keys('personal')).toEqual(expect.arrayContaining(['storefront', 'earnings']));
+  });
+
+  it("leaves them out of a school's workspace, where the school runs the business side", () => {
+    expect(keys('7')).not.toContain('storefront');
+    expect(keys('7')).not.toContain('earnings');
+    expect(keys('7')).toEqual(expect.arrayContaining(['home', 'lessons', 'grading', 'library']));
+  });
+
+  it('shows everything before a workspace is chosen, as before', () => {
+    expect(keys(null)).toEqual(navFor('teacher', true).map((i) => i.key));
   });
 });

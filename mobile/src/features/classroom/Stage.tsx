@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -19,7 +19,7 @@ const REACTIONS = ['👏', '👍', '❤️', '😂', '🎉'] as const;
 
 interface Tile {
   name: string;
-  photo: number;
+  photo: Picture;
   speaking: boolean;
 }
 
@@ -42,9 +42,9 @@ export function Stage({
   onSaveSnapshot,
   packets = [],
 }: {
-  photo: number;
+  photo: Picture;
   teacher: string;
-  teacherAvatar?: number;
+  teacherAvatar?: Picture;
   tiles: readonly Tile[];
   others: number;
   hand: boolean;

@@ -93,7 +93,7 @@ WHERE u.id = $1;
 SELECT b.id, b.slug, b.title, b.price_minor, b.currency, p.photo_asset,
        min(s.starts_at)::timestamptz AS first_start,
        max(s.starts_at + make_interval(mins => s.minutes))::timestamptz AS last_end,
-       COALESCE(p.capacity - (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id), 0)::int AS seats_left,
+       COALESCE(p.capacity - p.booked_before - (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id), 0)::int AS seats_left,
        (p.capacity IS NOT NULL)::boolean AS has_capacity
 FROM bootcamps b
 JOIN bootcamp_sessions s ON s.bootcamp_id = b.id
@@ -107,7 +107,7 @@ LIMIT 4;
 -- name: LockBootcampSeats :one
 -- Locks the bootcamp for an enrolment and says how many seats it has (0: no limit) and how many are taken.
 SELECT COALESCE(p.capacity, 0)::int AS capacity,
-       (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id)::int AS booked
+       (COALESCE(p.booked_before, 0) + (SELECT count(*) FROM bootcamp_enrolments e WHERE e.bootcamp_id = b.id))::int AS booked
 FROM bootcamps b
 LEFT JOIN bootcamp_pages p ON p.bootcamp_id = b.id
 WHERE b.id = $1

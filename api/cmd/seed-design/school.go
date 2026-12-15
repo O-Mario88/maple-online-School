@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -118,11 +119,59 @@ func (s *seeder) newClass(title string, school, level, teacher int64) (int64, er
 	return id, nil
 }
 
+// isDesignLearner reports whether a sample name is the design learner (Daniel). He is a Senior 3
+// learner at the first school and in only his own classes there, the ones his pages show (made
+// with the live classes hub); the other samples' class lists, which put him in classes at other
+// levels and schools, don't place him.
+func (s *seeder) isDesignLearner(name string) bool {
+	return canonical(name) == canonical(s.data.Accounts["student"].FullName)
+}
+
+// enrolled reports whether the learner is in the class.
+func (s *seeder) enrolled(student, class int64) (bool, error) {
+	var in bool
+	err := s.pool.QueryRow(s.ctx, `SELECT EXISTS (SELECT 1 FROM classes_classenrollment
+		WHERE enrolled_class_id = $1 AND student_id = $2 AND status = 'active')`, class, student).Scan(&in)
+	return in, err
+}
+
+// schoolLearner is the learner a school sample (the school admin's Primary 4 roster, marks and fees)
+// names. Those samples name a Primary 4A "Daniel Okello": he is that school's own learner of the same
+// name, not the design learner, who is in Senior 3.
+func (s *seeder) schoolLearner(name string) (int64, error) {
+	if !s.isDesignLearner(name) {
+		return s.user(name)
+	}
+	if s.namesake != 0 {
+		return s.namesake, nil
+	}
+	id, err := s.scalar(`
+		INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ('!', false, $1, $2, 'UG', 'student', false, true, false, now(), true, now())
+		RETURNING id`, emailFor(canonical(name)+" p4a"), canonical(name))
+	if err != nil {
+		return 0, fmt.Errorf("the Primary 4A %s: %w", name, err)
+	}
+	if err := s.exec(`INSERT INTO accounts_studentprofile (user_id, onboarding_status) VALUES ($1, 'active')`, id); err != nil {
+		return 0, fmt.Errorf("learner profile for the Primary 4A %s: %w", name, err)
+	}
+	s.namesake = id
+	return id, nil
+}
+
 func (s *seeder) enrol(class int64, name string) error {
+	if s.isDesignLearner(name) {
+		return nil
+	}
 	student, err := s.user(name)
 	if err != nil {
 		return err
 	}
+	return s.enrolID(class, student)
+}
+
+func (s *seeder) enrolID(class, student int64) error {
 	return s.exec(`INSERT INTO classes_classenrollment (enrolled_class_id, student_id, status, enrolled_at)
 		VALUES ($1, $2, 'active', now()) ON CONFLICT DO NOTHING`, class, student)
 }
@@ -150,7 +199,14 @@ func (s *seeder) seedClasses() error {
 		if err != nil {
 			return err
 		}
+		withLearner := false
 		for _, st := range roster.Students {
+			withLearner = withLearner || s.isDesignLearner(st.StudentName)
+		}
+		for _, st := range roster.Students {
+			if withLearner && !s.isDesignLearner(st.StudentName) && !slices.Contains(s.classmates, canonical(st.StudentName)) {
+				s.classmates = append(s.classmates, canonical(st.StudentName))
+			}
 			if err := s.enrol(id, st.StudentName); err != nil {
 				return err
 			}
@@ -186,7 +242,11 @@ func (s *seeder) seedDesignClasses() error {
 			return nil
 		}
 		placed[name] = true
-		return s.enrol(class, name)
+		student, err := s.schoolLearner(name)
+		if err != nil {
+			return err
+		}
+		return s.enrolID(class, student)
 	}
 	for _, m := range s.data.School.Marks {
 		if err := place(m.Name, m.Cls); err != nil {
@@ -242,6 +302,14 @@ func (s *seeder) seedMemberships() error {
 		if err := s.member(x.user, x.school, x.role); err != nil {
 			return err
 		}
+	}
+	// The design learner's school is the first school, whatever classes the other samples name.
+	learner, err := s.user(s.data.Accounts["student"].FullName)
+	if err != nil {
+		return err
+	}
+	if err := s.member(learner, s.schools[1], "student"); err != nil {
+		return err
 	}
 	// The school's accountant: a registrar holding the Bursar's finance position, the only one that operates the
 	// books under Maple's finance policy, so the fees, invoices, payments and ledger pages can be tested as the

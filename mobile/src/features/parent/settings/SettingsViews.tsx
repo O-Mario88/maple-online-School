@@ -3,11 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Card, UnderTabs } from '@/features/portal/PortalParts';
+import type { ParentSettingsPortalData } from '@/features/portal/portalTypes';
 import { BODY, CANVAS, NAVY } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import type { ParentPortal } from '@/mock/portal';
 
+import type { ParentSettingsLive } from './settings-data';
 import { AccountCard, ChildrenCard, GuardiansCard, HowToCard, NotificationsCard, PrivacyCard } from './SettingsParts';
 
 const DESK_TABS = ['Children', 'Notifications', 'Privacy & Permissions', 'Account'] as const;
@@ -15,7 +16,7 @@ const PHONE_TABS = ['Children', 'Notifications', 'Privacy', 'Account'] as const;
 const TAB_ICONS: readonly IconName[] = ['people', 'bell', 'shield', 'person'];
 
 /** Verified Children & Guardian Notification Settings on the desktop reference. */
-export function SettingsDesk({ p }: { p: ParentPortal }) {
+export function SettingsDesk({ p, live }: { p: ParentSettingsPortalData; live?: ParentSettingsLive }) {
   const [tab, setTab] = useState<string>('Children');
   const s = p.settings;
   return (
@@ -31,20 +32,20 @@ export function SettingsDesk({ p }: { p: ParentPortal }) {
         <View style={styles.row}>
           <View style={[styles.col, styles.colLeft]}>
             <ChildrenCard list={p.children} />
-            <GuardiansCard s={s} />
-            <PrivacyCard s={s} />
+            <GuardiansCard s={s} live={live} />
+            <PrivacyCard s={s} live={live} />
           </View>
           <View style={[styles.col, styles.colRight]}>
             <HowToCard s={s} />
-            <NotificationsCard s={s} />
-            <AccountCard s={s} />
+            <NotificationsCard s={s} live={live} />
+            <AccountCard s={s} live={live} />
           </View>
         </View>
       ) : (
         <View style={styles.single}>
-          {tab === 'Notifications' ? <NotificationsCard s={s} /> : null}
-          {tab === 'Privacy & Permissions' ? <PrivacyCard s={s} /> : null}
-          {tab === 'Account' ? <AccountCard s={s} /> : null}
+          {tab === 'Notifications' ? <NotificationsCard s={s} live={live} /> : null}
+          {tab === 'Privacy & Permissions' ? <PrivacyCard s={s} live={live} /> : null}
+          {tab === 'Account' ? <AccountCard s={s} live={live} /> : null}
         </View>
       )}
     </ParentDesk>
@@ -52,7 +53,7 @@ export function SettingsDesk({ p }: { p: ParentPortal }) {
 }
 
 /** The phone reference: icon tabs, then the children, claiming another child and guardian access. */
-export function SettingsPhone({ p }: { p: ParentPortal }) {
+export function SettingsPhone({ p, live }: { p: ParentSettingsPortalData; live?: ParentSettingsLive }) {
   const [tab, setTab] = useState<string>('Children');
   const s = p.settings;
   return (
@@ -67,12 +68,12 @@ export function SettingsPhone({ p }: { p: ParentPortal }) {
           {tab === 'Children' ? (
             <>
               <ChildrenCard list={p.children} phone />
-              <GuardiansCard s={s} phone />
+              <GuardiansCard s={s} phone live={live} />
             </>
           ) : null}
-          {tab === 'Notifications' ? <NotificationsCard s={s} phone /> : null}
-          {tab === 'Privacy' ? <PrivacyCard s={s} /> : null}
-          {tab === 'Account' ? <AccountCard s={s} phone /> : null}
+          {tab === 'Notifications' ? <NotificationsCard s={s} phone live={live} /> : null}
+          {tab === 'Privacy' ? <PrivacyCard s={s} live={live} /> : null}
+          {tab === 'Account' ? <AccountCard s={s} phone live={live} /> : null}
         </View>
       </ScrollView>
     </View>

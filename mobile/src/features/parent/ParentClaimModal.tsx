@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { parseChildClaimInput } from '@/lib/family/links';
-import type { ParentChildProfile } from '@/mock/family';
+import type { ParentChildProfile } from './home-data';
 
 import { BLUE, BODY } from './ParentHomeViews.styles';
 import { useParentSheet } from './ParentSheet';
@@ -26,7 +26,7 @@ export function AddChildClaimModal({
   alreadyLinked: boolean;
   schools: readonly string[];
   onClose: () => void;
-  onLinkChild: (child: ParentChildProfile) => void;
+  onLinkChild: (child: ParentChildProfile, token?: string) => void;
 }) {
   const styles = useParentSheet();
   const [method, setMethod] = useState<'qr' | 'code' | 'login'>('qr');
@@ -131,7 +131,7 @@ export function AddChildClaimModal({
           </View>
           <Pressable
             style={[styles.linkNowBtn, alreadyLinked && styles.linkNowBtnDone]}
-            onPress={() => onLinkChild(claimable)}
+            onPress={() => onLinkChild(claimable, input)}
             accessibilityRole="button"
             accessibilityLabel={alreadyLinked ? `Switch to ${claimable.fullName}` : `Link ${claimable.fullName} to dashboard`}>
             <Icon name="check" size={13} color={Maple.surface} />

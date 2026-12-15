@@ -1,0 +1,519 @@
+"""Comprehensive automated tests for Maple's Python Academic Intelligence Engine.
+
+Covers every scenario specified in Part X:
+- MST-01 through MST-20 (Mastery calculation & integrity tests)
+- §85 Exact weighted accuracy calculation (74.5% -> Proficient)
+- PY-01 through PY-12 (Python analytics, idempotency, ordering, incremental recalculation, boundary)
+- DAG circular dependency detection (§4)
+- HTTP API server contract tests (/health, /v1/mastery/evaluate, /v1/mastery/events, /v1/mastery/policy/validate)
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from maple_intelligence.contracts import (
+    AcademicEvent,
+    AssignmentEvidence,
+    EngagementSignal,
+    EvidenceSufficiency,
+    ExerciseEvidence,
+    MasteryEvidencePlan,
+    MasteryPolicy,
+    MasteryStatus,
+    PastPaperEvidence,
+    PracticalCompetencyEvidence,
+    SkillDependency,
+    SkillNode,
+)
+from maple_intelligence.events import MasteryEventProcessor
+from maple_intelligence.mastery_engine import (
+    calculate_skill_mastery,
+    evaluate_learner_intelligence,
+)
+from maple_intelligence.server import create_server
+from maple_intelligence.validation import detect_dependency_cycles
+
+
+def make_skill(
+    skill_id: str = "s3-math-quadratics",
+    req_asg: int = 2,
+    req_ex: int = 2,
+    req_pp: int = 2,
+    pub_asg: int | None = None,
+    pub_ex: int | None = None,
+    pub_pp: int | None = None,
+    requires_practical: bool = False,
+    prereqs: tuple[str, ...] = (),
+) -> SkillNode:
+    return SkillNode(
+        skill_id=skill_id,
+        curriculum_id="uganda-ncdc",
+        curriculum_version="2020-revised",
+        academic_class="Senior 3",
+        subject_key="mathematics-s3",
+        subject_name="Mathematics",
+        term="Term 1",
+        topic_id="topic-quadratics",
+        topic_name="Quadratic Equations",
+        subtopic="Factorization and Formula",
+        title="Solving Quadratic Equations",
+        description="Formulate and solve quadratic equations in real-life Uganda NCDC contexts.",
+        learning_outcome_ids=("LO-M-S3-1", "LO-M-S3-2"),
+        source_reference="NCDC O-Level Mathematics Syllabus S3",
+        prerequisite_skill_ids=prereqs,
+        evidence_plan=MasteryEvidencePlan(
+            skill_id=skill_id,
+            required_assignments=req_asg,
+            published_assignments=req_asg if pub_asg is None else pub_asg,
+            required_exercises=req_ex,
+            published_exercises=req_ex if pub_ex is None else pub_ex,
+            required_past_papers=req_pp,
+            published_past_papers=req_pp if pub_pp is None else pub_pp,
+            requires_practical=requires_practical,
+        ),
+    )
+
+
+class TestMasteryCalculationSuite(unittest.TestCase):
+    """MST-01 through MST-20 + §85 exact calculation accuracy."""
+
+    def test_mst_01_02_engagement_never_increases_mastery(self) -> None:
+        sk = make_skill()
+        eng = EngagementSignal(
+            active_study_days=30,
+            learning_sessions=60,
+            study_minutes=1800,
+            videos_watched=45,
+            books_opened=20,
+            pages_read=420,
+            lessons_attended=24,
+            resources_downloaded=15,
+            topics_explored=12,
+            total_topics=12,
+        )
+        res = calculate_skill_mastery("learner-1", sk, [], [], [], engagement=eng)
+        self.assertIsNone(res.weighted_mastery_score)
+        self.assertEqual(res.status, MasteryStatus.NOT_YET_ASSESSED)
+
+    def test_mst_03_04_05_17_assignment_submission_pass_and_mastery(self) -> None:
+        sk = make_skill(req_asg=3, req_ex=1, req_pp=1)
+        # MST-03 & MST-17: Submitted awaiting marking gives 0 qualifying mastery, counted separately.
+        submitted = AssignmentEvidence(
+            assignment_id="a1",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            status="awaiting_marking",
+            validly_marked=False,
+        )
+        r_sub = calculate_skill_mastery("l1", sk, [submitted], [], [])
+        self.assertEqual(r_sub.assignments.awaiting_marking, 1)
+        self.assertEqual(r_sub.assignments.qualifying_mastery, 0)
+        self.assertEqual(r_sub.assignments.mastery_pct, 0.0)
+
+        # MST-05: 65% passes academically (>=50%) but does NOT meet 80% mastery threshold.
+        ordinary_pass = AssignmentEvidence(
+            assignment_id="a2",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            status="marked",
+            marks_obtained=65,
+            max_marks=100,
+            validly_marked=True,
+        )
+        # MST-04: 85% meets the 80% mastery threshold.
+        mastery_pass = AssignmentEvidence(
+            assignment_id="a3",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            status="marked",
+            marks_obtained=85,
+            max_marks=100,
+            validly_marked=True,
+        )
+        r_mix = calculate_skill_mastery("l1", sk, [submitted, ordinary_pass, mastery_pass], [], [])
+        self.assertEqual(r_mix.assignments.awaiting_marking, 1)
+        self.assertEqual(r_mix.assignments.passed_ordinary, 2)
+        self.assertEqual(r_mix.assignments.qualifying_mastery, 1)
+        self.assertAlmostEqual(r_mix.assignments.mastery_pct or 0.0, 100.0 / 3.0, places=4)
+
+    def test_mst_06_07_08_exercises_full_pass_and_no_duplicate_inflation(self) -> None:
+        sk = make_skill(req_asg=1, req_ex=2, req_pp=1)
+        # MST-06: 18/20 = 90% completed but NOT fully passed.
+        partial = ExerciseEvidence(
+            exercise_id="e1",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            questions_presented=20,
+            questions_answered=20,
+            correct_responses=18,
+            missed_concepts=("completing the square",),
+        )
+        # MST-07 & MST-08: Repeated identical completed exercise counts only once.
+        full_a = ExerciseEvidence(
+            exercise_id="e2",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            questions_presented=10,
+            questions_answered=10,
+            correct_responses=10,
+            attempt_number=1,
+            revision=1,
+        )
+        full_b = ExerciseEvidence(
+            exercise_id="e2",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            questions_presented=10,
+            questions_answered=10,
+            correct_responses=10,
+            attempt_number=2,
+            revision=2,
+        )
+        res = calculate_skill_mastery("l1", sk, [], [partial, full_a, full_b], [])
+        self.assertEqual(res.exercises.completed, 2)
+        self.assertEqual(res.exercises.qualifying_mastery, 1)
+        self.assertAlmostEqual(res.exercises.completion_pct or 0.0, 100.0)
+        self.assertAlmostEqual(res.exercises.mastery_pct or 0.0, 50.0)
+
+    def test_mst_09_10_11_past_papers_and_topic_level_weakness(self) -> None:
+        sk = make_skill(req_asg=1, req_ex=1, req_pp=3)
+        # MST-09: Passed both overall (78%) and topic (80%).
+        p_pass = PastPaperEvidence(
+            paper_id="pp1",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            marks_obtained=78,
+            max_marks=100,
+            topic_marks_obtained=16,
+            topic_max_marks=20,
+        )
+        # MST-10: Failed overall (55%).
+        p_fail = PastPaperEvidence(
+            paper_id="pp2",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            marks_obtained=55,
+            max_marks=100,
+            topic_marks_obtained=11,
+            topic_max_marks=20,
+        )
+        # MST-11: High overall score (82%), but weak in this topic (40%) -> MUST NOT qualify!
+        p_topic_weak = PastPaperEvidence(
+            paper_id="pp3",
+            learner_id="l1",
+            skill_id=sk.skill_id,
+            subject_key=sk.subject_key,
+            topic_id=sk.topic_id,
+            marks_obtained=82,
+            max_marks=100,
+            topic_marks_obtained=8,
+            topic_max_marks=20,
+        )
+        res = calculate_skill_mastery("l1", sk, [], [], [p_pass, p_fail, p_topic_weak])
+        self.assertEqual(res.past_papers.completed, 3)
+        self.assertEqual(res.past_papers.qualifying_mastery, 1)
+        self.assertAlmostEqual(res.past_papers.mastery_pct or 0.0, 100.0 / 3.0, places=4)
+
+    def test_mst_12_13_14_qualification_gates_and_practical(self) -> None:
+        # MST-12: Weighted > 85% (100*0.4 + 50*0.3 + 100*0.3 = 85.0%), but exercises only 1/2 -> INCOMPLETE!
+        sk = make_skill(req_asg=1, req_ex=2, req_pp=1)
+        a1 = AssignmentEvidence("a1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 90, 100, validly_marked=True)
+        e1 = ExerciseEvidence("e1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 10, 10, 10)
+        p1 = PastPaperEvidence("p1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 85, 100)
+        r_inc = calculate_skill_mastery("l1", sk, [a1], [e1], [p1])
+        self.assertAlmostEqual(r_inc.weighted_mastery_score or 0.0, 85.0)
+        self.assertEqual(r_inc.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+
+        # MST-13: All numerical & evidence requirements satisfied -> MASTERED!
+        e2 = ExerciseEvidence("e2", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 10, 10, 10)
+        r_mast = calculate_skill_mastery("l1", sk, [a1], [e1, e2], [p1])
+        self.assertAlmostEqual(r_mast.weighted_mastery_score or 0.0, 100.0)
+        self.assertEqual(r_mast.status, MasteryStatus.MASTERED)
+
+        # MST-14: Required practical remains unverified -> mastery withheld!
+        sk_prac = make_skill(req_asg=1, req_ex=2, req_pp=1, requires_practical=True)
+        r_no_prac = calculate_skill_mastery("l1", sk_prac, [a1], [e1, e2], [p1])
+        self.assertEqual(r_no_prac.status, MasteryStatus.MASTERY_EVIDENCE_INCOMPLETE)
+        self.assertEqual(r_no_prac.evidence_sufficiency, EvidenceSufficiency.PRACTICAL_UNVERIFIED)
+
+        pr = PracticalCompetencyEvidence("pr1", "l1", sk_prac.skill_id, sk_prac.subject_key, sk_prac.topic_id, "practical", True, True)
+        r_with_prac = calculate_skill_mastery("l1", sk_prac, [a1], [e1, e2], [p1], [pr])
+        self.assertEqual(r_with_prac.status, MasteryStatus.MASTERED)
+
+    def test_mst_15_16_18_19_20_unavailable_corrections_invalidation_and_optional(self) -> None:
+        # MST-15: No evidence -> Not yet assessed
+        sk = make_skill(req_asg=2, req_ex=1, req_pp=1)
+        self.assertEqual(calculate_skill_mastery("l1", sk, [], [], []).status, MasteryStatus.NOT_YET_ASSESSED)
+
+        # MST-16: Required resource unpublished -> platform evidence gap, never false learner failure
+        sk_unpub = make_skill(req_asg=2, pub_asg=1, req_ex=1, req_pp=1)
+        r_unpub = calculate_skill_mastery("l1", sk_unpub, [], [], [])
+        self.assertEqual(r_unpub.evidence_sufficiency, EvidenceSufficiency.MORE_ASSESSMENT_EVIDENCE_NEEDED)
+
+        # MST-18 & MST-19: Mark correction (rev 2) & invalidation (rev 3) recalculate cleanly
+        a_v1 = AssignmentEvidence("a1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 60, 100, revision=1, validly_marked=True)
+        a_v2 = AssignmentEvidence("a1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 88, 100, revision=2, validly_marked=True)
+        r_corr = calculate_skill_mastery("l1", sk, [a_v1, a_v2], [], [])
+        self.assertEqual(r_corr.assignments.qualifying_mastery, 1)
+
+        a_v3 = AssignmentEvidence("a1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "invalidated", 88, 100, revision=3, validly_marked=False)
+        r_inv = calculate_skill_mastery("l1", sk, [a_v1, a_v2, a_v3], [], [])
+        self.assertEqual(r_inv.assignments.qualifying_mastery, 0)
+
+        # MST-20: Optional resource published & completed does NOT alter required denominator
+        opt = AssignmentEvidence("a-opt", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 95, 100, is_required=False, validly_marked=True)
+        r_opt = calculate_skill_mastery("l1", sk, [a_v2, opt], [], [])
+        self.assertEqual(r_opt.assignments.required, 2)
+        self.assertEqual(r_opt.assignments.qualifying_mastery, 1)
+        self.assertEqual(r_opt.assignments.optional_qualifying, 1)
+
+    def test_section_85_exact_calculation_74_5_proficient(self) -> None:
+        """§85: 4/5 assignments (80%), 6/8 exercises (75%), 2/3 past papers (66.6667%) -> 74.5% Proficient."""
+        sk = make_skill(req_asg=5, req_ex=8, req_pp=3)
+        asgs = [
+            AssignmentEvidence(f"a{i}", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 85 if i < 4 else 60, 100, validly_marked=True)
+            for i in range(5)
+        ]
+        exs = [
+            ExerciseEvidence(f"e{i}", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 10, 10, 10 if i < 6 else 8)
+            for i in range(8)
+        ]
+        pps = [
+            PastPaperEvidence(f"p{i}", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 75 if i < 2 else 55, 100)
+            for i in range(3)
+        ]
+        res = calculate_skill_mastery("l1", sk, asgs, exs, pps)
+        self.assertAlmostEqual(res.assignments.mastery_pct or 0.0, 80.0, places=6)
+        self.assertAlmostEqual(res.exercises.mastery_pct or 0.0, 75.0, places=6)
+        self.assertAlmostEqual(res.past_papers.mastery_pct or 0.0, 200.0 / 3.0, places=6)
+        self.assertAlmostEqual(res.weighted_mastery_score or 0.0, 74.5, places=6)
+        self.assertEqual(res.status, MasteryStatus.PROFICIENT)
+
+
+class TestPythonEventsAndDAGSuite(unittest.TestCase):
+    """PY-01 through PY-12 + DAG cycle validation + HTTP service tests."""
+
+    def test_py_events_idempotency_ordering_incremental_quarantine_and_reconciliation(self) -> None:
+        sk1 = make_skill("sk-1", req_asg=1, req_ex=1, req_pp=1)
+        sk2 = make_skill("sk-2", req_asg=1, req_ex=1, req_pp=1)
+        skills = {"sk-1": sk1, "sk-2": sk2}
+        proc = MasteryEventProcessor()
+
+        # PY-01 & PY-06: Valid event recalculates ONLY affected skill sk-1
+        ev1 = AcademicEvent(
+            event_id="evt-1",
+            event_type="AssignmentMarked",
+            learner_id="l1",
+            assessment_id="a1",
+            skill_id="sk-1",
+            subject_key=sk1.subject_key,
+            topic_id=sk1.topic_id,
+            curriculum_version="2020-revised",
+            revision=2,
+            occurred_at="2026-12-07T10:00:00Z",
+            payload={"status": "marked", "marks_obtained": 86, "max_marks": 100, "validly_marked": True},
+        )
+        o1 = proc.process_event(ev1, skills)
+        self.assertTrue(o1.accepted)
+        self.assertEqual(o1.recalculated_skill_ids, ["sk-1"])
+        self.assertAlmostEqual(o1.updated_results["sk-1"]["weighted_mastery_score"], 40.0)
+
+        # PY-02: Duplicate event ignored cleanly
+        o_dup = proc.process_event(ev1, skills)
+        self.assertTrue(o_dup.duplicate)
+        self.assertEqual(o_dup.recalculated_skill_ids, [])
+
+        # PY-03 & PY-11: Out-of-order older revision cannot overwrite newer revision
+        ev_old = AcademicEvent(
+            event_id="evt-old",
+            event_type="AssignmentMarked",
+            learner_id="l1",
+            assessment_id="a1",
+            skill_id="sk-1",
+            subject_key=sk1.subject_key,
+            topic_id=sk1.topic_id,
+            curriculum_version="2020-revised",
+            revision=1,
+            occurred_at="2026-12-07T09:00:00Z",
+            payload={"status": "marked", "marks_obtained": 40, "max_marks": 100, "validly_marked": True},
+        )
+        o_old = proc.process_event(ev_old, skills)
+        self.assertTrue(o_old.stale_ignored)
+        self.assertAlmostEqual(proc.cached_skill_mastery[("l1", "sk-1")][1].weighted_mastery_score or 0.0, 40.0)
+
+        # PY-08: Invalid marks (> max_marks) quarantined
+        ev_bad = AcademicEvent(
+            event_id="evt-bad",
+            event_type="AssignmentMarked",
+            learner_id="l1",
+            assessment_id="a-bad",
+            skill_id="sk-1",
+            subject_key=sk1.subject_key,
+            topic_id=sk1.topic_id,
+            curriculum_version="2020-revised",
+            revision=1,
+            occurred_at="2026-12-07T10:05:00Z",
+            payload={"status": "marked", "marks_obtained": 150, "max_marks": 100, "validly_marked": True},
+        )
+        o_bad = proc.process_event(ev_bad, skills)
+        self.assertFalse(o_bad.accepted)
+        self.assertEqual(o_bad.quarantined_reason, "marks_out_of_range")
+
+        # PY-07: Mastery policy change performs versioned recalculation
+        ev_pol = AcademicEvent(
+            event_id="evt-pol",
+            event_type="MasteryPolicyUpdated",
+            learner_id="l1",
+            assessment_id="policy-v2",
+            skill_id="",
+            subject_key="",
+            topic_id="",
+            curriculum_version="2020-revised",
+            revision=1,
+            occurred_at="2026-12-07T10:10:00Z",
+            payload={"policy": {"version": 2, "assignment_weight": 0.50, "exercise_weight": 0.25, "past_paper_weight": 0.25}},
+        )
+        o_pol = proc.process_event(ev_pol, skills)
+        self.assertTrue(o_pol.accepted)
+        self.assertAlmostEqual(o_pol.updated_results["sk-1"]["weighted_mastery_score"], 50.0)
+
+        # PY-10: Reconciliation detects and processes missed event
+        ev_missed = AcademicEvent(
+            event_id="evt-missed",
+            event_type="ExerciseCompleted",
+            learner_id="l1",
+            assessment_id="e1",
+            skill_id="sk-2",
+            subject_key=sk2.subject_key,
+            topic_id=sk2.topic_id,
+            curriculum_version="2020-revised",
+            revision=1,
+            occurred_at="2026-12-07T10:15:00Z",
+            payload={"questions_presented": 10, "questions_answered": 10, "correct_responses": 10},
+        )
+        recovered = proc.reconcile([ev1, ev_missed], skills)
+        self.assertEqual(len(recovered), 1)
+        self.assertEqual(recovered[0].event_id, "evt-missed")
+        self.assertAlmostEqual(recovered[0].updated_results["sk-2"]["weighted_mastery_score"], 25.0)
+
+    def test_dag_cycle_detection(self) -> None:
+        clean = [SkillDependency("b", "a"), SkillDependency("c", "b")]
+        self.assertEqual(detect_dependency_cycles(clean), [])
+        cyclic = [SkillDependency("b", "a"), SkillDependency("c", "b"), SkillDependency("a", "c")]
+        self.assertTrue(len(detect_dependency_cycles(cyclic)) >= 1)
+
+    def test_http_service_and_boundary_py_12(self) -> None:
+        srv = create_server("127.0.0.1", 0)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=3) as r:
+                health = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(health["status"], "ok")
+                self.assertFalse(health["operational_db_write"])
+
+            # Policy validation rejects weights != 1.0
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/mastery/policy/validate",
+                data=json.dumps({"assignment_weight": 0.5, "exercise_weight": 0.5, "past_paper_weight": 0.2}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=3)
+            self.assertEqual(ctx.exception.code, 400)
+
+            # Full evaluation endpoint
+            eval_payload = {
+                "learner_id": "s3-daniel",
+                "skills": [
+                    {
+                        "skill_id": "math-quad",
+                        "subject_key": "mathematics",
+                        "subject_name": "Mathematics",
+                        "academic_class": "Senior 3",
+                        "term": "Term 1",
+                        "topic_id": "t-quad",
+                        "topic_name": "Quadratic Equations",
+                        "title": "Solving Quadratic Equations",
+                        "evidence_plan": {
+                            "skill_id": "math-quad",
+                            "required_assignments": 5,
+                            "published_assignments": 5,
+                            "required_exercises": 8,
+                            "published_exercises": 8,
+                            "required_past_papers": 3,
+                            "published_past_papers": 3,
+                        },
+                    }
+                ],
+                "assignments": [
+                    {"assignment_id": f"a{i}", "skill_id": "math-quad", "status": "marked", "marks_obtained": 85 if i < 4 else 60, "max_marks": 100, "validly_marked": True}
+                    for i in range(5)
+                ],
+                "exercises": [
+                    {"exercise_id": f"e{i}", "skill_id": "math-quad", "questions_presented": 10, "questions_answered": 10, "correct_responses": 10 if i < 6 else 7}
+                    for i in range(8)
+                ],
+                "past_papers": [
+                    {"paper_id": f"p{i}", "skill_id": "math-quad", "marks_obtained": 75 if i < 2 else 50, "max_marks": 100}
+                    for i in range(3)
+                ],
+                "engagement": {"videos_watched": 14, "books_opened": 6, "study_minutes": 320, "topics_explored": 5, "total_topics": 8},
+            }
+            req2 = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/mastery/evaluate",
+                data=json.dumps(eval_payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req2, timeout=3) as r:
+                out = json.loads(r.read().decode("utf-8"))
+                self.assertAlmostEqual(out["skills"][0]["weighted_mastery_score"], 74.5, places=4)
+                self.assertEqual(out["skills"][0]["status"], "proficient")
+                self.assertEqual(out["indicators"]["learning_engagement"]["videos_watched"], 14)
+                self.assertTrue(len(out["achievements"]) >= 3)
+                self.assertFalse(out["achievements"][0]["is_official_qualification"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_full_end_to_end_evaluation_and_motivation(self) -> None:
+        sk = make_skill(req_asg=1, req_ex=1, req_pp=1)
+        out = evaluate_learner_intelligence(
+            learner_id="l1",
+            skills=[sk],
+            assignments=[AssignmentEvidence("a1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, "marked", 92, 100, validly_marked=True)],
+            exercises=[ExerciseEvidence("e1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 10, 10, 10)],
+            past_papers=[PastPaperEvidence("p1", "l1", sk.skill_id, sk.subject_key, sk.topic_id, 84, 100)],
+            prior_mastery_by_skill={sk.skill_id: 50.0},
+        )
+        self.assertEqual(out["skills"][0]["status"], "mastered")
+        self.assertEqual(out["indicators"]["learning_improvement"]["average_delta_pct"], 50.0)
+        self.assertTrue(any("improved from 50% to 100%" in m for m in out["motivational_feedback"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

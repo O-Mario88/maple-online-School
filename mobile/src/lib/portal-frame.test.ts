@@ -1,4 +1,4 @@
-import { activeLabel, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -16,10 +16,11 @@ describe('routePath', () => {
 describe('ownFrame', () => {
   it('names the frame a designed page draws itself', () => {
     expect(ownFrame('school', '/')).toBe('school');
+    expect(ownFrame('command', '/')).toBe('school');
     expect(ownFrame('learner', '/admin/rosters')).toBe('school');
     expect(ownFrame('school', '/command/overview')).toBe('school');
+    expect(ownFrame('command', '/command/alignment')).toBe('school');
     expect(ownFrame('parent', '/family/academics')).toBe('parent');
-    expect(ownFrame('teacher', '/')).toBe('teacher');
     expect(ownFrame('learner', '/teach/studio')).toBe('teacher');
     expect(ownFrame('learner', '/learn/library')).toBe('learner');
   });
@@ -27,6 +28,7 @@ describe('ownFrame', () => {
   it('is null for a page that leaves the frame to the layout', () => {
     expect(ownFrame('school', '/messages')).toBeNull();
     expect(ownFrame('parent', '/family/attendance')).toBeNull();
+    expect(ownFrame('teacher', '/')).toBeNull();
     expect(ownFrame('teacher', '/learn/live')).toBeNull();
     expect(ownFrame('parent', '/learn/library')).toBeNull();
   });
@@ -46,6 +48,14 @@ describe('layoutFrame', () => {
     expect(layoutFrame('school', '/admin/finance/fees')).toBeNull();
     expect(layoutFrame('parent', '/messages')).toBeNull();
     expect(layoutFrame('teacher', '/teach/calendar')).toBeNull();
+    expect(layoutFrame('teacher', '/messages')).toBeNull();
+    expect(layoutFrame('teacher', '/messages/1')).toBeNull();
+    expect(layoutFrame('teacher', '/teach/grading')).toBeNull();
+    expect(layoutFrame('teacher', '/teach/class-spaces')).toBeNull();
+    expect(layoutFrame('teacher', '/teach/assignments/new')).toBeNull();
+    expect(layoutFrame('teacher', '/teach/storefront')).toBeNull();
+    expect(layoutFrame('teacher', '/teach/earnings')).toBeNull();
+    expect(layoutFrame('teacher', '/learn/library')).toBeNull();
   });
 
   it('leaves full-screen rooms, the reader and Pricing alone', () => {
@@ -58,6 +68,25 @@ describe('layoutFrame', () => {
 
   it('draws nothing for the learner, whose header and sidebar come from the shell', () => {
     expect(layoutFrame('learner', '/messages')).toBeNull();
+    expect(layoutFrame('teacher', '/')).toBeNull();
+  });
+});
+
+describe('buildLayoutFrame', () => {
+  it('draws the school frame around school pages in a real build, as the designs do', () => {
+    expect(buildLayoutFrame('school', '/messages', false)).toBe('school');
+    expect(buildLayoutFrame('school', '/learn/live', false)).toBe('school');
+  });
+
+  it("keeps the parent and teacher frames to design builds until their live frames are ported", () => {
+    expect(buildLayoutFrame('parent', '/family/attendance', false)).toBeNull();
+    expect(buildLayoutFrame('teacher', '/learn/live', false)).toBeNull();
+    expect(buildLayoutFrame('parent', '/family/attendance', true)).toBe('parent');
+    expect(buildLayoutFrame('teacher', '/learn/live', true)).toBe('teacher');
+  });
+
+  it('still draws nothing around a school page that draws its own frame', () => {
+    expect(buildLayoutFrame('school', '/admin/finance/fees', false)).toBeNull();
   });
 });
 

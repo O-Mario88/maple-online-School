@@ -3,7 +3,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { useShell } from '@/components/ui';
 import { AcademicsDesk, AcademicsPhone, AcademicsTablet } from '@/features/parent/academics/AcademicsViews';
-import { LiveFamilyAcademics } from '@/features/parent/LiveParentScreens';
+import { LiveParentAcademics } from '@/features/parent/academics/LiveParentAcademics';
 import { mockData } from '@/lib/mock';
 
 /** Below this width a wide screen gets the tablet reference (no sidebar). */
@@ -14,7 +14,7 @@ export default function FamilyAcademicsScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveFamilyAcademics />;
+  if (!mock) return <LiveParentAcademics />;
   const p = mock.portal.parent;
   if (!wide) return <AcademicsPhone p={p} />;
   return width >= DESK_FROM ? <AcademicsDesk p={p} /> : <AcademicsTablet p={p} />;

@@ -10,6 +10,7 @@ import { Icon } from '@/components/icon';
 import { Tap, Type } from '@/components/ui';
 import { Categorical, IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
+import { fluidStyle, useFluidScale } from '@/lib/design-system/fluid-type';
 import type { IconName } from '@/lib/icons';
 import type { WorkState } from '@/lib/learning/work';
 
@@ -18,7 +19,7 @@ export const go = (href: Href) => router.push(href);
 /** Text on the type scale in a colour of its own: a link, a status, the streak's orange. */
 export function Tinted({ role, color, lines, children }: { role: 'meta' | 'label' | 'kpi'; color: string; lines?: number; children: ReactNode }) {
   return (
-    <Text style={[TypeScale[role], { color }]} numberOfLines={lines}>
+    <Text style={[fluidStyle(TypeScale[role], useFluidScale()), { color }]} numberOfLines={lines}>
       {children}
     </Text>
   );

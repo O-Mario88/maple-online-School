@@ -122,7 +122,7 @@ export function LiveTeacherAssignmentsHubScreen({
         .map((sp) => ({
           id: sp.id,
           title: sp.title,
-          subtitle: `${sp.term_title || 'Term 3'} · ${sp.students_count} students`,
+          subtitle: `${sp.term_title || 'Term 3'} • ${sp.students_count} students`,
           studentCount: sp.students_count,
         })),
     [classesQuery.data],
