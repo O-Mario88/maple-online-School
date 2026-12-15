@@ -27,3 +27,34 @@ describe('the role switcher cards', () => {
     expect(modesFrom(['learner', 'teacher'], undefined).map((m) => m.tile)).toEqual([undefined, undefined]);
   });
 });
+
+describe("a teacher's workspaces in the switcher", () => {
+  const schools = { schools: [{ id: 1, name: 'Lakeview International School', roles: ['subject_teacher'] }, { id: 2, name: 'Kampala Hill School', roles: ['subject_teacher'] }], personal: true };
+
+  test("each school is a School Teacher card named after it, then the Independent Tutor card", () => {
+    const modes = modesFrom(['learner', 'teacher'], designed, schools);
+    expect(modes.map((m) => [m.key, m.title, m.tagline, m.workspace])).toEqual([
+      ['learner', 'Learner Mode', '', undefined],
+      ['school-teacher:1', 'School Teacher Mode', 'Lakeview International School', '1'],
+      ['school-teacher:2', 'School Teacher Mode', 'Kampala Hill School', '2'],
+      ['tutor', 'Independent Tutor Mode', '', 'personal'],
+    ]);
+  });
+
+  test("the cards take the design's School Teacher and Tutor tiles", () => {
+    const modes = modesFrom(['teacher'], designed, schools);
+    expect(modes.map((m) => m.tile)).toEqual([13, 13, 12]);
+  });
+
+  test('a teacher with no school has only the Independent Tutor card', () => {
+    expect(modesFrom(['teacher'], designed, { schools: [], personal: true }).map((m) => m.title)).toEqual(['Independent Tutor Mode']);
+  });
+
+  test('a school teacher with no personal teaching has only their schools', () => {
+    expect(modesFrom(['teacher'], designed, { schools: schools.schools.slice(0, 1), personal: false }).map((m) => m.key)).toEqual(['school-teacher:1']);
+  });
+
+  test('until the workspaces are known the teacher keeps the one Teacher card', () => {
+    expect(modesFrom(['teacher'], designed).map((m) => m.title)).toEqual(['Teacher Mode']);
+  });
+});

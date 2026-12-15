@@ -1,17 +1,20 @@
 import { Image } from '@/components/picture';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Breakpoints } from '@/constants/theme';
+import { api } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import { mockApi, mockData } from '@/lib/mock';
 import type { Portal } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
-import { type Mode, modesFrom } from '@/lib/switcher-modes';
+import { type Mode, modesFrom, type TeacherWorkspaces } from '@/lib/switcher-modes';
+import { openTeacherWorkspace, teacherWorkspace, workspaceToOpen } from '@/lib/teacher-workspace';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -31,10 +34,25 @@ const INK = Maple.navy;
  * Design builds show the reference's modes and accounts; the real app lists the person's own
  * modes, in the design's cards when there is design data.
  */
-function modesFor(portals: readonly Portal[]): Mode[] {
+function modesFor(portals: readonly Portal[], workspaces: TeacherWorkspaces | undefined): Mode[] {
   const designed = mockApi()?.shared.contexts;
   if (designed) return [...designed];
-  return modesFrom(portals, mockData()?.shared.contexts);
+  return modesFrom(portals, mockData()?.shared.contexts, workspaces);
+}
+
+/** The schools a teacher works at and whether they teach on their own (the real app only). */
+function useTeacherWorkspaces(portals: readonly Portal[]): TeacherWorkspaces | undefined {
+  const { data } = useQuery({
+    queryKey: ['teacher', 'workspaces'],
+    enabled: portals.includes('teacher') && !mockApi(),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data: body, error } = await api.GET('/api/v1/teacher/workspaces/');
+      if (error) throw new Error('Could not load your schools.');
+      return body;
+    },
+  });
+  return data;
 }
 
 function Tile({ m, phone }: { m: Mode; phone: boolean }) {
@@ -117,7 +135,8 @@ function Accounts({
 export function SwitcherProvider({ children }: { children: ReactNode }) {
   const { portal, portals, setPortal } = usePortal();
   const { signOut } = useAuth();
-  const modes = modesFor(portals);
+  const queryClient = useQueryClient();
+  const modes = modesFor(portals, useTeacherWorkspaces(portals));
   const accounts = mockApi()?.shared.accounts;
   const [visible, setVisible] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -126,10 +145,26 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
   const wide = width >= Breakpoints.wide;
   const phone = !wide;
   // The chosen mode while its portal is still the one in use; otherwise the first mode for the portal.
-  const current = modes.find((m) => m.key === chosen && m.portal === portal) ?? modes.find((m) => m.portal === portal) ?? modes[0];
+  // Every page reloads its data for the newly chosen workspace (the person and their list of schools stay).
+  const openWorkspace = (next: string) => void openTeacherWorkspace(queryClient, next);
+  // A teacher starts in their first workspace (their first school, else their personal teaching), and starts
+  // there again when the one chosen is not theirs, so the card the switcher marks is the work the pages show.
+  const available = modes.flatMap((m) => (m.portal === 'teacher' && m.workspace !== undefined ? [m.workspace] : []));
+  const toOpen = workspaceToOpen(teacherWorkspace(), available);
+  useEffect(() => {
+    if (toOpen !== null) openWorkspace(toOpen);
+  });
+  const workspace = toOpen ?? teacherWorkspace();
+  const current =
+    modes.find((m) => m.key === chosen && m.portal === portal) ??
+    modes.find((m) => m.portal === portal && workspace !== null && m.workspace === workspace) ??
+    modes.find((m) => m.portal === portal) ??
+    modes[0];
 
   const choose = (m: Mode) => {
     setChosen(m.key);
+    // A teacher card opens its workspace; the teacher pages then load that school's (or personal) work.
+    if (m.workspace !== undefined && m.workspace !== teacherWorkspace()) openWorkspace(m.workspace);
     setPortal(m.portal);
     setVisible(false);
     router.replace('/');
