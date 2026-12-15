@@ -62,6 +62,20 @@ func (ws Workspace) School() int64 {
 	return 0
 }
 
+// Shows reports whether an item of the teacher's own belongs in this workspace: a school's item
+// (school > 0) only in that school, anything with no school (school 0) only in the personal one;
+// with no workspace chosen, everything.
+func (ws Workspace) Shows(school int64) bool {
+	switch {
+	case ws.Filter == All:
+		return true
+	case school == 0:
+		return ws.Filter == Personal
+	default:
+		return school == ws.Filter
+	}
+}
+
 // HasClass reports whether classID is the teacher's own class inside this workspace.
 // The personal workspace has no school classes.
 func (ws Workspace) HasClass(ctx context.Context, q *dbgen.Queries, teacherID, classID int64) (bool, error) {

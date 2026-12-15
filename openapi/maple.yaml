@@ -5512,6 +5512,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/calendar/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: The signed-in teacher's zero-collision calendar (/teach/calendar)
       parameters:

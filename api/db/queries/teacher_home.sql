@@ -65,7 +65,7 @@ WHERE tutor_id = $1 AND status = 'requested';
 
 -- name: TeacherScheduleRange :many
 -- Every live class, open class, bootcamp session and scheduled 1-on-1 tutoring session this teacher
--- hosts within [from_at, to_at), ordered by start time.
+-- hosts within [from_at, to_at), ordered by start time. school_id is a live class's school, else 0.
 SELECT x.source::text AS source,
        x.item_id::bigint AS item_id,
        x.title::text AS title,
@@ -75,7 +75,8 @@ SELECT x.source::text AS source,
        x.duration_minutes::int AS duration_minutes,
        x.enrolled::int AS enrolled,
        x.meeting_link::text AS meeting_link,
-       x.photo_asset::text AS photo_asset
+       x.photo_asset::text AS photo_asset,
+       x.school_id::bigint AS school_id
 FROM (
     SELECT 'live_session' AS source,
            s.id AS item_id,
@@ -89,7 +90,8 @@ FROM (
                (SELECT count(*)::int FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active')
            ) AS enrolled,
            s.meeting_link AS meeting_link,
-           ''::text AS photo_asset
+           ''::text AS photo_asset,
+           c.institution_id AS school_id
     FROM live_sessions_livesession s
     JOIN lessons_lesson l ON l.id = s.lesson_id
     JOIN classes_class c ON c.id = l.parent_class_id
@@ -112,7 +114,8 @@ FROM (
            o.minutes AS duration_minutes,
            (SELECT count(*)::int FROM open_class_saves v WHERE v.class_id = o.id) AS enrolled,
            o.meeting_link AS meeting_link,
-           COALESCE(o.photo_asset, '')::text AS photo_asset
+           COALESCE(o.photo_asset, '')::text AS photo_asset,
+           0::bigint AS school_id
     FROM open_classes o
     WHERE o.host_id = sqlc.arg(teacher_id)
       AND o.published
@@ -130,7 +133,8 @@ FROM (
            bs.minutes AS duration_minutes,
            (SELECT count(*)::int FROM bootcamp_enrolments be WHERE be.bootcamp_id = b.id) AS enrolled,
            bs.meeting_link AS meeting_link,
-           ''::text AS photo_asset
+           ''::text AS photo_asset,
+           0::bigint AS school_id
     FROM bootcamp_sessions bs
     JOIN bootcamps b ON b.id = bs.bootcamp_id
     WHERE b.host_id = sqlc.arg(teacher_id)
@@ -149,7 +153,8 @@ FROM (
            tb.minutes AS duration_minutes,
            1 AS enrolled,
            p.meeting_link AS meeting_link,
-           ''::text AS photo_asset
+           ''::text AS photo_asset,
+           0::bigint AS school_id
     FROM tutor_bookings tb
     JOIN tutor_profiles p ON p.user_id = tb.tutor_id
     WHERE tb.tutor_id = sqlc.arg(teacher_id)
