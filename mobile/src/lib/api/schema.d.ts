@@ -26911,6 +26911,35 @@ export interface components {
             mine: components["schemas"]["CompassMine"];
         };
         CompassDirectory: {
+            /** @description Moderated career communities. Members are the count Maple brought forward with the learners who joined here. */
+            communities: {
+                id: string;
+                title: string;
+                topic: string;
+                field: string;
+                members: number;
+                active_this_week: number;
+                /** Format: date */
+                created: string;
+                /** @description The vetted mentor; null when the community has none */
+                mentor: string | null;
+                about: string;
+                tags: string[];
+                /** @description The latest discussion's title */
+                latest: string;
+                photo: string | null;
+                suggested: boolean;
+            }[];
+            /** @description The communities' next live group session; null when none is planned */
+            group_session: {
+                id: string;
+                title: string;
+                host: string;
+                /** Format: date */
+                date: string;
+                time: string;
+                photo: string | null;
+            } | null;
             photos: {
                 hero: string | null;
                 hero_phone: string | null;
@@ -27082,6 +27111,8 @@ export interface components {
             }[];
             progression: string[];
             related: string[];
+            /** @description The directory's programs that lead to this career */
+            program_ids: string[];
             market: {
                 note: string;
                 source: string;
@@ -27200,6 +27231,12 @@ export interface components {
             saved_careers: string[];
             saved_scholarships: string[];
             scholarship_plans: string[];
+            /** @description Programs at listed institutions the learner saved */
+            saved_programs: string[];
+            /** @description Listed institutions the learner saved */
+            saved_institutions: string[];
+            /** @description The career communities the learner joined */
+            communities: string[];
             viewed: string[];
             actions: {
                 id: string;

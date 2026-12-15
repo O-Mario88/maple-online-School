@@ -21,6 +21,38 @@ type Directory struct {
 	Events       []Event       `json:"events"`
 	Universities []University  `json:"universities"`
 	Programs     []Program     `json:"programs"`
+	Communities  []Community   `json:"communities"`
+	// GroupSession is the communities' next live group session; nil when none is planned.
+	GroupSession *GroupSession `json:"group_session"`
+}
+
+// Community is a moderated career community: learners exploring the same field, with a vetted mentor
+// where it has one. Members is the count Maple brought forward, and the learners who joined here are
+// added to it when it is served.
+type Community struct {
+	ID             string   `json:"id"`
+	Title          string   `json:"title"`
+	Topic          string   `json:"topic"`
+	Field          string   `json:"field"`
+	Members        int      `json:"members"`
+	ActiveThisWeek int      `json:"active_this_week"`
+	Created        string   `json:"created"`
+	Mentor         *string  `json:"mentor"`
+	About          string   `json:"about"`
+	Tags           []string `json:"tags"`
+	Latest         string   `json:"latest"`
+	Photo          *string  `json:"photo"`
+	Suggested      bool     `json:"suggested"`
+}
+
+// GroupSession is a live session one of the communities holds.
+type GroupSession struct {
+	ID    string  `json:"id"`
+	Title string  `json:"title"`
+	Host  string  `json:"host"`
+	Date  string  `json:"date"`
+	Time  string  `json:"time"`
+	Photo *string `json:"photo"`
 }
 
 type Photos struct {
@@ -90,8 +122,10 @@ type Career struct {
 	Pathways         []Pathway `json:"pathways"`
 	Progression      []string  `json:"progression"`
 	Related          []string  `json:"related"`
-	Market           Market    `json:"market"`
-	Advice           Advice    `json:"advice"`
+	// ProgramIDs are the programs in the directory that lead to this career.
+	ProgramIDs []string `json:"program_ids"`
+	Market     Market   `json:"market"`
+	Advice     Advice   `json:"advice"`
 }
 
 type Scholarship struct {
@@ -158,7 +192,7 @@ func served(d Directory) Directory {
 	}
 	out.Careers = make([]Career, len(d.Careers))
 	for i, c := range d.Careers {
-		c.Photo = url(c.Photo)
+		c.Photo, c.ProgramIDs = url(c.Photo), orEmpty(c.ProgramIDs)
 		out.Careers[i] = c
 	}
 	out.Events = make([]Event, len(d.Events))
@@ -172,5 +206,15 @@ func served(d Directory) Directory {
 		out.Universities[i] = u
 	}
 	out.Programs = append([]Program{}, d.Programs...)
+	out.Communities = make([]Community, len(d.Communities))
+	for i, c := range d.Communities {
+		c.Photo, c.Tags = url(c.Photo), orEmpty(c.Tags)
+		out.Communities[i] = c
+	}
+	if d.GroupSession != nil {
+		gs := *d.GroupSession
+		gs.Photo = url(gs.Photo)
+		out.GroupSession = &gs
+	}
 	return out
 }

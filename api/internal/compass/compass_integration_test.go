@@ -21,7 +21,7 @@ const compassBody = `{
   "careers": [
     {"id": "nurse", "title": "Nurse", "field": "Health", "area": "health", "photo": "cc/nurse.png", "icon": "pulse",
      "overview": "Nurses care for patients.", "responsibilities": ["Monitor patients"], "interests": ["working with people"],
-     "strengths": ["Biology"], "environments": ["hospital"], "essentials": ["Biology"], "o_level": "Do well in Biology.",
+     "strengths": ["Biology"], "environments": ["hospital"], "essentials": ["Biology"], "o_level": "Do well in Biology.", "program_ids": ["klu-bns"],
      "pathways": [{"level": "Diploma", "title": "Diploma in Nursing", "years": "3 years"}], "progression": ["Registered nurse"],
      "related": ["Midwife"], "market": {"note": "Needed in hospitals.", "source": "Sample", "date": "Nov 2026"},
      "advice": {"by": "A nurse", "text": "Volunteer."}},
@@ -70,6 +70,8 @@ func emptyMine() map[string]any {
 		"preferences":        map[string]any{},
 		"saved_careers":      []string{},
 		"saved_scholarships": []string{},
+		"saved_programs":     []string{},
+		"communities":        []string{},
 		"scholarship_plans":  []string{},
 		"viewed":             []string{},
 		"actions":            []any{},

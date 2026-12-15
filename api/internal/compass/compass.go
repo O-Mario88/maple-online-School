@@ -95,6 +95,33 @@ func (h *Handler) mine(ctx context.Context, userID int64) (Mine, error) {
 	return tidy(m), nil
 }
 
+// withJoins is the communities with the learners who joined each one here added to its members.
+func (h *Handler) withJoins(ctx context.Context, communities []Community) ([]Community, error) {
+	rows, err := h.pool.Query(ctx, `SELECT c, count(*)::int FROM learner_compass, jsonb_array_elements_text(COALESCE(state->'communities', '[]')) c GROUP BY c`)
+	if err != nil {
+		return nil, fmt.Errorf("count community members: %w", err)
+	}
+	defer rows.Close()
+	joined := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("count community members: %w", err)
+		}
+		joined[id] = n
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("count community members: %w", err)
+	}
+	out := make([]Community, len(communities))
+	for i, c := range communities {
+		c.Members += joined[c.ID]
+		out[i] = c
+	}
+	return out, nil
+}
+
 // failed answers 404 when Maple hasn't written the directory yet, 500 otherwise.
 func failed(w http.ResponseWriter, err error) {
 	if errors.Is(err, errNoDirectory) {
@@ -122,7 +149,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, Compass{Compass: served(d), Mine: m})
+	s := served(d)
+	if s.Communities, err = h.withJoins(r.Context(), s.Communities); err != nil {
+		failed(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, Compass{Compass: s, Mine: m})
 }
 
 func (h *Handler) put(w http.ResponseWriter, r *http.Request) {

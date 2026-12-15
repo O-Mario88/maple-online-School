@@ -11094,8 +11094,40 @@ components:
         mine: { $ref: "#/components/schemas/CompassMine" }
     CompassDirectory:
       type: object
-      required: [photos, tiles, areas, options, careers, scholarships, events, universities, programs]
+      required: [photos, tiles, areas, options, careers, scholarships, events, universities, programs, communities, group_session]
       properties:
+        communities:
+          type: array
+          description: Moderated career communities. Members are the count Maple brought forward with the learners who joined here.
+          items:
+            type: object
+            required: [id, title, topic, field, members, active_this_week, created, mentor, about, tags, latest, photo, suggested]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              topic: { type: string }
+              field: { type: string }
+              members: { type: integer }
+              active_this_week: { type: integer }
+              created: { type: string, format: date }
+              mentor: { type: string, nullable: true, description: The vetted mentor; null when the community has none }
+              about: { type: string }
+              tags: { type: array, items: { type: string } }
+              latest: { type: string, description: The latest discussion's title }
+              photo: { type: string, nullable: true }
+              suggested: { type: boolean }
+        group_session:
+          description: The communities' next live group session; null when none is planned
+          nullable: true
+          type: object
+          required: [id, title, host, date, time, photo]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            host: { type: string }
+            date: { type: string, format: date }
+            time: { type: string }
+            photo: { type: string, nullable: true }
         photos:
           type: object
           required: [hero, hero_phone, assessment, interests_hero, directory_hero, journey, heroes, art, interests]
@@ -11230,7 +11262,7 @@ components:
         scholarship_ids: { type: array, items: { type: string } }
     CompassCareer:
       type: object
-      required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, market, advice]
+      required: [id, title, field, area, photo, icon, overview, responsibilities, interests, strengths, environments, essentials, o_level, pathways, progression, related, program_ids, market, advice]
       properties:
         id: { type: string }
         title: { type: string }
@@ -11253,6 +11285,7 @@ components:
             properties: { level: { type: string }, title: { type: string }, years: { type: string } }
         progression: { type: array, items: { type: string } }
         related: { type: array, items: { type: string } }
+        program_ids: { type: array, items: { type: string }, description: The directory's programs that lead to this career }
         market:
           type: object
           required: [note, source, date]
@@ -11367,7 +11400,7 @@ components:
     CompassMine:
       type: object
       description: The learner's own Career Compass, private to them.
-      required: [answers, preferences, saved_careers, saved_scholarships, scholarship_plans, viewed, actions, registrations]
+      required: [answers, preferences, saved_careers, saved_scholarships, scholarship_plans, saved_programs, saved_institutions, communities, viewed, actions, registrations]
       properties:
         answers: { $ref: "#/components/schemas/CompassAnswers" }
         preferences:
@@ -11377,6 +11410,9 @@ components:
         saved_careers: { type: array, items: { type: string } }
         saved_scholarships: { type: array, items: { type: string } }
         scholarship_plans: { type: array, items: { type: string } }
+        saved_programs: { type: array, items: { type: string }, description: Programs at listed institutions the learner saved }
+        saved_institutions: { type: array, items: { type: string }, description: Listed institutions the learner saved }
+        communities: { type: array, items: { type: string }, description: The career communities the learner joined }
         viewed: { type: array, items: { type: string } }
         actions:
           type: array

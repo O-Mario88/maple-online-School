@@ -324,10 +324,9 @@ describe('the learner menu', () => {
     expect(tabBar(items).tabs.map((i) => i.key)).toEqual(['home', 'subjects', 'lessons', 'library']);
   });
 
-  test('Career Compass carries the sections a real build can serve, each opening its tab', () => {
+  test("Career Compass carries every section of the design, each opening its tab", () => {
     const compass = items.find((i) => i.key === 'careers');
-    // Universities, Applications and Communities wait for Maple (sections.test.ts has the sample build's).
-    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Scholarships', 'Career Events']);
+    expect(compass?.children?.map((c) => c.label)).toEqual(['Home', 'Interests', 'Career Explorer', 'Counselor', 'Universities', 'Scholarships', 'Applications', 'Career Events', 'Communities']);
     expect(compass?.children?.[0].href).toBe('/learn/careers');
     expect(compass?.children?.[2].href).toBe('/learn/careers?tab=explorer');
   });

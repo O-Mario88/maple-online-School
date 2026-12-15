@@ -48,7 +48,13 @@ const sampleCompass = `{
     "date": "2026-12-05", "time": "10:00 AM", "place": "Online", "format": "Virtual", "kind": "Open Day", "area": "health",
     "levels": ["S.5"], "about": "Health programs.", "photo": {"$asset": "src/mock/images/cc-ev-health.png"}, "sponsored": true}],
   "registrations": {"e1": "registered"},
-  "communities": [{"id": "g1"}],
+  "communities": [{"id": "g1", "title": "Future Health Workers", "topic": "Healthcare", "field": "Health", "members": 1240,
+    "activeThisWeek": 312, "created": "2025-09-01", "mentor": "Sr. Ruth Nansubuga, registered nurse", "about": "Health careers.",
+    "tags": ["Nursing"], "latest": "Diploma or degree?", "photo": {"$asset": "src/mock/images/cc-comm-health.png"}, "suggested": false},
+    {"id": "g7", "title": "Data & AI Careers", "topic": "Technology", "field": "ICT", "members": 1120, "activeThisWeek": 260,
+    "created": "2026-06-01", "mentor": null, "about": "Data.", "tags": [], "latest": "", "photo": null, "suggested": true}],
+  "groupSession": {"id": "gs1", "title": "Careers in Healthcare", "host": "Future Health Workers", "date": "2026-11-18",
+    "time": "4:00 PM – 5:00 PM", "photo": {"$asset": "src/mock/images/cc-group-session.png"}},
   "counseling": {"included": 2}
 }`
 
@@ -71,11 +77,24 @@ func TestTheSampleCareerCompassBecomesTheDirectory(t *testing.T) {
 		t.Errorf("a sponsored institution's event: %+v", d.Events[0])
 	}
 	// Every picture is stored once, from the app's sample images.
-	if s.assets["careers/cc-career-nurse.png"] != "src/mock/images/cc-career-nurse.png" || len(s.assets) != 13 {
+	if s.assets["careers/cc-career-nurse.png"] != "src/mock/images/cc-career-nurse.png" || len(s.assets) != 15 {
 		t.Errorf("the pictures to store: %v", s.assets)
 	}
-	// The learner keeps their careers, scholarships, steps and events; saved programs and communities wait.
+	if d.Careers[0].ProgramIDs[0] != "klu-bns" {
+		t.Errorf("a career names the programs that lead to it: %v", d.Careers[0].ProgramIDs)
+	}
+	if len(d.Communities) != 2 || d.Communities[0].Members != 1240 || d.Communities[0].ActiveThisWeek != 312 || *d.Communities[0].Photo != "careers/cc-comm-health.png" ||
+		d.Communities[1].Mentor != nil || d.Communities[1].Photo != nil || !d.Communities[1].Suggested {
+		t.Errorf("the moderated communities, their member counts brought forward: %+v", d.Communities)
+	}
+	if gs := d.GroupSession; gs == nil || gs.Title != "Careers in Healthcare" || *gs.Photo != "careers/cc-group-session.png" {
+		t.Errorf("the next group session: %+v", gs)
+	}
+	// The learner keeps their careers, programs, scholarships, communities, steps and events.
 	m := s.mine
+	if len(m.SavedPrograms) != 1 || m.SavedPrograms[0] != "klu-bns" || len(m.Communities) != 1 || m.Communities[0] != "g1" {
+		t.Errorf("the design learner's saved programs and communities: %+v", m)
+	}
 	if len(m.SavedCareers) != 1 || len(m.ScholarshipPlans) != 1 || m.Registrations["e1"] != "registered" || len(m.Actions) != 1 || !m.Actions[0].Done {
 		t.Errorf("the design learner's own Career Compass: %+v", m)
 	}
