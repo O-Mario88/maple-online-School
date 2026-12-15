@@ -64,7 +64,7 @@ function LiveFamilyAttendance() {
   const feed = query.data?.feed ?? [];
 
   return (
-    <Screen title="Attendance" subtitle="Every school day, and a quick way to tell the school when your child can't come">
+    <Screen title="Attendance" subtitle="Every school day, and a quick way to tell the school when your child can't come" width="wide">
       {query.isPending ? <Loading label="Loading attendance" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {!query.isPending && !query.isError && children.length === 0 ? (

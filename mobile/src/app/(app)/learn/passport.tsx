@@ -85,7 +85,7 @@ function LivePassportDesign() {
     };
   }, [query.data]);
   return (
-    <Screen title="Learning Passport" subtitle="Your record for life: verified by schools, plus what you learned on your own">
+    <Screen title="Learning Passport" subtitle="Your record for life: verified by schools, plus what you learned on your own" width="wide">
       {query.isPending && !p ? <Loading label="Loading learning passport" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {p ? <PassportBody p={p} /> : null}

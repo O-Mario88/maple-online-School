@@ -84,7 +84,7 @@ function LiveApprovals() {
   const book = useBookOfficeHour();
 
   return (
-    <Screen title="Approvals" subtitle="Your child asks; you decide and pay in one tap">
+    <Screen title="Approvals" subtitle="Your child asks; you decide and pay in one tap" width="wide">
       {query.isPending ? <Loading label="Loading approval requests" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {!query.isPending && !query.isError && (query.data?.approvals.length ?? 0) === 0 ? (

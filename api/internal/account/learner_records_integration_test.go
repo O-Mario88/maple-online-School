@@ -135,3 +135,40 @@ func TestLearnerRelationalRecordsAndIsolation(t *testing.T) {
 		t.Fatalf("expected 404 for learner B accessing A's assignment, got %d", code)
 	}
 }
+
+// A school's published report card names the learner's class (their class level), not the first
+// subject class they happen to be enrolled in.
+func TestAPublishedReportCardNamesTheLearnersClassNotASubject(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+
+	school := w.School("Report School")
+	teacher := w.Person("teacher", "", 0)
+	learner := w.Person("student", "student", school)
+	english := w.Class(school, teacher)
+	w.Enrol(english, learner)
+	term := w.Term(school)
+	if _, err := w.Pool.Exec(t.Context(), `INSERT INTO grading_reportcard (institution_id, student_id, term_id, overall_score, is_published, generated_at)
+		VALUES ($1, $2, $3, 86, true, now())`, school, learner, term); err != nil {
+		t.Fatalf("seed report card: %v", err)
+	}
+	var level string
+	if err := w.Pool.QueryRow(t.Context(), `SELECT l.name FROM classes_class c JOIN curriculum_classlevel l ON l.id = c.class_level_id WHERE c.id = $1`, english).Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+
+	code, body := w.Call(learner, http.MethodGet, pathLearnerPassport, nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET passport = %d: %v", code, body)
+	}
+	recs, _ := body["records"].([]any)
+	if len(recs) != 1 {
+		t.Fatalf("records: %v", body)
+	}
+	if got := recs[0].(map[string]any)["class"]; got != level {
+		t.Errorf("class = %v, want the class level %q", got, level)
+	}
+}

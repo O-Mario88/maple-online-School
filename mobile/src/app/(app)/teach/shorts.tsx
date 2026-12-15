@@ -100,7 +100,7 @@ function LiveShortsCreator() {
   };
 
   return (
-    <Screen title="Shorts creator" subtitle="Turn your best 60 seconds into a revision clip learners can find">
+    <Screen title="Shorts creator" subtitle="Turn your best 60 seconds into a revision clip learners can find" width="wide">
       {query.isPending ? <Loading label="Loading recorded moments" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       <Card title="Moments from your recordings" subtitle="Picked by how many learners rewatched them" icon="sparkle">

@@ -104,16 +104,22 @@ func (h *Handler) getLearnerPassport(w http.ResponseWriter, r *http.Request) {
 
 	seenTerms := map[string]bool{}
 
-	// Authoritative published report cards first.
+	// Authoritative published report cards first, each named by the learner's class level there.
 	rcRows, err := h.pool.Query(ctx, `
 		SELECT t.name,
 		       i.name,
 		       COALESCE((
-		           SELECT c.title
+		           SELECT l.name
+		             FROM classes_class c
+		             JOIN curriculum_classlevel l ON l.id = c.class_level_id
+		            WHERE c.id = r.class_id
+		       ), (
+		           SELECT l.name
 		             FROM classes_classenrollment ce
 		             JOIN classes_class c ON c.id = ce.enrolled_class_id
+		             JOIN curriculum_classlevel l ON l.id = c.class_level_id
 		            WHERE ce.student_id = r.student_id AND c.institution_id = r.institution_id
-		            ORDER BY c.id ASC LIMIT 1
+		            ORDER BY l.id DESC LIMIT 1
 		       ), 'Class'),
 		       COALESCE(ROUND(r.overall_score)::int, 0)
 		  FROM grading_reportcard r

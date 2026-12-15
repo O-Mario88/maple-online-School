@@ -142,7 +142,7 @@ function LiveAssignments() {
   const rows = work.filter((w) => filter === 'all' || w.state === filter);
   const projectCount = projects.data?.length ?? 0;
   return (
-    <Screen title="Assignments" subtitle="Everything your teachers have set for you">
+    <Screen title="Assignments" subtitle="Everything your teachers have set for you" width="wide">
       <ChipRow>
         {LIVE_FILTERS.map((f) => (
           <Chip
