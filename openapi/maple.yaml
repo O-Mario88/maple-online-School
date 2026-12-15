@@ -3913,6 +3913,30 @@ paths:
           description: The directory
           content: { application/json: { schema: { $ref: "#/components/schemas/Universities" } } }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/plan/:
+    get:
+      summary: "The learner's Personalized Learning Plan: what Maple offers every plan, the learner's own choices (a fresh plan on the first choices until they save one) and the week of it they are in"
+      responses:
+        "200":
+          description: The plan
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlan" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/plan/mine/:
+    put:
+      summary: Save the learner's plan, checked against what Maple offers. The plan's weeks count from the first save.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlanMine" } } }
+      responses:
+        "200":
+          description: Saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerPlanMine" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/mine/:
     put:
       summary: Save the learner's own Career Compass
@@ -11397,6 +11421,107 @@ components:
             name: { type: string }
             title: { type: string }
             photo: { type: string }
+    LearnerPlan:
+      type: object
+      required: [plan, mine, week, subjects]
+      properties:
+        plan:
+          type: object
+          description: What Maple offers every plan
+          required: [hero, goals, targets, lengths, weeks, styles, phases, goal_note, schedule, tips, recommended, picks, addable]
+          properties:
+            hero: { type: string, nullable: true }
+            goals: { type: array, items: { type: string } }
+            targets: { type: array, items: { type: string } }
+            lengths: { type: array, items: { type: integer } }
+            weeks: { type: integer, description: The usual length, in weeks }
+            styles: { type: array, items: { type: string } }
+            phases:
+              type: array
+              items:
+                type: object
+                required: [title, from, to, about]
+                properties: { title: { type: string }, from: { type: integer }, to: { type: integer }, about: { type: string } }
+            goal_note: { type: string }
+            schedule:
+              type: array
+              items:
+                type: object
+                required: [day, items]
+                properties: { day: { type: string }, items: { type: array, items: { type: string } } }
+            tips:
+              type: array
+              items:
+                type: object
+                required: [id, title, sub, subject, action, href]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  sub: { type: string }
+                  subject: { type: string }
+                  action: { type: string, enum: [lesson, practice, review] }
+                  href: { type: string }
+            recommended: { type: array, items: { type: string }, description: Video lesson ids }
+            picks: { type: object, additionalProperties: { type: string, enum: [Lessons, Practice, Revision] } }
+            addable: { type: array, items: { type: string } }
+        mine: { $ref: "#/components/schemas/LearnerPlanMine" }
+        week: { type: integer, description: "The plan's week, from 1, counted from the day it was first saved" }
+        subjects:
+          type: array
+          description: "The subjects the learner set up, then those added to the plan, with progress made before Maple kept their records (0 to 1) and the topic they are on next"
+          items:
+            type: object
+            required: [name, progress_before, next]
+            properties:
+              name: { type: string }
+              progress_before: { type: number, minimum: 0, maximum: 1 }
+              next: { type: string }
+    LearnerPlanMine:
+      type: object
+      description: The learner's own plan, private to them.
+      required: [goal, target, weeks, style, focus, milestones, sessions, subjects]
+      properties:
+        goal: { type: string }
+        target: { type: string }
+        weeks: { type: integer }
+        style: { type: string }
+        focus:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, text, done, href]
+            properties:
+              id: { type: string, maxLength: 40 }
+              text: { type: string, minLength: 1, maxLength: 200 }
+              done: { type: boolean }
+              href: { type: string, description: A page on Maple, starting with / }
+        milestones:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            required: [id, title, week, done, progress]
+            properties:
+              id: { type: string, maxLength: 40 }
+              title: { type: string, minLength: 1, maxLength: 200 }
+              week: { type: integer, minimum: 1 }
+              done: { type: boolean }
+              progress: { type: number, minimum: 0, maximum: 1 }
+        sessions:
+          type: array
+          maxItems: 60
+          items:
+            type: object
+            required: [day, start, end, subject, topic, kind]
+            properties:
+              day: { type: string, enum: [Mon, Tue, Wed, Thu, Fri, Sat, Sun] }
+              start: { type: string, description: "HH:MM" }
+              end: { type: string, description: "HH:MM" }
+              subject: { type: string }
+              topic: { type: string }
+              kind: { type: string, enum: [study, break] }
+        subjects: { type: array, items: { type: string }, description: Subjects the learner added to the plan }
     CompassMine:
       type: object
       description: The learner's own Career Compass, private to them.

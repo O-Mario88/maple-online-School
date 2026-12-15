@@ -1,6 +1,7 @@
 /** Sample data for My Personalized Learning Plan: the goal, the journey, this week's focus, each subject, advice and what to watch next. Illustrative. */
 import type { Href } from 'expo-router';
 
+import type { Picture } from '@/components/picture';
 import type { Session } from '@/features/learner/plan/schedule';
 import type { IconName } from '@/lib/icons';
 
@@ -8,7 +9,7 @@ import { photos } from './photos';
 import { Maple } from '@/constants/maple';
 
 export const learnerPlan = {
-  hero: photos.learnerHome['sdash-boy'],
+  hero: photos.learnerHome['sdash-boy'] as Picture,
   goal: 'UNEB UCE (Lower Secondary)',
   goals: ['UNEB UCE (Lower Secondary)', 'UNEB UACE (S5–S6)', 'UNEB PLE (Primary 7)', 'S5–S6 STEM Combination (PCM/PCB)'],
   level: 'Senior 3 · Uganda NCDC',

@@ -10,12 +10,12 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Image } from '@/components/picture';
-import { Badge, Button, Screen, Tap, Type, useShell } from '@/components/ui';
+import { Badge, Button, ErrorText, Loading, Screen, Tap, Type, useShell } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { IconSize, Maple, Radii, Space, TypeScale } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
@@ -26,8 +26,11 @@ import { levelLabel } from '@/features/learner/subjects/subject-library';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { subjectLook } from '@/features/learner/subjects/SubjectParts';
 import { useSubjectLibrary } from '@/features/learner/subjects/subjects-api';
+import { useCareerCompass } from '@/features/learner/careers/compass-api';
+import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
+import { useLearnerPlan, useSaveLearnerPlan } from '@/lib/learner-plan/queries';
 import type { IconName } from '@/lib/icons';
 import { useAssignments, useGrades, useSubmissions } from '@/lib/learning/queries';
 import { studentWork } from '@/lib/learning/work';
@@ -52,6 +55,8 @@ import { PlanProgressTab } from './PlanProgressTab';
 import { RecsTab } from './PlanRecs';
 import { ScheduleTab } from './PlanSchedule';
 import { SubjectsTab } from './PlanSubjects';
+import { type Kept, mineOf, planFromApi } from './plan-api';
+import { PlanSaveContext } from './plan-save';
 import { usePlan } from './PlanViews';
 
 type Plan = MockData['learner']['learnerPlan'];
@@ -99,70 +104,57 @@ interface LiveDerivedPlan {
   careerTitle: string;
 }
 
+type Resolved = { state: 'ready'; value: LiveDerivedPlan } | { state: 'loading' } | { state: 'failed'; message: string };
+
+const CAREER_FALLBACK = 'your career goal';
+
 /**
- * Resolves plan data from either the live Go API (real builds on :8098) or the Uganda NCDC
- * sample plan (design preview builds on :8081), preserving one exact visual layout on both.
+ * The plan the page draws: the design's sample plan in the design build; in the real app the learner's
+ * plan from the Go API with their level, records and Career Compass goal, once all have loaded.
  */
-function useResolvedPlan(): LiveDerivedPlan {
+function useResolvedPlan(): Resolved {
   const mock = useMemo(() => mockData(), []);
+  const live = !mock;
   const me = useMe();
+  const planQuery = useLearnerPlan(live);
   const subjectsQuery = useSubjectLibrary();
   const progressQuery = useLearnerProgress();
+  const compassQuery = useCareerCompass(live);
   const assignmentsQuery = useAssignments();
   const submissionsQuery = useSubmissions();
   const gradesQuery = useGrades();
 
-  return useMemo(() => {
+  return useMemo((): Resolved => {
     const rawName = me.data?.full_name || mock?.learner.learnerHome.name || 'Daniel Okello';
     const firstName = rawName.trim().split(/\s+/)[0] || 'Daniel';
 
     if (mock) {
-      return {
-        plan: mock.learner.learnerPlan,
-        lessons: mock.learner.videoHub.lessons,
-        firstName,
-        careerTitle: 'Nurse',
-      };
+      return { state: 'ready', value: { plan: mock.learner.learnerPlan, lessons: mock.learner.videoHub.lessons, firstName, careerTitle: 'Nurse' } };
     }
+    if (planQuery.isError) return { state: 'failed', message: planQuery.error.message };
+    const settled = (q: { isPending: boolean; isError: boolean }) => !q.isPending || q.isError;
+    if (!planQuery.data || !settled(subjectsQuery) || !settled(progressQuery) || !settled(compassQuery)) return { state: 'loading' };
 
     const lib = subjectsQuery.data;
     const prog = progressQuery.data;
     const firstLevel = lib?.context.levels[0];
-    const levelText = firstLevel
-      ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda NCDC'}`
-      : 'Uganda NCDC Curriculum';
-    const goalText = firstLevel?.board === 'uneb-ple'
-      ? 'UNEB PLE (Primary)'
-      : firstLevel?.board === 'uneb-uace'
-        ? 'UNEB UACE (Advanced)'
-        : 'UNEB UCE (Lower Secondary)';
+    const level = firstLevel ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda NCDC'}` : 'Uganda NCDC Curriculum';
 
-    const subjectRows: Plan['subjects'] = (prog?.subjects ?? []).map((s) => {
-      const look = subjectLook(s.subject.name);
-      const cov = s.coverage.of > 0 ? s.coverage.done / s.coverage.of : 0;
-      const out = s.outcomes.of > 0 ? s.outcomes.demonstrating / s.outcomes.of : cov;
-      const pct = Math.max(cov, out);
-      return {
-        name: s.subject.name,
-        icon: look.icon,
-        tint: SUBJECT_TILE_BG[s.subject.name] ?? Maple.blue,
-        progress: Number.isFinite(pct) ? pct : 0,
-        next: `${s.subject.level.name} · ${s.coverage.done}/${s.coverage.of} covered`,
-      };
-    });
+    // Topics covered in each subject the records show, the most covered class where a subject repeats.
+    const coverage: Record<string, { done: number; of: number }> = {};
+    for (const s of prog?.subjects ?? []) {
+      const had = coverage[s.subject.name];
+      const share = (c: { done: number; of: number }) => (c.of > 0 ? c.done / c.of : 0);
+      if (!had || share(s.coverage) > share(had)) coverage[s.subject.name] = s.coverage;
+    }
 
-    const pendingWork = studentWork(
-      assignmentsQuery.data ?? [],
-      submissionsQuery.data ?? [],
-      gradesQuery.data ?? [],
-    ).filter((w) => w.state === 'todo');
-
-    const focusItems: Plan['focus'] = [
+    const pendingWork = studentWork(assignmentsQuery.data ?? [], submissionsQuery.data ?? [], gradesQuery.data ?? []).filter((w) => w.state === 'todo');
+    const derived: Plan['focus'] = [
       ...(prog?.to_do ?? []).slice(0, 3).map((t) => ({
         id: `todo-${t.activity_id}`,
         text: `${t.subject_name} · ${t.title}`,
         done: false,
-        href: subjectHrefFor(t.subject_name, { tab: t.kind === 'project' ? 'projects' : 'projects' }),
+        href: subjectHrefFor(t.subject_name, { tab: 'projects' }),
       })),
       ...pendingWork.slice(0, 2).map((w) => ({
         id: `asg-${w.assessmentId}`,
@@ -171,60 +163,48 @@ function useResolvedPlan(): LiveDerivedPlan {
         href: { pathname: '/learn/assignments/[id]', params: { id: String(w.assessmentId) } } as Href,
       })),
     ];
+    const focus: Plan['focus'] = derived.length
+      ? derived
+      : [
+          { id: 'live-f1', text: 'Open your Subject Library and continue your next topic', done: false, href: '/learn/subjects' as Href },
+          { id: 'live-f2', text: 'Review your NCDC outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
+        ];
 
-    const livePlan: Plan = {
-      hero: HERO_ART,
-      goal: goalText,
-      goals: ['UNEB UCE (Lower Secondary)', 'UNEB UACE (S5–S6)', 'UNEB PLE (Primary 7)', 'S5–S6 STEM Combination (PCM/PCB)'],
-      level: levelText,
-      target: 'Oct 2027',
-      targets: ['Mar 2027', 'Jul 2027', 'Oct 2027', 'Nov 2027'],
-      week: 7,
-      weeks: 24,
-      lengths: [12, 24, 36],
-      style: 'Visual + Practice',
-      styles: ['Visual + Practice', 'Reading + Practice', 'Listening + Practice', 'Practice first'],
-      phases: [
-        { title: 'NCDC Topic Foundations', from: 1, to: 6, about: 'Master core syllabus topics and Foundation exercises.' },
-        { title: 'Activities of Integration & Labs', from: 7, to: 12, about: 'Apply concepts in real-life AoI tasks and practicals.' },
-        { title: 'UNEB Construct Practice', from: 13, to: 20, about: 'Attempt UNEB construct papers and Applied questions.' },
-        { title: 'Final Exam Readiness', from: 21, to: 24, about: 'Close remaining outcome gaps across every subject.' },
-      ],
-      goalNote: 'Follow Uganda NCDC 40-minute weekly periods, finish Activities of Integration, and master every syllabus outcome.',
-      focus:
-        focusItems.length > 0
-          ? focusItems
-          : [
-              { id: 'live-f1', text: 'Open your Subject Library and continue your next topic', done: false, href: '/learn/subjects' as Href },
-              { id: 'live-f2', text: 'Review your NCDC outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
-            ],
-      subjects: subjectRows,
-      recommended: [],
-      schedule: [
-        { day: 'Mon', items: ['40 min · Core Subject Period 1', '40 min · Practice Exercises'] },
-        { day: 'Tue', items: ['40 min · Core Subject Period 2', '40 min · Class Notes Review'] },
-        { day: 'Wed', items: ['40 min · Live Class', '40 min · Activity of Integration'] },
-        { day: 'Thu', items: ['40 min · Past Paper Questions', '40 min · Topic Revision'] },
-        { day: 'Fri', items: ['40 min · Assignments & Feedback', '40 min · Weekly Check-in'] },
-      ],
-      milestones: [
-        { id: 'lm1', title: 'Complete Term 1 Topic Foundations', week: 6, done: true, progress: 1 },
-        { id: 'lm2', title: 'Hand in Activities of Integration across core subjects', week: 12, done: false, progress: 0.5 },
-        { id: 'lm3', title: 'Complete 3 timed UNEB practice papers', week: 20, done: false, progress: 0 },
-      ],
-      sessions: [],
-      tips: [],
-      picks: {},
-      addable: ['ICT', 'Geography', 'History', 'Agriculture', 'Entrepreneurship'],
-    };
-
-    return { plan: livePlan, lessons: [], firstName, careerTitle: 'Healthcare & STEM' };
-  }, [mock, me.data, subjectsQuery.data, progressQuery.data, assignmentsQuery.data, submissionsQuery.data, gradesQuery.data]);
+    const plan = planFromApi(planQuery.data, {
+      base: API_URL,
+      level,
+      look: (name) => ({ icon: subjectLook(name).icon, tint: SUBJECT_TILE_BG[name] ?? Maple.blue }),
+      coverage,
+      focus,
+    });
+    const compass = compassQuery.data;
+    const goalCareer = compass?.compass.careers.find((c) => compass.mine.saved_careers.includes(c.id));
+    return { state: 'ready', value: { plan, lessons: [], firstName, careerTitle: goalCareer?.title ?? CAREER_FALLBACK } };
+  }, [mock, me.data, planQuery.data, planQuery.isError, planQuery.error, subjectsQuery, progressQuery, compassQuery, assignmentsQuery.data, submissionsQuery.data, gradesQuery.data]);
 }
 
 export function PersonalizedPlanScreen({ startTab }: { startTab?: string }) {
+  const resolved = useResolvedPlan();
+  const save = useSaveLearnerPlan();
+  const addable = resolved.state === 'ready' ? resolved.value.plan.addable : null;
+  const persist = useCallback((kept: Kept) => save(mineOf(kept, addable ?? [])), [save, addable]);
+  if (resolved.state !== 'ready') {
+    return (
+      <Screen width="wide">
+        {resolved.state === 'loading' ? <Loading label="Loading your learning plan" /> : <ErrorText message={resolved.message} />}
+      </Screen>
+    );
+  }
+  return (
+    <PlanSaveContext.Provider value={mockData() ? null : persist}>
+      <PlanPage resolved={resolved.value} startTab={startTab} />
+    </PlanSaveContext.Provider>
+  );
+}
+
+function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?: string }) {
   const { wide } = useShell();
-  const { plan, lessons, firstName, careerTitle } = useResolvedPlan();
+  const { plan, lessons, firstName, careerTitle } = resolved;
   const mastery = useLearnerMastery();
   const p = usePlan(plan, lessons, startTab);
   const topEvidenceNote = mastery.data?.motivational_feedback?.[0] ?? null;

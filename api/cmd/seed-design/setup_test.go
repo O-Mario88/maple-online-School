@@ -15,14 +15,18 @@ const sampleWizard = `{
   "subjects": [{"name": "Mathematics", "icon": "grid"}, {"name": "English", "icon": "book"}]
 }`
 
-func TestTheSampleWizardBecomesTheLearnersSetup(t *testing.T) {
-	s, err := setupFromExport(json.RawMessage(sampleWizard))
+// The design learner's plan: his class and the subjects he studies (learner.learnerPlan).
+const samplePlanLearner = `{"level": "Senior 3 · Uganda NCDC", "subjects": [{"name": "Mathematics"}, {"name": "Physics"}, {"name": "English"}]}`
+
+func TestTheDesignLearnersSetupIsTheClassAndSubjectsHisPagesShow(t *testing.T) {
+	s, err := setupFromExport(json.RawMessage(sampleWizard), json.RawMessage(samplePlanLearner))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The wizard opens on its first country, its default grade and its first subject ticked.
-	if s.country != "Uganda" || s.class != "P7" || !slices.Equal(s.subjects, []string{"Mathematics"}) {
-		t.Errorf("the sample's choices: %+v", s)
+	// The wizard's first country; the class and subjects every learner design shows him in (Senior 3), not the
+	// class the wizard opens on for someone new.
+	if s.country != "Uganda" || s.class != "S3" || !slices.Equal(s.subjects, []string{"Mathematics", "Physics", "English"}) {
+		t.Errorf("the design learner's set-up: %+v", s)
 	}
 }
 
@@ -32,7 +36,10 @@ func TestTheDesignsGradesAreTheCurriculumsClasses(t *testing.T) {
 			t.Errorf("%s: want %s, got %s", grade, class, got)
 		}
 	}
-	if _, err := setupFromExport(json.RawMessage(`{"countries": [], "defaultGrade": "Primary 7", "subjects": []}`)); err == nil {
+	if _, err := setupFromExport(json.RawMessage(`{"countries": [], "defaultGrade": "Primary 7", "subjects": []}`), json.RawMessage(samplePlanLearner)); err == nil {
 		t.Error("a wizard with no country has nothing to seed")
+	}
+	if _, err := setupFromExport(json.RawMessage(sampleWizard), json.RawMessage(`{"level": "", "subjects": []}`)); err == nil {
+		t.Error("a plan with no class has nothing to seed")
 	}
 }

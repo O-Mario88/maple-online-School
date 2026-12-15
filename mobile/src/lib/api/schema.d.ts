@@ -10162,6 +10162,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/plan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The learner's Personalized Learning Plan: what Maple offers every plan, the learner's own choices (a fresh plan on the first choices until they save one) and the week of it they are in */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The plan */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerPlan"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/plan/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the learner's plan, checked against what Maple offers. The plan's weeks count from the first save. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LearnerPlanMine"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerPlanMine"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/mine/": {
         parameters: {
             query?: never;
@@ -27220,6 +27303,88 @@ export interface components {
                 title: string;
                 photo: string;
             };
+        };
+        LearnerPlan: {
+            /** @description What Maple offers every plan */
+            plan: {
+                hero: string | null;
+                goals: string[];
+                targets: string[];
+                lengths: number[];
+                /** @description The usual length */
+                weeks: number;
+                styles: string[];
+                phases: {
+                    title: string;
+                    from: number;
+                    to: number;
+                    about: string;
+                }[];
+                goal_note: string;
+                schedule: {
+                    day: string;
+                    items: string[];
+                }[];
+                tips: {
+                    id: string;
+                    title: string;
+                    sub: string;
+                    subject: string;
+                    /** @enum {string} */
+                    action: "lesson" | "practice" | "review";
+                    href: string;
+                }[];
+                /** @description Video lesson ids */
+                recommended: string[];
+                picks: {
+                    [key: string]: "Lessons" | "Practice" | "Revision";
+                };
+                addable: string[];
+            };
+            mine: components["schemas"]["LearnerPlanMine"];
+            /** @description The plan's week, from 1, counted from the day it was first saved */
+            week: number;
+            /** @description The subjects the learner set up, then those added to the plan, with progress made before Maple kept their records (0 to 1) and the topic they are on next */
+            subjects: {
+                name: string;
+                progress_before: number;
+                next: string;
+            }[];
+        };
+        /** @description The learner's own plan, private to them. */
+        LearnerPlanMine: {
+            goal: string;
+            target: string;
+            weeks: number;
+            style: string;
+            focus: {
+                id: string;
+                text: string;
+                done: boolean;
+                /** @description A page on Maple */
+                href: string;
+            }[];
+            milestones: {
+                id: string;
+                title: string;
+                week: number;
+                done: boolean;
+                progress: number;
+            }[];
+            sessions: {
+                /** @enum {string} */
+                day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+                /** @description HH:MM */
+                start: string;
+                /** @description HH:MM */
+                end: string;
+                subject: string;
+                topic: string;
+                /** @enum {string} */
+                kind: "study" | "break";
+            }[];
+            /** @description Subjects the learner added to the plan */
+            subjects: string[];
         };
         /** @description The learner's own Career Compass, private to them. */
         CompassMine: {

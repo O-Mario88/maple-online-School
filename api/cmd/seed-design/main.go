@@ -128,6 +128,11 @@ func run() error {
 		return fmt.Errorf("set-up wizard: %w", err)
 	}
 	fmt.Printf("Stored the design learner's set-up (%s).\n", class)
+	week, err := seedPlan(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learning plan: %w", err)
+	}
+	fmt.Printf("Stored the learning plan; the design learner is in week %d.\n", week)
 	answers, err := seedHelp(ctx, pool, exported)
 	if err != nil {
 		return fmt.Errorf("help centre: %w", err)
