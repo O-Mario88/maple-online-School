@@ -14,6 +14,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
 )
 
 const (
@@ -45,6 +46,8 @@ type Store interface {
 	UpdateRecovery(ctx context.Context, rec Recovery, sess Session) (Recovery, error)
 	// HostConsole loads what the host console shows for a session the viewer runs.
 	HostConsole(ctx context.Context, sess Session) (HostConsole, error)
+	// SetMeeting stores a meeting Maple made (its join link, provider and the provider's id) as the room link.
+	SetMeeting(ctx context.Context, sessionID int64, link, provider, eventID string) error
 }
 
 // Handler serves live sessions, reminders and missed-session recovery.
@@ -52,7 +55,20 @@ type Handler struct {
 	store       Store
 	allowance   Allowance
 	requireUser func(http.Handler) http.Handler
+	teams       Meetings
 }
+
+// Meetings makes a live session's online meeting (msteams.Client for Microsoft Teams).
+type Meetings interface {
+	Enabled() bool
+	CreateMeeting(ctx context.Context, subject string, start, end time.Time) (msteams.Meeting, error)
+}
+
+// Option configures a Handler.
+type Option func(*Handler)
+
+// WithTeams lets teachers have Maple make each session's Microsoft Teams meeting.
+func WithTeams(m Meetings) Option { return func(h *Handler) { h.teams = m } }
 
 // Allowance decides whether a learner may join one more live class (access.LiveAllowance: after the
 // free month, two a week unless their plan or their school's has live classes).
@@ -60,8 +76,12 @@ type Allowance interface {
 	AdmitLive(ctx context.Context, learner int64, class access.LiveClass) (bool, error)
 }
 
-func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{store: store, allowance: allowance, requireUser: requireUser}
+func NewHandler(store Store, allowance Allowance, requireUser func(http.Handler) http.Handler, opts ...Option) *Handler {
+	h := &Handler{store: store, allowance: allowance, requireUser: requireUser}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
 
 // Mount registers the routes. Other methods under /api/v1/live-sessions/
@@ -77,6 +97,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)
 		r.Post(sessionsPrefix+"{id}/join/", h.joinSession)
 		r.Get(sessionsPrefix+"{id}/host/", h.hostConsole)
+		r.Post(sessionsPrefix+"{id}/teams-meeting/", h.teamsMeeting)
 		r.Get(remindersPrefix, h.listReminders)
 		r.Post(remindersPrefix, h.createReminder)
 		r.Delete(remindersPrefix+"{id}/", h.deleteReminder)

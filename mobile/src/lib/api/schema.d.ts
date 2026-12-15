@@ -20847,6 +20847,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/{id}/teams-meeting/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Maple makes the session's Microsoft Teams meeting and uses it as the room link
+         * @description The class's teacher or the school's leaders. Needs Maple's Microsoft app registration (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_TEAMS_ORGANIZER); without it the answer is 503 and the teacher pastes a Teams link instead.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The session, now on Microsoft Teams */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveSession"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description Microsoft Teams didn't make the meeting */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Maple isn't connected to Microsoft Teams */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/provision-webinar/": {
         parameters: {
             query?: never;
@@ -20856,7 +20916,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Not available yet; paste a Meet or Zoom link instead */
+        /** Not available; paste a Teams, Meet or Zoom link, or use the session's teams-meeting */
         post: {
             parameters: {
                 query?: never;

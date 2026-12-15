@@ -45,9 +45,12 @@ Until these exist, everything below that talks to Microsoft stays off and the ap
 - **TM1, pasted Teams links (no account needed).** A teacher can paste a Teams meeting link
   (`https://teams.microsoft.com/...` or `https://teams.live.com/...`) when scheduling, as with Meet and Zoom. Provider
   `microsoft_teams`.
-- **TM2, Maple makes the meeting.** A Graph client in Go (client-credentials token, create meeting) behind the four
-  settings above. Scheduling a session with Teams chosen makes its meeting; `provision-webinar` does it for an existing
-  session. Tested against a fake Graph server.
+- **TM2, Maple makes the meeting.** Built 15 Dec 2026: `internal/msteams` signs in with client credentials and makes
+  the meeting; `POST /api/v1/live-sessions/live-session/{id}/teams-meeting/` (the class's teacher or the school's
+  leaders) makes it for a session and stores its link, `microsoft_teams` and the meeting id. Off (503, "paste a Teams
+  link") until all four `MS_` settings are set; the server refuses to start with only some of them. Tested against a
+  stand-in Microsoft server. Still to do: a button for it. The approved designs have none, so where it goes needs
+  Edwin's approval.
 - **TM3, the register from Teams.** After the session's end, a job reads the attendance report and fills the lesson's
   register; the Host console's tiles show who joined.
 - **TM4, the replay.** The job stores the recording's link as the replay and the transcript beside it, where the

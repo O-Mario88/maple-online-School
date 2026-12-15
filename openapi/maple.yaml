@@ -7288,9 +7288,28 @@ paths:
               schema: { $ref: "#/components/schemas/LiveHostConsole" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/live-sessions/live-session/{id}/teams-meeting/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Maple makes the session's Microsoft Teams meeting and uses it as the room link
+      description: >-
+        The class's teacher or the school's leaders. Needs Maple's Microsoft app registration (MS_TENANT_ID,
+        MS_CLIENT_ID, MS_CLIENT_SECRET, MS_TEAMS_ORGANIZER); without it the answer is 503 and the teacher pastes a
+        Teams link instead.
+      responses:
+        "200":
+          description: The session, now on Microsoft Teams
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: Microsoft Teams didn't make the meeting }
+        "503": { description: Maple isn't connected to Microsoft Teams }
   /api/v1/live-sessions/live-session/provision-webinar/:
     post:
-      summary: Not available yet; paste a Meet or Zoom link instead
+      summary: Not available; paste a Teams, Meet or Zoom link, or use the session's teams-meeting
       responses: { "503": { description: Automatic meeting links aren't set up } }
   /api/v1/live-sessions/session-reminder/:
     get:

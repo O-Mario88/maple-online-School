@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
 )
 
 // Config is everything the service needs to start.
@@ -49,6 +51,9 @@ type Config struct {
 	// PassportKey signs published report cards for the Maple Learning Passport (PASSPORT_SIGNING_KEY, a 32-byte
 	// seed in base64). A development server makes one from JWT_SIGNING_KEY; production without one refuses to publish.
 	PassportKey ed25519.PrivateKey
+	// Teams is Maple's Microsoft app registration for live classes on Microsoft Teams (docs/live-classes-teams.md):
+	// all four of MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET and MS_TEAMS_ORGANIZER, or none (Teams links are pasted).
+	Teams msteams.Config
 }
 
 // Offline switches secure offline learning on and holds the Ed25519 key licences are signed with
@@ -90,6 +95,10 @@ func Load() (Config, error) {
 		DesignPages:       envBool("DESIGN_PAGES"),
 		MediaDir:          os.Getenv("MEDIA_DIR"),
 		ArchiveDir:        os.Getenv("ARCHIVE_DIR"),
+		Teams: msteams.Config{
+			TenantID: os.Getenv("MS_TENANT_ID"), ClientID: os.Getenv("MS_CLIENT_ID"),
+			ClientSecret: os.Getenv("MS_CLIENT_SECRET"), Organizer: os.Getenv("MS_TEAMS_ORGANIZER"),
+		},
 		SMTP: SMTP{
 			Host: os.Getenv("SMTP_HOST"), Port: env("SMTP_PORT", "587"), Username: os.Getenv("SMTP_USERNAME"),
 			Password: os.Getenv("SMTP_PASSWORD"), From: env("MAIL_FROM", "no-reply@maple.school"),
@@ -117,6 +126,7 @@ func Load() (Config, error) {
 	if len(cfg.JWTSigningKey) < minKeyLength {
 		problems = append(problems, fmt.Errorf("JWT_SIGNING_KEY must be at least %d characters (keep the old Django SECRET_KEY to keep existing sessions)", minKeyLength))
 	}
+	problems = append(problems, teamsProblems(cfg.Teams)...)
 	if cfg.Finance.Sandbox && os.Getenv("APP_ENV") == "production" {
 		problems = append(problems, errors.New("FINANCE_SANDBOX can't be on in production: it confirms payments without moving money"))
 	}
@@ -266,4 +276,22 @@ func databaseName(databaseURL string) string {
 		return ""
 	}
 	return strings.TrimPrefix(u.Path, "/")
+}
+
+// teamsProblems names the Microsoft Teams settings that are missing when some of them are set.
+func teamsProblems(t msteams.Config) []error {
+	settings := []struct{ name, value string }{
+		{"MS_TENANT_ID", t.TenantID}, {"MS_CLIENT_ID", t.ClientID},
+		{"MS_CLIENT_SECRET", t.ClientSecret}, {"MS_TEAMS_ORGANIZER", t.Organizer},
+	}
+	var missing []string
+	for _, s := range settings {
+		if s.value == "" {
+			missing = append(missing, s.name)
+		}
+	}
+	if len(missing) == 0 || len(missing) == len(settings) {
+		return nil
+	}
+	return []error{fmt.Errorf("Microsoft Teams needs %s too (or none of the MS_ settings)", strings.Join(missing, ", "))}
 }

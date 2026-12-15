@@ -210,3 +210,24 @@ func TestIntegrationsCredentialsAreSealedWithTheirOwnKey(t *testing.T) {
 		t.Errorf("production makes no key of its own: %v", err)
 	}
 }
+
+// Microsoft Teams needs all four settings; some of them is a mistake the server names at start.
+func TestTeamsSettings(t *testing.T) {
+	t.Setenv("JWT_SIGNING_KEY", key)
+	t.Setenv("DATABASE_URL", "postgres://localhost/maple_dev")
+	cfg, err := Load()
+	if err != nil || cfg.Teams.TenantID != "" {
+		t.Fatalf("no teams settings: %v %+v", err, cfg.Teams)
+	}
+	t.Setenv("MS_TENANT_ID", "tenant-1")
+	t.Setenv("MS_CLIENT_ID", "app-1")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "MS_CLIENT_SECRET") {
+		t.Errorf("half the teams settings: %v", err)
+	}
+	t.Setenv("MS_CLIENT_SECRET", "shh")
+	t.Setenv("MS_TEAMS_ORGANIZER", "live@maple.example")
+	cfg, err = Load()
+	if err != nil || cfg.Teams.Organizer != "live@maple.example" || cfg.Teams.ClientSecret != "shh" {
+		t.Errorf("all teams settings: %v", err)
+	}
+}

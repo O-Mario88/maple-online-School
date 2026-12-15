@@ -49,6 +49,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/livesessions"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/messages"
+	"github.com/O-Mario88/maple-online-School/api/internal/msteams"
 	"github.com/O-Mario88/maple-online-School/api/internal/netfeed"
 	"github.com/O-Mario88/maple-online-School/api/internal/network"
 	"github.com/O-Mario88/maple-online-School/api/internal/offline"
@@ -149,7 +150,8 @@ func run() error {
 	catalog := curriculum.NewHandler(curriculum.NewPostgresStore(pool), signedIn)
 	plans := lessons.NewHandler(lessons.NewPostgresStore(pool), signedIn)
 	allowance := access.NewLiveAllowance(pool)
-	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn)
+	live := livesessions.NewHandler(livesessions.NewPostgresStore(pool), allowance, signedIn,
+		livesessions.WithTeams(msteams.New(cfg.Teams, nil)))
 	pay := payments(cfg.Finance)
 	// Maple's own invoices take payments from their links through the same providers; their webhooks
 	// arrive at finance, which hands Maple's references to books.
