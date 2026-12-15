@@ -84,7 +84,7 @@ function PlanLesson() {
   );
 }
 
-/** Attach a Google Meet or Zoom link to an upcoming lesson that has none. */
+/** Attach a Google Meet, Zoom or Microsoft Teams link to an upcoming lesson that has none. */
 function AddMeetingLink() {
   const lessons = useLessons();
   const sessions = useLiveSessions();
@@ -101,7 +101,7 @@ function AddMeetingLink() {
 
   const save = async () => {
     const provider = providerFor(link);
-    setProblem(provider ? null : 'Paste a Google Meet (https://meet.google.com/…) or Zoom link.');
+    setProblem(provider ? null : 'Paste a Microsoft Teams, Google Meet or Zoom meeting link.');
     if (!provider) return;
     const saved = await add.submit({ lesson: chosen, meeting_link: link.trim(), provider });
     if (saved.status !== 'done') return;

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
 )
 
 // The host console: only the class's teacher (or a leader) opens it, and it lists the class's learners, who has
@@ -72,5 +74,26 @@ func TestEndClassKeepsAnOldLink(t *testing.T) {
 	}
 	if code, _ := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"meeting_link": "https://live.example.org/other"}); code != http.StatusBadRequest {
 		t.Errorf("a new link Maple doesn't accept saved: %d", code)
+	}
+}
+
+// A teacher can paste a Microsoft Teams meeting link; a look-alike host is refused.
+func TestTeamsLinks(t *testing.T) {
+	w := newWorld(t)
+	teams := "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0"
+	code, body := w.w.Call(w.teacher, http.MethodPost, sessionsURL, map[string]any{"lesson": w.lesson, "meeting_link": teams, "provider": "microsoft_teams"})
+	if code != http.StatusCreated || body["provider"] != "microsoft_teams" || body["meeting_link"] != teams {
+		t.Fatalf("teams link: %d %v", code, body)
+	}
+	url := sessionsURL + itoa(testkit.ID(body)) + "/"
+	for _, link := range []string{"https://teams.live.com/meet/9876543210", "https://teams.cloud.microsoft/meet/123"} {
+		if code, body := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"meeting_link": link}); code != http.StatusOK {
+			t.Errorf("%s: %d %v", link, code, body)
+		}
+	}
+	for _, link := range []string{"https://teams.microsoft.com.evil.example/x", "http://teams.microsoft.com/l/x", "https://meet.google.com/abc-defg-hij"} {
+		if code, _ := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"meeting_link": link}); code != http.StatusBadRequest {
+			t.Errorf("%s saved as a Teams link: %d", link, code)
+		}
 	}
 }

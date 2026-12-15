@@ -20456,7 +20456,7 @@ components:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
         replay_url: { type: [string, "null"] }
-        provider: { type: string, enum: [google_meet, zoom] }
+        provider: { type: string, enum: [google_meet, zoom, microsoft_teams] }
         provider_event_id: { type: [string, "null"] }
         scheduled_start: { type: [string, "null"], format: date-time }
         duration_minutes: { type: integer }
@@ -20478,7 +20478,7 @@ components:
         lesson: { type: integer, format: int64, description: Required when creating }
         meeting_link: { type: string }
         replay_url: { type: [string, "null"] }
-        provider: { type: string, enum: [google_meet, zoom] }
+        provider: { type: string, enum: [google_meet, zoom, microsoft_teams] }
         scheduled_start: { type: string, format: date-time, description: Defaults to the lesson's time }
         duration_minutes: { type: integer, minimum: 5, maximum: 480 }
         capacity: { type: integer, minimum: 1, maximum: 10000 }

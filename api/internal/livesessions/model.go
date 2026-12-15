@@ -26,6 +26,7 @@ const (
 	defaultSeats   = 100
 	googleMeet     = "google_meet"
 	zoom           = "zoom"
+	microsoftTeams = "microsoft_teams"
 )
 
 var (
@@ -212,10 +213,10 @@ func (in SessionInput) merge(d Draft) (Draft, string) {
 // stored link Maple no longer accepts can still be ended or moved.
 func (d Draft) check(linkChanged bool) (Draft, string) {
 	switch {
-	case d.Provider != googleMeet && d.Provider != zoom:
-		return d, "provider must be google_meet or zoom."
+	case d.Provider != googleMeet && d.Provider != zoom && d.Provider != microsoftTeams:
+		return d, "provider must be google_meet, zoom or microsoft_teams."
 	case (linkChanged || d.MeetingLink == "") && !meetingLinkFor(d.Provider, d.MeetingLink):
-		return d, "Use a Google Meet (https://meet.google.com/...) or Zoom (https://...zoom.us/...) link that matches the provider."
+		return d, "Use a Google Meet (https://meet.google.com/...), Zoom (https://...zoom.us/...) or Microsoft Teams (https://teams.microsoft.com/...) link that matches the provider."
 	case d.ReplayURL != nil && !webURL(*d.ReplayURL):
 		return d, "The replay link must start with https://."
 	case d.DurationMinutes < minDuration || d.DurationMinutes > maxDuration:
@@ -235,6 +236,9 @@ func (d Draft) check(linkChanged bool) (Draft, string) {
 	return d, ""
 }
 
+// teamsHosts are where Microsoft Teams meeting links live: work and school, personal, and the newer cloud domain.
+var teamsHosts = []string{"teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"}
+
 // meetingLinkFor keeps students on the real meeting service for the provider.
 func meetingLinkFor(provider, link string) bool {
 	u, err := url.Parse(link)
@@ -247,6 +251,8 @@ func meetingLinkFor(provider, link string) bool {
 		return host == "meet.google.com"
 	case zoom:
 		return host == "zoom.us" || strings.HasSuffix(host, ".zoom.us")
+	case microsoftTeams:
+		return slices.Contains(teamsHosts, host)
 	}
 	return false
 }

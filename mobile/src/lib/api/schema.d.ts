@@ -45176,7 +45176,7 @@ export interface components {
             meeting_link: string;
             replay_url: string | null;
             /** @enum {string} */
-            provider: "google_meet" | "zoom";
+            provider: "google_meet" | "zoom" | "microsoft_teams";
             provider_event_id?: string | null;
             /** Format: date-time */
             scheduled_start: string | null;
@@ -45207,7 +45207,7 @@ export interface components {
             meeting_link?: string;
             replay_url?: string | null;
             /** @enum {string} */
-            provider?: "google_meet" | "zoom";
+            provider?: "google_meet" | "zoom" | "microsoft_teams";
             /**
              * Format: date-time
              * @description Defaults to the lesson's time

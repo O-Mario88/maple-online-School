@@ -28,7 +28,8 @@ async function openLink(href: string) {
   }
 }
 
-const provider = (s: LiveSession) => (s.provider === 'zoom' ? 'Zoom' : 'Google Meet');
+const PROVIDER_NAMES: Record<LiveSession['provider'], string> = { google_meet: 'Google Meet', zoom: 'Zoom', microsoft_teams: 'Microsoft Teams' };
+const provider = (s: LiveSession) => PROVIDER_NAMES[s.provider];
 const when = (s: LiveSession) => (s.scheduled_start ? lessonWhen(s.scheduled_start) : 'Time to be set');
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
