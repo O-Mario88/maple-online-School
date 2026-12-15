@@ -93,7 +93,7 @@ function LiveAccount({ current }: { current: AccountSection }) {
     if (setup.status === 'failed') setup.retry();
   };
   return (
-    <Screen back title={SECTION_LABELS[current]} subtitle={SUBTITLE}>
+    <Screen back title={SECTION_LABELS[current]} subtitle={SUBTITLE} width="wide">
       {view ? <AccountTabs current={current} a={view} busy={busy} onSaveProfile={onSaveProfile} onSavePreferences={onSavePreferences} /> : null}
       {!view && !failed ? <Loading label="Loading your account" /> : null}
       {failed ? <EmptyState icon="alert" title="Your account didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={retry} />} /> : null}

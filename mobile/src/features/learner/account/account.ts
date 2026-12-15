@@ -61,6 +61,23 @@ function recordsOf(fields: readonly [string, string | null | undefined][]): Acco
   return fields.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 }
 
+/** How many classes the profile offers, and how many of them come before the learner's. */
+const GRADES_SHOWN = 5;
+const GRADES_BEFORE = 1;
+
+/** The classes the profile offers: the one before the learner's, theirs and the next ones, five in all. */
+export function gradeWindow(all: readonly string[], current: string | null): readonly string[] {
+  const at = current === null ? 0 : Math.max(0, all.indexOf(current));
+  const end = Math.min(all.length, Math.max(0, at - GRADES_BEFORE) + GRADES_SHOWN);
+  return all.slice(Math.max(0, end - GRADES_SHOWN), end);
+}
+
+/** A class as the profile names it: primary classes spelled out ("Primary 6"), senior ones short ("S1"). */
+export function gradeLabel(grade: string): string {
+  const m = /^P(\d+)$/.exec(grade.trim());
+  return m ? `Primary ${m[1]}` : grade;
+}
+
 /** Where the learner's set-up sits in the wizard: its country, curriculum and class. */
 function placeOf(w: Wizard | null) {
   const country = w?.countries[w.start.country];
@@ -74,7 +91,7 @@ export function accountFromApi(a: LearnerAccount, w: Wizard | null, hasSetup = t
   return {
     name: a.full_name,
     grade: hasSetup ? (cls?.name ?? null) : null,
-    grades: curriculum?.classes.map((c) => c.name) ?? [],
+    grades: gradeWindow(curriculum?.classes.map((c) => c.name) ?? [], hasSetup ? (cls?.name ?? null) : null),
     records: recordsOf([
       ['School', a.school],
       ['Learner ID', a.learner_id],

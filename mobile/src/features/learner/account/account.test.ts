@@ -3,7 +3,7 @@ import type { components } from '@/lib/api/schema';
 import { wizardFromApi } from '@/features/auth/onboarding/wizard';
 import { learnerAccount } from '@/mock/learner-account';
 
-import { accountFromApi, accountFromSample, setupChoiceFor, studyTimeKey } from './account';
+import { accountFromApi, accountFromSample, gradeLabel, gradeWindow, setupChoiceFor, studyTimeKey } from './account';
 
 type LearnerAccount = components['schemas']['LearnerAccount'];
 type Programme = components['schemas']['Programme'];
@@ -122,5 +122,26 @@ describe('the sample learner account', () => {
     expect(a.settings).toHaveLength(5);
     expect(a.canAskForData).toBe(true);
     expect(a.studyTime).toBe('After school');
+  });
+});
+
+describe('the classes the profile offers', () => {
+  const all = ['P4', 'P5', 'P6', 'P7', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
+
+  it('offers five classes as the design does: the one before the learner\'s, theirs and the next three', () => {
+    expect(gradeWindow(all, 'P6')).toEqual(['P5', 'P6', 'P7', 'S1', 'S2']);
+    expect(gradeWindow(all, 'S3')).toEqual(['S2', 'S3', 'S4', 'S5', 'S6']);
+  });
+
+  it('keeps five at the ends of the list, and the first five before a class is chosen', () => {
+    expect(gradeWindow(all, 'S6')).toEqual(['S2', 'S3', 'S4', 'S5', 'S6']);
+    expect(gradeWindow(all, 'P4')).toEqual(['P4', 'P5', 'P6', 'P7', 'S1']);
+    expect(gradeWindow(all, null)).toEqual(['P4', 'P5', 'P6', 'P7', 'S1']);
+  });
+
+  it('spells out the primary classes as the design does, and keeps the senior ones short', () => {
+    expect(gradeLabel('P6')).toBe('Primary 6');
+    expect(gradeLabel('S1')).toBe('S1');
+    expect(gradeLabel('Primary 6')).toBe('Primary 6');
   });
 });

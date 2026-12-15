@@ -46,10 +46,10 @@ func TestALearnerReadsTheirAccountFromTheirSchoolsRecords(t *testing.T) {
 		t.Errorf("the school and learner ID come from the school's records: %v", a)
 	}
 	// Only an approved guardian is named; the phone shows only its last digits.
-	if a["guardian"] != mumName+" (mother)" {
+	if a["guardian"] != mumName+" (Mum) · approved" {
 		t.Errorf("the approved guardian: %v", a["guardian"])
 	}
-	if a["phone"] != "•••• 418" {
+	if a["phone"] != "+256 772 ••• 418" {
 		t.Errorf("the phone, masked: %v", a["phone"])
 	}
 	if a["daily_goal_minutes"] != nil || a["study_time"] != nil {

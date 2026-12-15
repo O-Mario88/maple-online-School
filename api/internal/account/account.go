@@ -29,8 +29,11 @@ const (
 	maxName     = 255
 	phoneShown  = 3
 	phoneHidden = "••••"
-	pathAccount = "/api/v1/learner/account/"
-	badSave     = "invalid"
+	phoneMiddle = "•••"
+	// An international number's national part, after its country code (Uganda's is 9 digits).
+	nationalDigits = 9
+	pathAccount    = "/api/v1/learner/account/"
+	badSave        = "invalid"
 )
 
 // DailyGoals are the minutes a day a learner can aim for; StudyTimes are when they like to study.
@@ -85,7 +88,8 @@ func orNil(s string) *string {
 	return &s
 }
 
-// maskPhone shows only a phone's last digits ("•••• 418"); nil without a phone.
+// maskPhone hides the middle of a phone: an international number keeps its country code, first and last digits
+// ("+256 772 ••• 418"), any other its last digits ("•••• 418"); nil without a phone.
 func maskPhone(phone string) *string {
 	digits := strings.Map(func(r rune) rune {
 		if unicode.IsDigit(r) {
@@ -96,17 +100,35 @@ func maskPhone(phone string) *string {
 	if len(digits) <= phoneShown {
 		return nil
 	}
-	shown := phoneHidden + " " + digits[len(digits)-phoneShown:]
+	last := digits[len(digits)-phoneShown:]
+	if strings.HasPrefix(strings.TrimSpace(phone), "+") && len(digits) > nationalDigits {
+		national := digits[len(digits)-nationalDigits:]
+		shown := "+" + digits[:len(digits)-nationalDigits] + " " + national[:phoneShown] + " " + phoneMiddle + " " + last
+		return &shown
+	}
+	shown := phoneHidden + " " + last
 	return &shown
+}
+
+// relationshipNames are how a family calls the guardians the records name by relationship.
+var relationshipNames = map[string]string{"mother": "Mum", "father": "Dad"}
+
+// guardianLine names the learner's approved guardian with their relationship, as the account shows it.
+func guardianLine(name, relationship string) string {
+	if relationship != "" {
+		called, ok := relationshipNames[strings.ToLower(relationship)]
+		if !ok {
+			called = strings.ToUpper(relationship[:1]) + relationship[1:]
+		}
+		name += " (" + called + ")"
+	}
+	return name + " · approved"
 }
 
 func accountOf(row dbgen.LearnerAccountRow) Account {
 	a := Account{FullName: row.FullName, School: orNil(row.School), LearnerID: orNil(row.LearnerID), Phone: maskPhone(row.Phone)}
 	if row.GuardianName != "" {
-		g := row.GuardianName
-		if row.GuardianRelationship != "" {
-			g += " (" + row.GuardianRelationship + ")"
-		}
+		g := guardianLine(row.GuardianName, row.GuardianRelationship)
 		a.Guardian = &g
 	}
 	if row.DailyGoalMinutes.Valid {

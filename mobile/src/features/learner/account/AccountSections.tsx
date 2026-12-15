@@ -6,7 +6,7 @@ import { LanguageMenu } from '@/components/shell/LanguageMenu';
 import { useAuth } from '@/lib/auth/auth-context';
 import { toast } from '@/lib/toast';
 
-import type { AccountView } from './account';
+import { type AccountView, gradeLabel } from './account';
 
 export const ACCOUNT_SECTIONS = ['profile', 'preferences', 'settings'] as const;
 export type AccountSection = (typeof ACCOUNT_SECTIONS)[number];
@@ -42,7 +42,7 @@ export function ProfileSection({ a, busy = false, onSave }: SectionProps<Profile
         {a.grades.length > 0 ? (
           <ChipRow>
             {a.grades.map((g) => (
-              <Chip key={g} label={g} selected={g === grade} onPress={() => setGrade(g)} />
+              <Chip key={g} label={gradeLabel(g)} selected={g === grade} onPress={() => setGrade(g)} />
             ))}
           </ChipRow>
         ) : null}
