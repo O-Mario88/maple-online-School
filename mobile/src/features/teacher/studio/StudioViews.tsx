@@ -8,18 +8,21 @@ import { BLUE, BODY, CANVAS, GREEN, INK, LINE, MUTED, Panel, TButton } from '@/f
 import type { StudioNew } from '@/mock/teacher-studio';
 
 import { AddContent, PhoneSources, Processing, type StudioRun, useStudioRun } from './StudioInput';
-import { type ReviewTab, PhoneReview, ReviewCourse, useCourseDraft } from './StudioReview';
+import { type CourseDraft, type ReviewTab, PhoneReview, ReviewCourse, useCourseDraft } from './StudioReview';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
 /** The studio reference's desktop (top bar to the end of step 3), laid out in its pixels and scaled. */
 export const STUDIO_REF_WIDTH = 1180;
 
-const HOW = [
-  'Add your content: a syllabus, worksheet, past paper, playlist or class link.',
-  'The AI reads it and builds three levels of lessons, quizzes and competency tags in about a minute.',
-  'Check everything, change what you like, then publish. Nothing goes live until you say so.',
-];
+/** What a real build hands the design: its data, its run and the draft's calls on the API. */
+export interface StudioLive {
+  s: StudioNew;
+  run: StudioRun;
+  draft: CourseDraft;
+  /** Changes when another draft is shown, so its editable parts start from it. */
+  key: string;
+}
 
 /** Picks a template and starts a build from it. */
 function Templates({ s, run, onClose }: { s: StudioNew; run: StudioRun; onClose: () => void }) {
@@ -36,7 +39,7 @@ function Templates({ s, run, onClose }: { s: StudioNew; run: StudioRun; onClose:
           <View key={t.title} style={styles.template}>
             <Text style={styles.templateTitle}>{t.title}</Text>
             <Text style={styles.templateSub}>{t.detail}</Text>
-            <TButton label="Use template" variant="outline" onPress={() => { onClose(); run.start(`${t.title} template`); }} style={styles.templateBtn} />
+            <TButton label="Use template" variant="outline" onPress={() => { onClose(); if (t.key && run.build) run.build(t.key); else run.start(`${t.title} template`); }} style={styles.templateBtn} />
           </View>
         ))}
       </View>
@@ -44,7 +47,7 @@ function Templates({ s, run, onClose }: { s: StudioNew; run: StudioRun; onClose:
   );
 }
 
-function HowItWorks({ onClose }: { onClose: () => void }) {
+function HowItWorks({ how, onClose }: { how: readonly string[]; onClose: () => void }) {
   return (
     <Panel>
       <View style={styles.panelHead}>
@@ -54,7 +57,7 @@ function HowItWorks({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
       <View style={styles.how}>
-        {HOW.map((h, i) => (
+        {how.map((h, i) => (
           <View key={h} style={styles.howItem}>
             <Text style={styles.howNum}>{i + 1}</Text>
             <Text style={styles.howText}>{h}</Text>
@@ -108,9 +111,12 @@ function activeItem(tab: ReviewTab, templates: boolean): string {
   return Object.keys(SAME_PAGE).find((k) => SAME_PAGE[k] === tab) ?? 'Create New';
 }
 
-export function StudioDesk({ s, me }: { s: StudioNew; me: TeacherMe }) {
-  const run = useStudioRun(s);
-  const draft = useCourseDraft(s);
+export function StudioDesk({ s: sample, me, live }: { s: StudioNew; me: TeacherMe; live?: StudioLive }) {
+  const s = live?.s ?? sample;
+  const sampleRun = useStudioRun(sample);
+  const sampleDraft = useCourseDraft(sample);
+  const run = live?.run ?? sampleRun;
+  const draft = live?.draft ?? sampleDraft;
   const [tab, setTab] = useState<ReviewTab>('structure');
   const [templates, setTemplates] = useState(false);
   const [how, setHow] = useState(false);
@@ -127,18 +133,18 @@ export function StudioDesk({ s, me }: { s: StudioNew; me: TeacherMe }) {
   };
   return (
     <View style={styles.canvas}>
-      <TeacherTopBar active="Studio" me={me} placeholder="Search documents, topics, or subjects..." />
+      <TeacherTopBar active="Studio" me={me} placeholder={s.words.search} />
       <View style={styles.body}>
-        <TeacherSideNav title="AI Subject Studio" items={s.nav} active={activeItem(tab, templates)} onItem={onItem}>
+        <TeacherSideNav title={s.words.sideTitle} items={s.nav} active={activeItem(tab, templates)} onItem={onItem}>
           <SideCards s={s} onTemplates={() => setTemplates(true)} />
         </TeacherSideNav>
         <View style={styles.main}>
           <View style={styles.header}>
             <View style={styles.flex}>
               <Text style={styles.title} {...PAGE_TITLE}>
-                Create a New Subject with AI
+                {s.words.title}
               </Text>
-              <Text style={styles.subtitle}>Upload your content or paste a link and let AI build a complete, interactive subject in 60 seconds.</Text>
+              <Text style={styles.subtitle}>{s.words.subtitle}</Text>
             </View>
             <Pressable style={styles.howBtn} onPress={() => setHow((h) => !h)} accessibilityRole="button" accessibilityState={{ expanded: how }} accessibilityLabel="How it works">
               <View style={styles.howPlay}>
@@ -147,7 +153,7 @@ export function StudioDesk({ s, me }: { s: StudioNew; me: TeacherMe }) {
               <Text style={styles.howBtnText}>How it works</Text>
             </Pressable>
           </View>
-          {how ? <HowItWorks onClose={() => setHow(false)} /> : null}
+          {how ? <HowItWorks how={s.words.how} onClose={() => setHow(false)} /> : null}
           {templates ? <Templates s={s} run={run} onClose={() => setTemplates(false)} /> : null}
           <View style={styles.row}>
             <Panel style={styles.add}>
@@ -158,7 +164,7 @@ export function StudioDesk({ s, me }: { s: StudioNew; me: TeacherMe }) {
             </Panel>
           </View>
           <Panel style={styles.step}>
-            <ReviewCourse s={s} run={run} draft={draft} tab={tab} setTab={setTab} />
+            <ReviewCourse key={live?.key} s={s} run={run} draft={draft} tab={tab} setTab={setTab} />
           </Panel>
         </View>
       </View>
@@ -168,19 +174,22 @@ export function StudioDesk({ s, me }: { s: StudioNew; me: TeacherMe }) {
 
 type PhoneTab = 'Create' | 'Templates';
 
-export function StudioPhone({ s, me }: { s: StudioNew; me: TeacherMe }) {
+export function StudioPhone({ s: sample, live }: { s: StudioNew; me: TeacherMe; live?: StudioLive }) {
   const go = useTeacherGo();
-  const run = useStudioRun(s);
-  const draft = useCourseDraft(s);
+  const s = live?.s ?? sample;
+  const sampleRun = useStudioRun(sample);
+  const sampleDraft = useCourseDraft(sample);
+  const run = live?.run ?? sampleRun;
+  const draft = live?.draft ?? sampleDraft;
   const [tab, setTab] = useState<PhoneTab>('Create');
   return (
     <View style={styles.phoneRoot}>
       <ScrollView contentContainerStyle={styles.phone}>
         <View>
           <Text style={styles.titleP} {...PAGE_TITLE}>
-            AI Subject Studio
+            {s.words.phoneTitle}
           </Text>
-          <Text style={styles.subP}>Turn any content into an interactive subject in 60 seconds.</Text>
+          <Text style={styles.subP}>{s.words.phoneSub}</Text>
         </View>
         <View style={styles.segs} accessibilityRole="tablist">
           {(['Create', 'My Subjects', 'Templates'] as const).map((t) => {
@@ -203,7 +212,7 @@ export function StudioPhone({ s, me }: { s: StudioNew; me: TeacherMe }) {
               <Processing s={s} run={run} phone />
             </Panel>
             <Panel style={styles.cardP}>
-              <PhoneReview s={s} draft={draft} onEdit={() => go('/teach/course-editor')} />
+              <PhoneReview s={s} draft={draft} onEdit={() => go(s.editTo)} />
             </Panel>
           </>
         )}

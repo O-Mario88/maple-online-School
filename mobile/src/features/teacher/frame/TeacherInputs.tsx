@@ -1,5 +1,5 @@
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
@@ -98,7 +98,7 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
       <Modal visible={at !== null} transparent animationType="none" onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close the menu" />
         {at ? (
-          <View style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
+          <ScrollView style={[styles.menu, { top: at.top, left: at.left, width }]} accessibilityRole="menu">
             {items.map((m) => (
               <Pressable
                 key={m.label}
@@ -115,7 +115,7 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
                 <Text style={[styles.menuText, m.danger && styles.danger]}>{m.label}</Text>
               </Pressable>
             ))}
-          </View>
+          </ScrollView>
         ) : null}
       </Modal>
     </View>
@@ -123,6 +123,8 @@ export function PopMenu({ items, label, icon = 'more', children, width = 190 }: 
 }
 
 const MENU_GAP = 4;
+/** A long list scrolls inside the menu. */
+const MENU_MAX_HEIGHT = 340;
 
 const styles = StyleSheet.create({
   field: { gap: 4 },
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
   trackOn: { backgroundColor: BLUE },
   knob: { width: 12, height: 12, borderRadius: 6, backgroundColor: Maple.surface },
   knobOn: { alignSelf: 'flex-end' },
-  menu: { position: 'absolute', paddingVertical: 4, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
+  menu: { position: 'absolute', maxHeight: MENU_MAX_HEIGHT, paddingVertical: 4, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE, shadowColor: Maple.navy, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 8 },
   menuText: { fontSize: 12.5, color: INK },
   danger: { color: RED },

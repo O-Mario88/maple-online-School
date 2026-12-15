@@ -538,8 +538,6 @@ export const photos = {
   studio: {
     cover: require('@/assets/images/mock/studio-cover.jpg') as Photo,
     video: require('@/assets/images/mock/studio-video.jpg') as Photo,
-    robot: require('@/assets/images/mock/studio-robot.png') as Photo,
-    spark: require('@/assets/images/mock/studio-spark.png') as Photo,
   },
   /** Host console reference: each video tile (cut above its printed name) and the chat faces. */
   teacherHost: {

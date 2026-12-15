@@ -4,6 +4,7 @@
  * - POST {id}/modules/, modules/{id}/lessons/ and {id}/order/; PUT {id}/objectives/
  * - GET/PATCH/DELETE lessons/{id}/, PUT lessons/{id}/blocks/ and lessons/{id}/questions/
  * - GET/POST {id}/files/ (multipart upload)
+ * - GET/POST studio/: the curriculum subjects Teach › Studio builds from, and building a draft from one
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -52,6 +53,14 @@ export function useCourseFiles(id: number | null) {
   });
 }
 
+export function useStudioChoices() {
+  return useQuery({
+    queryKey: [...TEACHER_COURSES_KEY, 'studio'],
+    queryFn: async () => must(await api.GET('/api/v1/teacher/courses/studio/'), 'Could not load the curriculum subjects.').choices,
+    staleTime: STALE_MS,
+  });
+}
+
 export function useLesson(id: number | null) {
   return useQuery({
     queryKey: [...TEACHER_COURSES_KEY, 'lesson', id],
@@ -89,6 +98,18 @@ export function useCourseActions() {
       return out;
     },
     [client],
+  );
+  const build = useCallback(
+    async (subjectId: number, classLevelId: number) => {
+      const out = must(
+        await api.POST('/api/v1/teacher/courses/studio/', { body: { subject_id: subjectId, class_level_id: classLevelId } }),
+        'Could not build the draft.',
+      );
+      client.setQueryData([...TEACHER_COURSES_KEY, 'course', out.id], out);
+      await refresh('list');
+      return out;
+    },
+    [client, refresh],
   );
   const duplicate = useCallback(
     async (id: number) => {
@@ -198,5 +219,5 @@ export function useCourseActions() {
     [refresh],
   );
 
-  return { create, change, duplicate, publish, addModule, addLesson, order, objectives, changeLesson, removeLesson, blocks, questions, upload };
+  return { create, build, change, duplicate, publish, addModule, addLesson, order, objectives, changeLesson, removeLesson, blocks, questions, upload };
 }

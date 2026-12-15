@@ -23948,11 +23948,13 @@ components:
         updated_at: { type: string, format: date-time }
     TeacherCourseLessonRef:
       type: object
-      required: [id, title, kind, questions]
+      required: [id, title, kind, questions, type, minutes]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
         kind: { type: string, enum: [lesson, quiz] }
+        type: { type: string, enum: [video, reading, quiz, interactive, live] }
+        minutes: { type: integer }
         questions: { type: integer, description: "The lesson's check questions (a module quiz's questions)" }
         topic:
           description: The curriculum topic Studio built the lesson from, if any

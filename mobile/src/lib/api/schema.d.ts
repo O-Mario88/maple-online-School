@@ -49124,6 +49124,9 @@ export interface components {
             title: string;
             /** @enum {string} */
             kind: "lesson" | "quiz";
+            /** @enum {string} */
+            type: "video" | "reading" | "quiz" | "interactive" | "live";
+            minutes: number;
             /** @description The lesson's check questions (a module quiz's questions) */
             questions: number;
             /** @description The curriculum topic Studio built the lesson from, if any */

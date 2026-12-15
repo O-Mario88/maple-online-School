@@ -12,8 +12,22 @@ import { Maple } from '@/constants/maple';
 
 export type ReviewTab = 'structure' | 'quizzes' | 'tags' | 'resources' | 'settings';
 
+/** The draft under review: its levels and status, and what each button does. Real builds add the API's calls. */
+export interface CourseDraft {
+  levels: readonly StudioLevel[];
+  setLevels: (next: StudioLevel[]) => void;
+  status: string;
+  saveDraft: () => void;
+  publish: () => void;
+  /** Builds the subject again (real builds); else the sample replays its run. */
+  regenerate?: () => void;
+  addTopic?: () => void;
+  saveObjectives?: (items: readonly string[]) => void;
+  chooseSetting?: (row: number, option: number) => void;
+}
+
 /** Shared course state: the editable levels and the publishing status. */
-export function useCourseDraft(s: StudioNew) {
+export function useCourseDraft(s: StudioNew): CourseDraft {
   const [levels, setLevels] = useState<StudioLevel[]>(s.levels);
   const [status, setStatus] = useState(s.course.status);
   const saveDraft = () => {
@@ -27,7 +41,6 @@ export function useCourseDraft(s: StudioNew) {
   return { levels, setLevels, status, saveDraft, publish };
 }
 
-export type CourseDraft = ReturnType<typeof useCourseDraft>;
 
 function QuizzesTab({ levels }: { levels: readonly StudioLevel[] }) {
   return (
@@ -39,7 +52,7 @@ function QuizzesTab({ levels }: { levels: readonly StudioLevel[] }) {
             <View key={it.title} style={styles.line}>
               <IconTile icon="clipboard" color={BLUE} size={26} soft />
               <Text style={styles.lineTitle}>{`Quiz: ${it.title}`}</Text>
-              <Text style={styles.lineMeta}>5 questions · auto-marked</Text>
+              <Text style={styles.lineMeta}>{it.questions === undefined ? '5 questions · auto-marked' : it.questions > 0 ? `${it.questions} questions · auto-marked` : 'No questions yet'}</Text>
             </View>
           ))}
         </View>
@@ -51,12 +64,12 @@ function QuizzesTab({ levels }: { levels: readonly StudioLevel[] }) {
 function TagsTab({ s }: { s: StudioNew }) {
   return (
     <View style={styles.tabBody}>
-      {[1, 2, 3].map((lvl) => (
-        <View key={lvl} style={styles.group}>
-          <Text style={styles.groupTitle}>{s.levels[lvl - 1].name}</Text>
+      {s.levels.map((l, i) => (
+        <View key={l.name} style={styles.group}>
+          <Text style={styles.groupTitle}>{l.name}</Text>
           <View style={styles.chips}>
             {s.competencies
-              .filter((c) => c.level === lvl)
+              .filter((c) => c.level === i + 1)
               .map((c) => (
                 <View key={c.code} style={styles.chip}>
                   <Text style={styles.chipCode}>{c.code}</Text>
@@ -86,9 +99,12 @@ function ResourcesTab({ s }: { s: StudioNew }) {
   );
 }
 
-function SettingsTab({ s }: { s: StudioNew }) {
-  const [picked, setPicked] = useState<readonly number[]>(s.settings.map(() => 0));
-  const choose = (row: number, opt: number) => setPicked((prev) => prev.map((v, i) => (i === row ? opt : v)));
+function SettingsTab({ s, onChoose }: { s: StudioNew; onChoose?: (row: number, option: number) => void }) {
+  const [picked, setPicked] = useState<readonly number[]>(s.settings.map((x) => x.at ?? 0));
+  const choose = (row: number, opt: number) => {
+    setPicked((prev) => prev.map((v, i) => (i === row ? opt : v)));
+    onChoose?.(row, opt);
+  };
   return (
     <View style={styles.tabBody}>
       {s.settings.map((set, row) => (
@@ -110,7 +126,7 @@ function SettingsTab({ s }: { s: StudioNew }) {
   );
 }
 
-/** Step 3: review what the AI built, then regenerate, save or publish. */
+/** Step 3: review what was built, then regenerate, save or publish. */
 export function ReviewCourse({ s, run, draft, tab, setTab }: { s: StudioNew; run: StudioRun; draft: CourseDraft; tab: ReviewTab; setTab: (t: ReviewTab) => void }) {
   const quizzes = draft.levels.reduce((n, l) => n + l.quizzes, 0);
   const tabs: readonly { key: ReviewTab; label: string }[] = [
@@ -128,9 +144,9 @@ export function ReviewCourse({ s, run, draft, tab, setTab }: { s: StudioNew; run
           <Text style={styles.title} accessibilityRole="header">
             Review & Customize Your Subject
           </Text>
-          <Text style={styles.sub}>{run.running ? 'Your subject appears here as soon as AI processing finishes.' : 'Your subject has been generated. You can edit the content, quizzes, and settings before publishing.'}</Text>
+          <Text style={styles.sub}>{run.running ? s.words.reviewWaiting : s.words.reviewDone}</Text>
         </View>
-        <TButton small label="Regenerate" icon="redo" variant="outline" onPress={() => run.start(run.source)} />
+        <TButton small label="Regenerate" icon="redo" variant="outline" onPress={draft.regenerate ?? (() => run.start(run.source))} />
         <TButton small label="Save as Draft" variant="outline" onPress={draft.saveDraft} />
         <TButton small label={draft.status === 'Draft' ? 'Publish Subject' : 'Sent for review'} icon="arrowRight" iconRight onPress={draft.publish} />
       </View>
@@ -151,10 +167,10 @@ export function ReviewCourse({ s, run, draft, tab, setTab }: { s: StudioNew; run
               <View style={styles.box}>
                 <CourseCard s={s} status={draft.status} levels={draft.levels} />
               </View>
-              <Objectives s={s} />
+              <Objectives s={s} onSave={draft.saveObjectives} />
             </View>
             <View style={styles.flex}>
-              <LevelList levels={draft.levels} setLevels={draft.setLevels} />
+              <LevelList levels={draft.levels} setLevels={draft.setLevels} editTo={s.editTo} onAdd={draft.addTopic} />
             </View>
             <View style={styles.colRight}>
               <Samples s={s} />
@@ -164,7 +180,7 @@ export function ReviewCourse({ s, run, draft, tab, setTab }: { s: StudioNew; run
         {tab === 'quizzes' ? <QuizzesTab levels={draft.levels} /> : null}
         {tab === 'tags' ? <TagsTab s={s} /> : null}
         {tab === 'resources' ? <ResourcesTab s={s} /> : null}
-        {tab === 'settings' ? <SettingsTab s={s} /> : null}
+        {tab === 'settings' ? <SettingsTab s={s} onChoose={draft.chooseSetting} /> : null}
       </View>
     </View>
   );

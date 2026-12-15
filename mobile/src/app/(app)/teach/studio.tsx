@@ -4,17 +4,17 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherStudio } from '@/features/teacher/LiveTeacherScreens';
+import { LiveStudio } from '@/features/teacher/studio/LiveStudio';
 import { STUDIO_REF_WIDTH, StudioDesk, StudioPhone } from '@/features/teacher/studio/StudioViews';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
-/** Inventory 37: turn a syllabus, worksheet, past paper or playlist into a 3-level course in about a minute. */
+/** Inventory 37: build a three-level subject draft; real builds build it from Maple's curriculum (LiveStudio). */
 export default function StudioScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherStudio />;
+  if (!mock) return <LiveStudio />;
   const h = mock.teacher.teacherHome;
   const me = h.me;
   const s = mock.teacher.studioNew;

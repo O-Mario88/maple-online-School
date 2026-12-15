@@ -94,6 +94,9 @@ func TestStudioBuildsAThreeLevelDraftFromTheCurriculum(t *testing.T) {
 	// Each lesson keeps its topic, so the review shows its competency tag; its length comes from the topic's periods.
 	first := list(t, list(t, course["modules"])[0]["lessons"])[0]
 	topic, _ := first["topic"].(map[string]any)
+	if first["type"] != "reading" || first["minutes"] != 120.0 {
+		t.Fatalf("the outline shows each lesson's type and length: %v", first)
+	}
 	if topic["code"] != "ma-n1" || topic["competency"] != "Understands number bases and place value" {
 		t.Fatalf("the lesson's topic: %v", first)
 	}

@@ -34,9 +34,9 @@ function course(over: Record<string, unknown> = {}) {
         id: 1,
         title: 'Number Systems',
         lessons: [
-          { id: 11, title: 'Place Value and Rounding', kind: 'lesson' as const, questions: 5 },
-          { id: 12, title: 'Factors and Multiples', kind: 'lesson' as const, questions: 5 },
-          { id: 13, title: 'Module Quiz', kind: 'quiz' as const, questions: 10 },
+          { id: 11, title: 'Place Value and Rounding', kind: 'lesson' as const, questions: 5, type: 'video' as const, minutes: 12, topic: null },
+          { id: 12, title: 'Factors and Multiples', kind: 'lesson' as const, questions: 5, type: 'video' as const, minutes: 12, topic: null },
+          { id: 13, title: 'Module Quiz', kind: 'quiz' as const, questions: 10, type: 'quiz' as const, minutes: 10, topic: null },
         ],
       },
     ],

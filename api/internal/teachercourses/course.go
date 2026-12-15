@@ -22,7 +22,9 @@ type lessonJSON struct {
 	Title string `json:"title"`
 	Kind  string `json:"kind"`
 	// Questions counts the lesson's check questions (a module quiz's questions).
-	Questions int `json:"questions"`
+	Questions int    `json:"questions"`
+	Type      string `json:"type"`
+	Minutes   int    `json:"minutes"`
 	// Topic is the curriculum topic the lesson was built from in Studio, if any.
 	Topic *topicJSON `json:"topic"`
 }
@@ -221,7 +223,7 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	if c.Objectives, err = pgx.CollectRows(objectives, pgx.RowTo[string]); err != nil {
 		return c, fmt.Errorf("the objectives: %w", err)
 	}
-	rows, err := tx.Query(ctx, `SELECT m.id, m.title, l.id, l.title, l.kind,
+	rows, err := tx.Query(ctx, `SELECT m.id, m.title, l.id, l.title, l.kind, l.type, l.minutes,
 		  (SELECT count(*) FROM teacher_course_questions q WHERE q.lesson_id = l.id)::int,
 		  t.id, coalesce(t.code, ''), t.name, t.competency
 		FROM teacher_course_modules m LEFT JOIN teacher_course_lessons l ON l.module_id = m.id
@@ -235,12 +237,13 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	for rows.Next() {
 		var m moduleJSON
 		var lesson *int64
-		var lessonTitle, kind *string
+		var lessonTitle, kind, lessonType *string
+		var minutes *int
 		var questions int
 		var topicID *int64
 		var topicName, competency *string
 		var code string
-		if err := rows.Scan(&m.ID, &m.Title, &lesson, &lessonTitle, &kind, &questions, &topicID, &code, &topicName, &competency); err != nil {
+		if err := rows.Scan(&m.ID, &m.Title, &lesson, &lessonTitle, &kind, &lessonType, &minutes, &questions, &topicID, &code, &topicName, &competency); err != nil {
 			return c, fmt.Errorf("a module: %w", err)
 		}
 		if n := len(c.Modules); n == 0 || c.Modules[n-1].ID != m.ID {
@@ -249,7 +252,7 @@ func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 		}
 		if lesson != nil {
 			last := &c.Modules[len(c.Modules)-1]
-			l := lessonJSON{ID: *lesson, Title: *lessonTitle, Kind: *kind, Questions: questions}
+			l := lessonJSON{ID: *lesson, Title: *lessonTitle, Kind: *kind, Questions: questions, Type: *lessonType, Minutes: *minutes}
 			if topicID != nil {
 				l.Topic = &topicJSON{ID: *topicID, Code: code, Name: *topicName, Competency: *competency}
 			}

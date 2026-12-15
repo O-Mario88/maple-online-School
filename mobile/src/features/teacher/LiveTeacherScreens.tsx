@@ -2,12 +2,11 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Badge, Body, Button, Card, Chip, ChipRow, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
+import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading, Row, Screen, Stat } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
 import { useCreateAssignment } from '@/lib/learning/queries';
-import { lessonWhen } from '@/lib/lessons/lessons';
-import { useLessons, useLiveSessions, usePlanLesson, usePublishLesson } from '@/lib/lessons/queries';
+import { useLiveSessions } from '@/lib/lessons/queries';
 import { itemHref } from '@/lib/library/library';
 import { API_URL } from '@/lib/api/client';
 import { useAddItem, useLibrary, useShareWithClass } from '@/lib/library/queries';
@@ -66,69 +65,6 @@ export function LiveTeacherNewAssignment() {
         <Field label="Maximum score" value={maxScore} onChangeText={setMaxScore} keyboardType="numeric" />
         <ErrorText message={problem} />
         <Button label="Publish assignment" icon="check" onPress={() => void save()} busy={create.busy} />
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveTeacherStudio() {
-  const classes = useClasses();
-  const lessons = useLessons();
-  const plan = usePlanLesson();
-  const publish = usePublishLesson();
-
-  const [classId, setClassId] = useState<number | null>(null);
-  const [title, setTitle] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-  const selectedClass = classId ?? (classes.data ?? [])[0]?.id ?? null;
-
-  async function addLesson() {
-    if (!selectedClass || !title.trim()) {
-      setProblem('Choose a class and enter a lesson title.');
-      return;
-    }
-    setProblem(null);
-    const res = await plan.submit({ parent_class: selectedClass, title: title.trim(), access_mode: 'draft' });
-    if (res.status === 'failed') {
-      setProblem(res.error.message);
-      return;
-    }
-    if (res.status === 'done') {
-      setTitle('');
-      toast('Lesson created as draft.');
-    }
-  }
-
-  return (
-    <Screen title="Lesson & Subject Studio" subtitle="Plan lessons for your classes and publish them to learners">
-      <Card title="Plan a new lesson" icon="sparkle">
-        <ChipRow>
-          {(classes.data ?? []).map((c) => (
-            <Chip key={c.id} label={c.title} selected={c.id === selectedClass} onPress={() => setClassId(c.id)} />
-          ))}
-        </ChipRow>
-        <Field label="Lesson title" value={title} onChangeText={setTitle} placeholder="e.g. Introduction to Quadratic Equations" />
-        <ErrorText message={problem} />
-        <Button label="Add draft lesson" icon="plus" onPress={() => void addLesson()} busy={plan.busy} />
-      </Card>
-      <Card title="Your lessons" icon="book">
-        {lessons.isPending ? <Loading label="Loading lessons" /> : null}
-        {(lessons.data ?? []).length === 0 && !lessons.isPending ? <Body muted>No lessons created yet.</Body> : null}
-        {(lessons.data ?? []).map((l) => (
-          <Row
-            key={l.id}
-            icon="book"
-            title={l.title}
-            detail={[l.class_title, lessonWhen(l.scheduled_at)].filter(Boolean).join(' · ')}
-            badge={
-              l.access_mode === 'draft' ? (
-                <Button label="Publish" compact onPress={() => void publish.submit(l.id)} />
-              ) : (
-                <Badge label="Published" tone="good" />
-              )
-            }
-          />
-        ))}
       </Card>
     </Screen>
   );

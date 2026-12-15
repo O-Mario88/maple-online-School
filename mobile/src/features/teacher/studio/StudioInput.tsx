@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, GREEN, INK, IconTile, LINE, MUTED, RED, StepBadge, TButton } from '@/features/teacher/frame/TeacherParts';
 import { processingSteps, sourceLinkError } from '@/lib/teacher-home';
 import { toast } from '@/lib/toast';
@@ -12,11 +13,24 @@ import { Maple } from '@/constants/maple';
 const SPEED = 12;
 const TICK_MS = 100;
 
+/** The subject and class level a real build uses, picked in step 1. */
+export interface StudioChoice {
+  value: string;
+  options: readonly { key: string; label: string }[];
+  choose: (key: string) => void;
+}
+
 export interface StudioRun {
   elapsed: number;
   running: boolean;
   source: string;
-  start: (source: string) => void;
+  /** Starts a build from a source; detail is pasted notes. */
+  start: (source: string, detail?: string) => void;
+  /** Real builds: the subject and level to build, and picking a file from the device. */
+  choice?: StudioChoice;
+  chooseFile?: (paper: boolean) => void;
+  /** Real builds: builds a template (a subject and level) at once. */
+  build?: (key: string) => void;
 }
 
 /** Plays the AI processing steps for a chosen source. It opens finished, as the reference shows. */
@@ -97,7 +111,8 @@ function LinkBox({ kind, placeholder, icon, color, onUse }: { kind: 'youtube' | 
 }
 
 /** The left half of step 1: whatever the chosen tab asks for. */
-function SourcePane({ s, tab, start }: { s: StudioNew; tab: SourceKey; start: (source: string) => void }) {
+function SourcePane({ s, tab, run }: { s: StudioNew; tab: SourceKey; run: StudioRun }) {
+  const start = run.start;
   const [text, setText] = useState('');
   if (tab === 'youtube' || tab === 'classroom') {
     const yt = tab === 'youtube';
@@ -112,7 +127,7 @@ function SourcePane({ s, tab, start }: { s: StudioNew; tab: SourceKey; start: (s
     );
   }
   if (tab === 'text') {
-    const go = () => (text.trim().length < 40 ? toast('Paste a bit more: at least a paragraph of notes or a topic list.') : start('Pasted notes'));
+    const go = () => (text.trim().length < 40 ? toast('Paste a bit more: at least a paragraph of notes or a topic list.') : start('Pasted notes', text.trim()));
     return (
       <View style={[styles.zone, styles.zoneText]}>
         <TextInput style={styles.paste} value={text} onChangeText={setText} multiline placeholder="Paste lesson notes, a scheme of work or a topic list…" placeholderTextColor={MUTED} accessibilityLabel="Paste your content" />
@@ -126,7 +141,25 @@ function SourcePane({ s, tab, start }: { s: StudioNew; tab: SourceKey; start: (s
       <Icon name="upload" size={30} color={BLUE} />
       <Text style={styles.zoneTitle}>{paper ? 'Drag and drop a past exam paper (PDF or photos)' : 'Drag and drop a PDF, Word, PowerPoint, or image file'}</Text>
       <Text style={styles.zoneSub}>Supports PDFs, DOCX, PPTX, JPG, PNG (max 50MB)</Text>
-      <TButton label="Choose File" onPress={() => start(paper ? 'UCE Mathematics past paper 2023 (Paper 1).pdf' : s.sampleFile)} style={styles.choose} />
+      <TButton label="Choose File" onPress={() => (run.chooseFile ? run.chooseFile(paper) : start(paper ? 'UCE Mathematics past paper 2023 (Paper 1).pdf' : s.sampleFile))} style={styles.choose} />
+    </View>
+  );
+}
+
+/** Real builds: which of Maple's subjects and class levels the draft is built from. */
+function SubjectChoice({ choice, phone = false }: { choice: StudioChoice; phone?: boolean }) {
+  const items = choice.options.map((o) => ({ label: o.label, icon: 'book' as const, onPress: () => choice.choose(o.key) }));
+  return (
+    <View style={[styles.choiceRow, phone && styles.choiceRowP]}>
+      <Text style={styles.sideLabel}>Subject and class</Text>
+      <PopMenu items={items} label={`Subject and class: ${choice.value}. Change`} width={phone ? 300 : 340}>
+        <View style={styles.choiceBox}>
+          <Text style={[styles.sideLabel, styles.choiceValue]} numberOfLines={1}>
+            {choice.value}
+          </Text>
+          <Icon name="chevronDown" size={14} color={INK} />
+        </View>
+      </PopMenu>
     </View>
   );
 }
@@ -137,6 +170,7 @@ export function AddContent({ s, run }: { s: StudioNew; run: StudioRun }) {
   return (
     <View>
       <StepHead n={1} title="Add Your Content" sub="Upload a file, paste a link, or choose from your existing materials." />
+      {run.choice ? <SubjectChoice choice={run.choice} /> : null}
       <View style={styles.tabs} accessibilityRole="tablist">
         {s.sources.map((src) => {
           const on = src.key === tab;
@@ -149,7 +183,7 @@ export function AddContent({ s, run }: { s: StudioNew; run: StudioRun }) {
       </View>
       <View style={styles.addRow}>
         <View style={styles.flex}>
-          <SourcePane s={s} tab={tab} start={run.start} />
+          <SourcePane s={s} tab={tab} run={run} />
         </View>
         <View style={styles.side}>
           <Text style={styles.sideLabel}>Or use a link</Text>
@@ -180,7 +214,7 @@ export function AddContent({ s, run }: { s: StudioNew; run: StudioRun }) {
   );
 }
 
-/** Step 2: the AI's progress, step by step, with the time each step took. */
+/** Step 2: the build's progress, step by step, with the time each step took where the page shows it. */
 export function Processing({ s, run, phone = false }: { s: StudioNew; run: StudioRun; phone?: boolean }) {
   const states = processingSteps(s.steps.map((x) => x.at), run.elapsed);
   return (
@@ -188,10 +222,10 @@ export function Processing({ s, run, phone = false }: { s: StudioNew; run: Studi
       {phone ? (
         <View style={styles.phoneHead}>
           <StepBadge n={2} size={26} />
-          <Text style={styles.phoneTitle}>AI Processing</Text>
+          <Text style={styles.phoneTitle}>{s.words.processing}</Text>
         </View>
       ) : (
-        <StepHead n={2} compact title="AI Processing" sub={run.running ? `Working on ${run.source}` : 'Our AI analyses your content and generates a complete subject.'} />
+        <StepHead n={2} compact title={s.words.processing} sub={run.running ? `Working on ${run.source}` : s.words.processingSub} />
       )}
       <View style={styles.steps} accessibilityLiveRegion="polite">
         {s.steps.map((x, i) => {
@@ -209,7 +243,7 @@ export function Processing({ s, run, phone = false }: { s: StudioNew; run: Studi
                 <View style={[styles.tick, styles.tickWaiting]} />
               )}
               <Text style={[styles.stepText, st === 'waiting' && styles.waiting, phone && styles.stepTextP]}>{label}</Text>
-              <Text style={styles.secs}>{st === 'done' ? `${phone && i === s.steps.length - 1 ? 60 : x.at}s` : st === 'running' ? `${Math.floor(run.elapsed)}s` : ''}</Text>
+              <Text style={styles.secs}>{!s.words.times ? '' : st === 'done' ? `${phone && i === s.steps.length - 1 ? 60 : x.at}s` : st === 'running' ? `${Math.floor(run.elapsed)}s` : ''}</Text>
             </View>
           );
         })}
@@ -217,8 +251,8 @@ export function Processing({ s, run, phone = false }: { s: StudioNew; run: Studi
       <View style={[styles.done, run.running && styles.pending]}>
         <Icon name="sparkle" size={phone ? 20 : 24} color={GREEN} />
         <View style={styles.flex}>
-          <Text style={styles.doneTitle}>{run.running ? 'Building your subject…' : 'Subject generated in 60 seconds!'}</Text>
-          <Text style={styles.doneSub}>{run.running ? 'This takes about a minute.' : phone ? 'Review and customize.' : 'Review and customize before publishing.'}</Text>
+          <Text style={styles.doneTitle}>{run.running ? s.words.building : s.words.done}</Text>
+          <Text style={styles.doneSub}>{run.running ? s.words.buildingSub : phone ? 'Review and customize.' : 'Review and customize before publishing.'}</Text>
         </View>
         {run.running ? null : (
           <View style={styles.doneTick}>
@@ -234,7 +268,8 @@ export function Processing({ s, run, phone = false }: { s: StudioNew; run: Studi
 export function PhoneSources({ s, run }: { s: StudioNew; run: StudioRun }) {
   const [open, setOpen] = useState<SourceKey | null>(null);
   const pick = (key: SourceKey) => {
-    if (key === 'file') run.start(s.sampleFile);
+    if ((key === 'file' || key === 'paper') && run.chooseFile) run.chooseFile(key === 'paper');
+    else if (key === 'file') run.start(s.sampleFile);
     else if (key === 'paper') run.start('UCE Mathematics past paper 2023 (Paper 1).pdf');
     else setOpen((o) => (o === key ? null : key));
   };
@@ -247,6 +282,7 @@ export function PhoneSources({ s, run }: { s: StudioNew; run: StudioRun }) {
           <Text style={styles.phoneSub}>Upload a file, paste a link, or choose a source.</Text>
         </View>
       </View>
+      {run.choice ? <SubjectChoice choice={run.choice} phone /> : null}
       <View style={styles.tiles}>
         {s.sources.map((src, i) => (
           <Pressable key={src.key} style={[styles.tile, i < 3 ? styles.tileThird : styles.tileHalf, (open === src.key || (i === 0 && open === null)) && styles.tileOn]} onPress={() => pick(src.key)} accessibilityRole="button" accessibilityLabel={src.label}>
@@ -262,7 +298,7 @@ export function PhoneSources({ s, run }: { s: StudioNew; run: StudioRun }) {
       ) : null}
       {open === 'text' ? (
         <View style={styles.openBox}>
-          <SourcePane s={s} tab="text" start={run.start} />
+          <SourcePane s={s} tab="text" run={run} />
         </View>
       ) : null}
     </View>
@@ -272,6 +308,10 @@ export function PhoneSources({ s, run }: { s: StudioNew; run: StudioRun }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  choiceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginLeft: 46 },
+  choiceRowP: { marginLeft: 0, marginTop: 10 },
+  choiceBox: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 220, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.surface },
+  choiceValue: { flexShrink: 1, fontWeight: '400' },
   stepTitle: { fontSize: 17, fontWeight: '700', color: INK },
   stepSub: { fontSize: 12.5, color: BODY, marginTop: 2 },
   stepSubSmall: { fontSize: 10 },
