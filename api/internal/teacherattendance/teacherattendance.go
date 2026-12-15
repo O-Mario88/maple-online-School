@@ -23,6 +23,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -75,6 +76,10 @@ var errNotFound = errors.New("no such live class")
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user := identity.UserFrom(ctx)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, dbgen.New(h.pool), w, r, user)
+	if !ok {
+		return
+	}
 	var sessionID int64
 	if raw := r.URL.Query().Get("session"); raw != "" {
 		id, err := strconv.ParseInt(raw, 10, 64)
@@ -84,7 +89,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		sessionID = id
 	} else {
-		id, err := latestSession(ctx, h.pool, user.ID, h.now())
+		id, err := latestSession(ctx, h.pool, user.ID, ws, h.now())
 		if errors.Is(err, errNotFound) {
 			httpx.WriteJSON(w, http.StatusOK, Register{Students: []Row{}, ReasonCodes: ReasonCodes})
 			return
@@ -95,7 +100,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		sessionID = id
 	}
-	meta, ok := h.allowed(w, r, h.pool, sessionID)
+	meta, ok := h.allowed(w, r, h.pool, ws, sessionID)
 	if !ok {
 		return
 	}
@@ -107,10 +112,14 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, reg)
 }
 
-// allowed loads the session if the signed-in user is its class's teacher or one of its school's leaders.
-func (h *Handler) allowed(w http.ResponseWriter, r *http.Request, q db, sessionID int64) (sessionMeta, bool) {
+// allowed loads the session if the signed-in user is its class's teacher or one of its school's leaders,
+// and it belongs to the workspace the request is for (a class's live class is never in the personal one).
+func (h *Handler) allowed(w http.ResponseWriter, r *http.Request, q db, ws teacherscope.Workspace, sessionID int64) (sessionMeta, bool) {
 	ctx := r.Context()
 	meta, err := loadMeta(ctx, q, sessionID)
+	if err == nil && ws.Filter != teacherscope.All && meta.school != ws.School() {
+		err = errNotFound
+	}
 	if errors.Is(err, errNotFound) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That live class doesn't exist.")
 		return meta, false
@@ -135,6 +144,15 @@ func (h *Handler) allowed(w http.ResponseWriter, r *http.Request, q db, sessionI
 	}
 	httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only the class's teacher and the school's leaders see its register.")
 	return meta, false
+}
+
+// allowedHere is allowed for the workspace the request names.
+func (h *Handler) allowedHere(w http.ResponseWriter, r *http.Request, q db, sessionID int64) (sessionMeta, bool) {
+	ws, ok := teacherscope.ResolveOrWrite(r.Context(), dbgen.New(h.pool), w, r, identity.UserFrom(r.Context()))
+	if !ok {
+		return sessionMeta{}, false
+	}
+	return h.allowed(w, r, q, ws, sessionID)
 }
 
 func failed(w http.ResponseWriter, action string, err error) {

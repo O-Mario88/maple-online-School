@@ -299,3 +299,49 @@ func TestTheReportsFileNameIsASafeHeader(t *testing.T) {
 		t.Errorf("plain header: %q", got)
 	}
 }
+
+// TestTheRegisterStaysInTheChosenSchool checks that with the X-Maple-School header a
+// two-school teacher's register opens and saves only that school's live classes.
+func TestTheRegisterStaysInTheChosenSchool(t *testing.T) {
+	w := newWorld(t)
+	schoolA := w.scalar(t, `SELECT institution_id FROM classes_class WHERE id = $1`, w.class)
+	schoolB := w.w.School("Second Register School")
+	w.exec(t, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		VALUES ('subject_teacher', 'active', now(), $1, $2)`, schoolB, w.teacher)
+	classB := w.w.Class(schoolB, w.teacher)
+	startB := w.start.Add(time.Hour)
+	lessonB := w.scalar(t, `INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
+		VALUES ('School B lesson', 'published', $1, now(), now(), $2) RETURNING id`, startB, classB)
+	sessionB := w.scalar(t, `INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity,
+		  enrolled_count, status, artifact_sync_status, lesson_id)
+		VALUES ('https://meet.jit.si/maple-b', 'jitsi', $1, 30, 30, 0, 'completed', 'none', $2) RETURNING id`, startB, lessonB)
+	in := func(school int64) map[string]string {
+		return map[string]string{"X-Maple-School": strconv.FormatInt(school, 10)}
+	}
+	latest := func(headers map[string]string) any {
+		t.Helper()
+		code, body := w.w.CallWithHeaders(w.teacher, http.MethodGet, registerURL, nil, headers)
+		if code != http.StatusOK {
+			t.Fatalf("register %v: %d %v", headers, code, body)
+		}
+		session, _ := body["session"].(map[string]any)
+		return session["id"]
+	}
+
+	if got := latest(nil); got != float64(sessionB) {
+		t.Errorf("no header opens the latest class anywhere: %v, want %d", got, sessionB)
+	}
+	if got := latest(in(schoolA)); got != float64(w.session) {
+		t.Errorf("school A opens its own latest class: %v, want %d", got, w.session)
+	}
+	if code, _ := w.w.CallWithHeaders(w.teacher, http.MethodGet, registerURL+"?session="+strconv.FormatInt(sessionB, 10), nil, in(schoolA)); code != http.StatusNotFound {
+		t.Errorf("school B's register from A: %d, want 404", code)
+	}
+	path := registerURL + strconv.FormatInt(sessionB, 10) + "/"
+	if code, _ := w.w.CallWithHeaders(w.teacher, http.MethodPut, path, map[string]any{"changes": []any{}}, in(schoolA)); code != http.StatusNotFound {
+		t.Errorf("saving school B's register from A: %d, want 404", code)
+	}
+	if code, _ := w.w.CallWithHeaders(w.teacher, http.MethodGet, path+"report/", nil, in(schoolA)); code != http.StatusNotFound {
+		t.Errorf("school B's report from A: %d, want 404", code)
+	}
+}

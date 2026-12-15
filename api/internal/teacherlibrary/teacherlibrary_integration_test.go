@@ -350,3 +350,43 @@ func TestFiguresFromBeforeMapleAreBroughtForward(t *testing.T) {
 		t.Errorf("a folder's files brought forward: %v", folders)
 	}
 }
+
+// TestTheChosenSchoolLimitsTheSchoolShelves checks that with the X-Maple-School header a
+// two-school teacher sees and adds to only that school's department folders, while their
+// own files stay theirs in every workspace.
+func TestTheChosenSchoolLimitsTheSchoolShelves(t *testing.T) {
+	rm := newRoom(t)
+	other := rm.w.School("Second Library School")
+	if _, err := rm.w.Pool.Exec(context.Background(), `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, other, rm.teacher); err != nil {
+		t.Fatal(err)
+	}
+	code, dept := rm.w.Call(rm.teacher, http.MethodPost, pathFolders, map[string]any{"name": "Second School Science", "section": "department", "institution_id": other})
+	if code != http.StatusCreated {
+		t.Fatalf("department folder at the second school: %d %v", code, dept)
+	}
+	deptID := fmt.Sprint(num(dept["id"]))
+	code, own := rm.w.Call(rm.teacher, http.MethodPost, pathFolders, map[string]any{"name": "My worksheets", "section": "mine"})
+	if code != http.StatusCreated {
+		t.Fatalf("own folder: %d %v", code, own)
+	}
+	in := func(v string) map[string]string { return map[string]string{"X-Maple-School": v} }
+	first := fmt.Sprint(rm.school)
+
+	if code, _ := rm.w.CallWithHeaders(rm.teacher, http.MethodGet, pathLibrary+"?folder="+deptID, nil, in(first)); code != http.StatusNotFound {
+		t.Errorf("the second school's department from the first: %d, want 404", code)
+	}
+	if code, _ := rm.w.CallWithHeaders(rm.teacher, http.MethodGet, pathLibrary+"?folder="+deptID, nil, in(fmt.Sprint(other))); code != http.StatusOK {
+		t.Errorf("the second school's department from itself: %d, want 200", code)
+	}
+	if code, _ := rm.w.CallWithHeaders(rm.teacher, http.MethodGet, pathLibrary+"?folder="+fmt.Sprint(num(own["id"])), nil, in(first)); code != http.StatusOK {
+		t.Errorf("own folder from a school: %d, want 200", code)
+	}
+	code, page := rm.w.CallWithHeaders(rm.teacher, http.MethodGet, pathLibrary, nil, in(first))
+	if schools := list(page, "schools"); code != http.StatusOK || len(schools) != 1 || num(schools[0]["id"]) != rm.school {
+		t.Errorf("the first school's library names only it: %d %v", code, page["schools"])
+	}
+	if code, _ := rm.w.CallWithHeaders(rm.teacher, http.MethodPost, pathFolders, map[string]any{"name": "Wrong school", "section": "department", "institution_id": other}, in(first)); code != http.StatusForbidden {
+		t.Errorf("a department folder for the second school from the first: %d, want 403", code)
+	}
+}

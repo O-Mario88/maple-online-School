@@ -38,7 +38,7 @@ func (h *Handler) save(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That live class doesn't exist.")
 		return
 	}
-	meta, ok := h.allowed(w, r, h.pool, sessionID)
+	meta, ok := h.allowedHere(w, r, h.pool, sessionID)
 	if !ok {
 		return
 	}

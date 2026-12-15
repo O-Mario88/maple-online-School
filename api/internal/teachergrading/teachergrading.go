@@ -26,6 +26,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -137,7 +138,13 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := dbgen.New(h.pool)
-	aRows, err := q.ListTeacherGradingAssignments(ctx, pgtype.Int8{Int64: user.ID, Valid: true})
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	aRows, err := q.ListTeacherGradingAssignments(ctx, dbgen.ListTeacherGradingAssignmentsParams{
+		CreatedByID: pgtype.Int8{Int64: user.ID, Valid: true}, WorkspaceSchool: ws.Filter,
+	})
 	if err != nil {
 		failed(w, err)
 		return
@@ -319,9 +326,15 @@ func (h *Handler) saveGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sub, err := dbgen.New(h.pool).GetSubmissionForTeacherGrading(ctx, dbgen.GetSubmissionForTeacherGradingParams{
-		ID:          subID,
-		CreatedByID: pgtype.Int8{Int64: user.ID, Valid: true},
+	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	sub, err := q.GetSubmissionForTeacherGrading(ctx, dbgen.GetSubmissionForTeacherGradingParams{
+		ID:              subID,
+		CreatedByID:     pgtype.Int8{Int64: user.ID, Valid: true},
+		WorkspaceSchool: ws.Filter,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

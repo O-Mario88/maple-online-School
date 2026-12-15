@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 // The register's statuses, as the API and the database name them.
@@ -132,8 +134,9 @@ func loadMeta(ctx context.Context, q db, sessionID int64) (sessionMeta, error) {
 	return m, nil
 }
 
-// latestSession is the newest live class of the teacher's that has started and wasn't cancelled.
-func latestSession(ctx context.Context, q db, teacher int64, now time.Time) (int64, error) {
+// latestSession is the newest live class of the teacher's in the workspace that has started and wasn't
+// cancelled.
+func latestSession(ctx context.Context, q db, teacher int64, ws teacherscope.Workspace, now time.Time) (int64, error) {
 	var id int64
 	err := q.QueryRow(ctx, `
 		SELECT s.id
@@ -141,8 +144,9 @@ func latestSession(ctx context.Context, q db, teacher int64, now time.Time) (int
 		JOIN lessons_lesson l ON l.id = s.lesson_id
 		JOIN classes_class c ON c.id = l.parent_class_id
 		WHERE c.teacher_id = $1 AND s.status <> 'cancelled' AND COALESCE(s.scheduled_start, l.scheduled_at) <= $2
+		  AND ($3::bigint = 0 OR c.institution_id = $3::bigint)
 		ORDER BY COALESCE(s.scheduled_start, l.scheduled_at) DESC, s.id DESC
-		LIMIT 1`, teacher, now).Scan(&id)
+		LIMIT 1`, teacher, now, ws.Filter).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, errNotFound
 	}

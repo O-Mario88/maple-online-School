@@ -5718,6 +5718,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Teacher Resource Library (/teach/library) at a folder, collection, section or the trash
       parameters:
@@ -5735,6 +5737,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/folders/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Make a folder in My Resources, a school department, a class, or inside a folder the teacher may add to
       requestBody:
@@ -5749,6 +5753,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/collections/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Start a co-teaching collection with the teacher as its first member
       requestBody:
@@ -5762,6 +5768,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/library/colleagues/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Colleagues the teacher may share with (their schools' staff and co-teaching members)
       responses:
@@ -5777,6 +5785,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/library/files/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Upload a file (PDF, Word, PowerPoint, Excel, PNG, JPEG or MP4, up to 50 MB) to the library
       requestBody:
@@ -5804,6 +5814,8 @@ paths:
         "413": { description: Too large }
         "415": { description: Not a kind of file the library keeps }
   /api/v1/teacher/library/files/{id}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     delete:
       summary: Move the teacher's own file to the trash
       parameters:
@@ -5817,6 +5829,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/restore/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: Bring the teacher's file back from the trash
       parameters:
@@ -5830,6 +5844,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/open/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: A signed link to open a file the teacher can see (noted as opened)
       parameters:
@@ -5845,6 +5861,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/download/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     post:
       summary: A signed link to download a file the teacher can see (counted for Popular Resources)
       parameters:
@@ -5860,6 +5878,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/favorite/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Add a file to the teacher's favourites
       parameters:
@@ -5885,6 +5905,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/library/files/{id}/shares/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Set which colleagues the teacher's own file is shared with
       parameters:
@@ -5908,6 +5930,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/grading/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: Teacher Rapid Speed-Grader (/teach/grading)
       parameters:
@@ -5924,6 +5948,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/grading/submissions/{id}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Save or update a submission grade, rubric breakdown, and feedback
       parameters:
@@ -5943,6 +5969,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/attendance/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: The post-class attendance and engagement register (/teach/attendance)
       description: >-
@@ -5965,6 +5993,8 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/attendance/{session}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     put:
       summary: Save the teacher's changes to the register
       description: >-
@@ -5989,6 +6019,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: The class hasn't started }
   /api/v1/teacher/attendance/{session}/report/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: The register as a CSV file, times in East Africa Time
       parameters:

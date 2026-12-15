@@ -36,7 +36,14 @@ FROM assessments_submission s
 JOIN assessments_assessment a ON a.id = s.assessment_id
 WHERE a.created_by_id = $1
   AND s.status <> 'graded'
-  AND NOT EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = s.id);
+  AND NOT EXISTS (SELECT 1 FROM grading_graderecord g WHERE g.submission_id = s.id)
+  -- Workspace, as ListTeacherGradingAssignments: the school of the work's term or group.
+  AND (sqlc.arg(workspace_school)::bigint = 0
+       OR (sqlc.arg(workspace_school)::bigint = -1 AND a.term_id IS NULL AND a.target_group_id IS NULL)
+       OR EXISTS (SELECT 1 FROM scheduling_academicterm wt
+                  WHERE wt.id = a.term_id AND wt.institution_id = sqlc.arg(workspace_school)::bigint)
+       OR EXISTS (SELECT 1 FROM assessments_assignmenttargetgroup wg
+                  WHERE wg.id = a.target_group_id AND wg.institution_id = sqlc.arg(workspace_school)::bigint));
 
 -- name: TeacherUnreadMessages :one
 -- Conversations assigned to the teacher whose latest message came from someone else.

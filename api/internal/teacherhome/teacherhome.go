@@ -346,7 +346,9 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 		return Home{}, fmt.Errorf("read first class: %w", err)
 	}
 
-	ungraded, err := q.TeacherUngradedStats(ctx, pgtype.Int8{Int64: teacherID, Valid: true})
+	ungraded, err := q.TeacherUngradedStats(ctx, dbgen.TeacherUngradedStatsParams{
+		CreatedByID: pgtype.Int8{Int64: teacherID, Valid: true}, WorkspaceSchool: ws.Filter,
+	})
 	if err != nil {
 		return Home{}, fmt.Errorf("read ungraded stats: %w", err)
 	}

@@ -22,7 +22,9 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 const (
@@ -101,14 +103,28 @@ func (h *Handler) teacher(w http.ResponseWriter, r *http.Request) (viewer, bool)
 		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Only teachers keep a Resource Library.")
 		return viewer{}, false
 	}
+	// In one workspace only that school's shelves are open (none in the personal one); the teacher's
+	// own files and what colleagues shared with them stay theirs everywhere.
+	ws, ok := teacherscope.ResolveOrWrite(ctx, dbgen.New(h.pool), w, r, user)
+	if !ok {
+		return viewer{}, false
+	}
+	switch {
+	case ws.Filter == teacherscope.Personal:
+		v.schools = []int64{}
+	case ws.School() != 0:
+		v.schools = []int64{ws.School()}
+	}
 	if v.folders, err = h.ids(ctx, `WITH RECURSIVE seen(id) AS (
 			SELECT f.id FROM teacher_library_folders f
-			WHERE f.owner_id = $1
+			WHERE (f.owner_id = $1
+			       -- in one workspace, a department folder the teacher made opens only in its own school
+			       AND (NOT $3::boolean OR f.section <> 'department' OR f.institution_id = ANY($2::bigint[])))
 			   OR (f.section = 'department' AND f.institution_id = ANY($2::bigint[]))
 			   OR EXISTS (SELECT 1 FROM teacher_library_folder_shares s WHERE s.folder_id = f.id AND s.user_id = $1)
 			UNION
 			SELECT c.id FROM teacher_library_folders c JOIN seen ON c.parent_id = seen.id)
-		SELECT id FROM seen`, v.id, v.schools); err != nil {
+		SELECT id FROM seen`, v.id, v.schools, ws.Filter != teacherscope.All); err != nil {
 		failed(w, "load folders", err)
 		return viewer{}, false
 	}
