@@ -94,7 +94,7 @@ function LiveShortsDesign() {
   };
 
   return (
-    <Screen title="Maple Shorts" subtitle="One idea in 60 seconds, from verified teachers">
+    <Screen title="Maple Shorts" subtitle="One idea in 60 seconds, from verified teachers" width="wide">
       {query.isPending && items.length === 0 ? <Loading label="Loading Maple Shorts" /> : null}
       {query.isError ? <ErrorText message={query.error.message} /> : null}
       {!query.isPending && !query.isError && items.length === 0 ? (
