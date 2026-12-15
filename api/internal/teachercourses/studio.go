@@ -8,6 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
 // Studio builds a teacher's draft from Maple's own curriculum (no AI): the chosen subject's topics at the chosen class
@@ -23,7 +26,21 @@ const (
 // studioLevels names the three levels the topics are split into, in order.
 var studioLevels = [...]string{"Level 1: Foundation", "Level 2: Core Concepts", "Level 3: Exam Mastery"}
 
-var errNoTopics = invalid("Maple has no curriculum topics for that subject at that level yet.")
+var (
+	errNoTopics   = invalid("Maple has no curriculum topics for that subject at that level yet.")
+	errNotOffered = invalid("The school you are working in doesn't offer that subject.")
+)
+
+// offeredHere limits the curriculum to the subjects the chosen school offers ($2; 0 means no school chosen).
+const offeredHere = `($2::bigint = 0 OR EXISTS (SELECT 1 FROM institutions_institutionsubject o
+	WHERE o.institution_id = $2::bigint AND o.subject_id = t.subject_id AND o.is_offered))`
+
+// workspace is the school the teacher is working in (0 for none or their personal teaching); ok is false
+// once an error has been written.
+func (h *Handler) workspace(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	ws, ok := teacherscope.ResolveOrWrite(r.Context(), dbgen.New(h.pool), w, r, identity.UserFrom(r.Context()))
+	return ws.School(), ok
+}
 
 // choiceJSON is a subject at a class level the teacher can build from.
 type choiceJSON struct {
@@ -42,12 +59,19 @@ func (h *Handler) studioChoices(w http.ResponseWriter, r *http.Request) {
 		answer(w, "list the studio's subjects", err)
 		return
 	}
+	school, ok := h.workspace(w, r)
+	if !ok {
+		return
+	}
+	// In a school, the choices are that school's curriculum, and "mine" counts only its classes.
 	rows, err := h.pool.Query(r.Context(), `SELECT t.subject_id, s.name, t.class_level_id, l.name, count(*)::int,
 		  EXISTS (SELECT 1 FROM classes_class c JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
-		    WHERE c.teacher_id = $1 AND i.subject_id = t.subject_id AND c.class_level_id = t.class_level_id)
+		    WHERE c.teacher_id = $1 AND i.subject_id = t.subject_id AND c.class_level_id = t.class_level_id
+		      AND ($2::bigint = 0 OR c.institution_id = $2::bigint))
 		FROM curriculum_topic t JOIN curriculum_subject s ON s.id = t.subject_id JOIN curriculum_classlevel l ON l.id = t.class_level_id
+		WHERE `+offeredHere+`
 		GROUP BY t.subject_id, s.name, t.class_level_id, l.name, l.internal_canonical_grade
-		ORDER BY 6 DESC, l.internal_canonical_grade, s.name`, teacher)
+		ORDER BY 6 DESC, l.internal_canonical_grade, s.name`, teacher, school)
 	if err != nil {
 		answer(w, "list the studio's subjects", fmt.Errorf("the curriculum's subjects: %w", err))
 		return
@@ -77,13 +101,26 @@ func (h *Handler) studioBuild(w http.ResponseWriter, r *http.Request) {
 		ClassLevelID int64 `json:"class_level_id"`
 	}
 	var course courseJSON
-	err := func() error {
-		teacher, err := h.teacher(r)
-		if err != nil {
-			return err
-		}
+	teacher, err := h.teacher(r)
+	if err != nil {
+		answer(w, "build the draft", err)
+		return
+	}
+	school, ok := h.workspace(w, r)
+	if !ok {
+		return
+	}
+	err = func() error {
 		if err := decode(r, &in); err != nil {
 			return err
+		}
+		var offered bool
+		if err := h.pool.QueryRow(r.Context(), `SELECT `+offeredHere+` FROM (SELECT $1::bigint AS subject_id) t`,
+			in.SubjectID, school).Scan(&offered); err != nil {
+			return fmt.Errorf("the school's subjects: %w", err)
+		}
+		if !offered {
+			return errNotOffered
 		}
 		return pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
 			var subject, level string

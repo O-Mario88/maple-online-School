@@ -13167,6 +13167,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/courses/studio/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
     get:
       summary: The subjects and class levels Studio can build a draft from, the teacher's own classes' first (Teach › Studio)
       responses:

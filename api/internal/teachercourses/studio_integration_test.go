@@ -122,3 +122,46 @@ func TestStudioBuildsAThreeLevelDraftFromTheCurriculum(t *testing.T) {
 	}
 	s.call(t, s.other, http.MethodGet, fmt.Sprintf("%d/", id(t, course)), nil, http.StatusNotFound)
 }
+
+// TestStudioInASchoolOffersThatSchoolsCurriculum checks the X-Maple-School header: with a school chosen,
+// Subject Builder lists only the subjects that school offers, and builds from no other.
+func TestStudioInASchoolOffersThatSchoolsCurriculum(t *testing.T) {
+	s := setup(t)
+	subject, level := studioCurriculum(t, s) // offered at "Studio School"
+	ctx := context.Background()
+	var offering int64
+	if err := s.Pool.QueryRow(ctx, `SELECT institution_id FROM institutions_institutionsubject WHERE subject_id = $1`, subject).Scan(&offering); err != nil {
+		t.Fatal(err)
+	}
+	other := s.School("Studio Other School")
+	for _, school := range []int64{offering, other} {
+		if _, err := s.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+			VALUES ('subject_teacher', 'active', now(), $1, $2)`, school, s.teacher); err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(school int64) bool {
+		t.Helper()
+		code, out := s.CallWithHeaders(s.teacher, http.MethodGet, base+"studio/", nil, map[string]string{"X-Maple-School": fmt.Sprint(school)})
+		if code != http.StatusOK {
+			t.Fatalf("studio in %d: %d %v", school, code, out)
+		}
+		for _, c := range list(t, out["choices"]) {
+			if id(t, map[string]any{"id": c["subject_id"]}) == subject {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(offering) {
+		t.Fatal("the school that offers the subject lists it")
+	}
+	if has(other) {
+		t.Fatal("a school that doesn't offer the subject leaves it out")
+	}
+	code, _ := s.CallWithHeaders(s.teacher, http.MethodPost, base+"studio/", map[string]any{"subject_id": subject, "class_level_id": level},
+		map[string]string{"X-Maple-School": fmt.Sprint(other)})
+	if code != http.StatusBadRequest {
+		t.Fatalf("building a subject the chosen school doesn't offer: %d, want 400", code)
+	}
+}
