@@ -6,53 +6,26 @@ import { Icon } from '@/components/icon';
 import { DeskHost, SearchField } from '@/features/portal/PortalFrame';
 import { Bar } from '@/features/portal/PortalParts';
 import { BLUE, CANVAS, LINE, NAVY, RED, TEXT, WHITE } from '@/features/portal/tokens';
-import { useCanOpen } from '@/lib/access/use-role';
+import { UnifiedSchoolSidebar } from '@/features/school/navigation/SchoolSidebar';
+import { toSchoolFlatNav } from '@/features/school/navigation/school-navigation';
 import { initials } from '@/lib/school/admin-me';
 import { useSwitcher } from '@/lib/switcher-context';
 import type { NavItem } from '@/mock/portal';
-import { openMenuPage } from '@/lib/menu-nav';
 import { Maple } from '@/constants/maple';
-import { MapleLogo } from '@/components/brand/MapleLogo';
 import { isServed } from '@/lib/served';
 
 const AVATAR = Maple.blue;
+const SCHOOL_SEARCH_ITEMS = toSchoolFlatNav();
 
-/** The full-height sidebar: logo, links (the current one solid blue) and the set-up progress card. */
-function Side({ nav, active, progress }: { nav: readonly NavItem[]; active: string; progress: number }) {
-  const may = useCanOpen();
+/** Contextual Academic Setup progress card preserved in the unified sidebar footer on Academics. */
+function AcademicSetupCard({ progress }: { progress: number }) {
   return (
-    <View style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
-        <View style={styles.logoStack}>
-          <MapleLogo size={32} />
-          <Text style={styles.brandSub}>School Management</Text>
-        </View>
-      </Pressable>
-      <View style={styles.nav} accessibilityRole="menu">
-        {nav.filter((n) => may(n.href)).map((n) => {
-          const on = n.label === active;
-          return (
-            <Pressable
-              key={n.label}
-              style={({ hovered }) => [styles.item, on && styles.itemOn, hovered && !on && styles.itemHover]}
-              onPress={() => openMenuPage(n.href as never)}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={n.label}>
-              <Icon name={n.icon} size={20} color={on ? WHITE : TEXT} />
-              <Text style={[styles.itemText, on && styles.itemTextOn]}>{n.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <View style={styles.flex} />
-      <View style={styles.setup}>
-        <Icon name="book" size={34} color={BLUE} />
-        <Text style={styles.setupTitle}>Academic Setup</Text>
-        <Text style={styles.setupBody}>Set up your academic structure, grading, and learning framework.</Text>
-        <Text style={styles.setupPct}>{`${progress}% Complete`}</Text>
-        <Bar value={progress / 100} color={BLUE} height={6} style={styles.setupBar} />
-      </View>
+    <View style={styles.setup}>
+      <Icon name="book" size={30} color={BLUE} />
+      <Text style={styles.setupTitle}>Academic Setup</Text>
+      <Text style={styles.setupBody}>Set up your academic structure, grading, and learning framework.</Text>
+      <Text style={styles.setupPct}>{`${progress}% Complete`}</Text>
+      <Bar value={progress / 100} color={BLUE} height={6} style={styles.setupBar} />
     </View>
   );
 }
@@ -92,7 +65,7 @@ function Top({ school, name, notifications, nav }: { school: string; name: strin
   );
 }
 
-/** The Academics desktop frame (its own design, not the shared school frame): sidebar, top bar, page. */
+/** The Academics desktop frame: unified light institutional sidebar (with Academic Setup card), top bar, and page. */
 export function AcademicsFrame({
   nav,
   active,
@@ -101,19 +74,24 @@ export function AcademicsFrame({
   progress,
   children,
 }: {
-  nav: readonly NavItem[];
+  nav?: readonly NavItem[];
   active: string;
   school: string;
   me: { name: string; notifications: number };
   progress: number;
   children: ReactNode;
 }) {
+  const searchItems = nav && nav.length > 0 ? nav : SCHOOL_SEARCH_ITEMS;
   return (
     <DeskHost>
       <View style={styles.root}>
-        <Side nav={nav} active={active} progress={progress} />
+        <UnifiedSchoolSidebar
+          showBrandHeader
+          fallbackActive={active || 'Academic Structure'}
+          footer={<AcademicSetupCard progress={progress} />}
+        />
         <View style={styles.right}>
-          <Top school={school} name={me.name} notifications={me.notifications} nav={nav} />
+          <Top school={school} name={me.name} notifications={me.notifications} nav={searchItems} />
           <View style={styles.main}>{children}</View>
         </View>
       </View>
@@ -136,7 +114,7 @@ const styles = StyleSheet.create({
   itemHover: { backgroundColor: Maple.blueSoft },
   itemText: { fontSize: 14.5, color: TEXT },
   itemTextOn: { color: WHITE, fontWeight: '600' },
-  setup: { marginHorizontal: 18, padding: 16, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.blueSoft },
+  setup: { padding: 14, gap: 5, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: Maple.blueSoft },
   setupTitle: { marginTop: 6, fontSize: 15, fontWeight: '700', color: NAVY },
   setupBody: { fontSize: 13, lineHeight: 18, color: TEXT },
   setupPct: { marginTop: 8, fontSize: 11, fontWeight: '600', color: NAVY },

@@ -6,12 +6,13 @@ import { portalTabsFor } from '@/features/portal/PortalFrame';
 import { ACADEMICS_NAV } from '@/features/school/academics/academicsShape';
 import { BOOKS_NAV } from '@/features/school/accounting/BooksFrame';
 import { ADMIN_NAV } from '@/features/school/kit/AdminKit';
+import { resolveActiveSchoolItem } from '@/features/school/navigation/school-navigation';
 import { canOpen, type Who } from '@/lib/access/roles';
 import { isLiveDesign } from '@/lib/live-designs';
 import { navFor } from '@/lib/navigation';
+import { SPACE_FRAMES } from '@/lib/network/frames';
 import { ownFrame } from '@/lib/portal-frame';
 import { school } from '@/mock/portal';
-import { accounting } from '@/mock/school-admin';
 
 const APP_DIR = path.resolve(__dirname, '../../../app/(app)');
 const ADMIN_APP_DIR = path.join(APP_DIR, 'admin');
@@ -137,22 +138,20 @@ describe('School Admin sidebar navigation consistency', () => {
     expect(ownFrame('school', '/')).toBe('school');
   });
 
-  it('matches every AdminDesk active and BooksDesk sub prop to an actual sidebar item', () => {
-    const adminLabels = new Set(ADMIN_NAV.map((i) => i.label));
-    const booksChildren = new Set((BOOKS_NAV.find((g) => g.label === 'Accounting')?.children ?? []).map((c) => c.label));
+  it('matches every AdminDesk active and BooksDesk sub prop via the authoritative school resolver', () => {
     const mismatches: string[] = [];
 
     for (const file of walkTsx(SCHOOL_FEATURE_DIR)) {
       const src = fs.readFileSync(file, 'utf8');
       for (const m of src.matchAll(/<AdminDesk\b[^>]*>/g)) {
         const active = m[0].match(/\bactive="([^"]+)"/)?.[1];
-        if (!active || !adminLabels.has(active)) {
+        if (!active || !resolveActiveSchoolItem(null, active)) {
           mismatches.push(`${path.basename(file)}: unknown AdminDesk active="${active ?? ''}"`);
         }
       }
       for (const m of src.matchAll(/<BooksDesk\b[^>]*>/g)) {
         const sub = m[0].match(/\bsub="([^"]+)"/)?.[1];
-        if (!sub || !booksChildren.has(sub)) {
+        if (!sub || !resolveActiveSchoolItem(null, 'Accounting', sub)) {
           mismatches.push(`${path.basename(file)}: unknown BooksDesk sub="${sub ?? ''}"`);
         }
       }
@@ -161,7 +160,7 @@ describe('School Admin sidebar navigation consistency', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('gives every School Admin phone tab bar entry a valid route', () => {
+  it('gives every School Admin phone tab bar entry a valid route and fixes Settings More and Accounting Books routing', () => {
     for (const page of ALL_SCHOOL_PAGES) {
       const tabs = portalTabsFor('school', page) ?? [];
       expect(tabs.length).toBeGreaterThan(0);
@@ -169,24 +168,32 @@ describe('School Admin sidebar navigation consistency', () => {
         expect(routeFileExists(tab.href)).toBe(true);
       }
     }
+
+    const settingsTabs = portalTabsFor('school', '/admin/settings') ?? [];
+    const settingsMore = settingsTabs.find((t) => t.label === 'More');
+    expect(settingsMore?.href).toBe('/more');
+
+    for (const child of ['/admin/finance/chart-of-accounts', '/admin/finance/journal-entries']) {
+      const tabs = portalTabsFor('school', child) ?? [];
+      const booksTab = tabs.find((t) => t.label === 'Books');
+      expect(booksTab?.href).toBe('/admin/finance/accounting');
+    }
   });
 
-  it('deep-links every BOOKS_NAV accounting tab to a real AccountingDesk tab and respects Bursar/Accountant role boundaries', () => {
-    const validTabs = new Set<string>(accounting.tabs);
-    for (const link of collectGroupLinks(BOOKS_NAV)) {
-      if (!link.href?.includes('?tab=')) continue;
-      const tab = decodeURIComponent(link.href.split('?tab=')[1] ?? '');
-      expect(validTabs.has(tab)).toBe(true);
-    }
+  it('keeps School Network navigation free of duplicate destinations with an explicit return link to School Dashboard', () => {
+    const items = SPACE_FRAMES.school.nav.flatMap((g) => g.items);
+    const hrefs = items.map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(items.some((i) => i.href === '/' && /School Dashboard/i.test(i.label))).toBe(true);
+    expect(items.some((i) => i.key === 'profile' && /Public School Profile/i.test(i.label))).toBe(true);
+  });
 
+  it('enforces Bursar/Accountant role boundaries consistently across all School finance and leader routes', () => {
     const bursar: Who = { portals: ['school', 'teacher'], schoolRoles: ['registrar'], institution: false };
     const financePages = [
       '/admin/finance/fees',
       '/admin/finance/ledger',
       '/admin/finance/accounting',
-      '/admin/finance/accounting?tab=Accounts%20Payable',
-      '/admin/finance/accounting?tab=Bank%20Reconciliation',
-      '/admin/finance/accounting?tab=Financial%20Reports',
       '/admin/finance/chart-of-accounts',
       '/admin/finance/journal-entries',
       '/admin/subscription',

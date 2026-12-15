@@ -75,6 +75,7 @@ func (h *Handler) Mount(r chi.Router) {
 	})
 	h.mountSharedPages(r)
 	h.mountLearnerRecords(r)
+	h.mountSidebarNavigation(r)
 }
 
 func orNil(s string) *string {

@@ -6,6 +6,8 @@
  */
 import { useSyncExternalStore } from 'react';
 
+import { scheduleSidebarNavigationSave } from '@/lib/navigation-prefs-api';
+
 import type { CommandNavGroupId, CommandNavState } from './command-navigation-types';
 
 const STORAGE_KEY = 'maple.command.sidebar.v1';
@@ -83,6 +85,7 @@ export function toggleCommandGroup(groupId: CommandNavGroupId): void {
     },
   };
   writePersisted(state);
+  scheduleSidebarNavigationSave('command', state.collapsed, state.expandedGroups);
   emit();
 }
 
@@ -106,6 +109,23 @@ export function setCommandSidebarCollapsed(collapsed: boolean): void {
   state = {
     ...state,
     collapsed,
+    activeFlyoutGroup: collapsed ? state.activeFlyoutGroup : null,
+  };
+  writePersisted(state);
+  scheduleSidebarNavigationSave('command', state.collapsed, state.expandedGroups);
+  emit();
+}
+
+/** Hydrates sidebar preferences from PostgreSQL via the Go API (preserving any currently active group). */
+export function hydrateCommandNavState(collapsed: boolean, expandedGroups: readonly string[]): void {
+  const merged: Record<string, boolean> = { ...state.expandedGroups };
+  for (const id of expandedGroups) {
+    merged[id] = true;
+  }
+  state = {
+    ...state,
+    collapsed,
+    expandedGroups: merged,
     activeFlyoutGroup: collapsed ? state.activeFlyoutGroup : null,
   };
   writePersisted(state);

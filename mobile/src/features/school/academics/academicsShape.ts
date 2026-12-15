@@ -1,5 +1,6 @@
 import type { IconName } from '@/lib/icons';
 import type { AdminTable, NavItem, SubjectTone } from '@/mock/portal';
+import { toSchoolFlatNav } from '@/features/school/navigation/school-navigation';
 
 /** A table on the page; rowMenu is false for one whose rows open nothing, so they draw no options menu. */
 export type AcademicsTable = AdminTable & { rowMenu?: boolean };
@@ -7,30 +8,8 @@ export type AcademicsTable = AdminTable & { rowMenu?: boolean };
 /** A configuration table's layout: its title, buttons and columns. Rows come from sample or real data. */
 export type AdminTableShape = Omit<AcademicsTable, 'rows'>;
 
-/** The Academics page's own sidebar. */
-export const ACADEMICS_NAV = [
-  { label: 'Dashboard', icon: 'home', href: '/' },
-  { label: 'Students', icon: 'people', href: '/admin/rosters' },
-  { label: 'Admissions', icon: 'clipboard', href: '/admin/admissions' },
-  { label: 'Academics', icon: 'cap', href: '/admin/academics' },
-  { label: 'Timetable', icon: 'calendar', href: '/admin/timetable' },
-  { label: 'Attendance', icon: 'qr', href: '/admin/attendance' },
-  { label: 'QR Scanner', icon: 'scan', href: '/admin/scan' },
-  { label: 'Report Cards', icon: 'clipboard', href: '/admin/report-cards' },
-  { label: 'Library', icon: 'library', href: '/admin/library' },
-  { label: 'Fees & Finance', icon: 'wallet', href: '/admin/finance/fees' },
-  { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
-  { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
-  { label: 'Chart of Accounts', icon: 'clipboard', href: '/admin/finance/chart-of-accounts' },
-  { label: 'Journal Entries', icon: 'doc', href: '/admin/finance/journal-entries' },
-  { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
-  { label: 'School Network', icon: 'globe', href: '/network/school' },
-  { label: 'Communication', icon: 'chat', href: '/messages' },
-  { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
-  { label: 'Settings', icon: 'settings', href: '/admin/settings' },
-  { label: 'Subscription & Billing', icon: 'receipt', href: '/admin/subscription' },
-  { label: 'Onboarding', icon: 'scan', href: '/admin/onboarding' },
-] as readonly NavItem[];
+/** Shared Institution Admin navigation list projected from the single authoritative registry. */
+export const ACADEMICS_NAV: readonly NavItem[] = toSchoolFlatNav();
 
 /** The summary strip's parts; counts come from sample or real data. */
 export const ACADEMICS_SECTIONS = [

@@ -15,32 +15,10 @@ import type { NavItem } from '@/features/portal/portalTypes';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Palette } from '@/constants/palette';
+import { toSchoolFlatNav } from '@/features/school/navigation/school-navigation';
 
-/** Every school-admin page shares this sidebar; the current page is tinted blue. */
-export const ADMIN_NAV: readonly NavItem[] = [
-  { label: 'Dashboard', icon: 'home', href: '/' },
-  { label: 'Students', icon: 'people', href: '/admin/rosters' },
-  { label: 'Admissions', icon: 'clipboard', href: '/admin/admissions' },
-  { label: 'Academics', icon: 'cap', href: '/admin/academics' },
-  { label: 'Timetable', icon: 'calendar', href: '/admin/timetable' },
-  { label: 'Attendance', icon: 'qr', href: '/admin/attendance' },
-  { label: 'QR Scanner', icon: 'scan', href: '/admin/scan' },
-  { label: 'Report Cards', icon: 'clipboard', href: '/admin/report-cards' },
-  { label: 'Library', icon: 'library', href: '/admin/library' },
-  { label: 'Fees & Finance', icon: 'wallet', href: '/admin/finance/fees' },
-  { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
-  { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
-  { label: 'Chart of Accounts', icon: 'clipboard', href: '/admin/finance/chart-of-accounts' },
-  { label: 'Journal Entries', icon: 'doc', href: '/admin/finance/journal-entries' },
-  { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
-  { label: 'School Network', icon: 'globe', href: '/network/school' },
-  { label: 'Rosters', icon: 'columns', href: '/admin/rosters' },
-  { label: 'Communication', icon: 'chat', href: '/messages' },
-  { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
-  { label: 'Settings', icon: 'settings', href: '/admin/settings' },
-  { label: 'Subscription & Billing', icon: 'receipt', href: '/admin/subscription' },
-  { label: 'Onboarding', icon: 'scan', href: '/admin/onboarding' },
-];
+/** Every school-admin page shares this authoritative navigation projection. */
+export const ADMIN_NAV: readonly NavItem[] = toSchoolFlatNav();
 
 export interface AdminMe {
   name: string;
@@ -56,11 +34,23 @@ export function useAdminMe(me: AdminMe): AdminMe {
   return frameIdentity(me, signedIn.data?.full_name);
 }
 
-/** A school-admin desktop page: the shared top bar and sidebar around the page. */
-export function AdminDesk({ me, search, active, children }: { me: AdminMe; search: string; active: string; children: ReactNode }) {
+/** A school-admin desktop page: the shared top bar and unified light sidebar around the page. */
+export function AdminDesk({
+  me,
+  search,
+  active,
+  sub,
+  children,
+}: {
+  me: AdminMe;
+  search: string;
+  active: string;
+  sub?: string;
+  children: ReactNode;
+}) {
   const shown = useAdminMe(me);
   return (
-    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active}>
+    <SchoolDesk search={search} me={shown} nav={ADMIN_NAV} active={active} sub={sub}>
       {children}
     </SchoolDesk>
   );

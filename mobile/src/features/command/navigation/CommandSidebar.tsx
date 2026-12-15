@@ -9,7 +9,7 @@
  *   parent group, Finance compact non-clickable subsection headings, and preserved scroll offset.
  */
 import { router, usePathname } from 'expo-router';
-import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { MapleLogo } from '@/components/brand/MapleLogo';
@@ -17,9 +17,13 @@ import { Icon } from '@/components/icon';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 import { NAVY, WHITE } from '@/features/portal/tokens';
-import { useOptionalCanOpen } from '@/lib/access/use-role';
+import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import { openMenuPage } from '@/lib/menu-nav';
 import { DESIGN_DATA } from '@/lib/mock';
+import {
+  fetchSidebarNavigation,
+  type SidebarHealthPayload,
+} from '@/lib/navigation-prefs-api';
 
 import {
   buildVisibleCommandNav,
@@ -27,6 +31,7 @@ import {
 } from './command-navigation';
 import {
   ensureCommandGroupExpanded,
+  hydrateCommandNavState,
   setCommandActiveFlyout,
   setCommandSidebarScrollOffset,
   toggleCommandGroup,
@@ -46,6 +51,7 @@ const ACCENT_BAR = Maple.blueLine;
 
 const EXPANDED_WIDTH = 232;
 const COLLAPSED_WIDTH = 70;
+const useSafeCanOpen = typeof useOptionalCanOpen === 'function' ? useOptionalCanOpen : useCanOpen;
 
 export interface UnifiedCommandSidebarProps {
   /** Fallback active group/item label when rendered outside Expo Router pathname (e.g. unit tests). */
@@ -70,13 +76,15 @@ function ChildRow({
   item,
   selected,
   design,
+  liveBadges,
 }: {
   item: CommandNavItem;
   selected: boolean;
   design: boolean;
+  liveBadges?: Record<string, number>;
 }) {
   const disabled = item.status !== 'available';
-  const count = design ? item.designCount : undefined;
+  const count = design ? item.designCount : liveBadges?.[item.id];
   return (
     <Pressable
       disabled={disabled}
@@ -116,12 +124,14 @@ function ExpandedGroup({
   activeGroupId,
   expanded,
   design,
+  liveBadges,
 }: {
   entry: VisibleCommandGroup;
   activeItemId?: string;
   activeGroupId?: string;
   expanded: boolean;
   design: boolean;
+  liveBadges?: Record<string, number>;
 }) {
   const { group } = entry;
   const parentActive = activeGroupId === group.id;
@@ -159,6 +169,7 @@ function ExpandedGroup({
                     item={item}
                     selected={item.id === activeItemId}
                     design={design}
+                    liveBadges={liveBadges}
                   />
                 ))}
               </View>
@@ -170,6 +181,7 @@ function ExpandedGroup({
                 item={item}
                 selected={item.id === activeItemId}
                 design={design}
+                liveBadges={liveBadges}
               />
             ))
           )}
@@ -183,10 +195,12 @@ function CollapsedFlyout({
   entry,
   activeItemId,
   design,
+  liveBadges,
 }: {
   entry: VisibleCommandGroup;
   activeItemId?: string;
   design: boolean;
+  liveBadges?: Record<string, number>;
 }) {
   return (
     <View style={styles.flyout} accessibilityRole="menu" accessibilityLabel={`${entry.group.label} menu`}>
@@ -211,6 +225,7 @@ function CollapsedFlyout({
                     item={item}
                     selected={item.id === activeItemId}
                     design={design}
+                    liveBadges={liveBadges}
                   />
                 ))}
               </View>
@@ -221,6 +236,7 @@ function CollapsedFlyout({
                 item={item}
                 selected={item.id === activeItemId}
                 design={design}
+                liveBadges={liveBadges}
               />
             ))}
       </ScrollView>
@@ -232,14 +248,30 @@ export function UnifiedCommandSidebar({
   fallbackActive,
   fallbackSub,
   footer,
-  healthStatus = 'unavailable',
+  healthStatus,
   showUnavailable = false,
 }: UnifiedCommandSidebarProps) {
   const pathname = usePathname();
-  const may = useOptionalCanOpen();
+  const may = useSafeCanOpen();
   const navState = useCommandNavState();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const restoredScroll = useRef(false);
+  const [liveHealth, setLiveHealth] = useState<SidebarHealthPayload | null>(null);
+  const [liveBadges, setLiveBadges] = useState<Record<string, number> | undefined>(undefined);
+
+  // Hydrate persisted sidebar preferences, live platform health, and queue badges from the Go API.
+  useEffect(() => {
+    let active = true;
+    void fetchSidebarNavigation('command').then((payload) => {
+      if (!active || !payload) return;
+      hydrateCommandNavState(payload.collapsed, payload.expanded_groups);
+      if (payload.health) setLiveHealth(payload.health);
+      if (payload.badges) setLiveBadges(payload.badges);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visible = useMemo(
     () => buildVisibleCommandNav({ design: DESIGN_DATA, showUnavailable, may: may ?? undefined }),
@@ -280,17 +312,18 @@ export function UnifiedCommandSidebar({
   const activeItemId = activeMatch?.item.id;
   const activeGroupId = activeMatch?.groupId;
 
+  const effectiveHealth = healthStatus ?? liveHealth?.status ?? 'unavailable';
   const healthDotColor =
-    healthStatus === 'healthy'
+    effectiveHealth === 'healthy'
       ? Maple.success
-      : healthStatus === 'degraded'
+      : effectiveHealth === 'degraded'
         ? Maple.error
         : SECONDARY_TEXT;
   const healthLabel =
-    healthStatus === 'healthy'
-      ? 'System Health: operational'
-      : healthStatus === 'degraded'
-        ? 'System Health: attention needed'
+    effectiveHealth === 'healthy'
+      ? `System Health: ${liveHealth?.summary ?? 'operational'}`
+      : effectiveHealth === 'degraded'
+        ? `System Health: ${liveHealth?.summary ?? 'attention needed'}`
         : 'System Health: open System Operations';
 
   const flyoutEntry = collapsed && navState.activeFlyoutGroup
@@ -394,6 +427,7 @@ export function UnifiedCommandSidebar({
               activeGroupId={activeGroupId}
               expanded={Boolean(navState.expandedGroups[entry.group.id])}
               design={DESIGN_DATA}
+              liveBadges={liveBadges}
             />
           );
         })}
@@ -481,17 +515,19 @@ export function UnifiedCommandSidebar({
             onPress={() => router.push('/command/ops' as never)}
             accessibilityRole="link"
             accessibilityLabel="Platform Status: view live service telemetry in System Operations">
-            <View style={[styles.statusIcon, { backgroundColor: healthStatus === 'degraded' ? Maple.error : ACTIVE_BG }]}>
+            <View style={[styles.statusIcon, { backgroundColor: effectiveHealth === 'degraded' ? Maple.error : ACTIVE_BG }]}>
               <Icon name="pulse" size={14} color={WHITE} />
             </View>
             <View style={styles.flex}>
               <Text style={styles.statusTitle} numberOfLines={1}>Platform Status</Text>
               <Text style={styles.statusBody} numberOfLines={1}>
-                {healthStatus === 'healthy'
-                  ? 'All systems operational'
-                  : healthStatus === 'degraded'
-                    ? 'Active incident detected'
-                    : 'View live ops telemetry'}
+                {liveHealth?.summary
+                  ? liveHealth.summary
+                  : effectiveHealth === 'healthy'
+                    ? 'All systems operational'
+                    : effectiveHealth === 'degraded'
+                      ? 'Active incident detected'
+                      : 'View live ops telemetry'}
               </Text>
             </View>
           </Pressable>
@@ -500,7 +536,7 @@ export function UnifiedCommandSidebar({
 
       {/* Collapsed Rail Flyout Menu */}
       {flyoutEntry ? (
-        <CollapsedFlyout entry={flyoutEntry} activeItemId={activeItemId} design={DESIGN_DATA} />
+        <CollapsedFlyout entry={flyoutEntry} activeItemId={activeItemId} design={DESIGN_DATA} liveBadges={liveBadges} />
       ) : null}
     </View>
   );

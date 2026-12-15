@@ -14,6 +14,14 @@ import {
   toggleCommandGroup,
   useCommandNavState,
 } from '@/features/command/navigation/command-navigation-state';
+import {
+  buildVisibleSchoolNav,
+  resolveActiveSchoolItem,
+} from '@/features/school/navigation/school-navigation';
+import {
+  toggleSchoolGroup,
+  useSchoolNavState,
+} from '@/features/school/navigation/school-navigation-state';
 import { useStyles } from '@/hooks/use-styles';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA } from '@/lib/mock';
@@ -123,11 +131,88 @@ function CommandAdminMoreMenu() {
   );
 }
 
+/** Grouped, expandable Institution Admin menu for mobile & tablet, consuming the single authoritative school registry. */
+function SchoolAdminMoreMenu() {
+  const { styles, theme } = useStyles(makeStyles);
+  const pathname = usePathname();
+  const may = useOptionalCanOpen();
+  const navState = useSchoolNavState();
+  const visible = useMemo(
+    () => buildVisibleSchoolNav({ showUnavailable: false, may: may ?? undefined }),
+    [may],
+  );
+  const active = useMemo(() => resolveActiveSchoolItem(pathname), [pathname]);
+
+  return (
+    <Screen title="School Administration" subtitle="All permitted school management pages">
+      <Card>
+        {visible.topItems.map((item) => (
+          <Row
+            key={item.id}
+            icon={item.icon}
+            title={item.label}
+            badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
+            onPress={() => router.navigate(item.href as Href)}
+          />
+        ))}
+      </Card>
+      {visible.groups.map((entry) => {
+        const expanded =
+          Boolean(navState.expandedGroups[entry.group.id]) || active?.groupId === entry.group.id;
+        return (
+          <Card key={entry.group.id}>
+            <Pressable
+              style={styles.groupHead}
+              onPress={() => toggleSchoolGroup(entry.group.id)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              accessibilityLabel={`${entry.group.label} group`}>
+              <Icon name={entry.group.icon} size={18} color={theme.accentText} />
+              <Text style={styles.groupTitle}>{entry.group.label}</Text>
+              <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={16} color={theme.textSecondary} />
+            </Pressable>
+            {expanded ? (
+              <View style={styles.groupBody}>
+                {entry.items.map((item) => (
+                  <Row
+                    key={item.id}
+                    icon={item.icon}
+                    title={item.label}
+                    badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
+                    onPress={() => router.navigate(item.href as Href)}
+                  />
+                ))}
+              </View>
+            ) : null}
+          </Card>
+        );
+      })}
+      {visible.standaloneItems.length > 0 ? (
+        <Card>
+          {visible.standaloneItems.map((item) => (
+            <Row
+              key={item.id}
+              icon={item.icon}
+              title={item.label}
+              badge={active?.item.id === item.id ? <Badge label="Active" tone="accent" /> : undefined}
+              onPress={() => router.navigate(item.href as Href)}
+            />
+          ))}
+        </Card>
+      ) : null}
+      {DESIGN_DATA ? null : <SignInAComputer />}
+    </Screen>
+  );
+}
+
 /** On phones: everything in the portal's menu that the tab bar can't fit. */
 export default function MoreScreen() {
   const { portal } = usePortal();
   if (portal === 'command') {
     return <CommandAdminMoreMenu />;
+  }
+  if (portal === 'school') {
+    return <SchoolAdminMoreMenu />;
   }
   const all = navFor(portal, DESIGN_DATA);
   const { tabs } = tabBar(all);

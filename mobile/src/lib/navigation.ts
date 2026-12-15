@@ -6,6 +6,7 @@
  * appear in builds with EXPO_PUBLIC_MOCK_DATA=true (see lib/mock.ts).
  */
 import { commandShellNavItems } from '@/features/command/navigation/command-navigation';
+import { schoolShellNavItems } from '@/features/school/navigation/school-navigation';
 import { compassHref, LIVE_COMPASS_SECTIONS } from './careers/sections';
 import type { IconName } from './icons';
 import { PUBLIC_PREVIEWS } from './public-previews';
@@ -80,7 +81,6 @@ const lessons: NavItem = { ...item('lessons', 'Lessons', '/learn/live', 'play'),
 const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers'] };
 const curriculum = item('curriculum', 'Curriculum', '/curriculum', 'map');
 const fees = item('fees', 'Fees', '/fees', 'wallet');
-const school = item('school', 'Set-up', '/admin/onboarding', 'school');
 const messages = item('messages', 'Messages', '/messages', 'chat');
 
 // Order matters: on phones the first four (or five) become tabs, unless the menu numbers its tabs.
@@ -161,34 +161,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     item('approvals', 'Approvals', '/family/approvals', 'check'),
     item('family-settings', 'Settings', '/family/settings', 'person'),
   ],
-  school: [
-    // All School Admin pages run on the live Go API and are exposed in both live and design builds.
-    { ...home, label: 'Dashboard' },
-    school,
-    item('fees', 'Fees & Finance', '/admin/finance/fees', 'wallet'),
-    lessons,
-    item('library', 'Library', '/admin/library', 'library'),
-    messages,
-    curriculum,
-    item('rosters', 'Rosters', '/admin/rosters', 'people'),
-    item('timetable', 'Timetable', '/admin/timetable', 'calendar'),
-    item('attendance-monitor', 'Attendance', '/admin/attendance', 'check'),
-    item('qr-scanner', 'QR scanner', '/admin/scan', 'scan'),
-    item('report-cards', 'Report cards', '/admin/report-cards', 'clipboard'),
-    item('academics', 'Academic year', '/admin/academics', 'map'),
-    item('ledger', 'Student ledger', '/admin/finance/ledger', 'wallet'),
-    item('accounting', 'Accounting', '/admin/finance/accounting', 'chart'),
-    item('chart-of-accounts', 'Chart of accounts', '/admin/finance/chart-of-accounts', 'clipboard'),
-    item('journal-entries', 'Journal entries', '/admin/finance/journal-entries', 'doc'),
-    pricing,
-    item('admin-settings', 'Roles and audit', '/admin/settings', 'person'),
-    item('subscription', 'Subscription & billing', '/admin/subscription', 'receipt'),
-    item('admissions', 'Admissions', '/admin/admissions', 'clipboard'),
-    item('school-growth', 'School growth', '/admin/growth', 'pulse'),
-    // School Community merged into School Network (docs/school-network.md): the school's dashboard there.
-    item('community', 'School Network', '/network/school', 'globe'),
-    item('school-profile', 'School profile', '/admin/school-profile', 'building'),
-  ],
+  school: [...schoolShellNavItems(), pricing],
   command: commandShellNavItems(),
 };
 

@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { RefScale } from '@/features/public/home/RefScale';
-import { useCanOpen } from '@/lib/access/use-role';
+import { UnifiedSchoolSidebar } from '@/features/school/navigation/SchoolSidebar';
+import { useCanOpen, useOptionalCanOpen } from '@/lib/access/use-role';
 import type { IconName } from '@/lib/icons';
 import { useSwitcher } from '@/lib/switcher-context';
 import type { NavItem, PortalChild } from './portalTypes';
@@ -22,6 +23,8 @@ import { Overlay } from '@/constants/palette';
 import { isServed } from '@/lib/served';
 import { HIDDEN } from '@/lib/hidden';
 
+
+const useSafeCanOpen = typeof useOptionalCanOpen === 'function' ? useOptionalCanOpen : useCanOpen;
 
 /** The parent and school-admin desktop top bar's height at the designs' scale. */
 export const PORTAL_TOP_HEIGHT = 86;
@@ -94,14 +97,17 @@ export function SideNav({ heading, items, active }: { heading?: string; items: r
   );
 }
 
-/** A grey rounded search field with instant portal route handoff when `items` are supplied. */
+/** A grey rounded search field with role-filtered instant portal route handoff when `items` are supplied. */
 export function SearchField({ placeholder, style, items }: { placeholder: string; style?: object; items?: readonly NavItem[] }) {
   const [query, setQuery] = useState('');
+  const may = useSafeCanOpen();
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q || !items?.length) return [];
-    return items.filter((n) => n.href && `${n.label} ${n.href}`.toLowerCase().includes(q)).slice(0, 7);
-  }, [items, query]);
+    return items
+      .filter((n) => n.href && (!may || may(n.href)) && `${n.label} ${n.href}`.toLowerCase().includes(q))
+      .slice(0, 7);
+  }, [items, may, query]);
   const jump = (href: string) => {
     setQuery('');
     router.push(href as never);
@@ -310,13 +316,14 @@ export function SchoolTopBar({
   );
 }
 
-/** A school-admin desktop page: top bar, sidebar and the page beside it. */
+/** A school-admin desktop page: top bar, unified light institutional sidebar, and the page beside it. */
 export function SchoolDesk({
   search,
   me,
   help,
   nav,
   active,
+  sub,
   children,
 }: {
   search: string;
@@ -324,13 +331,14 @@ export function SchoolDesk({
   help?: boolean;
   nav: readonly NavItem[];
   active: string;
+  sub?: string;
   children: ReactNode;
 }) {
   return (
     <DeskHost>
       <SchoolTopBar search={search} me={me} help={help} nav={nav} />
       <View style={styles.body}>
-        <SideNav items={nav} active={active} />
+        <UnifiedSchoolSidebar fallbackActive={active} fallbackSub={sub} />
         <View style={styles.main}>{children}</View>
       </View>
     </DeskHost>
@@ -412,16 +420,15 @@ function schoolTabs(path: string): readonly PortalTab[] {
   if (path === '/admin/library') return [home, students, { label: 'Library', icon: 'columns', href: path }, messages, more];
   if (path === '/admin/attendance' || path === '/admin/scan') return [home, students, { label: 'Attendance', icon: 'qr', href: '/admin/attendance' }, { label: 'Scan', icon: 'scan', href: '/admin/scan' }, more];
   if (path.startsWith('/admin/finance') || path === '/admin/accounting') {
-    const booksHref = path === '/admin/finance/chart-of-accounts' || path === '/admin/finance/journal-entries' ? path : '/admin/finance/accounting';
     return [
       home,
       { label: 'Fees', icon: 'wallet', href: '/admin/finance/fees' },
       { label: 'Ledger', icon: 'doc', href: '/admin/finance/ledger' },
-      { label: 'Books', icon: 'chart', href: booksHref },
+      { label: 'Books', icon: 'chart', href: '/admin/finance/accounting' },
       more,
     ];
   }
-  if (path === '/admin/settings') return [home, students, finance, messages, { ...more, href: path }];
+  if (path === '/admin/settings') return [home, students, finance, messages, more];
   if (path === '/admin/onboarding') return ONBOARDING_TABS;
   return ADMIN_TABS;
 }
