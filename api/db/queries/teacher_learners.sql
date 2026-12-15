@@ -11,10 +11,12 @@ SELECT
     (SELECT COUNT(*)::int FROM teacher_cohort_students s WHERE s.cohort_id = c.id) AS student_count
 FROM teacher_cohorts c
 WHERE c.teacher_id = $1
-  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal; unsorted items (no class, not
+  -- personal) show where show_unsorted says (Workspace.ShowsUnsorted);
   -- otherwise only cohorts linked to this teacher's class at that school.
   AND (sqlc.arg(workspace_school)::bigint = 0
-       OR (sqlc.arg(workspace_school)::bigint = -1 AND c.class_id IS NULL)
+       OR (c.class_id IS NULL AND c.personal AND sqlc.arg(workspace_school)::bigint = -1)
+       OR (c.class_id IS NULL AND NOT c.personal AND sqlc.arg(show_unsorted)::boolean)
        OR EXISTS (SELECT 1 FROM classes_class wc
                   WHERE wc.id = c.class_id AND wc.teacher_id = c.teacher_id
                     AND wc.institution_id = sqlc.arg(workspace_school)::bigint))
@@ -24,18 +26,24 @@ ORDER BY c.created_at ASC, c.id ASC;
 SELECT id, teacher_id, class_id, title, term, color_key
 FROM teacher_cohorts
 WHERE teacher_cohorts.id = $1 AND teacher_cohorts.teacher_id = $2
-  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal; unsorted items (no class, not
+  -- personal) show where show_unsorted says (Workspace.ShowsUnsorted);
   -- otherwise only cohorts linked to this teacher's class at that school.
   AND (sqlc.arg(workspace_school)::bigint = 0
-       OR (sqlc.arg(workspace_school)::bigint = -1 AND teacher_cohorts.class_id IS NULL)
+       OR (teacher_cohorts.class_id IS NULL AND teacher_cohorts.personal AND sqlc.arg(workspace_school)::bigint = -1)
+       OR (teacher_cohorts.class_id IS NULL AND NOT teacher_cohorts.personal AND sqlc.arg(show_unsorted)::boolean)
        OR EXISTS (SELECT 1 FROM classes_class wc
                   WHERE wc.id = teacher_cohorts.class_id AND wc.teacher_id = teacher_cohorts.teacher_id
                     AND wc.institution_id = sqlc.arg(workspace_school)::bigint));
 
 -- name: CreateTeacherCohort :one
-INSERT INTO teacher_cohorts (teacher_id, class_id, title, term, color_key)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO teacher_cohorts (teacher_id, class_id, title, term, color_key, personal)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, teacher_id, class_id, title, term, color_key;
+
+-- name: MoveTeacherCohort :exec
+-- Moves the cohort into one of the teacher's school classes, or into their personal teaching (no class).
+UPDATE teacher_cohorts SET class_id = $3, personal = $4 WHERE id = $1 AND teacher_id = $2;
 
 -- name: CreateTeacherCohortCompetency :one
 INSERT INTO teacher_cohort_competencies (cohort_id, slug, label, position)

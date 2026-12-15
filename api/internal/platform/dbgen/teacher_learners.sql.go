@@ -31,8 +31,8 @@ func (q *Queries) CohortHasStudent(ctx context.Context, arg CohortHasStudentPara
 }
 
 const createTeacherCohort = `-- name: CreateTeacherCohort :one
-INSERT INTO teacher_cohorts (teacher_id, class_id, title, term, color_key)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO teacher_cohorts (teacher_id, class_id, title, term, color_key, personal)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, teacher_id, class_id, title, term, color_key
 `
 
@@ -42,6 +42,7 @@ type CreateTeacherCohortParams struct {
 	Title     string
 	Term      string
 	ColorKey  string
+	Personal  bool
 }
 
 type CreateTeacherCohortRow struct {
@@ -60,6 +61,7 @@ func (q *Queries) CreateTeacherCohort(ctx context.Context, arg CreateTeacherCoho
 		arg.Title,
 		arg.Term,
 		arg.ColorKey,
+		arg.Personal,
 	)
 	var i CreateTeacherCohortRow
 	err := row.Scan(
@@ -182,10 +184,12 @@ const getTeacherCohortByID = `-- name: GetTeacherCohortByID :one
 SELECT id, teacher_id, class_id, title, term, color_key
 FROM teacher_cohorts
 WHERE teacher_cohorts.id = $1 AND teacher_cohorts.teacher_id = $2
-  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal; unsorted items (no class, not
+  -- personal) show where show_unsorted says (Workspace.ShowsUnsorted);
   -- otherwise only cohorts linked to this teacher's class at that school.
   AND ($3::bigint = 0
-       OR ($3::bigint = -1 AND teacher_cohorts.class_id IS NULL)
+       OR (teacher_cohorts.class_id IS NULL AND teacher_cohorts.personal AND $3::bigint = -1)
+       OR (teacher_cohorts.class_id IS NULL AND NOT teacher_cohorts.personal AND $4::boolean)
        OR EXISTS (SELECT 1 FROM classes_class wc
                   WHERE wc.id = teacher_cohorts.class_id AND wc.teacher_id = teacher_cohorts.teacher_id
                     AND wc.institution_id = $3::bigint))
@@ -195,6 +199,7 @@ type GetTeacherCohortByIDParams struct {
 	ID              int64
 	TeacherID       int64
 	WorkspaceSchool int64
+	ShowUnsorted    bool
 }
 
 type GetTeacherCohortByIDRow struct {
@@ -207,7 +212,12 @@ type GetTeacherCohortByIDRow struct {
 }
 
 func (q *Queries) GetTeacherCohortByID(ctx context.Context, arg GetTeacherCohortByIDParams) (GetTeacherCohortByIDRow, error) {
-	row := q.db.QueryRow(ctx, getTeacherCohortByID, arg.ID, arg.TeacherID, arg.WorkspaceSchool)
+	row := q.db.QueryRow(ctx, getTeacherCohortByID,
+		arg.ID,
+		arg.TeacherID,
+		arg.WorkspaceSchool,
+		arg.ShowUnsorted,
+	)
 	var i GetTeacherCohortByIDRow
 	err := row.Scan(
 		&i.ID,
@@ -421,10 +431,12 @@ SELECT
     (SELECT COUNT(*)::int FROM teacher_cohort_students s WHERE s.cohort_id = c.id) AS student_count
 FROM teacher_cohorts c
 WHERE c.teacher_id = $1
-  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal (no school class),
+  -- Workspace (internal/teacherscope): 0 = every workspace, -1 = personal; unsorted items (no class, not
+  -- personal) show where show_unsorted says (Workspace.ShowsUnsorted);
   -- otherwise only cohorts linked to this teacher's class at that school.
   AND ($2::bigint = 0
-       OR ($2::bigint = -1 AND c.class_id IS NULL)
+       OR (c.class_id IS NULL AND c.personal AND $2::bigint = -1)
+       OR (c.class_id IS NULL AND NOT c.personal AND $3::boolean)
        OR EXISTS (SELECT 1 FROM classes_class wc
                   WHERE wc.id = c.class_id AND wc.teacher_id = c.teacher_id
                     AND wc.institution_id = $2::bigint))
@@ -434,6 +446,7 @@ ORDER BY c.created_at ASC, c.id ASC
 type ListTeacherCohortsParams struct {
 	TeacherID       int64
 	WorkspaceSchool int64
+	ShowUnsorted    bool
 }
 
 type ListTeacherCohortsRow struct {
@@ -448,7 +461,7 @@ type ListTeacherCohortsRow struct {
 
 // Queries for the Teacher Mastery Heatmap & 1-Click Intervention Centre (/teach/learners).
 func (q *Queries) ListTeacherCohorts(ctx context.Context, arg ListTeacherCohortsParams) ([]ListTeacherCohortsRow, error) {
-	rows, err := q.db.Query(ctx, listTeacherCohorts, arg.TeacherID, arg.WorkspaceSchool)
+	rows, err := q.db.Query(ctx, listTeacherCohorts, arg.TeacherID, arg.WorkspaceSchool, arg.ShowUnsorted)
 	if err != nil {
 		return nil, err
 	}
@@ -473,6 +486,28 @@ func (q *Queries) ListTeacherCohorts(ctx context.Context, arg ListTeacherCohorts
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveTeacherCohort = `-- name: MoveTeacherCohort :exec
+UPDATE teacher_cohorts SET class_id = $3, personal = $4 WHERE id = $1 AND teacher_id = $2
+`
+
+type MoveTeacherCohortParams struct {
+	ID        int64
+	TeacherID int64
+	ClassID   pgtype.Int8
+	Personal  bool
+}
+
+// Moves the cohort into one of the teacher's school classes, or into their personal teaching (no class).
+func (q *Queries) MoveTeacherCohort(ctx context.Context, arg MoveTeacherCohortParams) error {
+	_, err := q.db.Exec(ctx, moveTeacherCohort,
+		arg.ID,
+		arg.TeacherID,
+		arg.ClassID,
+		arg.Personal,
+	)
+	return err
 }
 
 const upsertCohortMasteryScore = `-- name: UpsertCohortMasteryScore :one

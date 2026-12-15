@@ -194,3 +194,94 @@ func TestClassSpacesStayInTheirSchool(t *testing.T) {
 		t.Fatalf("other school list = %d, want 403", code)
 	}
 }
+
+// TestUnsortedClassSpacesFollowTheTeachersSchools checks where a class space tied to no school class
+// and not marked personal shows, as Edwin decided: an independent teacher's is personal; a teacher
+// at one school has it in that school; a teacher at several schools sees it in every workspace
+// until they move it into a school class or their personal teaching.
+func TestUnsortedClassSpacesFollowTheTeachersSchools(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	ctx := context.Background()
+	const path = "/api/v1/teacher/class-spaces/"
+
+	unsorted := func(teacher int64) string {
+		t.Helper()
+		var id int64
+		if err := w.Pool.QueryRow(ctx, `INSERT INTO teacher_class_spaces (teacher_id, title, join_code)
+			VALUES ($1::bigint, 'Unsorted', 'U' || $1::bigint::text || '-' || floor(random() * 1e9)::text) RETURNING id`, teacher).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return strconv.FormatInt(id, 10)
+	}
+	shows := func(teacher int64, workspace, id string) bool {
+		t.Helper()
+		code, body := w.CallWithHeaders(teacher, http.MethodGet, path, nil, map[string]string{"X-Maple-School": workspace})
+		if code != http.StatusOK {
+			t.Fatalf("list in %s = %d %v", workspace, code, body)
+		}
+		for _, s := range body["spaces"].([]any) {
+			if strconv.FormatInt(int64(s.(map[string]any)["id"].(float64)), 10) == id {
+				return true
+			}
+		}
+		return false
+	}
+
+	// An independent teacher's unsorted space is their personal teaching.
+	independent := w.Person("teacher", "", 0)
+	if id := unsorted(independent); !shows(independent, "personal", id) {
+		t.Error("an independent teacher's unsorted space is personal")
+	}
+
+	// A teacher at one school: the school has it, their personal teaching doesn't.
+	one := w.School("Unsorted One")
+	single := w.Person("teacher", "subject_teacher", one)
+	id := unsorted(single)
+	if !shows(single, strconv.FormatInt(one, 10), id) || shows(single, "personal", id) {
+		t.Error("a one-school teacher's unsorted space belongs to that school only")
+	}
+
+	// A teacher at two schools sees it everywhere until they move it.
+	a, b := w.School("Unsorted A"), w.School("Unsorted B")
+	teacher := w.Person("teacher", "subject_teacher", a)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, b, teacher); err != nil {
+		t.Fatal(err)
+	}
+	classA := w.Class(a, teacher)
+	sa, sb := strconv.FormatInt(a, 10), strconv.FormatInt(b, 10)
+	id = unsorted(teacher)
+	for _, ws := range []string{sa, sb, "personal"} {
+		if !shows(teacher, ws, id) {
+			t.Errorf("a two-school teacher's unsorted space shows in %s", ws)
+		}
+	}
+	move := func(ws string, body map[string]any, want int) {
+		t.Helper()
+		if code, out := w.CallWithHeaders(teacher, http.MethodPatch, path+id+"/", body, map[string]string{"X-Maple-School": ws}); code != want {
+			t.Fatalf("move %v from %s = %d %v, want %d", body, ws, code, out, want)
+		}
+	}
+	move(sb, map[string]any{"class_id": classA}, http.StatusBadRequest) // school A's class, from school B
+	move(sa, map[string]any{"class_id": classA}, http.StatusOK)
+	if !shows(teacher, sa, id) || shows(teacher, sb, id) || shows(teacher, "personal", id) {
+		t.Error("moved into school A's class, it shows only in school A")
+	}
+	move(sa, map[string]any{"personal": true}, http.StatusOK)
+	if shows(teacher, sa, id) || shows(teacher, sb, id) || !shows(teacher, "personal", id) {
+		t.Error("moved into personal teaching, it shows only there")
+	}
+	// A space made in the personal workspace stays personal.
+	code, own := w.CallWithHeaders(teacher, http.MethodPost, path, map[string]any{"title": "Mine", "subject": "Maths", "capacity": 30},
+		map[string]string{"X-Maple-School": "personal"})
+	if code != http.StatusCreated {
+		t.Fatalf("personal create = %d %v", code, own)
+	}
+	if mine := strconv.FormatInt(int64(own["id"].(float64)), 10); shows(teacher, sa, mine) {
+		t.Error("a space made in personal teaching doesn't show in a school")
+	}
+}

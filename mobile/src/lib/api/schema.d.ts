@@ -15598,6 +15598,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/learners/cohorts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a cohort into one of the teacher's classes in this workspace, or into their personal teaching */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
+                    "X-Maple-School"?: components["parameters"]["TeacherWorkspace"];
+                };
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        class_id?: number;
+                        personal?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Moved cohort */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id: number;
+                            /** Format: int64 */
+                            class_id?: number | null;
+                            personal: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/teacher/learners/interventions/": {
         parameters: {
             query?: never;
@@ -49404,6 +49466,13 @@ export interface components {
             class_id?: number;
         };
         PatchTeacherClassSpace: {
+            /**
+             * Format: int64
+             * @description Moves the space into this class of the teacher's, in the chosen workspace.
+             */
+            class_id?: number;
+            /** @description true moves the space into the teacher's personal teaching. */
+            personal?: boolean;
             title?: string;
             grade_level?: string;
             subject?: string;
