@@ -22587,6 +22587,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bootcamps/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The bootcamps the signed-in person saved with the heart on their pages, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Their ids */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: number[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bootcamps/{id}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a published bootcamp (saving it again changes nothing) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a bootcamp off the signed-in person's saved list */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Not saved now */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bootcamps/next/": {
         parameters: {
             query?: never;
@@ -30718,7 +30819,7 @@ export interface components {
                 /** @description The first session's length */
                 minutes: number;
                 sessions: number;
-                /** @description Learners enrolled */
+                /** @description Seats taken */
                 booked: number;
                 /** @enum {string} */
                 status: "upcoming" | "ongoing" | "completed";
@@ -30752,6 +30853,10 @@ export interface components {
                 about: string;
                 about_points: string[];
                 for_who: string;
+                /** @description The introduction video; empty when the page has none */
+                intro_url: string;
+                /** @description The introduction video's length */
+                intro_seconds: number;
                 syllabus: {
                     title: string;
                     detail: string;

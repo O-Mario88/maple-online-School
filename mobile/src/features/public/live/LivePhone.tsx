@@ -1,6 +1,6 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { sharePage } from '@/lib/save-text';
 import { Brand } from '../palette';
 import { LiveBooking, register, type Session } from './LiveBooking';
 import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
+import { LiveSaveContext, useLiveSave } from './live-save';
 import { Maple } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay, Palette } from '@/constants/palette';
@@ -20,7 +21,7 @@ type Tab = (typeof TABS)[number];
 const REGISTER_BAR = 76;
 
 function TopBar({ canSave }: { canSave: boolean }) {
-  const [saved, setSaved] = useState(false);
+  const { saved, toggle } = useLiveSave(useContext(LiveSaveContext));
   return (
     <View style={styles.top}>
       <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push('/welcome'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}>
@@ -31,7 +32,7 @@ function TopBar({ canSave }: { canSave: boolean }) {
       </View>
       <View style={styles.topActions}>
         {canSave ? (
-          <Pressable onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'} hitSlop={8}>
+          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'} hitSlop={8}>
             <Icon name="heart" size={21} color={saved ? Palette.red400c : Brand.ink} />
           </Pressable>
         ) : null}
@@ -72,7 +73,7 @@ export function LivePhone({ s, onRegister = register }: { s: Session; onRegister
               <Pressable style={styles.play} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel="Play the introduction">
                 <Text style={styles.playIcon}>▶</Text>
               </Pressable>
-              <VideoSheet visible={playing} poster={s.photo} title={`${s.title.lead} ${s.title.accent}: introduction`} onClose={() => setPlaying(false)} />
+              <VideoSheet visible={playing} poster={s.photo} title={`${s.title.lead} ${s.title.accent}: introduction`} seconds={s.introSeconds} onClose={() => setPlaying(false)} />
             </>
           )}
         </View>

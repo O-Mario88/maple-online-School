@@ -144,3 +144,66 @@ func TestVisitorsFindTheNextLiveEvent(t *testing.T) {
 		t.Errorf("the next live event: got %v, want %v", b["slug"], want)
 	}
 }
+
+func TestABootcampPageShowsItsIntroductionAndSeatsTakenBeforeMapleKeptRecords(t *testing.T) {
+	w, q := newWorld(t)
+	ctx := context.Background()
+	host := w.Person("teacher", "", 0)
+	slug := fmt.Sprintf("intro-%d", time.Now().UnixNano())
+	id, _ := camp(t, q, host, slug, 40000, 72*time.Hour)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO bootcamp_pages (bootcamp_id, intro_url, intro_seconds, booked_before) VALUES ($1, 'https://videos.example/intro.mp4', 95, 80)`, id); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := q.Enrol(ctx, dbgen.EnrolParams{BootcampID: id, LearnerID: w.Person("student", "", 0)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, b := w.Call(0, http.MethodGet, "/api/v1/bootcamps/"+slug+"/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the page: %d %v", code, b)
+	}
+	if got := b["bootcamp"].(map[string]any)["booked"]; got != float64(82) {
+		t.Errorf("seats booked are the enrolments and the seats taken before Maple's records: %v", got)
+	}
+	p := b["page"].(map[string]any)
+	if p["intro_url"] != "https://videos.example/intro.mp4" || p["intro_seconds"] != float64(95) {
+		t.Errorf("the page offers its introduction video: %v", p)
+	}
+}
+
+func TestSignedInPeopleSaveABootcampAndVisitorsCannot(t *testing.T) {
+	w, q := newWorld(t)
+	host := w.Person("teacher", "", 0)
+	id, _ := camp(t, q, host, fmt.Sprintf("save-%d", time.Now().UnixNano()), 40000, 72*time.Hour)
+	learner := w.Person("student", "", 0)
+	save := fmt.Sprintf("/api/v1/bootcamps/%d/save/", id)
+
+	if code, _ := w.Call(0, http.MethodPut, save, nil); code != http.StatusUnauthorized {
+		t.Errorf("a visitor must sign in to save: %d", code)
+	}
+	if code, b := w.Call(learner, http.MethodPut, save, nil); code != http.StatusNoContent {
+		t.Fatalf("a learner saves the bootcamp: %d %v", code, b)
+	}
+	if code, _ := w.Call(learner, http.MethodPut, save, nil); code != http.StatusNoContent {
+		t.Errorf("saving twice is fine: %d", code)
+	}
+	_, list := w.Call(learner, http.MethodGet, "/api/v1/bootcamps/saved/", nil)
+	if ids, _ := list["results"].([]any); len(ids) != 1 || ids[0] != float64(id) {
+		t.Errorf("the learner's saved bootcamps: %v", list)
+	}
+	_, other := w.Call(w.Person("student", "", 0), http.MethodGet, "/api/v1/bootcamps/saved/", nil)
+	if ids, _ := other["results"].([]any); len(ids) != 0 {
+		t.Errorf("another learner hasn't saved it: %v", other)
+	}
+	if code, _ := w.Call(learner, http.MethodDelete, save, nil); code != http.StatusNoContent {
+		t.Errorf("the learner takes it off their saved list: %d", code)
+	}
+	_, after := w.Call(learner, http.MethodGet, "/api/v1/bootcamps/saved/", nil)
+	if ids, _ := after["results"].([]any); len(ids) != 0 {
+		t.Errorf("nothing saved now: %v", after)
+	}
+	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/bootcamps/999999999/save/", nil); code != http.StatusNotFound {
+		t.Errorf("no such bootcamp: %d", code)
+	}
+}

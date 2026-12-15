@@ -13,6 +13,8 @@ const page = (extra: Partial<Page> = {}): Page => ({
   features: [{ title: 'Live Q&A', detail: 'Ask questions in real time', icon: 'chat', tone: 'green' }],
   about: 'An intensive revision bootcamp.', about_points: ['Frequently tested topics'], for_who: 'Primary 7 learners.',
   syllabus: [{ title: 'Fractions', detail: 'Simplify.', icon: 'sparkle', tone: 'orange', minutes: 20 }],
+  intro_url: '',
+  intro_seconds: 0,
   ...extra,
 });
 
@@ -46,6 +48,7 @@ describe('a live class page from the API', () => {
       startUTC: Date.UTC(2026, 11, 5, 7, 0, 0),
       minutes: 120,
       when: { day: 'Saturday, Dec 5, 2026', time: '10:00 AM – 12:00 PM EAT' },
+      where: { title: 'Live on Maple', detail: 'Interactive Classroom' },
       level: { title: 'Primary 7', detail: 'UNEB (Uganda)' },
       booked: 21,
       capacity: 100,
@@ -56,12 +59,14 @@ describe('a live class page from the API', () => {
     expect(l?.syllabus[0]).toMatchObject({ title: 'Fractions', minutes: 20, bg: Maple.warningSoft });
   });
 
-  it("hides what Maple can't do yet: an introduction video, saving, a seat count with no limit", () => {
+  it('offers saving, and the introduction video only where the page has one', () => {
     const l = liveFromBootcamp(detail({ page: page({ capacity: null, was_minor: null }) }));
     expect(l?.hasIntro).toBe(false);
-    expect(l?.canSave).toBe(false);
+    expect(l?.canSave).toBe(true);
     expect(l?.capacity).toBeUndefined();
     expect(l?.wasUGX).toBe(0);
+    const intro = liveFromBootcamp(detail({ page: page({ intro_url: 'https://videos.example/intro.mp4', intro_seconds: 95 }) }));
+    expect(intro).toMatchObject({ hasIntro: true, introSeconds: 95 });
   });
 
   it("shows the teacher's counted figures and rating, and opens their storefront", () => {

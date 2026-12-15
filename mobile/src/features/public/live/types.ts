@@ -53,6 +53,8 @@ export interface LivePage {
   more: readonly { title: string; when: string; priceUGX: number; seats?: number; status: LiveStatus; photo?: Picture; slug?: string }[];
   /** False where there is no introduction video to play. */
   hasIntro?: boolean;
+  /** The introduction video's length; two minutes when not given. */
+  introSeconds?: number;
   /** False where saving a class isn't kept anywhere yet. */
   canSave?: boolean;
 }

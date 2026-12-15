@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -10,6 +10,7 @@ import { sharePage } from '@/lib/save-text';
 import { Brand } from '../palette';
 import { LiveBooking, type Session } from './LiveBooking';
 import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
+import { LiveSaveContext, useLiveSave } from './live-save';
 import { crumbHref } from '@/features/public/HomeNav';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -21,7 +22,7 @@ const TABS = ['Overview', 'Syllabus', 'Teacher', 'Reviews', 'FAQ'] as const;
 const NAVY = [Palette.blue950, Palette.blue900b] as const;
 
 function Hero({ s }: { s: Session }) {
-  const [saved, setSaved] = useState(false);
+  const { saved, toggle } = useLiveSave(useContext(LiveSaveContext));
   const meta = [
     { icon: 'calendar' as const, title: s.when.day, detail: s.when.time },
     { icon: 'people' as const, title: s.where.title, detail: s.where.detail },
@@ -56,7 +57,7 @@ function Hero({ s }: { s: Session }) {
         <Text style={styles.shareText}>Share</Text>
       </Pressable>
       {s.canSave === false ? null : (
-        <Pressable style={styles.heart} onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
+        <Pressable style={styles.heart} onPress={toggle} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
           <Icon name="heart" size={13} color={saved ? Palette.red400c : Brand.surface} />
         </Pressable>
       )}

@@ -43,6 +43,9 @@ func TestTheSampleLiveClassBecomesABootcampPage(t *testing.T) {
 	if want := time.Date(2026, 12, 5, 10, 0, 0, 0, kampala); !l.start.Equal(want) || l.minutes != 120 {
 		t.Errorf("moved to the next Saturday at the same time, so the countdown runs: %v (want %v)", l.start, want)
 	}
+	if l.intro != sampleRecordings+"live/p7-maths-revision-bootcamp-intro.mp4" || l.introSeconds != 120 {
+		t.Errorf("the introduction the play button opens, two minutes as the design's player runs: %q %d", l.intro, l.introSeconds)
+	}
 	if l.photo != "live/live-hero-wide.png" || l.assets["live/live-hero-wide.png"] != "src/mock/images/live-hero-wide.png" {
 		t.Errorf("the hero picture: %q %v", l.photo, l.assets)
 	}

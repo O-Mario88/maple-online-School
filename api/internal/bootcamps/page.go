@@ -55,6 +55,11 @@ type Page struct {
 	AboutPoints []string        `json:"about_points"`
 	ForWho      string          `json:"for_who"`
 	Syllabus    json.RawMessage `json:"syllabus"`
+	// IntroURL is the introduction video, "" when the page has none; IntroSeconds is its length.
+	IntroURL     string `json:"intro_url"`
+	IntroSeconds int    `json:"intro_seconds"`
+	// bookedBefore is the seats taken before Maple kept enrolment records, added to the count.
+	bookedBefore int
 }
 
 // Host is the bootcamp's teacher, with their counted figures.
@@ -117,6 +122,9 @@ func (s *PostgresStore) Page(ctx context.Context, slug string, now time.Time) (B
 	if out.Page, err = s.page(ctx, b.ID); err != nil {
 		return BootcampPage{}, err
 	}
+	if out.Page != nil {
+		out.Bootcamp.Booked += out.Page.bookedBefore
+	}
 	if out.Teacher, err = s.host(ctx, b.HostID); err != nil {
 		return BootcampPage{}, err
 	}
@@ -146,6 +154,10 @@ func (s *PostgresStore) page(ctx context.Context, bootcamp int64) (*Page, error)
 	if p.Capacity.Valid {
 		capacity := p.Capacity.Int32
 		out.Capacity = &capacity
+	}
+	if err := s.pool.QueryRow(ctx, `SELECT intro_url, intro_seconds, booked_before FROM bootcamp_pages WHERE bootcamp_id = $1`, bootcamp).
+		Scan(&out.IntroURL, &out.IntroSeconds, &out.bookedBefore); err != nil {
+		return nil, fmt.Errorf("bootcamp page introduction: %w", err)
 	}
 	return out, nil
 }

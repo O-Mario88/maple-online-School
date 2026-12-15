@@ -14,7 +14,8 @@ import type { LivePage } from '@/features/public/live/types';
 import { Brand } from '@/features/public/palette';
 import { LightOnly } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth/auth-context';
-import { useEnrolBootcamp } from '@/lib/bootcamps/queries';
+import { useEnrolBootcamp, useSaveBootcamp, useSavedBootcamps } from '@/lib/bootcamps/queries';
+import { LiveSaveContext, type LiveSave } from '@/features/public/live/live-save';
 import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
@@ -64,6 +65,31 @@ function useRegister(page: LivePage | null): () => void {
 }
 
 /**
+ * The heart on a real page: a signed-in person's saved list from the API; a visitor is sent to sign in.
+ * Sample builds keep the heart for the visit.
+ */
+function useSave(page: LivePage | null): LiveSave | null {
+  const { status } = useAuth();
+  const signedIn = status === 'signedIn';
+  const id = page?.bootcampId;
+  const saved = useSavedBootcamps(signedIn && id !== undefined);
+  const save = useSaveBootcamp();
+  if (id === undefined) return null;
+  const isSaved = saved.data?.includes(id) ?? false;
+  return {
+    saved: save.isPending ? save.variables.save : isSaved,
+    toggle: () => {
+      if (!signedIn) {
+        router.push('/sign-in');
+        return;
+      }
+      if (save.isPending) return;
+      save.mutate({ id, save: !isSaved }, { onSuccess: () => toast(isSaved ? 'Removed from your saved live classes' : 'Saved to your live classes'), onError: (e) => toast(e.message) });
+    },
+  };
+}
+
+/**
  * Inventory 9: a public live class or bootcamp page anyone can open from a shared link. Sample builds draw
  * the design's sample class; real builds draw the bootcamp from the API (useLiveClass).
  */
@@ -77,6 +103,7 @@ export default function LiveSessionScreen() {
   const mounted = useSyncExternalStore(NEVER_CHANGES, IN_BROWSER, ON_SERVER);
   const page: LivePage | null = mock ? mock.publicPages.liveSession : live.status === 'ready' ? live.page : null;
   const onRegister = useRegister(page);
+  const save = useSave(page);
 
   if (!mounted || (!mock && live.status === 'loading')) {
     return (
@@ -106,7 +133,9 @@ export default function LiveSessionScreen() {
     return (
       <LightOnly>
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-          <LivePhone s={page} onRegister={onRegister} />
+          <LiveSaveContext.Provider value={save}>
+            <LivePhone s={page} onRegister={onRegister} />
+          </LiveSaveContext.Provider>
         </SafeAreaView>
       </LightOnly>
     );
@@ -118,7 +147,9 @@ export default function LiveSessionScreen() {
         <HomeNav active="Live Classes" />
         <PageScroll style={styles.page}>
           <RefScale width={width} refWidth={LIVE_REF_WIDTH}>
-            <LiveDesk s={page} onRegister={onRegister} />
+            <LiveSaveContext.Provider value={save}>
+              <LiveDesk s={page} onRegister={onRegister} />
+            </LiveSaveContext.Provider>
           </RefScale>
         </PageScroll>
       </SafeAreaView>

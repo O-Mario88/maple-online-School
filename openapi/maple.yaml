@@ -8134,6 +8134,34 @@ paths:
           description: The link has expired, or the school cancelled the invoice
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/bootcamps/saved/:
+    get:
+      summary: The bootcamps the signed-in person saved with the heart on their pages, newest first
+      responses:
+        "200":
+          description: Their ids
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results: { type: array, items: { type: integer, format: int64 } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/bootcamps/{id}/save/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Save a published bootcamp (saving it again changes nothing)
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a bootcamp off the signed-in person's saved list
+      responses:
+        "204": { description: Not saved now }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/bootcamps/next/:
     get:
       summary: "The next live event (no sign-in): the slug of the soonest published bootcamp with a public page that hasn't ended; not found when none is open"
@@ -15014,14 +15042,14 @@ components:
             starts_at: { type: string, format: date-time, description: The first session's start }
             minutes: { type: integer, description: The first session's length }
             sessions: { type: integer }
-            booked: { type: integer, description: Learners enrolled }
+            booked: { type: integer, description: Seats taken, the learners enrolled and any taken before Maple kept enrolment records }
             status: { type: string, enum: [upcoming, ongoing, completed] }
         page:
           description: What Maple wrote about it; null when it has no page yet
           oneOf:
             - type: "null"
             - type: object
-              required: [badge, title_accent, sub, photo_url, level_title, level_detail, was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus]
+              required: [badge, title_accent, sub, photo_url, level_title, level_detail, was_minor, capacity, access, perks, features, about, about_points, for_who, syllabus, intro_url, intro_seconds]
               properties:
                 badge: { type: string }
                 title_accent: { type: string, description: The end of the title drawn in the accent colour }
@@ -15047,6 +15075,8 @@ components:
                 about: { type: string }
                 about_points: { type: array, items: { type: string } }
                 for_who: { type: string }
+                intro_url: { type: string, description: The introduction video; empty when the page has none }
+                intro_seconds: { type: integer, description: The introduction video's length }
                 syllabus:
                   type: array
                   items:
