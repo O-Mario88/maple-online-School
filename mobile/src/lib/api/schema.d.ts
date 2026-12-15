@@ -37254,6 +37254,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/courses/studio/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The subjects and class levels Studio can build a draft from, the teacher's own classes' first (Teach › Studio) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The choices */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            choices: components["schemas"]["TeacherStudioChoice"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Build a draft from Maple's curriculum (no AI)
+         * @description One lesson for each of the subject's topics at the class level, in the curriculum's order, split into three levels (Foundation, Core Concepts, Exam Mastery); each lesson is read and its length is the topic's periods at 40 minutes, up to 10 hours; the first four competencies become the objectives.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        subject_id: number;
+                        /** Format: int64 */
+                        class_level_id: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new draft */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeacherCourse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/courses/{id}/": {
         parameters: {
             query?: never;
@@ -49051,6 +49126,27 @@ export interface components {
             kind: "lesson" | "quiz";
             /** @description The lesson's check questions (a module quiz's questions) */
             questions: number;
+            /** @description The curriculum topic Studio built the lesson from, if any */
+            topic?: components["schemas"]["TeacherCourseTopic"] | null;
+        };
+        TeacherCourseTopic: {
+            /** Format: int64 */
+            id: number;
+            /** @description The topic's code, '' where the curriculum gives none */
+            code: string;
+            name: string;
+            competency: string;
+        };
+        TeacherStudioChoice: {
+            /** Format: int64 */
+            subject_id: number;
+            subject: string;
+            /** Format: int64 */
+            class_level_id: number;
+            level: string;
+            topics: number;
+            /** @description A subject the teacher teaches at that level in one of their classes */
+            mine: boolean;
         };
         TeacherCourseModule: {
             /** Format: int64 */

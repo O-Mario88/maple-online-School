@@ -13045,6 +13045,26 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/courses/studio/:
+    get:
+      summary: The subjects and class levels Studio can build a draft from, the teacher's own classes' first (Teach › Studio)
+      responses:
+        "200":
+          description: The choices
+          content: { application/json: { schema: { type: object, required: [choices], properties: { choices: { type: array, items: { $ref: "#/components/schemas/TeacherStudioChoice" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Build a draft from Maple's curriculum (no AI)
+      description: One lesson for each of the subject's topics at the class level, in the curriculum's order, split into three levels (Foundation, Core Concepts, Exam Mastery); each lesson is read and its length is the topic's periods at 40 minutes, up to 10 hours; the first four competencies become the objectives.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [subject_id, class_level_id], properties: { subject_id: { type: integer, format: int64 }, class_level_id: { type: integer, format: int64 } } } } }
+      responses:
+        "201": { description: The new draft, content: { application/json: { schema: { $ref: "#/components/schemas/TeacherCourse" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/teacher/courses/{id}/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     get:
@@ -23934,6 +23954,28 @@ components:
         title: { type: string }
         kind: { type: string, enum: [lesson, quiz] }
         questions: { type: integer, description: "The lesson's check questions (a module quiz's questions)" }
+        topic:
+          description: The curriculum topic Studio built the lesson from, if any
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/TeacherCourseTopic" }]
+    TeacherCourseTopic:
+      type: object
+      required: [id, code, name, competency]
+      properties:
+        id: { type: integer, format: int64 }
+        code: { type: string, description: "The topic's code, '' where the curriculum gives none" }
+        name: { type: string }
+        competency: { type: string }
+    TeacherStudioChoice:
+      type: object
+      required: [subject_id, subject, class_level_id, level, topics, mine]
+      properties:
+        subject_id: { type: integer, format: int64 }
+        subject: { type: string }
+        class_level_id: { type: integer, format: int64 }
+        level: { type: string }
+        topics: { type: integer }
+        mine: { type: boolean, description: A subject the teacher teaches at that level in one of their classes }
     TeacherCourseModule:
       type: object
       required: [id, title, lessons]

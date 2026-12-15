@@ -12,9 +12,9 @@ import (
 func copyCourse(ctx context.Context, tx pgx.Tx, from int64) (int64, error) {
 	var to int64
 	if err := tx.QueryRow(ctx, `INSERT INTO teacher_courses (teacher_id, title, description, board, subject,
-		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate)
+		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, subject_id, class_level_id)
 		SELECT teacher_id, left(title || ' (copy)', 120), description, board, subject,
-		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate
+		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate, subject_id, class_level_id
 		FROM teacher_courses WHERE id = $1 RETURNING id`, from).Scan(&to); err != nil {
 		return 0, fmt.Errorf("copy the course: %w", err)
 	}
@@ -34,8 +34,8 @@ func copyCourse(ctx context.Context, tx pgx.Tx, from int64) (int64, error) {
 	lessons := map[int64]int64{}
 	for old, copied := range modules {
 		got, err := copyRows(ctx, tx, `SELECT id FROM teacher_course_lessons WHERE module_id = $1 ORDER BY id`, old,
-			`INSERT INTO teacher_course_lessons (module_id, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes)
-			 SELECT $2, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes FROM teacher_course_lessons WHERE id = $1 RETURNING id`,
+			`INSERT INTO teacher_course_lessons (module_id, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes, topic_id)
+			 SELECT $2, title, kind, position, type, minutes, done_rule, downloads, comments, in_nav, notes, topic_id FROM teacher_course_lessons WHERE id = $1 RETURNING id`,
 			copied)
 		if err != nil {
 			return 0, err

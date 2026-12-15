@@ -48,6 +48,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser, noStore)
 		r.Get(basePath, h.list)
 		r.Post(basePath, h.create)
+		r.Get(basePath+"studio/", h.studioChoices)
+		r.Post(basePath+"studio/", h.studioBuild)
 		r.Get(coursePath, h.get)
 		r.Patch(coursePath, h.setup)
 		r.Post(coursePath+"duplicate/", h.duplicate)
