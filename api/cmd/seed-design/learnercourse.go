@@ -15,14 +15,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/course"
+	"github.com/O-Mario88/maple-online-School/api/internal/media"
 )
 
 // The design's learner course (learner.courseOverview, /learn/course) becomes one of the design
-// learner's classes: its modules the subject's curriculum topics for the class level, the current
-// module's outcomes that topic's competencies in an active curriculum version, its lessons the class's
-// lessons (video lessons with a recording of their length), and what the sample learner finished their
-// attendance. Every other module gets one lesson of its name. The hero and lesson pictures become site
-// images under course/; the stats, badges, squad, files and skills the page hides stay out.
+// learner's classes: its description and end, its modules the subject's curriculum topics for the class
+// level (with the teacher's guide: the current module's description, skills and every module's
+// picture), the current module's outcomes that topic's competencies in an active curriculum version,
+// its lessons the class's lessons (video lessons with a recording, practices with their questions) and
+// the learner's attendance as long as the sample's figures say (learnercourse_plan.go). Its files are
+// library items shared with the class, its cohort the teacher's other learners with lessons finished to
+// make the class average, its squad the cohort's study squad, and its badges the learner's achievements
+// in the class. Every picture becomes a site image under course/.
 
 const (
 	// The curriculum version the sample's outcomes belong to, when the level's track has no active one.
@@ -40,46 +44,107 @@ var (
 	levelName    = regexp.MustCompile(`^(Primary|Senior)\s+(\d+)$`)
 )
 
+type sampleCourseStat struct {
+	Icon  *assetRef `json:"icon"`
+	Value string    `json:"value"`
+	Label string    `json:"label"`
+}
+
 type sampleLearnerCourse struct {
-	Title     string    `json:"title"`
-	Subject   string    `json:"subject"`
-	Level     string    `json:"level"`
-	Hero      *assetRef `json:"hero"`
-	HeroPhone *assetRef `json:"heroPhone"`
-	Modules   []struct {
-		Title    string  `json:"title"`
-		Progress float64 `json:"progress"`
+	Title       string             `json:"title"`
+	Subject     string             `json:"subject"`
+	Level       string             `json:"level"`
+	Sub         string             `json:"sub"`
+	Progress    float64            `json:"progress"`
+	SubjectIcon *assetRef          `json:"subjectIcon"`
+	Hero        *assetRef          `json:"hero"`
+	HeroPhone   *assetRef          `json:"heroPhone"`
+	Stats       []sampleCourseStat `json:"stats"`
+	Modules     []struct {
+		Title    string    `json:"title"`
+		Progress float64   `json:"progress"`
+		Icon     *assetRef `json:"icon"`
 	} `json:"modules"`
 	Current struct {
 		Title    string   `json:"title"`
+		Sub      string   `json:"sub"`
 		Outcomes []string `json:"outcomes"`
+		Skills   []string `json:"skills"`
 		Lessons  []struct {
 			Title  string    `json:"title"`
 			Kind   string    `json:"kind"`
 			Length string    `json:"length"`
 			Status string    `json:"status"`
 			Thumb  *assetRef `json:"thumb"`
+			Domain string    `json:"domain"`
 		} `json:"lessons"`
 	} `json:"current"`
+	Resources []struct {
+		Title string    `json:"title"`
+		Meta  string    `json:"meta"`
+		Icon  *assetRef `json:"icon"`
+	} `json:"resources"`
+	ProgressBreakdown struct {
+		Completed  int `json:"completed"`
+		InProgress int `json:"inProgress"`
+		NotStarted int `json:"notStarted"`
+	} `json:"progressBreakdown"`
+	Squad *struct {
+		Learners int       `json:"learners"`
+		Faces    *assetRef `json:"faces"`
+		More     int       `json:"more"`
+	} `json:"squad"`
+	Badges []struct {
+		Title  string    `json:"title"`
+		Detail string    `json:"detail"`
+		Icon   *assetRef `json:"icon"`
+	} `json:"badges"`
 }
 
+// courseLessonSeed is a lesson and how long the learner attended it, in minutes (0 never).
 type courseLessonSeed struct {
-	title    string
-	seconds  int
-	attended bool
+	title     string
+	kind      string
+	questions int
+	domain    string
+	seconds   int
+	attended  int
 }
 
 type courseTopicSeed struct {
-	name     string
-	outcomes []string
-	lessons  []courseLessonSeed
+	name        string
+	description string
+	skills      []string
+	icon        *iconArt
+	outcomes    []string
+	lessons     []courseLessonSeed
+}
+
+type learnerFileSeed struct {
+	title, kind string
+	bytes       int
+}
+
+type courseBadgeSeed struct {
+	title, detail string
+	icon          *iconArt
 }
 
 type learnerCourseSeed struct {
-	title, subject, level string
-	topics                []courseTopicSeed
-	pictures              course.Pictures
-	assets                map[string]string
+	title, subject, level, description string
+	figures                            courseFigures
+	topics                             []courseTopicSeed
+	current                            int
+	files                              []learnerFileSeed
+	// cohort is how many learners the class has; squadFaces the squad's pictured members (site keys)
+	// and squadMembers how many others are in the squad beside them.
+	cohort       int
+	squadFaces   []string
+	squadMembers int
+	classmates   []int
+	badges       []courseBadgeSeed
+	pictures     course.Pictures
+	assets       map[string]string
 }
 
 func coursePictureKey(p string) string { return "course/" + strings.ToLower(path.Base(p)) }
@@ -103,7 +168,11 @@ func recordedSeconds(length string) int {
 	return minutes * 60
 }
 
-func learnerCourseFromExport(raw json.RawMessage) (learnerCourseSeed, error) {
+// fileKinds is the library kind of a course file by the icon its sample draws: the course page draws
+// each kind with that icon again.
+var fileKinds = map[string]string{"doc": "notes", "notes": "textbook", "clipboard": "worksheet", "bulb": "document"}
+
+func learnerCourseFromExport(raw json.RawMessage, art map[string]iconArt) (learnerCourseSeed, error) {
 	var s sampleLearnerCourse
 	if err := json.Unmarshal(raw, &s); err != nil {
 		return learnerCourseSeed{}, fmt.Errorf("read the sample learner course: %w", err)
@@ -118,7 +187,16 @@ func learnerCourseFromExport(raw json.RawMessage) (learnerCourseSeed, error) {
 	if err != nil {
 		return learnerCourseSeed{}, err
 	}
-	out := learnerCourseSeed{title: s.Title, subject: s.Subject, level: level, assets: map[string]string{}}
+	figures, err := readCourseFigures(s.Stats)
+	if err != nil {
+		return learnerCourseSeed{}, err
+	}
+	topics, err := planCourse(s, figures)
+	if err != nil {
+		return learnerCourseSeed{}, err
+	}
+	out := learnerCourseSeed{title: s.Title, subject: s.Subject, level: level, description: s.Sub, figures: figures, topics: topics,
+		assets: map[string]string{}, squadFaces: []string{}}
 	picture := func(a *assetRef) *string {
 		if a == nil || a.Path == "" {
 			return nil
@@ -127,40 +205,86 @@ func learnerCourseFromExport(raw json.RawMessage) (learnerCourseSeed, error) {
 		out.assets[key] = a.Path
 		return &key
 	}
+	artOf := func(a *assetRef) *iconArt {
+		if a == nil {
+			return nil
+		}
+		if v, ok := art[a.Path]; ok {
+			return &v
+		}
+		return nil
+	}
 	out.pictures = course.Pictures{
 		Subjects: map[string]course.SubjectPictures{s.Subject: {Hero: picture(s.Hero), HeroPhone: picture(s.HeroPhone)}},
 		Lessons:  []string{},
 	}
-	for _, m := range s.Modules {
-		topic := courseTopicSeed{name: m.Title, outcomes: []string{}}
+	for i, m := range s.Modules {
+		out.topics[i].icon = artOf(m.Icon)
 		if strings.HasSuffix(s.Current.Title, ": "+m.Title) {
-			topic.outcomes = s.Current.Outcomes
-			for _, l := range s.Current.Lessons {
-				topic.lessons = append(topic.lessons, courseLessonSeed{
-					title: lessonNumber.ReplaceAllString(l.Title, ""), seconds: recordedSeconds(l.Length), attended: l.Status == "done",
-				})
-				if key := picture(l.Thumb); key != nil {
-					out.pictures.Lessons = append(out.pictures.Lessons, *key)
-				}
-			}
-		} else {
-			topic.lessons = []courseLessonSeed{{title: m.Title, attended: m.Progress >= 1}}
+			out.current = i
+			out.topics[i].description, out.topics[i].skills = s.Current.Sub, s.Current.Skills
 		}
-		out.topics = append(out.topics, topic)
+	}
+	for _, l := range s.Current.Lessons {
+		if key := picture(l.Thumb); key != nil {
+			out.pictures.Lessons = append(out.pictures.Lessons, *key)
+		}
+	}
+	for _, r := range s.Resources {
+		size, err := fileSize(r.Meta)
+		if err != nil {
+			return learnerCourseSeed{}, err
+		}
+		kind := "document"
+		if a := artOf(r.Icon); a != nil && fileKinds[a.Icon] != "" {
+			kind = fileKinds[a.Icon]
+		}
+		out.files = append(out.files, learnerFileSeed{title: r.Title, kind: kind, bytes: size})
+	}
+	for _, b := range s.Badges {
+		out.badges = append(out.badges, courseBadgeSeed{title: b.Title, detail: b.Detail, icon: artOf(b.Icon)})
+	}
+	out.cohort = 1
+	if s.Squad != nil {
+		out.cohort = s.Squad.Learners
+		if s.Squad.Faces != nil && s.Squad.Faces.Path != "" {
+			out.assets[squadFacesKey] = s.Squad.Faces.Path
+		}
+		out.squadMembers = s.Squad.More
+	}
+	out.classmates, err = classmateLessons(figures, out.cohort, s.ProgressBreakdown.Completed)
+	if err != nil {
+		return learnerCourseSeed{}, err
 	}
 	return out, nil
 }
 
+var fileMeta = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*(KB|MB)$`)
+
+// fileSize is a file's size from its line in the sample ("PDF • 2 MB").
+func fileSize(meta string) (int, error) {
+	m := fileMeta.FindStringSubmatch(strings.TrimSpace(meta))
+	if m == nil {
+		return 0, fmt.Errorf("the file size in %q", meta)
+	}
+	n, _ := strconv.ParseFloat(m[1], 64)
+	unit := 1 << 10
+	if m[2] == "MB" {
+		unit = 1 << 20
+	}
+	return int(n * float64(unit)), nil
+}
+
 // seedLearnerCourse makes the sample course one of the design learner's classes, taught by the design
 // teacher at the learner's school that offers its subject; it returns the class's title.
-func seedLearnerCourse(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, learnerEmail, teacherEmail string, now time.Time) (string, error) {
+func seedLearnerCourse(ctx context.Context, pool *pgxpool.Pool, blobs media.Blobs, pages pagesExport, appRoot, learnerEmail, teacherEmail string, now time.Time) (string, error) {
 	var learner struct {
 		CourseOverview json.RawMessage `json:"courseOverview"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.CourseOverview) == 0 {
 		return "", fmt.Errorf("the export has no sample learner course: %v", err)
 	}
-	c, err := learnerCourseFromExport(learner.CourseOverview)
+	c, err := learnerCourseFromExport(learner.CourseOverview, pages.Art)
 	if err != nil {
 		return "", err
 	}
@@ -169,14 +293,14 @@ func seedLearnerCourse(ctx context.Context, pool *pgxpool.Pool, pages pagesExpor
 		return "", fmt.Errorf("the course pictures: %w", err)
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		if err := storeSiteAssets(ctx, tx, appRoot, c.assets); err != nil {
+		if err := storeSiteAssets(ctx, tx, appRoot, withoutKey(c.assets, squadFacesKey)); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO site_content (key, body) VALUES ($1, $2)
 			ON CONFLICT (key) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`, course.PicturesKey, pictures); err != nil {
 			return fmt.Errorf("the course pictures: %w", err)
 		}
-		return storeLearnerCourse(ctx, tx, c, learnerEmail, teacherEmail, now)
+		return storeLearnerCourse(ctx, tx, blobs, appRoot, c, learnerEmail, teacherEmail, now)
 	})
 	if err != nil {
 		return "", err
@@ -234,67 +358,4 @@ func findCourseClass(ctx context.Context, tx pgx.Tx, c learnerCourseSeed, learne
 		return k, fmt.Errorf("the curriculum version: %w", err)
 	}
 	return k, nil
-}
-
-func storeLearnerCourse(ctx context.Context, tx pgx.Tx, c learnerCourseSeed, learnerEmail, teacherEmail string, now time.Time) error {
-	k, err := findCourseClass(ctx, tx, c, learnerEmail, teacherEmail)
-	if err != nil {
-		return err
-	}
-	if err := tx.QueryRow(ctx, `INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id, institution_subject_id)
-		VALUES ($1, 'institution', true, $2, $3, $4, $5, $6) RETURNING id`, c.title, now, k.level, k.school, k.teacher, k.offered).Scan(&k.class); err != nil {
-		return fmt.Errorf("the class %s: %w", c.title, err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO classes_classenrollment (status, enrolled_at, enrolled_class_id, student_id) VALUES ('active', $1, $2, $3)`,
-		now, k.class, k.learner); err != nil {
-		return fmt.Errorf("enrol the design learner: %w", err)
-	}
-	total := 0
-	for _, t := range c.topics {
-		total += len(t.lessons)
-	}
-	// The lessons ran one a day, in order, ending courseEndedDaysAgo days ago, so the learner home's
-	// sample week (its streak and recorded lessons, learnerhome.go) stands apart from them.
-	day := now.AddDate(0, 0, -total-courseEndedDaysAgo+1)
-	for i, t := range c.topics {
-		var topic int64
-		if err := tx.QueryRow(ctx, `INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ($1, $2, $3, $4) RETURNING id`,
-			t.name, i+1, k.level, k.subject).Scan(&topic); err != nil {
-			return fmt.Errorf("the topic %s: %w", t.name, err)
-		}
-		for _, o := range t.outcomes {
-			if _, err := tx.Exec(ctx, `INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ($1, $2, $3)`,
-				o, k.version, topic); err != nil {
-				return fmt.Errorf("an outcome of %s: %w", t.name, err)
-			}
-		}
-		for _, l := range t.lessons {
-			if err := storeCourseLesson(ctx, tx, k, topic, l, day); err != nil {
-				return err
-			}
-			day = day.AddDate(0, 0, 1)
-		}
-	}
-	return nil
-}
-
-func storeCourseLesson(ctx context.Context, tx pgx.Tx, k courseClass, topic int64, l courseLessonSeed, at time.Time) error {
-	var lesson int64
-	if err := tx.QueryRow(ctx, `INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id)
-		VALUES ($1, 'published', $2, $2, $2, $3, $4) RETURNING id`, l.title, at, k.class, topic).Scan(&lesson); err != nil {
-		return fmt.Errorf("the lesson %s: %w", l.title, err)
-	}
-	if l.seconds > 0 {
-		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, $2, $3, $4)`,
-			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), l.seconds, at, lesson); err != nil {
-			return fmt.Errorf("the recording of %s: %w", l.title, err)
-		}
-	}
-	if l.attended {
-		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id)
-			VALUES ('present', $1, $2, $3, $4)`, attendedMinutes, at, lesson, k.learner); err != nil {
-			return fmt.Errorf("the design learner at %s: %w", l.title, err)
-		}
-	}
-	return nil
 }

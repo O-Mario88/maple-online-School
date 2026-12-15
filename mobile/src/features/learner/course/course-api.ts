@@ -2,7 +2,7 @@
  * The learner's course (GET /api/v1/learner/course/): one of their classes, with its curriculum topics,
  * lessons and the learner's progress. Without a class, the one they studied last.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 
@@ -20,5 +20,17 @@ export function useLearnerCourse(classId: number | null) {
       return data;
     },
     staleTime: STALE_MS,
+  });
+}
+
+/** Joins the study squad of the learner's class (POST /api/v1/learner/course/squad/), then reloads the course. */
+export function useJoinCourseSquad() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (classId: number) => {
+      const { error } = await api.POST('/api/v1/learner/course/squad/', { params: { query: { class: classId } } });
+      if (error) throw new Error(problem(error, 'Could not join the study squad.'));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['learner', 'course'] }),
   });
 }

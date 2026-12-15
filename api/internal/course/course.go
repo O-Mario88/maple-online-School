@@ -25,22 +25,31 @@ import (
 )
 
 const (
-	learnerRole = "student"
-	pathCourse  = "/api/v1/learner/course/"
+	learnerRole     = "student"
+	pathCourse      = "/api/v1/learner/course/"
+	pathCourseSquad = pathCourse + "squad/"
 	// PicturesKey is the site_content key of the course pictures.
 	PicturesKey = "course-pictures"
 	// The module for the class's lessons that aren't tagged to one of its topics.
-	moreLessons = "More lessons"
+	moreLessons      = "More lessons"
+	secondsPerMinute = 60
 )
 
 // Course is GET /api/v1/learner/course/.
 type Course struct {
-	ID      int64    `json:"id"`
-	Title   string   `json:"title"`
-	Subject string   `json:"subject"`
-	Level   string   `json:"level"`
-	Photos  Photos   `json:"photos"`
-	Modules []Module `json:"modules"`
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	Subject     string `json:"subject"`
+	Level       string `json:"level"`
+	Description string `json:"description"`
+	// EndsOn is the day the class ends (YYYY-MM-DD), or null when it has no end set.
+	EndsOn *string `json:"ends_on"`
+	// ClassAverage is the class's learners' mean share of its lessons finished, in percent; null without lessons.
+	ClassAverage *int     `json:"class_average"`
+	Cohort       Cohort   `json:"cohort"`
+	Badges       []Badge  `json:"badges"`
+	Photos       Photos   `json:"photos"`
+	Modules      []Module `json:"modules"`
 }
 
 // Photos are the subject's pictures as asset URLs; lesson pictures are shared by every subject.
@@ -50,19 +59,33 @@ type Photos struct {
 	Lessons   []string `json:"lessons"`
 }
 
-// Module is a curriculum topic (or, with no topic, the class's other lessons).
+// Module is a curriculum topic (or, with no topic, the class's other lessons), with the teacher's guide
+// to it (a description and the generic skills it builds) and the class's files for it.
 type Module struct {
-	Topic    *int64   `json:"topic"`
-	Name     string   `json:"name"`
-	Outcomes []string `json:"outcomes"`
-	Lessons  []Lesson `json:"lessons"`
+	Topic       *int64     `json:"topic"`
+	Name        string     `json:"name"`
+	Icon        *Icon      `json:"icon"`
+	Description string     `json:"description"`
+	Skills      []string   `json:"skills"`
+	Outcomes    []string   `json:"outcomes"`
+	Resources   []Resource `json:"resources"`
+	Lessons     []Lesson   `json:"lessons"`
 }
 
+// Lesson is one of the class's lessons: a video lesson or a practice, with the learner's progress on it.
+// A lesson is done once the learner attended it for its recordings' length (or at all, with none), and
+// started when they attended it for less.
 type Lesson struct {
-	ID      int64  `json:"id"`
-	Title   string `json:"title"`
-	Seconds int64  `json:"seconds"`
-	Done    bool   `json:"done"`
+	ID        int64   `json:"id"`
+	Title     string  `json:"title"`
+	Kind      string  `json:"kind"`
+	Questions *int32  `json:"questions"`
+	Domain    *string `json:"domain"`
+	Seconds   int64   `json:"seconds"`
+	// Watched is how much of the recordings the learner attended, in seconds (all of them once done).
+	Watched int64 `json:"watched"`
+	Done    bool  `json:"done"`
+	Started bool  `json:"started"`
 }
 
 // Pictures is site_content 'course-pictures' (PicturesKey): site image keys, each subject's by its
@@ -92,6 +115,7 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathCourse, h.get)
+		r.Post(pathCourseSquad, h.joinSquad)
 	})
 }
 
@@ -142,7 +166,11 @@ func (h *Handler) course(ctx context.Context, learner int64, class pgtype.Int8) 
 	if err != nil {
 		return Course{}, err
 	}
-	return Course{ID: row.ID, Title: row.Title, Subject: row.SubjectName, Level: row.LevelName, Photos: photos, Modules: modules}, nil
+	c := Course{ID: row.ID, Title: row.Title, Subject: row.SubjectName, Level: row.LevelName, Photos: photos, Modules: modules}
+	if err := h.details(ctx, learner, &c); err != nil {
+		return Course{}, err
+	}
+	return c, nil
 }
 
 // modules are the subject's topics for the class level in their order, each with its outcomes in the
@@ -176,16 +204,16 @@ func grouped(topics []dbgen.CourseTopicsRow, outcomes []dbgen.CourseOutcomesRow,
 	out := make([]Module, 0, len(topics)+1)
 	for i, t := range topics {
 		at[t.ID] = i
-		out = append(out, Module{Topic: &t.ID, Name: t.Name, Outcomes: []string{}, Lessons: []Lesson{}})
+		out = append(out, Module{Topic: &t.ID, Name: t.Name, Skills: []string{}, Outcomes: []string{}, Resources: []Resource{}, Lessons: []Lesson{}})
 	}
 	for _, o := range outcomes {
 		if i, ok := at[o.TopicID]; ok {
 			out[i].Outcomes = append(out[i].Outcomes, o.Description)
 		}
 	}
-	more := Module{Name: moreLessons, Outcomes: []string{}, Lessons: []Lesson{}}
+	more := Module{Name: moreLessons, Skills: []string{}, Outcomes: []string{}, Resources: []Resource{}, Lessons: []Lesson{}}
 	for _, l := range lessons {
-		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: l.Done}
+		lesson := lessonOf(l)
 		if i, ok := at[l.TopicID.Int64]; ok && l.TopicID.Valid {
 			out[i].Lessons = append(out[i].Lessons, lesson)
 			continue
@@ -194,6 +222,26 @@ func grouped(topics []dbgen.CourseTopicsRow, outcomes []dbgen.CourseOutcomesRow,
 	}
 	if len(more.Lessons) > 0 {
 		out = append(out, more)
+	}
+	return out
+}
+
+// lessonOf is a lesson with the learner's progress: done once attended for its recordings' length.
+func lessonOf(l dbgen.CourseLessonsRow) Lesson {
+	attended := l.AttendedMinutes >= 0
+	done := attended && (l.Seconds == 0 || l.AttendedMinutes*secondsPerMinute >= l.Seconds)
+	out := Lesson{ID: l.ID, Title: l.Title, Kind: l.Kind, Seconds: l.Seconds, Done: done, Started: attended && !done}
+	switch {
+	case done:
+		out.Watched = l.Seconds
+	case attended:
+		out.Watched = l.AttendedMinutes * secondsPerMinute
+	}
+	if l.QuestionCount.Valid {
+		out.Questions = &l.QuestionCount.Int32
+	}
+	if l.Domain != "" {
+		out.Domain = &l.Domain
 	}
 	return out
 }
@@ -218,6 +266,7 @@ func photos(ctx context.Context, q *dbgen.Queries, subject string) (Photos, erro
 	for _, key := range p.Lessons {
 		out.Lessons = append(out.Lessons, site.AssetURL(key))
 	}
+
 	return out, nil
 }
 

@@ -503,7 +503,9 @@ func (h *Handler) lessons(ctx context.Context, learnerID int64, s Subject) ([]Le
 		return nil, fmt.Errorf("lessons: %w", err)
 	}
 	for _, l := range rows {
-		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: l.Done}
+		// Done as the course page counts it: attended for the recordings' length (or at all, with none).
+		done := l.AttendedMinutes >= 0 && (l.Seconds == 0 || l.AttendedMinutes*60 >= l.Seconds)
+		lesson := Lesson{ID: l.ID, Title: l.Title, Seconds: l.Seconds, Done: done}
 		if l.TopicID.Valid {
 			topic := l.TopicID.Int64
 			lesson.Topic = &topic

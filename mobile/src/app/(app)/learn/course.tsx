@@ -11,11 +11,12 @@ import { Button, EmptyState, Loading, Screen, useContentWidth, useShell } from '
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { WhereSubjectLeads } from '@/features/learner/careers/CareerLinks';
 import { BadgesCard, type Course, LessonRow, ModuleCard, ProgressCard, ResourcesCard, SquadCard } from '@/features/learner/course/CourseParts';
-import { useLearnerCourse } from '@/features/learner/course/course-api';
+import { useJoinCourseSquad, useLearnerCourse } from '@/features/learner/course/course-api';
 import { courseFromApi } from '@/features/learner/course/course-data';
 import { subjectHrefFor } from '@/features/learner/subjects/subject-nav';
 import { RefScale } from '@/features/public/home/RefScale';
 import { API_URL } from '@/lib/api/client';
+import { toast } from '@/lib/toast';
 import { domainOf } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
@@ -33,14 +34,15 @@ const SAMPLE_HERO_LABEL = 'A smiling learner with fraction doodles';
 const heroLabel = (c: Course, live?: Live) => (live ? `A picture for ${c.subject}` : SAMPLE_HERO_LABEL);
 
 /**
- * A real build's course: the module open and the lesson to continue come from the API, and the
- * sample's offline downloads, other tabs, files, squad, badges and career links (they read the sample
- * Career Compass) stay hidden until Maple has them.
+ * A real build's course: the module open, the lesson to continue, the files, the squad and the badges
+ * come from the API; joining the squad calls it. The sample's offline downloads (Premium, not built
+ * yet) and career links (they read the sample Career Compass) stay hidden until Maple has them.
  */
 interface Live {
   open: number;
   next: number | null;
   onOpen: (n: number) => void;
+  onJoin: () => void;
 }
 
 function back() {
@@ -109,8 +111,8 @@ function ContinueButton({ style, live }: { style?: object; live?: Live }) {
   );
 }
 
-function Tabs({ s, phone = false, live }: { s: State; phone?: boolean; live?: Live }) {
-  const tabs = live ? TABS.slice(0, 1) : TABS.slice(0, phone ? 4 : 5);
+function Tabs({ s, phone = false }: { s: State; phone?: boolean }) {
+  const tabs = TABS.slice(0, phone ? 4 : 5);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabs, phone && styles.tabsP]}>
       {tabs.map((t) => {
@@ -167,7 +169,7 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
         </View>
       </View>
       <View style={styles.tabsRow}>
-        <Tabs s={s} live={live} />
+        <Tabs s={s} />
         {live ? null : (
           <Pressable style={styles.dlAll} onPress={s.saveAll} accessibilityRole="button">
             <Icon name="download" size={18} color={BLUE} />
@@ -222,7 +224,7 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
       </View>
       <View style={styles.colSide}>
         <ProgressCard c={c} />
-        <SquadCard c={c} joined={s.joined} onJoin={() => s.setJoined((j) => !j)} />
+        <LiveSquad c={c} s={s} live={live} />
         <BadgesCard c={c} />
         {live ? null : (
           <View style={styles.careers}>
@@ -232,6 +234,15 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
       </View>
     </View>
   );
+}
+
+/** The squad card: a real build joins through the API and opens the squad once the learner is in it. */
+function LiveSquad({ c, s, live }: { c: Course; s: State; live?: Live }) {
+  if (!live) return <SquadCard c={c} joined={s.joined} onJoin={() => s.setJoined((j) => !j)} />;
+  const slug = c.squad?.slug;
+  const joined = c.squad?.joined === true;
+  const open = slug && joined ? () => router.push({ pathname: '/learn/squads/[id]', params: { id: slug } }) : undefined;
+  return <SquadCard c={c} joined={joined} onJoin={joined && open ? open : live.onJoin} onOpen={open} />;
 }
 
 function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
@@ -248,7 +259,7 @@ function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
       </View>
       <Stats c={c} phone />
       <ContinueButton style={styles.contP} live={live} />
-      <Tabs s={s} phone live={live} />
+      <Tabs s={s} phone />
       <ModuleList c={c} s={s} phone live={live} />
       {live ? null : (
         <View style={styles.careers}>
@@ -263,9 +274,22 @@ function Phone({ c, s, live }: { c: Course; s: State; live?: Live }) {
 function LiveCourse({ id }: { id?: string }) {
   const classId = id && /^\d+$/.test(id) ? Number(id) : null;
   const course = useLearnerCourse(classId);
+  const join = useJoinCourseSquad();
   const [open, setOpen] = useState<number | undefined>(undefined);
   const c = useMemo(() => (course.data ? courseFromApi(course.data, API_URL, open) : null), [course.data, open]);
-  const live = useMemo<Live | undefined>(() => (c ? { open: c.open, next: c.next, onOpen: setOpen } : undefined), [c]);
+  const courseId = course.data?.id;
+  const live = useMemo<Live | undefined>(
+    () =>
+      c && courseId !== undefined
+        ? {
+            open: c.open,
+            next: c.next,
+            onOpen: setOpen,
+            onJoin: () => join.mutate(courseId, { onError: (e) => toast(e.message) }),
+          }
+        : undefined,
+    [c, courseId, join],
+  );
   if (c && live) return <CourseView c={c} live={live} />;
   return (
     <Screen back title="Course">

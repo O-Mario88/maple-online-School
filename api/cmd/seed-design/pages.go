@@ -36,6 +36,13 @@ type pagesExport struct {
 	ExportedAt time.Time                  `json:"exportedAt"`
 	Pages      map[string]json.RawMessage `json:"pages"`
 	Assets     []string                   `json:"assets"`
+	// Art is what each icon image draws instead (the app's vector icon in a tile colour), by its path.
+	Art map[string]iconArt `json:"art"`
+}
+
+type iconArt struct {
+	Icon string `json:"icon"`
+	Tone string `json:"tone"`
 }
 
 func loadPages(path string) (pagesExport, error) {

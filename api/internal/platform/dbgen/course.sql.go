@@ -12,10 +12,10 @@ import (
 )
 
 const courseLessons = `-- name: CourseLessons :many
-SELECT l.id, l.title, l.topic_id,
+SELECT l.id, l.title, l.topic_id, l.kind, l.question_count, COALESCE(l.domain, '')::text AS domain,
        COALESCE((SELECT sum(r.duration) FROM lessons_lessonrecording r WHERE r.lesson_id = l.id), 0)::bigint AS seconds,
-       EXISTS (SELECT 1 FROM lessons_lessonattendance a
-               WHERE a.lesson_id = l.id AND a.student_id = $1 AND a.status IN ('present', 'late'))::boolean AS done
+       COALESCE((SELECT max(COALESCE(a.duration_minutes, 2147483647)) FROM lessons_lessonattendance a
+                 WHERE a.lesson_id = l.id AND a.student_id = $1 AND a.status IN ('present', 'late')), -1)::bigint AS attended_minutes
 FROM lessons_lesson l
 WHERE l.parent_class_id = $2 AND l.access_mode <> 'draft'
 ORDER BY l.scheduled_at, l.id
@@ -27,15 +27,18 @@ type CourseLessonsParams struct {
 }
 
 type CourseLessonsRow struct {
-	ID      int64
-	Title   string
-	TopicID pgtype.Int8
-	Seconds int64
-	Done    bool
+	ID              int64
+	Title           string
+	TopicID         pgtype.Int8
+	Kind            string
+	QuestionCount   pgtype.Int4
+	Domain          string
+	Seconds         int64
+	AttendedMinutes int64
 }
 
-// The class's lessons a learner can see (not drafts), with their recordings' length in seconds and
-// whether the learner attended them (present or late).
+// The class's lessons a learner can see (not drafts): their kind, questions and domain, their recordings'
+// length in seconds, and the longest the learner attended them (present or late) in minutes, -1 if never.
 func (q *Queries) CourseLessons(ctx context.Context, arg CourseLessonsParams) ([]CourseLessonsRow, error) {
 	rows, err := q.db.Query(ctx, courseLessons, arg.LearnerID, arg.ClassID)
 	if err != nil {
@@ -49,8 +52,11 @@ func (q *Queries) CourseLessons(ctx context.Context, arg CourseLessonsParams) ([
 			&i.ID,
 			&i.Title,
 			&i.TopicID,
+			&i.Kind,
+			&i.QuestionCount,
+			&i.Domain,
 			&i.Seconds,
-			&i.Done,
+			&i.AttendedMinutes,
 		); err != nil {
 			return nil, err
 		}

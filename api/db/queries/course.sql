@@ -38,12 +38,12 @@ WHERE tc.topic_id = ANY(sqlc.arg(topic_ids)::bigint[])
 ORDER BY tc.topic_id, tc.id;
 
 -- name: CourseLessons :many
--- The class's lessons a learner can see (not drafts), with their recordings' length in seconds and
--- whether the learner attended them (present or late).
-SELECT l.id, l.title, l.topic_id,
+-- The class's lessons a learner can see (not drafts): their kind, questions and domain, their recordings'
+-- length in seconds, and the longest the learner attended them (present or late) in minutes, -1 if never.
+SELECT l.id, l.title, l.topic_id, l.kind, l.question_count, COALESCE(l.domain, '')::text AS domain,
        COALESCE((SELECT sum(r.duration) FROM lessons_lessonrecording r WHERE r.lesson_id = l.id), 0)::bigint AS seconds,
-       EXISTS (SELECT 1 FROM lessons_lessonattendance a
-               WHERE a.lesson_id = l.id AND a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late'))::boolean AS done
+       COALESCE((SELECT max(COALESCE(a.duration_minutes, 2147483647)) FROM lessons_lessonattendance a
+                 WHERE a.lesson_id = l.id AND a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late')), -1)::bigint AS attended_minutes
 FROM lessons_lesson l
 WHERE l.parent_class_id = sqlc.arg(class_id) AND l.access_mode <> 'draft'
 ORDER BY l.scheduled_at, l.id;

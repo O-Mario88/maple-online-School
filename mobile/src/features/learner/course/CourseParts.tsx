@@ -8,7 +8,14 @@ import { Bar, panel } from '@/features/learner/dashboard/DashParts';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
+import type { Picture } from '@/components/picture';
+
 import type { Course, CourseLesson, CourseModule } from './course-data';
+
+/** The strip of squad faces the design draws, and how many members it pictures. */
+const FACES_WIDTH = 196;
+const FACES_HEIGHT = 37;
+const SQUAD_FACES = 6;
 
 export type { Course };
 
@@ -124,20 +131,33 @@ export function ProgressCard({ c }: { c: Course }) {
   );
 }
 
-export function SquadCard({ c, joined, onJoin }: { c: Course; joined: boolean; onJoin: () => void }) {
+/** The squad's faces: the sample's strip, or a real squad's members' pictures side by side in the same space. */
+function Faces({ faces }: { faces: NonNullable<Course['squad']>['faces'] }) {
+  if (!Array.isArray(faces)) return <Image decorative source={faces as Picture} style={styles.facesImg} contentFit="contain" />;
+  const width = FACES_WIDTH / Math.max(faces.length, SQUAD_FACES);
+  return (
+    <View style={[styles.facesImg, styles.facesRow]}>
+      {faces.map((f, i) => (
+        <Image key={i} decorative source={f} style={{ width, height: FACES_HEIGHT }} contentFit="cover" />
+      ))}
+    </View>
+  );
+}
+
+export function SquadCard({ c, joined, onJoin, onOpen }: { c: Course; joined: boolean; onJoin: () => void; onOpen?: () => void }) {
   if (!c.squad) return null;
   return (
     <View style={styles.side}>
-      <View style={styles.squadHead}>
+      <Pressable style={styles.squadHead} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'link' : undefined} accessibilityLabel={onOpen ? 'Open the study squad' : undefined}>
         <Icon name="people" size={30} color={BLUE} />
         <View style={styles.flex}>
           <Text style={styles.squadTitle}>Cohort Study Squad</Text>
           <Text style={styles.small}>{`${c.squad.learners} learners in this cohort`}</Text>
         </View>
         <Icon name="arrowRight" size={16} color={BLUE} />
-      </View>
+      </Pressable>
       <View style={styles.faces}>
-        <Image decorative source={c.squad.faces} style={styles.facesImg} contentFit="contain" />
+        <Faces faces={c.squad.faces} />
         <Text style={styles.moreFaces}>{`+${c.squad.more}`}</Text>
       </View>
       <Pressable style={styles.join} onPress={onJoin} accessibilityRole="button">
@@ -176,7 +196,14 @@ export function ResourcesCard({ c }: { c: Course }) {
       <Text style={styles.sideTitle}>Module Resources</Text>
       <View style={styles.files}>
         {c.resources.map((r) => (
-          <View key={r.title} style={styles.file}>
+          <Pressable
+            key={r.id ?? r.title}
+            style={styles.file}
+            disabled={!r.id}
+            onPress={() => r.id && router.push({ pathname: '/learn/library/[id]', params: { id: r.id } })}
+            accessibilityRole={r.id ? 'link' : undefined}
+            accessibilityLabel={r.id ? `Open ${r.title}` : undefined}
+          >
             <View style={styles.fileTop}>
               <Image decorative source={r.icon} style={styles.fileIcon} />
               <View style={styles.flex}>
@@ -186,7 +213,7 @@ export function ResourcesCard({ c }: { c: Course }) {
                 <Text style={styles.fileMeta}>{r.meta}</Text>
               </View>
             </View>
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -230,7 +257,8 @@ const styles = StyleSheet.create({
   squadTitle: { fontSize: 14, fontWeight: '600', color: INK },
   small: { marginTop: 3, fontSize: 11, color: BODY },
   faces: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14 },
-  facesImg: { width: 196, height: 37 },
+  facesImg: { width: FACES_WIDTH, height: FACES_HEIGHT },
+  facesRow: { flexDirection: 'row', overflow: 'hidden' },
   moreFaces: { width: 30, height: 30, borderRadius: 15, backgroundColor: Maple.blueSoft, textAlign: 'center', lineHeight: 30, fontSize: 11, color: BLUE, overflow: 'hidden' },
   join: { height: 38, marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 7, backgroundColor: Maple.blueSoft },
   joinText: { fontSize: 12.5, fontWeight: '500', color: BLUE },

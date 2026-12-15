@@ -5305,7 +5305,9 @@ paths:
         first), its subject's curriculum topics for the class level as modules in their order, each with
         its outcomes in the active curriculum version and the class's lessons on it (not drafts), then
         "More lessons" (topic null) for lessons on no topic of the list. A lesson's seconds are its
-        recordings' length; done means the learner attended it. Pictures come from what Maple stored for
+        recordings' length; done means the learner attended it for that long, started for less. With the
+        class's description and end, the teacher's guide and files for each topic, the cohort and its squad,
+        the learner's badges in the class and the class average. Pictures come from what Maple stored for
         the subject. Learners only; 404 when the learner isn't actively in the class.
       parameters:
         - { name: class, in: query, required: false, schema: { type: integer, format: int64 } }
@@ -5313,6 +5315,24 @@ paths:
         "200":
           description: The course
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerCourse" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/course/squad/:
+    post:
+      summary: Join the study squad of one of the learner's classes
+      description: >-
+        Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only;
+        404 when the learner isn't actively in the class or it has no squad.
+      parameters:
+        - { name: class, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema: { type: object, required: [joined], properties: { joined: { type: boolean } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -14815,12 +14835,38 @@ components:
         study_time: { type: string, enum: [before_school, after_school, evening, weekends], nullable: true }
     LearnerCourse:
       type: object
-      required: [id, title, subject, level, photos, modules]
+      required: [id, title, subject, level, description, ends_on, class_average, cohort, badges, photos, modules]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
         subject: { type: string }
         level: { type: string, description: The class level's curriculum name, e.g. P7. }
+        description: { type: string, description: The class's description, empty when it has none. }
+        ends_on: { type: string, format: date, nullable: true, description: The day the class ends. }
+        class_average:
+          type: integer
+          nullable: true
+          description: The actively enrolled learners' mean share of the class's lessons done, in percent; null without lessons.
+        cohort:
+          type: object
+          required: [learners, squad, joined, members, faces]
+          properties:
+            learners: { type: integer }
+            squad: { type: string, nullable: true, description: The slug of the class's study squad. }
+            joined: { type: boolean }
+            members: { type: integer, description: The squad's members other than the learner. }
+            faces: { type: array, items: { type: string }, description: The pictures of up to six of them. }
+        badges:
+          type: array
+          items:
+            type: object
+            required: [title, detail, icon]
+            properties:
+              title: { type: string }
+              detail: { type: string }
+              icon:
+                allOf: [{ $ref: "#/components/schemas/LearnerCourseIcon" }]
+                nullable: true
         photos:
           type: object
           required: [hero, hero_phone, lessons]
@@ -14832,21 +14878,52 @@ components:
           type: array
           items:
             type: object
-            required: [topic, name, outcomes, lessons]
+            required: [topic, name, icon, description, skills, outcomes, resources, lessons]
             properties:
               topic: { type: integer, format: int64, nullable: true }
               name: { type: string }
+              icon:
+                allOf: [{ $ref: "#/components/schemas/LearnerCourseIcon" }]
+                nullable: true
+                description: The topic's icon from the teacher's guide.
+              description: { type: string, description: The teacher's guide to the topic, empty without one. }
+              skills:
+                type: array
+                items: { type: string, enum: [critical, creativity, communication, cooperation, computation] }
               outcomes: { type: array, items: { type: string } }
+              resources:
+                type: array
+                items:
+                  type: object
+                  required: [id, title, kind, content_type, size_bytes]
+                  properties:
+                    id: { type: string, format: uuid, description: The library item the file opens as. }
+                    title: { type: string }
+                    kind: { type: string, description: "The library's kind of item: notes, textbook, worksheet, document..." }
+                    content_type: { type: string }
+                    size_bytes: { type: integer, format: int64 }
               lessons:
                 type: array
                 items:
                   type: object
-                  required: [id, title, seconds, done]
+                  required: [id, title, kind, questions, domain, seconds, watched, done, started]
                   properties:
                     id: { type: integer, format: int64 }
                     title: { type: string }
+                    kind: { type: string, enum: [video, practice] }
+                    questions: { type: integer, nullable: true, description: A practice's number of questions. }
+                    domain: { type: string, nullable: true, enum: [knowledge, skills, values, null] }
                     seconds: { type: integer, format: int64 }
-                    done: { type: boolean }
+                    watched: { type: integer, format: int64, description: Seconds of the recordings the learner attended (all once done). }
+                    done: { type: boolean, description: Attended for the recordings' length (or at all, with none). }
+                    started: { type: boolean, description: Attended for less than the recordings' length. }
+    LearnerCourseIcon:
+      type: object
+      description: One of the app's icons in a tile colour.
+      required: [name, tone]
+      properties:
+        name: { type: string }
+        tone: { type: string, enum: [blue, green, amber, red, teal, slate] }
     LearnerSubjectLevel:
       type: object
       required: [id, name, board]

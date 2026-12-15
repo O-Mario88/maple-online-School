@@ -14306,7 +14306,7 @@ export interface paths {
         };
         /**
          * One of the signed-in learner's classes as a course
-         * @description The class (?class=, or without it the class whose lesson the learner attended last, then their first), its subject's curriculum topics for the class level as modules in their order, each with its outcomes in the active curriculum version and the class's lessons on it (not drafts), then "More lessons" (topic null) for lessons on no topic of the list. A lesson's seconds are its recordings' length; done means the learner attended it. Pictures come from what Maple stored for the subject. Learners only; 404 when the learner isn't actively in the class.
+         * @description The class (?class=, or without it the class whose lesson the learner attended last, then their first), its subject's curriculum topics for the class level as modules in their order, each with its outcomes in the active curriculum version and the class's lessons on it (not drafts), then "More lessons" (topic null) for lessons on no topic of the list. A lesson's seconds are its recordings' length; done means the learner attended it for that long, started for less. With the class's description and end, the teacher's guide and files for each topic, the cohort and its squad, the learner's badges in the class and the class average. Pictures come from what Maple stored for the subject. Learners only; 404 when the learner isn't actively in the class.
          */
         get: {
             parameters: {
@@ -14336,6 +14336,53 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/course/squad/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join the study squad of one of the learner's classes
+         * @description Adds the learner to the class's study squad (?class=); joining again changes nothing. Learners only; 404 when the learner isn't actively in the class or it has no squad.
+         */
+        post: {
+            parameters: {
+                query: {
+                    class: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Joined */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            joined: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -40911,6 +40958,30 @@ export interface components {
             subject: string;
             /** @description The class level's curriculum name */
             level: string;
+            /** @description The class's description */
+            description: string;
+            /**
+             * Format: date
+             * @description The day the class ends.
+             */
+            ends_on: string | null;
+            /** @description The actively enrolled learners' mean share of the class's lessons done, in percent; null without lessons. */
+            class_average: number | null;
+            cohort: {
+                learners: number;
+                /** @description The slug of the class's study squad. */
+                squad: string | null;
+                joined: boolean;
+                /** @description The squad's members other than the learner. */
+                members: number;
+                /** @description The pictures of up to six of them. */
+                faces: string[];
+            };
+            badges: {
+                title: string;
+                detail: string;
+                icon: components["schemas"]["LearnerCourseIcon"] | null;
+            }[];
             photos: {
                 hero: string | null;
                 hero_phone: string | null;
@@ -40920,16 +40991,54 @@ export interface components {
                 /** Format: int64 */
                 topic: number | null;
                 name: string;
+                /** @description The topic's icon from the teacher's guide. */
+                icon: components["schemas"]["LearnerCourseIcon"] | null;
+                /** @description The teacher's guide to the topic */
+                description: string;
+                skills: ("critical" | "creativity" | "communication" | "cooperation" | "computation")[];
                 outcomes: string[];
+                resources: {
+                    /**
+                     * Format: uuid
+                     * @description The library item the file opens as.
+                     */
+                    id: string;
+                    title: string;
+                    /** @description The library's kind of item: notes, textbook, worksheet, document... */
+                    kind: string;
+                    content_type: string;
+                    /** Format: int64 */
+                    size_bytes: number;
+                }[];
                 lessons: {
                     /** Format: int64 */
                     id: number;
                     title: string;
+                    /** @enum {string} */
+                    kind: "video" | "practice";
+                    /** @description A practice's number of questions. */
+                    questions: number | null;
+                    /** @enum {string|null} */
+                    domain: "knowledge" | "skills" | "values" | null;
                     /** Format: int64 */
                     seconds: number;
+                    /**
+                     * Format: int64
+                     * @description Seconds of the recordings the learner attended (all once done).
+                     */
+                    watched: number;
+                    /** @description Attended for the recordings' length (or at all */
                     done: boolean;
+                    /** @description Attended for less than the recordings' length. */
+                    started: boolean;
                 }[];
             }[];
+        };
+        /** @description One of the app's icons in a tile colour. */
+        LearnerCourseIcon: {
+            name: string;
+            /** @enum {string} */
+            tone: "blue" | "green" | "amber" | "red" | "teal" | "slate";
         };
         LearnerSubjectLevel: {
             /** Format: int64 */

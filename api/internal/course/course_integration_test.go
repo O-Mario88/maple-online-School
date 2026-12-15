@@ -179,3 +179,106 @@ func TestOnlyAnEnrolledLearnerSeesACourse(t *testing.T) {
 		t.Errorf("a learner who left the class = %d", code)
 	}
 }
+
+// The course page's details: the class's description and end, each topic's guide, each lesson's kind and
+// domain, the lessons the learner has started, the class's files for the topic, its cohort and squad, the
+// learner's achievements in the class, and how the class is doing on average.
+func TestACourseCarriesItsGuideFilesCohortAndAchievements(t *testing.T) {
+	c := newCourseWorld(t)
+	classmate := c.w.Person("student", "student", 0)
+	c.w.Enrol(c.class, classmate)
+	c.exec(`UPDATE classes_class SET description = 'Fractions in real life.', ends_on = current_date + 42 WHERE id = $1`, c.class)
+	c.exec(`INSERT INTO class_topic_guides (class_id, topic_id, description, skills) VALUES ($1, $2, 'Find and compare equivalent fractions.', '{computation,critical}')`, c.class, c.topics[1])
+	video := c.lesson("What are Equivalent Fractions?", "published", c.topics[1], 1)
+	c.exec(`UPDATE lessons_lesson SET domain = 'knowledge' WHERE id = $1`, video)
+	c.exec(`INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/v', 1200, now(), $1)`, video)
+	started := c.lesson("Finding Equivalent Fractions", "published", c.topics[1], 2)
+	c.exec(`INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ('https://example.com/s', 3600, now(), $1)`, started)
+	practice := c.lesson("Practice", "published", c.topics[1], 3)
+	c.exec(`UPDATE lessons_lesson SET kind = 'practice', question_count = 10, domain = 'values' WHERE id = $1`, practice)
+	c.attended(video, "present")   // 30 minutes of a 20-minute lesson: done
+	c.attended(started, "present") // 30 minutes of an hour: started
+	// The classmate finished every lesson.
+	for _, l := range []int64{video, started, practice} {
+		c.exec(`INSERT INTO lessons_lessonattendance (status, duration_minutes, recorded_at, lesson_id, student_id) VALUES ('present', 60, now(), $1, $2)`, l, classmate)
+	}
+	c.exec(`INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope,
+		  publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language,
+		  version, is_featured, created_at, updated_at, uploaded_by_id, topic_id, file_size)
+		VALUES (gen_random_uuid(), 'Module Notes', '', 'notes', 'teacher', '', 'class', 'published', '', '', '', 'application/pdf', '',
+		  'none', 'en', 1, false, now(), now(), $1, $2, 2097152)`, c.teacher, c.topics[1])
+	c.exec(`INSERT INTO resources_contentvisibilityrule (created_at, content_item_id, target_class_id)
+		SELECT now(), id, $1 FROM resources_contentitem WHERE title = 'Module Notes' AND topic_id = $2`, c.class, c.topics[1])
+	squad := fmt.Sprintf("cohort-%d", c.class)
+	c.exec(`INSERT INTO study_squads (slug, name, join_code, class_id) VALUES ($1, 'Cohort Study Squad', $1, $2)`, squad, c.class)
+	c.exec(`INSERT INTO study_squad_members (squad_id, user_id, member_key, display_name, avatar_asset)
+		SELECT id, $2, 'mate', 'Mate', '/api/v1/site/assets/course/face-1.png' FROM study_squads WHERE slug = $1`, squad, classmate)
+	c.exec(`UPDATE class_topic_guides SET icon = 'percent' WHERE class_id = $1`, c.class)
+	c.exec(`INSERT INTO learner_achievements (learner_id, achievement_code, title, category, description, class_id, icon, icon_tone)
+		VALUES ($1, 'streak-3', 'Lesson Streak', 'module', '3 days', $2, 'bolt', 'amber')`, c.learner, c.class)
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = c.w.Pool.Exec(ctx, `DELETE FROM resources_contentvisibilityrule WHERE target_class_id = $1`, c.class)
+		_, _ = c.w.Pool.Exec(ctx, `DELETE FROM resources_contentitem WHERE topic_id = $1`, c.topics[1])
+		_, _ = c.w.Pool.Exec(ctx, `DELETE FROM study_squads WHERE slug = $1`, squad)
+		_, _ = c.w.Pool.Exec(ctx, `DELETE FROM learner_achievements WHERE class_id = $1`, c.class)
+	})
+
+	code, body := c.get(c.learner, fmt.Sprintf("?class=%d", c.class))
+	if code != http.StatusOK {
+		t.Fatalf("GET course = %d %v", code, body)
+	}
+	if body["description"] != "Fractions in real life." || body["ends_on"] == nil {
+		t.Errorf("the class's description and end: %v %v", body["description"], body["ends_on"])
+	}
+	// The learner finished 1 of 3 lessons, the classmate all 3: (33 + 100) / 2.
+	if body["class_average"] != float64(67) {
+		t.Errorf("class average = %v", body["class_average"])
+	}
+	cohort := body["cohort"].(map[string]any)
+	if cohort["learners"] != float64(2) || cohort["squad"] != squad || cohort["joined"] != false || cohort["members"] != float64(1) ||
+		len(cohort["faces"].([]any)) != 1 {
+		t.Errorf("the cohort and its squad: %v", cohort)
+	}
+	badges := body["badges"].([]any)
+	if len(badges) != 1 || badges[0].(map[string]any)["detail"] != "3 days" || fmt.Sprint(badges[0].(map[string]any)["icon"]) != "map[name:bolt tone:amber]" {
+		t.Errorf("the learner's achievements in the class: %v", badges)
+	}
+	two := body["modules"].([]any)[1].(map[string]any)
+	if two["description"] != "Find and compare equivalent fractions." || len(two["skills"].([]any)) != 2 ||
+		fmt.Sprint(two["icon"]) != "map[name:percent tone:blue]" {
+		t.Errorf("the topic's guide: %v %v", two["description"], two["skills"])
+	}
+	files := two["resources"].([]any)
+	if len(files) != 1 || files[0].(map[string]any)["title"] != "Module Notes" || files[0].(map[string]any)["kind"] != "notes" || files[0].(map[string]any)["size_bytes"] != float64(2097152) {
+		t.Errorf("the class's files for the topic: %v", files)
+	}
+	lessons := two["lessons"].([]any)
+	l1, l2, l3 := lessons[0].(map[string]any), lessons[1].(map[string]any), lessons[2].(map[string]any)
+	if l1["done"] != true || l1["domain"] != "knowledge" || l1["kind"] != "video" || l1["watched"] != float64(1200) {
+		t.Errorf("a video lesson watched through: %v", l1)
+	}
+	if l2["done"] != false || l2["started"] != true || l2["watched"] != float64(1800) {
+		t.Errorf("a lesson watched in part is started: %v", l2)
+	}
+	if l3["kind"] != "practice" || l3["questions"] != float64(10) || l3["started"] != false {
+		t.Errorf("a practice: %v", l3)
+	}
+
+	// Joining the cohort's squad.
+	join := fmt.Sprintf("/api/v1/learner/course/squad/?class=%d", c.class)
+	if code, _ := c.w.Call(c.learner, http.MethodPost, join, nil); code != http.StatusOK {
+		t.Fatalf("join squad = %d", code)
+	}
+	if code, _ := c.w.Call(c.learner, http.MethodPost, join, nil); code != http.StatusOK {
+		t.Errorf("joining again changes nothing = %d", code)
+	}
+	if _, body := c.get(c.learner, fmt.Sprintf("?class=%d", c.class)); body["cohort"].(map[string]any)["joined"] != true {
+		t.Errorf("after joining: %v", body["cohort"])
+	}
+	stranger := c.w.Person("student", "", 0)
+	if code, _ := c.w.Call(stranger, http.MethodPost, join, nil); code != http.StatusNotFound {
+		t.Errorf("someone not in the class joining = %d", code)
+	}
+	c.exec(`DELETE FROM study_squad_members WHERE user_id = $1`, c.learner)
+}

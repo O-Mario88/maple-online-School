@@ -114,7 +114,14 @@ test('export every sample page as it is', () => {
   const missing = assets.filter((a) => !existsSync(path.join(APP_ROOT, a)));
   expect(missing).toEqual([]);
   mkdirSync(path.dirname(PAGES_OUT), { recursive: true });
-  writeFileSync(PAGES_OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), pages: value, assets, dropped })}\n`);
+  // What each icon image draws instead (mock/icon-art.ts): the vector icon and tile colour, by the image's path.
+  const art = Object.fromEntries(
+    [...mock.iconArt].flatMap(([asset, a]) => {
+      const p = typeof asset === 'object' && asset !== null ? assetPath(asset) : null;
+      return p ? [[p, a]] : [];
+    }),
+  );
+  writeFileSync(PAGES_OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), pages: value, assets, dropped, art })}\n`);
   // Only the fake API's helpers and two date formatters (now in lib/day-label.ts) are code, not data.
   expect(dropped.every((d) => d.startsWith('shared.') || /\.(dayLabel|dateLabel)$/.test(d))).toBe(true);
 });

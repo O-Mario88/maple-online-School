@@ -356,7 +356,7 @@ func run() error {
 		return fmt.Errorf("learner workspace suite: %w", err)
 	}
 	fmt.Printf("Stored %d Learner Portal workspace modules and %d learner site_assets.\n", lMods, lAssets)
-	learnerCourse, err := seedLearnerCourse(ctx, pool, exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
+	learnerCourse, err := seedLearnerCourse(ctx, pool, mediaBlobs(), exported, *appRoot, s.accountEmails["student"], s.accountEmails["teacher"], time.Now())
 	if err != nil {
 		return fmt.Errorf("learner course: %w", err)
 	}
@@ -416,6 +416,12 @@ func run() error {
 		return fmt.Errorf("the class register: %w", err)
 	}
 	fmt.Printf("Stored the design teacher's class register (%d learners, the recording's chapters and the teacher's changes).\n", onRegister)
+	// After the register: the course's classmates are the design teacher's other learners.
+	courseMates, err := seedLearnerCourseCohort(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("the learner course's cohort: %w", err)
+	}
+	fmt.Printf("Stored the design learner's course cohort (%d classmates and its study squad).\n", courseMates)
 	// After the register: the storefront's reviews are by two of its learners.
 	editor, err := s.seedStorefrontEditor(exported, *appRoot, s.accountEmails["teacher"], hash)
 	if err != nil {
