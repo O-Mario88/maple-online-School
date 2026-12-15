@@ -77,7 +77,7 @@
  {
   "route": "/admin/onboarding",
   "url": "/admin/onboarding",
-  "role": "INSTITUTION"
+  "role": "ONBOARDING"
  },
  {
   "route": "/admin/report-cards",

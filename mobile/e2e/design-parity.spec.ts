@@ -36,7 +36,7 @@ const PIXEL_THRESHOLD = 48;
 /** Long pages are compared down to this height. */
 const MAX_COMPARED_HEIGHT = 4000;
 
-type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ADMIN' | 'NONE';
+type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ONBOARDING' | 'ADMIN' | 'NONE';
 type DesignPage = { route: string; url: string; role: Role };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
@@ -46,6 +46,8 @@ const AS: Record<Role, string | null> = {
   TEACHER: 'teacher',
   PARENT: 'parent',
   INSTITUTION: 'school',
+  // The administrator of the new school the School Onboarding sample is setting up (seed-design onboarding.go).
+  ONBOARDING: 'school',
   ADMIN: 'command',
   NONE: null,
 };
