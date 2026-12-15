@@ -1,0 +1,61 @@
+# Live classes on Microsoft Teams
+
+Edwin's choice (15 Dec 2026): keep the approved Host design (option A) and run live classes on Microsoft Teams. This
+plan says what Teams can do for Maple, what Maple builds, and what Maple needs from Edwin's Microsoft account.
+
+## What Teams gives a live class
+
+Inside a Teams meeting the class already has video, screen sharing, chat, raised hands, reactions, polls (Forms),
+breakout rooms, the Whiteboard, recording and transcripts. Maple doesn't rebuild those. It does three things around
+them, through Microsoft Graph with an app registered in Maple's Microsoft 365 tenant:
+
+1. **Make the meeting.** Each live session gets its own Teams meeting, made by Maple when the teacher schedules it.
+   `POST /users/{organizer}/onlineMeetings` with the session's subject, start and end. The join link and the meeting id
+   are stored on the session (`meeting_link`, `provider = microsoft_teams`, `provider_event_id`). The teacher is a
+   presenter; learners join from Maple's Join button.
+2. **Bring the register back.** When the meeting ends, Teams keeps an attendance report
+   (`GET /users/{organizer}/onlineMeetings/{id}/attendanceReports`). Maple matches its people to the class's learners
+   by email and fills the lesson's register (`lessons_lessonattendance`), with minutes attended.
+3. **Keep the replay.** Recordings and transcripts (`.../recordings`, `.../transcripts`) become the session's replay
+   for learners who missed it (the missed-session recovery page already uses `replay_url`). These APIs are metered.
+
+Later, if Edwin wants the video inside Maple's own Host console and learner classroom rather than in the Teams app,
+Azure Communication Services can join a Teams meeting from a custom web or phone client (Teams interoperability). That
+costs per participant minute and needs an Azure resource, so it is a separate decision (TM5).
+
+## What Maple needs from Edwin
+
+These are steps only the account owner can take. Maple never stores a password; the secrets go in the API's
+environment, never in the repository.
+
+- A Microsoft 365 tenant for Maple. Schools and non-profits can apply for Microsoft 365 Education A1 at no cost.
+- An app registration in Microsoft Entra with the application permissions `OnlineMeetings.ReadWrite.All` and
+  `OnlineMeetingArtifact.Read.All`, and admin consent. Its tenant id, client id and a client secret go in
+  `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET`.
+- An organizer account that owns the meetings (for example a `live@` address on Maple's domain), in
+  `MS_TEAMS_ORGANIZER`, and a Teams application access policy that lets the app make meetings for it
+  (`New-CsApplicationAccessPolicy` and `Grant-CsApplicationAccessPolicy` in Teams PowerShell).
+- A meeting policy that lets guests join and lets learners skip the lobby, or a choice to keep the lobby so the teacher
+  admits them.
+
+Until these exist, everything below that talks to Microsoft stays off and the app says so; pasted Teams links work now.
+
+## Build order
+
+- **TM1, pasted Teams links (no account needed).** A teacher can paste a Teams meeting link
+  (`https://teams.microsoft.com/...` or `https://teams.live.com/...`) when scheduling, as with Meet and Zoom. Provider
+  `microsoft_teams`.
+- **TM2, Maple makes the meeting.** A Graph client in Go (client-credentials token, create meeting) behind the four
+  settings above. Scheduling a session with Teams chosen makes its meeting; `provision-webinar` does it for an existing
+  session. Tested against a fake Graph server.
+- **TM3, the register from Teams.** After the session's end, a job reads the attendance report and fills the lesson's
+  register; the Host console's tiles show who joined.
+- **TM4, the replay.** The job stores the recording's link as the replay and the transcript beside it, where the
+  tenant's policy allows.
+- **TM5, video inside Maple (decision).** Azure Communication Services in the Host console and the learner classroom.
+
+## Host console with Teams
+
+The design's camera area opens the Teams meeting. Chat, pulse quiz, comprehension and breakout rooms keep their
+"available once live classes are connected" note until TM5, because they run inside Teams. Once TM3 runs, the learner
+tiles mark who is in the meeting from the register.
