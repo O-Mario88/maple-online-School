@@ -46,6 +46,9 @@ func (s *seeder) seedLibrary() error {
 
 // seedMessages: the fake API's conversations between a teacher and a learner or their parent.
 func (s *seeder) seedMessages() error {
+	if s.data.ExportedAt.IsZero() {
+		return fmt.Errorf("the sample data has no export time, so its messages cannot be placed relative to now: export it again")
+	}
 	threads, err := apiList[apiThread](s.data, "/api/v1/messages/threads/")
 	if err != nil {
 		return err
