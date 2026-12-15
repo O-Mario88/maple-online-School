@@ -8,6 +8,8 @@ const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/admiss
 /** Pages under these are live designs too (one per school, say). */
 const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/', '/teach/attendance/', '/teach/grading/', '/teach/live-host/'];
 
-export function isLiveDesign(path: string): boolean {
+export function isLiveDesign(path: string, portal?: string): boolean {
+  // The school, parent and Command home pages draw their portal's designed frame in real builds too.
+  if ((portal === 'parent' || portal === 'school' || portal === 'command') && path === '/') return true;
   return LIVE_DESIGN_PATHS.includes(path) || LIVE_DESIGN_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);
 }

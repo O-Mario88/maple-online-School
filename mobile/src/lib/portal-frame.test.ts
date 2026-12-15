@@ -1,4 +1,4 @@
-import { activeLabel, buildLayoutFrame, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
+import { activeLabel, buildLayoutFrame, drawsPortalTabs, hidesAppBars, layoutFrame, ownFrame, routePath } from './portal-frame';
 
 describe('routePath', () => {
   it('turns a screen name into the path it serves', () => {
@@ -124,5 +124,16 @@ describe('hidesAppBars', () => {
     expect(page('/learn/live-room', { design: true })).toBe(true);
     expect(page('/teach/live-host/42', { design: true })).toBe(true);
     expect(page('/learn/live-room')).toBe(false);
+  });
+});
+
+describe('drawsPortalTabs', () => {
+  it("gives a page the school layout frames its portal's phone tab bar, in real builds too", () => {
+    expect(drawsPortalTabs(false, 'school')).toBe(true);
+  });
+
+  it('keeps the shared tab bar on a real page with no portal frame, and the portal bar on designed pages', () => {
+    expect(drawsPortalTabs(false, null)).toBe(false);
+    expect(drawsPortalTabs(true, null)).toBe(true);
   });
 });

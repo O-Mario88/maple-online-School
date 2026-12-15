@@ -14,7 +14,7 @@ import { pageWidth } from '@/lib/layout';
 import { isLiveDesign } from '@/lib/live-designs';
 import { mockData } from '@/lib/mock';
 import { usePortal } from '@/lib/portal-context';
-import { buildLayoutFrame, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
+import { buildLayoutFrame, drawsPortalTabs, hidesAppBars, ownFrame as pageFrame } from '@/lib/portal-frame';
 import { useReaderFocus } from '@/lib/reader-focus';
 
 import { AdBanner } from '@/features/access/AdBanner';
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const pageInsets = useMemo(() => ({ ...insets, top: 0 }), [insets]);
   // A designed page draws its own frame in design builds, and in real builds once it runs on real data.
-  const designed = (design || isLiveDesign(path)) && !locked;
+  const designed = (design || isLiveDesign(path, portal)) && !locked;
   // Every other page in the school, parent and teacher portals gets its portal's frame from the layout
   // (PortalScreen), so the frame never swaps as you move around the portal. Real builds frame the school
   // portal only for now (lib/portal-frame buildLayoutFrame).
@@ -125,8 +125,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   // The teacher references don't show the shared tab bar: they have their own white one.
   const teacherRef = (teacherFrame && designed) || layout === 'teacher';
-  // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance.
-  const portalTabs = designed ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
+  // Design builds and live Command routes give Platform Admin one consistent bottom tab bar across Home, Command, and Finance;
+  // a school page in the school layout frame gets the school's.
+  const portalTabs = drawsPortalTabs(designed, layout) ? (portal === 'command' || isCommandRefPath(path) ? commandTabs(path) : portalTabsFor(portal, path)) : null;
 
   return (
     <ShellContext.Provider value={shell}>

@@ -99,4 +99,13 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/community')).toBe(false);
   });
+
+  it('counts the school, parent and Command home pages as drawing their own frame, but not the learner or teacher home', () => {
+    expect(isLiveDesign('/', 'school')).toBe(true);
+    expect(isLiveDesign('/', 'parent')).toBe(true);
+    expect(isLiveDesign('/', 'command')).toBe(true);
+    expect(isLiveDesign('/', 'learner')).toBe(false);
+    expect(isLiveDesign('/', 'teacher')).toBe(false);
+    expect(isLiveDesign('/')).toBe(false);
+  });
 });
