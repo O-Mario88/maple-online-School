@@ -8,7 +8,7 @@ import { PopMenu } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, INK, LINE, MUTED, RED, TButton } from '@/features/teacher/frame/TeacherParts';
 import { formatTimestamp, parseTimestamp } from '@/lib/course-builder';
 
-import type { Builder } from './useCourseBuilder';
+import type { Builder, CoursePicture } from './useCourseBuilder';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -58,7 +58,7 @@ export function usePlayer(length: number): Player {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The lesson video with a working control bar; an upload box when the lesson has no video yet. */
-export function VideoPlayer({ frame, b, player, compact = false }: { frame: number; b: Builder; player: Player; compact?: boolean }) {
+export function VideoPlayer({ frame, b, player, compact = false }: { frame: CoursePicture; b: Builder; player: Player; compact?: boolean }) {
   const go = useTeacherGo();
   const [width, setWidth] = useState(0);
   if (!b.hasVideo) {

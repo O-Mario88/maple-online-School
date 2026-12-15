@@ -5,7 +5,7 @@ import { useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { COURSE_REF_WIDTH, CourseDesk, CoursePhone } from '@/features/teacher/course/CourseViews';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
-import { LiveTeacherStudio } from '@/features/teacher/LiveTeacherScreens';
+import { LiveCourseEditor } from '@/features/teacher/course/LiveCourseEditor';
 import { mockData } from '@/lib/mock';
 import { PageScroll } from '@/components/shell/PageScroll';
 
@@ -14,7 +14,7 @@ export default function CourseEditorScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherStudio />;
+  if (!mock) return <LiveCourseEditor />;
   const me = mock.teacher.teacherHome.me;
   const c = mock.teacher.courseBuilder;
   if (!wide) return <CoursePhone c={c} me={me} />;

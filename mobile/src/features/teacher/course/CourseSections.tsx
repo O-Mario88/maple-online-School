@@ -6,15 +6,15 @@ import { Icon } from '@/components/icon';
 import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { TField } from '@/features/teacher/frame/TeacherInputs';
 import { BLUE, BODY, GREEN, INK, IconTile, LINE, MUTED, TButton } from '@/features/teacher/frame/TeacherParts';
-import { toast } from '@/lib/toast';
 import type { CourseBuilder } from '@/mock/teacher-course';
 
 import type { Builder } from './useCourseBuilder';
 import { Maple } from '@/constants/maple';
 
 /** Rows of choices where one is picked, as pricing and completion use. */
-function Choices({ groups }: { groups: readonly { label: string; options: readonly string[] }[] }) {
-  const [picked, setPicked] = useState<readonly number[]>(groups.map(() => 0));
+function Choices({ b, group }: { b: Builder; group: 'pricing' | 'completion' }) {
+  const groups = b.choices[group];
+  const picked = b.picks[group];
   return (
     <View style={styles.groups}>
       {groups.map((g, row) => (
@@ -24,7 +24,7 @@ function Choices({ groups }: { groups: readonly { label: string; options: readon
             {g.options.map((o, i) => {
               const on = picked[row] === i;
               return (
-                <Pressable key={o} style={[styles.chip, on && styles.chipOn]} onPress={() => setPicked((prev) => prev.map((v, j) => (j === row ? i : v)))} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+                <Pressable key={o} style={[styles.chip, on && styles.chipOn]} onPress={() => b.pick(group, row, i)} accessibilityRole="radio" accessibilityState={{ checked: on }}>
                   <Text style={[styles.chipText, on && styles.chipTextOn]}>{o}</Text>
                 </Pressable>
               );
@@ -36,32 +36,32 @@ function Choices({ groups }: { groups: readonly { label: string; options: readon
   );
 }
 
-function Setup({ c }: { c: CourseBuilder }) {
+function Setup({ c, b }: { c: CourseBuilder; b: Builder }) {
   const [form, setForm] = useState({ title: c.course.title, description: c.course.description, board: c.course.board, subject: c.course.subject });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   return (
     <View style={styles.setup}>
       <View style={styles.cover}>
         <Image source={c.course.thumb} style={styles.coverImg} contentFit="cover" accessibilityLabel="Subject cover" />
-        <TButton small label="Change cover" icon="gallery" variant="outline" onPress={() => toast('Pick a JPG or PNG, at least 1280 × 720.')} />
+        <TButton small label="Change cover" icon="gallery" variant="outline" onPress={b.changeCover} />
       </View>
       <View style={styles.form}>
         <TField label="Subject title" value={form.title} onChange={set('title')} />
         <TField label="Short description" value={form.description} onChange={set('description')} />
         <TField label="Curriculum" value={form.board} onChange={set('board')} />
         <TField label="Subject" value={form.subject} onChange={set('subject')} />
-        <TButton small label="Save setup" onPress={() => toast('Subject setup saved.')} style={styles.save} />
+        <TButton small label="Save setup" onPress={() => b.saveSetup(form)} style={styles.save} />
       </View>
     </View>
   );
 }
 
-function Objectives({ c }: { c: CourseBuilder }) {
-  const [items, setItems] = useState<readonly string[]>(c.sections.objectives);
+function Objectives({ b }: { b: Builder }) {
+  const items = b.objectives;
   const [draft, setDraft] = useState('');
   const add = () => {
     if (!draft.trim()) return;
-    setItems((prev) => [...prev, draft.trim()]);
+    b.addObjective(draft.trim());
     setDraft('');
   };
   return (
@@ -70,7 +70,7 @@ function Objectives({ c }: { c: CourseBuilder }) {
         <View key={`${o}-${i}`} style={styles.line}>
           <Icon name="check" size={14} color={GREEN} />
           <Text style={styles.lineText}>{o}</Text>
-          <Pressable onPress={() => setItems((prev) => prev.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove objective: ${o}`} hitSlop={8}>
+          <Pressable onPress={() => b.removeObjective(i)} accessibilityRole="button" accessibilityLabel={`Remove objective: ${o}`} hitSlop={8}>
             <Icon name="close" size={13} color={MUTED} />
           </Pressable>
         </View>
@@ -95,21 +95,21 @@ function Quizzes({ b }: { b: Builder }) {
               <Pressable key={l.id} style={styles.line} onPress={() => { b.select(l.id); b.setTab('quiz'); }} accessibilityRole="button" accessibilityLabel={`Open ${l.title}`}>
                 <IconTile icon="clipboard" color={Maple.warning} size={26} soft />
                 <Text style={styles.lineText}>{l.title}</Text>
-                <Text style={styles.lineMeta}>10 questions · pass at 60%</Text>
+                <Text style={styles.lineMeta}>{b.quizMeta(l)}</Text>
                 <Icon name="chevronRight" size={14} color={BODY} />
               </Pressable>
             ))}
-          <Text style={styles.lineMeta}>{`Plus a 5-question check in each of the ${m.lessons.filter((l) => l.kind === 'lesson').length} lessons.`}</Text>
+          <Text style={styles.lineMeta}>{b.moduleChecks(m)}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-function Resources({ c }: { c: CourseBuilder }) {
+function Resources({ b }: { b: Builder }) {
   return (
     <View style={styles.list}>
-      {c.sections.resources.map((r) => (
+      {b.resources.map((r) => (
         <View key={r.title} style={styles.line}>
           <IconTile icon={r.icon} color={BLUE} size={28} soft />
           <View style={styles.flex}>
@@ -119,7 +119,7 @@ function Resources({ c }: { c: CourseBuilder }) {
           <Icon name="download" size={14} color={BODY} />
         </View>
       ))}
-      <TButton small label="Upload a file" icon="upload" variant="outline" onPress={() => toast('Choose a PDF, Word or PowerPoint file, up to 50 MB.')} style={styles.save} />
+      <TButton small label="Upload a file" icon="upload" variant="outline" onPress={b.uploadResource} style={styles.save} />
     </View>
   );
 }
@@ -128,7 +128,7 @@ function Publish({ c, b }: { c: CourseBuilder; b: Builder }) {
   const go = useTeacherGo();
   return (
     <View style={styles.list}>
-      {c.sections.checks.map((k) => (
+      {b.checks.map((k) => (
         <View key={k.label} style={styles.line}>
           <Icon name={k.done ? 'check' : 'alert'} size={15} color={k.done ? GREEN : Maple.warningText} />
           <Text style={styles.lineText}>{k.label}</Text>
@@ -162,12 +162,12 @@ export function CourseSection({ c, b }: { c: CourseBuilder; b: Builder }) {
         {t.title}
       </Text>
       <Text style={styles.sub}>{t.sub}</Text>
-      {b.section === 'setup' ? <Setup c={c} /> : null}
-      {b.section === 'objectives' ? <Objectives c={c} /> : null}
+      {b.section === 'setup' ? <Setup c={c} b={b} /> : null}
+      {b.section === 'objectives' ? <Objectives b={b} /> : null}
       {b.section === 'quizzes' ? <Quizzes b={b} /> : null}
-      {b.section === 'resources' ? <Resources c={c} /> : null}
-      {b.section === 'pricing' ? <Choices groups={c.sections.pricing} /> : null}
-      {b.section === 'completion' ? <Choices groups={c.sections.completion} /> : null}
+      {b.section === 'resources' ? <Resources b={b} /> : null}
+      {b.section === 'pricing' ? <Choices b={b} group="pricing" /> : null}
+      {b.section === 'completion' ? <Choices b={b} group="completion" /> : null}
       {b.section === 'publish' ? <Publish c={c} b={b} /> : null}
     </View>
   );
