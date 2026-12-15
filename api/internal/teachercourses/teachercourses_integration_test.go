@@ -1,12 +1,14 @@
 package teachercourses_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/command"
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 	"github.com/O-Mario88/maple-online-School/api/internal/teachercourses"
 	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
@@ -14,7 +16,7 @@ import (
 
 type world struct {
 	*testkit.World
-	teacher, other, learner int64
+	teacher, other, learner, admin int64
 }
 
 // setup gives an independent teacher, another teacher and a learner.
@@ -24,8 +26,16 @@ func setup(t *testing.T) world {
 	r := chi.NewRouter()
 	w.Auth.Mount(r)
 	teachercourses.NewHandler(w.Pool, w.Auth.RequireUser).WithFiles(media.DiskBlobs{Dir: t.TempDir()}, teachercourses.FileSigner([]byte("teacher-courses-test-key-0123456789"))).Mount(r)
+	command.NewHandler(w.Pool, w.Auth.RequireUser).Mount(r)
 	w.Router = r
-	return world{World: w, teacher: w.Person("teacher", "", 0), other: w.Person("teacher", "", 0), learner: w.Person("student", "", 0)}
+	s := world{World: w, teacher: w.Person("teacher", "", 0), other: w.Person("teacher", "", 0), learner: w.Person("student", "", 0),
+		admin: w.Person("admin", "", 0)}
+	// The quality-check cases the courses opened are Trust & Safety's records, kept apart from the teachers'.
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM command_trust_cases WHERE id IN (SELECT case_id FROM teacher_courses WHERE teacher_id = ANY($1))`,
+			[]int64{s.teacher, s.other})
+	})
+	return s
 }
 
 const base = "/api/v1/teacher/courses/"

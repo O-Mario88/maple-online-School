@@ -21,6 +21,7 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/teachercourses"
 )
 
 // caseNext is where each decision leaves a case.
@@ -208,7 +209,8 @@ func (h *Handler) decideTrustCase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var status string
-	err := h.inTx(r.Context(), func(q *dbgen.Queries) error {
+	err := pgx.BeginFunc(r.Context(), h.pool, func(tx pgx.Tx) error {
+		q := dbgen.New(tx)
 		c, err := q.LockTrustCase(r.Context(), ref)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return refused{http.StatusNotFound, "not_found", "There is no such case."}
@@ -230,7 +232,8 @@ func (h *Handler) decideTrustCase(w http.ResponseWriter, r *http.Request) {
 		if err := q.AddCaseDecision(r.Context(), dbgen.AddCaseDecisionParams{CaseID: c.ID, Action: action, Note: note, DecidedBy: userID(r), ByName: name}); err != nil {
 			return fmt.Errorf("record %s: %w", action, err)
 		}
-		return nil
+		// A teacher's course waiting for its quality check follows the decision.
+		return teachercourses.Reviewed(r.Context(), tx, c.ID, action, note)
 	})
 	if err != nil {
 		fail(w, "decide case", err)

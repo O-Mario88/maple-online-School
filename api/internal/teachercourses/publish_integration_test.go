@@ -50,7 +50,24 @@ func TestACourseKeepsItsPricingAccessCompletionAndCover(t *testing.T) {
 	}
 }
 
-func TestPublishingChecksTheCourseAndListsItInTheCatalogue(t *testing.T) {
+// reviewCase is the Trust Hub case the course went to for its quality check.
+func (s world) reviewCase(t *testing.T, course int64) (ref, status string) {
+	t.Helper()
+	if err := s.Pool.QueryRow(t.Context(), `SELECT k.ref, k.status FROM command_trust_cases k JOIN teacher_courses c ON c.case_id = k.id WHERE c.id = $1`, course).
+		Scan(&ref, &status); err != nil {
+		t.Fatal(err)
+	}
+	return ref, status
+}
+
+func (s world) decide(t *testing.T, ref, action, note string) {
+	t.Helper()
+	if code, out := s.Call(s.admin, http.MethodPost, "/api/v1/command/trust/cases/"+ref+"/decide/", map[string]any{"action": action, "note": note}); code != http.StatusOK {
+		t.Fatalf("decide %s %s: %d %v", ref, action, code, out)
+	}
+}
+
+func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T) {
 	s := setup(t)
 	c, l := s.firstLesson(t)
 	path := fmt.Sprintf("%d/", c)
@@ -66,8 +83,34 @@ func TestPublishingChecksTheCourseAndListsItInTheCatalogue(t *testing.T) {
 
 	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), map[string]any{"blocks": placeValueBlocks}, http.StatusOK)
 	s.call(t, s.other, http.MethodPost, path+"publish/", nil, http.StatusNotFound)
-	published := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
-	if published["status"] != "published" || published["published_at"] == nil || published["item_id"] == nil {
+	sent := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
+	if sent["status"] != "review" || sent["item_id"] != nil || sent["published_at"] != nil {
+		t.Fatalf("the course waits for its quality check: %v", sent)
+	}
+	ref, status := s.reviewCase(t, c)
+	if status != "Needs Review" {
+		t.Fatalf("the Subject Quality case: %s %s", ref, status)
+	}
+	var tab, title string
+	if err := s.Pool.QueryRow(t.Context(), `SELECT tab, title FROM command_trust_cases WHERE ref = $1`, ref).Scan(&tab, &title); err != nil || tab != "Subject Quality" || title != "O-Level Mathematics" {
+		t.Fatalf("the case: %s %s %v", tab, title, err)
+	}
+	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusConflict) // already waiting
+
+	// The reviewer asks for a fix: the course is the teacher's draft again, with the reviewer's note.
+	s.decide(t, ref, "fix", "Add notes to lesson 1.1.")
+	back := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK)
+	if back["status"] != "draft" || back["review_note"] != "Add notes to lesson 1.1." {
+		t.Fatalf("returned for a fix: %v", back)
+	}
+	s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
+	if again, status := s.reviewCase(t, c); again != ref || status != "Needs Review" {
+		t.Fatalf("sent again on the same case: %s %s", again, status)
+	}
+
+	s.decide(t, ref, "resolve", "")
+	published := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK)
+	if published["status"] != "published" || published["published_at"] == nil || published["item_id"] == nil || published["review_note"] != "" {
 		t.Fatalf("the published course: %v", published)
 	}
 	item := int64(published["item_id"].(float64))
@@ -90,10 +133,10 @@ func TestPublishingChecksTheCourseAndListsItInTheCatalogue(t *testing.T) {
 		t.Fatalf("the catalogue item: %+v", got)
 	}
 
-	// Publishing again updates the same item; a course only for the teacher's classes isn't listed.
+	// Publishing a published course updates its listing; a course only for the teacher's classes isn't listed.
 	s.call(t, s.teacher, http.MethodPatch, path, map[string]any{"title": "O-Level Mathematics: Complete", "enrol": "my_classes"}, http.StatusOK)
 	again := s.call(t, s.teacher, http.MethodPost, path+"publish/", nil, http.StatusOK)
-	if again["item_id"] != float64(item) {
+	if again["item_id"] != float64(item) || again["status"] != "published" {
 		t.Fatalf("the same item: %v", again)
 	}
 	if got := read(); got.title != "O-Level Mathematics: Complete" || got.listed {
@@ -101,5 +144,18 @@ func TestPublishingChecksTheCourseAndListsItInTheCatalogue(t *testing.T) {
 	}
 	if mine := list(t, s.call(t, s.teacher, http.MethodGet, "", nil, http.StatusOK)["courses"]); mine[0]["status"] != "published" {
 		t.Fatalf("the list shows it published: %v", mine)
+	}
+}
+
+func TestARemovedCourseGoesBackToItsTeacherUnlisted(t *testing.T) {
+	s := setup(t)
+	c, l := s.firstLesson(t)
+	s.call(t, s.teacher, http.MethodPut, fmt.Sprintf("lessons/%d/blocks/", l), map[string]any{"blocks": placeValueBlocks}, http.StatusOK)
+	s.call(t, s.teacher, http.MethodPost, fmt.Sprintf("%d/publish/", c), nil, http.StatusOK)
+	ref, _ := s.reviewCase(t, c)
+	s.decide(t, ref, "remove", "The videos are copied from another publisher.")
+	got := s.call(t, s.teacher, http.MethodGet, fmt.Sprintf("%d/", c), nil, http.StatusOK)
+	if got["status"] != "draft" || got["item_id"] != nil || got["review_note"] != "The videos are copied from another publisher." {
+		t.Fatalf("the removed course: %v", got)
 	}
 }

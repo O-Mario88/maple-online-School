@@ -208,8 +208,9 @@ func (h *Handler) present(c courseJSON) courseJSON {
 	return c
 }
 
-// publish puts the course in Maple's catalogue, or updates its listing: listed for anyone on Maple, unlisted when
-// only the teacher's classes or invited people may enrol.
+// publish sends a draft for Maple's quality check, after which Trust & Safety lists it (Reviewed). A published
+// course's listing is updated at once: listed for anyone on Maple, unlisted when only the teacher's classes or
+// invited learners may enrol.
 func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 	var course courseJSON
 	err := h.edit(r, nil, "course", func(tx pgx.Tx, id int64) error {
@@ -217,16 +218,19 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if !c.Checks.Ready {
+		switch {
+		case c.Status == "review":
+			return errInReview
+		case !c.Checks.Ready:
 			return errNotReady
-		}
-		item, err := catalogue(r.Context(), tx, c)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(r.Context(), `UPDATE teacher_courses SET status = 'published', item_id = $2,
-			published_at = COALESCE(published_at, now()) WHERE id = $1`, id, item); err != nil {
-			return fmt.Errorf("publish the course: %w", err)
+		case c.Status == "published":
+			if _, err := catalogue(r.Context(), tx, c); err != nil {
+				return err
+			}
+		default:
+			if err := sendForReview(r.Context(), tx, c); err != nil {
+				return err
+			}
 		}
 		course, err = load(r.Context(), tx, id)
 		return err

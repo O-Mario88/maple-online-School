@@ -5829,7 +5829,7 @@ export interface paths {
         put?: never;
         /**
          * Maple Command: decide a Trust & Safety case
-         * @description One of the case's tab's four decisions, recorded with the signed-in admin's name. Removing, restricting, upholding, overturning and dismissing a high-risk case need a reason the owner sees; a closed case stays closed (409) and reopens through an appeal. School Network posts are published or removed through the network's moderation (409 here).
+         * @description One of the case's tab's four decisions, recorded with the signed-in admin's name. Removing, restricting, upholding, overturning and dismissing a high-risk case need a reason the owner sees; a closed case stays closed (409) and reopens through an appeal. School Network posts are published or removed through the network's moderation (409 here). A teacher's course waiting for its quality check follows the decision: resolving or dismissing lists it, a fix or removal returns it to the teacher with the note, and a removal unlists it.
          */
         post: {
             parameters: {
@@ -37382,8 +37382,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publish the course to Maple's catalogue, or update its listing
-         * @description Listed for anyone on Maple; unlisted when only the teacher's classes or invited learners may enrol. Every lesson needs content.
+         * Send the course for Maple's quality check, or update a published course's listing
+         * @description A draft goes to Command › Trust & Safety › Subject Quality and is listed once the case is resolved; a fix or removal brings it back to draft with the reviewer's note. Listed for anyone on Maple; unlisted when only the teacher's classes or invited learners may enrol. Every lesson needs content.
          */
         post: {
             parameters: {
@@ -37407,7 +37407,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
-                /** @description A lesson has no content yet */
+                /** @description A lesson has no content yet, the price isn't set, or the course is already waiting for its check */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -49032,8 +49032,11 @@ export interface components {
             /** Format: int64 */
             id: number;
             title: string;
-            /** @enum {string} */
-            status: "draft" | "published";
+            /**
+             * @description review: waiting for Maple's quality check
+             * @enum {string}
+             */
+            status: "draft" | "review" | "published";
             board: string;
             subject: string;
             lessons: number;
@@ -49063,6 +49066,8 @@ export interface components {
             ready: boolean;
         };
         TeacherCourse: components["schemas"]["TeacherCourseSummary"] & {
+            /** @description The reviewer's note when the quality check asked for a fix or removed the course */
+            review_note: string;
             description: string;
             objectives: string[];
             modules: components["schemas"]["TeacherCourseModule"][];

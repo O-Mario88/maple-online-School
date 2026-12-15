@@ -48,6 +48,7 @@ type courseJSON struct {
 	Modules     []moduleJSON `json:"modules"`
 	settingsJSON
 	CoverURL    *string    `json:"cover_url"`
+	ReviewNote  string     `json:"review_note"`
 	ItemID      *int64     `json:"item_id"`
 	PublishedAt *time.Time `json:"published_at"`
 	Checks      checksJSON `json:"checks"`
@@ -193,9 +194,9 @@ func (h *Handler) duplicate(w http.ResponseWriter, r *http.Request) {
 func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	var c courseJSON
 	if err := tx.QueryRow(ctx, `SELECT id, title, status, board, subject, updated_at, description, price_kind, price_ugx, access, enrol,
-		  video_done, quiz_pass, certificate, cover_file_id, item_id, published_at FROM teacher_courses WHERE id = $1`, id).
+		  video_done, quiz_pass, certificate, cover_file_id, item_id, published_at, review_note FROM teacher_courses WHERE id = $1`, id).
 		Scan(&c.ID, &c.Title, &c.Status, &c.Board, &c.Subject, &c.UpdatedAt, &c.Description, &c.PriceKind, &c.PriceUGX, &c.Access, &c.Enrol,
-			&c.VideoDone, &c.QuizPass, &c.Certificate, &c.CoverFileID, &c.ItemID, &c.PublishedAt); err != nil {
+			&c.VideoDone, &c.QuizPass, &c.Certificate, &c.CoverFileID, &c.ItemID, &c.PublishedAt, &c.ReviewNote); err != nil {
 		return c, fmt.Errorf("the course: %w", err)
 	}
 	var err error

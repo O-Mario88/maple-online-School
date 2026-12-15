@@ -4453,6 +4453,8 @@ type TeacherCourse struct {
 	Board       string
 	Subject     string
 	Status      string
+	ReviewNote  string
+	CaseID      pgtype.Int8
 	PriceKind   string
 	PriceUgx    int64
 	Access      string

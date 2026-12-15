@@ -9,7 +9,11 @@ CREATE TABLE teacher_courses (
     description   text   NOT NULL DEFAULT '' CHECK (length(description) <= 2000),
     board         text   NOT NULL DEFAULT '' CHECK (length(board) <= 80),
     subject       text   NOT NULL DEFAULT '' CHECK (length(subject) <= 80),
-    status        text   NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+    -- Publishing sends a draft to Maple's quality check (Command › Trust & Safety › Subject Quality); it is listed
+    -- once the check is resolved. A fix or removal brings it back to draft with the reviewer's note.
+    status        text   NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published')),
+    review_note   text   NOT NULL DEFAULT '' CHECK (length(review_note) <= 500),
+    case_id       bigint REFERENCES command_trust_cases(id) ON DELETE SET NULL,
     -- Pricing & Access: free for the teacher's classes, a one-time price or a monthly price (UGX).
     price_kind    text   NOT NULL DEFAULT 'free' CHECK (price_kind IN ('free', 'once', 'monthly')),
     price_ugx     bigint NOT NULL DEFAULT 0 CHECK (price_ugx >= 0),
