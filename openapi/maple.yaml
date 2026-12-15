@@ -7307,6 +7307,22 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "502": { description: Microsoft Teams didn't make the meeting }
         "503": { description: Maple isn't connected to Microsoft Teams }
+  /api/v1/live-sessions/live-session/attendance-summary/:
+    get:
+      summary: Live-class attendance by day, week or month
+      description: >-
+        Maple's admins see every class, a school's leaders their school's, a teacher the classes they teach. The last
+        14 days, 12 weeks (from Monday) or 12 months in Kampala time, the current one last. An attendance is a learner
+        marked present or late at a class, by the teacher or from Microsoft Teams' attendance report.
+      parameters: [{ name: period, in: query, schema: { type: string, enum: [day, week, month], default: day } }]
+      responses:
+        "200":
+          description: The counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveAttendanceSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/live-sessions/live-session/provision-webinar/:
     post:
       summary: Not available; paste a Teams, Meet or Zoom link, or use the session's teams-meeting
@@ -20468,6 +20484,24 @@ components:
               title: { type: string }
               kind: { type: string, enum: [pdf, video, other] }
               url: { type: string }
+    LiveAttendanceSummary:
+      type: object
+      required: [period, buckets, total_classes, total_attendances, total_learners]
+      properties:
+        period: { type: string, enum: [day, week, month] }
+        buckets:
+          type: array
+          items:
+            type: object
+            required: [start, classes, attendances, learners]
+            properties:
+              start: { type: string, format: date, description: The period's first day }
+              classes: { type: integer, description: Live classes held }
+              attendances: { type: integer, description: Learners marked present or late, counted once per class }
+              learners: { type: integer, description: Different learners who attended }
+        total_classes: { type: integer }
+        total_attendances: { type: integer }
+        total_learners: { type: integer, description: Different learners who attended over the whole range }
     LiveSession:
       type: object
       required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject]

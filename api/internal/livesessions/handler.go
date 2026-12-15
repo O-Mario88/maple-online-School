@@ -54,6 +54,8 @@ type Store interface {
 	RecordTeamsAttendance(ctx context.Context, class TeamsClass, people []msteams.Attendee) error
 	// GiveUpTeamsAttendance marks a class done without a report.
 	GiveUpTeamsAttendance(ctx context.Context, sessionID int64) error
+	// AttendanceSummary counts the live classes the viewer may see by day, week or month.
+	AttendanceSummary(ctx context.Context, v Viewer, period string, n int, now time.Time) (AttendanceSummary, error)
 }
 
 // Handler serves live sessions, reminders and missed-session recovery.
@@ -99,6 +101,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(sessionsPrefix, h.listSessions)
 		r.Post(sessionsPrefix, h.createSession)
 		r.Post(sessionsPrefix+"provision-webinar/", h.provisionWebinar)
+		r.Get(sessionsPrefix+"attendance-summary/", h.attendanceSummary)
 		r.Post(prefix+"provision-webinar/", h.provisionWebinar)
 		r.Get(sessionsPrefix+"{id}/", h.getSession)
 		r.Patch(sessionsPrefix+"{id}/", h.updateSession)

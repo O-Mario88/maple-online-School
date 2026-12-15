@@ -20907,6 +20907,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live-sessions/live-session/attendance-summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live-class attendance by day, week or month
+         * @description Maple's admins see every class, a school's leaders their school's, a teacher the classes they teach. The last 14 days, 12 weeks (from Monday) or 12 months in Kampala time, the current one last. An attendance is a learner marked present or late at a class, by the teacher or from Microsoft Teams' attendance report.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "day" | "week" | "month";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LiveAttendanceSummary"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live-sessions/live-session/provision-webinar/": {
         parameters: {
             query?: never;
@@ -45228,6 +45271,27 @@ export interface components {
                 kind: "pdf" | "video" | "other";
                 url: string;
             }[];
+        };
+        LiveAttendanceSummary: {
+            /** @enum {string} */
+            period: "day" | "week" | "month";
+            buckets: {
+                /**
+                 * Format: date
+                 * @description The period's first day
+                 */
+                start: string;
+                /** @description Live classes held */
+                classes: number;
+                /** @description Learners marked present or late */
+                attendances: number;
+                /** @description Different learners who attended */
+                learners: number;
+            }[];
+            total_classes: number;
+            total_attendances: number;
+            /** @description Different learners who attended over the whole range */
+            total_learners: number;
         };
         LiveSession: {
             /** Format: int64 */
