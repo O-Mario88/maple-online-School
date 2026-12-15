@@ -205,3 +205,57 @@ func TestCohortsStayInTheirSchool(t *testing.T) {
 		t.Fatalf("support school B cohort from A = %d, want 404", code)
 	}
 }
+
+// TestUnsortedCohortsFollowTheTeachersSchools: a cohort tied to no school class and not made in the
+// personal workspace shows in every workspace of a teacher at several schools until they move it.
+func TestUnsortedCohortsFollowTheTeachersSchools(t *testing.T) {
+	w := testkit.New(t)
+	h := NewHandler(w.Pool, w.Auth.RequireUser)
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	ctx := context.Background()
+
+	a, b := w.School("Unsorted Cohorts A"), w.School("Unsorted Cohorts B")
+	teacher := w.Person("teacher", "subject_teacher", a)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO institutions_institutionmembership
+		(role, status, joined_at, institution_id, user_id) VALUES ('subject_teacher', 'active', now(), $1, $2)`, b, teacher); err != nil {
+		t.Fatal(err)
+	}
+	classB := w.Class(b, teacher)
+	var cohort int64
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO teacher_cohorts (teacher_id, title) VALUES ($1, 'Unsorted') RETURNING id`, teacher).Scan(&cohort); err != nil {
+		t.Fatal(err)
+	}
+	in := func(ws string) map[string]string { return map[string]string{"X-Maple-School": ws} }
+	sa, sb := strconv.FormatInt(a, 10), strconv.FormatInt(b, 10)
+	shows := func(ws string) bool {
+		t.Helper()
+		code, body := w.CallWithHeaders(teacher, http.MethodGet, "/api/v1/teacher/learners/", nil, in(ws))
+		if code != http.StatusOK {
+			t.Fatalf("learners in %s = %d %v", ws, code, body)
+		}
+		for _, c := range body["cohorts"].([]any) {
+			if int64(c.(map[string]any)["id"].(float64)) == cohort {
+				return true
+			}
+		}
+		return false
+	}
+	if !shows(sa) || !shows(sb) || !shows("personal") {
+		t.Fatal("an unsorted cohort shows in every workspace of a two-school teacher")
+	}
+	path := "/api/v1/teacher/learners/cohorts/" + strconv.FormatInt(cohort, 10) + "/"
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPatch, path, map[string]any{"class_id": classB}, in(sa)); code != http.StatusBadRequest {
+		t.Fatalf("moving into school B's class from school A = %d, want 400", code)
+	}
+	if code, body := w.CallWithHeaders(teacher, http.MethodPatch, path, map[string]any{"class_id": classB}, in(sb)); code != http.StatusOK {
+		t.Fatalf("moving into school B's class = %d %v", code, body)
+	}
+	if shows(sa) || !shows(sb) || shows("personal") {
+		t.Fatal("moved into school B's class, the cohort shows only in school B")
+	}
+	if code, _ := w.CallWithHeaders(teacher, http.MethodPatch, path, map[string]any{"personal": true}, in(sa)); code != http.StatusNotFound {
+		t.Fatalf("moving school B's cohort from school A = %d, want 404", code)
+	}
+}

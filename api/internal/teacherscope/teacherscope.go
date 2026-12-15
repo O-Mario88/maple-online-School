@@ -52,6 +52,9 @@ var (
 // the teacher queries take as workspace_school: All, Personal or a school id.
 type Workspace struct {
 	Filter int64
+	// unsortedPersonal is whether the personal workspace shows the teacher's unsorted items:
+	// true unless the teacher works at exactly one school, which then has them.
+	unsortedPersonal bool
 }
 
 // School reports the selected school's id, or 0 when no single school is selected.
@@ -60,6 +63,38 @@ func (ws Workspace) School() int64 {
 		return ws.Filter
 	}
 	return 0
+}
+
+// ShowsUnsorted reports whether this workspace shows the teacher's unsorted class spaces and
+// cohorts: those tied to no school class and not made in the personal workspace. As Edwin
+// decided (15 Dec 2026), an independent teacher's are personal, a one-school teacher's belong to
+// that school, and a teacher at several schools sees them everywhere until moving each one.
+func (ws Workspace) ShowsUnsorted() bool {
+	if ws.Filter == Personal {
+		return ws.unsortedPersonal
+	}
+	return true
+}
+
+// MoveTo decides where an item moves to from this workspace: into one of the teacher's classes
+// here (classID), or into their personal teaching (personal). It returns the item's new class
+// and personal mark.
+func (ws Workspace) MoveTo(ctx context.Context, q *dbgen.Queries, user identity.User, classID *int64, personal bool) (pgtype.Int8, bool, error) {
+	if personal {
+		ok, err := hasPersonal(ctx, q, user)
+		if err != nil {
+			return pgtype.Int8{}, false, err
+		}
+		if !ok {
+			return pgtype.Int8{}, false, ErrNoPersonal
+		}
+		return pgtype.Int8{}, true, nil
+	}
+	if classID == nil || *classID == 0 {
+		return pgtype.Int8{}, false, ErrNeedClass
+	}
+	class, err := ws.ClassFor(ctx, q, user.ID, classID)
+	return class, false, err
 }
 
 // HasClass reports whether classID is the teacher's own class inside this workspace.
@@ -102,7 +137,7 @@ func (ws Workspace) ClassFor(ctx context.Context, q *dbgen.Queries, teacherID in
 func Resolve(ctx context.Context, q *dbgen.Queries, r *http.Request, user identity.User) (Workspace, error) {
 	raw := strings.TrimSpace(r.Header.Get(Header))
 	if raw == "" {
-		return Workspace{Filter: All}, nil
+		return Workspace{Filter: All, unsortedPersonal: true}, nil
 	}
 	if strings.EqualFold(raw, personalValue) {
 		ok, err := hasPersonal(ctx, q, user)
@@ -112,7 +147,11 @@ func Resolve(ctx context.Context, q *dbgen.Queries, r *http.Request, user identi
 		if !ok {
 			return Workspace{}, ErrNoPersonal
 		}
-		return Workspace{Filter: Personal}, nil
+		schools, err := q.TeacherSchoolWorkspaces(ctx, dbgen.TeacherSchoolWorkspacesParams{UserID: user.ID, StaffRoles: roles.Staff})
+		if err != nil {
+			return Workspace{}, fmt.Errorf("list school workspaces: %w", err)
+		}
+		return Workspace{Filter: Personal, unsortedPersonal: len(schools) != 1}, nil
 	}
 	school, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || school <= 0 {
@@ -127,7 +166,7 @@ func Resolve(ctx context.Context, q *dbgen.Queries, r *http.Request, user identi
 	if !works {
 		return Workspace{}, ErrNotYourSchool
 	}
-	return Workspace{Filter: school}, nil
+	return Workspace{Filter: school, unsortedPersonal: true}, nil
 }
 
 // ResolveOrWrite is Resolve for handlers: on failure it writes the reply and returns false.

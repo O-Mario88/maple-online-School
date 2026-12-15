@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -128,7 +129,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := q.ListTeacherClassSpaces(ctx, dbgen.ListTeacherClassSpacesParams{
-		TeacherID: user.ID, WorkspaceSchool: ws.Filter,
+		TeacherID: user.ID, WorkspaceSchool: ws.Filter, ShowUnsorted: ws.ShowsUnsorted(),
 	})
 	if err != nil {
 		failed(w, err)
@@ -288,6 +289,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 			JoinCode:           code,
 			Status:             status,
 			ThumbKey:           "",
+			Personal:           ws.Filter == teacherscope.Personal,
 		})
 		if err == nil {
 			break
@@ -332,6 +334,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		ID:              id,
 		TeacherID:       user.ID,
 		WorkspaceSchool: ws.Filter,
+		ShowUnsorted:    ws.ShowsUnsorted(),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -353,6 +356,10 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		JoinMethod         *string `json:"join_method"`
 		Status             *string `json:"status"`
 		RegenerateCode     bool    `json:"regenerate_code"`
+		// ClassID or Personal moves the space into one of the teacher's classes in this
+		// workspace, or into their personal teaching.
+		ClassID  *int64 `json:"class_id"`
+		Personal *bool  `json:"personal"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid class space update.")
@@ -417,6 +424,16 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		}
 		status = st
 	}
+	moving := in.ClassID != nil || in.Personal != nil
+	var moveClass pgtype.Int8
+	var movePersonal bool
+	if moving {
+		moveClass, movePersonal, err = ws.MoveTo(ctx, q, user, in.ClassID, in.Personal != nil && *in.Personal)
+		if err != nil {
+			teacherscope.WriteError(w, err)
+			return
+		}
+	}
 	joinCode := cur.JoinCode
 	if in.RegenerateCode {
 		newCode, genErr := generateJoinCode()
@@ -427,19 +444,32 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		joinCode = newCode
 	}
 
-	updated, err := q.UpdateTeacherClassSpace(ctx, dbgen.UpdateTeacherClassSpaceParams{
-		ID:                 id,
-		TeacherID:          user.ID,
-		Title:              title,
-		GradeLevel:         grade,
-		Subject:            subject,
-		TermTitle:          termTitle,
-		TermDates:          termDates,
-		Capacity:           int32(capVal),
-		CurriculumCoverage: int32(covVal),
-		JoinMethod:         joinMethod,
-		JoinCode:           joinCode,
-		Status:             status,
+	var updated dbgen.UpdateTeacherClassSpaceRow
+	err = pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
+		qtx := dbgen.New(tx)
+		if moving {
+			if err := qtx.MoveTeacherClassSpace(ctx, dbgen.MoveTeacherClassSpaceParams{
+				ID: id, TeacherID: user.ID, ClassID: moveClass, Personal: movePersonal,
+			}); err != nil {
+				return fmt.Errorf("move class space: %w", err)
+			}
+		}
+		var err error
+		updated, err = qtx.UpdateTeacherClassSpace(ctx, dbgen.UpdateTeacherClassSpaceParams{
+			ID:                 id,
+			TeacherID:          user.ID,
+			Title:              title,
+			GradeLevel:         grade,
+			Subject:            subject,
+			TermTitle:          termTitle,
+			TermDates:          termDates,
+			Capacity:           int32(capVal),
+			CurriculumCoverage: int32(covVal),
+			JoinMethod:         joinMethod,
+			JoinCode:           joinCode,
+			Status:             status,
+		})
+		return err
 	})
 	if err != nil {
 		failed(w, err)
@@ -474,6 +504,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 		ID:              id,
 		TeacherID:       user.ID,
 		WorkspaceSchool: ws.Filter,
+		ShowUnsorted:    ws.ShowsUnsorted(),
 	})
 	if err != nil {
 		failed(w, err)

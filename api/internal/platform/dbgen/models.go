@@ -5178,6 +5178,7 @@ type TeacherClassSpace struct {
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
 	CurriculumCoverage int32
+	Personal           bool
 }
 
 type TeacherClassSpaceMember struct {
@@ -5194,6 +5195,7 @@ type TeacherCohort struct {
 	Term      string
 	ColorKey  string
 	CreatedAt pgtype.Timestamptz
+	Personal  bool
 }
 
 type TeacherCohortCompetency struct {

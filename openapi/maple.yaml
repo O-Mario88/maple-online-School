@@ -5046,6 +5046,41 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/teacher/learners/cohorts/{id}/:
+    parameters:
+      - { $ref: "#/components/parameters/TeacherWorkspace" }
+    patch:
+      summary: Move a cohort into one of the teacher's classes in this workspace, or into their personal teaching
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                class_id: { type: integer, format: int64 }
+                personal: { type: boolean }
+      responses:
+        "200":
+          description: Moved cohort
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, personal]
+                properties:
+                  id: { type: integer, format: int64 }
+                  class_id: { type: integer, format: int64, nullable: true }
+                  personal: { type: boolean }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/learners/interventions/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -17355,6 +17390,13 @@ components:
     PatchTeacherClassSpace:
       type: object
       properties:
+        class_id:
+          type: integer
+          format: int64
+          description: Moves the space into this class of the teacher's, in the chosen workspace.
+        personal:
+          type: boolean
+          description: true moves the space into the teacher's personal teaching.
         title: { type: string }
         grade_level: { type: string }
         subject: { type: string }

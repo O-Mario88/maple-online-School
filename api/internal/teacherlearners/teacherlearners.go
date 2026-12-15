@@ -33,6 +33,7 @@ const (
 	pathCohorts       = pathLearners + "cohorts/"
 	pathInterventions = pathLearners + "interventions/"
 	pathScores        = pathLearners + "scores/"
+	pathCohortID      = pathCohorts + "{id}/"
 )
 
 var (
@@ -141,6 +142,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathLearners, h.getLearners)
 		r.Post(pathCohorts, h.createCohort)
+		r.Patch(pathCohortID, h.moveCohort)
 		r.Post(pathInterventions, h.createInterventions)
 		r.Put(pathScores, h.upsertScore)
 	})
@@ -178,7 +180,7 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := q.ListTeacherCohorts(ctx, dbgen.ListTeacherCohortsParams{
-		TeacherID: user.ID, WorkspaceSchool: ws.Filter,
+		TeacherID: user.ID, WorkspaceSchool: ws.Filter, ShowUnsorted: ws.ShowsUnsorted(),
 	})
 	if err != nil {
 		failed(w, err)
@@ -427,6 +429,54 @@ func (h *Handler) getLearners(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, resp)
 }
 
+// moveCohort moves a cohort the teacher can see in this workspace into one of their classes here
+// (class_id), or into their personal teaching (personal: true).
+func (h *Handler) moveCohort(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	user, ok := h.authorizeTeacher(ctx, w, r)
+	if !ok {
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid cohort id.")
+		return
+	}
+	var in struct {
+		ClassID  *int64 `json:"class_id"`
+		Personal bool   `json:"personal"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Invalid cohort move.")
+		return
+	}
+	q := dbgen.New(h.pool)
+	ws, ok := teacherscope.ResolveOrWrite(ctx, q, w, r, user)
+	if !ok {
+		return
+	}
+	if _, err := q.GetTeacherCohortByID(ctx, dbgen.GetTeacherCohortByIDParams{
+		ID: id, TeacherID: user.ID, WorkspaceSchool: ws.Filter, ShowUnsorted: ws.ShowsUnsorted(),
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
+			return
+		}
+		failed(w, err)
+		return
+	}
+	class, personal, err := ws.MoveTo(ctx, q, user, in.ClassID, in.Personal)
+	if err != nil {
+		teacherscope.WriteError(w, err)
+		return
+	}
+	if err := q.MoveTeacherCohort(ctx, dbgen.MoveTeacherCohortParams{ID: id, TeacherID: user.ID, ClassID: class, Personal: personal}); err != nil {
+		failed(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "class_id": class, "personal": personal})
+}
+
 func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	user, ok := h.authorizeTeacher(ctx, w, r)
@@ -486,6 +536,7 @@ func (h *Handler) createCohort(w http.ResponseWriter, r *http.Request) {
 			Title:     title,
 			Term:      term,
 			ColorKey:  colorKey,
+			Personal:  ws.Filter == teacherscope.Personal,
 		})
 		if err != nil {
 			return fmt.Errorf("create cohort: %w", err)
@@ -597,6 +648,7 @@ func (h *Handler) createInterventions(w http.ResponseWriter, r *http.Request) {
 		ID:              in.CohortID,
 		TeacherID:       user.ID,
 		WorkspaceSchool: ws.Filter,
+		ShowUnsorted:    ws.ShowsUnsorted(),
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
@@ -711,6 +763,7 @@ func (h *Handler) upsertScore(w http.ResponseWriter, r *http.Request) {
 		ID:              in.CohortID,
 		TeacherID:       user.ID,
 		WorkspaceSchool: ws.Filter,
+		ShowUnsorted:    ws.ShowsUnsorted(),
 	}); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "Cohort not found.")
