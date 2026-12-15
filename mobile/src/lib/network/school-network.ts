@@ -1,17 +1,20 @@
 /**
  * The School Network on the real API: turns listed schools, the learner's own saves and
  * applications into what the designed pages draw, and a filled-in form into the submit body.
- * Maple doesn't know distance or reviews yet, so those stay empty rather than invented.
+ * A school without pictures, reviews or a known distance shows none rather than invented ones.
  */
 import { type ApplicationForm, STEPS, type StepKey } from '@/features/learner/schools/applicationForm';
 import { APPLY_CHOICES, NETWORK_COPY, type NetApply, type NetVacancy, recentYears, type SchoolCard, type SchoolNetworkData } from '@/features/learner/schools/networkData';
-import { type Category, inCategory, type Stay } from '@/features/learner/schools/schoolNetwork';
+import { type Category, inCategory, type SchoolPrefs, type Stay } from '@/features/learner/schools/schoolNetwork';
+import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 type Submission = components['schemas']['NetworkSubmission'];
 type Status = components['schemas']['NetworkApplication']['status'];
 type ApiDraft = components['schemas']['NetworkDraft'];
+type ApiPrefs = components['schemas']['NetworkPrefs'];
+type ApiPlan = components['schemas']['NetworkPlan'];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MAX_TAGS = 4;
@@ -23,7 +26,10 @@ export function formatDay(iso: string): string {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
-export function toCard(s: ApiSchool): SchoolCard {
+const picture = (link: string | null, apiBase: string) => (link ? { uri: apiLink(link, apiBase) } : undefined);
+
+/** A listed school as its card. apiBase turns Maple's picture links into addresses. */
+export function toCard(s: ApiSchool, apiBase: string): SchoolCard {
   const pass = s.pass_rate;
   const a = s.admissions;
   const exam = s.exam_centre;
@@ -32,9 +38,11 @@ export function toCard(s: ApiSchool): SchoolCard {
     name: s.name,
     town: s.town,
     district: s.district,
-    km: null,
-    rating: null,
-    reviews: 0,
+    km: s.km,
+    rating: s.rating,
+    reviews: s.reviews,
+    photo: picture(s.photo, apiBase),
+    crest: picture(s.crest, apiBase),
     curricula: s.curricula,
     levels: s.levels,
     stay: s.stay,
@@ -47,7 +55,7 @@ export function toCard(s: ApiSchool): SchoolCard {
     scholarships: s.scholarships,
     views: s.views ?? 0,
     added: s.listed_at.slice(0, 10),
-    tags: [...s.curricula, ...s.levels, s.mode === 'Physical' ? s.stay : s.mode].slice(0, MAX_TAGS),
+    tags: s.tags.length ? s.tags : [...s.curricula, ...s.levels, s.mode === 'Physical' ? s.stay : s.mode].slice(0, MAX_TAGS),
     passLabel: pass ? `${pass.exam} Pass Rate` : 'Pass rate',
     passSource: pass ? `${pass.board} ${pass.exam} ${pass.year}, ${pass.source}` : 'Not published yet',
     facilities: s.facilities,
@@ -69,17 +77,40 @@ export interface NetworkInput {
   saved: readonly { school: number }[];
   /** The learner's applications, most recent first, each unsent one with the draft Maple keeps for them. */
   applications: readonly { school: number; status: Status; draft?: ApiDraft }[];
+  /** What the learner chose to share for matching. */
+  prefs: ApiPrefs;
+  plans: readonly ApiPlan[];
   /** YYYY-MM-DD, for the form's year lists. */
   today: string;
+  apiBase: string;
   hero?: number;
+}
+
+const STAY_CHOICES: readonly Stay[] = ['Day', 'Boarding', 'Day & Boarding'];
+
+/** The learner's matching choices, with nothing chosen left out. */
+export function prefsFrom(p: ApiPrefs): SchoolPrefs {
+  const stay = STAY_CHOICES.find((x) => x === p.stay);
+  const out: SchoolPrefs = {
+    ...(p.district ? { district: p.district } : {}),
+    ...(p.curriculum ? { curriculum: p.curriculum } : {}),
+    ...(p.level ? { level: p.level } : {}),
+    ...(stay ? { stay } : {}),
+  };
+  return p.subjects.length ? { ...out, subjects: p.subjects } : out;
+}
+
+/** The choices as Maple keeps them: anything not chosen is cleared. */
+export function prefsBody(p: SchoolPrefs): ApiPrefs {
+  return { district: p.district ?? null, curriculum: p.curriculum ?? null, level: p.level ?? null, stay: p.stay ?? null, subjects: [...(p.subjects ?? [])] };
 }
 
 /** The form's shared parts; each school's own form fills in the rest (formFor). */
 const baseForm = (today: string): NetApply => ({ intake: null, feeUGX: null, programs: [], documents: [], requirements: [], ...APPLY_CHOICES, years: recentYears(today) });
 
 /** Everything the designed pages need, from the API. */
-export function networkData({ schools, saved, applications, today, hero }: NetworkInput): SchoolNetworkData {
-  const cards = schools.map(toCard);
+export function networkData({ schools, saved, applications, prefs, plans, today, apiBase, hero }: NetworkInput): SchoolNetworkData {
+  const cards = schools.map((s) => toCard(s, apiBase));
   const vacancies: NetVacancy[] = schools.flatMap((s) =>
     s.vacancies.map((v) => ({ id: String(v.id), schoolId: String(s.id), title: v.title, type: v.kind, closes: formatDay(v.closes_on), subjects: v.subjects })),
   );
@@ -89,7 +120,7 @@ export function networkData({ schools, saved, applications, today, hero }: Netwo
     hero,
     schools: cards,
     categoryCounts,
-    prefs: {},
+    prefs: prefsFrom(prefs),
     districts: choices(cards.map((c) => [c.district])),
     curricula: choices(cards.map((c) => c.curricula)),
     levels: choices(cards.map((c) => c.levels)),
@@ -97,7 +128,8 @@ export function networkData({ schools, saved, applications, today, hero }: Netwo
     applications: applications.map((x) => ({ schoolId: String(x.school), submitted: x.status === 'submitted' })),
     apply: { ...baseForm(today), ...draftOf(applications) },
     vacancies,
-    plans: [],
+    // The design names the plans without "Maple".
+    plans: plans.map((p) => ({ id: p.id, name: p.name.replace(/^Maple /, ''), from: false, priceUGX: p.price_term_ugx, popular: p.popular })),
   };
 }
 

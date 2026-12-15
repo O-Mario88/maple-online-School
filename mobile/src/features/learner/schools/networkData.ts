@@ -35,9 +35,9 @@ export interface SchoolApply {
 }
 
 export interface SchoolCard extends NetworkSchool {
-  /** Campus photo and crest; real schools have none until uploads exist, and the page draws a stand-in. */
-  photo?: number;
-  crest?: number;
+  /** Campus photo and crest (a bundled image or an address); the page draws a stand-in until the school adds them. */
+  photo?: number | { uri: string };
+  crest?: number | { uri: string };
   /** The chips under the rating. */
   tags: readonly string[];
   /** What the pass rate measures, e.g. "UCE Pass Rate". */

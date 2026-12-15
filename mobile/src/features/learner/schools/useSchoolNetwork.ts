@@ -17,6 +17,8 @@ export interface NetActions {
   setSaved: (schoolId: string, on: boolean) => Promise<void>;
   /** Opening a profile; the school's view total goes up, never who. */
   viewed: (schoolId: string) => void;
+  /** Keeps the learner's matching choices; only they can see them. */
+  savePrefs: (prefs: SchoolPrefs) => Promise<void>;
 }
 
 const ANY = 'all';
@@ -42,6 +44,16 @@ export function useSchoolNetwork(net: Net, startProfile?: string, actions?: NetA
   const [filters, setFilters] = useState(false);
   if (net.apply.draft) seedApplication(net.apply.draft.schoolId, net.apply.draft.form);
   const local = latestApplication(useApplications());
+
+  // Choices change at once on the page; Maple keeps them, and a failed save puts the last ones back.
+  const choosePrefs = (next: SchoolPrefs) => {
+    const before = prefs;
+    setPrefs(next);
+    actions?.savePrefs(next).catch((e: unknown) => {
+      setPrefs(before);
+      toast(message(e));
+    });
+  };
 
   const pick = (v: string) => (v === ANY ? undefined : v);
   const found = searchSchools(net.schools, { query, district: pick(district), curriculum: pick(curriculum), level: pick(level) }).filter((c) => inCategory(c, category));
@@ -83,8 +95,8 @@ export function useSchoolNetwork(net: Net, startProfile?: string, actions?: NetA
     sort,
     setSort,
     prefs,
-    setPrefs,
-    clearPrefs: () => setPrefs({}),
+    setPrefs: (p: SchoolPrefs) => choosePrefs(p),
+    clearPrefs: () => choosePrefs({}),
     filters,
     setFilters,
     shown: sortSchools(listFor(found, list, prefs), sort),

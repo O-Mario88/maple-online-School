@@ -97,6 +97,7 @@ type Profile struct {
 	// Views is the total profile views, or null below MinCohort.
 	Views    *int64    `json:"views"`
 	ListedAt time.Time `json:"listed_at"`
+	Card
 }
 
 // Filters narrow the directory. Empty fields don't filter.
@@ -142,15 +143,16 @@ type Totals struct {
 }
 
 type PostgresStore struct {
-	q *dbgen.Queries
+	q    *dbgen.Queries
+	pool *pgxpool.Pool
 }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
-	return &PostgresStore{q: dbgen.New(pool)}
+	return &PostgresStore{q: dbgen.New(pool), pool: pool}
 }
 
-// List returns one page of listed schools and how many match in all.
-func (s *PostgresStore) List(ctx context.Context, f Filters, limit, offset int32) ([]Profile, int64, error) {
+// List returns one page of listed schools, as the user's cards, and how many match in all.
+func (s *PostgresStore) List(ctx context.Context, user int64, f Filters, limit, offset int32) ([]Profile, int64, error) {
 	rows, err := s.q.ListProfiles(ctx, dbgen.ListProfilesParams{
 		MinCohort: MinCohort, District: f.District, Curriculum: f.Curriculum, Level: f.Level,
 		Category: f.Category, TopPassRate: TopPassRate, Query: f.Query, PageLimit: limit, PageOffset: offset,
@@ -163,11 +165,14 @@ func (s *PostgresStore) List(ctx context.Context, f Filters, limit, offset int32
 		total = rows[0].TotalCount
 	}
 	out, err := s.withDetails(ctx, rows)
-	return out, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	return out, total, s.withCards(ctx, user, out)
 }
 
-// Profile returns a listed school, or ErrNotFound.
-func (s *PostgresStore) Profile(ctx context.Context, school int64) (Profile, error) {
+// Profile returns a listed school as the user's card, or ErrNotFound.
+func (s *PostgresStore) Profile(ctx context.Context, user, school int64) (Profile, error) {
 	row, err := s.q.GetProfile(ctx, dbgen.GetProfileParams{MinCohort: MinCohort, SchoolID: school})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Profile{}, ErrNotFound
@@ -177,6 +182,9 @@ func (s *PostgresStore) Profile(ctx context.Context, school int64) (Profile, err
 	}
 	out, err := s.withDetails(ctx, []dbgen.ListProfilesRow{dbgen.ListProfilesRow(row)})
 	if err != nil {
+		return Profile{}, err
+	}
+	if err := s.withCards(ctx, user, out); err != nil {
 		return Profile{}, err
 	}
 	return out[0], nil

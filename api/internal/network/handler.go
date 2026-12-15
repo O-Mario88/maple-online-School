@@ -35,8 +35,8 @@ var categories = []string{"top", "online", "boarding", "scholarships"}
 
 // Store is what the handler needs from the database.
 type Store interface {
-	List(ctx context.Context, f Filters, limit, offset int32) ([]Profile, int64, error)
-	Profile(ctx context.Context, school int64) (Profile, error)
+	List(ctx context.Context, user int64, f Filters, limit, offset int32) ([]Profile, int64, error)
+	Profile(ctx context.Context, user, school int64) (Profile, error)
 	IsListed(ctx context.Context, school int64) (bool, error)
 	RecordView(ctx context.Context, school, viewer int64) error
 	Saves(ctx context.Context, user int64) ([]Save, error)
@@ -50,6 +50,9 @@ type Store interface {
 	LeadsSchool(ctx context.Context, user, school int64) (bool, error)
 	HasProfile(ctx context.Context, school int64) (bool, error)
 	Totals(ctx context.Context, school int64) (Totals, error)
+	Prefs(ctx context.Context, user int64) (Prefs, error)
+	SetPrefs(ctx context.Context, user int64, p Prefs) error
+	Plans(ctx context.Context) ([]Plan, error)
 }
 
 type Handler struct {
@@ -70,6 +73,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get("/api/v1/network/schools/{id}/insights/", h.insights)
 		r.Get("/api/v1/network/saves/", h.saves)
 		r.Get("/api/v1/network/applications/", h.applications)
+		r.Get("/api/v1/network/prefs/", h.prefs)
+		r.Get("/api/v1/network/plans/", h.plans)
 		r.Group(func(r chi.Router) {
 			r.Use(httpx.RateLimit(writeLimit, time.Minute))
 			r.Put("/api/v1/network/schools/{id}/save/", h.save(true))
@@ -77,6 +82,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post("/api/v1/network/schools/{id}/applications/", h.start)
 			r.Post("/api/v1/network/applications/{id}/submit/", h.submit)
 			r.Put("/api/v1/network/applications/{id}/draft/", h.saveDraft)
+			r.Put("/api/v1/network/prefs/", h.setPrefs)
 		})
 	})
 }
@@ -101,7 +107,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	page := httpx.ParsePage(r)
-	schools, total, err := h.store.List(r.Context(), f, page.Limit, page.Offset)
+	schools, total, err := h.store.List(r.Context(), identity.UserFrom(r.Context()).ID, f, page.Limit, page.Offset)
 	if err != nil {
 		serverError(w, "list schools", err)
 		return
@@ -112,7 +118,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) profile(w http.ResponseWriter, r *http.Request) {
 	user := identity.UserFrom(r.Context())
 	id := pathID(r)
-	p, err := h.store.Profile(r.Context(), id)
+	p, err := h.store.Profile(r.Context(), user.ID, id)
 	if errors.Is(err, ErrNotFound) {
 		notFound(w)
 		return

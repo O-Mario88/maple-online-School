@@ -8,11 +8,24 @@ import { ErrorText } from '@/components/ui';
 import { L } from '@/features/learner/frame/LightFrame';
 import type { ApplyActions } from '@/features/learner/schools/useApply';
 import type { NetActions } from '@/features/learner/schools/useSchoolNetwork';
+import { API_URL } from '@/lib/api/client';
 import { pickFile } from '@/lib/pick-file';
 import { todayISO } from '@/lib/today';
 
-import { useNetworkApplications, useNetworkSaves, useNetworkSchools, useSaveDraft, useSetSaved, useStartApplication, useSubmitApplication, useViewSchool } from './queries';
-import { networkData, toApplicationBody } from './school-network';
+import {
+  useNetworkApplications,
+  useNetworkPlans,
+  useNetworkPrefs,
+  useNetworkSaves,
+  useNetworkSchools,
+  useSaveDraft,
+  useSetPrefs,
+  useSetSaved,
+  useStartApplication,
+  useSubmitApplication,
+  useViewSchool,
+} from './queries';
+import { networkData, prefsBody, toApplicationBody } from './school-network';
 
 const HERO = require('@/assets/images/school-network-hero.png') as number;
 
@@ -20,17 +33,26 @@ export function useLiveNetwork() {
   const schools = useNetworkSchools();
   const saves = useNetworkSaves();
   const applications = useNetworkApplications();
+  const prefs = useNetworkPrefs();
+  const plans = useNetworkPlans();
   const save = useSetSaved();
+  const choose = useSetPrefs();
   const start = useStartApplication();
   const submit = useSubmitApplication();
   const view = useViewSchool();
   const draft = useSaveDraft();
 
-  const queries = [schools, saves, applications];
+  const queries = [schools, saves, applications, prefs, plans];
   const setSaved = async (id: string, on: boolean) => {
     await save.mutateAsync({ id: Number(id), on });
   };
-  const network: NetActions = { setSaved, viewed: (id) => view.mutate(Number(id)) };
+  const network: NetActions = {
+    setSaved,
+    viewed: (id) => view.mutate(Number(id)),
+    savePrefs: async (p) => {
+      await choose.mutateAsync(prefsBody(p));
+    },
+  };
   const apply: ApplyActions = {
     setSaved,
     start: async (id) => {
@@ -49,7 +71,9 @@ export function useLiveNetwork() {
     pickFile,
   };
   const net =
-    schools.data && saves.data && applications.data ? networkData({ schools: schools.data, saved: saves.data, applications: applications.data, today: todayISO(), hero: HERO }) : undefined;
+    schools.data && saves.data && applications.data && prefs.data && plans.data
+      ? networkData({ schools: schools.data, saved: saves.data, applications: applications.data, prefs: prefs.data, plans: plans.data, today: todayISO(), apiBase: API_URL, hero: HERO })
+      : undefined;
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error, net, network, apply };
 }
 
