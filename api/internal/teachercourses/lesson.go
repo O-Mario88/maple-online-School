@@ -367,7 +367,7 @@ func (h *Handler) putObjectives(w http.ResponseWriter, r *http.Request) {
 		answer(w, "save objectives", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, out)
+	httpx.WriteJSON(w, http.StatusOK, h.present(out))
 }
 
 // loadLesson reads a lesson with its settings, blocks with their timestamps, and questions, in order.

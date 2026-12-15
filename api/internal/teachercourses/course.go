@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,6 +46,11 @@ type courseJSON struct {
 	Description string       `json:"description"`
 	Objectives  []string     `json:"objectives"`
 	Modules     []moduleJSON `json:"modules"`
+	settingsJSON
+	CoverURL    *string    `json:"cover_url"`
+	ItemID      *int64     `json:"item_id"`
+	PublishedAt *time.Time `json:"published_at"`
+	Checks      checksJSON `json:"checks"`
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +113,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		answer(w, "create", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusCreated, course)
+	httpx.WriteJSON(w, http.StatusCreated, h.present(course))
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
@@ -132,58 +136,29 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		answer(w, "get", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, course)
+	httpx.WriteJSON(w, http.StatusOK, h.present(course))
 }
 
-// setup saves Subject Setup: the title, description, exam board and subject, each only when sent.
+// setup saves Subject Setup, Pricing & Access, Completion Settings and the cover, each only when sent.
 func (h *Handler) setup(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Title       *string `json:"title"`
-		Description *string `json:"description"`
-		Board       *string `json:"board"`
-		Subject     *string `json:"subject"`
-	}
+	var in courseChange
 	var course courseJSON
-	err := func() error {
-		teacher, err := h.teacher(r)
-		if err != nil {
+	err := h.edit(r, &in, "course", func(tx pgx.Tx, id int64) error {
+		if err := in.check(r.Context(), tx, id); err != nil {
 			return err
 		}
-		if err := decode(r, &in); err != nil {
+		if err := in.save(r.Context(), tx, id); err != nil {
 			return err
 		}
-		return h.change(r.Context(), teacher, "course", pathID(r), func(tx pgx.Tx, id int64) error {
-			if in.Title != nil {
-				name, err := title(*in.Title, maxCourseTitle)
-				if err != nil {
-					return err
-				}
-				in.Title = &name
-			}
-			for _, f := range []struct {
-				v   *string
-				max int
-				say string
-			}{{in.Description, maxDescription, "description"}, {in.Board, maxLabel, "exam board"}, {in.Subject, maxLabel, "subject"}} {
-				if f.v != nil && len([]rune(strings.TrimSpace(*f.v))) > f.max {
-					return invalid(fmt.Sprintf("Keep the %s to %d characters.", f.say, f.max))
-				}
-			}
-			if _, err := tx.Exec(r.Context(), `UPDATE teacher_courses SET title = COALESCE($2, title),
-				description = COALESCE(btrim($3), description), board = COALESCE(btrim($4), board), subject = COALESCE(btrim($5), subject)
-				WHERE id = $1`, id, in.Title, in.Description, in.Board, in.Subject); err != nil {
-				return fmt.Errorf("save the setup: %w", err)
-			}
-			var err error
-			course, err = load(r.Context(), tx, id)
-			return err
-		})
-	}()
+		var err error
+		course, err = load(r.Context(), tx, id)
+		return err
+	})
 	if err != nil {
 		answer(w, "setup", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, course)
+	httpx.WriteJSON(w, http.StatusOK, h.present(course))
 }
 
 // duplicate copies the course, its modules and lessons with their content, to a new draft named "(copy)".
@@ -211,15 +186,21 @@ func (h *Handler) duplicate(w http.ResponseWriter, r *http.Request) {
 		answer(w, "duplicate", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusCreated, course)
+	httpx.WriteJSON(w, http.StatusCreated, h.present(course))
 }
 
 // load reads the course with its modules and lessons in order.
 func load(ctx context.Context, tx pgx.Tx, id int64) (courseJSON, error) {
 	var c courseJSON
-	if err := tx.QueryRow(ctx, `SELECT id, title, status, board, subject, updated_at, description FROM teacher_courses WHERE id = $1`, id).
-		Scan(&c.ID, &c.Title, &c.Status, &c.Board, &c.Subject, &c.UpdatedAt, &c.Description); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT id, title, status, board, subject, updated_at, description, price_kind, price_ugx, access, enrol,
+		  video_done, quiz_pass, certificate, cover_file_id, item_id, published_at FROM teacher_courses WHERE id = $1`, id).
+		Scan(&c.ID, &c.Title, &c.Status, &c.Board, &c.Subject, &c.UpdatedAt, &c.Description, &c.PriceKind, &c.PriceUGX, &c.Access, &c.Enrol,
+			&c.VideoDone, &c.QuizPass, &c.Certificate, &c.CoverFileID, &c.ItemID, &c.PublishedAt); err != nil {
 		return c, fmt.Errorf("the course: %w", err)
+	}
+	var err error
+	if c.Checks, err = checks(ctx, tx, c); err != nil {
+		return c, err
 	}
 	objectives, err := tx.Query(ctx, `SELECT text FROM teacher_course_objectives WHERE course_id = $1 ORDER BY position, id`, id)
 	if err != nil {

@@ -11,12 +11,16 @@ import (
 // share the original's stored bytes.
 func copyCourse(ctx context.Context, tx pgx.Tx, from int64) (int64, error) {
 	var to int64
-	if err := tx.QueryRow(ctx, `INSERT INTO teacher_courses (teacher_id, title, description, board, subject, cover_id,
+	if err := tx.QueryRow(ctx, `INSERT INTO teacher_courses (teacher_id, title, description, board, subject,
 		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate)
-		SELECT teacher_id, left(title || ' (copy)', 120), description, board, subject, cover_id,
+		SELECT teacher_id, left(title || ' (copy)', 120), description, board, subject,
 		  price_kind, price_ugx, access, enrol, video_done, quiz_pass, certificate
 		FROM teacher_courses WHERE id = $1 RETURNING id`, from).Scan(&to); err != nil {
 		return 0, fmt.Errorf("copy the course: %w", err)
+	}
+	var cover *int64
+	if err := tx.QueryRow(ctx, `SELECT cover_file_id FROM teacher_courses WHERE id = $1`, from).Scan(&cover); err != nil {
+		return 0, fmt.Errorf("the course's cover: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO teacher_course_objectives (course_id, text, position)
 		SELECT $2, text, position FROM teacher_course_objectives WHERE course_id = $1`, from, to); err != nil {
@@ -43,6 +47,10 @@ func copyCourse(ctx context.Context, tx pgx.Tx, from int64) (int64, error) {
 	files, err := copyFiles(ctx, tx, from, to, modules, lessons)
 	if err != nil {
 		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE teacher_courses SET cover_file_id = $2 WHERE id = $1`,
+		to, mapped(files, cover)); err != nil {
+		return 0, fmt.Errorf("copy the cover: %w", err)
 	}
 	for old, copied := range lessons {
 		if err := copyLessonContent(ctx, tx, old, copied, files); err != nil {

@@ -180,7 +180,7 @@ func (h *Handler) order(w http.ResponseWriter, r *http.Request) {
 		answer(w, "order", err)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, course)
+	httpx.WriteJSON(w, http.StatusOK, h.present(course))
 }
 
 // edit is a change by the teacher who owns the course, module or lesson in the path, with the JSON body read into in

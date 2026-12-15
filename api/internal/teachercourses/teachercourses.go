@@ -51,6 +51,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(coursePath, h.get)
 		r.Patch(coursePath, h.setup)
 		r.Post(coursePath+"duplicate/", h.duplicate)
+		r.Post(coursePath+"publish/", h.publish)
 		r.Post(coursePath+"modules/", h.addModule)
 		r.Post(coursePath+"order/", h.order)
 		r.Put(coursePath+"objectives/", h.putObjectives)

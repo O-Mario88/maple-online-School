@@ -9,7 +9,6 @@ CREATE TABLE teacher_courses (
     description   text   NOT NULL DEFAULT '' CHECK (length(description) <= 2000),
     board         text   NOT NULL DEFAULT '' CHECK (length(board) <= 80),
     subject       text   NOT NULL DEFAULT '' CHECK (length(subject) <= 80),
-    cover_id      uuid   REFERENCES media_files(id) ON DELETE SET NULL,
     status        text   NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
     -- Pricing & Access: free for the teacher's classes, a one-time price or a monthly price (UGX).
     price_kind    text   NOT NULL DEFAULT 'free' CHECK (price_kind IN ('free', 'once', 'monthly')),
@@ -70,6 +69,8 @@ CREATE TABLE teacher_course_resources (
 );
 CREATE INDEX teacher_course_resources_course ON teacher_course_resources (course_id, created_at);
 CREATE INDEX teacher_course_resources_key ON teacher_course_resources (storage_key);
+-- The course's cover is one of its image files.
+ALTER TABLE teacher_courses ADD COLUMN cover_file_id bigint REFERENCES teacher_course_resources(id) ON DELETE SET NULL;
 
 CREATE TABLE teacher_course_blocks (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -118,6 +119,7 @@ DROP TABLE teacher_course_objectives;
 DROP TABLE teacher_course_questions;
 DROP TABLE teacher_course_marks;
 DROP TABLE teacher_course_blocks;
+ALTER TABLE teacher_courses DROP COLUMN cover_file_id;
 DROP TABLE teacher_course_resources;
 DROP TABLE teacher_course_lessons;
 DROP TABLE teacher_course_modules;

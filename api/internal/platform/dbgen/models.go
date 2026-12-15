@@ -4452,7 +4452,6 @@ type TeacherCourse struct {
 	Description string
 	Board       string
 	Subject     string
-	CoverID     pgtype.UUID
 	Status      string
 	PriceKind   string
 	PriceUgx    int64
@@ -4465,6 +4464,7 @@ type TeacherCourse struct {
 	PublishedAt pgtype.Timestamptz
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+	CoverFileID pgtype.Int8
 }
 
 type TeacherCourseBlock struct {
