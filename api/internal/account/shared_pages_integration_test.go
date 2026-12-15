@@ -27,9 +27,9 @@ func TestSharedCheckoutConcernsAndClassroom(t *testing.T) {
 		t.Fatalf("seed checkout config: %v", err)
 	}
 	if _, err := w.Pool.Exec(ctx, `
-		INSERT INTO shared_classroom_rooms (slug, payload_json)
-		VALUES ('fractions-live', '{"slug":"fractions-live","title":"Fractions Live"}')
-		ON CONFLICT (slug) DO UPDATE SET payload_json = EXCLUDED.payload_json`); err != nil {
+		INSERT INTO shared_classroom_rooms (slug, title, board_label, students_count, teacher_name)
+		VALUES ('fractions-live', 'Fractions Live', 'UNEB · P7', 24, 'Ms. Sarah Kimani')
+		ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title`); err != nil {
 		t.Fatalf("seed classroom: %v", err)
 	}
 

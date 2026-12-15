@@ -4,38 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-func rewriteSharedAssets(v any, collected map[string]struct{}) any {
-	switch x := v.(type) {
-	case map[string]any:
-		if rel, ok := x["$asset"].(string); ok && len(x) == 1 {
-			if rel != "" {
-				collected[rel] = struct{}{}
-				return "/api/v1/site/assets/classroom/" + filepath.Base(rel)
-			}
-			return ""
-		}
-		out := make(map[string]any, len(x))
-		for k, val := range x {
-			out[k] = rewriteSharedAssets(val, collected)
-		}
-		return out
-	case []any:
-		out := make([]any, len(x))
-		for i, item := range x {
-			out[i] = rewriteSharedAssets(item, collected)
-		}
-		return out
-	default:
-		return v
-	}
-}
 
 func seedSharedPublicPages(ctx context.Context, pool *pgxpool.Pool, exported pagesExport, appRoot string) (int, error) {
 	raw, ok := exported.Pages["shared"]
@@ -91,53 +62,115 @@ func seedSharedPublicPages(ctx context.Context, pool *pgxpool.Pool, exported pag
 	}
 
 	assets := map[string]struct{}{}
-	if len(shared.Classroom) > 0 {
-		rewritten := rewriteSharedAssets(shared.Classroom, assets).(map[string]any)
-		slug := fmt.Sprint(rewritten["slug"])
-		if slug == "" || slug == "<nil>" {
-			slug = "fractions-live"
+	if c := shared.Classroom; len(c) > 0 {
+		slug := asString(c["slug"])
+		if slug == "" {
+			slug = "p7-maths-revision-bootcamp"
 		}
-		roomBytes, err := json.Marshal(rewritten)
-		if err != nil {
-			return 0, err
-		}
+		notes, _ := c["notes"].(map[string]any)
+		poll, _ := c["poll"].(map[string]any)
+
 		if _, err := pool.Exec(ctx, `
-			INSERT INTO shared_classroom_rooms (slug, payload_json, updated_at)
-			VALUES ($1, $2, now())
-			ON CONFLICT (slug) DO UPDATE SET payload_json = EXCLUDED.payload_json, updated_at = now()`,
-			slug, roomBytes); err != nil {
-			return 0, fmt.Errorf("seed classroom room: %w", err)
+			INSERT INTO shared_classroom_rooms (
+				slug, title, board_label, students_count, teacher_name, elapsed_seconds, length_seconds,
+				stage_asset, chat_count, notes_title, notes_steps, notes_key_point, notes_examples,
+				poll_question, poll_options, poll_votes, recording_notice, updated_at
+			) VALUES (
+				$1, $2, $3, $4, $5, $6, $7,
+				$8, $9, $10, $11, $12, $13,
+				$14, $15, $16, $17, now()
+			)
+			ON CONFLICT (slug) DO UPDATE SET
+				title = EXCLUDED.title, board_label = EXCLUDED.board_label, students_count = EXCLUDED.students_count,
+				teacher_name = EXCLUDED.teacher_name, stage_asset = EXCLUDED.stage_asset, updated_at = now()`,
+			slug, asString(c["title"]), asString(c["board"]), asInt(c["students"]), asString(c["teacher"]),
+			asInt(c["elapsedSeconds"]), asInt(c["lengthSeconds"]), extractAssetURL(c["stage"], "classroom", assets),
+			asInt(c["chatCount"]), asString(notes["title"]), asStrings(notes["steps"]),
+			asString(notes["keyPoint"]), asStrings(notes["examples"]),
+			asString(poll["question"]), asStrings(poll["options"]), asInts(poll["votes"]),
+			asString(c["recording"]),
+		); err != nil {
+			return 0, fmt.Errorf("seed classroom room %s: %w", slug, err)
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_tiles WHERE room_slug = $1`, slug)
+		if list, ok := c["tiles"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_tiles (room_slug, name, photo_asset, speaking, sort_order)
+					VALUES ($1, $2, $3, $4, $5)`,
+					slug, asString(m["name"]), extractAssetURL(m["photo"], "classroom", assets), asBool(m["speaking"]), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_participants WHERE room_slug = $1`, slug)
+		if list, ok := c["participants"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_participants (room_slug, name, role, mic_state, hand_raised, note, photo_asset, sort_order)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+					slug, asString(m["name"]), asString(m["role"]), asString(m["mic"]),
+					asBool(m["hand"]), asString(m["note"]), extractAssetURL(m["photo"], "classroom", assets), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_transcripts WHERE room_slug = $1`, slug)
+		if list, ok := c["transcript"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_transcripts (room_slug, at_label, speaker, body, sort_order)
+					VALUES ($1, $2, $3, $4, $5)`,
+					slug, asString(m["at"]), asString(m["who"]), asString(m["text"]), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_assignments WHERE room_slug = $1`, slug)
+		if list, ok := c["assignments"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_assignments (room_slug, title, kind, due_label, tint_hex, soft_hex, status, sort_order)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+					slug, asString(m["title"]), asString(m["kind"]), asString(m["due"]),
+					asString(m["tint"]), asString(m["soft"]), asString(m["status"]), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_resources WHERE room_slug = $1`, slug)
+		if list, ok := c["resources"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_resources (room_slug, title, meta, sort_order)
+					VALUES ($1, $2, $3, $4)`, slug, asString(m["title"]), asString(m["meta"]), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_breakouts WHERE room_slug = $1`, slug)
+		if list, ok := c["rooms"].([]any); ok {
+			for i, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_breakouts (room_slug, name, members_count, sort_order)
+					VALUES ($1, $2, $3, $4)`, slug, asString(m["name"]), asInt(m["members"]), i+1)
+			}
+		}
+
+		_, _ = pool.Exec(ctx, `DELETE FROM shared_classroom_chat WHERE room_slug = $1`, slug)
+		if list, ok := c["chat"].([]any); ok {
+			for _, r := range list {
+				m, _ := r.(map[string]any)
+				_, _ = pool.Exec(ctx, `
+					INSERT INTO shared_classroom_chat (room_slug, sender_name, body, time_label, photo_asset, is_teacher)
+					VALUES ($1, $2, $3, $4, $5, $6)`,
+					slug, asString(m["who"]), asString(m["text"]), asString(m["at"]),
+					extractAssetURL(m["photo"], "classroom", assets), asBool(m["teacher"]))
+			}
 		}
 	}
 
-	uploaded := 0
-	if appRoot != "" {
-		for rel := range assets {
-			clean := strings.TrimPrefix(rel, "@/")
-			data, err := os.ReadFile(filepath.Join(appRoot, clean))
-			if err != nil {
-				data, err = os.ReadFile(filepath.Join(appRoot, "src", clean))
-			}
-			if err != nil {
-				continue
-			}
-			base := filepath.Base(clean)
-			ct := "image/png"
-			low := strings.ToLower(base)
-			if strings.HasSuffix(low, ".jpg") || strings.HasSuffix(low, ".jpeg") {
-				ct = "image/jpeg"
-			} else if strings.HasSuffix(low, ".webp") {
-				ct = "image/webp"
-			}
-			if _, err := pool.Exec(ctx, `
-				INSERT INTO site_assets (key, content_type, bytes)
-				VALUES ($1, $2, $3)
-				ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes, updated_at = now()`,
-				"classroom/"+base, ct, data); err != nil {
-				return 0, fmt.Errorf("store classroom asset %s: %w", base, err)
-			}
-			uploaded++
-		}
-	}
-	return uploaded, nil
+	return uploadDesignAssets(ctx, pool, appRoot, "classroom", assets)
 }

@@ -284,14 +284,27 @@ func (h *Handler) postSharedConcern(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getSharedClassroom(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	slug := strings.TrimSpace(chi.URLParam(r, "slug"))
 	if slug == "" {
 		slug = "default"
 	}
-	var raw []byte
-	var foundSlug string
-	err := h.pool.QueryRow(r.Context(), `
-		SELECT slug, payload_json FROM shared_classroom_rooms WHERE slug = $1`, slug).Scan(&foundSlug, &raw)
+
+	var foundSlug, title, board, teacher, stageAsset, notesTitle, notesKeyPoint, pollQuestion, recording string
+	var studentsCount, elapsedSec, lengthSec, chatCount int
+	var notesSteps, notesExamples, pollOptions []string
+	var pollVotes []int32
+
+	err := h.pool.QueryRow(ctx, `
+		SELECT slug, title, board_label, students_count, teacher_name, elapsed_seconds, length_seconds,
+		       stage_asset, chat_count, notes_title, notes_steps, notes_key_point, notes_examples,
+		       poll_question, poll_options, poll_votes, recording_notice
+		  FROM shared_classroom_rooms
+		 WHERE slug = $1`, slug).Scan(
+		&foundSlug, &title, &board, &studentsCount, &teacher, &elapsedSec, &lengthSec,
+		&stageAsset, &chatCount, &notesTitle, &notesSteps, &notesKeyPoint, &notesExamples,
+		&pollQuestion, &pollOptions, &pollVotes, &recording,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "This live classroom is not available.")
 		return
@@ -301,21 +314,153 @@ func (h *Handler) getSharedClassroom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	msgs := []ClassroomChatRecord{}
-	rows, err := h.pool.Query(r.Context(), `
-		SELECT id, sender_name, body, created_at
-		  FROM shared_classroom_chat
-		 WHERE room_slug = $1
-		 ORDER BY id ASC LIMIT 50`, foundSlug)
-	if err == nil {
-		defer rows.Close()
+	tiles := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT name, photo_asset, speaking FROM shared_classroom_tiles
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
 		for rows.Next() {
-			var m ClassroomChatRecord
-			if rows.Scan(&m.ID, &m.SenderName, &m.Body, &m.CreatedAt) == nil {
-				msgs = append(msgs, m)
+			var name, photo string
+			var speaking bool
+			if rows.Scan(&name, &photo, &speaking) == nil {
+				tiles = append(tiles, map[string]any{"name": name, "photo": photo, "speaking": speaking})
 			}
 		}
+		rows.Close()
 	}
+
+	participants := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT name, role, mic_state, hand_raised, note, photo_asset
+		  FROM shared_classroom_participants
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
+		for rows.Next() {
+			var name, role, mic, note, photo string
+			var hand bool
+			if rows.Scan(&name, &role, &mic, &hand, &note, &photo) == nil {
+				participants = append(participants, map[string]any{
+					"name": name, "role": role, "mic": mic, "hand": hand, "note": note, "photo": photo,
+				})
+			}
+		}
+		rows.Close()
+	}
+
+	transcript := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT at_label, speaker, body FROM shared_classroom_transcripts
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
+		for rows.Next() {
+			var at, who, body string
+			if rows.Scan(&at, &who, &body) == nil {
+				transcript = append(transcript, map[string]any{"at": at, "who": who, "text": body})
+			}
+		}
+		rows.Close()
+	}
+
+	assignments := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT title, kind, due_label, tint_hex, soft_hex, status
+		  FROM shared_classroom_assignments
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
+		for rows.Next() {
+			var t, k, due, tint, soft, st string
+			if rows.Scan(&t, &k, &due, &tint, &soft, &st) == nil {
+				assignments = append(assignments, map[string]any{
+					"title": t, "kind": k, "due": due, "tint": tint, "soft": soft, "status": st,
+				})
+			}
+		}
+		rows.Close()
+	}
+
+	resources := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT title, meta FROM shared_classroom_resources
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
+		for rows.Next() {
+			var t, meta string
+			if rows.Scan(&t, &meta) == nil {
+				resources = append(resources, map[string]any{"title": t, "meta": meta})
+			}
+		}
+		rows.Close()
+	}
+
+	breakouts := []map[string]any{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT name, members_count FROM shared_classroom_breakouts
+		 WHERE room_slug = $1 ORDER BY sort_order ASC, id ASC`, foundSlug); err == nil {
+		for rows.Next() {
+			var name string
+			var cnt int
+			if rows.Scan(&name, &cnt) == nil {
+				breakouts = append(breakouts, map[string]any{"name": name, "members": cnt})
+			}
+		}
+		rows.Close()
+	}
+
+	chat := []map[string]any{}
+	msgs := []ClassroomChatRecord{}
+	if rows, err := h.pool.Query(ctx, `
+		SELECT id, sender_name, body, time_label, photo_asset, is_teacher, created_at
+		  FROM shared_classroom_chat
+		 WHERE room_slug = $1
+		 ORDER BY id ASC LIMIT 50`, foundSlug); err == nil {
+		for rows.Next() {
+			var m ClassroomChatRecord
+			var tl, photo string
+			var isTeacher bool
+			if rows.Scan(&m.ID, &m.SenderName, &m.Body, &tl, &photo, &isTeacher, &m.CreatedAt) == nil {
+				msgs = append(msgs, m)
+				if tl == "" {
+					tl = m.CreatedAt.Format("3:04 PM")
+				}
+				chat = append(chat, map[string]any{
+					"who": m.SenderName, "at": tl, "text": m.Body, "photo": photo, "teacher": isTeacher,
+				})
+			}
+		}
+		rows.Close()
+	}
+
+	roomObj := map[string]any{
+		"slug":           foundSlug,
+		"title":          title,
+		"board":          board,
+		"students":       studentsCount,
+		"teacher":        teacher,
+		"elapsedSeconds": elapsedSec,
+		"lengthSeconds":  lengthSec,
+		"stage":          stageAsset,
+		"tiles":          tiles,
+		"participants":   participants,
+		"chat":           chat,
+		"chatCount":      chatCount,
+		"transcript":     transcript,
+		"notes": map[string]any{
+			"title":    notesTitle,
+			"steps":    nonNilStrings(notesSteps),
+			"keyPoint": notesKeyPoint,
+			"examples": nonNilStrings(notesExamples),
+		},
+		"assignments": assignments,
+		"resources":   resources,
+		"poll": map[string]any{
+			"question": pollQuestion,
+			"options":  nonNilStrings(pollOptions),
+			"votes":    int32ToInt(pollVotes),
+		},
+		"rooms":     breakouts,
+		"recording": recording,
+	}
+	raw, err := json.Marshal(roomObj)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, SharedClassroomResponse{
 		Slug:         foundSlug,
 		Room:         raw,

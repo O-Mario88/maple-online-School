@@ -70,15 +70,15 @@ describe('Live Family Approvals & Attendance', () => {
     });
   });
 
-  it('loads parent attendance and submits an absence excuse', async () => {
+  it('loads parent attendance and submits an absence excuse for a real linked child_user_id', async () => {
     const payload = {
-      children: [{ id: 'k1', name: 'Daniel Okello' }],
-      feed: [{ id: 1, child_key: 'k1', day: 'Monday', detail: 'Checked in 7:45 AM', status: 'present' }],
+      children: [{ id: 42, name: 'Daniel Okello' }],
+      feed: [{ id: 1, child_user_id: 42, day: 'Monday', detail: 'Checked in 7:45 AM', status: 'present' }],
       excuses: [],
     };
     mockFetch
       .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 9, child_key: 'k1', child_name: 'Daniel Okello', reason: 'Sick', note: '', excuse_date: '2026-12-14', created_at: '2026-12-14T12:00:00Z' }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 9, child_user_id: 42, child_name: 'Daniel Okello', reason: 'Sick', note: '', excuse_date: '2026-12-14', created_at: '2026-12-14T12:00:00Z' }), { status: 201 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 }));
 
     await wrap(<FamilyAttendanceScreen />);
@@ -87,7 +87,14 @@ describe('Live Family Approvals & Attendance', () => {
     await fireEvent.press(excuseBtn);
 
     await waitFor(() => {
-      expect(mockFetch.mock.calls.some(([r]) => (r as Request).url.endsWith('/api/v1/family/portal/attendance/excuse/'))).toBe(true);
+      const call = mockFetch.mock.calls.find(([r]) => (r as Request).url.endsWith('/api/v1/family/portal/attendance/excuse/'));
+      expect(call).toBeDefined();
     });
+  });
+
+  it('shows empty state when a parent has no linked children', async () => {
+    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ children: [], feed: [], excuses: [] }), { status: 200 }));
+    await wrap(<FamilyAttendanceScreen />);
+    expect(await screen.findByText('No linked children yet')).toBeTruthy();
   });
 });
