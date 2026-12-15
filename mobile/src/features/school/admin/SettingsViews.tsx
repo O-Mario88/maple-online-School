@@ -7,6 +7,7 @@ import { Bar, Btn, Card, CardHead, IconTile, Pill, Toggle, UnderTabs } from '@/f
 import { BLUE, BODY, LINE, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
 import { Overlay, Palette } from '@/constants/palette';
+import { toast } from '@/lib/toast';
 
 import { AdminDesk, AdminPhone, Cell, type Column, DataTable, Face, ListCard, ListRow, MenuRow, MiniBtn, PageHead, Pager, Search, SelectBox, StatusCell, useChoice, useSelection } from '../kit/AdminKit';
 import type { SchoolAuditRow, SchoolSettingsLive, SchoolSettingsPageData, SchoolSettingsSectionData, SchoolStaffRow } from './settings-data';
@@ -28,6 +29,15 @@ function UserFace({ u, size = 30 }: { u: User; size?: number }) {
 
 /** The plan, capacity, usage, invoices and billing live on Subscription & Billing. */
 const openSubscription = () => router.push('/admin/subscription' as Href);
+
+/** Where each of the phone's settings rows leads; a setting Maple can't change yet says so. */
+function openPhoneSetting(title: string, setView: (v: string) => void) {
+  if (title === 'Users & Roles' || title === 'Audit Log') setView(title);
+  else if (title === 'Subscription & Billing') openSubscription();
+  else if (title === 'School Profile') router.push('/admin/school-profile' as Href);
+  else if (title === 'Academic Settings') router.push('/admin/academics' as Href);
+  else toast(`${title} aren’t available yet.`);
+}
 
 /** Roles, permissions and the plan, kept as page state or backed by the live API. */
 function useSettings(s: S, live?: SchoolSettingsLive) {
@@ -535,11 +545,7 @@ export function SettingsPhone({ a, live }: { a: Admin; live?: SchoolSettingsLive
           tone={m.tone}
           title={m.title}
           body={m.body}
-          onPress={() => {
-            if (m.title === 'Users & Roles' || m.title === 'Audit Log') setView(m.title);
-            else if (m.title === 'School Profile') router.push('/admin/school-profile' as Href);
-            else setView('Role Permissions');
-          }}
+          onPress={() => openPhoneSetting(m.title, setView)}
         />
       ))}
       <ListCard title="Your Plan" right={<Pressable onPress={openSubscription} accessibilityRole="button" accessibilityLabel="Manage plan"><Text style={styles.link}>Manage</Text></Pressable>}>

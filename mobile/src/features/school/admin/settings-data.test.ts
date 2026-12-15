@@ -62,4 +62,17 @@ describe('adaptSchoolSettings', () => {
     expect(out.settings.permissionsByRole?.Bursar?.Finance).toEqual([['Manage fee structures', true]]);
     expect(out.settings.profile?.schoolName).toBe('Kampala Hill School');
   });
+
+  it('gives the phone the settings menu its design shows', () => {
+    const out = adaptSchoolSettings(sample, 'http://localhost:8088');
+    expect(out.settings.phoneMenu.map((m) => [m.title, m.body])).toEqual([
+      ['Users & Roles', 'Manage staff, roles and permissions'],
+      ['Subscription & Billing', 'View plan, billing and payment method'],
+      ['Audit Log', 'Track all user activities'],
+      ['School Profile', 'Update school details and preferences'],
+      ['Academic Settings', 'Years, terms, grades and grading'],
+      ['Notification Settings', 'Email, SMS and WhatsApp preferences'],
+      ['Integrations', 'Connect payment, accounting and more'],
+    ]);
+  });
 });

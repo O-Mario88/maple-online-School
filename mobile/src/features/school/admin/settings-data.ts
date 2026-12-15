@@ -145,11 +145,13 @@ export interface ApiSchoolSettingsResponse {
 const DEFAULT_TABS = ['Users & Roles', 'Permissions', 'School Profile', 'System Settings', 'Audit Log'] as const;
 
 const DEFAULT_PHONE_MENU: readonly { title: string; body: string; icon: IconName; tone: Tone }[] = [
-  { title: 'Users & Roles', body: 'Manage staff accounts and role assignments', icon: 'people', tone: 'blue' },
-  { title: 'Academic Settings', body: 'Configure role permissions and access', icon: 'shield', tone: 'green' },
-  { title: 'School Profile', body: 'Name, curriculum, address and contacts', icon: 'building', tone: 'orange' },
-  { title: 'System Settings', body: 'Time zone, languages and data retention', icon: 'settings', tone: 'purple' },
-  { title: 'Audit Log', body: 'Immutable history of tenant activity', icon: 'doc', tone: 'blue' },
+  { title: 'Users & Roles', body: 'Manage staff, roles and permissions', icon: 'people', tone: 'blue' },
+  { title: 'Subscription & Billing', body: 'View plan, billing and payment method', icon: 'wallet', tone: 'green' },
+  { title: 'Audit Log', body: 'Track all user activities', icon: 'doc', tone: 'purple' },
+  { title: 'School Profile', body: 'Update school details and preferences', icon: 'columns', tone: 'blue' },
+  { title: 'Academic Settings', body: 'Years, terms, grades and grading', icon: 'cap', tone: 'green' },
+  { title: 'Notification Settings', body: 'Email, SMS and WhatsApp preferences', icon: 'megaphone', tone: 'red' },
+  { title: 'Integrations', body: 'Connect payment, accounting and more', icon: 'sync', tone: 'blue' },
 ];
 
 function resolveAsset(path: string, apiUrl: string): Picture | null {
