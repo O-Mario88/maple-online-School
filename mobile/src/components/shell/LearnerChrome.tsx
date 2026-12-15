@@ -13,9 +13,8 @@ import { isLiveSection } from '@/lib/careers/sections';
 import { useUnreadCount } from '@/lib/inbox/queries';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH, pageWidth } from '@/lib/layout';
 import { useUnreadMessages } from '@/lib/messages/unread';
-import { DESIGN_DATA, mockData } from '@/lib/mock';
-import { useCanOpen } from '@/lib/access/use-role';
-import { activeKey, type NavItem, navFor, type NavMode, navMode, onlyAllowed, type Portal, PORTAL_LABELS, topBarSplit } from '@/lib/navigation';
+import { mockData } from '@/lib/mock';
+import { activeKey, type NavItem, type NavMode, navMode, type Portal, PORTAL_LABELS, topBarSplit } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { useInstalled } from '@/lib/use-installed';
 import { useSwitcher } from '@/lib/switcher-context';
@@ -24,6 +23,9 @@ import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Overlay } from '@/constants/palette';
 import { HIDDEN } from '@/lib/hidden';
+import { workspaceName } from '@/lib/teacher-workspace';
+
+import { useChosenWorkspace, usePortalMenu, useTeacherWorkspaces } from './use-teacher-menu';
 
 /** Sidebar width on wide screens; below the extra-wide breakpoint it folds to an icon rail. */
 export const LEARNER_SIDE = 208;
@@ -137,9 +139,13 @@ export function LearnerHeader({ mode = 'sidebar', portal = 'learner' }: { mode?:
               <Text style={s.name} numberOfLines={1}>
                 {name}
               </Text>
-              <Text style={s.roleSub} numberOfLines={1}>
-                {roleLabel}
-              </Text>
+              {isTeacher ? (
+                <TeacherWorkspaceLabel fallback={roleLabel} />
+              ) : (
+                <Text style={s.roleSub} numberOfLines={1}>
+                  {roleLabel}
+                </Text>
+              )}
             </View>
             <Icon name="chevronDown" size={14} color={C.body} />
           </Pressable>
@@ -243,12 +249,21 @@ function GoPremium({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Under a teacher's name, the workspace they're working in: the school's name, or Independent Tutor (proposal, section 15). */
+function TeacherWorkspaceLabel({ fallback }: { fallback: string }) {
+  const workspace = workspaceName(useTeacherWorkspaces(true), useChosenWorkspace());
+  return (
+    <Text style={s.roleSub} numberOfLines={1}>
+      {workspace ?? fallback}
+    </Text>
+  );
+}
+
 /** A portal's menu: the main pages, the open section's children, More, and (for learners) Go Premium. */
 export function PortalNav({ portal, rail, onNavigate }: { portal: Portal; rail: boolean; onNavigate?: () => void }) {
   const path = usePathname();
-  const may = useCanOpen();
   // Only what this account's role may open (the API would refuse the rest).
-  const items = useMemo(() => onlyAllowed(navFor(portal, DESIGN_DATA), may), [portal, may]);
+  const items = usePortalMenu(portal);
   const active = activeKey(items, path);
   const main = items.filter((i) => !i.group);
   const more = items.filter((i) => i.group);
@@ -304,9 +319,8 @@ export function LearnerSidebar({ portal = 'learner' }: { portal?: Portal } = {})
 function TopTabs({ portal }: { portal: Portal }) {
   const path = usePathname();
   const { width } = useWindowDimensions();
-  const may = useCanOpen();
   const unreadMessages = useUnreadMessages();
-  const items = useMemo(() => onlyAllowed(navFor(portal, DESIGN_DATA), may), [portal, may]);
+  const items = usePortalMenu(portal);
   const active = activeKey(items, path);
   const row = pageWidth(width) - PAGE_GUTTER * 2;
   const slots = Math.floor((row - TOP_BRAND - TOP_RIGHT) / TOP_TAB) - 1;

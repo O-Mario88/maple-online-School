@@ -1,4 +1,4 @@
-import { activeKey, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
+import { activeKey, forWorkspace, navFor, navMode, portalsFor, PORTALS, CLASSROOM, type Person, PUBLIC_PREVIEWS, SHARED_PREVIEWS, onlyAllowed, tabBar, TOP_BAR_MAX, topBarSplit } from './navigation';
 
 const person = (role: string, memberships: { role: string; status?: string }[] = [], children = 0): Person => ({
   role,
@@ -418,5 +418,23 @@ describe('deployment menus', () => {
       return file !== null && comingSoon(file);
     });
     expect(previews.map((i) => `${i.label} (${i.href})`)).toEqual([]);
+  });
+});
+
+describe('the teacher menu in a workspace', () => {
+  const keys = (workspace: string | null) => forWorkspace(navFor('teacher', true), workspace).map((i) => i.key);
+
+  it('keeps the personal commercial tools in the independent tutor workspace', () => {
+    expect(keys('personal')).toEqual(expect.arrayContaining(['storefront', 'earnings']));
+  });
+
+  it("leaves them out of a school's workspace, where the school runs the business side", () => {
+    expect(keys('7')).not.toContain('storefront');
+    expect(keys('7')).not.toContain('earnings');
+    expect(keys('7')).toEqual(expect.arrayContaining(['home', 'lessons', 'grading', 'library']));
+  });
+
+  it('shows everything before a workspace is chosen, as before', () => {
+    expect(keys(null)).toEqual(navFor('teacher', true).map((i) => i.key));
   });
 });

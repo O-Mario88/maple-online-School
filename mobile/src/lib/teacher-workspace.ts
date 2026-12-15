@@ -13,6 +13,7 @@ const WORKSPACES_PATH = '/api/v1/teacher/workspaces/';
 
 // Kept outside React, like the chosen portal (lib/portal-context), so it lasts for the session.
 let current: string | null = null;
+const listeners = new Set<() => void>();
 
 /** The chosen workspace: a school id, "personal", or null for none. */
 export function teacherWorkspace(): string | null {
@@ -20,7 +21,32 @@ export function teacherWorkspace(): string | null {
 }
 
 export function setTeacherWorkspace(workspace: string | null): void {
+  if (workspace === current) return;
   current = workspace;
+  listeners.forEach((heard) => heard());
+}
+
+/** Hears each change of workspace, for the menu (use with useSyncExternalStore); returns how to stop. */
+export function subscribeTeacherWorkspace(heard: () => void): () => void {
+  listeners.add(heard);
+  return () => {
+    listeners.delete(heard);
+  };
+}
+
+/** The schools a teacher works at, as GET /api/v1/teacher/workspaces/ lists them. */
+interface WorkspaceList {
+  schools: readonly { id: number; name: string }[];
+  personal: boolean;
+}
+
+export const PERSONAL_WORKSPACE_NAME = 'Independent Tutor';
+
+/** What the menu calls the chosen workspace: the school's name or Independent Tutor; null when unknown. */
+export function workspaceName(list: WorkspaceList | undefined, chosen: string | null): string | null {
+  if (!list || chosen === null) return null;
+  if (chosen === 'personal') return list.personal ? PERSONAL_WORKSPACE_NAME : null;
+  return list.schools.find((s) => String(s.id) === chosen)?.name ?? null;
 }
 
 /** The request with the workspace header added, when it is a teacher API request and one is chosen. */

@@ -5,13 +5,12 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
-import { DESIGN_DATA } from '@/lib/mock';
-import { useCanOpen } from '@/lib/access/use-role';
-import { activeKey, navFor, onlyAllowed, tabBar } from '@/lib/navigation';
+import { activeKey, tabBar } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { openMenuPage } from '@/lib/menu-nav';
 
 import { FloatingTabBar } from './FloatingTabBar';
+import { usePortalMenu } from './use-teacher-menu';
 import { NavDrawer } from './LearnerChrome';
 
 /** The phone menu: up to five sections along the bottom. */
@@ -19,8 +18,7 @@ export function TabBar() {
   const { theme, styles } = useStyles(makeStyles);
   const pathname = usePathname();
   const { portal } = usePortal();
-  const may = useCanOpen();
-  const all = onlyAllowed(navFor(portal, DESIGN_DATA), may);
+  const all = usePortalMenu(portal);
   const { tabs, more } = tabBar(all);
   const active = activeKey(all, pathname);
   const items = more ? [...tabs, { key: 'more', label: 'More', href: '/more', icon: 'more' as const }] : tabs;

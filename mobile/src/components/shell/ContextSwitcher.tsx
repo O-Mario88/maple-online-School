@@ -1,5 +1,5 @@
 import { Image } from '@/components/picture';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Breakpoints } from '@/constants/theme';
-import { api } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-context';
 import { mockApi, mockData } from '@/lib/mock';
 import type { Portal } from '@/lib/navigation';
@@ -15,6 +14,8 @@ import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
 import { type Mode, modesFrom, type TeacherWorkspaces } from '@/lib/switcher-modes';
 import { openTeacherWorkspace, teacherWorkspace, workspaceToOpen } from '@/lib/teacher-workspace';
+
+import { useTeacherWorkspaces } from './use-teacher-menu';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
 
@@ -38,21 +39,6 @@ function modesFor(portals: readonly Portal[], workspaces: TeacherWorkspaces | un
   const designed = mockApi()?.shared.contexts;
   if (designed) return [...designed];
   return modesFrom(portals, mockData()?.shared.contexts, workspaces);
-}
-
-/** The schools a teacher works at and whether they teach on their own (the real app only). */
-function useTeacherWorkspaces(portals: readonly Portal[]): TeacherWorkspaces | undefined {
-  const { data } = useQuery({
-    queryKey: ['teacher', 'workspaces'],
-    enabled: portals.includes('teacher') && !mockApi(),
-    staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const { data: body, error } = await api.GET('/api/v1/teacher/workspaces/');
-      if (error) throw new Error('Could not load your schools.');
-      return body;
-    },
-  });
-  return data;
 }
 
 function Tile({ m, phone }: { m: Mode; phone: boolean }) {
@@ -136,7 +122,7 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
   const { portal, portals, setPortal } = usePortal();
   const { signOut } = useAuth();
   const queryClient = useQueryClient();
-  const modes = modesFor(portals, useTeacherWorkspaces(portals));
+  const modes = modesFor(portals, useTeacherWorkspaces(portals.includes('teacher')));
   const accounts = mockApi()?.shared.accounts;
   const [visible, setVisible] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);

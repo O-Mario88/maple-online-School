@@ -25,7 +25,8 @@ import {
 import { useStyles } from '@/hooks/use-styles';
 import { useOptionalCanOpen } from '@/lib/access/use-role';
 import { DESIGN_DATA } from '@/lib/mock';
-import { navFor, PORTAL_LABELS, tabBar } from '@/lib/navigation';
+import { forWorkspace, navFor, PORTAL_LABELS, tabBar } from '@/lib/navigation';
+import { teacherWorkspace } from '@/lib/teacher-workspace';
 import { usePortal } from '@/lib/portal-context';
 
 /** A signed-in phone signs a shared computer in: it types the code the computer shows (/qr-sign-in). */
@@ -214,7 +215,8 @@ export default function MoreScreen() {
   if (portal === 'school') {
     return <SchoolAdminMoreMenu />;
   }
-  const all = navFor(portal, DESIGN_DATA);
+  // A teacher's list keeps to the workspace they chose, like the menu.
+  const all = forWorkspace(navFor(portal, DESIGN_DATA), portal === 'teacher' ? teacherWorkspace() : null);
   const { tabs } = tabBar(all);
   const rest = all.filter((i) => !tabs.includes(i));
   return (

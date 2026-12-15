@@ -48,6 +48,8 @@ export interface NavItem {
   children?: readonly NavItem[];
   /** Its place in the phone tab bar, when the menu names its tabs. */
   tab?: number;
+  /** Shown only in the teacher's personal (independent tutor) workspace, such as Storefront and Earnings. */
+  personalOnly?: boolean;
 }
 
 // Matches the Go API's roles: Leaders, Finance and Staff.
@@ -138,8 +140,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
     { ...item('learners-heatmap', 'Students', '/teach/learners', 'people'), also: ['/learners'] },
     ...inGroup('More', [
       curriculum,
-      item('storefront', 'Storefront', '/teach/storefront', 'person'),
-      item('earnings', 'Earnings', '/teach/earnings', 'wallet'),
+      { ...item('storefront', 'Storefront', '/teach/storefront', 'person'), personalOnly: true },
+      { ...item('earnings', 'Earnings', '/teach/earnings', 'wallet'), personalOnly: true },
       item('verification', 'Verification', '/teach/verification', 'check'),
       item('attendance-register', 'Attendance', '/teach/attendance', 'calendar'),
       item('course-editor', 'Subject builder', '/teach/course-editor', 'book'),
@@ -228,6 +230,15 @@ export function topBarSplit(items: readonly NavItem[], slots: number): { tabs: N
 }
 
 /** A menu without the items (and sections) the account's role may not open. */
+/**
+ * A teacher's menu for the workspace they chose (Edwin's proposal, section 10): a school's workspace leaves out the
+ * personal commercial tools, which stay in the independent tutor workspace. Before one is chosen, everything shows.
+ */
+export function forWorkspace(items: readonly NavItem[], workspace: string | null): readonly NavItem[] {
+  if (workspace === null || workspace === 'personal') return items;
+  return items.filter((i) => !i.personalOnly);
+}
+
 export function onlyAllowed(items: readonly NavItem[], may: (href: string) => boolean): NavItem[] {
   return items.filter((i) => may(i.href)).map((i) => (i.children ? { ...i, children: i.children.filter((c) => may(c.href)) } : i));
 }
