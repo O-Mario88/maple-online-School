@@ -3,6 +3,7 @@ package site
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -59,7 +60,7 @@ func TestTheBillingPagesWordsComeFromTheDatabaseWithTodaysPrices(t *testing.T) {
 	}
 	var plans []map[string]any
 	for _, p := range page["plans"].([]any) {
-		if p.(map[string]any)["id"].(string)[:5] == "test-" {
+		if strings.HasPrefix(p.(map[string]any)["id"].(string), "test-") {
 			plans = append(plans, p.(map[string]any))
 		}
 	}
