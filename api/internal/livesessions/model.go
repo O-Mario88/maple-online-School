@@ -205,14 +205,16 @@ func (in SessionInput) merge(d Draft) (Draft, string) {
 	if in.Status != nil {
 		d.Status = *in.Status
 	}
-	return d.check()
+	return d.check(in.MeetingLink != nil || in.Provider != nil)
 }
 
-func (d Draft) check() (Draft, string) {
+// check validates a draft. The room link is checked only when it (or its provider) changes, so a session whose
+// stored link Maple no longer accepts can still be ended or moved.
+func (d Draft) check(linkChanged bool) (Draft, string) {
 	switch {
 	case d.Provider != googleMeet && d.Provider != zoom:
 		return d, "provider must be google_meet or zoom."
-	case !meetingLinkFor(d.Provider, d.MeetingLink):
+	case (linkChanged || d.MeetingLink == "") && !meetingLinkFor(d.Provider, d.MeetingLink):
 		return d, "Use a Google Meet (https://meet.google.com/...) or Zoom (https://...zoom.us/...) link that matches the provider."
 	case d.ReplayURL != nil && !webURL(*d.ReplayURL):
 		return d, "The replay link must start with https://."

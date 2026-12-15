@@ -10,7 +10,8 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 )
 
-// HostLearner is one learner of the session's class, as the host console shows them.
+// HostLearner is one learner of the session's class, as the host console shows them. Avatar is the picture's
+// path on the API, where one is stored.
 type HostLearner struct {
 	ID     int64   `json:"id"`
 	Name   string  `json:"name"`
@@ -87,8 +88,13 @@ func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostL
 	out := []HostLearner{}
 	for rows.Next() {
 		var l HostLearner
-		if err := rows.Scan(&l.ID, &l.Name, &l.Avatar, &l.Joined); err != nil {
+		var avatar *string
+		if err := rows.Scan(&l.ID, &l.Name, &avatar, &l.Joined); err != nil {
 			return nil, fmt.Errorf("scan learner: %w", err)
+		}
+		if avatar != nil {
+			link := "/api/v1/site/images/" + strings.TrimPrefix(*avatar, "/")
+			l.Avatar = &link
 		}
 		out = append(out, l)
 	}

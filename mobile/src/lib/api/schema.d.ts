@@ -45156,7 +45156,7 @@ export interface components {
                 /** Format: int64 */
                 id: number;
                 name: string;
-                /** @description A site asset key for the learner's picture, where one is stored */
+                /** @description The path of the learner's picture on the API (/api/v1/site/images/…), where one is stored */
                 avatar: string | null;
                 /** @description On the lesson's register */
                 joined: boolean;

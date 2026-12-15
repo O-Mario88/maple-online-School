@@ -6,7 +6,6 @@ import { Badge, Body, Button, Card, EmptyState, ErrorText, Field, Grid, Loading,
 import { useMe } from '@/lib/auth/auth-context';
 import { formatMoney } from '@/lib/finance/fees';
 import { useCreateAssignment } from '@/lib/learning/queries';
-import { useLiveSessions } from '@/lib/lessons/queries';
 import { itemHref } from '@/lib/library/library';
 import { API_URL } from '@/lib/api/client';
 import { useAddItem, useLibrary, useShareWithClass } from '@/lib/library/queries';
@@ -92,35 +91,6 @@ export function LiveTeacherEarnings() {
             title={`${b.learner_name} · ${b.subject || 'Tutoring session'}`}
             detail={b.starts_at ?? 'Waiting for you to set a time'}
             badge={<Badge label={b.status} tone={b.status === 'done' ? 'good' : 'info'} />}
-          />
-        ))}
-      </Card>
-    </Screen>
-  );
-}
-
-export function LiveTeacherHost() {
-  const sessions = useLiveSessions();
-
-  return (
-    <Screen title="Live Host Console" subtitle="Launch and host your scheduled live classes">
-      {sessions.isPending ? <Loading label="Loading live sessions" /> : null}
-      <Card title="Your live sessions" icon="live">
-        {(sessions.data ?? []).length === 0 && !sessions.isPending ? (
-          <EmptyState icon="live" title="No live sessions scheduled" body="Schedule a session in your Teaching Calendar to host it here." />
-        ) : null}
-        {(sessions.data ?? []).map((s) => (
-          <Row
-            key={s.id}
-            icon="live"
-            title={s.title}
-            detail={`${s.subject} · ${s.duration_minutes} min`}
-            badge={
-              <>
-                <Button label="Host console" compact onPress={() => router.push({ pathname: '/teach/live-host/[sessionId]', params: { sessionId: String(s.id) } })} />
-                {s.meeting_link ? <Button label="Join room" compact variant="secondary" onPress={() => void openUrl(s.meeting_link)} /> : null}
-              </>
-            }
           />
         ))}
       </Card>

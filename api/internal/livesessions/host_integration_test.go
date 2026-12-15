@@ -58,3 +58,19 @@ func TestHostConsole(t *testing.T) {
 		t.Errorf("level = %v", body["level"])
 	}
 }
+
+// Ending a class saves even when its stored room link is one Maple no longer accepts: only a changed link is checked.
+func TestEndClassKeepsAnOldLink(t *testing.T) {
+	w := newWorld(t)
+	sess := w.session(t, w.lesson)
+	if _, err := w.w.Pool.Exec(t.Context(), `UPDATE live_sessions_livesession SET meeting_link = 'https://live.example.org/room' WHERE id = $1`, sess); err != nil {
+		t.Fatalf("old link: %v", err)
+	}
+	url := sessionsURL + itoa(sess) + "/"
+	if code, body := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"status": "completed"}); code != http.StatusOK {
+		t.Fatalf("end: %d %v", code, body)
+	}
+	if code, _ := w.w.Call(w.teacher, http.MethodPatch, url, map[string]any{"meeting_link": "https://live.example.org/other"}); code != http.StatusBadRequest {
+		t.Errorf("a new link Maple doesn't accept saved: %d", code)
+	}
+}

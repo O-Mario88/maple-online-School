@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import { useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
 import { HOST_REF_WIDTH, HostDesk, HostPhone } from '@/features/teacher/host/HostViews';
-import { LiveTeacherHost } from '@/features/teacher/LiveTeacherScreens';
+import { LiveHost } from '@/features/teacher/host/LiveHost';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -14,7 +14,7 @@ export default function HostScreen() {
   const mock = useMemo(() => mockData(), []);
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  if (!mock) return <LiveTeacherHost />;
+  if (!mock) return <LiveHost />;
   const h = mock.teacher.teacherHost;
   if (!wide) return <HostPhone h={h} />;
   return (
