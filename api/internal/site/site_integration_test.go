@@ -78,6 +78,8 @@ func TestTheHomepageComesFromTheDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	w.Person("student", "", 0) // someone in a country, so there is a country to count even on an empty database
+
 	code, home := w.Call(0, http.MethodGet, "/api/v1/site/home/", nil)
 	if code != http.StatusOK {
 		t.Fatalf("a visitor reads the homepage: %d %v", code, home)

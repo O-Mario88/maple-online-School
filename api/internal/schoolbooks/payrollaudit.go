@@ -43,12 +43,13 @@ const (
 )
 
 // reserveShortfall is how far the statutory reserve falls short, on day, of the PAYE, NSSF and LST withheld by
-// approved runs and not yet remitted.
+// runs approved by then and not yet remitted.
 func reserveShortfall(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, school int64, day time.Time) (int64, error) {
 	var owed int64
 	err := tx.QueryRow(ctx, `SELECT COALESCE(sum(l.paye_ugx + l.employee_nssf_ugx + l.employer_nssf_ugx + l.lst_ugx), 0)::bigint
 		FROM payroll_lines l JOIN payroll_runs r ON r.id = l.run_id
-		WHERE r.school_id = $1 AND r.status = 'APPROVED' AND NOT EXISTS (SELECT 1 FROM payroll_remittances m WHERE m.run_id = r.id)`, school).Scan(&owed)
+		WHERE r.school_id = $1 AND r.status = 'APPROVED' AND NOT EXISTS (SELECT 1 FROM payroll_remittances m WHERE m.run_id = r.id)
+		  AND r.approved_at < ($2::date + 1)::timestamp AT TIME ZONE 'Africa/Kampala'`, school, pgtype.Date{Time: day, Valid: true}).Scan(&owed)
 	if err != nil || owed == 0 {
 		return 0, err
 	}
