@@ -6,7 +6,7 @@
 -- subject maps to one), class level, curriculum and country, school, the curriculum's topics for that subject
 -- and class, the lessons a learner can see (not drafts) and how many of them the learner attended. The level's
 -- exam board and the curriculum subject's own name match the class to its past papers.
-SELECT c.id AS class_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
+SELECT c.id AS class_id, t.id AS track_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
        COALESCE(cs.name, '')::text AS curriculum_subject, COALESCE(x.board, '')::text AS board,
        COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country, COALESCE(i.name, '')::text AS school,
@@ -30,8 +30,8 @@ WHERE e.student_id = sqlc.arg(learner_id) AND e.status = 'active'
 ORDER BY subject_name, c.id;
 
 -- name: LearnerSetupContext :one
--- A learner's own set-up: its class level, curriculum, country and the level's exam board.
-SELECT s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
+-- A learner's own set-up: its curriculum, class level, country and the level's exam board.
+SELECT s.track_id, s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
        COALESCE(x.board, '')::text AS board
 FROM account_setups s
 JOIN curriculum_classlevel cl ON cl.id = s.class_level_id

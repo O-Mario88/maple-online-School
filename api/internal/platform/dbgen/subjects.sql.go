@@ -12,7 +12,7 @@ import (
 )
 
 const learnerSetupContext = `-- name: LearnerSetupContext :one
-SELECT s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
+SELECT s.track_id, s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
        COALESCE(x.board, '')::text AS board
 FROM account_setups s
 JOIN curriculum_classlevel cl ON cl.id = s.class_level_id
@@ -23,6 +23,7 @@ WHERE s.account_id = $1
 `
 
 type LearnerSetupContextRow struct {
+	TrackID    int64
 	LevelID    int64
 	LevelName  string
 	Curriculum string
@@ -30,11 +31,12 @@ type LearnerSetupContextRow struct {
 	Board      string
 }
 
-// A learner's own set-up: its class level, curriculum, country and the level's exam board.
+// A learner's own set-up: its curriculum, class level, country and the level's exam board.
 func (q *Queries) LearnerSetupContext(ctx context.Context, accountID int64) (LearnerSetupContextRow, error) {
 	row := q.db.QueryRow(ctx, learnerSetupContext, accountID)
 	var i LearnerSetupContextRow
 	err := row.Scan(
+		&i.TrackID,
 		&i.LevelID,
 		&i.LevelName,
 		&i.Curriculum,
@@ -88,7 +90,7 @@ func (q *Queries) LearnerSetupSubjects(ctx context.Context, accountID int64) ([]
 
 const learnerSubjectClasses = `-- name: LearnerSubjectClasses :many
 
-SELECT c.id AS class_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
+SELECT c.id AS class_id, t.id AS track_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
        COALESCE(cs.name, '')::text AS curriculum_subject, COALESCE(x.board, '')::text AS board,
        COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country, COALESCE(i.name, '')::text AS school,
@@ -114,6 +116,7 @@ ORDER BY subject_name, c.id
 
 type LearnerSubjectClassesRow struct {
 	ClassID           int64
+	TrackID           int64
 	LevelID           int64
 	LevelName         string
 	SubjectID         pgtype.Int8
@@ -145,6 +148,7 @@ func (q *Queries) LearnerSubjectClasses(ctx context.Context, learnerID int64) ([
 		var i LearnerSubjectClassesRow
 		if err := rows.Scan(
 			&i.ClassID,
+			&i.TrackID,
 			&i.LevelID,
 			&i.LevelName,
 			&i.SubjectID,

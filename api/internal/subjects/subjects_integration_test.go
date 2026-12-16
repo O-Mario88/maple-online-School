@@ -190,6 +190,54 @@ func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testin
 	}
 }
 
+// A learner's subjects come from one curriculum at a time (docs/global-curriculum-spec.md §5): their own set-up's
+// unless they choose another of theirs, never one they don't study.
+func TestALearnersLibraryShowsOneCurriculumAtATime(t *testing.T) {
+	l := newLibraryWorld(t)
+	l.exec(`UPDATE account_setups SET track_id = t.id, class_level_id = cl.id
+		FROM curriculum_curriculumtrack t JOIN curriculum_educationlevel el ON el.track_id = t.id
+		JOIN curriculum_classlevel cl ON cl.level_id = el.id
+		WHERE account_setups.account_id = $1 AND t.code = 'KE_KICD_CBE' AND cl.name = 'Grade 4'`, l.learner)
+	l.exec(`DELETE FROM account_setup_subjects WHERE account_id = $1`, l.learner)
+
+	names := func(body map[string]any) []string {
+		var out []string
+		for _, s := range list(body["subjects"]) {
+			out = append(out, s["name"].(string))
+		}
+		return out
+	}
+	code, body := l.get(l.learner, "")
+	if code != http.StatusOK {
+		t.Fatalf("GET subjects = %d %v", code, body)
+	}
+	if ctx, _ := body["context"].(map[string]any); ctx["curriculum"] != "Kenya CBE" {
+		t.Errorf("their own set-up's curriculum by default: %v", ctx)
+	}
+	for _, n := range names(body) {
+		if n == l.mathsName {
+			t.Errorf("their Uganda class is not among Kenya's learning areas: %v", names(body))
+		}
+	}
+	if got := names(body); len(got) == 0 {
+		t.Errorf("Kenya Grade 4's learning areas, none chosen yet: %v", got)
+	}
+
+	code, body = l.w.CallWithHeaders(l.learner, http.MethodGet, "/api/v1/learner/subjects/", nil, map[string]string{"X-Maple-Curriculum": "UG_CBC"})
+	if code != http.StatusOK {
+		t.Fatalf("their school's curriculum: %d %v", code, body)
+	}
+	if ctx, _ := body["context"].(map[string]any); ctx["curriculum"] != "Uganda CBC" {
+		t.Errorf("Uganda's curriculum when they choose it: %v", ctx)
+	}
+	if got := names(body); len(got) != 1 || got[0] != l.mathsName {
+		t.Errorf("only their Uganda class: %v", got)
+	}
+	if code, _ := l.get(l.learner, "?curriculum=IB"); code != http.StatusForbidden {
+		t.Errorf("a curriculum they don't study is refused: %d", code)
+	}
+}
+
 func TestAnEducationLevelsExamBoardReachesItsSubjects(t *testing.T) {
 	l := newLibraryWorld(t)
 	education := l.scalar(`SELECT level_id FROM curriculum_classlevel WHERE id = $1`, l.level)

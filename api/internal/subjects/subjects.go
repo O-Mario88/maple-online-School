@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -163,7 +164,7 @@ func (h *Handler) Mount(r chi.Router) {
 	// A family's weekly digest link opens without signing in; its token is the key.
 	h.mountDigest(r)
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
+		r.Use(h.requireUser, academic.Selected)
 		r.Get(pathLibrary, h.library)
 		r.Get(pathLibrary+"{key}/", h.subject)
 		r.Get(pathLibrary+"{key}/topics/{topic}/", h.topic)
@@ -290,14 +291,25 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 	if err != nil {
 		return Library{}, viewer, fmt.Errorf("viewer: %w", err)
 	}
-	classes, err := h.q.LearnerSubjectClasses(ctx, user.ID)
+	track, err := curriculumOf(ctx, h.q, user.ID)
+	if err != nil {
+		return Library{}, viewer, err
+	}
+	all, err := h.q.LearnerSubjectClasses(ctx, user.ID)
 	if err != nil {
 		return Library{}, viewer, fmt.Errorf("classes: %w", err)
+	}
+	classes := make([]dbgen.LearnerSubjectClassesRow, 0, len(all))
+	for _, c := range all {
+		if c.TrackID == track {
+			classes = append(classes, c)
+		}
 	}
 	setup, hasSetup, chosen, err := h.setup(ctx, user.ID)
 	if err != nil {
 		return Library{}, viewer, err
 	}
+	hasSetup = hasSetup && setup.TrackID == track
 	subjects := subjectsOf(classes, setup, hasSetup, chosen)
 	if counts {
 		for i := range subjects {
@@ -307,6 +319,19 @@ func (h *Handler) build(ctx context.Context, user identity.User, counts bool) (L
 		}
 	}
 	return Library{Context: contextOf(classes, setup, hasSetup), Subjects: subjects, Totals: totalsOf(subjects)}, viewer, nil
+}
+
+// curriculumOf is the curriculum the request is for (docs/global-curriculum-spec.md §5): the one the learner chose
+// when it is theirs, else their own set-up's or their only one; 0, so nothing is shown, when they have to choose.
+func curriculumOf(ctx context.Context, q *dbgen.Queries, learner int64) (int64, error) {
+	c, err := academic.Resolve(ctx, q, learner, academic.SelectionFrom(ctx))
+	if errors.Is(err, academic.ErrChooseCurriculum) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return c.Academic.CurriculumID, nil
 }
 
 // setup is the learner's own set-up and its subjects, if they have one.
@@ -529,6 +554,10 @@ func notFound(w http.ResponseWriter) {
 }
 
 func serverError(w http.ResponseWriter, action string, err error) {
+	if errors.Is(err, academic.ErrNotYours) {
+		academic.WriteError(w, err)
+		return
+	}
 	if !errors.Is(err, context.Canceled) {
 		slog.Error("subjects: "+action, "err", err)
 	}

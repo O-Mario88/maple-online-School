@@ -5407,7 +5407,10 @@ paths:
         set-up's level covers (key subject-{id}); with neither, context.ready is false. Each subject has
         the curriculum's topics for it at its class level, the catalogue items for its curriculum subject
         and class level the learner may see (the library's own rule), its class's recorded lessons (not
-        drafts) and how many of them the learner attended. Learners only.
+        drafts) and how many of them the learner attended. One curriculum at a time: the one the academic context
+        resolves to (/api/v1/academic-context/). Learners only.
+      parameters:
+        - $ref: "#/components/parameters/CurriculumSelection"
       responses:
         "200":
           description: The Subject Library
@@ -7081,6 +7084,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/academic-context/:
+    get:
+      summary: The signed-in account's academic context
+      description: >-
+        Which curriculum, version, education level, class, school and term the account's academic requests are for,
+        worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's
+        curriculum unless it names another of its own, at its school where it has a class there. Residence and time
+        zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409
+        choose_curriculum and nothing academic is shown.
+      parameters:
+        - $ref: "#/components/parameters/CurriculumSelection"
+      responses:
+        "200":
+          description: The academic context
+          content: { application/json: { schema: { $ref: "#/components/schemas/AcademicContext" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The account has no curriculum yet, or several with none chosen (code choose_curriculum)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
   /api/v1/curriculum/setup/:
     get:
       summary: The account's set-up (/get-started)
@@ -14653,6 +14676,16 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 components:
   parameters:
+    CurriculumSelection:
+      name: X-Maple-Curriculum
+      in: header
+      required: false
+      description: >-
+        The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a
+        selection request: one the account doesn't study is refused (403). Without it the account's own set-up's
+        curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be
+        sent.
+      schema: { type: string, example: KE_KICD_CBE }
     TeacherWorkspace:
       name: X-Maple-School
       in: header
@@ -18873,6 +18906,37 @@ components:
                                 code: { type: string }
                                 name: { type: string }
                                 compulsory: { type: boolean }
+    AcademicContext:
+      type: object
+      required: [user_id, residence_country, timezone, academic_context, curricula]
+      properties:
+        user_id: { type: integer, format: int64 }
+        residence_country: { type: string, example: CA, description: Where the account lives; empty when never set }
+        timezone: { type: string, example: America/Toronto, description: The IANA time zone; empty when never set }
+        academic_context:
+          type: object
+          required: [curriculum_id, curriculum_code, curriculum_name, curriculum_version_id, education_level_id, grade_id,
+            grade_code, academic_term_id, institution_id, learning_context]
+          properties:
+            curriculum_id: { type: integer, format: int64 }
+            curriculum_code: { type: string, example: UG_CBC }
+            curriculum_name: { type: string, example: Uganda CBC }
+            curriculum_version_id: { type: integer, format: int64, nullable: true }
+            education_level_id: { type: integer, format: int64 }
+            grade_id: { type: integer, format: int64, description: The class level }
+            grade_code: { type: string, example: S3 }
+            academic_term_id: { type: integer, format: int64, nullable: true, description: The school's term running today }
+            institution_id: { type: integer, format: int64, nullable: true }
+            learning_context: { type: string, enum: [school, independent] }
+        curricula:
+          type: array
+          description: Every curriculum the account studies, its own set-up's first, to switch between
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
     Setup:
       type: object
       required: [country, track_id, class_level_id, subject_ids]

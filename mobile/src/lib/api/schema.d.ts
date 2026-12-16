@@ -14533,12 +14533,15 @@ export interface paths {
         };
         /**
          * The signed-in learner's Subject Library
-         * @description The learner's academic context and subjects. The classes they are actively enrolled in come first (key class-{id}), then the subjects of their own set-up from /get-started that no class at the set-up's level covers (key subject-{id}); with neither, context.ready is false. Each subject has the curriculum's topics for it at its class level, the catalogue items for its curriculum subject and class level the learner may see (the library's own rule), its class's recorded lessons (not drafts) and how many of them the learner attended. Learners only.
+         * @description The learner's academic context and subjects. The classes they are actively enrolled in come first (key class-{id}), then the subjects of their own set-up from /get-started that no class at the set-up's level covers (key subject-{id}); with neither, context.ready is false. Each subject has the curriculum's topics for it at its class level, the catalogue items for its curriculum subject and class level the learner may see (the library's own rule), its class's recorded lessons (not drafts) and how many of them the learner attended. One curriculum at a time: the one the academic context resolves to (/api/v1/academic-context/). Learners only.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -18912,6 +18915,59 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-context/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in account's academic context
+         * @description Which curriculum, version, education level, class, school and term the account's academic requests are for, worked out on the server from its own records (docs/global-curriculum-spec.md §5): its own set-up's curriculum unless it names another of its own, at its school where it has a class there. Residence and time zone are the account's, apart from the curriculum. With no curriculum, or several and none chosen, it is 409 choose_curriculum and nothing academic is shown.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The academic context */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AcademicContext"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                /** @description The account has no curriculum yet, or several with none chosen (code choose_curriculum) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         put?: never;
@@ -45381,6 +45437,53 @@ export interface components {
                 }[];
             }[];
         };
+        AcademicContext: {
+            /** Format: int64 */
+            user_id: number;
+            /**
+             * @description Where the account lives; empty when never set
+             * @example CA
+             */
+            residence_country: string;
+            /**
+             * @description The IANA time zone; empty when never set
+             * @example America/Toronto
+             */
+            timezone: string;
+            academic_context: {
+                /** Format: int64 */
+                curriculum_id: number;
+                /** @example UG_CBC */
+                curriculum_code: string;
+                /** @example Uganda CBC */
+                curriculum_name: string;
+                /** Format: int64 */
+                curriculum_version_id: number | null;
+                /** Format: int64 */
+                education_level_id: number;
+                /**
+                 * Format: int64
+                 * @description The class level
+                 */
+                grade_id: number;
+                /** @example S3 */
+                grade_code: string;
+                /**
+                 * Format: int64
+                 * @description The school's term running today
+                 */
+                academic_term_id: number | null;
+                /** Format: int64 */
+                institution_id: number | null;
+                /** @enum {string} */
+                learning_context: "school" | "independent";
+            };
+            /** @description Every curriculum the account studies, its own set-up's first, to switch between */
+            curricula: {
+                code: string;
+                name: string;
+            }[];
+        };
         Setup: {
             /**
              * @description Where the account lives, one of SetupPage.home_countries, kept on the account apart from the curriculum, so a learner in Canada may study Uganda's. Left out on saving, it stays as it was; always present when read.
@@ -53677,6 +53780,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+        CurriculumSelection: string;
         /** @description The teacher workspace the request is for: a school id from /api/v1/teacher/workspaces/, or "personal". Without it the request covers every workspace. A school the teacher doesn't work at, or personal for someone without a personal workspace, is refused (403); anything else is 400. */
         TeacherWorkspace: string;
         /** @description One key per intent (one press of Send, kept for its retries). A repeat with the same key gets the first answer instead of saving again; the same key with a different request is refused (422). */
