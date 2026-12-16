@@ -36,7 +36,16 @@ const mockPaper: ApiPaper = {
     steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
     scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
     topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+    walkthrough: null,
   })),
+  crumbs: ['Past Papers', 'UCE Mathematics', '2023 Paper 1', 'Section A'],
+  phone_crumbs: ['Past Papers', 'UCE Math 2023'],
+  heading: 'UCE Mathematics - 2023 Paper 1',
+  phone_heading: 'UCE Math - 2023 Paper 1',
+  sections: [{ key: 'Section A', title: 'Section A', questions: 2, marks: 1 }],
+  teacher: null,
+  video_url: null,
+  resume: null,
 };
 
 let mockPapers: { id: number }[] = [{ id: 7 }];
@@ -141,7 +150,7 @@ describe('the exam simulator on a practice paper from the API', () => {
     expect(await screen.findByText('Your result could not be saved to your practice history.')).toBeTruthy();
   });
 
-  it('keeps an unfinished attempt when the learner leaves part-way, and nothing before an answer', async () => {
+  it('keeps an unfinished attempt with where the learner was when they leave part-way, and nothing before an answer', async () => {
     const first = await draw();
     await first.unmount();
     expect(mockKeep).not.toHaveBeenCalled();
@@ -149,7 +158,7 @@ describe('the exam simulator on a practice paper from the API', () => {
     await fireEvent.press(screen.getByRole('radio', { name: /^A\. 7 cm/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Check Answer' }));
     await second.unmount();
-    expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 0 }, completed: false });
+    expect(mockKeep).toHaveBeenCalledWith({ id: 7, answers: { 1: 0 }, completed: false, current: 1, flagged: [], seconds_left: expect.any(Number) });
   });
 
   it('says so when Maple has no practice papers yet', async () => {

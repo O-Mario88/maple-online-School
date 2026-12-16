@@ -1,8 +1,8 @@
 /**
  * A practice paper from the API (GET /api/v1/learner/practice-papers/{id}/) as the exam simulator's exam:
- * named and laid out the way the design names its sample paper. Maple keeps no teacher walkthroughs, so the
- * exam has no walkthrough or teacher. Attempts go to the learner's practice record, but a new sitting starts
- * fresh on question 1.
+ * named and laid out as the API names it (under its curriculum and class, with all its sections), with the
+ * teacher's walkthroughs where they were filmed. A sitting the learner left part-way is picked up where they
+ * left it; otherwise a sitting starts fresh on question 1 with the paper's full time.
  */
 import type { Picture } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
@@ -15,6 +15,7 @@ type ApiQuestion = ApiPaper['questions'][number];
 const served = (base: string, url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
 
 const count = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
+const marksEach = (n: number) => `${n} ${n === 1 ? 'mark' : 'marks'} each`;
 
 function questionFrom(q: ApiQuestion, base: string): Question {
   return {
@@ -29,22 +30,28 @@ function questionFrom(q: ApiQuestion, base: string): Question {
     topic: q.topic,
     domain: q.domain,
     summary: q.summary,
+    ...(q.walkthrough ? { walkthrough: q.walkthrough } : {}),
   };
 }
 
 /** The exam from the API's paper; its figures are served from base. */
 export function examFromPaper(p: ApiPaper, base: string): Exam {
+  const video = served(base, p.video_url);
   return {
     id: String(p.id),
-    crumbs: ['Past Papers', `${p.exam} ${p.subject_name}`, `${p.year} ${p.paper}`, p.section],
-    phoneCrumbs: ['Past Papers', `${p.exam} ${p.subject_short} ${p.year}`],
-    title: p.title,
-    phoneTitle: p.short_title,
+    crumbs: p.crumbs,
+    phoneCrumbs: p.phone_crumbs,
+    title: p.heading,
+    phoneTitle: p.phone_heading,
     sub: p.sub,
-    secondsLeft: p.minutes * 60,
-    sections: [{ key: p.section, title: p.section, sub: `${count(p.questions.length)} • 1 mark each` }],
+    secondsLeft: p.resume?.seconds_left ?? p.minutes * 60,
+    sections: p.sections.map((s) => ({ key: s.key, title: s.title, sub: `${count(s.questions)} • ${marksEach(s.marks)}` })),
+    ...(p.teacher ? { teacher: p.teacher } : {}),
+    ...(video ? { video } : {}),
     questions: p.questions.map((q) => questionFrom(q, base)),
-    start: { current: 1, answers: {}, flagged: [] },
+    start: p.resume
+      ? { current: p.resume.current, answers: Object.fromEntries(Object.entries(p.resume.answers).map(([n, o]) => [Number(n), o])), flagged: p.resume.flagged }
+      : { current: 1, answers: {}, flagged: [] },
   };
 }
 

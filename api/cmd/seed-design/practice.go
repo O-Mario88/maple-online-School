@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -18,8 +20,9 @@ import (
 // The design's exam simulator (learner.examSimulator, /learn/paper): its sample paper becomes a published
 // practice paper (internal/practice) with its questions, and their figures become site images. The paper's
 // facts are read from the sample's own crumbs ("UCE Mathematics", "2023 Paper 1", "Section A", "UCE Math
-// 2023") and its minutes from its clock; its title must come out as the sample's. The teacher, the
-// walkthrough video and the learner's half-done sheet are sample-only, so none is stored.
+// 2023"), or as the design now names it under its curriculum and class, and its minutes from its clock; its
+// title must come out as the sample's. Its sections, teacher, walkthroughs and the design learner's half-done
+// sheet are kept too (practicelayout.go).
 
 type exportedExamQuestion struct {
 	N           int32           `json:"n"`
@@ -33,6 +36,7 @@ type exportedExamQuestion struct {
 	Domain      string          `json:"domain"`
 	Topic       json.RawMessage `json:"topic"`
 	Summary     string          `json:"summary"`
+	Walkthrough json.RawMessage `json:"walkthrough"`
 }
 
 type exportedExam struct {
@@ -43,6 +47,18 @@ type exportedExam struct {
 	Sub         string                 `json:"sub"`
 	SecondsLeft int32                  `json:"secondsLeft"`
 	Questions   []exportedExamQuestion `json:"questions"`
+	Sections    []struct {
+		Key   string `json:"key"`
+		Title string `json:"title"`
+		Sub   string `json:"sub"`
+	} `json:"sections"`
+	Teacher string    `json:"teacher"`
+	Video   *assetRef `json:"video"`
+	Start   struct {
+		Current int            `json:"current"`
+		Answers map[string]int `json:"answers"`
+		Flagged []int          `json:"flagged"`
+	} `json:"start"`
 }
 
 // practiceFromExport reads the sample exam: the paper ready to store, its questions (stored with the
@@ -86,34 +102,21 @@ func practicePaperFrom(e exportedExam) (dbgen.UpsertPracticePaperParams, error) 
 	if !ok {
 		return fail("no exam and subject in " + e.Crumbs[1])
 	}
-	yearText, paperName, ok := strings.Cut(e.Crumbs[2], " ")
+	section, sitting, short := e.Crumbs[3], e.Crumbs[2], ""
+	if exam == examBoardName {
+		// The design names the paper under its curriculum and class: "UNEB UCE", "S4 Mathematics", "2023 Paper 1".
+		var err error
+		if exam, subjectName, short, err = underCurriculum(e); err != nil {
+			return fail(err.Error())
+		}
+		section, sitting = e.Sections[0].Title, e.Crumbs[3]
+	}
+	yearText, paperName, ok := strings.Cut(sitting, " ")
 	year, err := strconv.Atoi(yearText)
-	short := ""
 	if !ok || err != nil {
-		// Newer mock titles format as "UNEB UCE Mathematics · 2023 Paper 1".
-		left, right, hasDot := strings.Cut(e.Title, " · ")
-		if !hasDot {
-			return fail("no year and paper in " + e.Crumbs[2])
-		}
-		if yt, pn, ok2 := strings.Cut(strings.TrimSpace(right), " "); ok2 {
-			if y2, err2 := strconv.Atoi(yt); err2 == nil {
-				year, paperName = y2, pn
-			} else {
-				return fail("no year and paper in " + e.Crumbs[2])
-			}
-		} else {
-			return fail("no year and paper in " + e.Crumbs[2])
-		}
-		parts := strings.Fields(left)
-		if len(parts) >= 3 && strings.EqualFold(parts[0], "UNEB") {
-			exam = parts[1]
-			subjectName = strings.Join(parts[2:], " ")
-		}
-		short = subjectName
-		if len(short) > 5 {
-			short = short[:5]
-		}
-	} else {
+		return fail("no year and paper in " + sitting)
+	}
+	if short == "" {
 		short = strings.TrimSuffix(strings.TrimPrefix(e.PhoneCrumbs[1], exam+" "), fmt.Sprintf(" %d", year))
 		if short == e.PhoneCrumbs[1] || short == "" || strings.Contains(short, fmt.Sprint(year)) {
 			return fail("no short subject in " + e.PhoneCrumbs[1])
@@ -121,6 +124,8 @@ func practicePaperFrom(e exportedExam) (dbgen.UpsertPracticePaperParams, error) 
 		if practice.Title(exam, subjectName, year, paperName) != e.Title || practice.Title(exam, short, year, paperName) != e.PhoneTitle {
 			return fail("its crumbs don't make its title " + e.PhoneTitle)
 		}
+	} else if fmt.Sprintf("%s %s %s · %s", examBoardName, exam, subjectName, sitting) != e.Title || fmt.Sprintf("%s %s · %s", exam, short, sitting) != e.PhoneTitle {
+		return fail("its crumbs don't make its title " + e.PhoneTitle)
 	}
 	minutes := (e.SecondsLeft + 59) / 60
 	if minutes < 1 {
@@ -129,13 +134,13 @@ func practicePaperFrom(e exportedExam) (dbgen.UpsertPracticePaperParams, error) 
 	return dbgen.UpsertPracticePaperParams{
 		Board: "uneb-" + strings.ToLower(exam), Subject: strings.ReplaceAll(strings.ToLower(subjectName), " ", "-"),
 		Year: int32(year), Paper: paperName, Exam: exam, SubjectName: subjectName, SubjectShort: short,
-		Section: e.Crumbs[3], Sub: e.Sub, Minutes: minutes,
+		Section: section, Sub: e.Sub, Minutes: minutes,
 	}, nil
 }
 
 // seedPractice stores the sample exam as a practice paper with its questions and figures; it returns how
 // many questions it stored.
-func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot string) (int, error) {
+func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, learnerEmail string) (int, error) {
 	var learner struct {
 		ExamSimulator json.RawMessage `json:"examSimulator"`
 	}
@@ -145,6 +150,15 @@ func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, ap
 	paper, questions, assets, err := practiceFromExport(learner.ExamSimulator)
 	if err != nil {
 		return 0, err
+	}
+	layout, err := practiceLayoutFromExport(learner.ExamSimulator)
+	if err != nil {
+		return 0, err
+	}
+	maps.Copy(assets, layout.assets)
+	var student int64
+	if err := pool.QueryRow(ctx, `SELECT id FROM accounts_user WHERE lower(email) = lower($1)`, learnerEmail).Scan(&student); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("the design learner: %w", err)
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		if err := storeSiteAssets(ctx, tx, appRoot, assets); err != nil {
@@ -164,7 +178,7 @@ func seedPractice(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, ap
 				return fmt.Errorf("question %d: %w", question.N, err)
 			}
 		}
-		return nil
+		return storePracticeLayout(ctx, tx, id, layout, student)
 	})
 	if err != nil {
 		return 0, err

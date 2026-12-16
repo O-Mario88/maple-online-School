@@ -16868,6 +16868,12 @@ export interface paths {
                         };
                         /** @description Submitted (true) or left part-way (false). */
                         completed: boolean;
+                        /** @description The question the learner had open */
+                        current?: number;
+                        /** @description The questions the learner flagged. */
+                        flagged?: number[];
+                        /** @description The time left on the clock, up to the paper's minutes. */
+                        seconds_left?: number;
                     };
                 };
             };
@@ -43162,6 +43168,33 @@ export interface components {
             /** @description The time allowed. */
             minutes: number;
             questions: components["schemas"]["PracticeQuestion"][];
+            /** @description e.g. Uganda NCDC, UNEB UCE, S4 Mathematics, 2023 Paper 1. */
+            crumbs: string[];
+            phone_crumbs: string[];
+            /** @description e.g. UNEB UCE Mathematics · 2023 Paper 1. */
+            heading: string;
+            phone_heading: string;
+            /** @description The paper's sections as its cover lists them; only one is practised here. */
+            sections: {
+                key: string;
+                title: string;
+                questions: number;
+                /** @description The marks each question carries. */
+                marks: number;
+            }[];
+            /** @description Who filmed the walkthroughs. */
+            teacher: string | null;
+            /** @description The walkthrough video's still. */
+            video_url: string | null;
+            /** @description The signed-in learner's sitting left part-way, to pick up. */
+            resume: {
+                current: number;
+                answers: {
+                    [key: string]: number;
+                };
+                flagged: number[];
+                seconds_left: number;
+            } | null;
         };
         PracticeQuestion: {
             /** @description Its number in the paper */
@@ -43191,6 +43224,13 @@ export interface components {
                 title: string;
                 meta: string;
             };
+            /** @description The teacher's filmed walkthrough; null where none was filmed. */
+            walkthrough: {
+                seconds: number;
+                caption: string;
+                /** @description Whether the filmed board shows the worked steps. */
+                board: boolean;
+            } | null;
         };
         LearnerHome: {
             goal: components["schemas"]["LearnerGoalTarget"];

@@ -2,8 +2,8 @@
 // (the objective section of a past paper) and one paper with its questions, each with its options, the
 // right one, the worked steps, the marking scheme and the topic it tests, so the app can mark answers as
 // they are chosen, and the learner's own record (record.go): the papers they saved and the attempts they
-// made, marked by the server. Maple keeps no walkthrough videos, so none are served. Anyone signed in may
-// practise.
+// made, marked by the server. A paper also carries how its design names it, its sections, its teacher's
+// walkthroughs and the learner's sitting left part-way (sitting.go). Anyone signed in may practise.
 package practice
 
 import (
@@ -67,6 +67,16 @@ type Paper struct {
 	Sub          string     `json:"sub"`
 	Minutes      int        `json:"minutes"`
 	Questions    []Question `json:"questions"`
+	// How the exam simulator names and lays out the paper (sitting.go).
+	Crumbs       []string  `json:"crumbs"`
+	PhoneCrumbs  []string  `json:"phone_crumbs"`
+	Heading      string    `json:"heading"`
+	PhoneHeading string    `json:"phone_heading"`
+	Sections     []Section `json:"sections"`
+	Teacher      *string   `json:"teacher"`
+	VideoURL     *string   `json:"video_url"`
+	// Resume is the signed-in learner's sitting left part-way, to pick up; nil when there is none.
+	Resume *Resume `json:"resume"`
 }
 
 type Question struct {
@@ -81,6 +91,8 @@ type Question struct {
 	Steps       []Step   `json:"steps"`
 	Scheme      Scheme   `json:"scheme"`
 	Topic       Topic    `json:"topic"`
+	// Walkthrough is the teacher's filmed walkthrough of the question; nil where none was filmed.
+	Walkthrough *Walkthrough `json:"walkthrough"`
 }
 
 // Step is one line of the worked answer; Scheme is how the official scheme awards it; Topic is what it tests.
@@ -149,6 +161,9 @@ func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	paper, err := load(r.Context(), dbgen.New(h.pool), id)
+	if err == nil {
+		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
+	}
 	switch {
 	case errors.Is(err, errNotFound):
 		notFound(w)

@@ -79,3 +79,57 @@ func TestASampleExamWhoseNameDoesNotAddUpIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// designExam is the sample as the approved design now names it: under its curriculum and class, with three sections.
+var designExam = strings.NewReplacer(
+	`"crumbs": ["Past Papers", "UCE Mathematics", "2023 Paper 1", "Section A"]`, `"crumbs": ["Uganda NCDC", "UNEB UCE", "S4 Mathematics", "2023 Paper 1"]`,
+	`"phoneCrumbs": ["Past Papers", "UCE Math 2023"]`, `"phoneCrumbs": ["NCDC · UNEB UCE", "S4 Math 2023"]`,
+	`"title": "UCE Mathematics - 2023 Paper 1"`, `"title": "UNEB UCE Mathematics · 2023 Paper 1"`,
+	`"phoneTitle": "UCE Math - 2023 Paper 1"`, `"phoneTitle": "UCE Math · 2023 Paper 1"`,
+	`"sections": [{"key": "A", "title": "Section A", "sub": "2 questions • 1 mark each"}]`,
+	`"sections": [{"key": "A", "title": "Section A", "sub": "2 questions • 1 mark each"}, {"key": "B", "title": "Section B", "sub": "12 questions • 4 marks each"}]`,
+).Replace(sampleExam)
+
+func TestTheDesignsExamIsNamedUnderItsCurriculumAndClass(t *testing.T) {
+	paper, _, _, err := practiceFromExport(json.RawMessage(designExam))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if paper.Board != "uneb-uce" || paper.Subject != "mathematics" || paper.Year != 2023 || paper.Paper != "Paper 1" ||
+		paper.Exam != "UCE" || paper.SubjectName != "Mathematics" || paper.SubjectShort != "Math" || paper.Section != "Section A" {
+		t.Errorf("the paper's facts from the design's crumbs: %+v", paper)
+	}
+	for name, edit := range map[string][2]string{
+		"title": {`"UNEB UCE Mathematics · 2023 Paper 1"`, `"UNEB UCE Mathematics · 2024 Paper 1"`},
+		"phone": {`"S4 Math 2023"`, `"S4 2023"`},
+	} {
+		if _, _, _, err := practiceFromExport(json.RawMessage(strings.Replace(designExam, edit[0], edit[1], 1))); err == nil {
+			t.Errorf("%s: a design sample that doesn't add up was accepted", name)
+		}
+	}
+}
+
+func TestTheDesignsExamKeepsItsSectionsTeacherWalkthroughsAndTheLearnersSitting(t *testing.T) {
+	l, err := practiceLayoutFromExport(json.RawMessage(designExam))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.curriculum != "Uganda NCDC" || l.class != "S4" || l.teacher != "Ms. Nakato" {
+		t.Errorf("curriculum, class and teacher: %+v", l)
+	}
+	if len(l.sections) != 2 || l.sections[1] != (practiceSection{Key: "B", Title: "Section B", Questions: 12, Marks: 4}) || l.sections[0].Questions != 2 || l.sections[0].Marks != 1 {
+		t.Errorf("sections: %+v", l.sections)
+	}
+	if l.videoKey != "past-papers/exam-video.jpg" || l.assets[l.videoKey] != "src/mock/images/exam-video.jpg" {
+		t.Errorf("the video's still as a site image: %q %v", l.videoKey, l.assets)
+	}
+	if len(l.walkthroughs) != 2 || !strings.Contains(string(l.walkthroughs[2]), `"seconds": 134`) {
+		t.Errorf("walkthroughs: %v", l.walkthroughs)
+	}
+	if l.start.Current != 14 || l.start.Answers["1"] != 1 || len(l.start.Flagged) != 1 || l.start.Flagged[0] != 13 || l.secondsLeft != 5325 {
+		t.Errorf("the learner's sitting: %+v %d", l.start, l.secondsLeft)
+	}
+	if old, err := practiceLayoutFromExport(json.RawMessage(sampleExam)); err != nil || old.curriculum != "" || old.class != "" {
+		t.Errorf("a sample under Past Papers has no curriculum: %+v %v", old, err)
+	}
+}

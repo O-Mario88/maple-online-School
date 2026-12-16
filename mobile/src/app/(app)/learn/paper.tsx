@@ -16,7 +16,7 @@ import { type Filmed, isFilmed, walkthroughLabel, WalkthroughPlayer } from '@/fe
 import { RefScale } from '@/features/public/home/RefScale';
 import { useAccess } from '@/lib/access/access-context';
 import { API_URL } from '@/lib/api/client';
-import { usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
+import { type SittingPlace, usePracticePaper, usePracticePapers, useRecordPracticeAttempt } from '@/lib/learning/queries';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -265,7 +265,7 @@ function LivePaper() {
   const record = useRecordPracticeAttempt();
   const exam = useMemo(() => (paper.data ? examFromPaper(paper.data, API_URL) : null), [paper.data]);
   const paperId = paper.data?.id;
-  const keep = useMemo<Keep | undefined>(() => (paperId ? (answers, completed) => record({ id: paperId, answers, completed }) : undefined), [paperId, record]);
+  const keep = useMemo<Keep | undefined>(() => (paperId ? (answers, completed, place) => record({ id: paperId, answers, completed, ...place }) : undefined), [paperId, record]);
   if (exam) return <ExamView key={exam.id} exam={exam} keep={keep} />;
   const failed = paper.error ?? (open === null ? papers.error : null);
   const empty = open === null && papers.isSuccess;
@@ -285,8 +285,8 @@ function LivePaper() {
   );
 }
 
-/** Keeps an attempt in the learner's practice history; throws when it could not. */
-type Keep = (answers: Readonly<Record<number, number>>, completed: boolean) => Promise<unknown>;
+/** Keeps an attempt in the learner's practice history, with where they were when left part-way; throws when it could not. */
+type Keep = (answers: Readonly<Record<number, number>>, completed: boolean, place?: SittingPlace) => Promise<unknown>;
 
 /**
  * Keeps the attempt: once when the paper is submitted or the clock runs out, and as an unfinished attempt
@@ -295,10 +295,11 @@ type Keep = (answers: Readonly<Record<number, number>>, completed: boolean) => P
  */
 function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   const [failed, setFailed] = useState(false);
-  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep });
-  // Declared first, so the effects below read this render's answers.
+  const place = (): SittingPlace => ({ current: s.sheet.current, flagged: s.sheet.flagged, seconds_left: s.left });
+  const latest = useRef({ answers: s.sheet.answers, done: s.done, keep, place: place() });
+  // Declared first, so the effects below read this render's answers and place.
   useEffect(() => {
-    latest.current = { answers: s.sheet.answers, done: s.done, keep };
+    latest.current = { answers: s.sheet.answers, done: s.done, keep, place: place() };
   });
   useEffect(() => {
     if (!s.done || !latest.current.keep) return;
@@ -306,10 +307,10 @@ function useKeepAttempt(s: ExamState, keep?: Keep): boolean {
   }, [s.done]);
   useEffect(
     () => () => {
-      const { answers, done, keep: last } = latest.current;
+      const { answers, done, keep: last, place: where } = latest.current;
       // Leaving part-way: nothing on screen is left to report a failure to; development builds log it.
       if (!done && last && Object.keys(answers).length > 0)
-        last(answers, false).catch((error: unknown) => {
+        last(answers, false, where).catch((error: unknown) => {
           if (__DEV__) console.warn('Could not keep the unfinished attempt', error);
         });
     },

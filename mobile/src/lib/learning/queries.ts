@@ -169,13 +169,22 @@ export function useSavePracticePaper() {
  * Keeps an attempt at a practice paper: the checked answers by question number, submitted or left part-way.
  * A plain function rather than a mutation hook, so it still runs as the exam closes; it throws on failure.
  */
+/** Where the learner was in a sitting they left part-way: the open question, the flags and the time left. */
+export interface SittingPlace {
+  current?: number;
+  flagged?: readonly number[];
+  seconds_left?: number;
+}
+
 export function useRecordPracticeAttempt() {
   const client = useQueryClient();
   return useCallback(
-    async ({ id, answers, completed }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean }) => {
-      const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/attempts/', { params: { path: { id } }, body: { answers: { ...answers }, completed } });
+    async ({ id, answers, flagged, ...rest }: { id: number; answers: Readonly<Record<number, number>>; completed: boolean } & SittingPlace) => {
+      const body = { answers: { ...answers }, ...rest, ...(flagged ? { flagged: [...flagged] } : {}) };
+      const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/attempts/', { params: { path: { id } }, body });
       if (error || !data) fail(error, 'Could not keep this attempt.');
-      await client.invalidateQueries({ queryKey: KEYS.practiceRecord });
+      // The paper carries the sitting to pick up, so it is read again.
+      await Promise.all([client.invalidateQueries({ queryKey: KEYS.practiceRecord }), client.invalidateQueries({ queryKey: KEYS.practicePapers })]);
       return data;
     },
     [client],

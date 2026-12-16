@@ -6308,6 +6308,9 @@ paths:
                   description: The chosen option, counted from 0, by question number.
                   additionalProperties: { type: integer, minimum: 0 }
                 completed: { type: boolean, description: Submitted (true) or left part-way (false). }
+                current: { type: integer, description: The question the learner had open, kept to pick the sitting up there. }
+                flagged: { type: array, items: { type: integer }, description: The questions the learner flagged. }
+                seconds_left: { type: integer, description: "The time left on the clock, up to the paper's minutes." }
       responses:
         "201":
           description: The marked attempt
@@ -16792,7 +16795,7 @@ components:
             percent: { type: integer, nullable: true }
     PracticePaper:
       type: object
-      required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions]
+      required: [id, board, subject, year, paper, exam, subject_name, subject_short, title, short_title, section, sub, minutes, questions, crumbs, phone_crumbs, heading, phone_heading, sections, teacher, video_url, resume]
       properties:
         id: { type: integer, format: int64 }
         board: { type: string }
@@ -16808,9 +16811,36 @@ components:
         sub: { type: string, description: "The line under the title; may be empty." }
         minutes: { type: integer, description: The time allowed. }
         questions: { type: array, items: { $ref: "#/components/schemas/PracticeQuestion" } }
+        crumbs: { type: array, items: { type: string }, description: "e.g. Uganda NCDC, UNEB UCE, S4 Mathematics, 2023 Paper 1." }
+        phone_crumbs: { type: array, items: { type: string } }
+        heading: { type: string, description: "e.g. UNEB UCE Mathematics · 2023 Paper 1." }
+        phone_heading: { type: string }
+        sections:
+          type: array
+          description: The paper's sections as its cover lists them; only one is practised here.
+          items:
+            type: object
+            required: [key, title, questions, marks]
+            properties:
+              key: { type: string }
+              title: { type: string }
+              questions: { type: integer }
+              marks: { type: integer, description: The marks each question carries. }
+        teacher: { type: string, nullable: true, description: Who filmed the walkthroughs. }
+        video_url: { type: string, nullable: true, description: The walkthrough video's still. }
+        resume:
+          type: object
+          nullable: true
+          description: The signed-in learner's sitting left part-way, to pick up.
+          required: [current, answers, flagged, seconds_left]
+          properties:
+            current: { type: integer }
+            answers: { type: object, additionalProperties: { type: integer } }
+            flagged: { type: array, items: { type: integer } }
+            seconds_left: { type: integer }
     PracticeQuestion:
       type: object
-      required: [n, text, figure_url, figure_label, options, answer, domain, summary, steps, scheme, topic]
+      required: [n, text, figure_url, figure_label, options, answer, domain, summary, steps, scheme, topic, walkthrough]
       properties:
         n: { type: integer, description: Its number in the paper, from 1. }
         text: { type: string }
@@ -16834,6 +16864,15 @@ components:
           type: object
           required: [title, meta]
           properties: { title: { type: string }, meta: { type: string } }
+        walkthrough:
+          type: object
+          nullable: true
+          description: The teacher's filmed walkthrough; null where none was filmed.
+          required: [seconds, caption, board]
+          properties:
+            seconds: { type: integer }
+            caption: { type: string }
+            board: { type: boolean, description: Whether the filmed board shows the worked steps. }
     LearnerHome:
       type: object
       required: [goal, streak, reading, recorded, photos]

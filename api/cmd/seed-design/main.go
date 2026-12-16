@@ -176,7 +176,7 @@ func run() error {
 		return fmt.Errorf("past papers: %w", err)
 	}
 	fmt.Printf("Stored the past paper pages: %d papers.\n", papers)
-	examQuestions, err := seedPractice(ctx, pool, exported, *appRoot)
+	examQuestions, err := seedPractice(ctx, pool, exported, *appRoot, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("practice paper: %w", err)
 	}

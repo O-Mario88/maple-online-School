@@ -1,4 +1,4 @@
-/** A practice paper from the API becomes the exam simulator's exam; what Maple keeps no record of stays out. */
+/** A practice paper from the API becomes the exam simulator's exam, named, laid out and picked up as the API says. */
 import type { components } from '@/lib/api/schema';
 
 import { examFromPaper, paperToOpen } from './live-exam';
@@ -17,6 +17,7 @@ const question = (n: number, figure: string | null = null): ApiPaper['questions'
   steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
   scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
   topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
+  walkthrough: null,
 });
 
 const PAPER: ApiPaper = {
@@ -34,6 +35,31 @@ const PAPER: ApiPaper = {
   sub: 'Practise the objective section.',
   minutes: 90,
   questions: [question(1), question(2, '/api/v1/site/assets/practice/triangle.png'), question(3)],
+  crumbs: ['Past Papers', 'UCE Mathematics', '2023 Paper 1', 'Section A'],
+  phone_crumbs: ['Past Papers', 'UCE Math 2023'],
+  heading: 'UCE Mathematics - 2023 Paper 1',
+  phone_heading: 'UCE Math - 2023 Paper 1',
+  sections: [{ key: 'Section A', title: 'Section A', questions: 3, marks: 1 }],
+  teacher: null,
+  video_url: null,
+  resume: null,
+};
+
+/** The design's paper: under its curriculum, with three sections, a filmed walkthrough and a sitting left part-way. */
+const DESCRIBED: ApiPaper = {
+  ...PAPER,
+  crumbs: ['Uganda NCDC', 'UNEB UCE', 'S4 Mathematics', '2023 Paper 1'],
+  phone_crumbs: ['NCDC · UNEB UCE', 'S4 Math 2023'],
+  heading: 'UNEB UCE Mathematics · 2023 Paper 1',
+  phone_heading: 'UCE Math · 2023 Paper 1',
+  sections: [
+    { key: 'A', title: 'Section A', questions: 40, marks: 1 },
+    { key: 'B', title: 'Section B', questions: 12, marks: 4 },
+  ],
+  teacher: 'Ms. Nakato',
+  video_url: '/api/v1/site/assets/practice/exam-video.jpg',
+  questions: [question(1), { ...question(2), walkthrough: { seconds: 134, caption: 'So AC squared.', board: true } }],
+  resume: { current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
 };
 
 describe('examFromPaper', () => {
@@ -70,14 +96,44 @@ describe('examFromPaper', () => {
     expect(exam.questions[0].figure).toBeNull();
   });
 
-  it('has no teacher walkthrough, since Maple keeps none', () => {
+  it('names the paper under its curriculum and class, as the API does', () => {
+    const e = examFromPaper(DESCRIBED, '');
+    expect(e.crumbs).toEqual(['Uganda NCDC', 'UNEB UCE', 'S4 Mathematics', '2023 Paper 1']);
+    expect(e.phoneCrumbs).toEqual(['NCDC · UNEB UCE', 'S4 Math 2023']);
+    expect(e.title).toBe('UNEB UCE Mathematics · 2023 Paper 1');
+    expect(e.phoneTitle).toBe('UCE Math · 2023 Paper 1');
+  });
+
+  it('lists every section with its questions and marks each', () => {
+    expect(examFromPaper(DESCRIBED, '').sections).toEqual([
+      { key: 'A', title: 'Section A', sub: '40 questions • 1 mark each' },
+      { key: 'B', title: 'Section B', sub: '12 questions • 4 marks each' },
+    ]);
+  });
+
+  it("gives the teacher's walkthrough, the video's still and the filmed question", () => {
+    const e = examFromPaper(DESCRIBED, 'https://api.maple.test');
+    expect(e.teacher).toBe('Ms. Nakato');
+    expect(e.video).toEqual({ uri: 'https://api.maple.test/api/v1/site/assets/practice/exam-video.jpg' });
+    expect(e.questions[1].walkthrough).toEqual({ seconds: 134, caption: 'So AC squared.', board: true });
+    expect(e.questions[0].walkthrough).toBeUndefined();
+  });
+
+  it('picks the sitting up where the learner left it, with the time they had left', () => {
+    const e = examFromPaper(DESCRIBED, '');
+    expect(e.start).toEqual({ current: 2, answers: { 1: 2 }, flagged: [1] });
+    expect(e.secondsLeft).toBe(5325);
+  });
+
+  it('has no teacher walkthrough where none was filmed', () => {
     expect(exam.teacher).toBeUndefined();
     expect(exam.video).toBeUndefined();
     expect(exam.questions.every((q) => q.walkthrough === undefined)).toBe(true);
   });
 
   it('counts a single question as one', () => {
-    expect(examFromPaper({ ...PAPER, questions: [question(1)] }, '').sections[0].sub).toBe('1 question • 1 mark each');
+    const one = { ...PAPER, questions: [question(1)], sections: [{ key: 'Section A', title: 'Section A', questions: 1, marks: 1 }] };
+    expect(examFromPaper(one, '').sections[0].sub).toBe('1 question • 1 mark each');
   });
 });
 

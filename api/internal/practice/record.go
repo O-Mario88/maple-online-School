@@ -61,6 +61,10 @@ type Progress struct {
 type attemptIn struct {
 	Answers   map[string]int `json:"answers"`
 	Completed bool           `json:"completed"`
+	// Where the learner was, what they flagged and the time they had left, kept with an unfinished attempt.
+	Current     *int  `json:"current"`
+	Flagged     []int `json:"flagged"`
+	SecondsLeft *int  `json:"seconds_left"`
 }
 
 func (h *Handler) mountRecord(r chi.Router) {
@@ -163,6 +167,10 @@ func (h *Handler) attempt(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
+	if err := checkPlace(paper, in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		return
+	}
 	if answered == 0 && !in.Completed {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", "There is nothing to keep until a question is answered.")
 		return
@@ -213,7 +221,7 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 		if err != nil {
 			return fmt.Errorf("store the attempt at practice paper %d: %w", paper.ID, err)
 		}
-		return nil
+		return keepPlace(ctx, tx, row.ID, in)
 	})
 	if err != nil {
 		return Attempt{}, err
