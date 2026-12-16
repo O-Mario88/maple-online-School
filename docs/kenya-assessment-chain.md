@@ -43,7 +43,7 @@ publish, and sets the build order. It extends `docs/kenya-curriculum-spec.md` an
 | Step | What |
 |---|---|
 | A1 | Built (migration 00291). National exam chain: exams, class bindings, Kenya's KPSEA (G4 to G6), KJSEA (G7 to G9) and KCBE (G10 to G12), KEYA unbound until Edwin decides on Grade 3, KCSE as `LEGACY_844` bound to nothing; each Kenyan class shows its exam. |
-| A2 | Learner KNEC Assessment Number, NEMIS UPI and KJSEA report check, kept across grades. |
+| A2 | Built (migration 00292, internal/nationalids). Learner KNEC Assessment Number, NEMIS UPI and KJSEA report check, kept across grades. |
 | A3 | SBA ledger: school staff record SBA against the class's exam and a KICD strand; KCSE refused by the API and the database. |
 | A4 | Built (internal/knec). KJSEA and KCBE calculators and KJSEA bands. |
 | A5 | KNEC CBA portal CSV export for a school, grade and year. |

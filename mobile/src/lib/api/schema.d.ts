@@ -13910,6 +13910,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/national-ids/{country}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                country: "KE";
+            };
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's national identifiers
+         * @description Kenya's KNEC Assessment Number (issued at Grade 3, kept to Grade 12) and NEMIS UPI, and whether the learner's school has confirmed their KJSEA Performance Report. Kept per learner, so they stay when the learner changes class (docs/kenya-assessment-chain.md, A2).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    country: "KE";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's identifiers; empty strings where none are recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NationalIDs"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Give the learner's KNEC Assessment Number or NEMIS UPI
+         * @description Kept in capitals. A new Assessment Number clears the school's KJSEA report confirmation, which only the school gives.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    country: "KE";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NationalIDsChanges"];
+                };
+            };
+            responses: {
+                /** @description The saved identifiers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NationalIDs"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description The Assessment Number belongs to another learner */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{school}/learners/{learner}/national-ids/{country}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+                learner: number;
+                country: "KE";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record a learner's identifiers and confirm their KJSEA report
+         * @description The school's leaders and registrar only, for the school's own active learners.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                    learner: number;
+                    country: "KE";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NationalIDsChanges"];
+                };
+            };
+            responses: {
+                /** @description The saved identifiers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NationalIDs"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                /** @description The Assessment Number belongs to another learner */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/": {
         parameters: {
             query?: never;
@@ -41916,6 +42062,22 @@ export interface components {
             label: string;
             icon: string;
             color: string;
+        };
+        NationalIDs: {
+            country: string;
+            knec_assessment_number: string;
+            nemis_upi: string;
+            kjsea_report_verified: boolean;
+            /** @description Who at the school confirmed the KJSEA report; empty if none */
+            verified_by: string;
+            /** Format: date-time */
+            verified_at: string | null;
+        };
+        /** @description Each field present is changed; an empty string clears an identifier. kjsea_report_verified is the school's to give. */
+        NationalIDsChanges: {
+            knec_assessment_number?: string;
+            nemis_upi?: string;
+            kjsea_report_verified?: boolean;
         };
         LearnerAccount: {
             full_name: string;

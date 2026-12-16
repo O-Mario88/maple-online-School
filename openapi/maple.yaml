@@ -5169,6 +5169,62 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/national-ids/{country}/:
+    parameters:
+      - { name: country, in: path, required: true, schema: { type: string, enum: [KE] } }
+    get:
+      summary: The signed-in learner's national identifiers
+      description: "Kenya's KNEC Assessment Number (issued at Grade 3, kept to Grade 12) and NEMIS UPI, and whether the learner's school has confirmed their KJSEA Performance Report. Kept per learner, so they stay when the learner changes class (docs/kenya-assessment-chain.md, A2)."
+      responses:
+        "200":
+          description: The learner's identifiers; empty strings where none are recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NationalIDs" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Give the learner's KNEC Assessment Number or NEMIS UPI
+      description: "Kept in capitals. A new Assessment Number clears the school's KJSEA report confirmation, which only the school gives."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NationalIDsChanges" }
+      responses:
+        "200":
+          description: The saved identifiers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NationalIDs" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The Assessment Number belongs to another learner }
+  /api/v1/schools/{school}/learners/{learner}/national-ids/{country}/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: learner, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: country, in: path, required: true, schema: { type: string, enum: [KE] } }
+    put:
+      summary: Record a learner's identifiers and confirm their KJSEA report
+      description: "The school's leaders and registrar only, for the school's own active learners."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NationalIDsChanges" }
+      responses:
+        "200":
+          description: The saved identifiers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NationalIDs" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The Assessment Number belongs to another learner }
   /api/v1/learner/careers/:
     get:
       summary: The signed-in learner's Career Compass
@@ -15202,6 +15258,23 @@ components:
       type: object
       required: [label, icon, color]
       properties: { label: { type: string }, icon: { type: string }, color: { type: string } }
+    NationalIDs:
+      type: object
+      required: [country, knec_assessment_number, nemis_upi, kjsea_report_verified, verified_by, verified_at]
+      properties:
+        country: { type: string }
+        knec_assessment_number: { type: string }
+        nemis_upi: { type: string }
+        kjsea_report_verified: { type: boolean }
+        verified_by: { type: string, description: "Who at the school confirmed the KJSEA report; empty if none" }
+        verified_at: { type: string, format: date-time, nullable: true }
+    NationalIDsChanges:
+      type: object
+      description: "Each field present is changed; an empty string clears an identifier. kjsea_report_verified is the school's to give."
+      properties:
+        knec_assessment_number: { type: string, maxLength: 32 }
+        nemis_upi: { type: string, maxLength: 32 }
+        kjsea_report_verified: { type: boolean }
     LearnerAccount:
       type: object
       required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time]

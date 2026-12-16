@@ -2791,6 +2791,17 @@ type LearnerMasteryHistory struct {
 	RecordedAt     pgtype.Timestamptz
 }
 
+type LearnerNationalID struct {
+	AccountID            int64
+	CountryCode          string
+	KnecAssessmentNumber pgtype.Text
+	NemisUpi             pgtype.Text
+	KjseaReportVerified  bool
+	VerifiedBy           pgtype.Int8
+	VerifiedAt           pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+}
+
 type LearnerPassportProfile struct {
 	LearnerUserID int64
 	PassportCode  string
