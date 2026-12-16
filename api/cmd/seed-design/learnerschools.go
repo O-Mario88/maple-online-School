@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -73,6 +74,8 @@ func schoolCardsFromExport(raw json.RawMessage) (sampleSchoolNetwork, error) {
 	if net.Prefs.Subjects == nil {
 		net.Prefs.Subjects = []string{}
 	}
+	// The network profile's school is listed too, but its record is the profile's own (profileschool.go).
+	net.Schools = slices.DeleteFunc(net.Schools, func(s sampleNetworkSchool) bool { return s.ID == profileSchoolSlug })
 	return net, nil
 }
 

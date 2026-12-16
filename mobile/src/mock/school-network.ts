@@ -5,9 +5,10 @@
  */
 import type { ApplicationForm } from '@/features/learner/schools/applicationForm';
 import { APPLY_CHOICES, NETWORK_COPY, type SchoolCard, type SchoolNetworkData } from '@/features/learner/schools/networkData';
-import type { SchoolPrefs } from '@/features/learner/schools/schoolNetwork';
+import { categoryCounts, type SchoolPrefs } from '@/features/learner/schools/schoolNetwork';
 
 import { planVersions } from './institution-plans';
+import { img } from './network-assets';
 import { photos } from './photos';
 
 const sn = photos.schoolNetwork;
@@ -185,14 +186,48 @@ const schools: readonly SchoolCard[] = [
     facilities: ['Live classrooms', 'Digital library', 'Tutoring'],
     admissions: { opens: 'Open all year', deadline: 'Rolling', feesUGX: [600_000, 900_000], requirements: ['Latest report card'] },
   },
+  // The School Network profile's school (network-profile.ts), as the directory lists it.
+  {
+    id: 'riverside-secondary',
+    name: 'Riverside Secondary School',
+    town: 'Kampala',
+    district: 'Kampala',
+    km: null,
+    rating: null,
+    reviews: 0,
+    curricula: ['UNEB'],
+    levels: ['O-Level', 'A-Level'],
+    stay: 'Day & Boarding',
+    mode: 'Physical',
+    programs: ['STEM', 'Arts', 'Sports'],
+    blurb: 'A leading secondary school nurturing confident, creative and globally prepared learners.',
+    passRate: 98,
+    learners: 1200,
+    est: 2014,
+    scholarships: false,
+    views: 0,
+    added: '2026-10-18',
+    photo: img.campus,
+    crest: img.crest,
+    tags: ['UNEB', 'O-Level', 'A-Level', 'Day & Boarding'],
+    passLabel: 'UCE Pass Rate',
+    passSource: 'UNEB UCE 2025, school-published, verified by Maple',
+    facilities: [],
+    admissions: {
+      opens: 'Open all year',
+      deadline: 'Rolling',
+      feesUGX: null,
+      requirements: ['Apply on Maple with your latest report card', 'Sit the entry assessment', 'Meet the admissions team with your parent or guardian'],
+    },
+  },
 ];
 
 export const schoolNetwork: SchoolNetworkData = {
   ...NETWORK_COPY,
   hero: sn.hero,
   schools,
-  /** Totals across the whole network, for the category tiles. */
-  categoryCounts: { all: 243, near: 36, top: 48, online: 72, boarding: 65, scholarships: 29 },
+  /** The category tiles count the listed schools, as the real page does. */
+  categoryCounts: categoryCounts(schools),
   /** What this learner chose to share for matching (changeable in More Filters). */
   prefs: { district: 'Kampala', curriculum: 'UNEB', level: 'A-Level', stay: 'Day & Boarding', subjects: ['STEM'] } as SchoolPrefs,
   districts: ['Kampala', 'Wakiso', 'Jinja', 'Mbarara', 'Kabale'],
