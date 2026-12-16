@@ -34,6 +34,8 @@ export interface WizardClass {
   electives?: { min: number; max: number };
   /** Alternatives the learner's school arranged for them, among the compulsory subjects in place of others (phase 6b). */
   arranged?: readonly { name: string; replaces: readonly string[] }[];
+  /** Subjects a learner may choose in place of a compulsory one, such as Core Mathematics for Essential Mathematics. */
+  swaps?: readonly { name: string; replaces: readonly string[] }[];
 }
 
 export interface WizardCurriculum {
@@ -159,13 +161,19 @@ function classOf(track: Track, c: ApiClass, learner: boolean, school: LearnerSch
   const approvalOnly = rules.approvalOnly.map((a) => a.subject);
   const compulsory = [...subjects.filter((s) => s.compulsory && !replaced.includes(s.code)), ...arranged.map((a) => a.alt)];
   const choosable = subjects.filter((s) => !s.compulsory && !approvalOnly.includes(s.code));
+  const names = (codes: readonly string[]) => codes.flatMap((code) => byCode.get(code)?.name ?? []);
+  const swaps = rules.swaps.flatMap((a) => {
+    const alt = choosable.find((s) => s.code === a.subject);
+    return alt ? [{ name: alt.name, replaces: names(a.replaces) }] : [];
+  });
   return {
     id: c.id,
     name: c.name,
     subjects: choosable.map(toSubject),
     compulsory: compulsory.map(toSubject),
     electives: rules.electives,
-    ...(arranged.length > 0 ? { arranged: arranged.map((a) => ({ name: a.alt.name, replaces: a.replaces.flatMap((code) => byCode.get(code)?.name ?? []) })) } : {}),
+    ...(arranged.length > 0 ? { arranged: arranged.map((a) => ({ name: a.alt.name, replaces: names(a.replaces) })) } : {}),
+    ...(swaps.length > 0 ? { swaps } : {}),
   };
 }
 
@@ -184,19 +192,47 @@ function curriculaOf(p: Programme, learner: boolean, school: LearnerSchool): Wiz
 
 const namesOf = (subjects: readonly WizardSubject[] | undefined) => (subjects ?? []).map((s) => s.name);
 
-/** The subjects ticked on moving to a class: the ones it offers, and every compulsory one it locks in. */
+/** The compulsory subjects a learner's picked swaps stand in for. */
+const swappedOut = (cls: WizardClass, picked: readonly string[]) => (cls.swaps ?? []).filter((w) => picked.includes(w.name)).flatMap((w) => w.replaces);
+
+/** The class's electives: its chips apart from the subjects taken in place of a compulsory one. */
+const electivesOf = (cls: WizardClass) => {
+  const swaps = (cls.swaps ?? []).map((w) => w.name);
+  return namesOf(cls.subjects).filter((s) => !swaps.includes(s));
+};
+
+/** The subjects ticked on moving to a class: the ones it offers, up to its most electives, and every compulsory one it locks in. */
 export function subjectsOnMove(cls: WizardClass, picked: readonly string[]): string[] {
-  const locked = namesOf(cls.compulsory);
   const offered = namesOf(cls.subjects);
-  return [...locked, ...picked.filter((s) => offered.includes(s) && !locked.includes(s))];
+  const electives = electivesOf(cls);
+  const carried = picked.filter((s) => offered.includes(s));
+  const carriedElectives = carried.filter((s) => electives.includes(s)).slice(0, cls.electives?.max);
+  const kept = carried.filter((s) => !electives.includes(s) || carriedElectives.includes(s));
+  const out = swappedOut(cls, kept);
+  const locked = namesOf(cls.compulsory).filter((s) => !out.includes(s));
+  return [...locked, ...kept.filter((s) => !locked.includes(s))];
+}
+
+/** Ticks or unticks a subject taken in place of compulsory ones, putting those back when it is unticked. */
+function toggleSwap(picked: readonly string[], swap: { name: string; replaces: readonly string[] }): string[] {
+  if (picked.includes(swap.name)) {
+    const back = swap.replaces.filter((s) => !picked.includes(s));
+    const at = picked.indexOf(swap.name);
+    return [...picked.slice(0, at), ...back, ...picked.slice(at + 1)];
+  }
+  const at = picked.findIndex((s) => swap.replaces.includes(s));
+  const rest = picked.filter((s) => !swap.replaces.includes(s));
+  return at < 0 ? [...rest, swap.name] : [...rest.slice(0, at), swap.name, ...rest.slice(at)];
 }
 
 /** Ticks or unticks a subject. Compulsory subjects stay; with one elective a new one replaces it; past the most, nothing changes. */
 export function toggleSubject(cls: WizardClass, picked: readonly string[], name: string): readonly string[] {
   if (namesOf(cls.compulsory).includes(name)) return picked;
+  const swap = cls.swaps?.find((w) => w.name === name);
+  if (swap) return toggleSwap(picked, swap);
   if (picked.includes(name)) return picked.filter((s) => s !== name);
   if (!cls.electives) return [...picked, name];
-  const electives = namesOf(cls.subjects);
+  const electives = electivesOf(cls);
   const chosen = picked.filter((s) => electives.includes(s));
   if (chosen.length < cls.electives.max) return [...picked, name];
   if (cls.electives.max === 1) return [...picked.filter((s) => !electives.includes(s)), name];
@@ -207,11 +243,13 @@ export function toggleSubject(cls: WizardClass, picked: readonly string[], name:
 export function electiveNote(cls: WizardClass, picked: readonly string[]): { text: string; ready: boolean } | null {
   if (!cls.electives || !cls.compulsory) return null;
   const n = cls.compulsory.length;
-  const chosen = picked.filter((s) => namesOf(cls.subjects).includes(s)).length;
+  const chosen = picked.filter((s) => electivesOf(cls).includes(s)).length;
   const included = n === 1 ? '1 compulsory subject is included' : `${n} compulsory subjects are included`;
   const arranged = (cls.arranged ?? []).map((a) => `${a.name} in place of ${listOf(a.replaces)}`);
   const asArranged = arranged.length > 0 ? `, with ${listOf(arranged)}, as your school arranged` : '';
-  return { text: `${included}${asArranged}. Choose ${electiveRange(cls.electives.min, cls.electives.max)}.`, ready: chosen >= cls.electives.min && chosen <= cls.electives.max };
+  const swapped = (cls.swaps ?? []).filter((w) => picked.includes(w.name)).map((w) => `${w.name} in place of ${listOf(w.replaces)}`);
+  const asSwapped = swapped.length > 0 ? `, with ${listOf(swapped)}` : '';
+  return { text: `${included}${asArranged}${asSwapped}. Choose ${electiveRange(cls.electives.min, cls.electives.max)}.`, ready: chosen >= cls.electives.min && chosen <= cls.electives.max };
 }
 
 const indexOr0 = (i: number) => Math.max(i, 0);

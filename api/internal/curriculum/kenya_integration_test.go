@@ -12,8 +12,8 @@ import (
 )
 
 // Kenya's KICD competency-based curriculum (docs/kenya-curriculum-spec.md, K1), published so a learner anywhere can
-// choose it at sign-up: Grades 4 to 9 open, Senior School's grades held until its official subject combinations are
-// recorded, and nothing below Grade 4.
+// choose it at sign-up: Grades 4 to 12, nothing below Grade 4. The learning areas follow KICD's own curriculum design
+// pages and, for Senior School, KICD's list of Senior School subjects (checked 16 Dec 2026).
 
 func kenyaWorld(t *testing.T) *testkit.World {
 	t.Helper()
@@ -87,8 +87,8 @@ func TestKenyasCurriculumIsOfferedFromGradeFour(t *testing.T) {
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	if want := []string{"Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9"}; !slices.Equal(names, want) {
-		t.Errorf("Grades 4 to 9 are open; nothing below Grade 4, and Senior School waits for its combinations: %v", names)
+	if want := []string{"Grade 10", "Grade 11", "Grade 12", "Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9"}; !slices.Equal(names, want) {
+		t.Errorf("Grades 4 to 12 are open and nothing below Grade 4: %v", names)
 	}
 
 	ctx := context.Background()
@@ -168,6 +168,72 @@ func TestALearnerAnywhereMayChooseKenyaGradeFour(t *testing.T) {
 		"two religious education options": with("Islamic Religious Education", "Christian Religious Education"),
 		"no religious education option":   with(),
 		"Kenya Sign Language unarranged":  with("Christian Religious Education", "Kenya Sign Language"),
+	} {
+		choice["subject_ids"] = picked
+		if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {
+			t.Errorf("%s is refused: %d %v", name, code, b)
+		}
+	}
+}
+
+// Senior School follows KICD's list of Senior School subjects: four core subjects (English, Kiswahili or Kenyan Sign
+// Language, Core Mathematics for STEM learners or Essential Mathematics, and Community Service Learning) and three
+// electives from the three pathways' subjects.
+func TestKenyasSeniorSchoolFollowsKICD(t *testing.T) {
+	w := kenyaWorld(t)
+	learner := w.Person("student", "", 0)
+	_, classes := kenyaClasses(t, w)
+	g10 := classes["Grade 10"]
+	if g10 == nil {
+		t.Fatal("Grade 10 is open")
+	}
+	core, others, ids := subjectsOf(g10)
+	if want := []string{"Community Service Learning", "English", "Essential Mathematics", "Kiswahili"}; !slices.Equal(core, want) {
+		t.Errorf("Senior School's core subjects: %v", core)
+	}
+	// 33 pathway subjects, with Core Mathematics and Kenya Sign Language taken in place of a core subject.
+	if len(others) != 35 || !slices.Contains(others, "Core Mathematics") || !slices.Contains(others, "Marine and Fisheries Technology") ||
+		!slices.Contains(others, "History and Citizenship") || !slices.Contains(others, "Sports and Recreation") {
+		t.Errorf("KICD's Senior School subjects: %d %v", len(others), others)
+	}
+
+	var pathways []string
+	if err := w.Pool.QueryRow(context.Background(), `SELECT array_agg(p ->> 'name' ORDER BY p ->> 'name' COLLATE "C") FROM curriculum_subjectselectionrule r
+		JOIN curriculum_curriculumtrack t ON t.id = r.track_id, jsonb_array_elements(r.rule_payload -> 'pathways') p
+		WHERE t.code = 'KE_KICD_CBE' AND r.rule_payload ->> 'kind' = 'pathways' AND (r.rule_payload -> 'source' ->> 'verified')::boolean`).Scan(&pathways); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"Arts and Sports Science", "STEM", "Social Sciences"}; !slices.Equal(pathways, want) { // byte order
+		t.Errorf("KICD's three pathways, from its own documents: %v", pathways)
+	}
+
+	var track int64
+	if err := w.Pool.QueryRow(context.Background(), `SELECT id FROM curriculum_curriculumtrack WHERE code = 'KE_KICD_CBE'`).Scan(&track); err != nil {
+		t.Fatal(err)
+	}
+	pick := func(names ...string) []int64 {
+		out := make([]int64, 0, len(names))
+		for _, n := range names {
+			out = append(out, ids[n])
+		}
+		return out
+	}
+	choice := map[string]any{"home_country": "KE", "time_zone": "Africa/Nairobi", "track_id": track, "class_level_id": int64(g10["id"].(float64))}
+	stem := []string{"English", "Kiswahili", "Community Service Learning", "Core Mathematics", "Biology", "Chemistry", "Physics"}
+	choice["subject_ids"] = pick(stem...)
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK {
+		t.Fatalf("a STEM learner with Core Mathematics and three sciences: %d %v", code, b)
+	}
+	choice["subject_ids"] = pick("English", "Kiswahili", "Community Service Learning", "Essential Mathematics", "History and Citizenship", "Geography", "Business Studies")
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK {
+		t.Fatalf("a Social Sciences learner with Essential Mathematics: %d %v", code, b)
+	}
+	for name, picked := range map[string][]int64{
+		"two electives":            pick("English", "Kiswahili", "Community Service Learning", "Essential Mathematics", "Biology", "Chemistry"),
+		"four electives":           pick(append(slices.Clone(stem), "Geography")...),
+		"both mathematics":         pick(append(slices.Clone(stem), "Essential Mathematics")...),
+		"no Community Service":     pick("English", "Kiswahili", "Core Mathematics", "Biology", "Chemistry", "Physics"),
+		"Sign Language unarranged": pick("English", "Kenya Sign Language", "Community Service Learning", "Core Mathematics", "Biology", "Chemistry", "Physics"),
 	} {
 		choice["subject_ids"] = picked
 		if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {

@@ -509,7 +509,7 @@ func TestTheCoverageCentreCoversOneCurriculumAtATime(t *testing.T) {
 	if got := names("/api/v1/curriculum/coverage/?curriculum=UG_NCDC"); fmt.Sprint(got) != fmt.Sprint(uganda) {
 		t.Errorf("Uganda's curriculum by its old name: %v", got)
 	}
-	if got := names("/api/v1/curriculum/coverage/?curriculum=KE_KICD_CBE"); fmt.Sprint(got) != fmt.Sprint([]string{"Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9"}) {
+	if got := names("/api/v1/curriculum/coverage/?curriculum=KE_KICD_CBE"); fmt.Sprint(got) != fmt.Sprint([]string{"Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"}) {
 		t.Errorf("Kenya's open grades, and only Kenya's: %v", got)
 	}
 	if code, _ := f.w.Call(f.admin, http.MethodGet, "/api/v1/curriculum/coverage/?curriculum=NOPE", nil); code != http.StatusNotFound {

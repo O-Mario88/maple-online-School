@@ -127,12 +127,12 @@ describe('the Lower Secondary CBC rules', () => {
     expect(describeRule(cbc[1], names)).toBe('Learners choose one or two electives.');
   });
 
-  it('gives a learner the elective range and the alternatives only a school can arrange', () => {
+  it('gives a learner the elective range, the alternatives only a school can arrange and those they may choose', () => {
     const generalScience = { subject: 'GSC', replaces: ['BIO', 'CHE', 'PHY'] };
-    expect(learnerRules(cbc, 'S1')).toEqual({ electives: { min: 1, max: 1 }, approvalOnly: [generalScience] });
-    expect(learnerRules(cbc, 'S3')).toEqual({ electives: { min: 1, max: 2 }, approvalOnly: [generalScience] });
+    expect(learnerRules(cbc, 'S1')).toEqual({ electives: { min: 1, max: 1 }, approvalOnly: [generalScience], swaps: [{ subject: 'XYZ', replaces: ['ENG'] }] });
+    expect(learnerRules(cbc, 'S3')).toEqual({ electives: { min: 1, max: 2 }, approvalOnly: [generalScience], swaps: [] });
     // Without a minimum (the older rule) a learner's combination is not checked.
-    expect(learnerRules(rules, 'S3')).toEqual({ electives: null, approvalOnly: [] });
+    expect(learnerRules(rules, 'S3')).toEqual({ electives: null, approvalOnly: [], swaps: [] });
   });
 
   it("lays out a class's time allocation, most periods first, alternatives marked", () => {

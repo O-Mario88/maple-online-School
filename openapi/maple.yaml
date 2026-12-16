@@ -20430,7 +20430,7 @@ components:
       additionalProperties: true
       properties:
         key: { type: string }
-        kind: { type: string, enum: [approach, components, exam, alternative, elective_limit, principal_subjects, subject_groups, combinations, periods] }
+        kind: { type: string, enum: [approach, components, exam, alternative, elective_limit, principal_subjects, subject_groups, combinations, periods, pathways] }
         classes: { type: array, items: { type: string } }
         note: { type: string }
     School:

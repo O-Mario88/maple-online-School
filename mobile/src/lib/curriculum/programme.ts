@@ -142,6 +142,8 @@ export interface LearnerRules {
   electives: { min: number; max: number } | null;
   /** Alternatives taken only when a school arranges them (General Science, Sign Language): never a learner's own pick. */
   approvalOnly: ArrangedAlternative[];
+  /** Alternatives a learner may choose themselves in place of a compulsory subject (Kenya's Core Mathematics). */
+  swaps: ArrangedAlternative[];
 }
 
 /** The rules the server checks when a learner saves their subjects for a class. */
@@ -151,6 +153,7 @@ export function learnerRules(rules: readonly ProgrammeRule[], className: string)
   return {
     electives: limit ? { min: Number(limit.min_electives), max: Number(limit.max_electives) } : null,
     approvalOnly: own.filter((r) => r.kind === 'alternative' && text(r.requires) !== '').map((r) => ({ subject: text(r.subject), replaces: strings(r.replaces) })),
+    swaps: own.filter((r) => r.kind === 'alternative' && text(r.requires) === '').map((r) => ({ subject: text(r.subject), replaces: strings(r.replaces) })),
   };
 }
 

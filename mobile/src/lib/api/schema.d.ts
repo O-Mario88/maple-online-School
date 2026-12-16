@@ -46870,7 +46870,7 @@ export interface components {
         ProgrammeRule: {
             key: string;
             /** @enum {string} */
-            kind: "approach" | "components" | "exam" | "alternative" | "elective_limit" | "principal_subjects" | "subject_groups" | "combinations" | "periods";
+            kind: "approach" | "components" | "exam" | "alternative" | "elective_limit" | "principal_subjects" | "subject_groups" | "combinations" | "periods" | "pathways";
             classes: string[];
             note?: string;
         } & {

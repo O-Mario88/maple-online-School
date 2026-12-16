@@ -192,6 +192,58 @@ describe("a learner's subjects where the class has CBC rules", () => {
   });
 });
 
+describe("a Kenyan Senior School learner's subjects", () => {
+  const kenya: Programme = {
+    country: 'KE',
+    tracks: [
+      {
+        id: 2,
+        name: 'Kenya CBE',
+        rules: [
+          { key: 'ke-senior-electives', kind: 'elective_limit', classes: ['Grade 10'], min_electives: 3, max_electives: 3 },
+          { key: 'ke-senior-mathematics', kind: 'alternative', classes: ['Grade 10'], subject: 'COR', replaces: ['ESS'] },
+        ],
+        sources: [],
+        levels: [
+          {
+            id: 4,
+            name: 'Senior School',
+            curriculum: null, sources: [], assessment: null,
+            classes: [
+              {
+                id: 20,
+                name: 'Grade 10',
+                grade: 10,
+                subjects: [subject(41, 'English'), subject(42, 'Essential Mathematics'), subject(43, 'Core Mathematics', false), subject(44, 'Biology', false), subject(45, 'Chemistry', false), subject(46, 'Physics', false), subject(47, 'Geography', false)],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const g10 = () => wizardFromApi(page({ countries: [{ code: 'KE', name: 'Kenya' }] }), [kenya]).curricula[0].classes[0];
+
+  it('offers Core Mathematics as a choice in place of Essential Mathematics, not as an elective', () => {
+    expect(g10().subjects.map((s) => s.name)).toEqual(['Core Mathematics', 'Biology', 'Chemistry', 'Physics', 'Geography']);
+    const core = toggleSubject(g10(), ['English', 'Essential Mathematics'], 'Core Mathematics');
+    expect(core).toEqual(['English', 'Core Mathematics']);
+    expect(toggleSubject(g10(), core, 'Core Mathematics')).toEqual(['English', 'Essential Mathematics']);
+    const three = ['English', 'Core Mathematics', 'Biology', 'Chemistry', 'Physics'];
+    expect(toggleSubject(g10(), three, 'Geography')).toEqual(three);
+    expect(electiveNote(g10(), three)).toEqual({ text: '2 compulsory subjects are included, with Core Mathematics in place of Essential Mathematics. Choose exactly three electives.', ready: true });
+    expect(electiveNote(g10(), ['English', 'Essential Mathematics', 'Biology'])?.ready).toBe(false);
+  });
+
+  it('keeps Core Mathematics in place of Essential Mathematics on reopening, and sends it', () => {
+    expect(subjectsOnMove(g10(), ['Core Mathematics', 'Biology'])).toEqual(['English', 'Core Mathematics', 'Biology']);
+    // Electives carried from another class stop at the new class's most.
+    expect(subjectsOnMove(g10(), ['Biology', 'Chemistry', 'Physics', 'Geography'])).toEqual(['English', 'Essential Mathematics', 'Biology', 'Chemistry', 'Physics']);
+    const w = wizardFromApi(page({ countries: [{ code: 'KE', name: 'Kenya' }] }), [kenya]);
+    expect(choiceOf(w, { country: 0, curriculum: 0, cls: 0, subjects: ['English', 'Core Mathematics', 'Biology', 'Chemistry', 'Physics'] })?.subject_ids).toEqual([41, 43, 44, 45, 46]);
+  });
+});
+
 describe('the subject chips', () => {
   const names = (n: number) => Array.from({ length: n }, (_, i) => `Subject ${i + 1}`);
 
