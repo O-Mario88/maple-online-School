@@ -236,13 +236,18 @@ export const mastery = [
   { subject: 'English', skills: [{ name: 'Letters', state: 'mastered' as MasteryState }, { name: 'Comprehension', state: 'mastered' as MasteryState }, { name: 'Composition', state: 'review' as MasteryState }] },
 ];
 
+/**
+ * Daniel's passport, the learner every learner page shows. Term 3 2026 is his published Kampala Hill report card
+ * (the school's sample); each record names his class level there and the school's own term names.
+ */
 export const passport = {
-  learner: 'Amina Nakato',
+  learner: 'Daniel Okello',
   id: 'MLP-UG-2026-004812',
   records: [
-    { term: 'Term 2, 2026', school: 'Kampala Hill School', class: 'S3 East', average: 78, verified: true },
-    { term: 'Term 1, 2026', school: 'Kampala Hill School', class: 'S3 East', average: 74, verified: true },
-    { term: 'Term 3, 2025', school: 'Kampala Hill School', class: 'S2 East', average: 71, verified: true },
+    { term: 'Term 3 2026', school: 'Kampala Hill School', class: 'S3', average: 86, verified: true },
+    { term: 'Term 2 2026', school: 'Kampala Hill School', class: 'S3', average: 78, verified: true },
+    { term: 'Term 1 2026', school: 'Kampala Hill School', class: 'S3', average: 74, verified: true },
+    { term: 'Term 3 2025', school: 'Kampala Hill School', class: 'S2', average: 71, verified: true },
   ],
   selfStudy: [
     { title: 'S4 Biology: Genetics and Evolution', hours: 6, completed: false },

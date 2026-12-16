@@ -117,7 +117,7 @@ describe('saving the learner account', () => {
 describe('the sample learner account', () => {
   it("keeps the design's records, switches and data request", () => {
     const a = accountFromSample(learnerAccount);
-    expect(a.grade).toBe('Primary 6');
+    expect(a.grade).toBe('S3');
     expect(a.records.map((r) => r.label)).toEqual(['School', 'Learner ID', 'Guardian', 'Phone']);
     expect(a.settings).toHaveLength(5);
     expect(a.canAskForData).toBe(true);

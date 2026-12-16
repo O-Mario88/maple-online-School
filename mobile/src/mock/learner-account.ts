@@ -1,10 +1,14 @@
-/** Sample data for the learner's Account pages: profile, learning preferences and settings for Amina (Primary 6). */
+/**
+ * Sample data for the learner's Account pages: profile, learning preferences and settings for Daniel (Senior 3), the
+ * same learner every other learner page shows. The subjects are the electives his school offers in S3; the
+ * compulsory ones are locked in, so none of them is a chip, and he takes no elective (his plan lists his five subjects).
+ */
 export const learnerAccount = {
-  profile: { name: 'Amina Nakato', grade: 'Primary 6', school: 'Kampala Hill School', learnerId: 'MLP-UG-2026-004812', guardian: 'Grace Nakato (Mum) · approved', phone: '+256 772 ••• 418' },
-  grades: ['Primary 5', 'Primary 6', 'Primary 7', 'S1', 'S2'],
-  curriculum: 'UNEB · Uganda competency-based curriculum',
-  subjects: ['Mathematics', 'English', 'Integrated Science', 'Social Studies', 'Religious Education', 'Kiswahili'],
-  chosen: ['Mathematics', 'English', 'Integrated Science', 'Social Studies'],
+  profile: { name: 'Daniel Okello', grade: 'S3', school: 'Kampala Hill School', learnerId: 'MLP-UG-2026-004812', guardian: 'Grace Namukasa (Mum) · approved', phone: '+256 772 ••• 418' },
+  grades: ['S2', 'S3', 'S4', 'S5', 'S6'],
+  curriculum: 'Uganda CBC · Uganda',
+  subjects: ['Entrepreneurship', 'Information and Communication Technology', 'Kiswahili', 'Religious Education'],
+  chosen: ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English'],
   goals: [15, 30, 45, 60],
   goal: 30,
   studyTimes: ['Before school', 'After school', 'Evening', 'Weekends'],
