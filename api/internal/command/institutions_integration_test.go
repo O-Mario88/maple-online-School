@@ -147,8 +147,21 @@ func TestTheInstitutionsPageListsThePipelineTenantSchoolsAndWhatWasBroughtForwar
 	if position(ref) > position(fmt.Sprintf("tn-%d", tenant)) {
 		t.Fatal("the pipeline comes first, in the order of the schools' numbers, then the tenant schools")
 	}
-	if page["quota"].(float64) != 1200 || page["quota_used"].(float64) != float64(activeTenants(t, w)) {
-		t.Fatalf("quota: %v of %v", page["quota_used"], page["quota"])
+	if page["quota"].(float64) != 1200 {
+		t.Fatalf("quota: %v", page["quota"])
+	}
+	// Other packages' tests add and remove schools on the same database while this one runs, so the count is
+	// compared with a page read while the number of active tenants held still.
+	for try := 0; ; try++ {
+		count := activeTenants(t, w)
+		used := institutionsPage(t, w, admin)["quota_used"].(float64)
+		if activeTenants(t, w) != count && try < 5 {
+			continue
+		}
+		if used != float64(count) {
+			t.Fatalf("quota used: %v, active tenants %v", used, count)
+		}
+		break
 	}
 	if page["changes"].(map[string]any)["schools"].(float64) != 24 {
 		t.Fatalf("the change from last month is what was brought forward: %v", page["changes"])
