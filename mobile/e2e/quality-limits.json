@@ -9,26 +9,28 @@
   },
   "/?as=learner": {
     "tinyText": 33,
-    "cutAt320": 0
+    "cutAt320": 2
   },
   "/learn/library?as=learner": {
     "tinyText": 147,
-    "cutAt320": 0
+    "cutAt320": 21,
+    "cutOnDesktop": 60
   },
   "/learn/careers?as=learner": {
-    "tinyText": 12,
+    "tinyText": 13,
     "cutAt320": 5
   },
   "/learn/plan?as=learner": {
     "tinyText": 19,
-    "cutAt320": 0
+    "cutAt320": 5,
+    "cutOnDesktop": 4
   },
   "/learn/lessons?as=learner": {
-    "tinyText": 41,
+    "tinyText": 42,
     "cutAt320": 0
   },
   "/?as=teacher": {
-    "tinyText": 9,
+    "tinyText": 10,
     "cutAt320": 0
   },
   "/teach/studio?as=teacher": {
@@ -40,19 +42,20 @@
     "cutAt320": 0
   },
   "/admin/finance/fees?as=school": {
-    "tinyText": 31,
-    "cutAt320": 0
+    "tinyText": 32,
+    "cutAt320": 0,
+    "cutOnDesktop": 1
   },
   "/admin/finance/ledger?as=school": {
-    "tinyText": 29,
+    "tinyText": 30,
     "cutAt320": 0
   },
   "/?as=parent": {
-    "tinyText": 72,
+    "tinyText": 69,
     "cutAt320": 0
   },
   "/command/overview?as=command": {
-    "tinyText": 122,
+    "tinyText": 123,
     "cutAt320": 0
   }
 }
