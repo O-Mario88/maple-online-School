@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -82,14 +83,20 @@ func percent(correct, total int) int {
 	return (correct*100 + total/2) / total
 }
 
-// offered reads the published paper the address names, answering 404 when there is none.
+// offered reads the published paper the address names, of the learner's curriculum or for any, answering 404 when
+// there is none.
 func (h *Handler) offered(w http.ResponseWriter, r *http.Request) (Paper, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || id <= 0 {
 		notFound(w)
 		return Paper{}, false
 	}
-	paper, err := load(r.Context(), dbgen.New(h.pool), id)
+	curriculum, err := h.curriculumOf(r)
+	if err != nil {
+		academic.WriteError(w, err)
+		return Paper{}, false
+	}
+	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
 	switch {
 	case errors.Is(err, errNotFound):
 		notFound(w)

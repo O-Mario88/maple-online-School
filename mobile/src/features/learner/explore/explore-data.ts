@@ -1,7 +1,7 @@
 /**
- * The learner's Explore & Learn page as the design draws it, from the API: Maple's catalogue
- * (GET /api/v1/catalogue/), the learner's set-up country (GET /api/v1/curriculum/setup/), their subject
- * marks and their classes' live sessions. What Maple keeps no record of (learner counts, sizes, progress,
+ * The learner's Explore & Learn page as the design draws it, from the API: Maple's catalogue for the learner's
+ * curriculum and the curricula they study (GET /api/v1/learner/catalogue/), their subject marks and their classes'
+ * live sessions. What Maple keeps no record of (learner counts, sizes, progress,
  * teachers' picks, daily goals, reminders, shorts and practice) is left out, and the page hides it.
  */
 import type { Href } from 'expo-router';
@@ -72,9 +72,10 @@ export interface ExplorePage {
 }
 
 export interface ExploreSources {
+  /** The catalogue for the learner's curriculum and for any curriculum (GET /api/v1/learner/catalogue/). */
   catalogue: readonly Item[];
-  /** The country of the learner's set-up, if they made one. */
-  country: string | null;
+  /** The curricula the learner studies, the one the catalogue is for first. */
+  curricula: readonly { code: string; name: string }[];
   /** Their marked subjects: the class and its total. */
   marks: readonly { subject: string; score: number }[];
   sessions: readonly LiveSession[];
@@ -87,14 +88,10 @@ export interface ExploreSources {
 /** The catalogue's kinds as the page's categories; short lessons wait for the shorts feed. */
 const KINDS: Readonly<Partial<Record<Item['kind'], Kind>>> = { course: 'Subjects', paper: 'Past Papers', live: 'Live Classes', bootcamp: 'Live Classes' };
 /**
- * The curriculum a catalogue board stands for, where it has its own name: Uganda's is Uganda CBC, which UNEB examines.
+ * A board's short name for the curriculum it examines, where the curriculum has its own: UNEB examines Uganda CBC.
  * Other boards are named as the catalogue names them.
  */
-const CURRICULUM_OF_BOARD: Readonly<Record<string, { name: Curriculum; short: string }>> = { UNEB: { name: 'Uganda CBC', short: 'CBC' } };
-const curriculumOf = (board: string): Curriculum => CURRICULUM_OF_BOARD[board]?.name ?? board;
-/** The design's order of curricula. */
-const BOARDS: readonly Curriculum[] = ['Uganda CBC', 'KCSE', 'WAEC', 'IGCSE', 'IB', 'Common Core', 'Cambridge'];
-const COUNTRY_BOARDS: Readonly<Record<string, Curriculum>> = { UG: 'Uganda CBC', KE: 'KCSE', NG: 'WAEC', GH: 'WAEC' };
+const CURRICULUM_OF_BOARD: Readonly<Record<string, { short: string }>> = { UNEB: { short: 'CBC' } };
 
 /** A card's badge: a past paper names the body that set it; anything else names the curriculum it teaches. */
 function badgeOf(i: Item, kind: Kind): string {
@@ -132,7 +129,7 @@ function courseFrom(i: Item, kind: Kind, base: string): ExploreCourse {
     id: i.slug,
     title: i.title,
     kind,
-    curriculum: curriculumOf(i.board),
+    curriculum: i.curriculum || ANY_CURRICULUM,
     subject: i.subject,
     level: i.level,
     rating: i.reviews > 0 ? i.rating : 0,
@@ -178,16 +175,14 @@ export function exploreFromApi(src: ExploreSources): ExplorePage {
     const kind = KINDS[i.kind];
     return kind ? [courseFrom(i, kind, base)] : [];
   });
-  const boards = new Set(catalogue.map((c) => c.curriculum));
-  const curricula = BOARDS.filter((b) => boards.has(b));
-  const home = src.country ? COUNTRY_BOARDS[src.country] : undefined;
+  const curricula = src.curricula.map((c) => c.name);
   const subjects = [...new Set(catalogue.map((c) => c.subject))];
   const sessions = src.sessions.flatMap((s) => (s.status === 'scheduled' && s.scheduled_start ? [liveFrom(s, localStamp(new Date(s.scheduled_start)), src.livePhoto)] : []));
   return {
     NOW: localStamp(src.now),
     catalogue,
     curricula,
-    myCurriculum: home && curricula.includes(home) ? home : (curricula[0] ?? BOARDS[0]),
+    myCurriculum: curricula[0] ?? ANY_CURRICULUM,
     weakest: weakestSubjects(src.marks, subjects),
     categories: CATEGORIES,
     subjects: subjectsOf(catalogue),

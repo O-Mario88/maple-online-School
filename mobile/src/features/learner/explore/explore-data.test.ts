@@ -1,6 +1,7 @@
 /**
- * The learner's Explore & Learn page from the API: Maple's catalogue, the learner's set-up, their marks and
- * their classes' live sessions, drawn with the design's cards. What Maple has no record of is left out.
+ * The learner's Explore & Learn page from the API: Maple's catalogue for the learner's curriculum and the curricula
+ * they study, their marks and their classes' live sessions, drawn with the design's cards. What Maple has no record of
+ * is left out.
  */
 import type { components } from '@/lib/api/schema';
 
@@ -29,16 +30,19 @@ const item = (over: Partial<Item>): Item => ({
   rating: 0,
   reviews: 0,
   has_page: true,
+  curriculum: 'Uganda CBC',
   ...over,
 });
 
+const UGANDA = { code: 'UG_CBC', name: 'Uganda CBC' };
+
 const CATALOGUE: readonly Item[] = [
   item({}),
-  item({ id: 2, slug: 'kcse-past-papers', kind: 'paper', title: 'KCSE Past Papers', board: 'KCSE', meta: 'Form 4', popularity: 10, rating: 4.7, reviews: 12 }),
-  item({ id: 3, slug: 'english-literature', kind: 'live', title: 'English Literature Analysis', board: 'IGCSE', subject: 'English', popularity: 11, teacher_photo_url: null, photo_url: null }),
+  item({ id: 2, slug: 'ple-past-papers', kind: 'paper', title: 'PLE Past Papers', meta: 'PLE', popularity: 10, rating: 4.7, reviews: 12 }),
+  item({ id: 3, slug: 'english-literature', kind: 'live', title: 'English Literature Analysis', subject: 'English', popularity: 11, teacher_photo_url: null, photo_url: null }),
   item({ id: 4, slug: 'biology-bootcamp', kind: 'bootcamp', title: 'Biology Revision Bootcamp', subject: 'Biology', popularity: 4 }),
-  item({ id: 5, slug: 'intro-python', kind: 'short', title: 'Introduction to Python', board: 'Any', subject: 'Computer Studies', popularity: 7 }),
-  item({ id: 6, slug: 'physics-basics', title: 'Physics for Beginners', board: 'Any', subject: 'Physics', popularity: 6, has_page: false }),
+  item({ id: 5, slug: 'intro-python', kind: 'short', title: 'Introduction to Python', board: 'Any', subject: 'Computer Studies', popularity: 7, curriculum: '' }),
+  item({ id: 6, slug: 'physics-basics', title: 'Physics for Beginners', board: 'Any', subject: 'Physics', popularity: 6, has_page: false, curriculum: '' }),
 ];
 
 const NOW = new Date(2026, 9, 31, 10, 30);
@@ -62,14 +66,14 @@ const session = (over: Partial<LiveSession>): LiveSession => ({
 });
 
 const page = (over: Partial<Parameters<typeof exploreFromApi>[0]> = {}) =>
-  exploreFromApi({ catalogue: CATALOGUE, country: 'UG', marks: [], sessions: [], livePhoto: null, now: NOW, base: 'http://api', ...over });
+  exploreFromApi({ catalogue: CATALOGUE, curricula: [UGANDA], marks: [], sessions: [], livePhoto: null, now: NOW, base: 'http://api', ...over });
 
 describe('the catalogue as Explore cards', () => {
   test('subjects, past papers and live classes; short lessons wait for the shorts feed', () => {
     const p = page();
     expect(p.catalogue.map((c) => [c.id, c.kind])).toEqual([
       ['mathematics-complete-subject', 'Subjects'],
-      ['kcse-past-papers', 'Past Papers'],
+      ['ple-past-papers', 'Past Papers'],
       ['english-literature', 'Live Classes'],
       ['biology-bootcamp', 'Live Classes'],
       ['physics-basics', 'Subjects'],
@@ -93,7 +97,7 @@ describe('the catalogue as Explore cards', () => {
     const [maths, papers] = page().catalogue;
     // Uganda's curriculum goes by its own name; UNEB is the body that examines it.
     expect(maths.badge).toBe('CBC • S4–S6');
-    expect(papers.badge).toBe('KCSE • Form 4');
+    expect(papers.badge).toBe('UNEB • PLE');
     expect(maths.learners).toBeNull();
     expect(maths.size).toBeNull();
     expect(maths.lessons).toBeNull();
@@ -121,19 +125,26 @@ describe('the catalogue as Explore cards', () => {
 });
 
 describe('curricula', () => {
-  test("the boards the catalogue has, in the design's order, leaving out 'any curriculum'", () => {
-    expect(page().curricula).toEqual(['Uganda CBC', 'KCSE', 'IGCSE']);
+  test('the chips are only the curricula the learner studies, as the server lists them', () => {
+    expect(page().curricula).toEqual(['Uganda CBC']);
+    expect(page({ curricula: [{ code: 'KE_KICD_CBE', name: 'Kenya CBE' }, UGANDA] }).curricula).toEqual(['Kenya CBE', 'Uganda CBC']);
   });
 
-  test("the learner's curriculum comes from the country they set up", () => {
-    expect(page({ country: 'UG' }).myCurriculum).toBe('Uganda CBC');
-    expect(page({ country: 'KE' }).myCurriculum).toBe('KCSE');
+  test("the page is for the first, the curriculum the learner's context resolved to", () => {
+    expect(page().myCurriculum).toBe('Uganda CBC');
+    expect(page({ curricula: [{ code: 'KE_KICD_CBE', name: 'Kenya CBE' }, UGANDA] }).myCurriculum).toBe('Kenya CBE');
   });
 
-  test('with no set-up, or a board the catalogue lacks, the first board', () => {
-    expect(page({ country: null }).myCurriculum).toBe('Uganda CBC');
-    expect(page({ country: 'NG' }).myCurriculum).toBe('Uganda CBC');
-    expect(page({ catalogue: [], country: null }).curricula).toEqual([]);
+  test("each card is its curriculum's, and one for any curriculum says so", () => {
+    const cards = page().catalogue;
+    expect(cards.find((c) => c.id === 'mathematics-complete-subject')?.curriculum).toBe('Uganda CBC');
+    expect(cards.find((c) => c.id === 'physics-basics')?.curriculum).toBe('Any');
+  });
+
+  test('with no curriculum yet, no chips and only what is for any curriculum', () => {
+    const p = page({ curricula: [] });
+    expect(p.curricula).toEqual([]);
+    expect(p.myCurriculum).toBe('Any');
   });
 });
 

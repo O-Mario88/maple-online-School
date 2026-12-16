@@ -241,7 +241,13 @@ func (q *Queries) PracticeRecordCounts(ctx context.Context, userID int64) (Pract
 const publishedPracticePaper = `-- name: PublishedPracticePaper :one
 SELECT id, board, subject, year, paper, exam, subject_name, subject_short, section, sub, minutes
 FROM practice_papers WHERE id = $1 AND published
+  AND (curriculum_neutral OR curriculum_id = $2::bigint)
 `
+
+type PublishedPracticePaperParams struct {
+	ID           int64
+	CurriculumID int64
+}
 
 type PublishedPracticePaperRow struct {
 	ID           int64
@@ -257,8 +263,8 @@ type PublishedPracticePaperRow struct {
 	Minutes      int32
 }
 
-func (q *Queries) PublishedPracticePaper(ctx context.Context, id int64) (PublishedPracticePaperRow, error) {
-	row := q.db.QueryRow(ctx, publishedPracticePaper, id)
+func (q *Queries) PublishedPracticePaper(ctx context.Context, arg PublishedPracticePaperParams) (PublishedPracticePaperRow, error) {
+	row := q.db.QueryRow(ctx, publishedPracticePaper, arg.ID, arg.CurriculumID)
 	var i PublishedPracticePaperRow
 	err := row.Scan(
 		&i.ID,
@@ -285,8 +291,14 @@ SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.sect
                 'unclassified')::text AS label
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
+  AND (p.curriculum_neutral OR p.curriculum_id = $2::bigint)
 ORDER BY p.year DESC, p.exam, p.subject_name, p.paper
 `
+
+type PublishedPracticePapersParams struct {
+	UserID       int64
+	CurriculumID int64
+}
 
 type PublishedPracticePapersRow struct {
 	ID          int64
@@ -306,9 +318,10 @@ type PublishedPracticePapersRow struct {
 // Practice papers for the learner's exam simulator (migration 00044). Only published papers that have
 // questions are offered.
 // Each with whether this learner saved it, and the label the curriculum review gave its sitting's past paper
-// (migration 00052): unclassified when nobody has.
-func (q *Queries) PublishedPracticePapers(ctx context.Context, userID int64) ([]PublishedPracticePapersRow, error) {
-	rows, err := q.db.Query(ctx, publishedPracticePapers, userID)
+// (migration 00052): unclassified when nobody has. Only the curriculum's papers and those for any curriculum
+// (migration 00288); a curriculum of 0 leaves only the latter.
+func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPracticePapersParams) ([]PublishedPracticePapersRow, error) {
+	rows, err := q.db.Query(ctx, publishedPracticePapers, arg.UserID, arg.CurriculumID)
 	if err != nil {
 		return nil, err
 	}

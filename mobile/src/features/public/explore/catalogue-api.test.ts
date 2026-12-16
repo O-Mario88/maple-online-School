@@ -24,6 +24,7 @@ const item = (id: number, extra: Partial<Item> = {}): Item => ({
   rating: 0,
   reviews: 0,
   has_page: true,
+  curriculum: 'Uganda CBC',
   ...extra,
 });
 

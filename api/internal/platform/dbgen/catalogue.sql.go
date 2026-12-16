@@ -78,11 +78,14 @@ SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.
        i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
        COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
        count(r.rating)::bigint AS reviews,
-       EXISTS (SELECT 1 FROM catalogue_course_pages p WHERE p.item_id = i.id) AS has_page
+       EXISTS (SELECT 1 FROM catalogue_course_pages p WHERE p.item_id = i.id) AS has_page,
+       COALESCE(NULLIF(t.display_name, ''), t.name, '')::text AS curriculum
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
 WHERE i.published
-GROUP BY i.id
+  AND ($1::bigint IS NULL OR i.curriculum_id = $1 OR i.curriculum_neutral)
+GROUP BY i.id, t.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 500
 `
@@ -107,13 +110,15 @@ type CatalogueItemsRow struct {
 	Rating            float64
 	Reviews           int64
 	HasPage           bool
+	Curriculum        string
 }
 
 // The public catalogue Explore lists (internal/catalogue).
-// Published items, most popular first, with their rating and review count counted from reviews, and
-// whether each has a course page to open.
-func (q *Queries) CatalogueItems(ctx context.Context) ([]CatalogueItemsRow, error) {
-	rows, err := q.db.Query(ctx, catalogueItems)
+// Published items, most popular first, with their rating and review count counted from reviews, whether each has a
+// course page to open, and the curriculum it is tied to (migration 00288; empty for none). With a curriculum, only
+// its items and those for any curriculum; 0 leaves only the latter.
+func (q *Queries) CatalogueItems(ctx context.Context, curriculumID pgtype.Int8) ([]CatalogueItemsRow, error) {
+	rows, err := q.db.Query(ctx, catalogueItems, curriculumID)
 	if err != nil {
 		return nil, err
 	}
@@ -141,6 +146,7 @@ func (q *Queries) CatalogueItems(ctx context.Context) ([]CatalogueItemsRow, erro
 			&i.Rating,
 			&i.Reviews,
 			&i.HasPage,
+			&i.Curriculum,
 		); err != nil {
 			return nil, err
 		}

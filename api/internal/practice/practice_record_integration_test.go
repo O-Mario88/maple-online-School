@@ -39,7 +39,7 @@ func (p practiceWorld) record(user int64) map[string]any {
 func TestALearnerSavesAPaperAndOnlyTheySeeItSaved(t *testing.T) {
 	p := newPracticeWorld(t)
 	id := p.paper("test-uce", 2023, 2, true)
-	other := p.w.Person("student", "student", p.w.School("Other School"))
+	other := p.student("student", p.w.School("Other School"))
 
 	if p.listed(p.learner, id)["saved"] != false {
 		t.Fatal("a paper starts unsaved")
@@ -179,7 +179,7 @@ func TestProgressIsTheAverageOfTheLastFiveSubmittedPapers(t *testing.T) {
 func TestOneLearnersAttemptsAreTheirOwn(t *testing.T) {
 	p := newPracticeWorld(t)
 	id := p.paper("test-uce", 2023, 2, true)
-	other := p.w.Person("student", "student", p.w.School("Other School"))
+	other := p.student("student", p.w.School("Other School"))
 	if code, _ := p.w.Call(p.learner, http.MethodPost, attemptsURL(id), map[string]any{"answers": map[string]int{"1": 2}, "completed": true}); code != http.StatusCreated {
 		t.Fatal("attempt")
 	}

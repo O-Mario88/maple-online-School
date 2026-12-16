@@ -3,7 +3,8 @@
 
 -- name: PublishedPracticePapers :many
 -- Each with whether this learner saved it, and the label the curriculum review gave its sitting's past paper
--- (migration 00052): unclassified when nobody has.
+-- (migration 00052): unclassified when nobody has. Only the curriculum's papers and those for any curriculum
+-- (migration 00288); a curriculum of 0 leaves only the latter.
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = sqlc.arg(user_id)) AS saved,
@@ -11,11 +12,13 @@ SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.sect
                 'unclassified')::text AS label
 FROM practice_papers p
 WHERE p.published AND EXISTS (SELECT 1 FROM practice_questions q WHERE q.paper_id = p.id)
+  AND (p.curriculum_neutral OR p.curriculum_id = sqlc.arg(curriculum_id)::bigint)
 ORDER BY p.year DESC, p.exam, p.subject_name, p.paper;
 
 -- name: PublishedPracticePaper :one
 SELECT id, board, subject, year, paper, exam, subject_name, subject_short, section, sub, minutes
-FROM practice_papers WHERE id = $1 AND published;
+FROM practice_papers WHERE id = sqlc.arg(id) AND published
+  AND (curriculum_neutral OR curriculum_id = sqlc.arg(curriculum_id)::bigint);
 
 -- name: PracticeQuestions :many
 SELECT n, text, figure_asset, figure_label, options, answer, domain, summary, steps, scheme, topic

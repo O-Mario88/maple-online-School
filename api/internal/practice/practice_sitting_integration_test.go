@@ -104,7 +104,7 @@ func TestAPaperWithoutACurriculumKeepsItsPastPapersNames(t *testing.T) {
 func TestALearnerPicksUpTheSittingTheyLeftWhereTheyLeftIt(t *testing.T) {
 	p := newPracticeWorld(t)
 	id := p.paper("test-uce", 2023, 3, true)
-	other := p.w.Person("other-student", "student", p.w.School("Other School"))
+	other := p.student("other-student", p.w.School("Other School"))
 	url := fmt.Sprintf("%s%d/", listURL, id)
 
 	left := map[string]any{"answers": map[string]int{"1": 2}, "completed": false, "current": 2, "flagged": []int{1}, "seconds_left": 4000}

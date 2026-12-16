@@ -563,6 +563,8 @@ type CatalogueItem struct {
 	Published         bool
 	CreatedAt         pgtype.Timestamptz
 	TeacherID         pgtype.Int8
+	CurriculumID      pgtype.Int8
+	CurriculumNeutral bool
 }
 
 type CatalogueReview struct {
@@ -1546,6 +1548,12 @@ type CurriculumAssessmentConstruct struct {
 	Objective        string
 	SourceDocumentID pgtype.Int8
 	Pages            string
+}
+
+type CurriculumBoardLink struct {
+	Board   string
+	TrackID pgtype.Int8
+	Neutral bool
 }
 
 type CurriculumClasslevel struct {
@@ -5040,26 +5048,28 @@ type ParentTeacherMeeting struct {
 }
 
 type PastPaper struct {
-	ID           int64
-	Board        string
-	Subject      string
-	Year         int32
-	Title        string
-	BoardName    string
-	Exam         string
-	SubjectName  string
-	Level        string
-	CrestAsset   pgtype.Text
-	Flag         string
-	TotalMarks   int32
-	Duration     string
-	Questions    int32
-	Files        string
-	Formulae     []string
-	FreeQuestion []byte
-	Published    bool
-	UpdatedAt    pgtype.Timestamptz
-	PaperLabel   string
+	ID                int64
+	Board             string
+	Subject           string
+	Year              int32
+	Title             string
+	BoardName         string
+	Exam              string
+	SubjectName       string
+	Level             string
+	CrestAsset        pgtype.Text
+	Flag              string
+	TotalMarks        int32
+	Duration          string
+	Questions         int32
+	Files             string
+	Formulae          []string
+	FreeQuestion      []byte
+	Published         bool
+	UpdatedAt         pgtype.Timestamptz
+	PaperLabel        string
+	CurriculumID      pgtype.Int8
+	CurriculumNeutral bool
 }
 
 type PayeRateBand struct {
@@ -5157,24 +5167,26 @@ type PracticeAttempt struct {
 }
 
 type PracticePaper struct {
-	ID           int64
-	Board        string
-	Subject      string
-	Year         int32
-	Paper        string
-	Exam         string
-	SubjectName  string
-	SubjectShort string
-	Section      string
-	Sub          string
-	Minutes      int32
-	Published    bool
-	UpdatedAt    pgtype.Timestamptz
-	Curriculum   string
-	ClassLevel   string
-	Sections     []byte
-	TeacherName  string
-	VideoAsset   pgtype.Text
+	ID                int64
+	Board             string
+	Subject           string
+	Year              int32
+	Paper             string
+	Exam              string
+	SubjectName       string
+	SubjectShort      string
+	Section           string
+	Sub               string
+	Minutes           int32
+	Published         bool
+	UpdatedAt         pgtype.Timestamptz
+	Curriculum        string
+	ClassLevel        string
+	Sections          []byte
+	TeacherName       string
+	VideoAsset        pgtype.Text
+	CurriculumID      pgtype.Int8
+	CurriculumNeutral bool
 }
 
 type PracticePaperSafe struct {

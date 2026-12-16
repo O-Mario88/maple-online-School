@@ -29,14 +29,43 @@ func newPracticeWorld(t *testing.T) practiceWorld {
 		c := context.Background()
 		_, _ = w.Pool.Exec(c, `DELETE FROM practice_papers WHERE board LIKE 'test-%'`)
 		_, _ = w.Pool.Exec(c, `DELETE FROM site_assets WHERE key LIKE 'testpractice/%'`)
+		_, _ = w.Pool.Exec(c, `DELETE FROM curriculum_board_links WHERE board LIKE 'test-%'`)
 	}
 	clear()
 	t.Cleanup(clear)
 	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO site_assets (key, content_type, bytes) VALUES ('testpractice/triangle.png', 'image/png', '\x89')`); err != nil {
 		t.Fatal(err)
 	}
-	school := w.School("Practice School")
-	return practiceWorld{w: w, learner: w.Person("student", "student", school)}
+	// The test boards stand for Uganda's curriculum, test-kicd for Kenya's and test-any for any curriculum.
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO curriculum_board_links (board, track_id, neutral)
+		SELECT b, CASE WHEN b = 'test-any' THEN NULL ELSE t.id END, b = 'test-any' FROM curriculum_curriculumtrack t,
+		  unnest(ARRAY['test-uce', 'test-hidden', 'test-empty', 'test-labelled', 'test-plain', 'test-any']) AS b WHERE t.code = 'UG_CBC'
+		UNION ALL SELECT 'test-kicd', t.id, false FROM curriculum_curriculumtrack t WHERE t.code = 'KE_KICD_CBE'`); err != nil {
+		t.Fatal(err)
+	}
+	p := practiceWorld{w: w}
+	p.learner = p.student("student", w.School("Practice School"))
+	return p
+}
+
+// student is a learner at the school who studies Uganda's curriculum in S4.
+func (p practiceWorld) student(role string, school int64) int64 {
+	p.w.T.Helper()
+	id := p.w.Person(role, "student", school)
+	p.studies(id, "UG_CBC", "S4")
+	return id
+}
+
+// studies sets the learner up in the curriculum's class.
+func (p practiceWorld) studies(learner int64, curriculum, class string) {
+	p.w.T.Helper()
+	if _, err := p.w.Pool.Exec(context.Background(), `INSERT INTO account_setups (account_id, track_id, class_level_id)
+		SELECT $1, t.id, cl.id FROM curriculum_curriculumtrack t JOIN curriculum_educationlevel el ON el.track_id = t.id
+		JOIN curriculum_classlevel cl ON cl.level_id = el.id WHERE t.code = $2 AND cl.name = $3 ORDER BY cl.id LIMIT 1
+		ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id`,
+		learner, curriculum, class); err != nil {
+		p.w.T.Fatalf("set up %s %s: %v", curriculum, class, err)
+	}
 }
 
 // paper stores a practice paper with `questions` questions (question 2 has a figure and tests skills)
@@ -192,5 +221,54 @@ func TestAPracticePaperCarriesItsPastPapersLabel(t *testing.T) {
 	}
 	if labels[float64(plain)] != "unclassified" {
 		t.Errorf("a paper whose sitting nobody has labelled is unclassified: %v", labels)
+	}
+}
+
+// A learner is offered only their own curriculum's practice papers and those for any curriculum, and can neither
+// open nor save another curriculum's paper (docs/global-curriculum.md, G4).
+func TestALearnerPractisesOnlyTheirCurriculumsPapers(t *testing.T) {
+	p := newPracticeWorld(t)
+	uganda := p.paper("test-uce", 2023, 2, true)
+	kenya := p.paper("test-kicd", 2023, 2, true)
+	anyone := p.paper("test-any", 2022, 2, true)
+	boards := func(user int64, url string) []string {
+		code, body := p.w.Call(user, http.MethodGet, url, nil)
+		if code != http.StatusOK {
+			t.Fatalf("list %s: %d %v", url, code, body)
+		}
+		var out []string
+		for _, x := range testPapers(t, body) {
+			out = append(out, x["board"].(string))
+		}
+		return out
+	}
+
+	if got := boards(p.learner, listURL); fmt.Sprint(got) != "[test-uce test-any]" {
+		t.Errorf("Uganda's paper and the one for any curriculum: %v", got)
+	}
+	if code, _ := p.w.Call(p.learner, http.MethodGet, fmt.Sprintf("%s%d/", listURL, kenya), nil); code != http.StatusNotFound {
+		t.Errorf("another curriculum's paper is not there for them: %d", code)
+	}
+	if code, _ := p.w.Call(p.learner, http.MethodPut, saveURL(kenya), nil); code != http.StatusNotFound {
+		t.Errorf("nor can they save it: %d", code)
+	}
+	if code, _ := p.w.Call(p.learner, http.MethodGet, listURL+"?curriculum=KE_KICD_CBE", nil); code != http.StatusForbidden {
+		t.Errorf("a curriculum they don't study is refused: %d", code)
+	}
+
+	kenyan := p.w.Person("student", "", 0)
+	p.studies(kenyan, "KE_KICD_CBE", "Grade 9")
+	if got := boards(kenyan, listURL); fmt.Sprint(got) != "[test-kicd test-any]" {
+		t.Errorf("a Kenyan learner sees Kenya's paper: %v", got)
+	}
+	if code, _ := p.w.Call(kenyan, http.MethodGet, fmt.Sprintf("%s%d/", listURL, uganda), nil); code != http.StatusNotFound {
+		t.Errorf("and not Uganda's: %d", code)
+	}
+	newcomer := p.w.Person("student", "", 0)
+	if got := boards(newcomer, listURL); fmt.Sprint(got) != "[test-any]" {
+		t.Errorf("with no curriculum yet, only what is for any curriculum: %v", got)
+	}
+	if code, _ := p.w.Call(newcomer, http.MethodGet, fmt.Sprintf("%s%d/", listURL, anyone), nil); code != http.StatusOK {
+		t.Errorf("which they can open: %d", code)
 	}
 }

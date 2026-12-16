@@ -17014,12 +17014,15 @@ export interface paths {
         };
         /**
          * The practice papers a signed-in person may take in the exam simulator, newest first
-         * @description Published practice papers that have questions: the objective section of a past paper, with its exam, subject, year, paper, title ("UCE Mathematics - 2023 Paper 1"), section, minutes allowed and how many questions it has.
+         * @description Published practice papers that have questions: the objective section of a past paper, with its exam, subject, year, paper, title ("UCE Mathematics - 2023 Paper 1"), section, minutes allowed and how many questions it has. Only the papers of the curriculum the learner's academic context resolves to and those for any curriculum; with no curriculum yet, only the latter.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -17035,6 +17038,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -17056,12 +17060,15 @@ export interface paths {
         };
         /**
          * One published practice paper with its questions in order, for the exam simulator
-         * @description Each question carries its options and the right one (so answers are marked as they are chosen), its worked steps, how the official scheme awards it, the topic it tests, its learning domain and its figure as a site image (or null). Maple keeps no walkthrough videos, so none are served.
+         * @description Each question carries its options and the right one (so answers are marked as they are chosen), its worked steps, how the official scheme awards it, the topic it tests, its learning domain and its figure as a site image (or null). Maple keeps no walkthrough videos, so none are served. Another curriculum's paper is not found.
          */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
                 path: {
                     id: number;
                 };
@@ -38326,6 +38333,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/catalogue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's catalogue, tied to their curriculum
+         * @description The published catalogue for the curriculum the learner's academic context resolves to (/api/v1/academic-context/), with what is for any curriculum, most popular first; never another curriculum's items or those with no curriculum. With no curriculum yet, only what is for any curriculum. The curricula are the ones the learner studies, the one the list is for first, as the page's choices.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["CatalogueItem"][];
+                            curricula: {
+                                code: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefronts/{handle}/": {
         parameters: {
             query?: never;
@@ -41677,6 +41734,11 @@ export interface components {
             reviews: number;
             /** @description Whether the item has a course page to open */
             has_page: boolean;
+            /**
+             * @description The curriculum the item is tied to by its board (migration 00288), by name; empty for an item for any curriculum, or for a board Maple has no curriculum for, which a learner's catalogue never lists.
+             * @example Uganda CBC
+             */
+            curriculum: string;
         };
         Storefront: {
             handle: string;

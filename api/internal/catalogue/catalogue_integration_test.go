@@ -13,7 +13,9 @@ import (
 func newWorld(t *testing.T) *testkit.World {
 	w := testkit.New(t)
 	r := chi.NewRouter()
-	NewHandler(NewPostgresStore(w.Pool)).Mount(r)
+	h := NewHandler(NewPostgresStore(w.Pool))
+	h.Mount(r)
+	h.MountLearner(r, w.Auth.RequireUser)
 	w.Router = r
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -173,5 +175,90 @@ func TestVisitorsOpenACoursePage(t *testing.T) {
 		if code, _ := w.Call(0, http.MethodGet, "/api/v1/catalogue/"+slug+"/", nil); code != http.StatusNotFound {
 			t.Errorf("%s: want 404, got %d", slug, code)
 		}
+	}
+}
+
+// boardItem adds a published catalogue item set by board.
+func boardItem(t *testing.T, w *testkit.World, slug, board string) {
+	t.Helper()
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO catalogue_items (slug, kind, title, board, level, subject, teacher_name, meta, popularity, published)
+		VALUES ($1, 'course', 'Test ' || $1, $2, 'Any level', 'Mathematics', 'Mr. Kato', $2, 50, true)`, slug, board); err != nil {
+		t.Fatalf("catalogue item %s: %v", slug, err)
+	}
+}
+
+// Every catalogue item is tied to the curriculum its board stands for (docs/global-curriculum.md, G4): Uganda's for
+// UNEB, Kenya's competency-based curriculum for KICD, none for a board Maple has no curriculum for (KCSE, the legacy
+// Kenyan system, stays apart from it), and no curriculum on purpose for an item for any curriculum.
+func TestACatalogueItemIsTiedToItsBoardsCurriculum(t *testing.T) {
+	w := newWorld(t)
+	for slug, board := range map[string]string{"test-ug": "UNEB", "test-uce": "uneb-uce", "test-ke": "KICD", "test-kcse": "KCSE", "test-any": "Any"} {
+		boardItem(t, w, slug, board)
+	}
+	want := map[string]string{"test-ug": "UG_CBC", "test-uce": "UG_CBC", "test-ke": "KE_KICD_CBE", "test-kcse": "", "test-any": "any"}
+	rows, err := w.Pool.Query(context.Background(), `SELECT i.slug, CASE WHEN i.curriculum_neutral THEN 'any' ELSE COALESCE(t.code, '') END
+		FROM catalogue_items i LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id WHERE i.slug LIKE 'test-%'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var slug, code string
+		if err := rows.Scan(&slug, &code); err != nil {
+			t.Fatal(err)
+		}
+		if want[slug] != code {
+			t.Errorf("%s is tied to %q, want %q", slug, code, want[slug])
+		}
+	}
+}
+
+// A learner's catalogue holds only their curriculum's items and items for any curriculum, with their curricula as
+// the page's choices (Edwin, 16 Dec 2026: the chips show only the curricula the learner is enrolled in).
+func TestALearnerSeesOnlyTheirCurriculumsCatalogue(t *testing.T) {
+	w := newWorld(t)
+	for slug, board := range map[string]string{"test-ug": "UNEB", "test-ke": "KICD", "test-kcse": "KCSE", "test-any": "Any"} {
+		boardItem(t, w, slug, board)
+	}
+	learner := w.Person("student", "", 0)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO account_setups (account_id, track_id, class_level_id)
+		SELECT $1, t.id, cl.id FROM curriculum_curriculumtrack t JOIN curriculum_educationlevel el ON el.track_id = t.id
+		JOIN curriculum_classlevel cl ON cl.level_id = el.id WHERE t.code = 'UG_CBC' AND cl.name = 'S3'`, learner); err != nil {
+		t.Fatal(err)
+	}
+	slugs := func(body map[string]any) map[string]string {
+		out := map[string]string{}
+		for _, x := range body["results"].([]any) {
+			r := x.(map[string]any)
+			if slug := r["slug"].(string); len(slug) > 5 && slug[:5] == "test-" {
+				out[slug] = r["curriculum"].(string)
+			}
+		}
+		return out
+	}
+
+	code, b := w.Call(learner, http.MethodGet, "/api/v1/learner/catalogue/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the learner's catalogue: %d %v", code, b)
+	}
+	got := slugs(b)
+	if len(got) != 2 || got["test-ug"] != "Uganda CBC" || got["test-any"] != "" {
+		t.Errorf("Uganda's item and the one for any curriculum, never Kenya's or KCSE's: %v", got)
+	}
+	curricula := b["curricula"].([]any)
+	if len(curricula) != 1 || curricula[0].(map[string]any)["code"] != "UG_CBC" || curricula[0].(map[string]any)["name"] != "Uganda CBC" {
+		t.Errorf("only the curriculum they study to choose from: %v", curricula)
+	}
+	if code, _ := w.Call(learner, http.MethodGet, "/api/v1/learner/catalogue/?curriculum=KE_KICD_CBE", nil); code != http.StatusForbidden {
+		t.Errorf("a curriculum they don't study is refused: %d", code)
+	}
+
+	newcomer := w.Person("student", "", 0)
+	_, b = w.Call(newcomer, http.MethodGet, "/api/v1/learner/catalogue/", nil)
+	if got := slugs(b); len(got) != 1 || len(b["curricula"].([]any)) != 0 {
+		t.Errorf("with no curriculum yet, only what is for any curriculum: %v %v", got, b["curricula"])
+	}
+	if code, _ := w.Call(0, http.MethodGet, "/api/v1/learner/catalogue/", nil); code != http.StatusUnauthorized {
+		t.Errorf("a learner's catalogue needs them signed in: %d", code)
 	}
 }
