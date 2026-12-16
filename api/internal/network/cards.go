@@ -37,6 +37,12 @@ type Card struct {
 	Tags []string `json:"tags"`
 	// Featured is true while Maple is featuring the school.
 	Featured bool `json:"featured"`
+	// Kind is the school's type, such as "Secondary School"; null when it hasn't said.
+	Kind *string `json:"kind"`
+	// Teachers is how many teachers the school published, 0 when it hasn't.
+	Teachers int32 `json:"teachers"`
+	// Photos are all its gallery photos, the campus first.
+	Photos []string `json:"photos"`
 }
 
 // Prefs is what a learner chose to share for matching. Only they read it.
@@ -83,6 +89,15 @@ func assetLink(key *string) *string {
 	return &u
 }
 
+// assetLinks are the keys' links, in order; never nil, so an empty list reads as [].
+func assetLinks(keys []string) []string {
+	out := make([]string, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, site.AssetURL(k))
+	}
+	return out
+}
+
 // withCards fills in each profile's card for the user.
 func (s *PostgresStore) withCards(ctx context.Context, user int64, profiles []Profile) error {
 	if len(profiles) == 0 {
@@ -97,7 +112,7 @@ func (s *PostgresStore) withCards(ctx context.Context, user int64, profiles []Pr
 		ids = append(ids, p.ID)
 	}
 	rows, err := s.pool.Query(ctx, `SELECT school_id, gallery[1], crest, reviews_before, rating_points_before, map_lat::float8, map_lng::float8, tags,
-		COALESCE(featured_until > now(), false)
+		COALESCE(featured_until > now(), false), NULLIF(school_type, ''), teachers, gallery
 		FROM network_profiles WHERE school_id = ANY($1)`, ids)
 	if err != nil {
 		return fmt.Errorf("load cards: %w", err)
@@ -108,11 +123,14 @@ func (s *PostgresStore) withCards(ctx context.Context, user int64, profiles []Pr
 		photo, crest    *string
 		reviews, points int32
 		lat, lng        *float64
-		tags            []string
+		tags, gallery   []string
 		featured        bool
+		kind            *string
+		teachers        int32
 	)
-	_, err = pgx.ForEachRow(rows, []any{&id, &photo, &crest, &reviews, &points, &lat, &lng, &tags, &featured}, func() error {
-		c := Card{Photo: assetLink(photo), Crest: assetLink(crest), Rating: rating(points, reviews), Reviews: reviews, Tags: tags, Featured: featured}
+	_, err = pgx.ForEachRow(rows, []any{&id, &photo, &crest, &reviews, &points, &lat, &lng, &tags, &featured, &kind, &teachers, &gallery}, func() error {
+		c := Card{Photo: assetLink(photo), Crest: assetLink(crest), Rating: rating(points, reviews), Reviews: reviews, Tags: tags, Featured: featured,
+			Kind: kind, Teachers: teachers, Photos: assetLinks(gallery)}
 		if centre != nil && lat != nil && lng != nil {
 			km := distanceKm(*centre, point{*lat, *lng})
 			c.Km = &km

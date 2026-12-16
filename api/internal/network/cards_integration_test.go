@@ -184,3 +184,25 @@ func TestOnlyASchoolMapleIsFeaturingNowIsMarkedFeatured(t *testing.T) {
 		t.Errorf("the profile says so too: %v", one["featured"])
 	}
 }
+
+func TestTheProfileShowsTheSchoolsTypeTeachersAndEveryPhoto(t *testing.T) {
+	w := newWorld(t)
+	learner := w.Person("student", "", 0)
+	district := "Profile " + token()
+	full := listed(w, "Full", profile{district: district})
+	plain := listed(w, "Plain", profile{district: district})
+	mustExec(t, w, `UPDATE network_profiles SET school_type = 'Secondary School', teachers = 25,
+		gallery = '{network/campus.png,network/robotics.png}' WHERE school_id = $1`, full)
+
+	_, one := w.Call(learner, http.MethodGet, schoolPath(full, ""), nil)
+	if one["kind"] != "Secondary School" || one["teachers"] != float64(25) {
+		t.Fatalf("the profile shows the school's type and the teachers it published: %v %v", one["kind"], one["teachers"])
+	}
+	if fmt.Sprint(one["photos"]) != fmt.Sprint([]string{site.AssetURL("network/campus.png"), site.AssetURL("network/robotics.png")}) {
+		t.Fatalf("the profile shows every photo, the campus first: %v", one["photos"])
+	}
+	_, bare := w.Call(learner, http.MethodGet, schoolPath(plain, ""), nil)
+	if bare["kind"] != nil || bare["teachers"] != float64(0) || fmt.Sprint(bare["photos"]) != "[]" {
+		t.Fatalf("a school that published none of these shows none: %v %v %v", bare["kind"], bare["teachers"], bare["photos"])
+	}
+}

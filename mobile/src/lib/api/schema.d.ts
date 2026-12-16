@@ -45029,6 +45029,12 @@ export interface components {
             tags: string[];
             /** @description True while Maple is featuring the school */
             featured: boolean;
+            /** @description The school's type, such as Secondary School; null when it hasn't said */
+            kind: string | null;
+            /** @description How many teachers the school published; 0 when it hasn't */
+            teachers: number;
+            /** @description All its gallery photos */
+            photos: string[];
         };
         NetworkPerson: {
             /** Format: int64 */

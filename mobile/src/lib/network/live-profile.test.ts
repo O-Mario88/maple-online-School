@@ -31,6 +31,11 @@ const school = {
   views: 10,
   listed_at: '2026-01-01T00:00:00Z',
   featured: false,
+  kind: null,
+  teachers: 0,
+  photos: [],
+  crest: null,
+  photo: null,
 } as unknown as ApiSchool;
 
 const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
@@ -98,6 +103,37 @@ describe("a real school's network profile", () => {
     expect(quiet.highlights.map((h) => h.label)).toEqual(['Programs']);
     expect(quiet.updates).toEqual([]);
     expect(quiet.gallery).toEqual([]);
+  });
+});
+
+describe("a school that published its type, teachers, crest and photos", () => {
+  const published = {
+    ...school,
+    kind: 'Secondary School',
+    teachers: 25,
+    crest: 'http://api/media/crest.png',
+    photos: ['http://api/media/campus.jpg', 'http://api/media/robotics.jpg', 'http://api/media/trophy.jpg'],
+  } as ApiSchool;
+  const sp = profileFrom(published, [post({})], { apiBase: 'http://api', now: NOW, art });
+
+  it('is drawn with its own type, crest and pictures instead of the stand-ins', () => {
+    expect(sp.kind).toBe('Secondary School');
+    expect(sp.crest).toEqual({ uri: 'http://api/media/crest.png' });
+    expect(sp.banner).toEqual({ uri: 'http://api/media/campus.jpg' });
+    expect(sp.about.photo).toEqual({ uri: 'http://api/media/robotics.jpg' });
+    // The gallery is its photos after the campus, then its posts' pictures.
+    expect(sp.gallery).toEqual([{ uri: 'http://api/media/robotics.jpg' }, { uri: 'http://api/media/trophy.jpg' }, { uri: 'http://api/m/a/' }]);
+  });
+
+  it('counts its teachers in the highlights, and its own posts carry its crest without a follow button', () => {
+    expect(sp.highlights.map((h) => [h.label, h.value])).toEqual([
+      ['Learners', '1,200'],
+      ['Pass Rate', '98%'],
+      ['Teachers', '25'],
+      ['Years', '12'],
+    ]);
+    expect(sp.posts[0].author.avatar).toEqual({ uri: 'http://api/media/crest.png' });
+    expect(sp.posts[0].follow).toBe(false);
   });
 });
 

@@ -517,6 +517,7 @@
  {
   "route": "/network/schools/[slug]",
   "url": "/network/schools/riverside",
+  "live": "/network/schools/riverside-secondary",
   "role": "STUDENT"
  },
  {

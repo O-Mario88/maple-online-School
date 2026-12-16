@@ -90,6 +90,11 @@ func run() error {
 			return fmt.Errorf("%s: %w", step.name, err)
 		}
 	}
+	profileSchool, err := s.seedProfileSchool(*appRoot, time.Now())
+	if err != nil {
+		return fmt.Errorf("school network profile: %w", err)
+	}
+	fmt.Printf("Listed %s on the School Network, apart from the directory's Riverside.\n", profileSchool)
 	pages, images, err := seedPages(ctx, pool, *pagesPath, *appRoot)
 	if err != nil {
 		return fmt.Errorf("sample pages: %w", err)

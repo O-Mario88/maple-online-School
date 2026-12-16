@@ -4,6 +4,7 @@
  * rate, learner count or founding year it left out is left out here too.
  */
 import type { Picture } from '@/components/picture';
+import { apiLink } from '@/lib/api/api-url';
 import type { components } from '@/lib/api/schema';
 
 import type { SchoolCard } from './feed';
@@ -34,7 +35,8 @@ function highlights(s: ApiSchool, now: Date): SchoolProfile['highlights'] {
   const out: SchoolProfile['highlights'][number][] = [];
   if (s.learners > 0) out.push({ value: n(s.learners), label: 'Learners', icon: 'people' });
   if (s.pass_rate) out.push({ value: `${s.pass_rate.rate}%`, label: 'Pass Rate', icon: 'trophy' });
-  if (s.programs.length) out.push({ value: n(s.programs.length), label: 'Programs', icon: 'cap' });
+  if (s.teachers > 0) out.push({ value: n(s.teachers), label: 'Teachers', icon: 'cap' });
+  else if (s.programs.length) out.push({ value: n(s.programs.length), label: 'Programs', icon: 'cap' });
   if (s.established) out.push({ value: n(now.getFullYear() - s.established), label: 'Years', icon: 'library' });
   return out;
 }
@@ -93,20 +95,33 @@ export function schoolCardFrom(s: ApiSchool, art: Pick<ProfileArt, 'photo' | 'cr
   };
 }
 
+/** The school's own pictures where it published them, else the stand-ins: its crest, its campus, then its next photo. */
+function pictures(s: ApiSchool, x: { apiBase: string; art: ProfileArt }) {
+  const photos = s.photos.map((u) => ({ uri: apiLink(u, x.apiBase) }));
+  return {
+    crest: s.crest ? { uri: apiLink(s.crest, x.apiBase) } : x.art.crest,
+    banner: photos[0] ?? x.art.banner,
+    photo: photos[1] ?? photos[0] ?? x.art.photo,
+    more: photos.slice(1),
+  };
+}
+
 export function profileFrom(s: ApiSchool, posts: readonly ApiNetPost[], x: { apiBase: string; now: Date; art: ProfileArt }): SchoolProfile {
   const own = posts.filter((p) => p.school?.id === s.id);
-  const images = own.flatMap((p) => p.images.map((u) => ({ uri: x.apiBase + u })));
+  const art = pictures(s, x);
+  const images = [...art.more, ...own.flatMap((p) => p.images.map((u) => ({ uri: x.apiBase + u })))];
   const latest = own[0];
+  const kind = s.kind || and(s.levels) || 'School';
   return {
     id: s.id,
     following: own.some((p) => p.following),
     slug: s.slug,
     name: s.name,
     verified: true,
-    kind: and(s.levels) || 'School',
+    kind,
     place: place(s),
-    banner: x.art.banner,
-    crest: x.art.crest,
+    banner: art.banner,
+    crest: art.crest,
     about: {
       title: 'About Our School',
       body: s.blurb,
@@ -115,11 +130,15 @@ export function profileFrom(s: ApiSchool, posts: readonly ApiNetPost[], x: { api
         { label: s.stay, icon: 'building' as const },
         { label: and(s.programs), icon: 'people' as const },
       ].filter((c) => c.label),
-      photo: x.art.photo,
+      photo: art.photo,
     },
     highlights: highlights(s, x.now),
     updates: latest ? [{ title: firstLine(latest), ago: agoLabel(latest.created_at, x.now), image: latest.images[0] ? { uri: x.apiBase + latest.images[0] } : x.art.photo }] : [],
-    posts: own.map((p) => feedPostFrom(p, x.apiBase, x.now)),
+    // On its own page a post is the school's: it carries its crest, with no button to follow it.
+    posts: own.map((p) => {
+      const fp = feedPostFrom(p, x.apiBase, x.now);
+      return { ...fp, author: { ...fp.author, avatar: art.crest }, follow: false };
+    }),
     programs: s.programs.map((title) => ({ title, detail: and(s.curricula) })),
     admissions: admissions(s, x.now),
     jobs: s.vacancies.map((v) => ({ title: v.title, meta: `${v.kind} · ${s.town} · Apply by: ${formatDay(v.closes_on)}` })),

@@ -37,7 +37,8 @@ const PIXEL_THRESHOLD = 48;
 const MAX_COMPARED_HEIGHT = 4000;
 
 type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ONBOARDING' | 'ADMIN' | 'NONE';
-type DesignPage = { route: string; url: string; role: Role };
+/** `live` is the real page's link where the real record's differs from the sample's, such as a second test school's. */
+type DesignPage = { route: string; url: string; role: Role; live?: string };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
@@ -164,7 +165,7 @@ for (const size of SIZES)
           await sample.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
           await settle(sample);
           const a = await sample.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
-          await live.goto(`${LIVE}${p.url}`);
+          await live.goto(`${LIVE}${p.live ?? p.url}`);
           await settle(live);
           const b = await live.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-live.png`) });
           const pct = Math.round((await diffPct(live, a, b)) * 10) / 10;

@@ -36,6 +36,9 @@ const school = (over: Partial<ApiSchool> = {}): ApiSchool => ({
   km: null,
   tags: [],
   featured: false,
+  kind: null,
+  teachers: 0,
+  photos: [],
   ...over,
 });
 

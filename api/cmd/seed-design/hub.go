@@ -297,7 +297,10 @@ func (s *seeder) storeImage(blobs media.DiskBlobs, owner int64, file string) (st
 	}
 	var id string
 	err = s.pool.QueryRow(s.ctx, `INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
-		VALUES ($1, $2, $3, $4, $5) RETURNING id::text`, owner, http.DetectContentType(data), len(data), hex.EncodeToString(sum[:]), key).Scan(&id)
+		VALUES ($1, $2, $3, $4, $5)
+		-- The same picture stored again (by another sample) is the file already stored under its key.
+		ON CONFLICT (storage_key) DO UPDATE SET storage_key = EXCLUDED.storage_key
+		RETURNING id::text`, owner, http.DetectContentType(data), len(data), hex.EncodeToString(sum[:]), key).Scan(&id)
 	return id, err
 }
 
