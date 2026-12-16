@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     height: 40,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -640,7 +640,8 @@ const styles = StyleSheet.create({
   primaryText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 14,
+    // 13 so the longest group names (People & Admissions, Learning & Academic) fit the 232px sidebar whole.
+    fontSize: 13,
     fontWeight: '500',
     color: SECONDARY_TEXT,
   },
