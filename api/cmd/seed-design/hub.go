@@ -9,10 +9,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/media"
 )
@@ -53,6 +56,7 @@ type hubLiveClass struct {
 	End     string `json:"end"`
 	Teacher string `json:"teacher"`
 	Face    string `json:"face"`
+	Thumb   string `json:"thumb"`
 	Domain  string `json:"domain"`
 }
 
@@ -474,18 +478,45 @@ func (s *seeder) hubClass(subject, teacherName string, school, level int64) (int
 // (as many held by now as the sample says), each upcoming one from its start day, and a one-off
 // bootcamp for any other bootcamp session the sample's week shows. The learner is in all but the
 // upcoming ones.
+// examBoards are the words a sample session may leave out when it names its bootcamp.
+var examBoards = map[string]bool{"UNEB": true, "NCDC": true}
+
+// campOf is the listed bootcamp a sample session's bootcamp name refers to (every word of the listed title but
+// the exam board is in it), or the name itself when it refers to none.
+func campOf(listed []string, camp string) string {
+	words := strings.FieldsFunc(camp, func(r rune) bool { return r == ' ' || r == '·' })
+	for _, title := range listed {
+		all := true
+		for _, w := range strings.Fields(title) {
+			if !examBoards[w] && !slices.Contains(words, w) {
+				all = false
+				break
+			}
+		}
+		if all {
+			return title
+		}
+	}
+	return camp
+}
+
 func (s *seeder) hubBootcamps(learner int64, shift int) error {
 	sampleNow := hubAt(s.data.Hub.Now.Day, s.data.Hub.Now.Time, 0)
 	known := map[string][]planned{}
 	hosts := map[string]string{}
+	listed := make([]string, len(s.data.Hub.Bootcamps))
+	for i, c := range s.data.Hub.Bootcamps {
+		listed[i] = c.Title
+	}
 	for _, x := range s.data.Hub.Sessions {
 		if x.Kind != "bootcamp" {
 			continue
 		}
-		camp, title, _ := strings.Cut(x.Title, ": ")
+		name, title, _ := strings.Cut(x.Title, ": ")
 		if strings.TrimSpace(title) == "" {
-			title = camp
+			title = name
 		}
+		camp := campOf(listed, name)
 		known[camp] = append(known[camp], planned{title: title, start: hubAt(x.Day, x.Start, 0), minutes: minutesBetween(x.Start, x.End),
 			attended: x.Attended != nil && *x.Attended, recording: x.Recording})
 		hosts[camp] = x.Teacher
@@ -605,12 +636,30 @@ func campShort(title string) string {
 	return strings.NewReplacer("UCE ", "", "Mathematics", "Maths", " Practical Skills", "").Replace(title)
 }
 
-// hubOpenClasses makes the sample's open classes: its upcoming live class cards, its "this week"
-// offers, and the help sessions on the learner's schedule (already on their calendar).
+// subjectLevel is the class level a subject such as "S3 Mathematics" names, or "" when it names none.
+func subjectLevel(subject string) string {
+	if m := levelSubject.FindStringSubmatch(subject); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// hubSiteKey is the site image key for a live class card's picture.
+func hubSiteKey(file string) string {
+	return "livehub/" + strings.ToLower(filepath.Base(file))
+}
+
+// hubOpenClasses makes the sample's open classes: its upcoming live class cards (with their pictures and the
+// level their subject names), its "this week" offers, and the help sessions on the learner's schedule (already
+// on their calendar).
 func (s *seeder) hubOpenClasses(learner int64, shift int) error {
 	for _, c := range s.data.Hub.LiveClasses {
 		x := hubSession{Day: c.Day, Start: c.Start, End: c.End, Kind: "school", Title: c.Title, Teacher: c.Teacher}
-		if _, err := s.openClass(x, c.Subject, c.Domain, shift, 0); err != nil {
+		id, err := s.openClass(x, c.Subject, c.Domain, shift, 0)
+		if err != nil {
+			return err
+		}
+		if err := s.openClassPicture(id, c); err != nil {
 			return err
 		}
 	}
@@ -628,6 +677,22 @@ func (s *seeder) hubOpenClasses(learner int64, shift int) error {
 		}
 	}
 	return nil
+}
+
+// openClassPicture stores a live class card's picture as a site image and gives the class it and its level.
+func (s *seeder) openClassPicture(id int64, c hubLiveClass) error {
+	var photo *string
+	if c.Thumb != "" {
+		key := hubSiteKey(c.Thumb)
+		err := pgx.BeginFunc(s.ctx, s.pool, func(tx pgx.Tx) error {
+			return storeSiteAssets(s.ctx, tx, filepath.Join("..", "mobile"), map[string]string{key: c.Thumb})
+		})
+		if err != nil {
+			return fmt.Errorf("the picture of %s: %w", c.Title, err)
+		}
+		photo = &key
+	}
+	return s.exec(`UPDATE open_classes SET photo_asset = $2, level = $3 WHERE id = $1`, id, photo, subjectLevel(c.Subject))
 }
 
 // openClass makes one open class from a sample session, on the learner's calendar when savedBy is set.

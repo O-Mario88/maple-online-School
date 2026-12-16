@@ -48133,6 +48133,8 @@ export interface components {
             description?: string | null;
             hostName: string;
             subject: string;
+            /** @description The class's level, such as S3 */
+            level: string;
             /** Format: date-time */
             scheduledStart?: string | null;
             durationMinutes?: number;
@@ -48853,6 +48855,14 @@ export interface components {
             ends_at: string;
             /** @description On your calendar */
             saved: boolean;
+            /** @description The curriculum it follows */
+            board: string;
+            /** @description The class level it is for */
+            level: string;
+            /** @description The class's own picture */
+            class_photo_url: string | null;
+            /** @description Learners who added it to their calendar */
+            learners: number;
         };
         Reminder: {
             item: string;

@@ -13,6 +13,10 @@ const open = (id: number, startsInHours: number, saved = false) => ({
   starts_at: new Date(NOW.getTime() + startsInHours * 3_600_000).toISOString(),
   ends_at: new Date(NOW.getTime() + (startsInHours + 1) * 3_600_000).toISOString(),
   saved,
+  board: '',
+  level: '',
+  class_photo_url: null,
+  learners: 0,
 });
 
 describe('suggestLiveLessons', () => {

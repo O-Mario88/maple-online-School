@@ -22,6 +22,7 @@ const live = (id: number, start: string | null, extra: Partial<LiveSession> = {}
     title: 'Fractions and Decimals',
     hostName: 'Ms. Achieng',
     subject: 'Mathematics',
+    level: 'S3',
     ...extra,
   }) as LiveSession;
 
@@ -64,8 +65,8 @@ describe('the classes hub from the API', () => {
       start: '09:00',
       end: '09:45',
       kind: 'school',
-      title: 'Mathematics - Fractions and Decimals',
-      short: 'Mathematics - Fractions and Decimals',
+      title: 'S3 Mathematics · Fractions and Decimals',
+      short: 'S3 Mathematics · Fractions and Decimals',
       teacher: 'Ms. Achieng',
       context: 'School Class',
       icon: 'math',
@@ -81,7 +82,7 @@ describe('the classes hub from the API', () => {
 
   it("shows live and coming classes as cards with the subject's picture", () => {
     expect(hub.liveClasses.map((c) => c.id)).toEqual(['live-1', 'live-3']);
-    expect(hub.liveClasses[0]).toMatchObject({ subject: 'Mathematics', title: 'Fractions and Decimals', start: '09:00', end: '09:45', thumb: 1, face: TEACHER_ART });
+    expect(hub.liveClasses[0]).toMatchObject({ subject: 'S3 Mathematics', title: 'Fractions and Decimals', start: '09:00', end: '09:45', thumb: 1, face: TEACHER_ART });
     expect(hub.liveClasses[1].thumb).toBe(3);
   });
 
@@ -149,6 +150,10 @@ describe('open classes on the hub', () => {
     starts_at: start,
     ends_at: new Date(new Date(start).getTime() + 45 * 60_000).toISOString(),
     saved: false,
+    board: '',
+    level: '',
+    class_photo_url: null,
+    learners: 0,
     ...extra,
   });
   // Wednesday 21 Oct 2026, 09:20 in Kampala.
@@ -165,6 +170,14 @@ describe('open classes on the hub', () => {
     open(10, '2026-10-27T13:00:00Z', { subject: 'English', title: 'Within seven days' }),
   ];
   const hub = hubFromApi({ ...input, openClasses: classes, reminders: ['open:3', 'live:3'] });
+
+  it("puts the open classes at the learner's own level first, with the class's own picture", () => {
+    const elsewhere = open(20, '2026-10-21T06:10:00Z', { level: 'Year 10', board: 'IGCSE', class_photo_url: '/api/v1/site/assets/home/a.jpg' });
+    const mine = open(21, '2026-10-21T08:30:00Z', { level: 'S3', subject: 'S3 Mathematics', class_photo_url: '/api/v1/site/assets/livehub/c.png' });
+    const ours = hubFromApi({ ...input, openClasses: [elsewhere, mine], reminders: [] });
+    expect(ours.liveClasses.map((c) => c.id).slice(0, 2)).toEqual(['open-21', 'open-20']);
+    expect(ours.liveClasses[0].thumb).toEqual({ uri: 'http://api/api/v1/site/assets/livehub/c.png' });
+  });
 
   it("shows the next open classes as cards, with the host's photo and the learning domain", () => {
     expect(hub.liveClasses.map((c) => c.id)).toEqual(['open-1', 'open-2', 'open-3', 'open-4']);

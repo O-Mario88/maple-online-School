@@ -53,6 +53,7 @@ type Session struct {
 	Description        *string    `json:"description"`
 	HostName           string     `json:"hostName"`
 	Subject            string     `json:"subject"`
+	Level              string     `json:"level"` // the class's level, such as S3
 	ScheduledStartAlt  *time.Time `json:"scheduledStart"`
 	DurationAlt        int32      `json:"durationMinutes"`
 	EnrolledAlt        int32      `json:"enrolledCount"`

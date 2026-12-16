@@ -49,7 +49,9 @@ type Scheduled = LiveSession & { scheduled_start: string };
 
 const isScheduled = (s: LiveSession): s is Scheduled => s.scheduled_start != null && s.status !== 'cancelled';
 const endOf = (s: Scheduled) => new Date(new Date(s.scheduled_start).getTime() + s.duration_minutes * 60_000);
-const fullTitle = (s: LiveSession) => (s.subject ? `${s.subject} - ${s.title}` : s.title);
+/** The class's level and subject, as the designs name a lesson: "S3 Mathematics". */
+const classOf = (s: LiveSession) => [s.level, s.subject].filter(Boolean).join(' ');
+const fullTitle = (s: LiveSession) => (s.subject ? `${classOf(s)} · ${s.title}` : s.title);
 
 function schoolSession(s: Scheduled): HubSession {
   return {
@@ -78,7 +80,7 @@ function thumbFor(subject: string, thumbs: HubThumbs): Picture {
 function liveCard(s: Scheduled, thumbs: HubThumbs): HubLiveClass {
   return {
     id: `live-${s.id}`,
-    subject: s.subject || 'Class',
+    subject: classOf(s) || 'Class',
     title: s.title,
     day: schoolDay(s.scheduled_start),
     start: timeOfDay(s.scheduled_start),
@@ -103,7 +105,7 @@ function openCard(c: ApiOpenClass, input: HubInput): HubLiveClass {
     end: timeOfDay(c.ends_at),
     teacher: c.host_name,
     face: c.photo_url ? { uri: input.apiBase + c.photo_url } : TEACHER_ART,
-    thumb: thumbFor(c.subject, input.thumbs),
+    thumb: c.class_photo_url ? { uri: input.apiBase + c.class_photo_url } : thumbFor(c.subject, input.thumbs),
     ...(c.domain ? { domain: c.domain } : {}),
     openId: c.id,
     remindItem: `open:${c.id}`,
@@ -142,10 +144,16 @@ function campRows(camps: readonly ApiBootcamp[]): ApiBootcamp[] {
   return [...ongoing.slice(0, 1), ...booked, ...next].slice(0, CAMP_ROWS);
 }
 
-/** Open classes first (soonest first), topped up with the learner's school live classes. */
+/**
+ * Open classes first, those at the learner's own class levels (their school classes') before the rest, soonest
+ * first, topped up with the learner's school live classes.
+ */
 function liveCards(input: HubInput, scheduled: readonly Scheduled[]): HubLiveClass[] {
+  const levels = new Set(scheduled.map((s) => s.level).filter(Boolean));
+  const elsewhere = (c: ApiOpenClass) => (levels.has(c.level) ? 0 : 1);
   const open = input.openClasses
     .filter((c) => c.kind === 'class' && openEnd(c) > input.now)
+    .sort((a, b) => elsewhere(a) - elsewhere(b))
     .slice(0, LIVE_CARDS)
     .map((c) => openCard(c, input));
   const school = scheduled

@@ -90,3 +90,28 @@ func TestAHubSessionsTitleNamesItsLevelSubjectAndTopic(t *testing.T) {
 		}
 	}
 }
+
+func TestASampleBootcampSessionJoinsTheListedBootcampItNames(t *testing.T) {
+	listed := []string{"UNEB UCE Mathematics Construct Prep", "NCDC S3–S4 Science Practical Skills"}
+	cases := map[string]string{
+		"S3–S4 Mathematics · UCE Construct Prep":  "UNEB UCE Mathematics Construct Prep",
+		"UNEB UCE Mathematics Construct Clinic":   "UNEB UCE Mathematics Construct Clinic",
+		"S3 Chemistry · Acids, Bases & Salts Lab": "S3 Chemistry · Acids, Bases & Salts Lab",
+	}
+	for session, want := range cases {
+		if got := campOf(listed, session); got != want {
+			t.Errorf("%q: got %q, want %q", session, got, want)
+		}
+	}
+}
+
+func TestAnOpenClassIsAtTheLevelItsSubjectNames(t *testing.T) {
+	for subject, want := range map[string]string{"S3 Mathematics": "S3", "P7 English": "P7", "General": "", "O-Level Science": ""} {
+		if got := subjectLevel(subject); got != want {
+			t.Errorf("%q: got %q, want %q", subject, got, want)
+		}
+	}
+	if got := hubSiteKey("assets/images/mock/livehub-class-1.png"); got != "livehub/livehub-class-1.png" {
+		t.Errorf("the class picture's site key: %q", got)
+	}
+}

@@ -81,7 +81,34 @@ func (s *PostgresStore) ListSessions(ctx context.Context, v Viewer, status *stri
 		sess = linkFor(v, sess)
 		out = append(out, sess)
 	}
-	return out, count, nil
+	out, err = s.withLevels(ctx, out)
+	return out, count, err
+}
+
+// withLevels names each session's class level.
+func (s *PostgresStore) withLevels(ctx context.Context, sessions []Session) ([]Session, error) {
+	classes := make([]int64, len(sessions))
+	for i, x := range sessions {
+		classes[i] = x.class
+	}
+	rows, err := s.pool.Query(ctx, `SELECT c.id, cl.name FROM classes_class c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = ANY($1)`, classes)
+	if err != nil {
+		return nil, fmt.Errorf("class levels: %w", err)
+	}
+	levels := map[int64]string{}
+	var (
+		id   int64
+		name string
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { levels[id] = name; return nil }); err != nil {
+		return nil, fmt.Errorf("class levels: %w", err)
+	}
+	out := make([]Session, len(sessions))
+	for i, x := range sessions {
+		x.Level = levels[x.class]
+		out[i] = x
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) Session(ctx context.Context, v Viewer, sessionID int64) (Session, error) {
@@ -96,7 +123,11 @@ func (s *PostgresStore) Session(ctx context.Context, v Viewer, sessionID int64) 
 	}
 	sess := toSession(r)
 	sess = linkFor(v, sess)
-	return sess, nil
+	out, err := s.withLevels(ctx, []Session{sess})
+	if err != nil {
+		return Session{}, err
+	}
+	return out[0], nil
 }
 
 // MeetingLink is a session's room link, read only to issue it to someone joining.

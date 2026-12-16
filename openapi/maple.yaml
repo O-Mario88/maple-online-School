@@ -21915,7 +21915,7 @@ components:
         total_learners: { type: integer, description: Different learners who attended over the whole range }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -21933,6 +21933,7 @@ components:
         description: { type: [string, "null"] }
         hostName: { type: string }
         subject: { type: string }
+        level: { type: string, description: "The class's level, such as S3" }
         scheduledStart: { type: [string, "null"], format: date-time }
         durationMinutes: { type: integer }
         enrolledCount: { type: integer }
@@ -22574,7 +22575,7 @@ components:
         created_at: { type: string, format: date-time }
     OpenClass:
       type: object
-      required: [id, title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved]
+      required: [id, title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved, board, level, class_photo_url, learners]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
@@ -22587,6 +22588,10 @@ components:
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
         saved: { type: boolean, description: On your calendar }
+        board: { type: string, description: The curriculum it follows, or empty }
+        level: { type: string, description: The class level it is for, such as S3, or empty }
+        class_photo_url: { type: [string, "null"], description: The class's own picture }
+        learners: { type: integer, description: Learners who added it to their calendar }
     Reminder:
       type: object
       required: [item, title, starts_at, send_at, sent_at]

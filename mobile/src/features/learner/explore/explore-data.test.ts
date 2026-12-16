@@ -56,6 +56,7 @@ const session = (over: Partial<LiveSession>): LiveSession => ({
   lesson: 3,
   title: 'Quadratic Equations',
   hostName: 'Mr. James Kato',
+  level: 'S3',
   subject: 'Mathematics',
   ...over,
 });

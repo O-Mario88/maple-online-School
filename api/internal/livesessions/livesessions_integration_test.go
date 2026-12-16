@@ -185,6 +185,14 @@ func TestWhoSeesAndRunsLiveSessions(t *testing.T) {
 	if one["title"] != "Cells" || one["hostName"] == "" || one["scheduledStart"] == nil {
 		t.Errorf("session shape: %v", one)
 	}
+	var level string
+	if err := w.w.Pool.QueryRow(t.Context(), `SELECT cl.name FROM classes_class c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = $1`, w.class).Scan(&level); err != nil {
+		t.Fatal(err)
+	}
+	_, listed := w.w.Call(w.student, http.MethodGet, sessionsURL, nil)
+	if one["level"] != level || listed["results"].([]any)[0].(map[string]any)["level"] != level {
+		t.Errorf("a session names its class's level, %q: %v", level, one["level"])
+	}
 
 	refused := []struct {
 		name string

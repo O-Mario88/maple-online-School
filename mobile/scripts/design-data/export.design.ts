@@ -99,7 +99,7 @@ test('export the design data', async () => {
     walletUGX: lh.walletUGX,
     sessions: lh.sessions,
     thisWeek: lh.thisWeek,
-    liveClasses: lh.liveClasses.map(({ face, thumb, ...c }) => ({ ...c, face: photoPath(face) })),
+    liveClasses: lh.liveClasses.map(({ face, thumb, ...c }) => ({ ...c, face: photoPath(face), thumb: photoPath(thumb) })),
     tutors: lh.tutors.map(({ photo, ...t }) => ({ ...t, photo: photoPath(photo) })),
     bootcamps: lh.bootcamps.map(({ icon, ...b }) => b),
   };
