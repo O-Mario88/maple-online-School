@@ -48,7 +48,7 @@ publish, and sets the build order. It extends `docs/kenya-curriculum-spec.md` an
 | A4 | Built (internal/knec). KJSEA and KCBE calculators and KJSEA bands. |
 | A5 | Built (internal/sba/export.go; subject_code is Maple's code, as KNEC's own codes are unconfirmed). KNEC CBA portal CSV export for a school, grade and year. |
 | A6 | Built (migration 00294, `internal/curriculum/seniorpathways.go`). Senior School dual and triple pathway check: Kenyan schools' leaders set the tier, the API and the database refuse a dual-pathway school without STEM. The STEM rule is Edwin's specification; it is not confirmed on a Ministry or KICD page. |
-| A7 | CBE past papers by system and the legacy KCSE practice archive. |
+| A7 | Built (migration 00295, `internal/cbepapers`). `GET /api/v1/past-papers?system=CBE_26333` lists the papers of the learner's own national assessment; `GET /api/v1/past-papers/legacy-practice?strand_id=` lists KCSE papers suggested for a strand of the learner's class, practice only, and a trigger keeps that archive to legacy 8-4-4 papers. Binding CBE papers to KICD strands waits for Kenyan strands in Maple. |
 | A8 | Screens, after Edwin approves mockups. |
 
 Open with Edwin: whether Kenya runs from PP1 or from Grade 4 (the morning's spec says Grade 4, this one PP1).

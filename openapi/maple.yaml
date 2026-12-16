@@ -5325,6 +5325,47 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/past-papers:
+    get:
+      summary: The signed-in learner's Kenyan CBE past papers
+      description: "Papers of the national assessment the learner's class leads to (KPSEA, KJSEA or KCBE); none when it leads to none. KCSE papers are never listed here (docs/kenya-assessment-chain.md, A7)."
+      parameters:
+        - { name: system, in: query, required: true, schema: { type: string, enum: [CBE_26333] } }
+      responses:
+        "200":
+          description: The papers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [system, exam_code, papers]
+                properties:
+                  system: { type: string }
+                  exam_code: { type: string }
+                  papers: { type: array, items: { $ref: "#/components/schemas/NationalPastPaper" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/past-papers/legacy-practice:
+    get:
+      summary: KCSE papers suggested as optional revision for a strand of the learner's class
+      description: "The legacy 8-4-4 archive. Practice only: never the learner's exam and never counted towards CBE grading."
+      parameters:
+        - { name: strand_id, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The suggested papers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [practice_only, note, papers]
+                properties:
+                  practice_only: { type: boolean }
+                  note: { type: string }
+                  papers: { type: array, items: { $ref: "#/components/schemas/NationalPastPaper" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/:
     get:
       summary: The signed-in learner's Career Compass
@@ -15433,6 +15474,16 @@ components:
               name: { type: string }
         updated_by: { type: string }
         updated_at: { type: string, format: date-time, nullable: true }
+    NationalPastPaper:
+      type: object
+      required: [board, subject, year, title, exam, subject_name]
+      properties:
+        board: { type: string }
+        subject: { type: string }
+        year: { type: integer }
+        title: { type: string }
+        exam: { type: string }
+        subject_name: { type: string }
     LearnerAccount:
       type: object
       required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time]

@@ -3172,6 +3172,11 @@ type LedgerPolicy struct {
 	WhtThresholdUgx    int64
 }
 
+type LegacyPaperStrandSuggestion struct {
+	PastPaperID int64
+	TopicID     int64
+}
+
 type LessonNoteRead struct {
 	UserID   int64
 	LessonID int64

@@ -14278,6 +14278,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/past-papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in learner's Kenyan CBE past papers
+         * @description Papers of the national assessment the learner's class leads to (KPSEA, KJSEA or KCBE); none when it leads to none. KCSE papers are never listed here (docs/kenya-assessment-chain.md, A7).
+         */
+        get: {
+            parameters: {
+                query: {
+                    system: "CBE_26333";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            system: string;
+                            exam_code: string;
+                            papers: components["schemas"]["NationalPastPaper"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/past-papers/legacy-practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * KCSE papers suggested as optional revision for a strand of the learner's class
+         * @description The legacy 8-4-4 archive. Practice only: never the learner's exam and never counted towards CBE grading.
+         */
+        get: {
+            parameters: {
+                query: {
+                    strand_id: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The suggested papers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            practice_only: boolean;
+                            note: string;
+                            papers: components["schemas"]["NationalPastPaper"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/": {
         parameters: {
             query?: never;
@@ -42374,6 +42469,14 @@ export interface components {
             updated_by: string;
             /** Format: date-time */
             updated_at: string | null;
+        };
+        NationalPastPaper: {
+            board: string;
+            subject: string;
+            year: number;
+            title: string;
+            exam: string;
+            subject_name: string;
         };
         LearnerAccount: {
             full_name: string;
