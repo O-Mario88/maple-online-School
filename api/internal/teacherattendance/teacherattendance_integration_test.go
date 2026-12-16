@@ -45,7 +45,7 @@ func newWorld(t *testing.T) world {
 	// An S3 class in the school's Mathematics: the register calls its course O-Level Mathematics.
 	w.exec(t, `WITH offered AS (
 		  INSERT INTO institutions_institutionsubject (is_offered, custom_name, institution_id, subject_id)
-		  SELECT true, 'Mathematics', $2, id FROM curriculum_subject WHERE name = 'Mathematics' RETURNING id)
+		  SELECT true, 'Mathematics', $2, id FROM curriculum_subject WHERE name = 'Mathematics' ORDER BY id LIMIT 1 RETURNING id)
 		UPDATE classes_class SET institution_subject_id = (SELECT id FROM offered),
 		  class_level_id = (SELECT id FROM curriculum_classlevel WHERE name = 'S3') WHERE id = $1`, w.class, school)
 	t.Cleanup(func() {

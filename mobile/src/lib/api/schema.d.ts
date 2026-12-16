@@ -21276,12 +21276,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The Coverage Centre, every class Maple teaches (platform admins)
-         * @description Primary 4 to Senior 6, each class's topics and learning outcomes on its curriculum and how many Maple teaches, practises or assesses with a counted resource, summed; and for each kind of resource, how many topics still miss it (docs/curriculum-ncdc.md). Built from the same matrix as a class's coverage; outcomes are counted, never resources, and a kind marked not applicable is never missing.
+         * The Coverage Centre, every class Maple teaches in one curriculum (platform admins)
+         * @description One curriculum's classes (Uganda's Primary 4 to Senior 6 unless another is named), each class's topics and learning outcomes on its curriculum and how many Maple teaches, practises or assesses with a counted resource, summed; and for each kind of resource, how many topics still miss it (docs/curriculum-ncdc.md). Built from the same matrix as a class's coverage; outcomes are counted, never resources, and a kind marked not applicable is never missing. Curricula are never mixed.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The curriculum's code or an old name, such as UG_CBC, UG_NCDC or KE_KICD_CBE; UG_CBC when left out. */
+                    curriculum?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -21299,6 +21302,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
             };
         };
         put?: never;

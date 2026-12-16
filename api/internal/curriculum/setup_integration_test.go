@@ -62,7 +62,9 @@ func TestAnAccountSetsUpItsCurriculumClassAndSubjects(t *testing.T) {
 		t.Errorf("nothing is set up yet, and the page knows the account's role: %v", b)
 	}
 	countries := b["countries"].([]any)
-	if len(countries) == 0 || countries[0].(map[string]any)["code"] != "UG" || countries[0].(map[string]any)["name"] != "Uganda" {
+	if !slices.ContainsFunc(countries, func(c any) bool {
+		return c.(map[string]any)["code"] == "UG" && c.(map[string]any)["name"] == "Uganda"
+	}) {
 		t.Errorf("the countries Maple has a curriculum for: %v", countries)
 	}
 
@@ -310,21 +312,44 @@ func TestATimeZoneIsKeptApartFromTheCurriculum(t *testing.T) {
 	}
 }
 
-// draftCurriculum adds an unpublished curriculum with one class level offering one subject, as Kenya's is until
-// Edwin approves its sources.
+// draftCurriculum adds an unpublished curriculum with one class level offering one subject.
 func draftCurriculum(t *testing.T, w *testkit.World) (track, level int64) {
 	t.Helper()
 	ctx := context.Background()
 	err := w.Pool.QueryRow(ctx, `
-		WITH c AS (INSERT INTO curriculum_country (code, name, active) VALUES ('KE', 'Kenya', true) RETURNING id),
+		WITH c AS (INSERT INTO curriculum_country (code, name, active) VALUES ('ZZ', 'Testland', true) RETURNING id),
 		     t AS (INSERT INTO curriculum_curriculumtrack (name, display_name, code, status, country_id)
-		           SELECT 'KICD', 'Kenya CBE', 'KE_KICD_CBE', 'draft', id FROM c RETURNING id),
+		           SELECT 'Test board', 'Testland curriculum', 'ZZ_TEST', 'draft', id FROM c RETURNING id),
 		     el AS (INSERT INTO curriculum_educationlevel (name, track_id, is_primary) SELECT 'Upper Primary', id, true FROM t RETURNING id),
 		     cl AS (INSERT INTO curriculum_classlevel (name, level_id, internal_canonical_grade) SELECT 'Grade 4', id, 4 FROM el RETURNING id)
 		SELECT (SELECT id FROM t), (SELECT id FROM cl)`).Scan(&track, &level)
 	if err != nil {
 		t.Fatalf("draft curriculum: %v", err)
 	}
+	t.Cleanup(func() {
+		// The curriculum tables are shared by every test on the database, so the draft goes when the test ends.
+		_, err := w.Pool.Exec(context.Background(), `
+			WITH s AS (DELETE FROM account_setups WHERE track_id = $1),
+			     sc AS (DELETE FROM curriculum_subjectcombination WHERE class_level_id = $2)
+			SELECT 1`, track, level)
+		if err == nil {
+			_, err = w.Pool.Exec(context.Background(), `
+				WITH cl AS (DELETE FROM curriculum_classlevel WHERE id = $2),
+				     el AS (DELETE FROM curriculum_educationlevel WHERE track_id = $1)
+				SELECT 1`, track, level)
+		}
+		if err == nil {
+			_, err = w.Pool.Exec(context.Background(), `DELETE FROM curriculum_jurisdictions WHERE track_id = $1`, track)
+		}
+		if err == nil {
+			_, err = w.Pool.Exec(context.Background(), `
+				WITH t AS (DELETE FROM curriculum_curriculumtrack WHERE id = $1 RETURNING country_id)
+				DELETE FROM curriculum_country WHERE id IN (SELECT country_id FROM t)`, track)
+		}
+		if err != nil {
+			t.Errorf("removing the draft curriculum: %v", err)
+		}
+	})
 	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_subjectcombination (is_core, class_level_id, subject_id)
 		SELECT true, $1, id FROM curriculum_subject ORDER BY id LIMIT 1`, level); err != nil {
 		t.Fatal(err)
@@ -339,11 +364,11 @@ func TestOnlyPublishedCurriculaAreOffered(t *testing.T) {
 
 	_, b := w.Call(learner, http.MethodGet, "/api/v1/curriculum/setup/", nil)
 	for _, c := range b["countries"].([]any) {
-		if c.(map[string]any)["code"] == "KE" {
+		if c.(map[string]any)["code"] == "ZZ" {
 			t.Errorf("a country whose only curriculum is a draft is not offered: %v", b["countries"])
 		}
 	}
-	choice := map[string]any{"home_country": "KE", "track_id": track, "class_level_id": level, "subject_ids": []int64{}}
+	choice := map[string]any{"home_country": "GB", "track_id": track, "class_level_id": level, "subject_ids": []int64{}}
 	if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {
 		t.Errorf("a draft curriculum can't be chosen by sending its id: %d %v", code, b)
 	}
@@ -369,7 +394,12 @@ func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
 	if err := w.Pool.QueryRow(ctx, `SELECT array_agg(country_code) FROM curriculum_jurisdictions WHERE track_id = $1`, byCode).Scan(&places); err != nil || !slices.Equal(places, []string{"UG"}) {
 		t.Errorf("Uganda is its jurisdiction, recorded apart from any learner's residence: %v %v", places, err)
 	}
-	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, display_name, code, status) VALUES ('IB', 'International Baccalaureate', 'IB', 'draft')`); err != nil {
+	tx, err := w.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, display_name, code, status) VALUES ('IB', 'International Baccalaureate', 'IB', 'draft')`); err != nil {
 		t.Errorf("a curriculum may belong to no single country: %v", err)
 	}
 	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {

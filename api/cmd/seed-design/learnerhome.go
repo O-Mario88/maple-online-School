@@ -432,7 +432,7 @@ func subjectClass(ctx context.Context, tx pgx.Tx, k *homeSchool, subject string,
 	}
 	var offered int64
 	if err := tx.QueryRow(ctx, `INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id)
-		SELECT true, $1, s.id FROM curriculum_subject s WHERE s.name = $2
+		SELECT true, $1, s.id FROM curriculum_subject s WHERE s.name = $2 ORDER BY s.id LIMIT 1
 		ON CONFLICT (institution_id, subject_id) DO UPDATE SET is_offered = true RETURNING id`, k.school, subject).Scan(&offered); err != nil {
 		return 0, fmt.Errorf("the school's subject %s: %w", subject, err)
 	}

@@ -4,8 +4,24 @@
 SELECT id, code, name, active FROM curriculum_country ORDER BY name;
 
 -- name: ListClassLevels :many
--- Only the classes Maple teaches (P4 to S6, migration 00073).
-SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel WHERE offered ORDER BY internal_canonical_grade, id;
+-- Only the classes Maple teaches (Uganda's P4 to S6, migration 00073; Kenya's Grades 4 to 9, 00287), each
+-- curriculum's together in grade order.
+SELECT cl.id, cl.name, cl.level_id, cl.internal_canonical_grade
+FROM curriculum_classlevel cl JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE cl.offered ORDER BY el.track_id, cl.internal_canonical_grade, cl.id;
+
+-- name: CurriculumByCode :one
+-- A curriculum by its stable code or one of its old names (migration 00286), published or not.
+SELECT t.id, t.code::text AS code FROM curriculum_curriculumtrack t
+WHERE t.code = sqlc.arg(code)::text
+   OR t.id = (SELECT a.track_id FROM curriculum_track_aliases a WHERE a.alias = sqlc.arg(code))
+ORDER BY (t.code = sqlc.arg(code)) DESC LIMIT 1;
+
+-- name: CurriculumClassLevels :many
+-- The classes Maple teaches in one curriculum, in grade order.
+SELECT cl.id, cl.name, cl.level_id, cl.internal_canonical_grade
+FROM curriculum_classlevel cl JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE cl.offered AND el.track_id = sqlc.arg(track_id) ORDER BY cl.internal_canonical_grade, cl.id;
 
 -- name: ListSubjects :many
 SELECT id, name, code FROM curriculum_subject ORDER BY name;

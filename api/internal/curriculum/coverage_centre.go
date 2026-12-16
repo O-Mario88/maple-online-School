@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
@@ -15,7 +16,10 @@ import (
 // same matrix a class's coverage uses (7a). A class is judged by its learning outcomes, never by how many resources
 // it has, and the gaps are the topics still missing each kind of resource, which the content queue (7b) fills.
 
-// CoverageCentre is Maple's coverage across every class it teaches.
+// defaultCoverageCurriculum is the curriculum the centre covers when none is named.
+const defaultCoverageCurriculum = "UG_CBC"
+
+// CoverageCentre is Maple's coverage across every class it teaches in one curriculum.
 type CoverageCentre struct {
 	Classes         []ClassCoverageTotal `json:"classes"`
 	Topics          int                  `json:"topics"`
@@ -44,13 +48,25 @@ type CoverageGap struct {
 }
 
 func (h *CoverageHandler) centre(w http.ResponseWriter, r *http.Request) {
-	out, err := h.store.centre(r.Context())
+	code := r.URL.Query().Get("curriculum")
+	if code == "" {
+		code = defaultCoverageCurriculum
+	}
+	out, err := h.store.centre(r.Context(), code)
 	h.write(w, http.StatusOK, out, err)
 }
 
-func (s *coverageStore) centre(ctx context.Context) (*CoverageCentre, error) {
+// centre sums the classes of one curriculum, named by its code or an old name; an unknown one is errNoCoverage.
+func (s *coverageStore) centre(ctx context.Context, curriculum string) (*CoverageCentre, error) {
 	q := dbgen.New(s.pool)
-	classes, err := q.ListClassLevels(ctx)
+	track, err := q.CurriculumByCode(ctx, curriculum)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errNoCoverage
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find the curriculum: %w", err)
+	}
+	classes, err := q.CurriculumClassLevels(ctx, track.ID)
 	if err != nil {
 		return nil, fmt.Errorf("read the classes: %w", err)
 	}
@@ -73,7 +89,7 @@ func (s *coverageStore) centre(ctx context.Context) (*CoverageCentre, error) {
 }
 
 // classTotal sums one class's matrix, adding the topics missing each kind to missing.
-func (s *coverageStore) classTotal(ctx context.Context, q *dbgen.Queries, c dbgen.ListClassLevelsRow, missing map[string]int) (ClassCoverageTotal, error) {
+func (s *coverageStore) classTotal(ctx context.Context, q *dbgen.Queries, c dbgen.CurriculumClassLevelsRow, missing map[string]int) (ClassCoverageTotal, error) {
 	total := ClassCoverageTotal{ID: c.ID, Name: c.Name, LevelID: c.LevelID}
 	d, err := s.load(ctx, q, c.ID, pgtype.Int8{})
 	if errors.Is(err, errNoCoverage) {

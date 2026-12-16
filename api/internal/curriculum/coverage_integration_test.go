@@ -489,6 +489,34 @@ func coverageCentre(t *testing.T, f *coverageFixture) (map[string]any, map[strin
 	return b, classes, gaps
 }
 
+// The Coverage Centre covers one curriculum at a time, Uganda's unless another is named by its code or an old name, so
+// Kenya's grades never sit among Uganda's classes.
+func TestTheCoverageCentreCoversOneCurriculumAtATime(t *testing.T) {
+	f := newCoverageFixture(t)
+	names := func(path string) []string {
+		t.Helper()
+		code, b := f.w.Call(f.admin, http.MethodGet, path, nil)
+		if code != http.StatusOK {
+			t.Fatalf("%s: %d %v", path, code, b)
+		}
+		var out []string
+		for _, c := range b["classes"].([]any) {
+			out = append(out, c.(map[string]any)["name"].(string))
+		}
+		return out
+	}
+	uganda := []string{"P4", "P5", "P6", "P7", "S1", "S2", "S3", "S4", "S5", "S6"}
+	if got := names("/api/v1/curriculum/coverage/?curriculum=UG_NCDC"); fmt.Sprint(got) != fmt.Sprint(uganda) {
+		t.Errorf("Uganda's curriculum by its old name: %v", got)
+	}
+	if got := names("/api/v1/curriculum/coverage/?curriculum=KE_KICD_CBE"); fmt.Sprint(got) != fmt.Sprint([]string{"Grade 4", "Grade 5", "Grade 6", "Grade 7", "Grade 8", "Grade 9"}) {
+		t.Errorf("Kenya's open grades, and only Kenya's: %v", got)
+	}
+	if code, _ := f.w.Call(f.admin, http.MethodGet, "/api/v1/curriculum/coverage/?curriculum=NOPE", nil); code != http.StatusNotFound {
+		t.Errorf("a curriculum Maple doesn't have: %d", code)
+	}
+}
+
 // The Coverage Centre (docs/curriculum-ncdc.md) sums each class's coverage by learning outcomes, never resources, and
 // counts the topics still missing each kind of resource, so the academic team sees where content is needed.
 func TestTheCoverageCentreSumsEveryClassMapleTeaches(t *testing.T) {

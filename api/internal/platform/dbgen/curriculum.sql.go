@@ -70,6 +70,65 @@ func (q *Queries) ClearAccountSetupSubjects(ctx context.Context, accountID int64
 	return err
 }
 
+const curriculumByCode = `-- name: CurriculumByCode :one
+SELECT t.id, t.code::text AS code FROM curriculum_curriculumtrack t
+WHERE t.code = $1::text
+   OR t.id = (SELECT a.track_id FROM curriculum_track_aliases a WHERE a.alias = $1)
+ORDER BY (t.code = $1) DESC LIMIT 1
+`
+
+type CurriculumByCodeRow struct {
+	ID   int64
+	Code string
+}
+
+// A curriculum by its stable code or one of its old names (migration 00286), published or not.
+func (q *Queries) CurriculumByCode(ctx context.Context, code string) (CurriculumByCodeRow, error) {
+	row := q.db.QueryRow(ctx, curriculumByCode, code)
+	var i CurriculumByCodeRow
+	err := row.Scan(&i.ID, &i.Code)
+	return i, err
+}
+
+const curriculumClassLevels = `-- name: CurriculumClassLevels :many
+SELECT cl.id, cl.name, cl.level_id, cl.internal_canonical_grade
+FROM curriculum_classlevel cl JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE cl.offered AND el.track_id = $1 ORDER BY cl.internal_canonical_grade, cl.id
+`
+
+type CurriculumClassLevelsRow struct {
+	ID                     int64
+	Name                   string
+	LevelID                int64
+	InternalCanonicalGrade int32
+}
+
+// The classes Maple teaches in one curriculum, in grade order.
+func (q *Queries) CurriculumClassLevels(ctx context.Context, trackID int64) ([]CurriculumClassLevelsRow, error) {
+	rows, err := q.db.Query(ctx, curriculumClassLevels, trackID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CurriculumClassLevelsRow{}
+	for rows.Next() {
+		var i CurriculumClassLevelsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.LevelID,
+			&i.InternalCanonicalGrade,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getSubject = `-- name: GetSubject :one
 SELECT id, name, code FROM curriculum_subject WHERE id = $1
 `
@@ -112,7 +171,9 @@ func (q *Queries) GetTopic(ctx context.Context, id int64) (GetTopicRow, error) {
 }
 
 const listClassLevels = `-- name: ListClassLevels :many
-SELECT id, name, level_id, internal_canonical_grade FROM curriculum_classlevel WHERE offered ORDER BY internal_canonical_grade, id
+SELECT cl.id, cl.name, cl.level_id, cl.internal_canonical_grade
+FROM curriculum_classlevel cl JOIN curriculum_educationlevel el ON el.id = cl.level_id
+WHERE cl.offered ORDER BY el.track_id, cl.internal_canonical_grade, cl.id
 `
 
 type ListClassLevelsRow struct {
@@ -122,7 +183,8 @@ type ListClassLevelsRow struct {
 	InternalCanonicalGrade int32
 }
 
-// Only the classes Maple teaches (P4 to S6, migration 00073).
+// Only the classes Maple teaches (Uganda's P4 to S6, migration 00073; Kenya's Grades 4 to 9, 00287), each
+// curriculum's together in grade order.
 func (q *Queries) ListClassLevels(ctx context.Context) ([]ListClassLevelsRow, error) {
 	rows, err := q.db.Query(ctx, listClassLevels)
 	if err != nil {
