@@ -252,7 +252,7 @@ function PlanPage({ resolved, startTab }: { resolved: LiveDerivedPlan; startTab?
                 <View style={st.titleLockup}>
                   <View style={st.goldRule} />
                   <View style={st.grow}>
-                    <Type role={wide ? 'displayTitle' : 'pageTitle'} tone="onDark">
+                    <Type role={wide ? 'displayTitle' : 'pageTitle'} tone="onDark" pageTitle>
                       My Personalized
                     </Type>
                     <Text style={[wide ? TypeScale.displayTitle : TypeScale.pageTitle, st.goldTitle]}>
