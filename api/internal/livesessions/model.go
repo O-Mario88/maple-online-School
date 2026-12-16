@@ -54,9 +54,11 @@ type Session struct {
 	HostName           string     `json:"hostName"`
 	Subject            string     `json:"subject"`
 	Level              string     `json:"level"` // the class's level, such as S3
-	ScheduledStartAlt  *time.Time `json:"scheduledStart"`
-	DurationAlt        int32      `json:"durationMinutes"`
-	EnrolledAlt        int32      `json:"enrolledCount"`
+	// Period is the school day's lesson period the session starts on, counted without the breaks; nil off a period.
+	Period            *int32     `json:"period"`
+	ScheduledStartAlt *time.Time `json:"scheduledStart"`
+	DurationAlt       int32      `json:"durationMinutes"`
+	EnrolledAlt       int32      `json:"enrolledCount"`
 
 	school, teacher, class int64 // who runs it, and the class it is for
 }

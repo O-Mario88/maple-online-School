@@ -347,3 +347,36 @@ func TestNoDoubleBooking(t *testing.T) {
 		t.Errorf("racing for the same hour: want one 201 and one 409, got %v", codes)
 	}
 }
+
+// A school class's session names the school day's lesson period it starts on, counted without the breaks, as
+// the learner's timetable does ("Period 4"); one that starts between periods names none.
+func TestASessionNamesTheLessonPeriodItStartsOn(t *testing.T) {
+	w := newWorld(t)
+	for _, p := range [][3]string{{"08:00", "08:40", ""}, {"08:40", "09:20", ""}, {"09:20", "10:00", ""}, {"10:00", "10:20", "Break"}, {"10:20", "11:00", ""}} {
+		if _, err := w.w.Pool.Exec(t.Context(), `INSERT INTO school_timetable_periods (institution_id, starts, ends, label) VALUES ($1, $2, $3, $4)`,
+			w.school, p[0], p[1], p[2]); err != nil {
+			t.Fatalf("add period: %v", err)
+		}
+	}
+	kampala := time.FixedZone("EAT", 3*3600)
+	day := time.Now().In(kampala).AddDate(0, 0, 9)
+	at := func(clock string) time.Time {
+		t2, _ := time.ParseInLocation("2006-01-02 15:04", day.Format(time.DateOnly)+" "+clock, kampala)
+		return t2
+	}
+	onPeriod := w.session(t, w.lessonAt(t, "published", w.class, at("10:20")))
+	between := w.session(t, w.lessonAt(t, "published", w.class, at("15:05")))
+
+	_, list := w.w.Call(w.student, http.MethodGet, sessionsURL, nil)
+	periods := map[int64]any{}
+	for _, row := range list["results"].([]any) {
+		r := row.(map[string]any)
+		periods[testkit.ID(r)] = r["period"]
+	}
+	if got := periods[onPeriod]; got != float64(4) {
+		t.Errorf("a session at 10:20 starts on period 4 (the break isn't counted): got %v", got)
+	}
+	if got, ok := periods[between]; !ok || got != nil {
+		t.Errorf("a session at 15:05 starts on no period: got %v (listed %v)", got, ok)
+	}
+}

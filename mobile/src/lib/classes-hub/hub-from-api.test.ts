@@ -1,6 +1,6 @@
 import type { LiveSession } from '@/lib/lessons/live';
 
-import { NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
+import { HUB_COPY, NOW_ART, SUBJECT_ART, TEACHER_ART } from './hub';
 import { type ApiOpenClass, hubFromApi } from './hub-from-api';
 
 const thumbs = { math: 1, english: 2, science: 3, general: 4 };
@@ -23,6 +23,7 @@ const live = (id: number, start: string | null, extra: Partial<LiveSession> = {}
     hostName: 'Ms. Achieng',
     subject: 'Mathematics',
     level: 'S3',
+    period: null,
     ...extra,
   }) as LiveSession;
 
@@ -84,6 +85,25 @@ describe('the classes hub from the API', () => {
     expect(hub.liveClasses.map((c) => c.id)).toEqual(['live-1', 'live-3']);
     expect(hub.liveClasses[0]).toMatchObject({ subject: 'S3 Mathematics', title: 'Fractions and Decimals', start: '09:00', end: '09:45', thumb: 1, face: TEACHER_ART });
     expect(hub.liveClasses[1].thumb).toBe(3);
+  });
+
+  it("names a school class's lesson period and the learner's timetable, as the design does", () => {
+    const timetabled = hubFromApi({
+      ...input,
+      curriculum: { name: 'Uganda CBC', grade: 'S3' },
+      live: [live(1, '2026-10-21T05:40:00Z', { period: 2, duration_minutes: 40 }), live(3, '2026-10-22T12:05:00Z', { period: null })],
+    });
+    expect(timetabled.sessions.map((s) => s.context)).toEqual(['S3 CBC · Period 2 (40 min)', 'School Class']);
+    expect(timetabled).toMatchObject({
+      title: 'Live Classes & CBC Timetable',
+      sub: 'Senior 3 Uganda CBC 40-minute lesson periods, practical double periods, bootcamps and 1-on-1 tutors.',
+      phoneSub: 'S3 CBC 40-min lesson periods and 1-on-1 tutors.',
+    });
+  });
+
+  it('keeps the general title when no class is on a lesson period', () => {
+    expect(hubFromApi({ ...input, curriculum: { name: 'Uganda CBC', grade: 'S3' } })).toMatchObject(HUB_COPY);
+    expect(hub).toMatchObject(HUB_COPY);
   });
 
   it('draws tutors without a photo as their subject', () => {

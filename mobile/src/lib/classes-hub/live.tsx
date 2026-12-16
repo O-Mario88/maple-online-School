@@ -22,7 +22,7 @@ import { useBookRescue, useRescueBookings, useTutors } from '@/lib/tutoring/quer
 
 import type { ClassesHub, HubCampRow, HubLiveClass, HubSession } from './hub';
 import { hubFromApi, type HubThumbs } from './hub-from-api';
-import { useJoinOpenClass, useOpenClasses, useReminders, useSaveOpenClass, useSetReminder } from './queries';
+import { useJoinOpenClass, useMyCurriculum, useOpenClasses, useReminders, useSaveOpenClass, useSetReminder } from './queries';
 
 const HERO = require('@/assets/images/classes-hero.png') as number;
 const THUMBS: HubThumbs = {
@@ -142,6 +142,8 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
   const credits = useStudyCredits();
   const openClasses = useOpenClasses(addDays(today, -RANGE_DAYS), addDays(today, RANGE_DAYS));
   const reminders = useReminders();
+  // The title names the learner's timetable; without the context the hub still opens, with its general title.
+  const curriculum = useMyCurriculum();
   const queries = [live, campSessions, camps, tutors, bookings, credits, openClasses, reminders];
   const hub = useMemo(
     () =>
@@ -159,9 +161,10 @@ export function useLiveClassesHub(): { pending: boolean; error: Error | null; hu
             credits: credits.data,
             openClasses: openClasses.data,
             reminders: reminders.data,
+            curriculum: curriculum.data ?? null,
           })
         : null,
-    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, credits.data, openClasses.data, reminders.data],
+    [live.data, campSessions.data, camps.data, tutors.data, bookings.data, credits.data, openClasses.data, reminders.data, curriculum.data],
   );
   const ops = useHubOps(hub);
   return { pending: queries.some((q) => q.isPending), error: queries.find((q) => q.error)?.error ?? null, hub, ops };

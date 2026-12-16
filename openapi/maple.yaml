@@ -22730,7 +22730,7 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -22749,6 +22749,12 @@ components:
         hostName: { type: string }
         subject: { type: string }
         level: { type: string, description: "The class's level, such as S3" }
+        period:
+          type: [integer, "null"]
+          format: int32
+          description: >-
+            The school day's lesson period the session starts on, counted without the breaks (Kampala time), such as 2
+            for the second lesson of the day; null when it starts between periods or the school has none
         scheduledStart: { type: [string, "null"], format: date-time }
         durationMinutes: { type: integer }
         enrolledCount: { type: integer }

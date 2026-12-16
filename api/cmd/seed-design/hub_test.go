@@ -115,3 +115,16 @@ func TestAnOpenClassIsAtTheLevelItsSubjectNames(t *testing.T) {
 		t.Errorf("the class picture's site key: %q", got)
 	}
 }
+
+func TestABootcampIsForTheSubjectItsTitleNames(t *testing.T) {
+	for title, want := range map[string]string{
+		"S3 Chemistry · Acids, Bases & Salts Lab": "Chemistry",
+		"UNEB UCE Mathematics Construct Clinic":   "Mathematics",
+		"CBC S3–S4 Science Practical Skills":      "Science",
+		"Study Skills Week":                       "General",
+	} {
+		if got := campSubject(title); got != want {
+			t.Errorf("campSubject(%q) = %q, want %q", title, got, want)
+		}
+	}
+}

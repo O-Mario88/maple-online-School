@@ -393,7 +393,8 @@
  {
   "route": "/learn/live",
   "url": "/learn/live",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "clock": "T09:00"
  },
  {
   "route": "/learn/live",

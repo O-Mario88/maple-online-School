@@ -49627,6 +49627,11 @@ export interface components {
             subject: string;
             /** @description The class's level, such as S3 */
             level: string;
+            /**
+             * Format: int32
+             * @description The school day's lesson period the session starts on, counted without the breaks (Kampala time), such as 2 for the second lesson of the day; null when it starts between periods or the school has none
+             */
+            period: number | null;
             /** Format: date-time */
             scheduledStart?: string | null;
             durationMinutes?: number;

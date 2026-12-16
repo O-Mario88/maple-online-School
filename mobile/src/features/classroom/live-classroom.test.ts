@@ -19,6 +19,7 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   description: 'Bring your exercise book.',
   hostName: 'Sarah Kimani',
   level: 'S3',
+  period: null,
   subject: 'Mathematics',
   ...over,
 });

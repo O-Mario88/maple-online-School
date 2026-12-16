@@ -41,6 +41,7 @@ type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'O
  * `live` is the real page's link where the real record's differs from the sample's, such as a second test school's.
  * `clock` is the sample's own moment ("2026-10-31T10:30", Kampala) for a page whose design shows what is on at a time,
  * such as a class that is live now: the real page is drawn with the browser's clock fixed there, on its own tab.
+ * A time alone ("T09:00") is that time today, for a page whose sample records the seeder moves to this week.
  */
 type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string };
 
@@ -162,7 +163,8 @@ for (const size of SIZES)
         const browser = sample.context().browser();
         if (!browser) throw new Error('No browser to open a tab at the sample moment in.');
         const tab = await (await browser.newContext(contextOptions)).newPage();
-        await tab.clock.setFixedTime(new Date(`${moment}:00+03:00`));
+        const day = moment.startsWith('T') ? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10) : '';
+        await tab.clock.setFixedTime(new Date(`${day}${moment}:00+03:00`));
         await signedIn(tab, role === 'NONE' ? null : await refreshToken(role));
         return tab;
       };
