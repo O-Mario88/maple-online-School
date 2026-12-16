@@ -2,7 +2,7 @@ import { type ReactNode, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Badge, EmptyState, Screen } from '@/components/ui';
+import { EmptyState, Screen } from '@/components/ui';
 import { HomeNav } from '@/features/public/HomeNav';
 import { Brand } from '@/features/public/palette';
 import { mockData } from '@/lib/mock';
@@ -59,7 +59,6 @@ function PreviewBody({ title, subtitle, eyebrow, back = false, width = 'wide', a
   }
   return (
     <Screen back={back} title={title} subtitle={subtitle} eyebrow={eyebrow} width={width} actions={actions}>
-      <Badge label="Design preview · sample data" tone="info" />
       {children(mock)}
     </Screen>
   );

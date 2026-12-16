@@ -42,7 +42,10 @@ func accountFromExport(raw json.RawMessage) (accountSeed, error) {
 	if !slices.Contains(learneraccount.DailyGoals, e.Goal) || !slices.Contains(learneraccount.StudyTimes, studyTime) {
 		return accountSeed{}, fmt.Errorf("the sample account's goal %d or study time %q is not one Maple offers", e.Goal, e.StudyTime)
 	}
-	return accountSeed{learnerID: e.Profile.LearnerID, phone: e.Profile.Phone, goal: e.Goal, studyTime: studyTime}, nil
+	// The sample shows the phone masked ("+256 772 ••• 418"): its hidden digits are stored as zeros, so the
+	// account page masks it back to what the sample shows.
+	phone := strings.ReplaceAll(e.Profile.Phone, "•", "0")
+	return accountSeed{learnerID: e.Profile.LearnerID, phone: phone, goal: e.Goal, studyTime: studyTime}, nil
 }
 
 // seedAccount stores the sample's account for the learner with email; it returns their study time.

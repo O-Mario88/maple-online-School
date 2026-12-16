@@ -16,7 +16,8 @@ func TestTheSampleAccountBecomesTheLearnersRecordsAndPreferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a.learnerID != "MLP-UG-2026-004812" || a.phone != "+256 772 ••• 418" {
+	// The sample shows the phone masked; its hidden digits are stored as zeros, which the page masks again.
+	if a.learnerID != "MLP-UG-2026-004812" || a.phone != "+256 772 000 418" {
 		t.Errorf("the school's records: %+v", a)
 	}
 	if a.goal != 30 || a.studyTime != "after_school" {
