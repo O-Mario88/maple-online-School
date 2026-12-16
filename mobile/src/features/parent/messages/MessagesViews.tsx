@@ -233,7 +233,7 @@ export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?:
         </Text>
         <UnderTabs items={MESSAGE_TABS} active={inbox.tab} onChange={inbox.setTab} size={16} spread style={styles.phoneTabs} />
         <View style={styles.phoneBody}>
-          <Pressable style={styles.bookRow} onPress={() => setView('book')} accessibilityRole="button" accessibilityLabel="Book a Meeting: schedule a parent–teacher meeting">
+          <Pressable style={styles.bookRow} onPress={() => setView('book')} accessibilityRole="button">
             <View style={styles.bookTile}>
               <Icon name="calendar" size={24} color={WHITE} />
             </View>
