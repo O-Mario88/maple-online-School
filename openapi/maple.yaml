@@ -6278,6 +6278,84 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/lesson/:
+    get:
+      summary: One lesson of the signed-in learner's classes, as the lesson page draws it
+      description: >-
+        The lesson named by id, or with none the learner's latest lesson that has happened (else their next).
+        Its summary, breadcrumb and level (its difficulty, else its class's level), its newest recording with
+        chapters and transcript (else the live class it waits for), the learner's place and whether they saved
+        it, its objectives (else its topic's competencies), notes, the class's next lesson, its quick check
+        (without the answer) with the learner's last answer, and the learner's activities in it. Learners only.
+      parameters:
+        - { name: id, in: query, required: false, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: The lesson
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LearnerLesson" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/lesson/{id}/check/:
+    post:
+      summary: Answer a lesson's quick check
+      description: Keeps the pick as the learner's last answer and says whether it was right, with the note for it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choice]
+              properties:
+                choice: { type: integer, minimum: 0, description: The option picked, from 0 }
+      responses:
+        "200":
+          description: Marked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [correct, note]
+                properties:
+                  correct: { type: boolean }
+                  note: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/lesson/{id}/notes-read/:
+    put:
+      summary: Mark a lesson's notes read by the signed-in learner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Marked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/lesson/{id}/saved/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    put:
+      summary: Save a lesson to the signed-in learner's Watch Later list
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a lesson off the signed-in learner's Watch Later list
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/practice-papers/:
     get:
       summary: The practice papers a signed-in person may take in the exam simulator, newest first
@@ -16765,6 +16843,91 @@ components:
               pages: { type: string }
               marks: { type: integer, nullable: true }
               outcomes: { type: array, items: { type: integer, format: int64 } }
+    LearnerLesson:
+      type: object
+      required: [id, title, summary, subject, strand, topic, level, updated, recording, live, place, saved, objectives, chapters, transcript, notes, next, check, activities, practice_paper, quiz]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        summary: { type: string }
+        subject: { type: string }
+        strand: { type: string }
+        topic: { type: string }
+        level: { type: string }
+        updated: { type: string, format: date-time }
+        recording:
+          type: object
+          nullable: true
+          required: [url, seconds]
+          properties:
+            url: { type: string }
+            seconds: { type: integer, format: int64 }
+        live:
+          type: object
+          nullable: true
+          required: [session, start]
+          properties:
+            session: { type: integer, format: int64 }
+            start: { type: string, format: date-time }
+        place:
+          type: object
+          required: [seconds, done]
+          properties:
+            seconds: { type: integer, format: int64 }
+            done: { type: boolean }
+        saved: { type: boolean }
+        objectives: { type: array, items: { type: string } }
+        chapters:
+          type: array
+          items:
+            type: object
+            required: [at, title]
+            properties:
+              at: { type: integer, format: int64 }
+              title: { type: string }
+        transcript:
+          type: array
+          items:
+            type: object
+            required: [at, text]
+            properties:
+              at: { type: integer, format: int64 }
+              text: { type: string }
+        notes: { type: array, items: { type: string } }
+        next:
+          type: object
+          nullable: true
+          required: [id, title, topic, seconds]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            topic: { type: string }
+            seconds: { type: integer, format: int64, nullable: true }
+        check:
+          type: object
+          nullable: true
+          required: [question, options, result]
+          properties:
+            question: { type: string }
+            options: { type: array, items: { type: string } }
+            result:
+              type: object
+              nullable: true
+              required: [choice, correct, note]
+              properties:
+                choice: { type: integer }
+                correct: { type: boolean }
+                note: { type: string }
+        activities:
+          type: array
+          items:
+            type: object
+            required: [key, done]
+            properties:
+              key: { type: string, enum: [watch, notes, check, practice, quiz] }
+              done: { type: boolean }
+        practice_paper: { type: integer, format: int64, nullable: true }
+        quiz: { type: integer, format: int64, nullable: true }
     LearnerVideoLessons:
       type: object
       required: [hero, lessons, saved, quizzes]

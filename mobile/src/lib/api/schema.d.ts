@@ -16799,6 +16799,209 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/lesson/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One lesson of the signed-in learner's classes, as the lesson page draws it
+         * @description The lesson named by id, or with none the learner's latest lesson that has happened (else their next). Its summary, breadcrumb and level (its difficulty, else its class's level), its newest recording with chapters and transcript (else the live class it waits for), the learner's place and whether they saved it, its objectives (else its topic's competencies), notes, the class's next lesson, its quick check (without the answer) with the learner's last answer, and the learner's activities in it. Learners only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerLesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/check/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a lesson's quick check
+         * @description Keeps the pick as the learner's last answer and says whether it was right, with the note for it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The option picked */
+                        choice: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Marked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            correct: boolean;
+                            note: string;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/notes-read/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a lesson's notes read by the signed-in learner */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Marked */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/lesson/{id}/saved/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a lesson to the signed-in learner's Watch Later list */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a lesson off the signed-in learner's Watch Later list */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/practice-papers/": {
         parameters: {
             query?: never;
@@ -43186,6 +43389,73 @@ export interface components {
                 marks: number | null;
                 outcomes: number[];
             }[];
+        };
+        LearnerLesson: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            summary: string;
+            subject: string;
+            strand: string;
+            topic: string;
+            level: string;
+            /** Format: date-time */
+            updated: string;
+            recording: {
+                url: string;
+                /** Format: int64 */
+                seconds: number;
+            } | null;
+            live: {
+                /** Format: int64 */
+                session: number;
+                /** Format: date-time */
+                start: string;
+            } | null;
+            place: {
+                /** Format: int64 */
+                seconds: number;
+                done: boolean;
+            };
+            saved: boolean;
+            objectives: string[];
+            chapters: {
+                /** Format: int64 */
+                at: number;
+                title: string;
+            }[];
+            transcript: {
+                /** Format: int64 */
+                at: number;
+                text: string;
+            }[];
+            notes: string[];
+            next: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                topic: string;
+                /** Format: int64 */
+                seconds: number | null;
+            } | null;
+            check: {
+                question: string;
+                options: string[];
+                result: {
+                    choice: number;
+                    correct: boolean;
+                    note: string;
+                } | null;
+            } | null;
+            activities: {
+                /** @enum {string} */
+                key: "watch" | "notes" | "check" | "practice" | "quiz";
+                done: boolean;
+            }[];
+            /** Format: int64 */
+            practice_paper: number | null;
+            /** Format: int64 */
+            quiz: number | null;
         };
         LearnerVideoLessons: {
             hero: string | null;

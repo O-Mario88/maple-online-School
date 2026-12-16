@@ -17,6 +17,8 @@ type designData struct {
 	School     schoolDesigns              `json:"school"`
 	Access     accessDesigns              `json:"access"`
 	Hub        hubDesigns                 `json:"hub"`
+	// Lesson is the lesson page's sample (mobile/src/mock/learner-lesson.ts).
+	Lesson json.RawMessage `json:"lesson"`
 }
 
 type account struct {

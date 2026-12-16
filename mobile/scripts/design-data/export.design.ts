@@ -21,6 +21,7 @@ import path from 'node:path';
 import { encodeSample } from '@/lib/design-pages/codec';
 import { mock } from '@/mock';
 import * as access from '@/mock/access';
+import { sampleLessonPage } from '@/mock/learner-lesson';
 import * as schoolAdmin from '@/mock/school-admin';
 import { Maple } from '@/constants/maple';
 import { demoAccounts, mockApiFetch, setActiveDemoAccount, type DemoAccountKey } from '@/mock/shared';
@@ -104,8 +105,12 @@ test('export the design data', async () => {
     bootcamps: lh.bootcamps.map(({ icon, ...b }) => b),
   };
 
+  // The lesson page's sample (the learner's latest lesson): what it teaches, its video's parts, notes, check and progress.
+  const { icon, facts, play, ...page } = sampleLessonPage(mock.learner, undefined);
+  const lesson = { ...page, subjectIcon: icon, seconds: play.kind === 'sample' ? play.seconds : 0, updated: facts.find((f) => f.label === 'Last updated')?.value ?? '' };
+
   mkdirSync(path.dirname(OUT), { recursive: true });
-  writeFileSync(OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), accounts, api, school, access: accessData, hub }, null, 2)}\n`);
+  writeFileSync(OUT, `${JSON.stringify({ exportedAt: new Date().toISOString(), accounts, api, school, access: accessData, hub, lesson }, null, 2)}\n`);
   expect(Object.keys(api)).toHaveLength(ENDPOINTS.length + threads.results.length);
 });
 

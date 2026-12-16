@@ -13,7 +13,9 @@ import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import type { IconName } from '@/lib/icons';
 
-import type { LessonActivity, LessonCheck, LessonFact, LessonMoment, LessonNext } from './lesson-data';
+import { toast } from '@/lib/toast';
+
+import type { LessonActivity, LessonCheck, LessonFact, LessonMark, LessonMoment, LessonNext } from './lesson-data';
 
 /** The progress ring: full in the side column, small in the phone's summary. */
 const RING = { size: 92, stroke: 9, label: 19 } as const;
@@ -186,9 +188,28 @@ export function Continue({ next }: { next: LessonNext }) {
   );
 }
 
-/** The Quick Check: one question; picking an answer says whether it is right. */
-export function QuickCheck({ check }: { check: LessonCheck }) {
-  const [answer, setAnswer] = useState<number | null>(null);
+/** How a pick is marked in a sample build: against the sample's answer. */
+function markHere(check: LessonCheck, choice: number): LessonMark {
+  const correct = choice === check.answer;
+  return { choice, correct, note: (correct ? check.right : check.wrong) ?? '' };
+}
+
+/** The Quick Check: one question; picking an answer says whether it is right (in a real build, the API marks it and keeps it). */
+export function QuickCheck({ check, mark }: { check: LessonCheck; mark?: (choice: number) => Promise<LessonMark> }) {
+  const [result, setResult] = useState<LessonMark | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = (choice: number) => {
+    if (busy) return;
+    if (!mark) {
+      setResult(markHere(check, choice));
+      return;
+    }
+    setBusy(true);
+    mark(choice)
+      .then(setResult)
+      .catch(() => toast("Couldn't check that answer. Please try again."))
+      .finally(() => setBusy(false));
+  };
   return (
     <Panel>
       <PanelTitle icon="clipboard" title="Quick Check" />
@@ -196,15 +217,11 @@ export function QuickCheck({ check }: { check: LessonCheck }) {
         <Type role="body">{check.question}</Type>
         <ChipRow>
           {check.options.map((opt, i) => (
-            <Chip key={opt} label={opt} selected={answer === i} onPress={() => setAnswer(i)} />
+            <Chip key={opt} label={opt} selected={result?.choice === i} onPress={() => pick(i)} />
           ))}
         </ChipRow>
       </View>
-      {answer == null ? null : answer === check.answer ? (
-        <Banner tone="good" title="Correct" body={check.right} />
-      ) : (
-        <Banner tone="warning" title="Not quite" body={check.wrong} />
-      )}
+      {result == null ? null : result.correct ? <Banner tone="good" title="Correct" body={result.note} /> : <Banner tone="warning" title="Not quite" body={result.note} />}
     </Panel>
   );
 }

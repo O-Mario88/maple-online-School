@@ -2,20 +2,18 @@
  * The lesson page's design: back link and breadcrumb, the title with its subject icon, what kind of lesson
  * it is, its length, level and topic, Save and Share, the video, the Lesson Details / Chapters / Transcript
  * / Notes tabs, and beside them (below on phones) Your Progress, Continue Learning and the Quick Check.
- * Every part shows only when the page has it: a real build plays the lesson's recording or joins its live
- * class, and a sample build plays a simulated video.
+ * Every part shows only when the page has it: a real build plays the lesson's recording in the page (keeping
+ * the learner's place) or joins its live class, and a sample build plays a simulated video.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Tabs, Tap, Type, useShell } from '@/components/ui';
 import { IconSize, Maple, Radii, Space } from '@/constants/maple';
 import { PlayerControls, usePlayback } from '@/features/learner/exam/Walkthrough';
 import { lengthSeconds } from '@/features/shared/VideoSheet';
-import { apiLink } from '@/lib/api/api-url';
-import { API_URL } from '@/lib/api/client';
 import type { IconName } from '@/lib/icons';
 import { lessonWhen } from '@/lib/lessons/lessons';
 import { useOpenLiveRoom } from '@/lib/lessons/queries';
@@ -23,23 +21,14 @@ import { toast } from '@/lib/toast';
 
 import type { LessonPage, LessonPlay } from './lesson-data';
 import { About, Continue, Facts, Moments, Notes, Panel, Progress, QuickCheck } from './LessonParts';
+import { type Jump, useRecording } from './RecordingVideo';
 
-/** A request to move the player to a moment; n makes a second tap on the same line count. */
-type Jump = { to: number; n: number };
 type LessonTab = 'details' | 'chapters' | 'transcript' | 'notes';
 
 const SIDE_WIDTH = 360;
 const TILE = 64;
 const PLAY_DISC = 72;
 const GOLD_RULE = { width: 120, height: 4 } as const;
-
-async function openRecording(url: string) {
-  try {
-    await Linking.openURL(apiLink(url, API_URL));
-  } catch {
-    toast('Could not open the recording on this device.');
-  }
-}
 
 /** Shares the lesson: the phone's share sheet, or on the web the browser's (else its link is copied). */
 async function shareLesson(title: string) {
@@ -111,10 +100,18 @@ function MetaRow({ page }: { page: LessonPage }) {
 }
 
 function Actions({ page }: { page: LessonPage }) {
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(page.saved ?? false);
+  const toggle = () => {
+    const on = !saved;
+    setSaved(on);
+    page.actions?.save(on).catch(() => {
+      setSaved(!on);
+      toast("Couldn't save that. Please try again.");
+    });
+  };
   return (
     <View style={styles.actions}>
-      {page.saveable ? <Button label={saved ? 'Saved' : 'Save'} icon={saved ? 'bookmarkOn' : 'bookmark'} variant="secondary" compact onPress={() => setSaved(!saved)} /> : null}
+      {page.saveable ? <Button label={saved ? 'Saved' : 'Save'} icon={saved ? 'bookmarkOn' : 'bookmark'} variant="secondary" compact onPress={toggle} /> : null}
       <Button label="Share" icon="share" variant="secondary" compact onPress={() => shareLesson(page.title)} />
     </View>
   );
@@ -157,11 +154,8 @@ interface Face {
   onPress?: () => void;
 }
 
-/** What the video does in a real build: play the recording, join the live class, or nothing yet. */
-function realFace(page: LessonPage, play: Exclude<LessonPlay, { kind: 'sample' }>, join: (id: number) => void): Face {
-  if (play.kind === 'recording') {
-    return { icon: 'playFill', caption: `Play the recording · ${page.length ?? ''} · opens in your browser`, onPress: () => void openRecording(play.url) };
-  }
+/** What the video does in a real build without a recording: join the live class, or nothing yet. */
+function realFace(play: Exclude<LessonPlay, { kind: 'sample' | 'recording' }>, join: (id: number) => void): Face {
   if (play.kind === 'live') {
     const when = lessonWhen(play.start);
     return { icon: 'live', caption: `Join the live class · ${when}`, onPress: () => join(play.sessionId) };
@@ -215,13 +209,27 @@ function SampleVideo({ title, seconds, at, wide }: { title: string; seconds: num
   );
 }
 
+/** The lesson's recording, played in the page: its title card until the learner starts it, then the video. */
+function RecordingLesson({ page, play, at, wide }: { page: LessonPage; play: Extract<LessonPlay, { kind: 'recording' }>; at: Jump | null; wide: boolean }) {
+  const p = useRecording({ url: play.url, total: play.seconds, start: play.start, jump: at, keep: (s, finished) => page.actions?.place(s, finished) });
+  const [cc, setCc] = useState(true);
+  const face: Face = { icon: p.running ? 'pause' : 'playFill', label: p.running ? 'Pause' : `Play ${page.title}`, onPress: p.toggle };
+  return (
+    <View style={styles.player}>
+      {p.started ? p.view : <Poster title={page.title} face={face} wide={wide} />}
+      <PlayerControls total={play.seconds} p={p} muted={p.muted} onMute={p.toggleMute} cc={cc} onCc={() => setCc(!cc)} />
+    </View>
+  );
+}
+
 function LessonVideo({ page, at, wide }: { page: LessonPage; at: Jump | null; wide: boolean }) {
   const room = useOpenLiveRoom();
   const { play } = page;
   if (play.kind === 'sample') return <SampleVideo title={page.title} seconds={play.seconds} at={at} wide={wide} />;
+  if (play.kind === 'recording') return <RecordingLesson page={page} play={play} at={at} wide={wide} />;
   return (
     <View style={styles.player}>
-      <Poster title={page.title} face={realFace(page, play, (id) => void room.open(id))} wide={wide} disabled={room.busy} />
+      <Poster title={page.title} face={realFace(play, (id) => void room.open(id))} wide={wide} disabled={room.busy} />
     </View>
   );
 }
@@ -267,12 +275,16 @@ export function LessonBody({ page }: { page: LessonPage }) {
   const tabs = tabsFor(page);
   const shown = tabs.some((t) => t.key === tab) ? tab : 'details';
   const onJump = (at: string) => setJump({ to: lengthSeconds(at), n: Date.now() });
+  const onTab = (next: LessonTab) => {
+    setTab(next);
+    if (next === 'notes') page.actions?.readNotes();
+  };
 
   const main = (
     <>
       <LessonHead page={page} wide={wide} />
       <LessonVideo page={page} at={jump} wide={wide} />
-      {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={setTab} scroll={!wide} label="Lesson sections" /> : null}
+      {tabs.length > 1 ? <Tabs items={tabs} active={shown} onChange={onTab} scroll={!wide} label="Lesson sections" /> : null}
       {!wide && shown === 'details' && page.progress.length > 0 ? <Progress items={page.progress} compact /> : null}
       {shown === 'details' ? <Details page={page} wide={wide} /> : null}
       {shown === 'chapters' ? <Moments items={page.chapters} numbered onJump={onJump} /> : null}
@@ -284,7 +296,7 @@ export function LessonBody({ page }: { page: LessonPage }) {
     <>
       {wide && page.progress.length > 0 ? <Progress items={page.progress} /> : null}
       {page.next ? <Continue next={page.next} /> : null}
-      {page.check ? <QuickCheck check={page.check} /> : null}
+      {page.check ? <QuickCheck check={page.check} mark={page.actions?.mark} /> : null}
     </>
   );
   if (!wide) {

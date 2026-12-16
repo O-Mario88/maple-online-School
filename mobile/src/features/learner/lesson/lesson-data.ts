@@ -1,9 +1,9 @@
 /**
- * The lesson page as its design draws it, from the API: a class lesson (GET /api/v1/lessons/lesson/{id}/),
- * its recordings and notes, its classes' live sessions and lessons, and its curriculum topic (the topic,
- * its subject and the topic's competencies). Progress, chapters, a transcript, a quick check, a summary and
- * a strand have no record in Maple yet; a real build has none of them and the page hides them. Sample
- * builds fill them from the design's sample data.
+ * The lesson page as its design draws it, from the learner's lesson (GET /api/v1/learner/lesson/): its
+ * breadcrumb, summary and level, its recording (played in the page from where the learner left off) or
+ * live class, objectives, details, chapters, transcript and notes, the class's next lesson, the quick check
+ * with the learner's last answer, and their progress. What a lesson lacks is left out and the page hides it.
+ * Sample builds fill the page from the design's sample data.
  */
 import type { Href } from 'expo-router';
 
@@ -11,10 +11,8 @@ import type { components } from '@/lib/api/schema';
 import { dayMonthYear } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 
-type Lesson = components['schemas']['Lesson'];
-type Recording = components['schemas']['LessonRecording'];
-type LiveSession = components['schemas']['LiveSession'];
-type Note = components['schemas']['LessonNote'];
+type LearnerLesson = components['schemas']['LearnerLesson'];
+type ActivityKey = LearnerLesson['activities'][number]['key'];
 
 /** A point in the video: its label ("01:40") and what is there. */
 export interface LessonMoment {
@@ -22,17 +20,37 @@ export interface LessonMoment {
   text: string;
 }
 
+/** How the learner's pick in the quick check was marked. */
+export interface LessonMark {
+  choice: number;
+  correct: boolean;
+  note: string;
+}
+
+/** The quick check; a sample carries its answer and notes, a real one is marked by the API. */
 export interface LessonCheck {
   question: string;
   options: readonly string[];
-  answer: number;
-  right: string;
-  wrong: string;
+  answer?: number;
+  right?: string;
+  wrong?: string;
+}
+
+/** What the page's controls do in a real build; a sample build keeps their state on the page. */
+export interface LessonActions {
+  /** Save the lesson to Watch Later, or take it off. */
+  save(on: boolean): Promise<void>;
+  /** Mark a pick in the quick check. */
+  mark(choice: number): Promise<LessonMark>;
+  /** The learner opened the notes. */
+  readNotes(): void;
+  /** Where the learner is in the video, in seconds, and whether they reached its end. */
+  place(seconds: number, finished: boolean): void;
 }
 
 /** What the player does: play a recording, join the lesson's live class, play the sample video, or nothing yet. */
 export type LessonPlay =
-  | { kind: 'recording'; url: string; seconds: number }
+  | { kind: 'recording'; url: string; seconds: number; start: number }
   | { kind: 'live'; sessionId: number; start: string }
   | { kind: 'sample'; seconds: number }
   | { kind: 'none' };
@@ -68,8 +86,9 @@ export interface LessonPage {
   topic: string | null;
   icon: IconName;
   level: string | null;
-  /** Whether the learner can save the lesson for later; Maple keeps no saved lessons yet. */
+  /** Whether the learner can save the lesson for later, and whether they have. */
   saveable: boolean;
+  saved?: boolean;
   play: LessonPlay;
   /** The video's length as a clock ("18:00"), where known. */
   length: string | null;
@@ -82,20 +101,7 @@ export interface LessonPage {
   transcript: readonly LessonMoment[];
   notes: readonly string[];
   check: LessonCheck | null;
-}
-
-export interface LessonSources {
-  lesson: Lesson;
-  recordings: readonly Recording[];
-  sessions: readonly LiveSession[];
-  /** The lesson's curriculum topic, if it has one. */
-  topic: { name: string; class_level_name: string } | null;
-  /** The topic's subject. */
-  subject: string | null;
-  competencies: readonly { description: string }[];
-  notes: readonly Note[];
-  /** The lessons the learner can see, for the next one in the class. */
-  lessons: readonly Lesson[];
+  actions?: LessonActions;
 }
 
 const SUBJECT_ICONS: Readonly<Record<string, IconName>> = {
@@ -121,31 +127,27 @@ export function clock(seconds: number): string {
   return hours > 0 ? `${hours}:${rest}` : `${minutes}:${pad(s % SECONDS_PER_MINUTE)}`;
 }
 
-/** A note's paragraphs: the strings (or {text} blocks) of a list, or of {blocks: [...]}. */
-export function notesText(blocks: unknown): string[] {
-  const list = Array.isArray(blocks) ? blocks : blocks && typeof blocks === 'object' && Array.isArray((blocks as { blocks?: unknown }).blocks) ? (blocks as { blocks: unknown[] }).blocks : [];
-  return list
-    .map((b) => (typeof b === 'string' ? b : b && typeof b === 'object' && typeof (b as { text?: unknown }).text === 'string' ? (b as { text: string }).text : ''))
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0);
+const ACTIVITIES: Readonly<Record<ActivityKey, string>> = {
+  watch: 'Watch the lesson',
+  notes: 'Review key notes',
+  check: 'Complete quick check',
+  practice: 'Try practice questions',
+  quiz: 'Take lesson quiz',
+};
+
+/** A place in the video as its chapters and transcript show it: "01:40". */
+const stamp = (seconds: number) => `${pad(Math.floor(seconds / SECONDS_PER_MINUTE))}:${pad(seconds % SECONDS_PER_MINUTE)}`;
+
+function playFrom(l: LearnerLesson): LessonPlay {
+  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: l.place.done ? 0 : Math.min(l.place.seconds, l.recording.seconds) };
+  if (l.live) return { kind: 'live', sessionId: l.live.session, start: l.live.start };
+  return { kind: 'none' };
 }
 
-function playFrom({ lesson, recordings, sessions }: LessonSources): LessonPlay {
-  const newest = [...recordings].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  if (newest) return { kind: 'recording', url: newest.url, seconds: newest.duration };
-  const live = sessions.find((s) => s.lesson === lesson.id && s.status === 'scheduled' && s.scheduled_start);
-  return live?.scheduled_start ? { kind: 'live', sessionId: live.id, start: live.scheduled_start } : { kind: 'none' };
-}
-
-const at = (l: Lesson) => new Date(l.scheduled_at).getTime();
-
-/** The class's next lesson after this one. */
-function nextLesson(lesson: Lesson, lessons: readonly Lesson[]): LessonNext | null {
-  const later = lessons
-    .filter((l) => l.parent_class === lesson.parent_class && l.id !== lesson.id && (at(l) > at(lesson) || (at(l) === at(lesson) && l.id > lesson.id)))
-    .sort((a, b) => at(a) - at(b) || a.id - b.id)[0];
-  if (!later) return null;
-  return { title: later.title, detail: `Next in: ${later.topic_name || later.class_title}`, href: { pathname: '/learn/lesson', params: { id: String(later.id) } } };
+function nextFrom(next: LearnerLesson['next']): LessonNext | null {
+  if (!next) return null;
+  const href: Href = { pathname: '/learn/lesson', params: { id: String(next.id) } };
+  return { title: next.title, detail: `Next in: ${next.topic}`, href, ...(next.seconds != null ? { length: clock(next.seconds) } : {}) };
 }
 
 function factsOf(subject: string | null, topic: string | null, level: string | null, length: string | null, updated: string): LessonFact[] {
@@ -159,37 +161,33 @@ function factsOf(subject: string | null, topic: string | null, level: string | n
   return facts.filter((f): f is LessonFact => f !== null);
 }
 
-export function lessonFromApi(src: LessonSources): LessonPage {
-  const { lesson } = src;
-  const play = playFrom(src);
+export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): LessonPage {
+  const play = playFrom(l);
   const length = play.kind === 'recording' ? clock(play.seconds) : null;
-  const topic = src.topic?.name || lesson.topic_name || null;
-  const level = src.topic?.class_level_name || null;
+  const subject = l.subject || null;
+  const topic = l.topic || null;
+  const level = l.level || null;
   return {
-    title: lesson.title,
-    summary: null,
-    subject: src.subject,
-    strand: null,
+    title: l.title,
+    summary: l.summary || null,
+    subject,
+    strand: l.strand || null,
     topic,
-    icon: (src.subject && SUBJECT_ICONS[src.subject]) || OTHER_SUBJECT,
+    icon: (subject && SUBJECT_ICONS[subject]) || OTHER_SUBJECT,
     level,
-    saveable: false,
+    saveable: true,
+    saved: l.saved,
     play,
     length,
-    objectives: src.competencies.map((c) => c.description.trim()).filter(Boolean),
-    facts: factsOf(src.subject, topic, level, length, lesson.published_at ?? lesson.created_at),
-    progress: [],
-    next: nextLesson(lesson, src.lessons),
-    chapters: [],
-    transcript: [],
-    notes: src.notes.flatMap((n) => notesText(n.content_blocks)),
-    check: null,
+    objectives: l.objectives,
+    facts: factsOf(subject, topic, level, length, l.updated),
+    progress: l.activities.map((a) => ({ label: ACTIVITIES[a.key], done: a.done })),
+    next: nextFrom(l.next),
+    chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
+    transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
+    notes: l.notes,
+    // The card starts unanswered, as the design draws it; an earlier answer counts in the learner's progress.
+    check: l.check ? { question: l.check.question, options: l.check.options } : null,
+    ...(actions ? { actions } : {}),
   };
-}
-
-/** With no lesson named: the most recent that has happened, else the next one. */
-export function pickLesson(lessons: readonly Lesson[], now: Date): Lesson | undefined {
-  const sorted = [...lessons].sort((a, b) => at(a) - at(b));
-  const past = sorted.filter((l) => at(l) <= now.getTime());
-  return past[past.length - 1] ?? sorted[0];
 }

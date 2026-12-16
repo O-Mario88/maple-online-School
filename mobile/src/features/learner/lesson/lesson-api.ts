@@ -1,32 +1,28 @@
 /**
- * What the lesson page reads in a real build: the named lesson (or, with none named, the learner's most
- * recent one), its recordings and notes, their classes' lessons and live sessions, and the lesson's
- * curriculum topic with its subject and competencies. Only the lesson and its recordings are needed to
- * draw the page; the rest fills it in as it loads.
+ * What the lesson page reads and does in a real build: the learner's lesson (GET /api/v1/learner/lesson/,
+ * the one named or with none their latest), and its controls: saving it to Watch Later, answering the
+ * quick check, marking the notes read and keeping the learner's place in the video. Each control (keeping
+ * the place, only at the end) refreshes the page, so its progress card follows what the learner did.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { api } from '@/lib/api/client';
-import { useLessons, useLiveSessions } from '@/lib/lessons/queries';
 
-import { type LessonPage, lessonFromApi, pickLesson } from './lesson-data';
+import { type LessonActions, type LessonMark, type LessonPage, lessonFromApi } from './lesson-data';
 
-export type LessonState =
-  | { status: 'loading' }
-  | { status: 'failed'; retry: () => void }
-  | { status: 'missing' }
-  | { status: 'ready'; page: LessonPage; id: number };
+export type LessonState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'missing' } | { status: 'ready'; page: LessonPage; id: number };
 
-const STALE_MS = 60_000;
+const KEY = 'learner-lesson';
+/** The video lessons page shows the same saves and places. */
+const VIDEOS_KEY = ['learner', 'video-lessons'] as const;
 
-function useNamedLesson(id: number | null) {
+function useLearnerLesson(id: number | null) {
   return useQuery({
-    queryKey: ['lessons', id],
-    enabled: id !== null,
+    queryKey: [KEY, id],
     retry: false,
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/api/v1/lessons/lesson/{id}/', { params: { path: { id: id ?? 0 } } });
+      const { data, error, response } = await api.GET('/api/v1/learner/lesson/', { params: { query: id === null ? {} : { id } } });
       if (response.status === 404) return null;
       if (error || !data) throw new Error('Could not load the lesson.');
       return data;
@@ -34,93 +30,53 @@ function useNamedLesson(id: number | null) {
   });
 }
 
-function useRecordings(lesson: number | undefined) {
-  return useQuery({
-    queryKey: ['lesson-recordings', lesson],
-    enabled: lesson !== undefined,
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/lessons/lesson-recording/', { params: { query: { lesson: lesson ?? 0 } } });
-      if (error || !data) throw new Error('Could not load the recordings.');
-      return data.results;
-    },
-  });
+/** The controls of lesson `lesson`, each refreshing the page (and the video lessons) when done. */
+function useLessonActions(lesson: number | undefined): LessonActions | undefined {
+  const client = useQueryClient();
+  return useMemo(() => {
+    if (lesson === undefined) return undefined;
+    const path = { params: { path: { id: lesson } } };
+    const refresh = () => {
+      void client.invalidateQueries({ queryKey: [KEY] });
+      void client.invalidateQueries({ queryKey: VIDEOS_KEY });
+    };
+    const done = (error: unknown, what: string) => {
+      if (error) throw new Error(`Could not ${what}.`);
+      refresh();
+    };
+    return {
+      async save(on: boolean) {
+        const { error } = on ? await api.PUT('/api/v1/learner/lesson/{id}/saved/', path) : await api.DELETE('/api/v1/learner/lesson/{id}/saved/', path);
+        done(error, on ? 'save the lesson' : 'unsave the lesson');
+      },
+      async mark(choice: number): Promise<LessonMark> {
+        const { data, error } = await api.POST('/api/v1/learner/lesson/{id}/check/', { ...path, body: { choice } });
+        if (error || !data) throw new Error('Could not mark your answer.');
+        refresh();
+        return { choice, ...data };
+      },
+      readNotes() {
+        void api.PUT('/api/v1/learner/lesson/{id}/notes-read/', path).then(({ error }) => !error && refresh());
+      },
+      place(seconds: number, finished: boolean) {
+        const body = { seconds: Math.max(0, Math.round(seconds)) };
+        void api.PUT('/api/v1/learner/video-lessons/{id}/progress/', { ...path, body }).then(({ error }) => {
+          if (error) return;
+          // Only reaching the end changes the page (its progress card); the video lessons page shows the place.
+          if (finished) refresh();
+          else void client.invalidateQueries({ queryKey: VIDEOS_KEY });
+        });
+      },
+    };
+  }, [client, lesson]);
 }
 
-function useNotes(lesson: number | undefined) {
-  return useQuery({
-    queryKey: ['lesson-notes', lesson],
-    enabled: lesson !== undefined,
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/lessons/lesson-note/', { params: { query: { lesson: lesson ?? 0 } } });
-      if (error || !data) throw new Error('Could not load the notes.');
-      return data.results;
-    },
-  });
-}
-
-/** The lesson's curriculum topic, its subject's name and its competencies. */
-function useTopic(topic: number | null | undefined) {
-  const enabled = typeof topic === 'number';
-  const found = useQuery({
-    queryKey: ['curriculum', 'topic', topic],
-    enabled,
-    staleTime: STALE_MS,
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/curriculum/topics/{id}/', { params: { path: { id: topic ?? 0 } } });
-      if (error || !data) throw new Error('Could not load the topic.');
-      return data;
-    },
-  });
-  const subjectId = found.data?.subject;
-  const subject = useQuery({
-    queryKey: ['curriculum', 'subject', subjectId],
-    enabled: subjectId !== undefined,
-    staleTime: STALE_MS,
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/curriculum/subjects/{id}/', { params: { path: { id: subjectId ?? 0 } } });
-      if (error || !data) throw new Error('Could not load the subject.');
-      return data.name;
-    },
-  });
-  const competencies = useQuery({
-    queryKey: ['curriculum', 'competencies', topic],
-    enabled,
-    staleTime: STALE_MS,
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/curriculum/topic-competencies/', { params: { query: { topic: topic ?? 0 } } });
-      if (error || !data) throw new Error('Could not load the topic’s competencies.');
-      return data.results;
-    },
-  });
-  return { topic: found.data ?? null, subject: subject.data ?? null, competencies: competencies.data ?? [] };
-}
-
-/** The lesson page for this id (from the route), or for the learner's most recent lesson. */
+/** The lesson page for this id (from the route), or for the learner's latest lesson. */
 export function useLessonPage(id: number | null): LessonState {
-  const now = useMemo(() => new Date(), []);
-  const named = useNamedLesson(id);
-  const list = useLessons();
-  const source = id === null ? list : named;
-  const lesson = id === null ? pickLesson(list.data ?? [], now) : (named.data ?? undefined);
-  const recordings = useRecordings(lesson?.id);
-  const notes = useNotes(lesson?.id);
-  const sessions = useLiveSessions();
-  const topic = useTopic(lesson?.topic);
-
-  if (source.isError) return { status: 'failed', retry: () => void source.refetch() };
-  if (source.isPending) return { status: 'loading' };
-  if (!lesson) return { status: 'missing' };
-  if (recordings.isError) return { status: 'failed', retry: () => void recordings.refetch() };
-  if (recordings.isPending) return { status: 'loading' };
-  const page = lessonFromApi({
-    lesson,
-    recordings: recordings.data,
-    sessions: sessions.data ?? [],
-    topic: topic.topic,
-    subject: topic.subject,
-    competencies: topic.competencies,
-    notes: notes.data ?? [],
-    lessons: list.data ?? [],
-  });
-  return { status: 'ready', page, id: lesson.id };
+  const found = useLearnerLesson(id);
+  const actions = useLessonActions(found.data?.id);
+  if (found.isError) return { status: 'failed', retry: () => void found.refetch() };
+  if (found.isPending) return { status: 'loading' };
+  if (!found.data) return { status: 'missing' };
+  return { status: 'ready', page: lessonFromApi(found.data, actions), id: found.data.id };
 }
