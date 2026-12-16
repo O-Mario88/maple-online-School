@@ -72,6 +72,10 @@ func TestTheSampleSchoolLibraryIsReadAsRecords(t *testing.T) {
 	if len(lib.public) != 2 || lib.public[0].contentType != "video" || lib.public[0].mime != "video/mp4" || lib.public[1].contentType != "mock_exam" {
 		t.Errorf("Maple's public resources: %+v", lib.public)
 	}
+	// A learner's Library files Maple's public resources under a subject; a title naming one gives it.
+	if lib.public[1].subject != "Biology" {
+		t.Errorf("the Biology past papers' subject: %q", lib.public[1].subject)
+	}
 	want := map[string]int64{"total": 1842, "textbook": 432, "past_paper": 1248, "lesson_plan": 356, "scheme_of_work": 128,
 		"department": 213, "multimedia": 89, "uploads": 67, "shared_with_teachers": 412}
 	for k, v := range want {
