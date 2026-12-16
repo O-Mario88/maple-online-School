@@ -1,8 +1,8 @@
 /**
  * The past papers list (/learn/past-papers): the practice papers the API serves
  * (GET /api/v1/learner/practice-papers/) as the design's rows, with the design's exam chips, search,
- * Subject / Year / Paper / Board filters and the learner's saved papers. Each practice question is one
- * mark, so a paper's marks are its question count. Downloads wait for Premium's offline learning.
+ * Subject / Year / Paper / Board filters and the learner's saved papers. A paper's marks are its full marks as the
+ * exam sets them, or one a question where Maple has none. Downloads wait for Premium's offline learning.
  */
 import type { components } from '@/lib/api/schema';
 import { paperKind } from '@/lib/curriculum/alignment';
@@ -60,7 +60,7 @@ export function pastPaperRows(papers: readonly ApiSummary[]): PastPaperRow[] {
     year: p.year,
     paper: p.paper,
     minutes: p.minutes,
-    marks: p.questions,
+    marks: p.marks,
     board: boardOf(p.board),
     saved: p.saved,
     kind: paperKind(p.label),

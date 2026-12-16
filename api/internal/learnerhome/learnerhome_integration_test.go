@@ -195,3 +195,43 @@ func TestOnlyALearnerHasALearnerHome(t *testing.T) {
 		t.Errorf("a teacher's PUT = %d", code)
 	}
 }
+
+// A learner's goals for a day come in order for the day they ask about, and only they tick their own off
+// (migration 00297).
+func TestALearnerTicksOffTheirGoalsForTheDay(t *testing.T) {
+	h := newHomeWorld(t)
+	other := h.w.Person("student", "", 0)
+	first := h.scalar(`INSERT INTO learner_day_goals (learner_id, day, position, label, done) VALUES ($1, '2026-10-31', 2, 'Join a live period', false) RETURNING id`, h.learner)
+	h.exec(`INSERT INTO learner_day_goals (learner_id, day, position, label, done) VALUES ($1, '2026-10-31', 1, 'Complete 1 lesson', true),
+		($1, '2026-11-01', 1, 'Tomorrow''s goal', false), ($2, '2026-10-31', 1, 'Someone else''s', false)`, h.learner, other)
+	const path = "/api/v1/learner/home/day-goals/"
+
+	code, body := h.w.Call(h.learner, http.MethodGet, path+"?day=2026-10-31", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the day's goals = %d %v", code, body)
+	}
+	goals := body["results"].([]any)
+	if len(goals) != 2 || goals[0].(map[string]any)["label"] != "Complete 1 lesson" || goals[0].(map[string]any)["done"] != true ||
+		goals[1].(map[string]any)["label"] != "Join a live period" || goals[1].(map[string]any)["done"] != false {
+		t.Errorf("that day's goals of theirs, in order: %v", goals)
+	}
+	for _, bad := range []string{"", "?day=31-10-2026", "?day=tomorrow"} {
+		if code, _ := h.w.Call(h.learner, http.MethodGet, path+bad, nil); code != http.StatusBadRequest {
+			t.Errorf("day %q = %d", bad, code)
+		}
+	}
+
+	tick := fmt.Sprintf("%s%d/", path, first)
+	if code, got := h.w.Call(h.learner, http.MethodPut, tick, map[string]any{"done": true}); code != http.StatusOK || got["done"] != true {
+		t.Errorf("tick a goal off = %d %v", code, got)
+	}
+	if code, _ := h.w.Call(other, http.MethodPut, tick, map[string]any{"done": false}); code != http.StatusNotFound {
+		t.Errorf("another learner's tick = %d", code)
+	}
+	if code, _ := h.w.Call(h.learner, http.MethodPut, tick, map[string]any{}); code != http.StatusBadRequest {
+		t.Errorf("a tick without done = %d", code)
+	}
+	if code, _ := h.w.Call(h.teacher, http.MethodGet, path+"?day=2026-10-31", nil); code != http.StatusForbidden {
+		t.Errorf("a teacher's GET = %d", code)
+	}
+}

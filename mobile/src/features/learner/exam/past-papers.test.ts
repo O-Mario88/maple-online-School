@@ -16,6 +16,7 @@ const paper = (over: Partial<ApiSummary>): ApiSummary => ({
   section: 'Section A',
   minutes: 90,
   questions: 40,
+  marks: 40,
   saved: false,
   label: 'unclassified',
   ...over,
@@ -34,6 +35,10 @@ describe('the past papers list from the practice papers the API serves', () => {
   it('names each paper as the design does, its marks one per question', () => {
     const [row] = pastPaperRows([paper({})]);
     expect(row).toEqual({ id: '7', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 90, marks: 40, board: 'UNEB', saved: false, kind: null });
+  });
+
+  it("gives a paper's full marks where the exam sets more than its questions", () => {
+    expect(pastPaperRows([paper({ questions: 4, marks: 100 })])[0].marks).toBe(100);
   });
 
   it('names what kind of paper it is once the curriculum review labelled its sitting', () => {

@@ -140,6 +140,23 @@ func TestALearnerIsOfferedThePublishedPapersThatHaveQuestions(t *testing.T) {
 	}
 }
 
+func TestAPaperOutOfMoreMarksThanItsQuestionsSaysSo(t *testing.T) {
+	p := newPracticeWorld(t)
+	full := p.paper("test-uce", 2025, 4, true)
+	plain := p.paper("test-plain", 2024, 3, true)
+	if _, err := p.w.Pool.Exec(context.Background(), `UPDATE practice_papers SET total_marks = 100 WHERE id = $1`, full); err != nil {
+		t.Fatal(err)
+	}
+	_, body := p.w.Call(p.learner, http.MethodGet, listURL, nil)
+	marks := map[float64]any{}
+	for _, paper := range testPapers(t, body) {
+		marks[paper["id"].(float64)] = paper["marks"]
+	}
+	if marks[float64(full)] != float64(100) || marks[float64(plain)] != float64(3) {
+		t.Errorf("the paper's full marks, or one a question: %v", marks)
+	}
+}
+
 func TestAPracticePaperComesWithItsQuestionsInOrder(t *testing.T) {
 	p := newPracticeWorld(t)
 	id := p.paper("test-uce", 2023, 3, true)

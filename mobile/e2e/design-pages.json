@@ -352,7 +352,8 @@
  {
   "route": "/learn/explore",
   "url": "/learn/explore",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "clock": "2026-10-31T10:30"
  },
  {
   "route": "/learn/lesson",

@@ -46,6 +46,8 @@ type Summary struct {
 	Section     string `json:"section"`
 	Minutes     int    `json:"minutes"`
 	Questions   int    `json:"questions"`
+	// Marks is the paper's full marks: as the exam sets them where Maple has them, otherwise one a question.
+	Marks int `json:"marks"`
 	// Saved is whether the signed-in learner saved the paper.
 	Saved bool `json:"saved"`
 	// Label is what kind of paper its sitting is, as the curriculum review labelled the past paper.
@@ -169,10 +171,19 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		papers = append(papers, Summary{
 			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
 			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
-			Minutes: int(p.Minutes), Questions: int(p.Questions), Saved: p.Saved, Label: p.Label,
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Marks: marksOf(p.TotalMarks, int(p.Questions)),
+			Saved: p.Saved, Label: p.Label,
 		})
 	}
 	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})
+}
+
+// marksOf is a paper's full marks: the exam's where stored, otherwise one a question.
+func marksOf(total pgtype.Int4, questions int) int {
+	if total.Valid {
+		return int(total.Int32)
+	}
+	return questions
 }
 
 func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {

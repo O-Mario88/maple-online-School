@@ -24,6 +24,12 @@ describe('finding something to learn', () => {
     expect(classLevels(list, 'KCSE')).toEqual(['S3']);
   });
 
+  test("the learner's own class comes first when the curriculum has it", () => {
+    const list = [...LIST, o({ id: 'f', title: 'UNEB Biology S4', subject: 'Biology', level: 'S4', popularity: 50 })];
+    expect(classLevels(list, 'UNEB', 'S4')).toEqual(['S4', 'S3']);
+    expect(classLevels(list, 'UNEB', 'P7')).toEqual(['S3', 'S4']);
+  });
+
   test('continue learning is what is started and not finished, furthest along first', () => {
     expect(continueLearning(LIST).map((x) => x.id)).toEqual(['a', 'e']);
   });

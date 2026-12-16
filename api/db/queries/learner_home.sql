@@ -56,3 +56,11 @@ WHERE en.student_id = sqlc.arg(learner_id) AND en.status = 'active' AND l.access
                   WHERE a.lesson_id = l.id AND a.student_id = sqlc.arg(learner_id) AND a.status IN ('present', 'late'))
 ORDER BY l.scheduled_at DESC, l.id DESC
 LIMIT sqlc.arg(row_limit);
+
+-- name: LearnerDayGoals :many
+-- A learner's goals for one day, in order (migration 00297).
+SELECT id, label, done FROM learner_day_goals WHERE learner_id = $1 AND day = $2 ORDER BY position;
+
+-- name: SetLearnerDayGoalDone :one
+-- Ticks one of the learner's own day goals on or off; no row when it isn't theirs.
+UPDATE learner_day_goals SET done = $3, updated_at = now() WHERE id = $1 AND learner_id = $2 RETURNING id, label, done;

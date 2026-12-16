@@ -286,6 +286,7 @@ const publishedPracticePapers = `-- name: PublishedPracticePapers :many
 
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
+       p.total_marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = $1) AS saved,
        COALESCE((SELECT pp.paper_label FROM past_papers pp WHERE pp.board = p.board AND pp.subject = p.subject AND pp.year = p.year),
                 'unclassified')::text AS label
@@ -311,6 +312,7 @@ type PublishedPracticePapersRow struct {
 	Section     string
 	Minutes     int32
 	Questions   int64
+	TotalMarks  pgtype.Int4
 	Saved       bool
 	Label       string
 }
@@ -340,6 +342,7 @@ func (q *Queries) PublishedPracticePapers(ctx context.Context, arg PublishedPrac
 			&i.Section,
 			&i.Minutes,
 			&i.Questions,
+			&i.TotalMarks,
 			&i.Saved,
 			&i.Label,
 		); err != nil {

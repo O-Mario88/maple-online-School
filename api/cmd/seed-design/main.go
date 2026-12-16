@@ -388,6 +388,11 @@ func run() error {
 		return fmt.Errorf("learner home: %w", err)
 	}
 	fmt.Printf("Stored the design learner's home (a streak of %d days).\n", streak)
+	exploreCourses, err := seedLearnerExplore(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learner Explore: %w", err)
+	}
+	fmt.Printf("Stored the design learner's Explore: %d courses, his goals and its live classes.\n", exploreCourses)
 	if err := seedAccountPhotos(ctx, pool, exported, *appRoot, s.accountEmails); err != nil {
 		return fmt.Errorf("account photos: %w", err)
 	}

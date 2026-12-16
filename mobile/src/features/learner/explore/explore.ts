@@ -72,9 +72,10 @@ export function filterCourses<T extends Offering>(list: readonly T[], f: Filter)
     .sort((a, b) => b.popularity - a.popularity);
 }
 
-/** The classes a curriculum's offerings are for, each once, in the order they first appear. */
-export function classLevels(list: readonly Offering[], curriculum: Curriculum): string[] {
-  return [...new Set(list.filter((x) => inCurriculum(x, curriculum)).map((x) => x.level).filter(Boolean))];
+/** The classes a curriculum's offerings are for, each once, in the order they first appear; `first` leads when it is one. */
+export function classLevels(list: readonly Offering[], curriculum: Curriculum, first?: string): string[] {
+  const all = [...new Set(list.filter((x) => inCurriculum(x, curriculum)).map((x) => x.level).filter(Boolean))];
+  return first && all.includes(first) ? [first, ...all.filter((l) => l !== first)] : all;
 }
 
 export const continueLearning = <T extends Offering>(list: readonly T[]): readonly T[] => list.filter((x) => x.progress > 0 && x.progress < 1).sort((a, b) => b.progress - a.progress);

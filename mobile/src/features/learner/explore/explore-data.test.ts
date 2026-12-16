@@ -7,7 +7,8 @@ import type { components } from '@/lib/api/schema';
 
 import { exploreFromApi, localStamp } from './explore-data';
 
-type Item = components['schemas']['CatalogueItem'];
+type Item = components['schemas']['LearnerCatalogueItem'];
+type OpenClass = components['schemas']['OpenClass'];
 type LiveSession = components['schemas']['LiveSession'];
 
 const item = (over: Partial<Item>): Item => ({
@@ -31,6 +32,13 @@ const item = (over: Partial<Item>): Item => ({
   reviews: 0,
   has_page: true,
   curriculum: 'Uganda CBC',
+  class_level: '',
+  stage: '',
+  size: null,
+  learners: 0,
+  added_on: null,
+  progress: 0,
+  assigned_by: '',
   ...over,
 });
 
@@ -66,7 +74,26 @@ const session = (over: Partial<LiveSession>): LiveSession => ({
 });
 
 const page = (over: Partial<Parameters<typeof exploreFromApi>[0]> = {}) =>
-  exploreFromApi({ catalogue: CATALOGUE, curricula: [UGANDA], marks: [], sessions: [], livePhoto: null, now: NOW, base: 'http://api', ...over });
+  exploreFromApi({ catalogue: CATALOGUE, curricula: [UGANDA], stages: [], marks: [], sessions: [], openClasses: [], goals: [], livePhoto: null, now: NOW, base: 'http://api', ...over });
+
+const openClass = (over: Partial<OpenClass>): OpenClass => ({
+  id: 41,
+  title: 'S3 Mathematics · Quadratic Equations (Period 2)',
+  subject: 'Mathematics',
+  kind: 'class',
+  host: null,
+  host_name: 'Mr. James Kato',
+  photo_url: null,
+  domain: null,
+  starts_at: new Date(2026, 9, 31, 10, 0).toISOString(),
+  ends_at: new Date(2026, 9, 31, 10, 40).toISOString(),
+  saved: false,
+  board: 'UNEB',
+  level: 'S3',
+  class_photo_url: '/api/v1/site/assets/explore/home-live-1.jpg',
+  learners: 3,
+  ...over,
+});
 
 describe('the catalogue as Explore cards', () => {
   test('subjects, past papers and live classes; short lessons wait for the shorts feed', () => {
@@ -93,7 +120,7 @@ describe('the catalogue as Explore cards', () => {
     expect(page().catalogue.find((c) => c.id === 'physics-basics')?.href).toBeNull();
   });
 
-  test('the badge is what the catalogue says about it; no learner counts or sizes Maple does not keep', () => {
+  test('the badge is what the catalogue says about it; no learner counts or sizes where the catalogue has none', () => {
     const [maths, papers] = page().catalogue;
     // Uganda's curriculum goes by its own name; UNEB is the body that examines it.
     expect(maths.badge).toBe('CBC • S4–S6');
@@ -115,7 +142,7 @@ describe('the catalogue as Explore cards', () => {
     expect(papers.rating).toBe(4.7);
   });
 
-  test('nothing is started, assigned or new until Maple records those', () => {
+  test('nothing is started, assigned or new where the catalogue says nothing', () => {
     for (const c of page().catalogue) {
       expect(c.progress).toBe(0);
       expect(c.assignedBy).toBeUndefined();
@@ -161,13 +188,20 @@ describe('what the learner is working to improve', () => {
 });
 
 describe('categories and subjects', () => {
-  test('subjects, past papers, live classes and the library; no shorts or practice until they ship', () => {
-    expect(page().categories.map((c) => [c.kind, c.href])).toEqual([
-      ['Subjects', '/learn/explore'],
-      ['Past Papers', '/learn/past-papers'],
-      ['Live Classes', '/learn/live'],
-      ['Library', '/learn/library'],
+  test("the design's six categories, described for Uganda's curriculum", () => {
+    expect(page().categories.map((c) => [c.kind, c.note, c.href])).toEqual([
+      ['Subjects', 'CBC subjects by class', '/learn/subjects'],
+      ['Past Papers', 'UNEB PLE, UCE & UACE', '/learn/past-papers'],
+      ['Live Classes', '40-min CBC periods', '/learn/live'],
+      ['Shorts', '60-sec topic recaps', '/learn/shorts'],
+      ['Practice', 'Foundation & Applied', '/learn/paper'],
+      ['Library', 'CBC books & notes', '/learn/library'],
     ]);
+  });
+
+  test("another curriculum's categories say nothing of Uganda's exams", () => {
+    const notes = page({ curricula: [{ code: 'KE_KICD_CBE', name: 'Kenya CBE' }] }).categories.map((c) => c.note);
+    expect(notes.join(' ')).not.toMatch(/UNEB|CBC/);
   });
 
   test("the catalogue's subjects, most offerings first, each with an icon", () => {
@@ -198,11 +232,63 @@ describe("the learner's live classes", () => {
     expect(page({ sessions }).sessions).toEqual([]);
   });
 
-  test("no goals, and no reminders: Maple has no learner goals and reminders are the staff's", () => {
-    const p = page();
-    expect(p.goals).toEqual([]);
-    expect(p.canRemind).toBe(false);
+  test("Maple's open classes for the curriculum, with their own picture", () => {
+    const [s] = page({ openClasses: [openClass({})] }).sessions;
+    expect(s).toEqual({
+      id: 'open-41',
+      openClassId: 41,
+      title: 'S3 Mathematics · Quadratic Equations (Period 2)',
+      subject: 'Mathematics',
+      teacher: 'Mr. James Kato',
+      start: '2026-10-31T10:00',
+      minutes: 40,
+      photo: { uri: 'http://api/api/v1/site/assets/explore/home-live-1.jpg' },
+      attendees: null,
+    });
+  });
+
+  test("the learner's goals for the day, and reminders they can set", () => {
+    const p = page({ goals: [{ id: 5, label: 'Complete 1 S3 CBC lesson', done: true }] });
+    expect(p.goals).toEqual([{ id: '5', label: 'Complete 1 S3 CBC lesson', done: true }]);
+    expect(p.canRemind).toBe(true);
     expect(p.NOW).toBe('2026-10-31T10:30');
+  });
+});
+
+describe("the learner's Explore catalogue", () => {
+  const s3 = item({
+    id: 9, slug: 's3-maths', title: 'S3 Mathematics: Quadratic Equations & Functions', meta: 'S3', level: 'S3', class_level: 'S3',
+    stage: 'Lower Secondary (S1–S4)', size: 36, learners: 12400, added_on: '2026-09-02', progress: 0.42, assigned_by: 'Mr. Daniel Ssempala', has_page: false,
+  });
+  const papers = item({ id: 10, slug: 'uce-chem', kind: 'paper', title: 'UNEB UCE Chemistry Past Papers', class_level: 'S4', stage: 'Lower Secondary (S1–S4)', size: 22, has_page: false });
+  const practice = item({ id: 11, slug: 's3-practice', kind: 'practice', title: 'S3 Mathematics Foundation & Applied Exercises', class_level: 'S3', stage: 'Lower Secondary (S1–S4)', size: 400, has_page: false });
+  const stages = ['Lower Secondary (S1–S4)', 'Primary (P4–P7 · Maple CBC)'];
+
+  test("the chips are the curriculum's stages, the learner's own first, and their class is theirs", () => {
+    const p = page({ catalogue: [s3], stages, myClass: 'S3' });
+    expect(p.myClass).toBe('S3');
+    expect(p.curricula).toEqual(stages);
+    expect(p.myCurriculum).toBe('Lower Secondary (S1–S4)');
+    expect(p.catalogue[0].curriculum).toBe('Lower Secondary (S1–S4)');
+  });
+
+  test('a course for one class carries its class, size, learners, the day it came and how far the learner is', () => {
+    const [c] = page({ catalogue: [s3], stages }).catalogue;
+    expect(c).toMatchObject({ level: 'S3', badge: 'CBC • S3', size: '36 lessons', lessons: 36, learners: 12400, added: '2026-09-02', progress: 0.42, assignedBy: 'Mr. Daniel Ssempala' });
+  });
+
+  test('past papers and practice sets for a class keep the curriculum badge and count their papers and questions', () => {
+    const [p, x] = page({ catalogue: [papers, practice], stages }).catalogue;
+    expect([p.kind, p.badge, p.size, p.href]).toEqual(['Past Papers', 'CBC • S4', '22 papers', '/learn/past-papers']);
+    expect([x.kind, x.badge, x.size, x.href]).toEqual(['Practice', 'CBC • S3', '400 questions', '/learn/paper']);
+  });
+
+  test('a subject course with no page of its own opens the subjects', () => {
+    expect(page({ catalogue: [s3], stages }).catalogue[0].href).toBe('/learn/subjects');
+  });
+
+  test('an item for the whole curriculum shows under every stage', () => {
+    expect(page({ catalogue: [item({})], stages }).catalogue[0].curriculum).toBe('Any');
   });
 });
 
