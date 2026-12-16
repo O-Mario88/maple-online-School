@@ -235,3 +235,19 @@ func TestALearnerTicksOffTheirGoalsForTheDay(t *testing.T) {
 		t.Errorf("a teacher's GET = %d", code)
 	}
 }
+
+// A library book placed outside the curriculum's topics shows the topic Maple filed it under, as the library does.
+func TestTheBookInProgressShowsItsSupplementaryTopic(t *testing.T) {
+	h := newHomeWorld(t)
+	h.reading("Our Changing Earth", 65, 1, false)
+	item := fmt.Sprintf("%08x-0000-4000-8000-%012x", h.learner, 1)
+	h.exec(`INSERT INTO library_item_placements (item_id, supplementary_topic) VALUES ($1, 'Chapter 3')`, item)
+
+	code, body := h.get(h.learner)
+	if code != http.StatusOK {
+		t.Fatalf("GET home = %d %v", code, body)
+	}
+	if reading := body["reading"].(map[string]any); reading["topic"] != "Chapter 3" {
+		t.Errorf("the book's supplementary topic: %v", reading)
+	}
+}

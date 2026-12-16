@@ -28,13 +28,15 @@ ORDER BY day DESC;
 SELECT (now() AT TIME ZONE 'Africa/Kampala')::date AS today;
 
 -- name: LearnerReading :one
--- The library item the learner opened last and hasn't finished.
-SELECT i.id, i.title, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, '')::text AS topic,
+-- The library item the learner opened last and hasn't finished; its topic is the curriculum's, or the one Maple
+-- filed a book outside the curriculum's topics under.
+SELECT i.id, i.title, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, NULLIF(p.supplementary_topic, ''), '')::text AS topic,
        e.completion_percentage, COALESCE(i.thumbnail, '')::text AS thumbnail
 FROM resources_contentengagement e
 JOIN resources_contentitem i ON i.id = e.content_item_id
 LEFT JOIN curriculum_subject s ON s.id = i.subject_id
 LEFT JOIN curriculum_topic t ON t.id = i.topic_id
+LEFT JOIN library_item_placements p ON p.item_id = i.id
 WHERE e.student_id = $1 AND NOT e.is_completed AND i.archived_at IS NULL AND i.content_type <> 'teacher_guide'
 ORDER BY e.last_accessed DESC NULLS LAST
 LIMIT 1;

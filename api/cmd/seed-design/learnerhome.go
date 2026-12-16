@@ -19,9 +19,10 @@ import (
 
 // The learner home redesign's sample (learner.learnerDashboard, /) becomes the design learner's own
 // records: his term target, a class for each of his subjects at the sample's level with its mark this
-// term (in place of his other marks), the recorded lessons of those classes he hasn't watched, the book he is
-// reading and his school's announcements. His marked work, handed in on each day of his streak, is the
-// Assignments sample's (learnerwork.go), which must count the home's marked work. The
+// term (in place of his other marks), the recorded lessons of those classes he hasn't watched and his school's
+// announcements. His marked work, handed in on each day of his streak, is the Assignments sample's
+// (learnerwork.go), which must count the home's marked work; the book he is reading is the library's first in
+// Continue Reading (learnerlibrary.go). The
 // home's pictures become site images under learner-home/. What the home counts from other records
 // (work to do, live classes) comes from their own seeds.
 
@@ -303,9 +304,6 @@ func storeLearnerHome(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learner
 	if err := storeHomeRecorded(ctx, tx, &k, h, now); err != nil {
 		return err
 	}
-	if err := storeHomeReading(ctx, tx, k, h, now); err != nil {
-		return err
-	}
 	for _, n := range h.notices {
 		if _, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link, created_at)
 			VALUES ($1, 'announcement', $2, $3, '/inbox', $4)`, k.learner, n.title, n.detail, now.Add(-time.Duration(n.hoursAgo)*time.Hour)); err != nil {
@@ -387,30 +385,6 @@ func storeHomeRecorded(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.seconds, at, lesson); err != nil {
 			return fmt.Errorf("the recording of %s: %w", r.title, err)
 		}
-	}
-	return nil
-}
-
-// storeHomeReading puts the book the learner is reading in the library, opened today and part read.
-func storeHomeReading(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	r := h.reading
-	if r == nil {
-		return nil
-	}
-	var item string
-	if err := tx.QueryRow(ctx, `INSERT INTO resources_contentitem (id, title, description, content_type, owner_type, school_level, visibility_scope,
-		publication_status, moderation_status, rejection_reason, external_url, mime_type, vimeo_video_id, vimeo_upload_status, language, version,
-		is_featured, created_at, updated_at, uploaded_by_id, thumbnail, published_at, subject_id)
-		SELECT gen_random_uuid(), $1, '', 'textbook', 'platform', 'secondary', 'global', 'published', 'approved', '', '', '', '', 'none', 'en', 1,
-		       false, $2, $2, $3, $4, $2, s.id FROM curriculum_subject s ORDER BY (s.name = $5) DESC, s.id ASC LIMIT 1
-		RETURNING id::text`, r.title, now, k.teacher, r.cover, r.subject).Scan(&item); err != nil {
-		return fmt.Errorf("the book %s: %w", r.title, err)
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO resources_contentengagement (id, view_count, active_time_seconds, completion_percentage, last_position, is_completed,
-		first_accessed, last_accessed, content_item_id, student_id, status)
-		VALUES (gen_random_uuid(), 3, 1800, $1, 0, false, $2, $3, $4::uuid, $5, 'in_progress')`,
-		r.percent, now.AddDate(0, 0, -3), now.Add(-2*time.Hour), item, k.learner); err != nil {
-		return fmt.Errorf("the learner's progress in %s: %w", r.title, err)
 	}
 	return nil
 }

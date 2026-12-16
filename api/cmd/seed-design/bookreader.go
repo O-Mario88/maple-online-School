@@ -17,12 +17,13 @@ import (
 // The sample book reader (bookReader, /learn/library/[id]) is the library's "Our Environment", which
 // seedLibrary publishes from the fake API: the item takes the sample's description and cover (a site
 // image under library/), and the design learner gets the sample's place in it, the share of pages
-// read and the page they are on, last opened yesterday so the home's book in progress stays first.
+// read and the page they are on, last opened before the library's books in progress (learnerlibrary.go), so the
+// library's Continue Reading shows the three its sample does.
 // The book's written pages, figures, notes, highlights, quizzes and read aloud have no record in Maple.
 
 const (
 	readerPictureDir   = "library/"
-	readerOpenedAgo    = 26 * time.Hour
+	readerOpenedAgo    = 34 * time.Hour
 	readerFirstOpened  = 8 * 24 * time.Hour
 	readerActiveSecond = 2400
 )

@@ -70,6 +70,8 @@ const books: ShelfBook[] = [
   book('water-cycle', 'Chemistry: Mole Concept & Stoichiometry (S5)', 'Chemistry', 'Chemistry', l('c-water-cycle'), 4.8, { level: 'Senior 5', topic: 'Physical Chemistry Foundations', publisher: 'Maple' }),
   book('reading-comp', 'Physics: Mechanics & Properties of Matter (S6)', 'Physics', 'Physics', l('c-reading-comp'), 4.7, { level: 'Senior 6', topic: 'Circular Motion & Gravitation', publisher: 'Maple' }),
   book('maths-olevel', 'Senior 1 Mathematics Learner’s Book', 'Mathematics', 'Mathematics', l('book'), 4.8, { level: 'Senior 1', topic: 'Number Bases & Integers', publisher: 'NCDC' }),
+  // The book Daniel is reading today (the learner home's Continue Reading).
+  book('our-changing-earth', 'Our Changing Earth', 'Geography', 'Geography', photos.learnerDashboard.earth, 4.7, { level: 'Senior 3', topic: 'Chapter 3', publisher: 'Maple' }),
 ];
 
 /** 48 cards: eight written ones, then simplifying practice made from fraction pairs. */
@@ -127,11 +129,14 @@ export const libraryHub = {
     'Senior 6',
   ],
   recommended: ['fractions', 'solar-system', 'climate-change', 'life-skills', 'child-story', 'maps-world'],
-  /** Reading progress, with the small square thumbnails the side column uses. */
+  /**
+   * Reading progress, the three most recently opened, with the small square thumbnails the side column uses: the
+   * book the learner home shows him reading today comes first.
+   */
   continue: [
+    { id: 'our-changing-earth', progress: 0.65, thumb: photos.learnerDashboard.earth },
     { id: 'fractions', progress: 0.68, thumb: l('c-fractions') },
     { id: 'child-story', progress: 0.4, thumb: l('c-child-story') },
-    { id: 'simple-machines', progress: 0.25, thumb: l('c-simple-machines') },
   ],
   completed: [
     { id: 'water-cycle', on: 'Oct 20, 2026', thumb: l('c-water-cycle') },
@@ -145,7 +150,7 @@ export const libraryHub = {
     { title: 'My Books', meta: '24 books saved', icon: l('my-1') },
     { title: 'Bookmarks', meta: '18 bookmarks', icon: l('my-2') },
     { title: 'Notes & Highlights', meta: '36 notes', icon: l('my-3') },
-    { title: 'Recently Viewed', meta: '8 items', icon: l('my-4') },
+    { title: 'Recently Viewed', meta: '7 items', icon: l('my-4') },
   ],
   filters: {
     types: [
