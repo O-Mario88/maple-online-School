@@ -248,9 +248,17 @@ export function choiceOf(w: Wizard, pick: WizardPick): SetupChoice | null {
   const home = w.countries[pick.country];
   const curriculum = w.curricula[pick.curriculum];
   const cls = curriculum?.classes[pick.cls];
-  if (!home?.code || !curriculum?.country || curriculum.id === undefined || cls?.id === undefined) return null;
+  if (!home?.code || !curriculum || curriculum.id === undefined || cls?.id === undefined) return null;
   const subject_ids = [...(cls.compulsory ?? []), ...cls.subjects].flatMap((s) => (s.id !== undefined && pick.subjects.includes(s.name) ? [s.id] : []));
-  return { home_country: home.code, country: curriculum.country, track_id: curriculum.id, class_level_id: cls.id, subject_ids };
+  return { home_country: home.code, country: curriculum.country ?? '', track_id: curriculum.id, class_level_id: cls.id, subject_ids };
+}
+
+/**
+ * The set-up with the device's time zone, which the account's times are shown in. It is the learner's own, apart from
+ * the curriculum and where they live; a device naming no Region/City zone sends none, keeping the saved one.
+ */
+export function withTimeZone(choice: SetupChoice, zone: string | undefined): SetupChoice {
+  return zone && zone.includes('/') ? { ...choice, time_zone: zone } : choice;
 }
 
 /**

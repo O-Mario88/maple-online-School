@@ -111,7 +111,7 @@ func TestASetupMustComeFromTheCurriculum(t *testing.T) {
 		name string
 		body map[string]any
 	}{
-		{"a country Maple has no curriculum for", map[string]any{"country": "ZZ", "track_id": track, "class_level_id": p7, "subject_ids": []int64{}}},
+		{"a curriculum the class isn't in", map[string]any{"track_id": track + 1000, "class_level_id": p7, "subject_ids": []int64{}}},
 		{"a class from no curriculum", map[string]any{"country": "UG", "track_id": track, "class_level_id": int64(0), "subject_ids": []int64{}}},
 		{"a subject the class doesn't offer", map[string]any{"country": "UG", "track_id": track, "class_level_id": p7, "subject_ids": []int64{notInP7}}},
 		{"P3, which Maple does not teach", map[string]any{"country": "UG", "track_id": track, "class_level_id": p3, "subject_ids": p3Subjects}},
@@ -282,7 +282,97 @@ func TestALearnerAnywhereMayStudyUgandasCurriculum(t *testing.T) {
 		t.Errorf("a country that isn't on the list is refused: %d %v", code, b)
 	}
 	delete(choice, "home_country")
-	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK || b["setup"].(map[string]any)["home_country"] != "UG" {
-		t.Errorf("without one, the learner lives where the curriculum is from: %d %v", code, b)
+	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK || b["setup"].(map[string]any)["home_country"] != "KE" {
+		t.Errorf("saving the curriculum again never moves the learner to the curriculum's country: %d %v", code, b)
+	}
+	var residence string
+	if err := w.Pool.QueryRow(context.Background(), `SELECT country_code FROM accounts_user WHERE id = $1`, learner).Scan(&residence); err != nil || residence != "KE" {
+		t.Errorf("where the learner lives is kept on their account, apart from the curriculum: %q %v", residence, err)
+	}
+}
+
+func TestATimeZoneIsKeptApartFromTheCurriculum(t *testing.T) {
+	w := setupWorld(t)
+	learner := w.Person("teacher", "", 0)
+	track, p7, subjects := ugandaClass(t, w, "P7")
+	choice := map[string]any{"home_country": "CA", "time_zone": "America/Toronto", "track_id": track, "class_level_id": p7, "subject_ids": subjects}
+	code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice)
+	if code != http.StatusOK {
+		t.Fatalf("a Canadian learner studying Uganda's curriculum, with no curriculum country sent: %d %v", code, b)
+	}
+	s := b["setup"].(map[string]any)
+	if s["time_zone"] != "America/Toronto" || s["home_country"] != "CA" || s["country"] != "UG" {
+		t.Errorf("the time zone and residence are the learner's, the curriculum's country is Uganda's: %v", s)
+	}
+	choice["time_zone"] = "Mars/Olympus"
+	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {
+		t.Errorf("a time zone that doesn't exist is refused: %d %v", code, b)
+	}
+}
+
+// draftCurriculum adds an unpublished curriculum with one class level offering one subject, as Kenya's is until
+// Edwin approves its sources.
+func draftCurriculum(t *testing.T, w *testkit.World) (track, level int64) {
+	t.Helper()
+	ctx := context.Background()
+	err := w.Pool.QueryRow(ctx, `
+		WITH c AS (INSERT INTO curriculum_country (code, name, active) VALUES ('KE', 'Kenya', true) RETURNING id),
+		     t AS (INSERT INTO curriculum_curriculumtrack (name, display_name, code, status, country_id)
+		           SELECT 'KICD', 'Kenya CBE', 'KE_KICD_CBE', 'draft', id FROM c RETURNING id),
+		     el AS (INSERT INTO curriculum_educationlevel (name, track_id, is_primary) SELECT 'Upper Primary', id, true FROM t RETURNING id),
+		     cl AS (INSERT INTO curriculum_classlevel (name, level_id, internal_canonical_grade) SELECT 'Grade 4', id, 4 FROM el RETURNING id)
+		SELECT (SELECT id FROM t), (SELECT id FROM cl)`).Scan(&track, &level)
+	if err != nil {
+		t.Fatalf("draft curriculum: %v", err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_subjectcombination (is_core, class_level_id, subject_id)
+		SELECT true, $1, id FROM curriculum_subject ORDER BY id LIMIT 1`, level); err != nil {
+		t.Fatal(err)
+	}
+	return track, level
+}
+
+func TestOnlyPublishedCurriculaAreOffered(t *testing.T) {
+	w := setupWorld(t)
+	learner := w.Person("teacher", "", 0)
+	track, level := draftCurriculum(t, w)
+
+	_, b := w.Call(learner, http.MethodGet, "/api/v1/curriculum/setup/", nil)
+	for _, c := range b["countries"].([]any) {
+		if c.(map[string]any)["code"] == "KE" {
+			t.Errorf("a country whose only curriculum is a draft is not offered: %v", b["countries"])
+		}
+	}
+	choice := map[string]any{"home_country": "KE", "track_id": track, "class_level_id": level, "subject_ids": []int64{}}
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {
+		t.Errorf("a draft curriculum can't be chosen by sending its id: %d %v", code, b)
+	}
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE curriculum_curriculumtrack SET status = 'published' WHERE id = $1`, track); err != nil {
+		t.Fatal(err)
+	}
+	if code, b := w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK {
+		t.Errorf("once published, it can be chosen: %d %v", code, b)
+	}
+}
+
+func TestACurriculumIsKnownByItsCodeAndOldNames(t *testing.T) {
+	w := setupWorld(t)
+	ctx := context.Background()
+	var byCode, byAlias int64
+	if err := w.Pool.QueryRow(ctx, `SELECT id FROM curriculum_curriculumtrack WHERE code = 'UG_CBC' AND status = 'published'`).Scan(&byCode); err != nil {
+		t.Fatalf("Uganda's curriculum has the stable code UG_CBC and is published: %v", err)
+	}
+	if err := w.Pool.QueryRow(ctx, `SELECT track_id FROM curriculum_track_aliases WHERE alias = 'UG_NCDC'`).Scan(&byAlias); err != nil || byAlias != byCode {
+		t.Errorf("its old code resolves to the same curriculum: %d %v", byAlias, err)
+	}
+	var places []string
+	if err := w.Pool.QueryRow(ctx, `SELECT array_agg(country_code) FROM curriculum_jurisdictions WHERE track_id = $1`, byCode).Scan(&places); err != nil || !slices.Equal(places, []string{"UG"}) {
+		t.Errorf("Uganda is its jurisdiction, recorded apart from any learner's residence: %v %v", places, err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, display_name, code, status) VALUES ('IB', 'International Baccalaureate', 'IB', 'draft')`); err != nil {
+		t.Errorf("a curriculum may belong to no single country: %v", err)
+	}
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO curriculum_curriculumtrack (name, code, status, country_id) VALUES ('x', 'UG_CBC', 'draft', NULL)`); err == nil {
+		t.Errorf("two curricula can't share a code")
 	}
 }

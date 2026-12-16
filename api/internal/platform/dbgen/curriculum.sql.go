@@ -12,28 +12,33 @@ import (
 )
 
 const accountSetup = `-- name: AccountSetup :one
-SELECT c.code AS country, COALESCE(s.home_country, c.code)::text AS home_country, s.track_id, s.class_level_id,
+SELECT COALESCE(c.code, '')::text AS country, u.country_code::text AS home_country, COALESCE(u.time_zone, '')::text AS time_zone,
+       s.track_id, s.class_level_id,
        COALESCE((SELECT array_agg(x.subject_id ORDER BY x.subject_id) FROM account_setup_subjects x WHERE x.account_id = s.account_id), '{}')::bigint[] AS subject_ids
 FROM account_setups s
+JOIN accounts_user u ON u.id = s.account_id
 JOIN curriculum_curriculumtrack t ON t.id = s.track_id
-JOIN curriculum_country c ON c.id = t.country_id
+LEFT JOIN curriculum_country c ON c.id = t.country_id
 WHERE s.account_id = $1
 `
 
 type AccountSetupRow struct {
 	Country      string
 	HomeCountry  string
+	TimeZone     string
 	TrackID      int64
 	ClassLevelID int64
 	SubjectIds   []int64
 }
 
+// An account's curriculum, class and subjects, with where it lives and its time zone, which are the account's own.
 func (q *Queries) AccountSetup(ctx context.Context, accountID int64) (AccountSetupRow, error) {
 	row := q.db.QueryRow(ctx, accountSetup, accountID)
 	var i AccountSetupRow
 	err := row.Scan(
 		&i.Country,
 		&i.HomeCountry,
+		&i.TimeZone,
 		&i.TrackID,
 		&i.ClassLevelID,
 		&i.SubjectIds,
@@ -54,30 +59,6 @@ type AddAccountSetupSubjectsParams struct {
 func (q *Queries) AddAccountSetupSubjects(ctx context.Context, arg AddAccountSetupSubjectsParams) error {
 	_, err := q.db.Exec(ctx, addAccountSetupSubjects, arg.AccountID, arg.SubjectIds)
 	return err
-}
-
-const classInCurriculum = `-- name: ClassInCurriculum :one
-SELECT EXISTS (
-    SELECT 1 FROM curriculum_classlevel cl
-    JOIN curriculum_educationlevel el ON el.id = cl.level_id
-    JOIN curriculum_curriculumtrack t ON t.id = el.track_id
-    JOIN curriculum_country c ON c.id = t.country_id
-    WHERE c.code = $1::text AND c.active AND t.id = $2 AND cl.id = $3 AND cl.offered
-)::boolean
-`
-
-type ClassInCurriculumParams struct {
-	Country      string
-	TrackID      int64
-	ClassLevelID int64
-}
-
-// Whether a class level Maple teaches belongs to a country's curriculum track.
-func (q *Queries) ClassInCurriculum(ctx context.Context, arg ClassInCurriculumParams) (bool, error) {
-	row := q.db.QueryRow(ctx, classInCurriculum, arg.Country, arg.TrackID, arg.ClassLevelID)
-	var column_1 bool
-	err := row.Scan(&column_1)
-	return column_1, err
 }
 
 const clearAccountSetupSubjects = `-- name: ClearAccountSetupSubjects :exec
@@ -346,7 +327,7 @@ SELECT v.id AS version_id, v.education_level_id::bigint AS level_id, v.version_l
 FROM curriculum_subject_assessments a
 JOIN curriculum_curriculumversion v ON v.id = a.version_id AND v.status <> 'archived'
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
-JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 JOIN curriculum_subject s ON s.id = a.subject_id
 LEFT JOIN curriculum_source_documents d ON d.id = a.source_document_id
@@ -425,7 +406,7 @@ SELECT k.id, k.version_id, k.subject_id, k.number, k.name, k.other_name, k.descr
 FROM curriculum_assessment_constructs k
 JOIN curriculum_curriculumversion v ON v.id = k.version_id AND v.status <> 'archived'
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
-JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 LEFT JOIN curriculum_source_documents d ON d.id = k.source_document_id
 LEFT JOIN curriculum_topic_constructs l ON l.construct_id = k.id
@@ -491,7 +472,7 @@ func (q *Queries) ProgrammeConstructs(ctx context.Context, country string) ([]Pr
 const programmeCountries = `-- name: ProgrammeCountries :many
 SELECT DISTINCT c.code, c.name
 FROM curriculum_country c
-JOIN curriculum_curriculumtrack t ON t.country_id = c.id
+JOIN curriculum_curriculumtrack t ON t.country_id = c.id AND t.status = 'published'
 WHERE c.active
 ORDER BY c.name
 `
@@ -501,7 +482,7 @@ type ProgrammeCountriesRow struct {
 	Name string
 }
 
-// The active countries Maple has a curriculum for.
+// The active countries Maple has a published curriculum for.
 func (q *Queries) ProgrammeCountries(ctx context.Context) ([]ProgrammeCountriesRow, error) {
 	rows, err := q.db.Query(ctx, programmeCountries)
 	if err != nil {
@@ -530,7 +511,7 @@ JOIN curriculum_curriculumversion v ON v.id = e.version_id AND v.status IN ('app
 LEFT JOIN curriculum_source_documents d ON d.id = e.source_document_id
   AND e.source_document_id IS DISTINCT FROM v.source_document_id
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
-JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 WHERE c.code = $1::text
 ORDER BY e.version_id,
@@ -591,7 +572,7 @@ SELECT v.id, v.education_level_id::bigint AS level_id, v.version_label, v.displa
        d.year AS source_year, COALESCE(d.isbn, '')::text AS source_isbn, COALESCE(d.status, '')::text AS source_status
 FROM curriculum_curriculumversion v
 JOIN curriculum_educationlevel el ON el.id = v.education_level_id
-JOIN curriculum_curriculumtrack t ON t.id = el.track_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 LEFT JOIN curriculum_source_documents d ON d.id = v.source_document_id
 WHERE c.code = $1::text AND v.status IN ('approved', 'active')
@@ -661,7 +642,7 @@ SELECT t.id AS track_id, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS t
        COALESCE(s.id, 0)::bigint AS subject_id, COALESCE(s.code, '')::text AS subject_code,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(sc.is_core, false)::boolean AS compulsory
 FROM curriculum_country c
-JOIN curriculum_curriculumtrack t ON t.country_id = c.id
+JOIN curriculum_curriculumtrack t ON t.country_id = c.id AND t.status = 'published'
 JOIN curriculum_educationlevel el ON el.track_id = t.id
 JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
 LEFT JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id
@@ -720,7 +701,7 @@ func (q *Queries) ProgrammeRows(ctx context.Context, country string) ([]Programm
 const programmeRules = `-- name: ProgrammeRules :many
 SELECT r.track_id, r.rule_payload
 FROM curriculum_subjectselectionrule r
-JOIN curriculum_curriculumtrack t ON t.id = r.track_id
+JOIN curriculum_curriculumtrack t ON t.id = r.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 WHERE c.code = $1::text
 ORDER BY r.id
@@ -755,7 +736,7 @@ const programmeSources = `-- name: ProgrammeSources :many
 SELECT d.id, d.track_id, d.education_level_id AS level_id, d.code, d.title, d.kind, d.authority, d.year, d.isbn,
        d.status, d.note, COALESCE(s.code, '')::text AS subject_code, COALESCE(s.name, '')::text AS subject_name
 FROM curriculum_source_documents d
-JOIN curriculum_curriculumtrack t ON t.id = d.track_id
+JOIN curriculum_curriculumtrack t ON t.id = d.track_id AND t.status = 'published'
 JOIN curriculum_country c ON c.id = t.country_id
 LEFT JOIN curriculum_subject s ON s.id = d.subject_id
 WHERE c.code = $1::text
@@ -819,27 +800,62 @@ func (q *Queries) ProgrammeSources(ctx context.Context, country string) ([]Progr
 	return items, nil
 }
 
+const publishedClassCountry = `-- name: PublishedClassCountry :one
+SELECT COALESCE(c.code, '')::text AS country
+FROM curriculum_classlevel cl
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.status = 'published'
+LEFT JOIN curriculum_country c ON c.id = t.country_id AND c.active
+WHERE t.id = $1 AND cl.id = $2 AND cl.offered
+`
+
+type PublishedClassCountryParams struct {
+	TrackID      int64
+	ClassLevelID int64
+}
+
+// The country of a published curriculum a class level Maple teaches belongs to (” for a curriculum with no single
+// country); no row when the class isn't in that curriculum or the curriculum isn't published.
+func (q *Queries) PublishedClassCountry(ctx context.Context, arg PublishedClassCountryParams) (string, error) {
+	row := q.db.QueryRow(ctx, publishedClassCountry, arg.TrackID, arg.ClassLevelID)
+	var country string
+	err := row.Scan(&country)
+	return country, err
+}
+
 const saveAccountSetup = `-- name: SaveAccountSetup :exec
-INSERT INTO account_setups (account_id, track_id, class_level_id, home_country)
-VALUES ($1, $2, $3, $4)
+INSERT INTO account_setups (account_id, track_id, class_level_id)
+VALUES ($1, $2, $3)
 ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id,
-  home_country = EXCLUDED.home_country, updated_at = now()
+  updated_at = now()
 `
 
 type SaveAccountSetupParams struct {
 	AccountID    int64
 	TrackID      int64
 	ClassLevelID int64
-	HomeCountry  pgtype.Text
 }
 
 func (q *Queries) SaveAccountSetup(ctx context.Context, arg SaveAccountSetupParams) error {
-	_, err := q.db.Exec(ctx, saveAccountSetup,
-		arg.AccountID,
-		arg.TrackID,
-		arg.ClassLevelID,
-		arg.HomeCountry,
-	)
+	_, err := q.db.Exec(ctx, saveAccountSetup, arg.AccountID, arg.TrackID, arg.ClassLevelID)
+	return err
+}
+
+const saveResidence = `-- name: SaveResidence :exec
+UPDATE accounts_user SET country_code = COALESCE($1::text, country_code),
+                         time_zone = COALESCE($2::text, time_zone)
+WHERE id = $3
+`
+
+type SaveResidenceParams struct {
+	Country   pgtype.Text
+	TimeZone  pgtype.Text
+	AccountID int64
+}
+
+// Where an account lives and its time zone, each kept as it was when not sent.
+func (q *Queries) SaveResidence(ctx context.Context, arg SaveResidenceParams) error {
+	_, err := q.db.Exec(ctx, saveResidence, arg.Country, arg.TimeZone, arg.AccountID)
 	return err
 }
 

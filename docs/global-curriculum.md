@@ -15,8 +15,7 @@ what Maple already has, what assumes Uganda, and the order the rest will be buil
 - **Nothing is invented.** Kenyan topics, codes, dates, grading thresholds and combinations come from verified KICD,
   Ministry and KNEC sources. Until they are verified, the specification's figures are stored as draft test fixtures,
   never as published rules.
-- **Only published curricula are offered at sign-up.** Kenya stays a draft until its structure and content are
-  verified and approved, so learners cannot pick it yet.
+- **Only published curricula are offered at sign-up.** Kenya is published once its structure is in (decision 2 below).
 - **Uganda keeps working as it does.** That covers grades P4 to S6, the existing grading, fees and the approved designs.
 - **Development only.** Isolated local databases and sandbox payment providers, as `CLAUDE.md` requires.
 
@@ -78,12 +77,13 @@ what Maple already has, what assumes Uganda, and the order the rest will be buil
 
 ## 3. Decisions Maple needs from Edwin
 
-1. **Explore's curriculum chips.** The approved Explore design shows chips for UNEB, KCSE, IGCSE and others. The
-   specification says academic results never cross curricula. I recommend the chips show only the curricula the learner
-   is enrolled in (one chip today), with other curricula reachable only through School Network. That changes what the
-   design shows, so it needs Edwin's approval.
-2. **Kenya before content.** Kenya's structure can be built and tested now as a draft. It appears at sign-up only once
-   Edwin approves verified KICD sources and enough content. Until then it is visible to Maple staff in Command only.
+1. **Explore's curriculum chips (decided 16 Dec 2026).** Edwin agreed: the chips show only the curricula the learner
+   is enrolled in (one chip today), and other countries' schools are reached through School Network. He also decided
+   that everything academic is tied to a curriculum: catalogue items, past papers, practice papers, open classes,
+   teacher courses, recordings, tutoring and Career Compass.
+2. **Kenya at sign-up (decided 16 Dec 2026).** Edwin chose to publish Kenya as soon as its Grades 4 to 12 structure
+   exists, so learners can pick it at sign-up before the KICD sources are verified. Pages with no Kenyan content yet say
+   so, and Kenyan rules taken from the specification stay marked unverified until checked against KICD and KNEC.
 
 ## 4. Build order
 

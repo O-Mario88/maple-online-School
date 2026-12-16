@@ -8,7 +8,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { useSubmit } from '@/lib/api/use-submit';
 
-import { type SetupChoice, type Wizard, wizardFromApi } from './wizard';
+import { type SetupChoice, type Wizard, withTimeZone, wizardFromApi } from './wizard';
 
 const SETUP_KEY = ['curriculum', 'setup'] as const;
 const STALE_MS = 60_000;
@@ -53,10 +53,19 @@ export function useSaveSetup() {
   const client = useQueryClient();
   return useSubmit(
     async (body: SetupChoice) => {
-      const { data, error } = await api.PUT('/api/v1/curriculum/setup/', { body });
+      const { data, error } = await api.PUT('/api/v1/curriculum/setup/', { body: withTimeZone(body, deviceTimeZone()) });
       if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not save your set-up. Please try again.');
       return data;
     },
     (data) => client.setQueryData(SETUP_KEY, data),
   );
+}
+
+/** The device's IANA time zone, when its JavaScript engine names one. */
+function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
 }

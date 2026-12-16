@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -23,12 +25,17 @@ type errBadSetup struct{ msg string }
 
 func (e errBadSetup) Error() string { return e.msg }
 
-// Setup is what an account chose on /get-started: where it lives, a country's curriculum, a class in it and the
-// subjects (offered in that class) it wants to focus on. Where it lives and the curriculum are separate choices: a
-// learner in Kenya may study Uganda's curriculum.
+// Setup is what an account chose on /get-started: where it lives, its time zone, a published curriculum, a class in
+// it and the subjects (offered in that class) it wants to focus on. Where it lives and the curriculum are separate
+// choices kept in separate places: a learner in Canada may study Uganda's curriculum, and saving the curriculum never
+// moves them (docs/global-curriculum.md, step G2).
 type Setup struct {
-	// HomeCountry is where the account lives, one of SetupPage.HomeCountries; left out, the curriculum's country.
-	HomeCountry  string  `json:"home_country,omitempty"`
+	// HomeCountry is where the account lives, one of SetupPage.HomeCountries; left out, it stays as it was.
+	HomeCountry string `json:"home_country,omitempty"`
+	// TimeZone is the IANA zone the account's times are shown in; left out, it stays as it was.
+	TimeZone string `json:"time_zone,omitempty"`
+	// Country is the curriculum's country, which the server works out from the curriculum ('' for one that belongs to
+	// no single country); what a client sends is ignored.
 	Country      string  `json:"country"`
 	TrackID      int64   `json:"track_id"`
 	ClassLevelID int64   `json:"class_level_id"`
@@ -104,7 +111,7 @@ func (h *SetupHandler) get(w http.ResponseWriter, r *http.Request) {
 func (h *SetupHandler) put(w http.ResponseWriter, r *http.Request) {
 	var in Setup
 	if err := httpx.DecodeJSON(r, &in); err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send country, track_id, class_level_id and subject_ids.")
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Send track_id, class_level_id and subject_ids.")
 		return
 	}
 	user := identity.UserFrom(r.Context())
@@ -151,29 +158,31 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	if err != nil {
 		return SetupPage{}, fmt.Errorf("account setup: %w", err)
 	}
-	page.Setup = &Setup{HomeCountry: s.HomeCountry, Country: s.Country, TrackID: s.TrackID, ClassLevelID: s.ClassLevelID, SubjectIDs: s.SubjectIds}
+	page.Setup = &Setup{HomeCountry: s.HomeCountry, TimeZone: s.TimeZone, Country: s.Country, TrackID: s.TrackID, ClassLevelID: s.ClassLevelID, SubjectIDs: s.SubjectIds}
 	return page, nil
 }
 
 // learnerRole is the role whose subjects follow the class's subject rules; teachers and parents choose any.
 const learnerRole = "student"
 
-// save checks the class belongs to the country's curriculum and the subjects to the class (and, for a learner,
-// that they make a combination the class allows), then replaces the account's set-up.
+// save checks where the account lives and its time zone, that the class belongs to a published curriculum and the
+// subjects to the class (and, for a learner, that they make a combination the class allows), then replaces the
+// account's set-up.
 func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in Setup) error {
+	home, zone, err := residenceOf(in)
+	if err != nil {
+		return err
+	}
 	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		home := pgtype.Text{String: in.HomeCountry, Valid: in.HomeCountry != ""}
-		if home.Valid && !slices.ContainsFunc(homeCountries, func(c SetupCountry) bool { return c.Code == in.HomeCountry }) {
-			return errBadSetup{"Choose the country you live in from the list."}
+		country, err := q.PublishedClassCountry(ctx, dbgen.PublishedClassCountryParams{TrackID: in.TrackID, ClassLevelID: in.ClassLevelID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errBadSetup{"Choose a class from a curriculum Maple offers."}
 		}
-		ok, err := q.ClassInCurriculum(ctx, dbgen.ClassInCurriculumParams{Country: in.Country, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID})
 		if err != nil {
 			return fmt.Errorf("check class: %w", err)
 		}
-		if !ok {
-			return errBadSetup{"Choose a class from that country's curriculum."}
-		}
+		in.Country = country
 		offered, err := q.OfferedSubjectIDs(ctx, in.ClassLevelID)
 		if err != nil {
 			return fmt.Errorf("offered subjects: %w", err)
@@ -189,8 +198,11 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 				return err
 			}
 		}
-		if err := q.SaveAccountSetup(ctx, dbgen.SaveAccountSetupParams{AccountID: account, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID, HomeCountry: home}); err != nil {
+		if err := q.SaveAccountSetup(ctx, dbgen.SaveAccountSetupParams{AccountID: account, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID}); err != nil {
 			return fmt.Errorf("save setup: %w", err)
+		}
+		if err := q.SaveResidence(ctx, dbgen.SaveResidenceParams{AccountID: account, Country: home, TimeZone: zone}); err != nil {
+			return fmt.Errorf("save residence: %w", err)
 		}
 		if err := q.ClearAccountSetupSubjects(ctx, account); err != nil {
 			return fmt.Errorf("clear subjects: %w", err)
@@ -246,4 +258,22 @@ func checkLearnerCombination(ctx context.Context, q *dbgen.Queries, account int6
 		schoolOffered = append([]int64{}, schools[i].SubjectIds...)
 	}
 	return CheckSchoolElectives(className, offered, rules, schoolOffered, subjects)
+}
+
+// residenceOf checks where the account says it lives and its time zone, each optional: a country from the list, a
+// time zone Go's zone database knows.
+func residenceOf(in Setup) (home, zone pgtype.Text, err error) {
+	if in.HomeCountry != "" {
+		if !slices.ContainsFunc(homeCountries, func(c SetupCountry) bool { return c.Code == in.HomeCountry }) {
+			return home, zone, errBadSetup{"Choose the country you live in from the list."}
+		}
+		home = pgtype.Text{String: in.HomeCountry, Valid: true}
+	}
+	if in.TimeZone != "" {
+		if _, err := time.LoadLocation(in.TimeZone); err != nil || !strings.Contains(in.TimeZone, "/") {
+			return home, zone, errBadSetup{"Choose a time zone such as Africa/Kampala."}
+		}
+		zone = pgtype.Text{String: in.TimeZone, Valid: true}
+	}
+	return home, zone, nil
 }

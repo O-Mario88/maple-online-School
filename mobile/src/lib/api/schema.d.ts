@@ -45379,12 +45379,17 @@ export interface components {
         };
         Setup: {
             /**
-             * @description Where the account lives, one of SetupPage.home_countries; a separate choice from the curriculum, so a learner in Kenya may study Uganda's. Left out on saving, it is the curriculum's country; always present when read.
+             * @description Where the account lives, one of SetupPage.home_countries, kept on the account apart from the curriculum, so a learner in Canada may study Uganda's. Left out on saving, it stays as it was; always present when read.
              * @example KE
              */
             home_country?: string;
             /**
-             * @description The curriculum's country
+             * @description The IANA time zone the account's times are shown in. Left out on saving, it stays as it was; empty when never set.
+             * @example America/Toronto
+             */
+            time_zone?: string;
+            /**
+             * @description The curriculum's country, worked out by the server from the curriculum (empty for one that belongs to no single country); what a client sends is ignored.
              * @example UG
              */
             country: string;

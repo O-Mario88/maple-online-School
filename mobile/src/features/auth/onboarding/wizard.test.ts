@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import { onboardingWizard } from '@/mock/public';
 
-import { chipPage, choiceOf, electiveNote, flagOf, subjectsOnMove, toggleSubject, wizardFromApi, wizardFromSample } from './wizard';
+import { chipPage, choiceOf, electiveNote, flagOf, subjectsOnMove, toggleSubject, withTimeZone, wizardFromApi, wizardFromSample } from './wizard';
 
 type SetupPage = components['schemas']['SetupPage'];
 type Programme = components['schemas']['Programme'];
@@ -226,5 +226,18 @@ describe('the sample wizard', () => {
     expect(cls.name).toBe('Primary 7');
     expect(w.start.subjects).toEqual(['Mathematics']);
     expect(cls.subjects.map((s) => s.name)).toContain('Others');
+  });
+});
+
+describe('the time zone', () => {
+  const choice = { home_country: 'CA', country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [] };
+
+  it("goes with the set-up as the device's own zone, apart from the curriculum", () => {
+    expect(withTimeZone(choice, 'America/Toronto')).toEqual({ ...choice, time_zone: 'America/Toronto' });
+  });
+
+  it('is left out when the device does not name one, so the saved zone stays', () => {
+    expect(withTimeZone(choice, undefined)).toEqual(choice);
+    expect(withTimeZone(choice, 'UTC')).toEqual(choice);
   });
 });
