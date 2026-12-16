@@ -18869,13 +18869,20 @@ components:
       type: object
       required: [country, track_id, class_level_id, subject_ids]
       properties:
-        country: { type: string, example: UG }
+        home_country:
+          type: string
+          example: KE
+          description: >-
+            Where the account lives, one of SetupPage.home_countries; a separate choice from the curriculum, so a
+            learner in Kenya may study Uganda's. Left out on saving, it is the curriculum's country; always present
+            when read.
+        country: { type: string, example: UG, description: "The curriculum's country" }
         track_id: { type: integer, format: int64 }
         class_level_id: { type: integer, format: int64 }
         subject_ids: { type: array, items: { type: integer, format: int64 } }
     SetupPage:
       type: object
-      required: [role, setup, countries, school_offerings, arranged_alternatives]
+      required: [role, setup, countries, home_countries, school_offerings, arranged_alternatives]
       properties:
         role: { type: string }
         setup:
@@ -18883,6 +18890,15 @@ components:
           allOf: [{ $ref: "#/components/schemas/Setup" }]
         countries:
           type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
+        home_countries:
+          type: array
+          description: The countries an account may say it lives in; wherever it lives, it may study any curriculum.
           items:
             type: object
             required: [code, name]

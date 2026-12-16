@@ -25,9 +25,12 @@ func TestUgandaCurriculumIsRegisteredByDefault(t *testing.T) {
 	}
 	tracks := body["tracks"].([]any)
 	if len(tracks) != 1 {
-		t.Fatalf("want one NCDC track, got %d", len(tracks))
+		t.Fatalf("want one track, Uganda's, got %d", len(tracks))
 	}
 	track := tracks[0].(map[string]any)
+	if track["name"] != "Uganda CBC" {
+		t.Errorf("the curriculum is called by its own name, not its body's: %v", track["name"])
+	}
 
 	var levels []string
 	classes := map[string]map[string]any{}

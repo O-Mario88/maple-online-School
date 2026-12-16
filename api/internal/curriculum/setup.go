@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
@@ -22,9 +23,12 @@ type errBadSetup struct{ msg string }
 
 func (e errBadSetup) Error() string { return e.msg }
 
-// Setup is what an account chose on /get-started: a country's curriculum, a class in it and the
-// subjects (offered in that class) it wants to focus on.
+// Setup is what an account chose on /get-started: where it lives, a country's curriculum, a class in it and the
+// subjects (offered in that class) it wants to focus on. Where it lives and the curriculum are separate choices: a
+// learner in Kenya may study Uganda's curriculum.
 type Setup struct {
+	// HomeCountry is where the account lives, one of SetupPage.HomeCountries; left out, the curriculum's country.
+	HomeCountry  string  `json:"home_country,omitempty"`
 	Country      string  `json:"country"`
 	TrackID      int64   `json:"track_id"`
 	ClassLevelID int64   `json:"class_level_id"`
@@ -35,6 +39,14 @@ type Setup struct {
 type SetupCountry struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+}
+
+// homeCountries are the countries a learner may say they live in, in the order sign-up lists them: wherever they
+// live, they may study any curriculum Maple has.
+var homeCountries = []SetupCountry{
+	{"UG", "Uganda"}, {"KE", "Kenya"}, {"TZ", "Tanzania"}, {"RW", "Rwanda"}, {"BI", "Burundi"}, {"SS", "South Sudan"},
+	{"CD", "DR Congo"}, {"ET", "Ethiopia"}, {"NG", "Nigeria"}, {"GH", "Ghana"}, {"ZA", "South Africa"}, {"ZM", "Zambia"},
+	{"MW", "Malawi"}, {"AE", "United Arab Emirates"}, {"GB", "United Kingdom"}, {"US", "United States"}, {"CA", "Canada"},
 }
 
 // SetupOffering is the electives a learner's school offers in a class it has set up (phase 6a).
@@ -51,6 +63,7 @@ type SetupPage struct {
 	Role                 string          `json:"role"`
 	Setup                *Setup          `json:"setup"`
 	Countries            []SetupCountry  `json:"countries"`
+	HomeCountries        []SetupCountry  `json:"home_countries"`
 	SchoolOfferings      []SetupOffering `json:"school_offerings"`
 	ArrangedAlternatives []string        `json:"arranged_alternatives"`
 }
@@ -114,7 +127,7 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	if err != nil {
 		return SetupPage{}, fmt.Errorf("countries: %w", err)
 	}
-	page := SetupPage{Role: user.Role, Countries: make([]SetupCountry, 0, len(rows))}
+	page := SetupPage{Role: user.Role, Countries: make([]SetupCountry, 0, len(rows)), HomeCountries: slices.Clone(homeCountries)}
 	for _, c := range rows {
 		page.Countries = append(page.Countries, SetupCountry{Code: c.Code, Name: c.Name})
 	}
@@ -138,7 +151,7 @@ func (h *SetupHandler) page(ctx context.Context, user identity.User) (SetupPage,
 	if err != nil {
 		return SetupPage{}, fmt.Errorf("account setup: %w", err)
 	}
-	page.Setup = &Setup{Country: s.Country, TrackID: s.TrackID, ClassLevelID: s.ClassLevelID, SubjectIDs: s.SubjectIds}
+	page.Setup = &Setup{HomeCountry: s.HomeCountry, Country: s.Country, TrackID: s.TrackID, ClassLevelID: s.ClassLevelID, SubjectIDs: s.SubjectIds}
 	return page, nil
 }
 
@@ -150,6 +163,10 @@ const learnerRole = "student"
 func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in Setup) error {
 	return pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error {
 		q := dbgen.New(tx)
+		home := pgtype.Text{String: in.HomeCountry, Valid: in.HomeCountry != ""}
+		if home.Valid && !slices.ContainsFunc(homeCountries, func(c SetupCountry) bool { return c.Code == in.HomeCountry }) {
+			return errBadSetup{"Choose the country you live in from the list."}
+		}
 		ok, err := q.ClassInCurriculum(ctx, dbgen.ClassInCurriculumParams{Country: in.Country, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID})
 		if err != nil {
 			return fmt.Errorf("check class: %w", err)
@@ -172,7 +189,7 @@ func (h *SetupHandler) save(ctx context.Context, account int64, learner bool, in
 				return err
 			}
 		}
-		if err := q.SaveAccountSetup(ctx, dbgen.SaveAccountSetupParams{AccountID: account, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID}); err != nil {
+		if err := q.SaveAccountSetup(ctx, dbgen.SaveAccountSetupParams{AccountID: account, TrackID: in.TrackID, ClassLevelID: in.ClassLevelID, HomeCountry: home}); err != nil {
 			return fmt.Errorf("save setup: %w", err)
 		}
 		if err := q.ClearAccountSetupSubjects(ctx, account); err != nil {

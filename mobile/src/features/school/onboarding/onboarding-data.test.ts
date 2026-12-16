@@ -24,7 +24,7 @@ const page: Page = {
   },
   options: { types: ['Primary School', 'Nursery School'], countries: ['Uganda', 'Ghana'] },
   curricula: [
-    { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum', ready: true },
+    { key: 'uneb', name: 'Uganda CBC', body: 'Uganda competency-based curriculum', ready: true },
     { key: 'custom', name: 'Custom', body: 'Create your own', ready: false },
   ],
   curriculum: 'uneb',
@@ -47,7 +47,7 @@ describe('the onboarding page from the API', () => {
     expect(o.profile.crest).toEqual({ uri: 'http://api.test/api/v1/media/abc/?exp=1&sig=x' });
     expect(o.profile.banner).toBeNull();
     expect(o.curricula).toEqual([
-      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum', flag: CURRICULUM_FLAGS.uneb },
+      { key: 'uneb', name: 'Uganda CBC', body: 'Uganda competency-based curriculum', flag: CURRICULUM_FLAGS.uneb },
       { key: 'custom', name: 'Custom', body: 'Create your own', flag: null },
     ]);
     expect(o.plans).toEqual([{ key: 'growth', name: 'Maple Growth', body: 'More capacity.', price: 3500000, learners: 700, recommended: true, features: ['One', 'Two'] }]);

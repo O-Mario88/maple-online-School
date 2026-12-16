@@ -3,6 +3,7 @@ package curriculum
 import (
 	"context"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -246,5 +247,42 @@ func TestALearnersSubjectsFollowTheLowerSecondaryRules(t *testing.T) {
 	teacher := w.Person("teacher", "", 0)
 	if code, b := w.Call(teacher, http.MethodPut, "/api/v1/curriculum/setup/", map[string]any{"country": "UG", "track_id": track, "class_level_id": s1, "subject_ids": []int64{s1Subjects["MATH"]}}); code != http.StatusOK {
 		t.Errorf("a teacher's set-up is any offered subjects: %d %v", code, b)
+	}
+}
+
+// Where a learner lives and the curriculum they study are separate choices: a learner in Kenya may study Uganda's.
+func TestALearnerAnywhereMayStudyUgandasCurriculum(t *testing.T) {
+	w := setupWorld(t)
+	learner := w.Person("teacher", "", 0)
+	track, p7, subjects := ugandaClass(t, w, "P7")
+
+	code, b := w.Call(learner, http.MethodGet, "/api/v1/curriculum/setup/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the set-up: %d %v", code, b)
+	}
+	var lives []string
+	for _, c := range b["home_countries"].([]any) {
+		lives = append(lives, c.(map[string]any)["code"].(string))
+	}
+	if !slices.Contains(lives, "UG") || !slices.Contains(lives, "KE") || !slices.Contains(lives, "GB") {
+		t.Errorf("the countries a learner may live in go beyond those with a curriculum: %v", lives)
+	}
+
+	choice := map[string]any{"home_country": "KE", "country": "UG", "track_id": track, "class_level_id": p7, "subject_ids": subjects}
+	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK {
+		t.Fatalf("living in Kenya and studying Uganda's curriculum: %d %v", code, b)
+	}
+	s := b["setup"].(map[string]any)
+	if s["home_country"] != "KE" || s["country"] != "UG" || s["track_id"] != float64(track) {
+		t.Errorf("both choices are kept: %v", s)
+	}
+
+	choice["home_country"] = "ZZ"
+	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusBadRequest {
+		t.Errorf("a country that isn't on the list is refused: %d %v", code, b)
+	}
+	delete(choice, "home_country")
+	if code, b = w.Call(learner, http.MethodPut, "/api/v1/curriculum/setup/", choice); code != http.StatusOK || b["setup"].(map[string]any)["home_country"] != "UG" {
+		t.Errorf("without one, the learner lives where the curriculum is from: %d %v", code, b)
 	}
 }

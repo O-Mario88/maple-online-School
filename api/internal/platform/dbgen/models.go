@@ -123,6 +123,7 @@ type AccountSetup struct {
 	TrackID      int64
 	ClassLevelID int64
 	UpdatedAt    pgtype.Timestamptz
+	HomeCountry  pgtype.Text
 }
 
 type AccountSetupSubject struct {
@@ -1542,9 +1543,10 @@ type CurriculumCountry struct {
 }
 
 type CurriculumCurriculumtrack struct {
-	ID        int64
-	Name      string
-	CountryID int64
+	ID          int64
+	Name        string
+	CountryID   int64
+	DisplayName string
 }
 
 type CurriculumCurriculumversion struct {

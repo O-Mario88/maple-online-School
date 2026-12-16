@@ -419,7 +419,7 @@ export const school = {
       banner: require('@/assets/images/mock/sa-banner.png') as Picture,
     },
     curricula: [
-      { key: 'uneb', name: 'UNEB', body: 'Uganda National Curriculum\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.uneb },
+      { key: 'uneb', name: 'Uganda CBC', body: 'Uganda competency-based curriculum\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.uneb },
       { key: 'kcse', name: 'KCSE', body: 'Kenya National Curriculum\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.kcse },
       { key: 'waec', name: 'WAEC', body: 'West African Examinations Council\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.waec },
       { key: 'igcse', name: 'IGCSE', body: 'Cambridge International\n(Primary & Secondary)', flag: CURRICULUM_FLAGS.igcse },

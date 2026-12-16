@@ -8,7 +8,7 @@ const clamp = (i: number, length: number) => Math.min(i, Math.max(length - 1, 0)
 const next = (i: number, length: number) => (i + 1) % length;
 
 /**
- * The wizard's choices: role, country, curriculum, class and subjects. Selects step to the next option on
+ * The wizard's choices: role, where the learner lives, the curriculum they study, class and subjects. Selects step to the next option on
  * each tap; a select with one option can't be tapped. Changing the class keeps only the subjects it offers and
  * ticks the compulsory ones a learner's class locks in.
  */
@@ -18,13 +18,13 @@ export function useOnboarding(w: Wizard) {
   const [chips, setChips] = useState(0);
 
   const country = w.countries[clamp(pick.country, w.countries.length)];
-  const curriculum = country.curricula[clamp(pick.curriculum, country.curricula.length)];
+  const curriculum = w.curricula[clamp(pick.curriculum, w.curricula.length)];
   const cls = curriculum.classes[clamp(pick.cls, curriculum.classes.length)];
   const page = chipPage(cls.subjects, chips, w.chipColumns);
 
-  /** Moves to another country, curriculum or class, keeping the subjects the new class offers. */
+  /** Moves to another curriculum or class, keeping the subjects the new class offers. */
   const move = (to: Omit<WizardPick, 'subjects'>) => {
-    const c = w.countries[to.country].curricula[clamp(to.curriculum, w.countries[to.country].curricula.length)];
+    const c = w.curricula[clamp(to.curriculum, w.curricula.length)];
     const cls = c.classes[clamp(to.cls, c.classes.length)];
     setPick((p) => ({ ...to, subjects: subjectsOnMove(cls, p.subjects) }));
     setChips(0);
@@ -51,8 +51,9 @@ export function useOnboarding(w: Wizard) {
     wideChips: w.chipColumns === 3,
     nextChips: () => setChips((p) => p + 1),
     pick: { ...pick, cls: clamp(pick.cls, curriculum.classes.length) },
-    nextCountry: stepper(w.countries.length, () => move({ country: next(pick.country, w.countries.length), curriculum: 0, cls: pick.cls })),
-    nextCurriculum: stepper(country.curricula.length, () => move({ ...pick, curriculum: next(pick.curriculum, country.curricula.length) })),
+    // Where the learner lives doesn't change what they study.
+    nextCountry: stepper(w.countries.length, () => setPick((p) => ({ ...p, country: next(p.country, w.countries.length) }))),
+    nextCurriculum: stepper(w.curricula.length, () => move({ ...pick, curriculum: next(pick.curriculum, w.curricula.length) })),
     nextGrade: stepper(curriculum.classes.length, () => move({ ...pick, cls: next(clamp(pick.cls, curriculum.classes.length), curriculum.classes.length) })),
     toggleSubject: (name: string) => setPick((p) => ({ ...p, subjects: toggleSubject(cls, p.subjects, name) })),
     roleTitle: w.roles.find((r) => r.key === role)?.title ?? '',

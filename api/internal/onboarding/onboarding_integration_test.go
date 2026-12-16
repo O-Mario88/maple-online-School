@@ -236,6 +236,9 @@ func TestTheCurriculumImportAndPlanStepsAreRecorded(t *testing.T) {
 	if len(cur) != 6 || cur[0].(map[string]any)["key"] != "uneb" || cur[0].(map[string]any)["ready"] != true || cur[1].(map[string]any)["ready"] != false {
 		t.Errorf("six templates, UNEB ready: %v", cur)
 	}
+	if cur[0].(map[string]any)["name"] != "Uganda CBC" {
+		t.Errorf("Uganda's curriculum goes by its own name, not its examining body's: %v", cur[0])
+	}
 	var growth map[string]any
 	for _, p := range page["plans"].([]any) {
 		if p.(map[string]any)["key"] == s.plans[1] {

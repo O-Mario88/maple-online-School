@@ -39,18 +39,20 @@ export interface WizardClass {
 export interface WizardCurriculum {
   id?: number;
   code: string;
+  /** The country whose curriculum it is (its code); the design's sample curricula have none. */
+  country?: string;
   /** The board's full name; real curricula have only their code. */
   name: string;
   crest?: Picture;
   classes: readonly WizardClass[];
 }
 
+/** A country the learner may live in. Where they live and the curriculum they study are separate choices. */
 export interface WizardCountry {
   code?: string;
   name: string;
   flag?: Picture;
   flagEmoji?: string;
-  curricula: readonly WizardCurriculum[];
 }
 
 export interface WizardRole {
@@ -62,7 +64,7 @@ export interface WizardRole {
   tint: string;
 }
 
-/** Where the wizard opens: indices into countries, curricula and classes, and the subjects ticked. */
+/** Where the wizard opens: indices into countries, curricula and the curriculum's classes, and the subjects ticked. */
 export interface WizardPick {
   country: number;
   curriculum: number;
@@ -76,6 +78,8 @@ export interface Wizard {
   /** The account's own role on real pages: it is ticked and can't be changed here. */
   fixedRole?: string;
   countries: readonly WizardCountry[];
+  /** Every curriculum there is to study, whichever country the learner lives in. */
+  curricula: readonly WizardCurriculum[];
   start: WizardPick;
   /** Subject chips a row on desktop: the design's four, or three wider ones for longer subject names. */
   chipColumns?: ChipColumns;
@@ -169,6 +173,7 @@ function curriculaOf(p: Programme, learner: boolean, school: LearnerSchool): Wiz
   return p.tracks.map((t) => ({
     id: t.id,
     code: t.name,
+    country: p.country,
     name: '',
     classes: t.levels
       .flatMap((l) => l.classes)
@@ -212,12 +217,11 @@ export function electiveNote(cls: WizardClass, picked: readonly string[]): { tex
 const indexOr0 = (i: number) => Math.max(i, 0);
 
 /** Where a saved set-up sits in the wizard; the first class with nothing ticked when there is none. */
-function startOf(countries: readonly WizardCountry[], setup: SetupPage['setup']): WizardPick {
-  const first = countries[0]?.curricula[0]?.classes[0];
+function startOf(countries: readonly WizardCountry[], curricula: readonly WizardCurriculum[], setup: SetupPage['setup']): WizardPick {
+  const first = curricula[0]?.classes[0];
   const none = { country: 0, curriculum: 0, cls: 0, subjects: first ? subjectsOnMove(first, []) : [] };
   if (!setup) return none;
-  const country = countries.findIndex((c) => c.code === setup.country);
-  const curricula = countries[indexOr0(country)]?.curricula ?? [];
+  const country = countries.findIndex((c) => c.code === (setup.home_country ?? setup.country));
   const curriculum = curricula.findIndex((c) => c.id === setup.track_id);
   const classes = curricula[indexOr0(curriculum)]?.classes ?? [];
   const cls = classes.findIndex((c) => c.id === setup.class_level_id);
@@ -228,24 +232,25 @@ function startOf(countries: readonly WizardCountry[], setup: SetupPage['setup'])
 
 const LEARNER_ROLE = 'student';
 
-/** The wizard for a signed-in account: its role, and the countries whose curriculum has loaded. */
+/** The wizard for a signed-in account: its role, the countries it may live in, and every curriculum that has loaded. */
 export function wizardFromApi(page: SetupPage, programmes: readonly Programme[]): Wizard {
   const school: LearnerSchool = { offerings: new Map(page.school_offerings.map((o) => [o.class_level_id, o.subject_ids])), arranged: page.arranged_alternatives };
-  const countries = page.countries.flatMap((c): WizardCountry[] => {
+  const countries = page.home_countries.map((c): WizardCountry => ({ code: c.code, name: c.name, flagEmoji: flagOf(c.code) }));
+  const curricula = page.countries.flatMap((c) => {
     const p = programmes.find((x) => x.country === c.code);
-    return p ? [{ code: c.code, name: c.name, flagEmoji: flagOf(c.code), curricula: curriculaOf(p, page.role === LEARNER_ROLE, school) }] : [];
+    return p ? curriculaOf(p, page.role === LEARNER_ROLE, school) : [];
   });
-  return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, start: startOf(countries, page.setup), chipColumns: 3 };
+  return { roles: ROLE_CARDS, fixedRole: CARD_FOR_ROLE[page.role], countries, curricula, start: startOf(countries, curricula, page.setup), chipColumns: 3 };
 }
 
 /** What was picked, as the API takes it: only subjects the class offers are sent. */
 export function choiceOf(w: Wizard, pick: WizardPick): SetupChoice | null {
-  const country = w.countries[pick.country];
-  const curriculum = country?.curricula[pick.curriculum];
+  const home = w.countries[pick.country];
+  const curriculum = w.curricula[pick.curriculum];
   const cls = curriculum?.classes[pick.cls];
-  if (!country?.code || curriculum?.id === undefined || cls?.id === undefined) return null;
+  if (!home?.code || !curriculum?.country || curriculum.id === undefined || cls?.id === undefined) return null;
   const subject_ids = [...(cls.compulsory ?? []), ...cls.subjects].flatMap((s) => (s.id !== undefined && pick.subjects.includes(s.name) ? [s.id] : []));
-  return { country: country.code, track_id: curriculum.id, class_level_id: cls.id, subject_ids };
+  return { home_country: home.code, country: curriculum.country, track_id: curriculum.id, class_level_id: cls.id, subject_ids };
 }
 
 /**
@@ -271,8 +276,12 @@ export function wizardFromSample(w: SampleWizard): Wizard {
       name: c.name,
       ...('flag' in c ? { flag: c.flag } : {}),
       ...('flagEmoji' in c ? { flagEmoji: c.flagEmoji } : {}),
-      curricula: c.curricula.map((k) => ({ ...k, classes })),
     })),
+    // Each board once, in the order the sample's countries list them.
+    curricula: w.countries
+      .flatMap((c) => c.curricula)
+      .filter((k, i, all) => all.findIndex((x) => x.code === k.code) === i)
+      .map((k) => ({ ...k, classes })),
     start: { country: 0, curriculum: 0, cls: indexOr0(w.grades.indexOf(w.defaultGrade)), subjects: [w.subjects[0].name] },
   };
 }

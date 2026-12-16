@@ -78,10 +78,10 @@ export function gradeLabel(grade: string): string {
   return m ? `Primary ${m[1]}` : grade;
 }
 
-/** Where the learner's set-up sits in the wizard: its country, curriculum and class. */
+/** Where the learner's set-up sits in the wizard: where they live, their curriculum and class. */
 function placeOf(w: Wizard | null) {
   const country = w?.countries[w.start.country];
-  const curriculum = country?.curricula[w?.start.curriculum ?? 0];
+  const curriculum = w?.curricula[w.start.curriculum];
   return { country, curriculum, cls: curriculum?.classes[w?.start.cls ?? 0] };
 }
 

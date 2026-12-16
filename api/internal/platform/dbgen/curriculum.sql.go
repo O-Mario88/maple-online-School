@@ -12,7 +12,7 @@ import (
 )
 
 const accountSetup = `-- name: AccountSetup :one
-SELECT c.code AS country, s.track_id, s.class_level_id,
+SELECT c.code AS country, COALESCE(s.home_country, c.code)::text AS home_country, s.track_id, s.class_level_id,
        COALESCE((SELECT array_agg(x.subject_id ORDER BY x.subject_id) FROM account_setup_subjects x WHERE x.account_id = s.account_id), '{}')::bigint[] AS subject_ids
 FROM account_setups s
 JOIN curriculum_curriculumtrack t ON t.id = s.track_id
@@ -22,6 +22,7 @@ WHERE s.account_id = $1
 
 type AccountSetupRow struct {
 	Country      string
+	HomeCountry  string
 	TrackID      int64
 	ClassLevelID int64
 	SubjectIds   []int64
@@ -32,6 +33,7 @@ func (q *Queries) AccountSetup(ctx context.Context, accountID int64) (AccountSet
 	var i AccountSetupRow
 	err := row.Scan(
 		&i.Country,
+		&i.HomeCountry,
 		&i.TrackID,
 		&i.ClassLevelID,
 		&i.SubjectIds,
@@ -654,7 +656,7 @@ func (q *Queries) ProgrammeFrameworks(ctx context.Context, country string) ([]Pr
 }
 
 const programmeRows = `-- name: ProgrammeRows :many
-SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS level_name,
+SELECT t.id AS track_id, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,
        COALESCE(s.id, 0)::bigint AS subject_id, COALESCE(s.code, '')::text AS subject_code,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(sc.is_core, false)::boolean AS compulsory
@@ -818,19 +820,26 @@ func (q *Queries) ProgrammeSources(ctx context.Context, country string) ([]Progr
 }
 
 const saveAccountSetup = `-- name: SaveAccountSetup :exec
-INSERT INTO account_setups (account_id, track_id, class_level_id)
-VALUES ($1, $2, $3)
-ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id, updated_at = now()
+INSERT INTO account_setups (account_id, track_id, class_level_id, home_country)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id,
+  home_country = EXCLUDED.home_country, updated_at = now()
 `
 
 type SaveAccountSetupParams struct {
 	AccountID    int64
 	TrackID      int64
 	ClassLevelID int64
+	HomeCountry  pgtype.Text
 }
 
 func (q *Queries) SaveAccountSetup(ctx context.Context, arg SaveAccountSetupParams) error {
-	_, err := q.db.Exec(ctx, saveAccountSetup, arg.AccountID, arg.TrackID, arg.ClassLevelID)
+	_, err := q.db.Exec(ctx, saveAccountSetup,
+		arg.AccountID,
+		arg.TrackID,
+		arg.ClassLevelID,
+		arg.HomeCountry,
+	)
 	return err
 }
 

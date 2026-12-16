@@ -34,9 +34,10 @@ var countries = []country{
 	{"Uganda", "UG"}, {"Kenya", "KE"}, {"Tanzania", ""}, {"Rwanda", "RW"}, {"Nigeria", ""}, {"Ghana", ""},
 }
 
-// curricula are the templates step two offers. Maple has built UNEB's; the rest it sets up with the school.
+// curricula are the templates step two offers. Maple has built Uganda's; the rest it sets up with the school. Uganda's
+// goes by its own name: UNEB is the body that examines it, not the curriculum. Its key stays "uneb", as stored.
 var curricula = []Curriculum{
-	{Key: "uneb", Name: "UNEB", Body: "Uganda National Curriculum\n(Primary & Secondary)", Ready: true},
+	{Key: "uneb", Name: "Uganda CBC", Body: "Uganda competency-based curriculum\n(Primary & Secondary)", Ready: true},
 	{Key: "kcse", Name: "KCSE", Body: "Kenya National Curriculum\n(Primary & Secondary)"},
 	{Key: "waec", Name: "WAEC", Body: "West African Examinations Council\n(Primary & Secondary)"},
 	{Key: "igcse", Name: "IGCSE", Body: "Cambridge International\n(Primary & Secondary)"},

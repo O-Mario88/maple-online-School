@@ -14,7 +14,7 @@ const uganda: Programme = {
   tracks: [
     {
       id: 1,
-      name: 'NCDC',
+      name: 'Uganda CBC',
       rules: [],
       sources: [],
       levels: [
@@ -33,7 +33,15 @@ const uganda: Programme = {
   ],
 };
 
-const page = (extra: Partial<SetupPage> = {}): SetupPage => ({ role: 'student', setup: null, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], arranged_alternatives: [], ...extra });
+const page = (extra: Partial<SetupPage> = {}): SetupPage => ({
+  role: 'student',
+  setup: null,
+  countries: [{ code: 'UG', name: 'Uganda' }],
+  home_countries: [{ code: 'UG', name: 'Uganda' }, { code: 'KE', name: 'Kenya' }],
+  school_offerings: [],
+  arranged_alternatives: [],
+  ...extra,
+});
 
 describe('the set-up wizard from the API', () => {
   it("offers the curriculum's classes that have subjects, with the account's role fixed", () => {
@@ -43,12 +51,13 @@ describe('the set-up wizard from the API', () => {
     expect(w.chipColumns).toBe(3);
     expect(w.roles.map((r) => r.key)).toEqual(['learner', 'teacher', 'parent', 'admin']);
     expect(w.roles.every((r) => r.photo === undefined)).toBe(true);
-    expect(w.countries).toHaveLength(1);
-    const ug = w.countries[0];
-    expect(ug).toMatchObject({ code: 'UG', name: 'Uganda', flagEmoji: '🇺🇬' });
-    expect(ug.curricula.map((c) => [c.id, c.code])).toEqual([[1, 'NCDC']]);
-    expect(ug.curricula[0].classes.map((c) => c.name)).toEqual(['P6', 'P7']);
-    expect(ug.curricula[0].classes[1].subjects.map((s) => [s.id, s.name, s.icon])).toEqual([
+    expect(w.countries).toEqual([
+      { code: 'UG', name: 'Uganda', flagEmoji: '🇺🇬' },
+      { code: 'KE', name: 'Kenya', flagEmoji: '🇰🇪' },
+    ]);
+    expect(w.curricula.map((c) => [c.id, c.code, c.country])).toEqual([[1, 'Uganda CBC', 'UG']]);
+    expect(w.curricula[0].classes.map((c) => c.name)).toEqual(['P6', 'P7']);
+    expect(w.curricula[0].classes[1].subjects.map((s) => [s.id, s.name, s.icon])).toEqual([
       [21, 'English', 'book'],
       [22, 'Mathematics', 'grid'],
       [23, 'Integrated Science', 'sparkle'],
@@ -60,19 +69,21 @@ describe('the set-up wizard from the API', () => {
   });
 
   it('opens on the saved set-up', () => {
-    const w = wizardFromApi(page({ setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22] } }), [uganda]);
-    expect(w.start).toEqual({ country: 0, curriculum: 0, cls: 1, subjects: ['Mathematics'] });
+    const w = wizardFromApi(page({ setup: { home_country: 'KE', country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22] } }), [uganda]);
+    expect(w.start).toEqual({ country: 1, curriculum: 0, cls: 1, subjects: ['Mathematics'] });
   });
 
-  it('leaves out countries with no curriculum and roles it has no card for', () => {
+  it('offers every curriculum wherever the learner lives, and no card for a role it has none for', () => {
     const w = wizardFromApi(page({ role: 'admin', countries: [{ code: 'KE', name: 'Kenya' }, { code: 'UG', name: 'Uganda' }] }), [uganda]);
-    expect(w.countries.map((c) => c.name)).toEqual(['Uganda']);
+    expect(w.countries.map((c) => c.name)).toEqual(['Uganda', 'Kenya']);
+    expect(w.curricula.map((c) => c.code)).toEqual(['Uganda CBC']);
     expect(w.fixedRole).toBeUndefined();
   });
 
   it('sends what was picked as ids, keeping only subjects the class offers', () => {
     const w = wizardFromApi(page(), [uganda]);
-    expect(choiceOf(w, { country: 0, curriculum: 0, cls: 1, subjects: ['Mathematics', 'Integrated Science', 'News'] })).toEqual({
+    expect(choiceOf(w, { country: 1, curriculum: 0, cls: 1, subjects: ['Mathematics', 'Integrated Science', 'News'] })).toEqual({
+      home_country: 'KE',
       country: 'UG',
       track_id: 1,
       class_level_id: 10,
@@ -114,8 +125,8 @@ describe("a learner's subjects where the class has CBC rules", () => {
     ],
   };
   const learner = () => wizardFromApi(page({ setup: { country: 'UG', track_id: 1, class_level_id: 11, subject_ids: [34] } }), [lowerSecondary]);
-  const s1 = () => learner().countries[0].curricula[0].classes[0];
-  const s3 = () => learner().countries[0].curricula[0].classes[1];
+  const s1 = () => learner().curricula[0].classes[0];
+  const s3 = () => learner().curricula[0].classes[1];
 
   it('locks the compulsory subjects in, leaves electives to choose and hides what only a school arranges', () => {
     expect(s1().compulsory?.map((s) => s.name)).toEqual(['English', 'Biology']);
@@ -125,7 +136,7 @@ describe("a learner's subjects where the class has CBC rules", () => {
   });
 
   it('lets a teacher pick any offered subject', () => {
-    const cls = wizardFromApi(page({ role: 'teacher' }), [lowerSecondary]).countries[0].curricula[0].classes[0];
+    const cls = wizardFromApi(page({ role: 'teacher' }), [lowerSecondary]).curricula[0].classes[0];
     expect(cls.compulsory).toBeUndefined();
     expect(cls.electives).toBeUndefined();
     expect(cls.subjects.map((s) => s.name)).toContain('General Science');
@@ -142,7 +153,7 @@ describe("a learner's subjects where the class has CBC rules", () => {
   it('says what is included and how many electives to choose', () => {
     expect(electiveNote(s1(), ['English', 'Biology'])).toEqual({ text: '2 compulsory subjects are included. Choose exactly one elective.', ready: false });
     expect(electiveNote(s3(), ['English', 'French'])).toEqual({ text: '1 compulsory subject is included. Choose one or two electives.', ready: true });
-    expect(electiveNote(wizardFromApi(page(), [uganda]).countries[0].curricula[0].classes[0], [])).toBeNull();
+    expect(electiveNote(wizardFromApi(page(), [uganda]).curricula[0].classes[0], [])).toBeNull();
   });
 
   it("ticks the new class's compulsory subjects when the class changes", () => {
@@ -151,16 +162,16 @@ describe("a learner's subjects where the class has CBC rules", () => {
   });
 
   it("offers only the electives the learner's school teaches in a class it has set up", () => {
-    const atSchool = wizardFromApi(page({ school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]).countries[0].curricula[0].classes;
+    const atSchool = wizardFromApi(page({ school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]).curricula[0].classes;
     expect(atSchool[0].subjects.map((s) => s.name)).toEqual(['ICT']);
     expect(atSchool[0].compulsory?.map((s) => s.name)).toEqual(['English', 'Biology']);
     expect(atSchool[1].subjects.map((s) => s.name)).toEqual(['French', 'ICT', 'Art']);
     const teacher = wizardFromApi(page({ role: 'teacher', school_offerings: [{ class_level_id: 11, subject_ids: [35] }] }), [lowerSecondary]);
-    expect(teacher.countries[0].curricula[0].classes[0].subjects.map((s) => s.name)).toContain('French');
+    expect(teacher.curricula[0].classes[0].subjects.map((s) => s.name)).toContain('French');
   });
 
   it('includes an alternative the school arranged for the learner in place of what it replaces', () => {
-    const arranged = (role = 'student') => wizardFromApi(page({ role, arranged_alternatives: ['GEN'] }), [lowerSecondary]).countries[0].curricula[0].classes;
+    const arranged = (role = 'student') => wizardFromApi(page({ role, arranged_alternatives: ['GEN'] }), [lowerSecondary]).curricula[0].classes;
     const [s1Arranged, s3Arranged] = arranged();
     expect(s1Arranged.compulsory?.map((s) => s.name)).toEqual(['English', 'General Science']);
     expect(s1Arranged.subjects.map((s) => s.name)).toEqual(['French', 'ICT']);
@@ -209,7 +220,9 @@ describe('the sample wizard', () => {
     expect(w.chipColumns).toBeUndefined();
     expect(w.roles[0].photo).toBeDefined();
     expect(w.countries.map((c) => c.name)).toEqual(['Uganda', 'Kenya', 'Nigeria', 'Ghana']);
-    const cls = w.countries[0].curricula[0].classes[w.start.cls];
+    // Every board once, wherever the learner lives.
+    expect(w.curricula.map((c) => c.code)).toEqual(['UNEB', 'Cambridge', 'KNEC', 'WAEC']);
+    const cls = w.curricula[0].classes[w.start.cls];
     expect(cls.name).toBe('Primary 7');
     expect(w.start.subjects).toEqual(['Mathematics']);
     expect(cls.subjects.map((s) => s.name)).toContain('Others');

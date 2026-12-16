@@ -34,7 +34,7 @@ const uganda: Programme = {
 };
 
 const wizard = wizardFromApi(
-  { role: 'student', setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22, 23] }, countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], arranged_alternatives: [] },
+  { role: 'student', setup: { country: 'UG', track_id: 1, class_level_id: 10, subject_ids: [22, 23] }, countries: [{ code: 'UG', name: 'Uganda' }], home_countries: [{ code: 'UG', name: 'Uganda' }], school_offerings: [], arranged_alternatives: [] },
   [uganda],
 );
 
@@ -100,7 +100,7 @@ describe('the learner account from the API', () => {
 
 describe('saving the learner account', () => {
   it('moves the set-up to another class, keeping the subjects it offers', () => {
-    expect(setupChoiceFor(wizard, 'P6', ['Mathematics', 'Integrated Science'])).toEqual({ country: 'UG', track_id: 1, class_level_id: 9, subject_ids: [22] });
+    expect(setupChoiceFor(wizard, 'P6', ['Mathematics', 'Integrated Science'])).toEqual({ home_country: 'UG', country: 'UG', track_id: 1, class_level_id: 9, subject_ids: [22] });
   });
 
   it('has no set-up to save without a curriculum or a known class', () => {

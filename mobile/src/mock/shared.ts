@@ -1608,7 +1608,7 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
       tracks: [
         {
           id: 1,
-          name: 'Uganda National Curriculum (NCDC)',
+          name: 'Uganda CBC',
           rules: [
             {
               key: 'ple',

@@ -45,7 +45,7 @@ ORDER BY el.id, cl.internal_canonical_grade, cl.id, t."order", t.id;
 
 -- name: ProgrammeRows :many
 -- A country's curriculum: each class level Maple teaches (P4 to S6) with the subjects it offers.
-SELECT t.id AS track_id, t.name AS track_name, el.id AS level_id, el.name AS level_name,
+SELECT t.id AS track_id, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,
        COALESCE(s.id, 0)::bigint AS subject_id, COALESCE(s.code, '')::text AS subject_code,
        COALESCE(s.name, '')::text AS subject_name, COALESCE(sc.is_core, false)::boolean AS compulsory
@@ -88,7 +88,7 @@ SELECT EXISTS (
 SELECT subject_id FROM curriculum_subjectcombination WHERE class_level_id = $1;
 
 -- name: AccountSetup :one
-SELECT c.code AS country, s.track_id, s.class_level_id,
+SELECT c.code AS country, COALESCE(s.home_country, c.code)::text AS home_country, s.track_id, s.class_level_id,
        COALESCE((SELECT array_agg(x.subject_id ORDER BY x.subject_id) FROM account_setup_subjects x WHERE x.account_id = s.account_id), '{}')::bigint[] AS subject_ids
 FROM account_setups s
 JOIN curriculum_curriculumtrack t ON t.id = s.track_id
@@ -96,9 +96,10 @@ JOIN curriculum_country c ON c.id = t.country_id
 WHERE s.account_id = $1;
 
 -- name: SaveAccountSetup :exec
-INSERT INTO account_setups (account_id, track_id, class_level_id)
-VALUES ($1, $2, $3)
-ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id, updated_at = now();
+INSERT INTO account_setups (account_id, track_id, class_level_id, home_country)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (account_id) DO UPDATE SET track_id = EXCLUDED.track_id, class_level_id = EXCLUDED.class_level_id,
+  home_country = EXCLUDED.home_country, updated_at = now();
 
 -- name: ClearAccountSetupSubjects :exec
 DELETE FROM account_setup_subjects WHERE account_id = $1;

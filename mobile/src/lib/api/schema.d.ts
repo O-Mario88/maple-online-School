@@ -45378,7 +45378,15 @@ export interface components {
             }[];
         };
         Setup: {
-            /** @example UG */
+            /**
+             * @description Where the account lives, one of SetupPage.home_countries; a separate choice from the curriculum, so a learner in Kenya may study Uganda's. Left out on saving, it is the curriculum's country; always present when read.
+             * @example KE
+             */
+            home_country?: string;
+            /**
+             * @description The curriculum's country
+             * @example UG
+             */
             country: string;
             /** Format: int64 */
             track_id: number;
@@ -45390,6 +45398,11 @@ export interface components {
             role: string;
             setup: components["schemas"]["Setup"] | null;
             countries: {
+                code: string;
+                name: string;
+            }[];
+            /** @description The countries an account may say it lives in; wherever it lives, it may study any curriculum. */
+            home_countries: {
                 code: string;
                 name: string;
             }[];

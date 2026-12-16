@@ -252,7 +252,7 @@ export function SettingsDesk({ a, live }: { a: Admin; live?: SettingsLive }) {
               {(tab === 'School Profile'
                 ? (live?.profileRows ?? [
                     ['School name', 'Kampala Hill School'],
-                    ['Curriculum', 'UNEB (Uganda National Curriculum)'],
+                    ['Curriculum', 'Uganda CBC (competency-based curriculum)'],
                     ['Address', 'Plot 12, Kampala Road, Kampala'],
                   ])
                 : (live?.systemRows ?? [
