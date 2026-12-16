@@ -87,10 +87,8 @@ async function expectSmooth(page: Page): Promise<void> {
   expect(r.frames).toBeGreaterThan(MIN_FRAMES);
 }
 
-// Open question for the owner (16 Dec 2026): the admin pages draw quality-phase-0's grouped school sidebar, while
-// pages that keep their design's own frame, such as Messages, draw the design's flat school sidebar, so the frame
-// changes between them. Until one of the two is chosen for every school page this check can't pass.
-test.fixme('the school portal keeps one admin frame and one signed-in person on every page', async ({ page }) => {
+// Every school page draws the grouped school sidebar, which reaches every admin page (owner's choice, 16 Dec 2026).
+test('the school portal keeps one admin frame and one signed-in person on every page', async ({ page }) => {
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
   const person = page.getByTestId('signed-in-person');
   const first = menu('Dashboard');

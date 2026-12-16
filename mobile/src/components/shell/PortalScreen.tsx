@@ -5,6 +5,7 @@ import { ShellContext, useShell } from '@/components/ui';
 import { PARENT_NAV, ParentTopBar, PORTAL_TOP_HEIGHT, SchoolTopBar, SideNav } from '@/features/portal/PortalFrame';
 import { CANVAS, DESK_MIN_WIDTH } from '@/features/portal/tokens';
 import { ADMIN_NAV, type AdminMe, useAdminMe } from '@/features/school/kit/AdminKit';
+import { UnifiedSchoolSidebar } from '@/features/school/navigation/SchoolSidebar';
 import { TEACHER_BAR_HEIGHT, TeacherTopBar, type TopTab } from '@/features/teacher/frame/TeacherFrame';
 import { CANVAS as TEACHER_CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { TEACHER_REF_WIDTH } from '@/features/teacher/home/TeacherHomeViews';
@@ -97,7 +98,8 @@ function TeacherTop({ path }: { path: string }) {
 }
 
 function FrameSide({ frame, path }: { frame: 'school' | 'parent'; path: string }) {
-  if (frame === 'school') return <SideNav items={ADMIN_NAV} active={activeLabel(ADMIN_NAV, path)} />;
+  // The grouped school sidebar the admin pages draw, which reaches every admin page (owner's choice, 16 Dec 2026).
+  if (frame === 'school') return <UnifiedSchoolSidebar fallbackActive={activeLabel(ADMIN_NAV, path)} />;
   return <SideNav heading="Parent" items={PARENT_NAV} active={activeLabel(PARENT_NAV, path)} />;
 }
 
