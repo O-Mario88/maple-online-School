@@ -1,7 +1,7 @@
 import { iconArt } from '@/components/picture';
 import type { components } from '@/lib/api/schema';
 
-import { courseFromApi, endsIn, fileMeta, levelName } from './course-data';
+import { completedText, courseFromApi, endsIn, fileMeta, levelName } from './course-data';
 
 type Api = components['schemas']['LearnerCourse'];
 
@@ -170,4 +170,10 @@ describe('a learner’s course from the API', () => {
     const empty = courseFromApi({ ...api, photos: noPhotos, modules: [] }, '');
     expect([empty.progress, empty.modules, empty.hero, empty.stats.map((s) => s.label)]).toEqual([0, [], null, ['Lessons']]);
   });
+});
+
+test('counts the lessons completed in plain words', () => {
+  expect(completedText(1)).toBe('1 lesson completed');
+  expect(completedText(4)).toBe('4 lessons completed');
+  expect(completedText(0)).toBe('0 lessons completed');
 });

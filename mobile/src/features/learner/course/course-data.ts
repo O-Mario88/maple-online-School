@@ -217,3 +217,6 @@ function current(m: ApiModule | undefined, n: number, thumbs: readonly Picture[]
     lessons: m.lessons.map(lesson),
   };
 }
+
+/** The progress card's count of finished lessons: "1 lesson completed", "4 lessons completed". */
+export const completedText = (n: number) => `${n} ${n === 1 ? 'lesson' : 'lessons'} completed`;

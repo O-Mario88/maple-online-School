@@ -178,10 +178,10 @@ func seedLearnerCourseCohort(ctx context.Context, pool *pgxpool.Pool, pages page
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		var k courseClass
-		if err := tx.QueryRow(ctx, `SELECT c.id, c.teacher_id, c.institution_id, e.student_id
+		if err := tx.QueryRow(ctx, `SELECT c.id, c.teacher_id, c.institution_id, c.class_level_id, e.student_id
 			FROM classes_class c JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
 			JOIN accounts_user u ON u.id = e.student_id AND u.email = $2
-			WHERE c.title = $1 ORDER BY c.id DESC LIMIT 1`, c.title, learnerEmail).Scan(&k.class, &k.teacher, &k.school, &k.learner); err != nil {
+			WHERE c.title = $1 ORDER BY c.id DESC LIMIT 1`, c.title, learnerEmail).Scan(&k.class, &k.teacher, &k.school, &k.level, &k.learner); err != nil {
 			return fmt.Errorf("the course %s: %w", c.title, err)
 		}
 		rows, err := tx.Query(ctx, `SELECT l.id, COALESCE((SELECT sum(r.duration) FROM lessons_lessonrecording r WHERE r.lesson_id = l.id), 0)::int, l.scheduled_at
@@ -211,14 +211,18 @@ func seedLearnerCourseCohort(ctx context.Context, pool *pgxpool.Pool, pages page
 	return len(c.classmates), nil
 }
 
-// courseClassmates are the first n of the school's other learners, the design teacher's own first.
+// courseClassmates are n learners of the class's level at the school, the course teacher's own first: learners
+// see strictly their own classes, so none from another level joins. Where the school has too few at that level,
+// the rest join it as new learners of the level, who don't sign in.
 func courseClassmates(ctx context.Context, tx pgx.Tx, k courseClass, n int) ([]int64, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT m.user_id FROM institutions_institutionmembership m
 		WHERE m.institution_id = $2 AND m.role = 'student' AND m.user_id <> $4
+		  AND EXISTS (SELECT 1 FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+		              WHERE e.student_id = m.user_id AND e.status = 'active' AND c.institution_id = $2 AND c.class_level_id = $6 AND c.id <> $3)
 		ORDER BY EXISTS (SELECT 1 FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
 		                 WHERE e.student_id = m.user_id AND e.status = 'active' AND c.teacher_id = $1 AND c.id <> $3) DESC, m.user_id
-		LIMIT $5`, k.teacher, k.school, k.class, k.learner, n)
+		LIMIT $5`, k.teacher, k.school, k.class, k.learner, n, k.level)
 	if err != nil {
 		return nil, fmt.Errorf("the course's classmates: %w", err)
 	}
@@ -226,10 +230,34 @@ func courseClassmates(ctx context.Context, tx pgx.Tx, k courseClass, n int) ([]i
 	if err != nil {
 		return nil, fmt.Errorf("the course's classmates: %w", err)
 	}
-	if len(out) < n {
-		return nil, fmt.Errorf("the school has %d other learners, the course needs %d", len(out), n)
+	for i := len(out); i < n; i++ {
+		mate, err := newCourseClassmate(ctx, tx, k.school, i)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, mate)
 	}
 	return out, nil
+}
+
+// newCourseClassmate is a new learner at the school, with no password to sign in with, for the course's cohort.
+func newCourseClassmate(ctx context.Context, tx pgx.Tx, school int64, i int) (int64, error) {
+	name := practiceFirstNames[(i*7+3)%len(practiceFirstNames)] + " " + practiceLastNames[(i*3+1)%len(practiceLastNames)]
+	var id int64
+	if err := tx.QueryRow(ctx, `INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role,
+		  whatsapp_opt_in, is_active, is_staff, date_joined, email_verified, verified_at)
+		VALUES ('!', false, $1, $2, 'UG', 'student', false, true, false, now(), true, now()) RETURNING id`,
+		emailFor(fmt.Sprintf("%s course %d", name, i)), name).Scan(&id); err != nil {
+		return 0, fmt.Errorf("a classmate for the course: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO accounts_studentprofile (user_id, onboarding_status) VALUES ($1, 'active')`, id); err != nil {
+		return 0, fmt.Errorf("a classmate's learner profile: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO institutions_institutionmembership (role, status, joined_at, institution_id, user_id)
+		VALUES ('student', 'active', now(), $1, $2)`, school, id); err != nil {
+		return 0, fmt.Errorf("a classmate at the school: %w", err)
+	}
+	return id, nil
 }
 
 // storeClassmates enrols the cohort and has each classmate finish their share of the lessons, in order.

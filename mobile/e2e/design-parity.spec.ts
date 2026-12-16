@@ -36,13 +36,15 @@ const PIXEL_THRESHOLD = 48;
 /** Long pages are compared down to this height. */
 const MAX_COMPARED_HEIGHT = 4000;
 
-type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ONBOARDING' | 'ADMIN' | 'NONE';
+type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ONBOARDING' | 'ADMIN' | 'NONE';
 type DesignPage = { route: string; url: string; role: Role };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
 const AS: Record<Role, string | null> = {
   STUDENT: 'learner',
+  // The Primary 7 test learner (seed-design levels.go), whose course is the Course sample.
+  LEARNER_P7: 'learner',
   TEACHER: 'teacher',
   PARENT: 'parent',
   INSTITUTION: 'school',
@@ -61,7 +63,7 @@ function accounts(): Record<string, string> {
   return Object.fromEntries(
     readFileSync(ACCOUNTS, 'utf8')
       .split('\n')
-      .map((line) => /^([A-Z_]+)=(.*)$/.exec(line.trim()))
+      .map((line) => /^([A-Z0-9_]+)=(.*)$/.exec(line.trim()))
       .filter((m): m is RegExpExecArray => m !== null)
       .map((m) => [m[1], m[2].replace(/^['"]|['"]$/g, '')]),
   );

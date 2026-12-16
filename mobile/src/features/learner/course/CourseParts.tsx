@@ -10,7 +10,7 @@ import { Palette } from '@/constants/palette';
 
 import type { Picture } from '@/components/picture';
 
-import type { Course, CourseLesson, CourseModule } from './course-data';
+import { completedText, type Course, type CourseLesson, type CourseModule } from './course-data';
 
 /** The strip of squad faces the design draws, and how many members it pictures. */
 const FACES_WIDTH = 196;
@@ -109,7 +109,7 @@ export function Ring({ value, size = 92 }: { value: number; size?: number }) {
 export function ProgressCard({ c }: { c: Course }) {
   const b = c.progressBreakdown;
   const rows = [
-    { dot: Palette.teal700, text: `${b.completed} lessons completed` },
+    { dot: Palette.teal700, text: completedText(b.completed) },
     ...(b.inProgress === null ? [] : [{ dot: BLUE, text: `${b.inProgress} in progress` }]),
     { dot: Maple.borderStrong, text: `${b.notStarted} not started` },
   ];

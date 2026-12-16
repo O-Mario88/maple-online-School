@@ -347,7 +347,7 @@
  {
   "route": "/learn/course",
   "url": "/learn/course",
-  "role": "STUDENT"
+  "role": "LEARNER_P7"
  },
  {
   "route": "/learn/explore",

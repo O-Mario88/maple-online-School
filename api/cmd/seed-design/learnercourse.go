@@ -147,6 +147,13 @@ type learnerCourseSeed struct {
 	assets       map[string]string
 }
 
+// The accounts the Course sample (a Primary 7 course) belongs to: the P7 test learner and the practice school's primary
+// Mathematics teacher (levels.go), so the design learner keeps only their own S3 classes.
+const (
+	courseLearner = "learner_p7"
+	courseTeacher = "teacher_pmath"
+)
+
 func coursePictureKey(p string) string { return "course/" + strings.ToLower(path.Base(p)) }
 
 // curriculumLevel is the class level's curriculum name: "Primary 7" is P7, "Senior 2" is S2.
