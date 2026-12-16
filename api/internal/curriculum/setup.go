@@ -92,6 +92,7 @@ func (h *SetupHandler) Mount(r chi.Router) {
 		r.Put("/api/v1/curriculum/setup/", h.put)
 		newAlignmentHandler(h.pool).mount(r)
 		newOfferingsHandler(h.pool).mount(r)
+		newSeniorPathwaysHandler(h.pool).mount(r)
 		newAccommodationsHandler(h.pool).mount(r)
 		newSchemesHandler(h.pool).mount(r)
 		newCoverageHandler(h.pool).mount(r)

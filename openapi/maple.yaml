@@ -5287,6 +5287,44 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/curriculum/schools/{school}/senior-pathways/:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A Kenyan Senior School's pathway tier
+      description: "Empty tier until the school sets one. The school's staff only (docs/kenya-assessment-chain.md, A6)."
+      responses:
+        "200":
+          description: The tier, its pathways and KICD's three to choose from
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SeniorPathways" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: Set a Kenyan Senior School's pathway tier
+      description: "TRIPLE_PATHWAY offers all three pathways; DUAL_PATHWAY offers STEM and one other. Kenyan schools' leaders only."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tier, pathways]
+              properties:
+                tier: { type: string, enum: [DUAL_PATHWAY, TRIPLE_PATHWAY] }
+                pathways: { type: array, items: { type: string, enum: [STEM, SOCIAL_SCIENCES, ARTS_SPORTS_SCIENCE] } }
+      responses:
+        "200":
+          description: The saved tier
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SeniorPathways" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/:
     get:
       summary: The signed-in learner's Career Compass
@@ -15379,6 +15417,22 @@ components:
         knec_uploaded_at: { type: string, format: date-time, nullable: true }
         recorded_by: { type: string }
         created_at: { type: string, format: date-time }
+    SeniorPathways:
+      type: object
+      required: [tier, pathways, options, updated_by, updated_at]
+      properties:
+        tier: { type: string, description: "DUAL_PATHWAY, TRIPLE_PATHWAY or empty" }
+        pathways: { type: array, items: { type: string }, description: "In KICD's order" }
+        options:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
+        updated_by: { type: string }
+        updated_at: { type: string, format: date-time, nullable: true }
     LearnerAccount:
       type: object
       required: [full_name, school, learner_id, guardian, phone, daily_goal_minutes, study_time]

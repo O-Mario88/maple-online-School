@@ -14195,6 +14195,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/curriculum/schools/{school}/senior-pathways/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A Kenyan Senior School's pathway tier
+         * @description Empty tier until the school sets one. The school's staff only (docs/kenya-assessment-chain.md, A6).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tier, its pathways and KICD's three to choose from */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SeniorPathways"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        /**
+         * Set a Kenyan Senior School's pathway tier
+         * @description TRIPLE_PATHWAY offers all three pathways; DUAL_PATHWAY offers STEM and one other. Kenyan schools' leaders only.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        tier: "DUAL_PATHWAY" | "TRIPLE_PATHWAY";
+                        pathways: ("STEM" | "SOCIAL_SCIENCES" | "ARTS_SPORTS_SCIENCE")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The saved tier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SeniorPathways"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/": {
         parameters: {
             query?: never;
@@ -42278,6 +42361,19 @@ export interface components {
             recorded_by: string;
             /** Format: date-time */
             created_at: string;
+        };
+        SeniorPathways: {
+            /** @description DUAL_PATHWAY, TRIPLE_PATHWAY or empty */
+            tier: string;
+            /** @description In KICD's order */
+            pathways: string[];
+            options: {
+                code: string;
+                name: string;
+            }[];
+            updated_by: string;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         LearnerAccount: {
             full_name: string;

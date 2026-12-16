@@ -6060,6 +6060,14 @@ type SchoolRosterRow struct {
 	UpdatedAt     pgtype.Timestamptz
 }
 
+type SchoolSeniorPathway struct {
+	InstitutionID int64
+	Tier          string
+	Pathways      []string
+	UpdatedBy     pgtype.Int8
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type SchoolSettingsProfile struct {
 	InstitutionID              int64
 	SchoolName                 string
