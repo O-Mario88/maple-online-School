@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,6 +16,11 @@ const (
 	activityWatch = "Watch the lesson"
 	activityNotes = "Review key notes"
 	activityCheck = "Complete quick check"
+	// activityPractice is on the page when the lesson has a practice paper; done when the learner finished it.
+	activityPractice = "Try practice questions"
+	// activityQuiz would need a quiz assessment for the class, which would join the learner's Assignments, so the
+	// sample has none.
+	activityQuiz = "Take lesson quiz"
 )
 
 // lessonPageSample is the lesson page's sample (the design learner's latest lesson) as the export writes it.
@@ -57,6 +63,7 @@ type lessonPageSample struct {
 	chapterAt, transcriptAt     []int
 	nextSeconds                 int
 	watched, notesRead, checked bool
+	practice, practised         bool
 }
 
 func lessonPageFromExport(raw json.RawMessage) (lessonPageSample, error) {
@@ -96,6 +103,10 @@ func lessonPageFromExport(raw json.RawMessage) (lessonPageSample, error) {
 			l.notesRead = p.Done
 		case activityCheck:
 			l.checked = p.Done
+		case activityPractice:
+			l.practice, l.practised = true, p.Done
+		case activityQuiz:
+			return l, errors.New("the sample lesson has a lesson quiz, which would be work on the learner's Assignments list")
 		}
 	}
 	return l, nil
@@ -124,7 +135,7 @@ func seedLessonPage(ctx context.Context, pool *pgxpool.Pool, raw json.RawMessage
 		if _, err := tx.Exec(ctx, `UPDATE curriculum_topic SET strand = $2 WHERE id = $1`, topic, l.Strand); err != nil {
 			return fmt.Errorf("the strand of %s: %w", l.Topic, err)
 		}
-		lesson, err := storeSampleLesson(ctx, tx, class.id, topic, l)
+		lesson, err := storeSampleLesson(ctx, tx, learner, class.id, topic, l)
 		if err != nil {
 			return err
 		}
@@ -141,27 +152,52 @@ func seedLessonPage(ctx context.Context, pool *pgxpool.Pool, raw json.RawMessage
 // sampleLessonDay is when a sample lesson took place: the morning of the day given, in Kampala.
 func sampleLessonDay(day time.Time) string { return day.Format("2006-01-02") }
 
-func storeSampleLesson(ctx context.Context, tx pgx.Tx, class, topic int64, l lessonPageSample) (int64, error) {
+// storeSampleLesson makes the sample lesson the class's lesson of that title, which the Video Lessons sample stores
+// (videolessons.go), on the sample's topic and day; without one it adds it. Its practice paper, when the sample
+// lists practice, is the subject's latest the learner has (or hasn't) finished, as the sample says.
+func storeSampleLesson(ctx context.Context, tx pgx.Tx, learner, class, topic int64, l lessonPageSample) (int64, error) {
 	var lesson int64
 	err := tx.QueryRow(ctx, `
-		INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id,
-		                            summary, difficulty, objectives, practice_paper_id)
-		SELECT $1, 'published', at, at, at, $3, $4, $5, $6, $7,
-		       (SELECT id FROM practice_papers WHERE subject_name = $8 AND published ORDER BY year DESC, id DESC LIMIT 1)
-		FROM (SELECT $2::date + time '09:00' AT TIME ZONE 'Africa/Kampala' AS at) d
-		RETURNING id`, l.Title, sampleLessonDay(l.updated), class, topic, l.Summary, l.Level, l.Objectives, l.Subject).Scan(&lesson)
+		WITH d AS (SELECT $2::date + time '09:00' AT TIME ZONE 'Africa/Kampala' AS at),
+		     p AS (SELECT CASE WHEN $10 THEN (SELECT pp.id FROM practice_papers pp WHERE pp.subject_name = $8 AND pp.published
+		                 ORDER BY EXISTS (SELECT 1 FROM practice_attempts a WHERE a.user_id = $9 AND a.paper_id = pp.id AND a.completed) = $11 DESC,
+		                          pp.year DESC, pp.id DESC LIMIT 1) END AS paper),
+		     found AS (
+		       UPDATE lessons_lesson SET topic_id = $4, scheduled_at = d.at, published_at = d.at, created_at = d.at,
+		              summary = $5, difficulty = $6, objectives = $7, practice_paper_id = p.paper
+		       FROM d, p WHERE id = (SELECT id FROM lessons_lesson WHERE parent_class_id = $3 AND title = $1 ORDER BY id LIMIT 1)
+		       RETURNING id),
+		     made AS (
+		       INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id,
+		                                   summary, difficulty, objectives, practice_paper_id)
+		       SELECT $1, 'published', d.at, d.at, d.at, $3, $4, $5, $6, $7, p.paper FROM d, p WHERE NOT EXISTS (SELECT 1 FROM found)
+		       RETURNING id)
+		SELECT id FROM found UNION ALL SELECT id FROM made`,
+		l.Title, sampleLessonDay(l.updated), class, topic, l.Summary, l.Level, l.Objectives, l.Subject, learner, l.practice, l.practised).Scan(&lesson)
 	if err != nil {
 		return 0, fmt.Errorf("the sample lesson %s: %w", l.Title, err)
 	}
 	return lesson, nil
 }
 
+// sampleRecording is the lesson's recording, of the sample's length: the one already stored, or a new one.
+func sampleRecording(ctx context.Context, tx pgx.Tx, lesson int64, seconds int) (int64, error) {
+	var recording int64
+	err := tx.QueryRow(ctx, `UPDATE lessons_lessonrecording r SET duration = $2, created_at = l.published_at
+		FROM lessons_lesson l WHERE l.id = r.lesson_id AND r.id = (SELECT id FROM lessons_lessonrecording WHERE lesson_id = $1 ORDER BY id LIMIT 1)
+		RETURNING r.id`, lesson, seconds).Scan(&recording)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
+			SELECT $1, $2, published_at, id FROM lessons_lesson WHERE id = $3 RETURNING id`,
+			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), seconds, lesson).Scan(&recording)
+	}
+	return recording, err
+}
+
 // storeSampleLessonParts stores the lesson's recording with its chapters and transcript, its notes and its quick check.
 func storeSampleLessonParts(ctx context.Context, tx pgx.Tx, lesson int64, l lessonPageSample) error {
-	var recording int64
-	if err := tx.QueryRow(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
-		SELECT $1, $2, published_at, id FROM lessons_lesson WHERE id = $3 RETURNING id`,
-		fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), l.Seconds, lesson).Scan(&recording); err != nil {
+	recording, err := sampleRecording(ctx, tx, lesson, l.Seconds)
+	if err != nil {
 		return fmt.Errorf("the recording of %s: %w", l.Title, err)
 	}
 	for i, c := range l.Chapters {
@@ -200,7 +236,8 @@ func storeSampleLessonParts(ctx context.Context, tx pgx.Tx, lesson int64, l less
 // lesson they last watched), read its notes and answered its quick check.
 func storeSampleLessonProgress(ctx context.Context, tx pgx.Tx, learner, lesson int64, l lessonPageSample, now time.Time) error {
 	if l.watched {
-		if _, err := tx.Exec(ctx, `INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, $3, true, $4)`,
+		if _, err := tx.Exec(ctx, `INSERT INTO lesson_watch_progress (user_id, lesson_id, seconds, completed, watched_at) VALUES ($1, $2, $3, true, $4)
+			ON CONFLICT (user_id, lesson_id) DO UPDATE SET seconds = EXCLUDED.seconds, completed = true, watched_at = EXCLUDED.watched_at`,
 			learner, lesson, l.Seconds, now); err != nil {
 			return fmt.Errorf("the design learner watching %s: %w", l.Title, err)
 		}
@@ -219,25 +256,32 @@ func storeSampleLessonProgress(ctx context.Context, tx pgx.Tx, learner, lesson i
 	return nil
 }
 
-// storeSampleNextLesson stores the class's next lesson, recorded the day after, on the same topic.
+// storeSampleNextLesson makes the class's next lesson, which the Video Lessons sample stores, recorded the day after
+// on the same topic; without one it adds it.
 func storeSampleNextLesson(ctx context.Context, tx pgx.Tx, class, topic int64, l lessonPageSample) error {
 	if l.Next == nil {
 		return nil
 	}
 	var next int64
 	err := tx.QueryRow(ctx, `
-		INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id)
-		SELECT $1, 'published', at, at, at, $3, $4 FROM (SELECT $2::date + time '09:00' AT TIME ZONE 'Africa/Kampala' AS at) d
-		RETURNING id`, l.Next.Title, sampleLessonDay(l.updated.AddDate(0, 0, 1)), class, topic).Scan(&next)
+		WITH d AS (SELECT $2::date + time '09:00' AT TIME ZONE 'Africa/Kampala' AS at),
+		     found AS (
+		       UPDATE lessons_lesson SET topic_id = $4, scheduled_at = d.at, published_at = d.at, created_at = d.at
+		       FROM d WHERE id = (SELECT id FROM lessons_lesson WHERE parent_class_id = $3 AND title = $1 ORDER BY id LIMIT 1)
+		       RETURNING id),
+		     made AS (
+		       INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id, topic_id)
+		       SELECT $1, 'published', d.at, d.at, d.at, $3, $4 FROM d WHERE NOT EXISTS (SELECT 1 FROM found)
+		       RETURNING id)
+		SELECT id FROM found UNION ALL SELECT id FROM made`,
+		l.Next.Title, sampleLessonDay(l.updated.AddDate(0, 0, 1)), class, topic).Scan(&next)
 	if err != nil {
 		return fmt.Errorf("the next lesson %s: %w", l.Next.Title, err)
 	}
 	if l.nextSeconds == 0 {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
-		SELECT $1, $2, published_at, id FROM lessons_lesson WHERE id = $3`,
-		fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, next), l.nextSeconds, next); err != nil {
+	if _, err := sampleRecording(ctx, tx, next, l.nextSeconds); err != nil {
 		return fmt.Errorf("the recording of %s: %w", l.Next.Title, err)
 	}
 	return nil

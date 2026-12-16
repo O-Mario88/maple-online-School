@@ -26,7 +26,6 @@ const PROGRESS = [
   { label: 'Review key notes', done: true },
   { label: 'Complete quick check', done: true },
   { label: 'Try practice questions', done: false },
-  { label: 'Take lesson quiz', done: false },
 ];
 const CHECK = {
   question: 'Complete the square: x² + 10x + ___',

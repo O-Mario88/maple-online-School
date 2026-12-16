@@ -44,9 +44,9 @@ export const learnerDashboard: LearnerDashboard = {
     { id: 'n3', title: 'New Books in the Library', detail: 'Check out the latest additions', ago: '2d ago', icon: 'info', href: '/inbox' },
   ],
   recorded: [
-    { id: 'r1', title: 'The Pythagorean Theorem', subject: 'Mathematics', level: 'S3', length: '18:24', picture: p.recMaths, href: '/learn/lessons' },
+    { id: 'r1', title: 'Solving Quadratic Equations', subject: 'Mathematics', level: 'S3', length: '12:40', picture: p.recMaths, href: '/learn/lessons' },
     { id: 'r2', title: 'Human Cell Structure', subject: 'Biology', level: 'S3', length: '22:10', picture: p.recBiology, href: '/learn/lessons' },
-    { id: 'r3', title: 'Acids, Bases and Salts', subject: 'Chemistry', level: 'S3', length: '16:37', picture: p.recChemistry, href: '/learn/lessons' },
+    { id: 'r3', title: 'Acids, Bases and Salts', subject: 'Chemistry', level: 'S3', length: '24:00', picture: p.recChemistry, href: '/learn/lessons' },
   ],
   workArt: p.books,
   achievement: { title: 'Maths Mastery', detail: 'Completed 5 maths lessons' },

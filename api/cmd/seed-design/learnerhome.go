@@ -19,8 +19,8 @@ import (
 
 // The learner home redesign's sample (learner.learnerDashboard, /) becomes the design learner's own
 // records: his term target, a class for each of his subjects at the sample's level with its mark this
-// term (in place of his other marks), the recorded lessons of those classes he hasn't watched and his school's
-// announcements. His marked work, handed in on each day of his streak, is the Assignments sample's
+// term (in place of his other marks) and his school's announcements; the recorded lessons he hasn't watched are
+// the Video Lessons sample's newest (videolessons.go), which give the classes their level. His marked work, handed in on each day of his streak, is the Assignments sample's
 // (learnerwork.go), which must count the home's marked work; the book he is reading is the library's first in
 // Continue Reading (learnerlibrary.go). The
 // home's pictures become site images under learner-home/. What the home counts from other records
@@ -301,9 +301,6 @@ func storeLearnerHome(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learner
 	if err := storeHomeSubjects(ctx, tx, &k, h, now); err != nil {
 		return err
 	}
-	if err := storeHomeRecorded(ctx, tx, &k, h, now); err != nil {
-		return err
-	}
 	for _, n := range h.notices {
 		if _, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link, created_at)
 			VALUES ($1, 'announcement', $2, $3, '/inbox', $4)`, k.learner, n.title, n.detail, now.Add(-time.Duration(n.hoursAgo)*time.Hour)); err != nil {
@@ -363,27 +360,6 @@ func storeHomeSubjects(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term); err != nil {
 			return fmt.Errorf("the %s mark: %w", s.name, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeRecorded adds the recorded lessons, newest first from yesterday back, that the learner hasn't watched.
-func storeHomeRecorded(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerHomeSeed, now time.Time) error {
-	for i, r := range h.recorded {
-		class, err := subjectClass(ctx, tx, k, r.subject, now)
-		if err != nil {
-			return err
-		}
-		at := now.AddDate(0, 0, -(i + 1))
-		var lesson int64
-		if err := tx.QueryRow(ctx, `INSERT INTO lessons_lesson (title, access_mode, scheduled_at, published_at, created_at, parent_class_id)
-			VALUES ($1, 'published', $2, $2, $2, $3) RETURNING id`, r.title, at, class).Scan(&lesson); err != nil {
-			return fmt.Errorf("the lesson %s: %w", r.title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, $2, $3, $4)`,
-			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.seconds, at, lesson); err != nil {
-			return fmt.Errorf("the recording of %s: %w", r.title, err)
 		}
 	}
 	return nil
