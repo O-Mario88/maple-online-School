@@ -1,0 +1,39 @@
+# KICD Grade 8 Pre-Technical Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_PTS
+design:
+  code: "kicd-g8-pre-technical-studies"
+  title: "KICD Grade 8 Pre-Technical Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1Cvh2JSBlrHU4z4FKt7uVMgTMXEWq9jdu/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Foundations of Pre-Technical Studies"
+    sub_strands:
+      - {number: 1, name: "Fire Safety", lessons: 7}
+      - {number: 2, name: "Data Safety", lessons: 11}
+  - number: 2
+    name: "Communication"
+    sub_strands:
+      - {number: 1, name: "Plane Geometry", lessons: 4}
+      - {number: 2, name: "Dimensioning", lessons: 7}
+      - {number: 3, name: "Plain Scale Drawing", lessons: 6}
+      - {number: 4, name: "Visual Programming", lessons: 14}
+  - number: 3
+    name: "Materials for production"
+    sub_strands:
+      - {number: 1, name: "Composite Materials", lessons: 7}
+      - {number: 2, name: "Ceramic Materials", lessons: 7}
+  - number: 4
+    name: "Tools and Production"
+    sub_strands:
+      - {number: 1, name: "Cutting Tools", lessons: 15}
+      - {number: 2, name: "Computer Software", lessons: 6}
+  - number: 5
+    name: "Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Bookkeeping", lessons: 12}
+      - {number: 2, name: "Income and Budgeting", lessons: 9}
+      - {number: 3, name: "Marketing goods and Services", lessons: 8}
+      - {number: 4, name: "Distribution of Goods and Services", lessons: 7}

@@ -1,0 +1,25 @@
+# KICD Grade 12 Theatre and Film, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_THEATRE
+design:
+  code: "kicd-g12-theatre-and-film"
+  title: "KICD Grade 12 Theatre and Film Curriculum Design"
+  url: "https://drive.google.com/file/d/1DShWBYhePIV9hvLrDXpYbr-PnesyVFEe/preview"
+strands:
+  - number: 1
+    name: "Creating"
+    sub_strands:
+      - {number: 1, name: "Adaptation in Theatre and Film"}
+  - number: 2
+    name: "Production"
+    sub_strands:
+      - {number: 1, name: "Performing in Theatre and Film"}
+      - {number: 2, name: "Directing in Theatre and Film"}
+      - {number: 3, name: "Design in Theatre and Film"}
+      - {number: 4, name: "Project (either Theatre or Film)"}
+  - number: 3
+    name: "Theatre, Film and Society"
+    sub_strands:
+      - {number: 1, name: "Theatre and Film Management"}
+      - {number: 2, name: "Policy and Ethics in Theatre and Film"}

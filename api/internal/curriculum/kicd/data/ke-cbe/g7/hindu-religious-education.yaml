@@ -1,0 +1,36 @@
+# KICD Grade 7 Hindu Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_HRE
+design:
+  code: "kicd-g7-hindu-religious-education"
+  title: "KICD Grade 7 Hindu Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1kdOYtnA1cJVgipZI2i8soM00d0jVW4io/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Manifestations of Paramatma"
+    sub_strands:
+      - {number: 1, name: "Enlightened Beings", lessons: 15}
+  - number: 2
+    name: "Scriptures"
+    sub_strands:
+      - {number: 1, name: "Scriptural Texts", lessons: 14}
+  - number: 3
+    name: "Principles of Dharma"
+    sub_strands:
+      - {number: 1, name: "Fundamental Principles", lessons: 14}
+  - number: 4
+    name: "Religious Practices"
+    sub_strands:
+      - {number: 1, name: "Buddhist Practices", lessons: 15}
+      - {number: 2, name: "Places of Worship", lessons: 16}
+  - number: 5
+    name: "Yog"
+    sub_strands:
+      - {number: 1, name: "Concepts of Yog", lessons: 16}
+      - {number: 2, name: "Path of Devotion (Bhakti Yog)", lessons: 15}
+  - number: 6
+    name: "Rites of passage"
+    sub_strands:
+      - {number: 1, name: "Religious Ceremonies", lessons: 15}

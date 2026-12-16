@@ -4,6 +4,8 @@
 //
 //	cd api && set -a && . ../.local/api.env && set +a && go run ./cmd/curriculum-import -set ug-primary -dry-run
 //
+// Kenya's KICD strands and sub-strands (internal/curriculum/kicd) import the same way with -set ke-cbe.
+//
 // -dry-run reports what would change and writes nothing. Each file is written in its own transaction, so a file
 // that fails changes nothing. Nothing is ever deleted: a topic or outcome no longer in a file is reported and kept,
 // and an activity learners have started is kept as it is.
@@ -20,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/kicd"
 	"github.com/O-Mario88/maple-online-School/api/internal/curriculum/syllabus"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/postgres"
 )
@@ -42,6 +45,9 @@ func run(ctx context.Context, set, only string, dryRun bool) error {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
 		return errors.New("DATABASE_URL is required")
+	}
+	if set == kicdSet {
+		return runKICD(ctx, url, only, dryRun)
 	}
 	names, err := syllabus.Files(set)
 	if err != nil {
@@ -87,6 +93,60 @@ func run(ctx context.Context, set, only string, dryRun bool) error {
 		prefix := ""
 		if dryRun {
 			prefix = "(dry run) "
+		}
+		fmt.Println(prefix + report.String())
+	}
+	return nil
+}
+
+// kicdSet is Kenya's KICD strands, imported by internal/curriculum/kicd.
+const kicdSet = "ke-cbe"
+
+func runKICD(ctx context.Context, url, only string, dryRun bool) error {
+	names, err := kicd.Files(kicdSet)
+	if err != nil {
+		return err
+	}
+	files := map[string]kicd.File{}
+	var chosen []string
+	for _, name := range names {
+		if only != "" && !strings.Contains(name, only) {
+			continue
+		}
+		f, err := kicd.Load(name)
+		if err != nil {
+			return err
+		}
+		files[name] = f
+		chosen = append(chosen, name)
+	}
+	if len(chosen) == 0 {
+		return fmt.Errorf("no strand files in set %q match %q", kicdSet, only)
+	}
+	pool, err := postgres.Open(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := postgres.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	prefix := ""
+	if dryRun {
+		prefix = "(dry run) "
+	}
+	for _, name := range chosen {
+		var report kicd.Report
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			var err error
+			report, err = kicd.Import(ctx, tx, name, files[name])
+			if err == nil && dryRun {
+				return errDryRun
+			}
+			return err
+		})
+		if err != nil && !errors.Is(err, errDryRun) {
+			return err
 		}
 		fmt.Println(prefix + report.String())
 	}

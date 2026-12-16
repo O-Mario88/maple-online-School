@@ -1699,6 +1699,7 @@ type CurriculumSubtopic struct {
 	Code     pgtype.Text
 	Position int32
 	Optional bool
+	Lessons  pgtype.Int2
 }
 
 type CurriculumTopic struct {

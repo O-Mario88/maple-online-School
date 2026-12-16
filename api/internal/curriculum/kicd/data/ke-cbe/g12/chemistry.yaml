@@ -1,0 +1,27 @@
+# KICD Grade 12 Chemistry, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_CHEM
+design:
+  code: "kicd-g12-chemistry"
+  title: "KICD Grade 12 Chemistry Curriculum Design"
+  url: "https://drive.google.com/file/d/1GcLr251w5DqDlHQXTtdFy3HPdS6jWf1q/preview"
+strands:
+  - number: 1
+    name: "Inorganic Chemistry"
+    sub_strands:
+      - {number: 1, name: "Industrial manufacture of inorganic chemicals"}
+      - {number: 2, name: "Carbon and extraction of Metals"}
+  - number: 2
+    name: "Physical Chemistry"
+    sub_strands:
+      - {number: 1, name: "Energy Changes in physical and chemical processes"}
+      - {number: 2, name: "Electrochemistry"}
+      - {number: 3, name: "Nuclear chemistry"}
+  - number: 3
+    name: "Organic Chemistry"
+    sub_strands:
+      - {number: 1, name: "Alkanols"}
+      - {number: 2, name: "Alkanoic acids"}
+      - {number: 3, name: "Detergents"}
+      - {number: 4, name: "Polymers"}

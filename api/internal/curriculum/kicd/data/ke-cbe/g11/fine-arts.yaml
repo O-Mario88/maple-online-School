@@ -1,0 +1,30 @@
+# KICD Grade 11 Fine Arts, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_FINE_ARTS
+design:
+  code: "kicd-g11-fine-arts"
+  title: "KICD Grade 11 Fine Arts Curriculum Design"
+  url: "https://drive.google.com/file/d/1gsa8ae2Qoc_cwCzUnN-D1i35EmyeYo89/preview"
+strands:
+  - number: 1
+    name: "Picture Making (2D Art)"
+    sub_strands:
+      - {number: 1, name: "Drawing"}
+      - {number: 2, name: "Painting, Brush stroke technique, Dabbing technique, digital painting techniques"}
+      - {number: 3, name: "Montage"}
+  - number: 2
+    name: "Multimedia Arts (2D Art)"
+    sub_strands:
+      - {number: 1, name: "Graphic Design (Advertisement)"}
+      - {number: 2, name: "Graphic Design (Digital Animation)"}
+      - {number: 3, name: "Fabric Decoration (Screen Printing/Serigraphy)"}
+      - {number: 4, name: "Fabric Decoration (Block Printing)"}
+  - number: 3
+    name: "Indigenous Crafts (3D Art)"
+    sub_strands:
+      - {number: 1, name: "Pottery"}
+      - {number: 2, name: "Sculpture"}
+      - {number: 3, name: "Weaving"}
+      - {number: 4, name: "Art Appreciation"}
+      - {number: 5, name: "Art Appreciation"}

@@ -1,0 +1,26 @@
+# KICD Grade 10 Theatre and Film, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_THEATRE
+design:
+  code: "kicd-g10-theatre-and-film"
+  title: "KICD Grade 10 Theatre and Film Curriculum Design"
+  url: "https://drive.google.com/file/d/1enGiaMZNlf81lSwVmf7F-kOPySRc81pK/preview"
+strands:
+  - number: 1
+    name: "Creating"
+    sub_strands:
+      - {number: 1, name: "Introduction to Traditional Kenyan Theatre", lessons: 6}
+      - {number: 2, name: "Play Writing", lessons: 25}
+      - {number: 3, name: "Poetry writing: Spoken word", lessons: 15}
+  - number: 2
+    name: "Production"
+    sub_strands:
+      - {number: 1, name: "Acting", lessons: 35}
+      - {number: 2, name: "Theatre Directing", lessons: 35}
+      - {number: 3, name: "Theatre Design", lessons: 25}
+  - number: 3
+    name: "Theatre, Film and Society"
+    sub_strands:
+      - {number: 1, name: "Theatre Adjudication", lessons: 20}
+      - {number: 2, name: "Theatre and Community", lessons: 25}

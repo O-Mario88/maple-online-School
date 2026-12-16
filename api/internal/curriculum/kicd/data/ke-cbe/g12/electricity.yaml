@@ -1,0 +1,33 @@
+# KICD Grade 12 Electricity, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_ELECTRICITY
+design:
+  code: "kicd-g12-electricity"
+  title: "KICD Grade 12 Electricity Curriculum Design"
+  url: "https://drive.google.com/file/d/1QllA6XnET5CuOzLtzY6Q5Xp7wKjNk6OK/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Electricity"
+    sub_strands:
+      - {number: 1, name: "Assembly Drawing"}
+      - {number: 2, name: "Computer Aided Drafting and Design (CADD)"}
+      - {number: 3, name: "Fabrication Techniques"}
+      - {number: 4, name: "Career Pathways, Career Opportunities and Entrepreneurship"}
+  - number: 2
+    name: "Electrical Machines"
+    sub_strands:
+      - {number: 1, name: "Direct Current (DC) Motors"}
+      - {number: 2, name: "Single Phase Alternating Current (AC) Motors"}
+      - {number: 3, name: "Single Phase Alternating Current (AC) Transformers"}
+  - number: 3
+    name: "Electrical Installation"
+    sub_strands:
+      - {number: 1, name: "Solar Photovoltaic Installation"}
+      - {number: 2, name: "Lamps and Lamp Circuits"}
+  - number: 4
+    name: "Electronics"
+    sub_strands:
+      - {number: 1, name: "Combinational Logic Circuits"}
+      - {number: 2, name: "Home-based Automatic Systems"}
+      - {number: 3, name: "Project Implementation"}

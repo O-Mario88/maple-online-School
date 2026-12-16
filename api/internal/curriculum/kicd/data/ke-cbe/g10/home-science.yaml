@@ -1,0 +1,34 @@
+# KICD Grade 10 Home Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_HOME_SCI
+design:
+  code: "kicd-g10-home-science"
+  title: "KICD Grade 10 Home Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1NUCQjFPtDxCBJ3HerHE7OXM-bLdKili2/preview"
+strands:
+  - number: 1
+    name: "Food and Nutrition"
+    sub_strands:
+      - {number: 1, name: "Overview of Home Science"}
+      - {number: 2, name: "Kitchen Layouts and Equipment"}
+      - {number: 3, name: "Food Hygiene and Safety"}
+      - {number: 4, name: "Nutritive Value of Foods"}
+      - {number: 5, name: "Methods of Cooking"}
+  - number: 2
+    name: "Home Management"
+    sub_strands:
+      - {number: 1, name: "Hygiene During Puberty"}
+      - {number: 2, name: "Safety in the Home"}
+      - {number: 3, name: "Housing the Family"}
+      - {number: 4, name: "Cleaning the House"}
+      - {number: 5, name: "Laundry Work"}
+      - {number: 6, name: "Consumer Education"}
+  - number: 3
+    name: "Clothing and Textiles"
+    sub_strands:
+      - {number: 1, name: "Sewing Tools, Equipment and Materials"}
+      - {number: 2, name: "Textile Fibres"}
+      - {number: 3, name: "Clothing Construction Processes, Stitches"}
+      - {number: 4, name: "Clothing Construction Processes, Seams"}
+      - {number: 5, name: "Clothing Construction Processes, Management of fullness"}

@@ -1,0 +1,43 @@
+# KICD Grade 9 Social Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 9"
+subject: KE_SST
+design:
+  code: "kicd-g9-social-studies"
+  title: "KICD Grade 9 Social Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1gMXIzQnV-F1a7n_dJ82QU2-BTtw3B-NW/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Social Studies and Career Development"
+    sub_strands:
+      - {number: 1, name: "Pathway Choices", lessons: 4}
+      - {number: 2, name: "Pre-career Support Systems", lessons: 4}
+  - number: 2
+    name: "Community Service-Learning"
+    sub_strands:
+      - {number: 1, name: "Community Service Learning Project", lessons: 8}
+  - number: 3
+    name: "People and Relationships"
+    sub_strands:
+      - {number: 1, name: "Socio-Economic Practices of Early Humans", lessons: 6}
+      - {number: 2, name: "Indigenous knowledge systems in African Societies", lessons: 8}
+      - {number: 3, name: "Poverty Reduction", lessons: 6}
+      - {number: 4, name: "Population Structure", lessons: 8}
+      - {number: 5, name: "Peaceful Conflict Resolution", lessons: 8}
+      - {number: 6, name: "Healthy relationships", lessons: 4}
+  - number: 4
+    name: "Natural and Historic Built Environments"
+    sub_strands:
+      - {number: 1, name: "Topographical maps", lessons: 8}
+      - {number: 2, name: "Internal Land Forming Processes", lessons: 8}
+      - {number: 3, name: "Multi-Purpose River Projects in Africa", lessons: 8}
+      - {number: 4, name: "Management and Conservation of the Environment", lessons: 6}
+      - {number: 5, name: "World Heritage Sites in Africa", lessons: 6}
+  - number: 5
+    name: "Political Developments and Governance"
+    sub_strands:
+      - {number: 1, name: "The Constitution of Kenya", lessons: 8}
+      - {number: 2, name: "Civic Engagement in Governance", lessons: 6}
+      - {number: 3, name: "Kenya's Bill of Rights", lessons: 8}
+      - {number: 4, name: "Cultural Globalisation", lessons: 6}

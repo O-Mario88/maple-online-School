@@ -1,0 +1,35 @@
+# KICD Grade 12 Core Mathematics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_CORE_MATH
+design:
+  code: "kicd-g12-core-mathematics"
+  title: "KICD Grade 12 Core Mathematics Curriculum Design"
+  url: "https://drive.google.com/file/d/1fWQgXTbmpU4jcrUeBj8LiOlvVcAJSrQP/preview"
+strands:
+  - number: 1
+    name: "Numbers and Algebra"
+    sub_strands:
+      - {number: 1, name: "Sets"}
+      - {number: 2, name: "Binomial Expansions"}
+      - {number: 3, name: "Compound Proportions, Rates of Work and Mixtures"}
+      - {number: 4, name: "Linear Programming"}
+  - number: 2
+    name: "Measurements and Geometry"
+    sub_strands:
+      - {number: 1, name: "Matrices and Transformations"}
+      - {number: 2, name: "Area Approximations: counting squares, trapezoidal rule, mid-ordinate rule"}
+      - {number: 3, name: "Loci"}
+      - {number: 4, name: "Three-dimensional Geometry"}
+      - {number: 5, name: "Trigonometry III"}
+      - {number: 6, name: "Vectors II"}
+      - {number: 7, name: "Navigation"}
+  - number: 3
+    name: "Statistics and Probability"
+    sub_strands:
+      - {number: 1, name: "Statistics II"}
+  - number: 4
+    name: "Calculus"
+    sub_strands:
+      - {number: 1, name: "Differentiation II"}
+      - {number: 2, name: "Integration"}

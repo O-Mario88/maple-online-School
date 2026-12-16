@@ -1,0 +1,32 @@
+# KICD Grade 11 Metalwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_METALWORK
+design:
+  code: "kicd-g11-metalwork"
+  title: "KICD Grade 11 Metalwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1UMtvORnVoqqHs97JtDhGxieJACNY3RXf/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Metalwork"
+    sub_strands:
+      - {number: 1, name: "Workshop planning and organization"}
+      - {number: 2, name: "Fire and Fire Fighting"}
+  - number: 2
+    name: "Tools and materials in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Precision measuring tools"}
+      - {number: 2, name: "Machine tools"}
+      - {number: 3, name: "Alloy steels"}
+      - {number: 4, name: "Project"}
+  - number: 3
+    name: "Related drawing in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Surface development"}
+  - number: 4
+    name: "Metal Joining and Finishing Processes"
+    sub_strands:
+      - {number: 1, name: "Soft Soldering"}
+      - {number: 2, name: "Brazing"}
+      - {number: 3, name: "Manual Metal Arc Welding"}
+      - {number: 4, name: "Project"}

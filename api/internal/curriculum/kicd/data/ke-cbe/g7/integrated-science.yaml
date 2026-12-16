@@ -1,0 +1,31 @@
+# KICD Grade 7 Integrated Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_INT_SCI
+design:
+  code: "kicd-g7-integrated-science"
+  title: "KICD Grade 7 Integrated Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1jbicj1qkLFEV_ZXwO8Kmlw7KzGhZD2ri/preview"
+total: 150
+strands:
+  - number: 1
+    name: "Scientific Investigation"
+    sub_strands:
+      - {number: 1, name: "Introduction to Integrated Science", lessons: 12}
+      - {number: 2, name: "Laboratory Safety", lessons: 14}
+      - {number: 3, name: "Laboratory apparatus and instruments", lessons: 16}
+  - number: 2
+    name: "Mixtures, Elements and Compounds"
+    sub_strands:
+      - {number: 1, name: "Mixtures", lessons: 18}
+      - {number: 2, name: "Acids, Bases and Indicators", lessons: 22}
+  - number: 3
+    name: "Living things and the Environment"
+    sub_strands:
+      - {number: 1, name: "Human Reproductive System", lessons: 16}
+      - {number: 2, name: "Human Excretory System", lessons: 18}
+  - number: 4
+    name: "Force and Energy"
+    sub_strands:
+      - {number: 1, name: "Electrical Energy", lessons: 18}
+      - {number: 2, name: "Magnetism", lessons: 16}

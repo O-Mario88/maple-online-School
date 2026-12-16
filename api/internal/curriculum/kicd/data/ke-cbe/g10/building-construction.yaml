@@ -1,0 +1,33 @@
+# KICD Grade 10 Building Construction, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_BUILDING
+design:
+  code: "kicd-g10-building-construction"
+  title: "KICD Grade 10 Building Construction Curriculum Design"
+  url: "https://drive.google.com/file/d/1Me5EvPkj2KugmZfDQ7sDmSXwiVe5oPlr/preview"
+strands:
+  - number: 1
+    name: "Foundation of Building Construction"
+    sub_strands:
+      - {number: 1, name: "Introduction to Building Construction"}
+      - {number: 2, name: "Site Preparation"}
+  - number: 2
+    name: "Related Drawing"
+    sub_strands:
+      - {number: 1, name: "Isometric Drawing"}
+      - {number: 2, name: "Computer Aided Drawing"}
+  - number: 3
+    name: "Building Construction Processes"
+    sub_strands:
+      - {number: 1, name: "Concreting"}
+      - {number: 2, name: "Foundations"}
+      - {number: 3, name: "Timbering"}
+      - {number: 4, name: "Foundation Walling"}
+      - {number: 5, name: "Ground Floors"}
+  - number: 4
+    name: "Building Services"
+    sub_strands:
+      - {number: 1, name: "Plumbing Tools and Equipment"}
+      - {number: 2, name: "Plumbing Materials"}
+      - {number: 3, name: "Pipework"}

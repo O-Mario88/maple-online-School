@@ -1,0 +1,41 @@
+# KICD Grade 11 History and Citizenship, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_HIST
+design:
+  code: "kicd-g11-history-and-citizenship"
+  title: "KICD Grade 11 History and Citizenship Curriculum Design"
+  url: "https://drive.google.com/file/d/1vCrTIPSFiFy2G8Jho3_yQ5pxut1_SUVx/preview"
+strands:
+  - number: 1
+    name: "Themes in Kenyan History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "Critical issues in Kenyan History and Citizenship"}
+      - {number: 2, name: "Political, Economic and Social organisations in Kenya in the 20th Century"}
+      - {number: 3, name: "Kenyans' Response to Colonialism"}
+      - {number: 4, name: "Public resources in the Constitution of Kenya (2010)"}
+      - {number: 5, name: "Major social developments and challenges in Kenya since independence"}
+      - {number: 6, name: "Structure and functions of the County governments of Kenya"}
+      - {number: 7, name: "Internal Security in Kenya"}
+  - number: 2
+    name: "Themes in African History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "Human Developments in Africa"}
+      - {number: 2, name: "African Civilisations in South and Central Africa"}
+      - {number: 3, name: "Colonial Administration in Africa"}
+      - {number: 4, name: "Political developments and challenges in independent Africa"}
+      - {number: 5, name: "Internal conflicts in Africa (intra-state wars and regional conflicts)"}
+  - number: 3
+    name: "Themes in World History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "The French Revolutions"}
+      - {number: 2, name: "Aligned and Non-Aligned Movements from 1970 to 2020"}
+      - {number: 3, name: "International Instruments of Human Rights"}
+      - {number: 4, name: "Global diversity"}
+      - {number: 5, name: "The 2nd Generation of Industrial revolution"}
+  - number: 4
+    name: "Themes in Contemporary History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "Conflict, Transformation and Peace"}
+      - {number: 2, name: "Peace and conflict transformation"}
+      - {number: 3, name: "Inclusivity and Interdependence"}

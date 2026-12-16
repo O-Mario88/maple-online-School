@@ -1,0 +1,32 @@
+# KICD Grade 9 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 9"
+subject: KE_AGRI
+design:
+  code: "kicd-g9-agriculture"
+  title: "KICD Grade 9 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/14lKcmhXxEMYRHLISkK8j-ZzcCmLE59hf/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Conservation of Resources"
+    sub_strands:
+      - {number: 1, name: "Conserving Animal Feed: Hay", lessons: 12}
+      - {number: 2, name: "Conserving Leftover Food", lessons: 11}
+      - {number: 3, name: "Integrated Farming", lessons: 12}
+  - number: 2
+    name: "Food Production Processes"
+    sub_strands:
+      - {number: 1, name: "Organic Gardening", lessons: 14}
+      - {number: 2, name: "Storage of Crop Produce", lessons: 10}
+      - {number: 3, name: "Cooking: Using Flour Mixtures", lessons: 14}
+  - number: 3
+    name: "Hygiene Practices"
+    sub_strands:
+      - {number: 1, name: "Cleaning Waste Disposal Facilities", lessons: 9}
+      - {number: 2, name: "Disinfecting Clothing and Household Articles", lessons: 12}
+  - number: 4
+    name: "Production Techniques"
+    sub_strands:
+      - {number: 1, name: "Grafting in Plants", lessons: 13}
+      - {number: 2, name: "Homemade Sun Dryer", lessons: 13}

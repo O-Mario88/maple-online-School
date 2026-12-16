@@ -1,0 +1,34 @@
+# KICD Grade 10 General Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_GEN_SCI
+design:
+  code: "kicd-g10-general-science"
+  title: "KICD Grade 10 General Science Curriculum Design"
+  url: "https://drive.google.com/file/d/18-lTCJ258Gno5vyBKnwXV7gd00CxPZtW/preview"
+strands:
+  - number: 1
+    name: "Life Science"
+    sub_strands:
+      - {number: 1, name: "Introduction to General Science"}
+      - {number: 2, name: "The Cell"}
+      - {number: 3, name: "Nutrition in Animals"}
+      - {number: 4, name: "Transport in Plants"}
+      - {number: 5, name: "Respiration"}
+      - {number: 6, name: "Plant Growth and Development"}
+      - {number: 7, name: "Microorganisms"}
+  - number: 2
+    name: "Matter and Chemical Reactions"
+    sub_strands:
+      - {number: 1, name: "The Periodic Table"}
+      - {number: 2, name: "Chemical Families"}
+      - {number: 3, name: "Chemical Bonding"}
+      - {number: 4, name: "Acids, Bases and Salts"}
+      - {number: 5, name: "Rates of Reactions"}
+  - number: 3
+    name: "Natural Physical Science"
+    sub_strands:
+      - {number: 1, name: "Turning Effect of Force"}
+      - {number: 2, name: "Linear Motion"}
+      - {number: 3, name: "Waves"}
+      - {number: 4, name: "Magnetism and Electromagnetic Induction"}

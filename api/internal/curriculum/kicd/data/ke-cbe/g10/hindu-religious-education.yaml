@@ -1,0 +1,33 @@
+# KICD Grade 10 Hindu Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_HRE
+design:
+  code: "kicd-g10-hindu-religious-education"
+  title: "KICD Grade 10 Hindu Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1I2XV5G-tc8SmYaX9Lx6l5t4ikJ91wvjN/preview"
+strands:
+  - number: 1
+    name: "Manifestations of Paramatma"
+    sub_strands:
+      - {number: 1, name: "Trimurti and DashAvatars"}
+      - {number: 2, name: "Jain Tirthankar"}
+      - {number: 3, name: "Buddhist Views"}
+      - {number: 4, name: "Guru's Grace: Sikh faith"}
+  - number: 2
+    name: "Scriptures"
+    sub_strands:
+      - {number: 1, name: "Origin and Development"}
+      - {number: 2, name: "Ethical and Moral Teachings"}
+      - {number: 3, name: "Prominent Personalities"}
+  - number: 3
+    name: "Principles of Dharma"
+    sub_strands:
+      - {number: 1, name: "Core Beliefs"}
+      - {number: 2, name: "Introduction to the Law of Karma"}
+  - number: 4
+    name: "Cultural Practices"
+    sub_strands:
+      - {number: 1, name: "Music: Vocal Music"}
+      - {number: 2, name: "Instrumental music"}
+      - {number: 3, name: "Dances (Folk and Classical)"}

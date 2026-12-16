@@ -1,0 +1,41 @@
+# KICD Grade 8 Mathematics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_MATH
+design:
+  code: "kicd-g8-mathematics"
+  title: "KICD Grade 8 Mathematics Curriculum Design"
+  url: "https://drive.google.com/file/d/1ttNvzuQbHUnABVcP-TAoix8-TVmehYph/preview"
+total: 150
+strands:
+  - number: 1
+    name: "Numbers"
+    sub_strands:
+      - {number: 1, name: "Integers", lessons: 6}
+      - {number: 2, name: "Fractions", lessons: 6}
+      - {number: 3, name: "Decimals", lessons: 8}
+      - {number: 4, name: "Squares and Square roots", lessons: 6}
+      - {number: 5, name: "Rates, Ratio, Proportions and Percentages", lessons: 14}
+  - number: 2
+    name: "Algebra"
+    sub_strands:
+      - {number: 1, name: "Algebraic Expressions", lessons: 6}
+      - {number: 2, name: "Linear Equations", lessons: 7}
+  - number: 3
+    name: "Measurements"
+    sub_strands:
+      - {number: 1, name: "Circles", lessons: 5}
+      - {number: 2, name: "Area", lessons: 10}
+      - {number: 3, name: "Money", lessons: 9}
+  - number: 4
+    name: "Geometry"
+    sub_strands:
+      - {number: 1, name: "Geometrical Constructions", lessons: 12}
+      - {number: 2, name: "Coordinates and graphs", lessons: 14}
+      - {number: 3, name: "Scale Drawing", lessons: 14}
+      - {number: 4, name: "Common Solids", lessons: 16}
+  - number: 5
+    name: "Data Handling and Probability"
+    sub_strands:
+      - {number: 1, name: "Data Representation and Interpretation", lessons: 10}
+      - {number: 2, name: "Probability", lessons: 7}

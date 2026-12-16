@@ -1,0 +1,38 @@
+# KICD Grade 11 Islamic Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_IRE
+design:
+  code: "kicd-g11-islamic-religious-education"
+  title: "KICD Grade 11 Islamic Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1Zy9LG0TLNZDbhKGeoNRW8qkl3_Nhat60/preview"
+strands:
+  - number: 1
+    name: "Study of the Qur'an and Hadith"
+    sub_strands:
+      - {number: 1, name: "Translation of the Qur'an (Tarjamatul-Qur'an)"}
+      - {number: 2, name: "Selected Surah/Verses"}
+      - {number: 3, name: "Ulum al-Hadith: Contemporary collections of Hadith"}
+      - {number: 4, name: "Selected Hadith (justice, leadership, honouring guests)"}
+  - number: 2
+    name: "Fiqh Al Ibadat Wal Muamalat"
+    sub_strands:
+      - {number: 1, name: "Secondary sources of Sharia"}
+      - {number: 2, name: "Ijtihad"}
+      - {number: 3, name: "Founders of schools of jurisprudence"}
+      - {number: 4, name: "Islamic finance"}
+      - {number: 5, name: "The Institution of Waqf"}
+      - {number: 6, name: "Care for the orphans"}
+  - number: 3
+    name: "Akhlaq (Moral Teachings)"
+    sub_strands:
+      - {number: 1, name: "Virtues"}
+      - {number: 2, name: "Prohibitions in Islam"}
+  - number: 4
+    name: "Islamic History and Civilisation"
+    sub_strands:
+      - {number: 1, name: "Abbasid Dynasty"}
+      - {number: 2, name: "Fatimid Dynasty"}
+      - {number: 3, name: "Islam in Africa: Egypt, Nigeria"}
+      - {number: 4, name: "Influence of Islam in Africa"}
+      - {number: 5, name: "Muslim Scholars"}

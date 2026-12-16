@@ -1,0 +1,33 @@
+# KICD Grade 11 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_AGRI
+design:
+  code: "kicd-g11-agriculture"
+  title: "KICD Grade 11 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/14pVwCW9ILsBNRKhSpnEwK_NXaC29UhIB/preview"
+strands:
+  - number: 1
+    name: "Crop Production"
+    sub_strands:
+      - {number: 1, name: "Inorganic fertilisers"}
+      - {number: 2, name: "Water conservation, Methods of irrigation, Importance of irrigation"}
+      - {number: 3, name: "Vegetative propagation, Methods of vegetative propagation, Use of vegetative propagation"}
+      - {number: 4, name: "Agroforestry"}
+      - {number: 5, name: "Crop Protection: Pest control"}
+      - {number: 6, name: "Crop production structures"}
+  - number: 2
+    name: "Animal Production"
+    sub_strands:
+      - {number: 1, name: "Digestive systems of animals"}
+      - {number: 2, name: "Animal health: Parasite control"}
+      - {number: 3, name: "Structures in Animal production"}
+      - {number: 4, name: "Aquaculture"}
+      - {number: 5, name: "Rearing Selected Animals, Management practices"}
+      - {number: 6, name: "Livestock Products, wool shearing, milking"}
+  - number: 3
+    name: "Agricultural Technologies and Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Powered tools and equipment"}
+      - {number: 2, name: "Management of agro-byproducts"}
+      - {number: 3, name: "Agribusiness accounts"}

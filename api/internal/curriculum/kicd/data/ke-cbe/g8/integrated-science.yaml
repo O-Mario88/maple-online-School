@@ -1,0 +1,27 @@
+# KICD Grade 8 Integrated Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_INT_SCI
+design:
+  code: "kicd-g8-integrated-science"
+  title: "KICD Grade 8 Integrated Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1RpqZRmeMywbc1Tya0_x-tNJBs75Gy0-v/preview"
+total: 150
+strands:
+  - number: 1
+    name: "Mixtures, Elements and Compounds"
+    sub_strands:
+      - {number: 1, name: "Elements and Compounds", lessons: 18}
+      - {number: 2, name: "Physical and chemical changes", lessons: 22}
+      - {number: 3, name: "Classes of fire", lessons: 20}
+  - number: 2
+    name: "Living Things and the Environment"
+    sub_strands:
+      - {number: 1, name: "The Cell", lessons: 20}
+      - {number: 2, name: "Movement of Materials in and out of the cell", lessons: 16}
+      - {number: 3, name: "Reproduction in human beings", lessons: 18}
+  - number: 3
+    name: "Force and Energy"
+    sub_strands:
+      - {number: 1, name: "Transformation of Energy", lessons: 20}
+      - {number: 2, name: "Pressure", lessons: 16}

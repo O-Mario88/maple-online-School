@@ -1,0 +1,55 @@
+# KICD Grade 5 Christian Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 5"
+subject: KE_CRE
+design:
+  code: "kicd-g5-christian-religious-education"
+  title: "KICD Grade 5 Christian Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1unhtcU1tzdsPceoadKCovjFIkPTF1wP4/preview"
+total: 90
+strands:
+  - number: 1
+    name: "Creation"
+    sub_strands:
+      - {number: 1, name: "My purpose: Talents and abilities", lessons: 3}
+      - {number: 2, name: "Work", lessons: 3}
+      - {number: 3, name: "The Fall of Man", lessons: 3}
+      - {number: 4, name: "Family Unity", lessons: 3}
+  - number: 2
+    name: "The Bible"
+    sub_strands:
+      - {number: 1, name: "The Bible as a Guide", lessons: 3}
+      - {number: 2, name: "Peter and John in the Temple", lessons: 3}
+      - {number: 3, name: "King Solomon the wise ruler", lessons: 3}
+      - {number: 4, name: "Noah and his sons", lessons: 3}
+      - {number: 5, name: "A hand writes on the wall", lessons: 3}
+      - {number: 6, name: "Mount Carmel Contest", lessons: 3}
+      - {number: 7, name: "The Birth of Moses", lessons: 3}
+      - {number: 8, name: "The call of Moses", lessons: 3}
+  - number: 3
+    name: "The Life of Jesus Christ"
+    sub_strands:
+      - {number: 1, name: "John the Baptist", lessons: 3}
+      - {number: 2, name: "The Baptism of Jesus Christ", lessons: 3}
+      - {number: 3, name: "Calming the Storm", lessons: 3}
+      - {number: 4, name: "Feeding the four thousand", lessons: 3}
+      - {number: 5, name: "Healing the Paralysed Man", lessons: 3}
+      - {number: 6, name: "Parable of the Lost Sheep", lessons: 3}
+      - {number: 7, name: "Sermon on the Mount", lessons: 3}
+      - {number: 8, name: "The Rich Young Man", lessons: 3}
+      - {number: 9, name: "A friend at Midnight", lessons: 3}
+  - number: 4
+    name: "The Church"
+    sub_strands:
+      - {number: 1, name: "The Early Church", lessons: 3}
+      - {number: 2, name: "The Lord's Supper", lessons: 3}
+      - {number: 3, name: "The Holy Spirit", lessons: 3}
+      - {number: 4, name: "Peter's miraculous rescue", lessons: 3}
+  - number: 5
+    name: "Christian Living"
+    sub_strands:
+      - {number: 1, name: "Friendship formation", lessons: 3}
+      - {number: 2, name: "Human Sexuality", lessons: 3}
+      - {number: 3, name: "Sanctity of Life", lessons: 3}
+      - {number: 4, name: "Alcohol, Drugs and Substance Abuse", lessons: 3}
+      - {number: 5, name: "Social Media", lessons: 3}

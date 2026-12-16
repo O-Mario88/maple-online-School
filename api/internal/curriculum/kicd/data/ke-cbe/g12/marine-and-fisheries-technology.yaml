@@ -1,0 +1,36 @@
+# KICD Grade 12 Marine and Fisheries Technology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_MARINE
+design:
+  code: "kicd-g12-marine-and-fisheries-technology"
+  title: "KICD Grade 12 Marine and Fisheries Technology Curriculum Design"
+  url: "https://drive.google.com/file/d/1pu5vXuuB0ef7Ew1mbVSTpqsJ54e-TLc4/preview"
+strands:
+  - number: 1
+    name: "Fish Biology and Ecology"
+    sub_strands:
+      - {number: 1, name: "Excretion and osmoregulation in fishes"}
+      - {number: 2, name: "Buoyancy, Locomotion and Movement in Fishes"}
+      - {number: 3, name: "Fish Reproduction"}
+      - {number: 4, name: "Fish Ecology and Ecosystems"}
+  - number: 2
+    name: "Aquaculture"
+    sub_strands:
+      - {number: 1, name: "Ornamental Fish culture"}
+      - {number: 2, name: "Fish feeds and feeding"}
+      - {number: 3, name: "Record keeping in aquaculture"}
+      - {number: 4, name: "Technologies and Innovations in aquaculture"}
+  - number: 3
+    name: "Capture Fisheries"
+    sub_strands:
+      - {number: 1, name: "Conservation of marine and freshwater environments"}
+      - {number: 2, name: "Weather and climatic conditions in marine and freshwater"}
+      - {number: 3, name: "Fishery by-products and their industrial uses"}
+  - number: 4
+    name: "Marine Operations and Blue Economy"
+    sub_strands:
+      - {number: 1, name: "Safety of Humans and Equipment in Marine Activities"}
+      - {number: 2, name: "Safety of Humans and Equipment Undertaking Marine Activities"}
+      - {number: 3, name: "Marine Resource Utilisation"}
+      - {number: 4, name: "Blue Economy and Marine Entrepreneurship"}

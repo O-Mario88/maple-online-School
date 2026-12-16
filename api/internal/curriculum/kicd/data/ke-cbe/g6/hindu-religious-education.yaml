@@ -1,0 +1,45 @@
+# KICD Grade 6 Hindu Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 6"
+subject: KE_HRE
+design:
+  code: "kicd-g6-hindu-religious-education"
+  title: "KICD Grade 6 Hindu Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1DkJ_S-CX54BWOBbunQNSvL4htQkXHdcz/preview"
+total: 90
+strands:
+  - number: 1
+    name: "Creation"
+    sub_strands:
+      - {number: 1, name: "Creation as per Buddh and Sikh faiths", lessons: 8}
+      - {number: 2, name: "Gifts of Nature", lessons: 8}
+  - number: 2
+    name: "Manifestations of Paramatma"
+    sub_strands:
+      - {number: 1, name: "Enlightened Beings and Social Welfare", lessons: 8}
+  - number: 3
+    name: "Scriptures"
+    sub_strands:
+      - {number: 1, name: "Scriptures and Moral Values", lessons: 8}
+  - number: 4
+    name: "Worship"
+    sub_strands:
+      - {number: 1, name: "Basic chants and mantras in Buddh faith", lessons: 8}
+      - {number: 2, name: "Buddhist Vihaars in Africa", lessons: 8}
+  - number: 5
+    name: "Sadachaar (Social Ethics)"
+    sub_strands:
+      - {number: 1, name: "Managing Resources", lessons: 9}
+  - number: 6
+    name: "Yoga (Holistic Wellness)"
+    sub_strands:
+      - {number: 1, name: "Asanas", lessons: 8}
+      - {number: 2, name: "Communal aspects of Yoga", lessons: 9}
+  - number: 7
+    name: "Principles of Dharma"
+    sub_strands:
+      - {number: 1, name: "Virtues and Principles of Dharma in Buddhist faith", lessons: 8}
+  - number: 8
+    name: "Utsav (Social festivals)"
+    sub_strands:
+      - {number: 1, name: "Utsavs from other faiths", lessons: 8}

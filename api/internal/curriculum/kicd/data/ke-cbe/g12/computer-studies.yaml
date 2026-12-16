@@ -1,0 +1,33 @@
+# KICD Grade 12 Computer Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_COMP
+design:
+  code: "kicd-g12-computer-studies"
+  title: "KICD Grade 12 Computer Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1cHrNaL3KqtunkI5TIo_2Cw_CDrcP9JgW/preview"
+strands:
+  - number: 1
+    name: "Foundation of Computer Studies"
+    sub_strands:
+      - {number: 1, name: "Emerging Technologies"}
+      - {number: 2, name: "Artificial Intelligence (AI) Concepts"}
+      - {number: 3, name: "Artificial Intelligence (AI) Implications and Ethics"}
+      - {number: 4, name: "Robotics"}
+      - {number: 5, name: "Data Analysis and Visualisation"}
+      - {number: 6, name: "Career Opportunities"}
+      - {number: 7, name: "Professional Ethics and Legal Issues in Computing"}
+  - number: 2
+    name: "Computer Networking"
+    sub_strands:
+      - {number: 1, name: "Network Troubleshooting"}
+      - {number: 2, name: "Cybersecurity"}
+      - {number: 3, name: "Cloud Computing"}
+      - {number: 4, name: "Social and Ethical Issues in Networking"}
+  - number: 3
+    name: "Software Development"
+    sub_strands:
+      - {number: 1, name: "Data structures (Arrays, Stacks and Queues)"}
+      - {number: 2, name: "Web Development II"}
+      - {number: 3, name: "Software Development Life Cycle (SDLC)"}
+      - {number: 4, name: "Software Project Management"}

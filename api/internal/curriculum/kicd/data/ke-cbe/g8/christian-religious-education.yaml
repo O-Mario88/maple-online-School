@@ -1,0 +1,46 @@
+# KICD Grade 8 Christian Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_CRE
+design:
+  code: "kicd-g8-christian-religious-education"
+  title: "KICD Grade 8 Christian Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1ZVqaVImBDLeGVUbLwA54C8zqWZMsr3V8/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Creation"
+    sub_strands:
+      - {number: 1, name: "Origin and Consequences of Sin", lessons: 6}
+      - {number: 2, name: "God's Plan for Redemption", lessons: 6}
+  - number: 2
+    name: "The Bible"
+    sub_strands:
+      - {number: 1, name: "Faith and God's Promises", lessons: 6}
+      - {number: 2, name: "Abrahamic Covenant", lessons: 6}
+      - {number: 3, name: "Leadership in Israel (Saul)", lessons: 6}
+  - number: 3
+    name: "The Life and Ministry of Jesus: Selected Miracles of Jesus Christ"
+    sub_strands:
+      - {number: 1, name: "Healing of Blind Bartimaeus", lessons: 7}
+      - {number: 2, name: "Calming the Storm", lessons: 7}
+      - {number: 3, name: "Healing of the Paralytic", lessons: 7}
+  - number: 4
+    name: "Teachings of Jesus Christ"
+    sub_strands:
+      - {number: 1, name: "Teaching on Prayer", lessons: 7}
+      - {number: 2, name: "The Lost Sheep", lessons: 7}
+  - number: 5
+    name: "The Church"
+    sub_strands:
+      - {number: 1, name: "The Holy Spirit", lessons: 7}
+      - {number: 2, name: "Acts of Compassion", lessons: 7}
+  - number: 6
+    name: "Christian Living Today"
+    sub_strands:
+      - {number: 1, name: "Family Relationships", lessons: 6}
+      - {number: 2, name: "Human Sexuality: Responsible Sexual Behaviour", lessons: 7}
+      - {number: 3, name: "Sacredness of life", lessons: 7}
+      - {number: 4, name: "Bullying", lessons: 7}
+      - {number: 5, name: "Work: Talents, Gifts and Abilities", lessons: 7}
+      - {number: 6, name: "Leisure", lessons: 7}

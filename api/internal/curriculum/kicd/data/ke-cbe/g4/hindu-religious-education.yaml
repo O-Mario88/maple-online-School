@@ -1,0 +1,42 @@
+# KICD Grade 4 Hindu Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 4"
+subject: KE_HRE
+design:
+  code: "kicd-g4-hindu-religious-education"
+  title: "KICD Grade 4 Hindu Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/15TMyiOpDL71sr6ZLCn-M-w30XHksCdTy/preview"
+strands:
+  - number: 1
+    name: "Creation"
+    sub_strands:
+      - {number: 1, name: "Panch Mahabhoot", lessons: 10}
+  - number: 2
+    name: "Manifestations of Paramatma"
+    sub_strands:
+      - {number: 1, name: "Enlightened Beings", lessons: 10}
+  - number: 3
+    name: "Scriptures"
+    sub_strands:
+      - {number: 1, name: "Essence of Scriptures", lessons: 10}
+  - number: 4
+    name: "Worship"
+    sub_strands:
+      - {number: 1, name: "Dainik Prarthana (Daily Prayers)", lessons: 10}
+  - number: 5
+    name: "Sadachaar"
+    sub_strands:
+      - {number: 1, name: "Aspects of Integrity", lessons: 10}
+  - number: 6
+    name: "Yoga"
+    sub_strands:
+      - {number: 1, name: "Pranayam and asanas", lessons: 10}
+  - number: 7
+    name: "Principles of Dharma"
+    sub_strands:
+      - {number: 1, name: "Virtues of Righteousness", lessons: 10}
+  - number: 8
+    name: "Utsav (Social festivals)"
+    sub_strands:
+      - {number: 1, name: "Social and National Festivals", lessons: 10}
+      - {number: 2, name: "Indian Traditional Calendar", lessons: 10}

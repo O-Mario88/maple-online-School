@@ -1368,3 +1368,43 @@ Not listed on KICD's Junior School page for Grade 9. Unverified.
 - **Still open:** the Grade 9 CRE design; Kenya Sign Language (special needs designs); where foreign languages sit in
   the Grade 4–9 week; and Senior School lesson counts per sub-strand, which the Senior designs do not give in their
   summary tables.
+
+## In Maple (16 Dec 2026)
+
+Edwin asked to add these to the database and map them to the curriculum. The subjects read whole now load through
+the curriculum import (`go run ./cmd/curriculum-import -set ke-cbe`, files in `api/internal/curriculum/kicd/data`):
+
+- **How they map.** Each strand is a topic of its grade's Kenya CBE version (Upper Primary, Junior School or Senior
+  School), on the grade and the Kenyan subject Maple already offers there. Each sub-strand is that topic's subtopic,
+  in the design's order, with its suggested lessons (migration 00296), and a strand's periods are its sub-strands'
+  lessons when the design gives them all. No strand has a term, since KICD gives none. Each design is recorded as a
+  KICD source document with its link, and the note says the strands were read by machine and need checking against
+  it. This is the shape the school-based assessment records (A3) already expect: a task names a strand and,
+  optionally, a sub-strand of its class's subject.
+- **What loaded:** 104 grade-and-subject designs, 399 strands and 1,348 sub-strands. A file is shipped only when
+  every strand and sub-strand was read, both are numbered 1 to n without a gap, and, where the design states a yearly
+  total, the suggested lessons add up to it. Senior designs give no lesson counts except Grade 10 Business Studies
+  and Theatre and Film.
+  - Grade 4: Mathematics, Science and Technology, Agriculture, Social Studies, Hindu Religious Education
+  - Grade 5: Agriculture, Creative Arts, Christian Religious Education
+  - Grade 6: Science and Technology, Agriculture, Creative Arts, Hindu and Islamic Religious Education
+  - Grade 7: Mathematics, Integrated Science, Social Studies, Agriculture, Pre-Technical Studies, Christian and Hindu
+    Religious Education
+  - Grade 8: Mathematics, Integrated Science, Agriculture, Pre-Technical Studies, Christian and Hindu Religious
+    Education
+  - Grade 9: Mathematics, Integrated Science, Social Studies, Agriculture, Pre-Technical Studies
+  - Grades 10 to 12: 23, 25 and 25 Senior subjects, every one read whole (all but those listed below)
+- **Held back until checked by hand against the design** (partly read, organised by theme, or numbered so the reader
+  could not separate the sub-strands):
+  - English and Kiswahili (all grades), Fasihi ya Kiswahili, Literature in English,
+    Indigenous Languages, Arabic, French, German and Mandarin Chinese (Grades 10 to 12)
+  - Mathematics (5, 6), Science and Technology (5), Social Studies (5, 6, 8), Creative Arts (4), Creative Arts and
+    Sports (7 to 9: its optional swimming sub-strands are numbered a level deeper)
+  - Christian Religious Education (4, 6, 10, 11, 12; no Grade 9 design), Islamic Religious Education (4, 5, 7, 8, 9,
+    10, 12), Hindu Religious Education (5, 9)
+  - Core Mathematics (10), History and Citizenship (10), Geography (11), Fine Arts (12), Power Mechanics (10, 11)
+- **Not loaded because Maple doesn't offer the subject at that grade:** Arabic, French, German, Indigenous Language
+  and Mandarin in Grades 4 to 9 (Maple's only electives there are religious education), and Information
+  Communication Technology and Physical Education in Grades 10 to 12 (not on KICD's list of pathway subjects that
+  Maple follows). Adding them is a choice about what Kenyan learners may take, not a strand import.
+

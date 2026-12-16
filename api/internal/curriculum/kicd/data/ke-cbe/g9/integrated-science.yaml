@@ -1,0 +1,28 @@
+# KICD Grade 9 Integrated Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 9"
+subject: KE_INT_SCI
+design:
+  code: "kicd-g9-integrated-science"
+  title: "KICD Grade 9 Integrated Science Curriculum Design"
+  url: "https://drive.google.com/file/d/18QAC1qZzTWQv4vso-y1c5qaY9YxeSaUp/preview"
+total: 150
+strands:
+  - number: 1
+    name: "Mixtures, Elements and Compounds"
+    sub_strands:
+      - {number: 1, name: "Structure of the atom", lessons: 14}
+      - {number: 2, name: "Metals and Alloys", lessons: 16}
+      - {number: 3, name: "Water hardness", lessons: 14}
+  - number: 2
+    name: "Living Things and the Environment"
+    sub_strands:
+      - {number: 1, name: "Nutrition in Plants", lessons: 18}
+      - {number: 2, name: "Nutrition in animals", lessons: 16}
+      - {number: 3, name: "Reproduction in plants", lessons: 20}
+      - {number: 4, name: "The Interdependence of Life", lessons: 18}
+  - number: 3
+    name: "Force and Energy"
+    sub_strands:
+      - {number: 1, name: "Curved mirrors", lessons: 18}
+      - {number: 2, name: "Waves", lessons: 16}

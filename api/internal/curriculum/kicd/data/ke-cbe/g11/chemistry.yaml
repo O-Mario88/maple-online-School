@@ -1,0 +1,24 @@
+# KICD Grade 11 Chemistry, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_CHEM
+design:
+  code: "kicd-g11-chemistry"
+  title: "KICD Grade 11 Chemistry Curriculum Design"
+  url: "https://drive.google.com/file/d/1Xp7ws5c4_FEE84KdHw9YFEuaz1S_8xaz/preview"
+strands:
+  - number: 1
+    name: "Inorganic Chemistry"
+    sub_strands:
+      - {number: 1, name: "The mole"}
+      - {number: 2, name: "Non-metals"}
+  - number: 2
+    name: "Physical Chemistry"
+    sub_strands:
+      - {number: 1, name: "Salts"}
+      - {number: 2, name: "Gas Laws"}
+      - {number: 3, name: "Reaction Rates"}
+  - number: 3
+    name: "Organic Chemistry"
+    sub_strands:
+      - {number: 1, name: "Hydrocarbons"}

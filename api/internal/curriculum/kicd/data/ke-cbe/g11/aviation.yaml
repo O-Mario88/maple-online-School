@@ -1,0 +1,31 @@
+# KICD Grade 11 Aviation, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_AVIATION
+design:
+  code: "kicd-g11-aviation"
+  title: "KICD Grade 11 Aviation Curriculum Design"
+  url: "https://drive.google.com/file/d/1Swtk3kfN82r8EPdV4VZOc2Y8_0FiMdo1/preview"
+strands:
+  - number: 1
+    name: "Foundations of Aviation"
+    sub_strands:
+      - {number: 1, name: "Airfield Safety"}
+      - {number: 2, name: "Hangar Safety"}
+  - number: 2
+    name: "Aircraft Basic Construction"
+    sub_strands:
+      - {number: 1, name: "Aircraft Structures"}
+      - {number: 2, name: "Aircraft Propulsion"}
+      - {number: 3, name: "Aircraft Related Drawing: Orthographic Projection"}
+  - number: 3
+    name: "Flight Operations"
+    sub_strands:
+      - {number: 1, name: "Aircraft Flight Controls"}
+      - {number: 2, name: "Flight Instruments"}
+      - {number: 3, name: "Navigation"}
+  - number: 4
+    name: "Airport Operations"
+    sub_strands:
+      - {number: 1, name: "Terminal Operations"}
+      - {number: 2, name: "Ramp services"}

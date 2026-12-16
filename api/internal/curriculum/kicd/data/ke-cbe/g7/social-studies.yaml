@@ -1,0 +1,45 @@
+# KICD Grade 7 Social Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_SST
+design:
+  code: "kicd-g7-social-studies"
+  title: "KICD Grade 7 Social Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1nr9z0Z11ue76h2odpYQJNeUU4jFJWbbB/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Social Studies and Personal Development"
+    sub_strands:
+      - {number: 1, name: "Self-Exploration", lessons: 6}
+      - {number: 2, name: "Entrepreneurial Opportunities in Social Studies", lessons: 5}
+  - number: 2
+    name: "People and Relationships"
+    sub_strands:
+      - {number: 1, name: "Human Origin", lessons: 4}
+      - {number: 2, name: "Early Civilisation", lessons: 4}
+      - {number: 3, name: "Slavery and Servitude", lessons: 5}
+      - {number: 4, name: "Developments in Medium of trade", lessons: 4}
+      - {number: 5, name: "Diversity and interpersonal relationships", lessons: 5}
+      - {number: 6, name: "Peaceful Coexistence", lessons: 4}
+  - number: 3
+    name: "Community Service-Learning"
+    sub_strands:
+      - {number: 1, name: "Community Service-Learning Project", lessons: 20}
+  - number: 4
+    name: "Natural and Historic Built Environments"
+    sub_strands:
+      - {number: 1, name: "Historical information", lessons: 4}
+      - {number: 2, name: "Historical Development of Agriculture", lessons: 4}
+      - {number: 3, name: "Maps and map work", lessons: 10}
+      - {number: 4, name: "Earth and the Solar System", lessons: 5}
+      - {number: 5, name: "Weather", lessons: 5}
+      - {number: 6, name: "Fieldwork", lessons: 10}
+  - number: 5
+    name: "Political Development and Governance"
+    sub_strands:
+      - {number: 1, name: "Political Development in Africa", lessons: 5}
+      - {number: 2, name: "The Constitution of Kenya", lessons: 5}
+      - {number: 3, name: "Human Rights", lessons: 5}
+      - {number: 4, name: "African Diasporas", lessons: 5}
+      - {number: 5, name: "Citizenship", lessons: 5}

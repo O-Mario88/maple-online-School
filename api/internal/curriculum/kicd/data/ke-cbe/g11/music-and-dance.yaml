@@ -1,0 +1,33 @@
+# KICD Grade 11 Music and Dance, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_MUSIC
+design:
+  code: "kicd-g11-music-and-dance"
+  title: "KICD Grade 11 Music and Dance Curriculum Design"
+  url: "https://drive.google.com/file/d/1nh-7wbrjH19ajvQ3NhUDt0ZwSimHr-GQ/preview"
+strands:
+  - number: 1
+    name: "Foundations of Music and Dance"
+    sub_strands:
+      - {number: 1, name: "Rhythm"}
+      - {number: 2, name: "Melody in Minor Keys"}
+      - {number: 3, name: "Translation"}
+      - {number: 4, name: "Setting Text to Music"}
+      - {number: 5, name: "Three-Part Harmony"}
+      - {number: 6, name: "Music Production"}
+      - {number: 7, name: "Dance Production"}
+  - number: 2
+    name: "Performing"
+    sub_strands:
+      - {number: 1, name: "Kenyan Folk dances"}
+      - {number: 2, name: "Choral Music"}
+      - {number: 3, name: "Kenyan Indigenous Instrumental Ensembles"}
+      - {number: 4, name: "Western Musical Instruments (Solo Performer)"}
+      - {number: 5, name: "Contemporary Dances from Africa"}
+  - number: 3
+    name: "Critical Appreciation"
+    sub_strands:
+      - {number: 1, name: "Kenyan Folk Dances"}
+      - {number: 2, name: "Classical Music (Baroque and Classical)"}
+      - {number: 3, name: "Music and Dance and Mass Media"}

@@ -1,0 +1,32 @@
+# KICD Grade 12 Aviation, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_AVIATION
+design:
+  code: "kicd-g12-aviation"
+  title: "KICD Grade 12 Aviation Curriculum Design"
+  url: "https://drive.google.com/file/d/1xVmHEQWLmz0nerCxwOdE9ouq3kcjm-7j/preview"
+strands:
+  - number: 1
+    name: "Foundations of Aviation"
+    sub_strands:
+      - {number: 1, name: "Flight Safety"}
+      - {number: 2, name: "Aviation Security"}
+      - {number: 3, name: "Career Opportunities in Aviation"}
+  - number: 2
+    name: "Aircraft Construction"
+    sub_strands:
+      - {number: 1, name: "Aircraft Systems"}
+      - {number: 2, name: "Aircraft Basic Maintenance"}
+      - {number: 3, name: "Aircraft Related Drawing: Surface Development"}
+  - number: 3
+    name: "Flight Operations"
+    sub_strands:
+      - {number: 1, name: "Aircraft Stability and Control"}
+      - {number: 2, name: "Introduction to Simulated Flying"}
+      - {number: 3, name: "Introduction to Unmanned Aircraft Systems (Drones)"}
+  - number: 4
+    name: "Airport Operations"
+    sub_strands:
+      - {number: 1, name: "Cargo Handling"}
+      - {number: 2, name: "Aviation Entrepreneurship"}

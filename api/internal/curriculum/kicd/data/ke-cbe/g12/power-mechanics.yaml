@@ -1,0 +1,36 @@
+# KICD Grade 12 Power Mechanics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_POWER_MECH
+design:
+  code: "kicd-g12-power-mechanics"
+  title: "KICD Grade 12 Power Mechanics Curriculum Design"
+  url: "https://drive.google.com/file/d/131IL-58X4hfxxYP9_Ta3c-V9Dxuo0Qo3/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Power Mechanics"
+    sub_strands:
+      - {number: 1, name: "Careers in Power Mechanics"}
+      - {number: 2, name: "Business enterprises related to Power Mechanics"}
+      - {number: 3, name: "Motor Vehicle batteries"}
+      - {number: 4, name: "Management of Road Transport"}
+  - number: 2
+    name: "Related Drawing"
+    sub_strands:
+      - {number: 1, name: "Surface Development of prisms"}
+      - {number: 2, name: "Surface Development of pyramids"}
+      - {number: 3, name: "Assembly drawing and Sectioning"}
+  - number: 3
+    name: "Motor Vehicle Systems"
+    sub_strands:
+      - {number: 1, name: "Electrical Systems"}
+      - {number: 2, name: "Electronic systems"}
+      - {number: 3, name: "Vehicle transmission systems"}
+      - {number: 4, name: "Oxy-acetylene welding in motor vehicles"}
+  - number: 4
+    name: "Engines"
+    sub_strands:
+      - {number: 1, name: "Four-stroke Diesel Engine"}
+      - {number: 2, name: "Two-stroke Diesel engines"}
+      - {number: 3, name: "Diesel fuel systems"}
+      - {number: 4, name: "Special engines"}

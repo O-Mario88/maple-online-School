@@ -1,0 +1,35 @@
+# KICD Grade 10 Computer Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_COMP
+design:
+  code: "kicd-g10-computer-studies"
+  title: "KICD Grade 10 Computer Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1e5lBROYbbw6JeVCduFMCkWh1MbluV5M8/preview"
+strands:
+  - number: 1
+    name: "Foundation of Computer Studies"
+    sub_strands:
+      - {number: 1, name: "Evolution of Computers"}
+      - {number: 2, name: "Computer Organisation and Architecture"}
+      - {number: 3, name: "Input/Output (I/O) Devices"}
+      - {number: 4, name: "Computer storage"}
+      - {number: 5, name: "Central Processing Unit (CPU)"}
+      - {number: 6, name: "Operating System (OS)"}
+      - {number: 7, name: "Computer set up"}
+  - number: 2
+    name: "Computer Networking"
+    sub_strands:
+      - {number: 1, name: "Data communication"}
+      - {number: 2, name: "Data Transmission Media"}
+      - {number: 3, name: "Computer Network Elements"}
+      - {number: 4, name: "Network Topologies"}
+  - number: 3
+    name: "Software development"
+    sub_strands:
+      - {number: 1, name: "Computer Programming Concepts"}
+      - {number: 2, name: "Program Development Overview"}
+      - {number: 3, name: "Identifiers and Operators"}
+      - {number: 4, name: "Control Structures"}
+      - {number: 5, name: "Data Structures"}
+      - {number: 6, name: "Functions"}

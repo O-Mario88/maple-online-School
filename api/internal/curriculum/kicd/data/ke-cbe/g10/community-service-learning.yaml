@@ -1,0 +1,35 @@
+# KICD Grade 10 Community Service Learning, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_CSL
+design:
+  code: "kicd-g10-community-service-learning"
+  title: "KICD Grade 10 Community Service Learning Curriculum Design"
+  url: "https://drive.google.com/file/d/15YaAz-FPWv2aa3MmfywqPs3DmFSh0SFD/preview"
+strands:
+  - number: 1
+    name: "Citizenship"
+    sub_strands:
+      - {number: 1, name: "Concept of CSL"}
+      - {number: 2, name: "Community Needs"}
+      - {number: 3, name: "Leadership Development"}
+      - {number: 4, name: "Intercultural competence"}
+  - number: 2
+    name: "Life Skills in Education"
+    sub_strands:
+      - {number: 1, name: "Self-Awareness in the Community"}
+      - {number: 2, name: "Conflict Resolution"}
+      - {number: 3, name: "Responsible Decision Making"}
+  - number: 3
+    name: "Action Research"
+    sub_strands:
+      - {number: 1, name: "Introduction to Action Research"}
+      - {number: 2, name: "Problem identification"}
+      - {number: 3, name: "Designing and Implementing an Intervention"}
+  - number: 4
+    name: "Social Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Introduction to Social Entrepreneurship"}
+      - {number: 2, name: "Opportunity Identification"}
+      - {number: 3, name: "Social Enterprise Planning"}
+      - {number: 4, name: "Resource Mobilisation"}

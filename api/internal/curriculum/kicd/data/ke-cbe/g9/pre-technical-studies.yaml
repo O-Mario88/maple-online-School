@@ -1,0 +1,38 @@
+# KICD Grade 9 Pre-Technical Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 9"
+subject: KE_PTS
+design:
+  code: "kicd-g9-pre-technical-studies"
+  title: "KICD Grade 9 Pre-Technical Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1sHIe4eN9oE8ojrjBPojqHj7YIdYdFWzP/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Foundations of Pre-Technical Studies"
+    sub_strands:
+      - {number: 1, name: "Safety on Raised Platforms", lessons: 8}
+      - {number: 2, name: "Handling Hazardous Substances", lessons: 9}
+      - {number: 3, name: "Self-Exploration and Career Development", lessons: 6}
+  - number: 2
+    name: "Communication in Pre-Technical Studies"
+    sub_strands:
+      - {number: 1, name: "Oblique Projection", lessons: 14}
+      - {number: 2, name: "Visual Programming", lessons: 15}
+  - number: 3
+    name: "Materials for Production"
+    sub_strands:
+      - {number: 1, name: "Wood", lessons: 8}
+      - {number: 2, name: "Handling Waste Materials", lessons: 8}
+  - number: 4
+    name: "Tools and Production"
+    sub_strands:
+      - {number: 1, name: "Holding Tools", lessons: 8}
+      - {number: 2, name: "Driving Tools", lessons: 8}
+      - {number: 3, name: "Project", lessons: 20}
+  - number: 5
+    name: "Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Financial Services", lessons: 4}
+      - {number: 2, name: "Government and Business", lessons: 6}
+      - {number: 3, name: "Business Plan", lessons: 6}

@@ -1,0 +1,37 @@
+# KICD Grade 8 Hindu Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_HRE
+design:
+  code: "kicd-g8-hindu-religious-education"
+  title: "KICD Grade 8 Hindu Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/17tep-A_DwMx7ZHQ_JTtCm6wH6HLISdIW/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Manifestations of Paramatma"
+    sub_strands:
+      - {number: 1, name: "Enlightened Beings", lessons: 14}
+  - number: 2
+    name: "Scriptures"
+    sub_strands:
+      - {number: 1, name: "Scriptural Texts", lessons: 13}
+  - number: 3
+    name: "Principles of Dharma"
+    sub_strands:
+      - {number: 1, name: "Fundamental Principles", lessons: 13}
+      - {number: 2, name: "Buddhist Principles of Dharma: Noble Eightfold Path", lessons: 13}
+  - number: 4
+    name: "Religious Practices"
+    sub_strands:
+      - {number: 1, name: "Protocols in Sanatan Dharma", lessons: 14}
+      - {number: 2, name: "Protocols in Jain Dharma: Aarti and Mangal Divo", lessons: 13}
+  - number: 5
+    name: "Yoga"
+    sub_strands:
+      - {number: 1, name: "Path of Action (Karma Yoga)", lessons: 14}
+  - number: 6
+    name: "Sanskaars"
+    sub_strands:
+      - {number: 1, name: "Religious Ceremonies", lessons: 13}
+      - {number: 2, name: "Buddhist Sanskaars", lessons: 13}

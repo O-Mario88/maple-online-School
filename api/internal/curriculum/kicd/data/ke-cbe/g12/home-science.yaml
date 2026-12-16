@@ -1,0 +1,35 @@
+# KICD Grade 12 Home Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_HOME_SCI
+design:
+  code: "kicd-g12-home-science"
+  title: "KICD Grade 12 Home Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1VdYXsYI114EgPqnwlWJ7Dn9Jmv2Xbct-/preview"
+strands:
+  - number: 1
+    name: "Food and Nutrition"
+    sub_strands:
+      - {number: 1, name: "Meals for Special Occasions"}
+      - {number: 2, name: "Convenience Foods"}
+      - {number: 3, name: "Pastry Making"}
+      - {number: 4, name: "Yeast Products"}
+      - {number: 5, name: "Careers in Food and Nutrition"}
+  - number: 2
+    name: "Home Management"
+    sub_strands:
+      - {number: 1, name: "Care of the Home: Exterior Environment"}
+      - {number: 2, name: "Consumer Protection"}
+      - {number: 3, name: "Special Treatment in Laundry Work"}
+      - {number: 4, name: "Ventilation and Lighting"}
+      - {number: 5, name: "Maternal Health Care"}
+      - {number: 6, name: "Child Health Care"}
+      - {number: 7, name: "Careers in Home Management"}
+  - number: 3
+    name: "Clothing and Textiles"
+    sub_strands:
+      - {number: 1, name: "Clothing Construction Processes: Facings"}
+      - {number: 2, name: "Clothing Construction Processes: Collars"}
+      - {number: 3, name: "Clothing Construction Processes: Sleeves and Cuffs"}
+      - {number: 4, name: "Garment Design and Sketching"}
+      - {number: 5, name: "Entrepreneurship in Clothing and Textiles"}

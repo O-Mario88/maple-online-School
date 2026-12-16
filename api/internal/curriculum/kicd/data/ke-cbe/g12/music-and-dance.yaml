@@ -1,0 +1,33 @@
+# KICD Grade 12 Music and Dance, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_MUSIC
+design:
+  code: "kicd-g12-music-and-dance"
+  title: "KICD Grade 12 Music and Dance Curriculum Design"
+  url: "https://drive.google.com/file/d/1_HKWsDxTc60lFusFbbuN5IufZiqEapZN/preview"
+strands:
+  - number: 1
+    name: "Foundations of Music and Dance"
+    sub_strands:
+      - {number: 1, name: "Foundations of Music and Dance"}
+      - {number: 2, name: "Rhythm"}
+      - {number: 3, name: "Instrumental Transposition"}
+      - {number: 4, name: "Setting Text to Music"}
+      - {number: 5, name: "Four-Part Harmony"}
+      - {number: 6, name: "Music Notation Software"}
+      - {number: 7, name: "Dance Production"}
+  - number: 2
+    name: "Performing"
+    sub_strands:
+      - {number: 1, name: "Contemporary Songs from Kenya"}
+      - {number: 2, name: "Western Ensembles"}
+      - {number: 3, name: "Kenyan-Western Instrumental Ensembles"}
+      - {number: 4, name: "Western Musical Instruments (Solo)"}
+      - {number: 5, name: "Contemporary Dances from the Rest of the World"}
+  - number: 3
+    name: "Critical Appreciation"
+    sub_strands:
+      - {number: 1, name: "Kenyan Contemporary Songs"}
+      - {number: 2, name: "Classical Music (Romantic to Present)"}
+      - {number: 3, name: "Music and Dance Industry"}

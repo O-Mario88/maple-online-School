@@ -1,0 +1,34 @@
+# KICD Grade 11 Electricity, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_ELECTRICITY
+design:
+  code: "kicd-g11-electricity"
+  title: "KICD Grade 11 Electricity Curriculum Design"
+  url: "https://drive.google.com/file/d/1D1omnXw9u2KIYHGbxs7m1kjoZ9O7J0H5/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Electricity"
+    sub_strands:
+      - {number: 1, name: "Single Phase AC Circuits"}
+      - {number: 2, name: "Orthographic Projection"}
+      - {number: 3, name: "Electrical Diagrams"}
+  - number: 2
+    name: "Electrical Machines"
+    sub_strands:
+      - {number: 1, name: "Measuring Instruments"}
+      - {number: 2, name: "DC Generators"}
+      - {number: 3, name: "Single Phase AC Generators"}
+  - number: 3
+    name: "Electrical Installation"
+    sub_strands:
+      - {number: 1, name: "Wiring Systems and Regulations"}
+      - {number: 2, name: "Earthing and Excess Current Protection"}
+      - {number: 3, name: "Inspection and Testing"}
+  - number: 4
+    name: "Electronics"
+    sub_strands:
+      - {number: 1, name: "Power Supplies"}
+      - {number: 2, name: "Single Stage Bipolar Junction Transistor (BJT) Amplifier"}
+      - {number: 3, name: "Introduction to Digital Electronics"}
+      - {number: 4, name: "Project Identification"}

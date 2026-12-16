@@ -1,0 +1,34 @@
+# KICD Grade 11 Sports and Recreation, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_SPORTS
+design:
+  code: "kicd-g11-sports-and-recreation"
+  title: "KICD Grade 11 Sports and Recreation Curriculum Design"
+  url: "https://drive.google.com/file/d/1s2CkgXcxSyi_8iLmrj3Z-8yb7Crqmf6B/preview"
+strands:
+  - number: 1
+    name: "Health and Fitness"
+    sub_strands:
+      - {number: 1, name: "Sports and Society"}
+      - {number: 2, name: "Fitness training methods, Interval training, Circuit training, Fartlek training"}
+      - {number: 3, name: "Principles of Training"}
+      - {number: 4, name: "Aerobics"}
+      - {number: 5, name: "Recreation and Wellness"}
+      - {number: 6, name: "Injuries in Sports and Recreation"}
+  - number: 2
+    name: "Coaching"
+    sub_strands:
+      - {number: 1, name: "Basic Training Methods"}
+      - {number: 2, name: "Risk Management in Sports"}
+      - {number: 3, name: "Organisation of Sports and Recreation Activities"}
+      - {number: 4, name: "Competition Formats in Sports"}
+      - {number: 5, name: "Tactical Skills in Athletics II"}
+      - {number: 6, name: "Formations in Games II"}
+      - {number: 7, name: "Talent Selection and Nurturing"}
+  - number: 3
+    name: "Officiating"
+    sub_strands:
+      - {number: 1, name: "Code of Conduct for Officials"}
+      - {number: 2, name: "Officiating Games II"}
+      - {number: 3, name: "Officiating Field Events II"}

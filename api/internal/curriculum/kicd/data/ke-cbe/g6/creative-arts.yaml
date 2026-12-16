@@ -1,0 +1,32 @@
+# KICD Grade 6 Creative Arts, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 6"
+subject: KE_CA
+design:
+  code: "kicd-g6-creative-arts"
+  title: "KICD Grade 6 Creative Arts Curriculum Design"
+  url: "https://drive.google.com/file/d/1ar14Jn_EMuxsqbJ_evfZCNoHg66r4Fvv/preview"
+total: 180
+strands:
+  - number: 1
+    name: "Creating and Executing"
+    sub_strands:
+      - {number: 1, name: "String Musical Instruments and Drawing", lessons: 15}
+      - {number: 2, name: "Painting and Collage", lessons: 15}
+      - {number: 3, name: "Volleyball", lessons: 15}
+      - {number: 4, name: "Rhythm and Pattern Making", lessons: 18}
+      - {number: 5, name: "Weaving", lessons: 10}
+      - {number: 6, name: "Gymnastics", lessons: 12}
+      - {number: 7, name: "Melody", lessons: 12}
+  - number: 2
+    name: "Performing and Displaying"
+    sub_strands:
+      - {number: 1, name: "Athletics", lessons: 15}
+      - {number: 2, name: "Descant Recorder", lessons: 14}
+      - {number: 3, name: "Indigenous Kenyan Instrumental Ensembles", lessons: 12}
+      - {number: 4, name: "Indigenous Kenyan Craft: Pottery", lessons: 12}
+      - {number: 5, name: "Swimming", lessons: 15}
+  - number: 3
+    name: "Appreciation in Creative Arts"
+    sub_strands:
+      - {number: 1, name: "Analysis of Creative Arts works", lessons: 15}

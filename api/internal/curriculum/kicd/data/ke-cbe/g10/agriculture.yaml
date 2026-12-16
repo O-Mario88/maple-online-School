@@ -1,0 +1,35 @@
+# KICD Grade 10 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_AGRI
+design:
+  code: "kicd-g10-agriculture"
+  title: "KICD Grade 10 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/1AWkdwe-QpHx3wcyjjBM_ALRAnrC_X6ER/preview"
+strands:
+  - number: 1
+    name: "Crop Production"
+    sub_strands:
+      - {number: 1, name: "Agricultural Land"}
+      - {number: 2, name: "Properties of soil"}
+      - {number: 3, name: "Land Preparation"}
+      - {number: 4, name: "Field Management Practices, Vegetable pruning, Pruning perennial crop, Top dressing"}
+      - {number: 5, name: "Growing Selected Crops"}
+      - {number: 6, name: "Crop Protection: Weed control"}
+      - {number: 7, name: "General Crop Harvesting"}
+  - number: 2
+    name: "Animal Production"
+    sub_strands:
+      - {number: 1, name: "Breeds of Livestock, Cattle, Pigs, Rabbits, Sheep, Goats"}
+      - {number: 2, name: "Safe Handling of Animals"}
+      - {number: 3, name: "General Animal Health"}
+      - {number: 4, name: "Beekeeping"}
+      - {number: 5, name: "Animal Rearing Project"}
+  - number: 3
+    name: "Agricultural Technologies and Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Tools and Equipment"}
+      - {number: 2, name: "Product Processing and Value Addition"}
+      - {number: 3, name: "Establishing Agricultural Enterprise"}
+      - {number: 4, name: "Marketing agricultural produce"}
+      - {number: 5, name: "Composting Techniques"}
