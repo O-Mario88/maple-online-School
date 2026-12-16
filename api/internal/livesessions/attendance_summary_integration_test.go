@@ -1,6 +1,7 @@
 package livesessions
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -52,6 +53,32 @@ func TestAttendanceSummary(t *testing.T) {
 		t.Errorf("totals: %v", body)
 	}
 
+	if got := attendanceGroups(t, body, "class"); len(got) != 1 || got[0]["attendances"] != 3.0 || got[0]["classes"] != 2.0 || got[0]["learners"] != 2.0 || got[0]["name"] == "" {
+		t.Errorf("by class: %v", got)
+	}
+
+	// A school's leaders see the counts grouped by class, level, subject and teacher.
+	w.w.Pool.Exec(ctx, `UPDATE accounts_user SET full_name = 'Sarah Nakato' WHERE id = $1`, w.teacher)
+	w.w.Pool.Exec(ctx, `WITH sub AS (SELECT id FROM curriculum_subject WHERE name = 'Mathematics' ORDER BY id LIMIT 1),
+		os AS (INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) SELECT true, $2, id FROM sub
+		  ON CONFLICT (institution_id, subject_id) DO UPDATE SET is_offered = true RETURNING id)
+		UPDATE classes_class SET institution_subject_id = (SELECT id FROM os) WHERE id = $1`, w.class, w.school)
+	t.Cleanup(func() {
+		w.w.Pool.Exec(context.Background(), `UPDATE classes_class SET institution_subject_id = NULL WHERE id = $1`, w.class)
+		w.w.Pool.Exec(context.Background(), `DELETE FROM institutions_institutionsubject WHERE institution_id = $1`, w.school)
+	})
+	head := w.w.Person("teacher", "headteacher", w.school)
+	code, body = w.w.Call(head, http.MethodGet, sessionsPrefix+"attendance-summary/?period=week", nil)
+	if code != http.StatusOK || body["total_attendances"] != 3.0 {
+		t.Fatalf("headteacher: %d %v", code, body)
+	}
+	for group, name := range map[string]string{"teacher": "Sarah Nakato", "subject": "Mathematics", "level": ""} {
+		got := attendanceGroups(t, body, group)
+		if len(got) != 1 || got[0]["attendances"] != 3.0 || (name != "" && got[0]["name"] != name) || got[0]["name"] == "" {
+			t.Errorf("by %s: %v", group, got)
+		}
+	}
+
 	if code, body := w.w.Call(w.teacher, http.MethodGet, sessionsPrefix+"attendance-summary/?period=month", nil); code != http.StatusOK ||
 		len(body["buckets"].([]any)) != 12 || body["total_attendances"] != 3.0 {
 		t.Errorf("months: %d %v", code, body)
@@ -67,4 +94,18 @@ func TestAttendanceSummary(t *testing.T) {
 	if code, body := w.w.Call(w.outsider, http.MethodGet, sessionsPrefix+"attendance-summary/?period=week", nil); code != http.StatusOK || body["total_attendances"] != 0.0 {
 		t.Errorf("another school's teacher: %d %v", code, body)
 	}
+}
+
+func attendanceGroups(t *testing.T, body map[string]any, group string) []map[string]any {
+	t.Helper()
+	groups, ok := body["groups"].(map[string]any)
+	if !ok {
+		t.Fatalf("no groups: %v", body)
+	}
+	rows, _ := groups[group].([]any)
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, r.(map[string]any))
+	}
+	return out
 }

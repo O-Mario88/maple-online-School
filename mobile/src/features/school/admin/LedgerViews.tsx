@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { Icon } from '@/components/icon';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
-import { BODY, GREEN, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { BODY, LINE, MUTED, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
@@ -329,7 +329,7 @@ export function LedgerPhone({ a, live }: { a: LedgerData; live?: LedgerLive }) {
         <Face source={s.avatar} size={64} />
         <View style={styles.flex}>
           <Text style={styles.studentName}>{s.name}</Text>
-          <Text style={styles.meta} numberOfLines={1}>{`${live?.classShort ?? 'P4A'}  •  ${s.code}`}</Text>
+          <Text style={styles.meta}>{`${live?.classShort ?? 'P4A'}  •  ${s.code}`}</Text>
         </View>
         <Pill label="Active" tone="green" icon="check" size={13} />
       </Card>
@@ -376,7 +376,7 @@ export function LedgerPhone({ a, live }: { a: LedgerData; live?: LedgerLive }) {
                 body={`${r.body}\n${r.when}`}
                 right={
                   <View style={styles.txRight}>
-                    <Text style={[styles.txAmount, { color: r.amount.startsWith('+') ? GREEN : RED }]}>{r.amount}</Text>
+                    <Text style={[styles.txAmount, { color: r.amount.startsWith('+') ? Maple.successText : RED }]}>{r.amount}</Text>
                     <Pill label={r.type} tone={TYPE_TONE[r.type as LedgerTx['type']]} size={11.5} />
                   </View>
                 }
@@ -393,7 +393,7 @@ export function LedgerPhone({ a, live }: { a: LedgerData; live?: LedgerLive }) {
                 <Text style={styles.meta}>{`${t.date}  •  ${t.ref}`}</Text>
               </View>
               <View style={styles.txRight}>
-                <Text style={[styles.txAmount, { color: t.credit ? GREEN : t.debit ? RED : NAVY }]}>{t.credit ? `+ ${money(t.credit)}` : t.debit ? `- ${money(t.debit)}` : '0'}</Text>
+                <Text style={[styles.txAmount, { color: t.credit ? Maple.successText : t.debit ? RED : NAVY }]}>{t.credit ? `+ ${money(t.credit)}` : t.debit ? `- ${money(t.debit)}` : '0'}</Text>
                 <Pill label={t.type} tone={TYPE_TONE[t.type]} size={11.5} />
               </View>
             </View>

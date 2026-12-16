@@ -61,9 +61,10 @@ export function Stepper({ steps, current, done, onPick }: { steps: Onboarding['s
             <Pressable
               style={styles.step}
               onPress={() => onPick(i)}
-              accessibilityRole="tab"
+              accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`Step ${i + 1}: ${s.title}${finished ? ', done' : ''}`}>
+              aria-current={on ? 'step' : undefined}
+              accessibilityHint={`Step ${i + 1}: ${s.title}${finished ? ', done' : ''}`}>
               <View style={[styles.stepDot, on && styles.stepDotOn, finished && !on && styles.stepDotDone]}>
                 {finished && !on ? <Icon name="check" size={22} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
               </View>

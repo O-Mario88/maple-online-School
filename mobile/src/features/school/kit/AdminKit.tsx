@@ -449,7 +449,13 @@ export function Steps({ steps, current, done = [], compact = false, onPick }: { 
         return (
           <View key={s.title} style={[styles.stepWrap, compact && styles.stepWrapCompact]}>
             {i > 0 && !compact ? <View style={styles.stepLine} /> : null}
-            <Pressable style={[styles.step, compact && styles.stepCompact]} onPress={() => onPick?.(i)} disabled={!onPick} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`Step ${i + 1}: ${s.title}`}>
+            <Pressable
+              style={[styles.step, compact && styles.stepCompact]}
+              onPress={() => onPick?.(i)}
+              disabled={!onPick}
+              accessibilityRole={onPick ? 'button' : undefined}
+              accessibilityState={onPick ? { selected: on } : undefined}
+              aria-current={on ? 'step' : undefined}>
               <View style={[styles.stepDot, compact && styles.stepDotCompact, on && styles.stepDotOn, fin && !on && styles.stepDotDone]}>
                 {fin && !on ? <Icon name="check" size={18} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
               </View>

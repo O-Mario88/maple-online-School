@@ -6,6 +6,7 @@ import { useShell } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
+import { LiveClassAttendance } from '@/features/live-attendance/LiveClassAttendance';
 import { useLessons, useLiveSessions, useMakeTeamsMeeting, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
@@ -127,6 +128,7 @@ export function LiveClasses() {
       {pending ? <ActivityIndicator color={BLUE} accessibilityLabel="Loading your classes" /> : null}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
       {staff ? <TeachPanel /> : null}
+      {staff ? <LiveClassAttendance /> : null}
       {nothing ? (
         <View style={[styles.panel, styles.empty]}>
           <Text style={styles.rowTitle}>Nothing scheduled yet</Text>

@@ -77,10 +77,10 @@ describe('the signed-in phone bar', () => {
     expect(screen.getByText('9+', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('says a count in the button’s name and hides the badge that repeats it', async () => {
+  it('says the badge’s count, capped as drawn, in the button’s name and hides the badge that repeats it', async () => {
     mockMessages = 11;
     await draw();
-    expect(screen.getByRole('button', { name: 'Messages, 11 unread' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Messages, 9+ unread' })).toBeTruthy();
     expect(screen.queryByText('9+')).toBeNull();
     expect(screen.queryByText('5')).toBeNull();
     expect(labelsMissingTheirWords()).toEqual([]);

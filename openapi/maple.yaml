@@ -22624,7 +22624,7 @@ components:
               url: { type: string }
     LiveAttendanceSummary:
       type: object
-      required: [period, buckets, total_classes, total_attendances, total_learners]
+      required: [period, buckets, total_classes, total_attendances, total_learners, groups]
       properties:
         period: { type: string, enum: [day, week, month] }
         buckets:
@@ -22640,6 +22640,24 @@ components:
         total_classes: { type: integer }
         total_attendances: { type: integer }
         total_learners: { type: integer, description: Different learners who attended over the whole range }
+        groups:
+          type: object
+          description: The whole range split by class, level, subject (No subject when a class has none) and teacher, the most attended first
+          required: [class, level, subject, teacher]
+          properties:
+            class: { type: array, items: { $ref: '#/components/schemas/LiveAttendanceGroup' } }
+            level: { type: array, items: { $ref: '#/components/schemas/LiveAttendanceGroup' } }
+            subject: { type: array, items: { $ref: '#/components/schemas/LiveAttendanceGroup' } }
+            teacher: { type: array, items: { $ref: '#/components/schemas/LiveAttendanceGroup' } }
+    LiveAttendanceGroup:
+      type: object
+      required: [id, name, classes, attendances, learners]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        classes: { type: integer, description: Live classes held }
+        attendances: { type: integer }
+        learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
       required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level]

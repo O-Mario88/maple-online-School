@@ -12,6 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, EmptyState, ErrorText, Loading, Screen, useShell } from '@/components/ui';
 import { type AttendanceData, AttendanceDesk, type AttendanceLive, AttendancePhone } from '@/features/school/admin/AttendanceViews';
 import { AdminDesk, AdminPhone, PageHead } from '@/features/school/kit/AdminKit';
+import { LiveClassAttendance } from '@/features/live-attendance/LiveClassAttendance';
 import { API_URL } from '@/lib/api/client';
 import { useMe } from '@/lib/auth/auth-context';
 import { saveCsv } from '@/lib/files/save-csv';
@@ -71,6 +72,7 @@ function SchoolAttendance({ school }: { school: SchoolRef }) {
           .catch(() => toast('Couldn’t save the report; please try again.'));
       },
       printBadges: () => void printBadges(school),
+      extra: <LiveClassAttendance school />,
     };
   }, [design, school]);
 

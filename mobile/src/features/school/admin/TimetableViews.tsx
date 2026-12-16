@@ -115,8 +115,7 @@ function LessonTile({ a, l, on, dim, onPress }: { a: Admin; l: Lesson; on: boole
       style={({ hovered }) => [styles.tile, { backgroundColor: free ? Maple.blueSoft : t.soft }, on && styles.tileOn, dim && styles.dim, hovered && !on && styles.tileHover]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={`${l.label ?? l.subject}, ${l.room}, ${l.teacher}`}>
+      accessibilityState={{ selected: on }}>
       <View style={styles.tileHead}>
         <Text style={[styles.tileTitle, { color: free ? BODY : t.text }]} numberOfLines={1}>
           {tileTitle(l)}
@@ -374,11 +373,11 @@ export function TimetablePhone({ a, live }: { a: Admin; live?: TimetableLive }) 
         <SelectBox value={cls} options={classes} onChange={setCls} style={styles.flex} />
         <SelectBox value={week} options={weeks} onChange={setWeek} style={styles.flex} />
       </View>
-      <View style={styles.dayTabs}>
+      <View style={styles.dayTabs} accessibilityRole="tablist">
         {tt.days.map((d, i) => {
           const on = i === day;
           return (
-            <Pressable key={d.dow} style={[styles.dayTab, on && styles.dayTabOn]} onPress={() => setDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${d.dow} ${d.date}`}>
+            <Pressable key={d.dow} style={[styles.dayTab, on && styles.dayTabOn]} onPress={() => setDay(i)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
               <Text style={[styles.dayTabDow, on && styles.dayTabTextOn]}>{d.dow}</Text>
               <Text style={[styles.dayTabDate, on && styles.dayTabTextOn]}>{d.date}</Text>
             </Pressable>
@@ -401,7 +400,7 @@ export function TimetablePhone({ a, live }: { a: Admin; live?: TimetableLive }) 
             <View style={styles.phoneTimeBox}>
               <Text style={styles.phoneTime}>{slot.time}</Text>
             </View>
-            <Pressable style={[styles.phoneLesson, { backgroundColor: t.soft, borderLeftColor: t.solid }]} onPress={() => (live ? live.edit({ slot: si, day }) : toast(`${l.label ?? l.subject} • ${l.teacher} • ${l.room}`))} accessibilityRole="button" accessibilityLabel={`${slot.time}: ${l.label ?? l.subject}, ${l.room}, ${l.teacher}`}>
+            <Pressable style={[styles.phoneLesson, { backgroundColor: t.soft, borderLeftColor: t.solid }]} onPress={() => (live ? live.edit({ slot: si, day }) : toast(`${l.label ?? l.subject} • ${l.teacher} • ${l.room}`))} accessibilityRole="button" accessibilityHint={`At ${slot.time}`}>
               <View style={styles.flex}>
                 <Text style={styles.phoneLessonTitle} numberOfLines={1}>
                   {l.label ?? l.subject}

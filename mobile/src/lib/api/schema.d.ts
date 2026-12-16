@@ -49450,6 +49450,23 @@ export interface components {
             total_attendances: number;
             /** @description Different learners who attended over the whole range */
             total_learners: number;
+            /** @description The whole range split by class, level, subject (No subject when a class has none) and teacher, the most attended first */
+            groups: {
+                class: components["schemas"]["LiveAttendanceGroup"][];
+                level: components["schemas"]["LiveAttendanceGroup"][];
+                subject: components["schemas"]["LiveAttendanceGroup"][];
+                teacher: components["schemas"]["LiveAttendanceGroup"][];
+            };
+        };
+        LiveAttendanceGroup: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Live classes held */
+            classes: number;
+            attendances: number;
+            /** @description Different learners who attended */
+            learners: number;
         };
         LiveSession: {
             /** Format: int64 */

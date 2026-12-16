@@ -21,6 +21,12 @@ test('first visits from the teacher menu never blank', async ({ browser }) => {
   let hops = 0;
   let blankHops = 0;
   for (const label of labels) {
+    // A page drawn in its own approved frame (the Assignments Hub's teacher tabs) has no side menu;
+    // go back to home, which has it, so every hop still starts from the menu.
+    if ((await page.getByRole('menuitem', { name: label, exact: true }).count()) === 0) {
+      await page.goto('/');
+      await settle(page);
+    }
     const before = await page.evaluate(() => document.body.innerText.length);
     const start = Date.now();
     await page.getByRole('menuitem', { name: label, exact: true }).first().click();

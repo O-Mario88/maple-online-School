@@ -428,7 +428,7 @@ export function RosterPhone({ a, live }: { a: RosterData; live?: RosterLive }) {
             <Text style={styles.paneTitleLarge}>Or download template</Text>
             <Pressable style={styles.templatePhone} onPress={() =>
                 live ? live.downloadTemplate(`${audience.slice(0, -1)} Roster Template (CSV)`) : toast(`Downloading the ${audience.slice(0, -1)} Roster Template (CSV)…`)
-              } accessibilityRole="button" accessibilityLabel="Download the roster template">
+              } accessibilityRole="button" accessibilityHint="Downloads the roster template">
               <Icon name="download" size={22} color={BLUE} />
               <Text style={styles.templateTextLarge}>{`${audience.slice(0, -1)} Roster Template (CSV)`}</Text>
             </Pressable>
