@@ -40,3 +40,8 @@ var Office = []string{"registrar"}
 // CoCurricularLeads run their school's co-curricular programme and may keep any activity on it (docs/curriculum-ncdc.md
 // section 14, N8a): the headteacher, deputy and director of studies. Each activity's patrons keep their own.
 var CoCurricularLeads = []string{"headteacher", "deputy", "dos"}
+
+// Assessors record a Kenyan school's school-based assessment towards its national assessments
+// (docs/kenya-assessment-chain.md, A3): its class and subject teachers, headteacher, deputy, director of studies and
+// examinations officer.
+var Assessors = []string{"class_teacher", "subject_teacher", "headteacher", "deputy", "dos", "exam_officer"}

@@ -2948,6 +2948,26 @@ type LearnerReminder struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type LearnerSbaRecord struct {
+	ID             int64
+	AccountID      int64
+	InstitutionID  int64
+	ClassLevelID   int64
+	SubjectID      int64
+	ExamCode       string
+	TopicID        pgtype.Int8
+	SubtopicID     pgtype.Int8
+	AcademicYear   int32
+	Term           int16
+	AssessmentType string
+	ScorePercent   pgtype.Numeric
+	RubricBandCode string
+	EvidenceUrl    pgtype.Text
+	KnecUploadedAt pgtype.Timestamptz
+	RecordedBy     pgtype.Int8
+	CreatedAt      pgtype.Timestamptz
+}
+
 type LearnerShortFlashcard struct {
 	ID            int64
 	LearnerUserID int64

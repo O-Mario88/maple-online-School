@@ -14056,6 +14056,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/sba-records/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A Kenyan school's school-based assessment records
+         * @description Newest first, at most 500. The school's teachers, leaders and examinations officer only (docs/kenya-assessment-chain.md, A3).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    learner?: number;
+                    class?: number;
+                    year?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The records */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            records: components["schemas"]["SBARecord"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Record a learner's SBA task towards the class's national assessment
+         * @description Counts towards the exam the class leads to (KPSEA, KJSEA or KCBE), never KCSE. Junior School scores take KNEC's KJSEA band; other classes take the teacher's EE, ME, AE or BE rubric level. Once the subject's KICD strands are in Maple, the task names its strand.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SBARecordInput"];
+                };
+            };
+            responses: {
+                /** @description The saved record */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SBARecord"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/": {
         parameters: {
             query?: never;
@@ -42078,6 +42164,67 @@ export interface components {
             knec_assessment_number?: string;
             nemis_upi?: string;
             kjsea_report_verified?: boolean;
+        };
+        SBARecordInput: {
+            /** Format: int64 */
+            learner_id: number;
+            /** Format: int64 */
+            class_level_id: number;
+            /** Format: int64 */
+            subject_id: number;
+            /**
+             * Format: int64
+             * @description The KICD strand; required once the subject's strands are in Maple
+             */
+            topic_id?: number;
+            /** Format: int64 */
+            subtopic_id?: number;
+            /** @description Optional; must be the class's own exam. KCSE is refused. */
+            target_exam_code?: string;
+            academic_year: number;
+            term: number;
+            /** @enum {string} */
+            assessment_type: "PROJECT" | "PRACTICAL" | "WRITTEN" | "PERFORMANCE_TASK";
+            score_percent: number;
+            /** @description EE, ME, AE or BE; for KJSEA classes optional and, if sent, KNEC's band for the score */
+            rubric_band_code?: string;
+            /** @description An https:// link to the learner's work */
+            evidence_url?: string;
+        };
+        SBARecord: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            learner_id: number;
+            learner_name: string;
+            /** Format: int64 */
+            class_level_id: number;
+            class_name: string;
+            /** Format: int64 */
+            subject_id: number;
+            subject_code: string;
+            subject_name: string;
+            exam_code: string;
+            /**
+             * Format: int64
+             * @description 0 when no strand is named
+             */
+            topic_id: number;
+            strand: string;
+            /** Format: int64 */
+            subtopic_id: number;
+            sub_strand: string;
+            academic_year: number;
+            term: number;
+            assessment_type: string;
+            score_percent: number;
+            rubric_band_code: string;
+            evidence_url: string;
+            /** Format: date-time */
+            knec_uploaded_at: string | null;
+            recorded_by: string;
+            /** Format: date-time */
+            created_at: string;
         };
         LearnerAccount: {
             full_name: string;
