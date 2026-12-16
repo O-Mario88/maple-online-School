@@ -10,8 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type learningSpaceSample struct {
@@ -250,6 +253,7 @@ func (s *seeder) learnerDidToday(p feedPeople, now time.Time) error {
 type samplePerson struct {
 	Name   string   `json:"name"`
 	Role   string   `json:"role"`
+	Place  string   `json:"place"` // the school the person is at
 	Avatar assetRef `json:"avatar"`
 }
 
@@ -275,18 +279,14 @@ type samplePost struct {
 }
 
 type networkHomeSample struct {
-	featured string // the listed school's slug
+	featured string // the listed school's name
 	people   []samplePerson
 	tags     []sampleTag
 	posts    []samplePost
 }
 
-const (
-	// featuredFor is how long the seeded featuring lasts.
-	featuredFor = 30 * 24 * time.Hour
-	// peopleSchool is the listed school the suggested people are at, one that isn't the learner's or featured.
-	peopleSchool = "kigezi"
-)
+// featuredFor is how long the seeded featuring lasts.
+const featuredFor = 30 * 24 * time.Hour
 
 func networkHomeFromExport(raw json.RawMessage) (networkHomeSample, error) {
 	var x struct {
@@ -329,7 +329,7 @@ func networkHomeFromExport(raw json.RawMessage) (networkHomeSample, error) {
 		switch c.Kind {
 		case "school":
 			if c.School.Featured {
-				out.featured = strings.ToLower(strings.Fields(c.School.Name)[0])
+				out.featured = c.School.Name
 			}
 		case "people":
 			out.people = c.People
@@ -358,7 +358,8 @@ func seedNetworkHome(s *seeder, pages pagesExport, appRoot string, now time.Time
 	if err != nil {
 		return err
 	}
-	if err := s.exec(`UPDATE network_profiles SET featured_until = $2, featured_by = $3 WHERE slug = $1`, sample.featured, now.Add(featuredFor), p.admin); err != nil {
+	if err := s.exec(`UPDATE network_profiles SET featured_until = $2, featured_by = $3
+		WHERE school_id = (SELECT id FROM institutions_institution WHERE name = $1)`, sample.featured, now.Add(featuredFor), p.admin); err != nil {
 		return fmt.Errorf("feature %s: %w", sample.featured, err)
 	}
 	if err := s.peopleToConnect(p, sample.people, appRoot); err != nil {
@@ -402,46 +403,85 @@ func (s *seeder) postsBefore(posts []samplePost) error {
 // peopleToConnect puts the design's people at the design learner's level in another listed school, with their
 // photos: the teacher teaches the class the learners are in.
 func (s *seeder) peopleToConnect(p feedPeople, people []samplePerson, appRoot string) error {
-	school, err := s.scalar(`SELECT school_id FROM network_profiles WHERE slug = $1`, peopleSchool)
-	if err != nil {
-		return fmt.Errorf("the people's school: %w", err)
-	}
-	var teacher int64
-	var learners []int64
-	// Newest first is how the API lists them, so the last of the design's is made first.
-	for i := range people {
-		x := people[len(people)-1-i]
-		var id int64
-		if x.Role == "Teacher" {
-			if id, err = s.person(x.Name, "teacher", ""); err == nil {
-				err = s.member(id, school, "class_teacher")
-			}
-			teacher = id
-		} else {
-			id, err = s.practiceLearner(x.Name, "", school)
-			learners = append(learners, id)
-		}
-		if err != nil {
-			return fmt.Errorf("%s: %w", x.Name, err)
-		}
-		if err := s.sharedProfilePhoto(mediaBlobs(), id, filepath.Join(appRoot, filepath.Clean(x.Avatar.Path))); err != nil {
-			return fmt.Errorf("%s's photo: %w", x.Name, err)
-		}
-	}
-	if teacher == 0 {
+	i := slices.IndexFunc(people, func(x samplePerson) bool { return x.Role == "Teacher" })
+	if i < 0 {
 		return errors.New("the people to connect with have no teacher")
 	}
-	class, err := s.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
-		VALUES ('Senior 3', 'private', true, now(), $1, $2, $3) RETURNING id`, p.level, school, teacher)
+	// The teacher first, so the class at their own school is the first they teach at the level (the one named).
+	t := people[i]
+	school, err := s.namedSchool(t.Place)
 	if err != nil {
-		return fmt.Errorf("their class: %w", err)
+		return err
 	}
-	for _, l := range learners {
-		if err := s.exec(`INSERT INTO classes_classenrollment (status, enrolled_at, enrolled_class_id, student_id) VALUES ('active', now(), $1, $2)`, class, l); err != nil {
-			return fmt.Errorf("enrol: %w", err)
+	teacher, err := s.person(t.Name, "teacher", "")
+	if err == nil {
+		err = s.member(teacher, school, "class_teacher")
+	}
+	if err == nil {
+		_, err = s.levelClass(p.level, school, teacher)
+	}
+	if err == nil {
+		err = s.sharedProfilePhoto(mediaBlobs(), teacher, filepath.Join(appRoot, filepath.Clean(t.Avatar.Path)))
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", t.Name, err)
+	}
+	// Newest first is how the API lists them, so the last of the design's learners is made first; each is in a
+	// class at their own school, which the teacher also takes.
+	for j := range people {
+		x := people[len(people)-1-j]
+		if x.Role == "Teacher" {
+			continue
+		}
+		if err := s.learnerToConnect(x, p.level, teacher, appRoot); err != nil {
+			return fmt.Errorf("%s: %w", x.Name, err)
 		}
 	}
 	return nil
+}
+
+func (s *seeder) learnerToConnect(x samplePerson, level, teacher int64, appRoot string) error {
+	school, err := s.namedSchool(x.Place)
+	if err != nil {
+		return err
+	}
+	id, err := s.practiceLearner(x.Name, "", school)
+	if err != nil {
+		return err
+	}
+	class, err := s.levelClass(level, school, teacher)
+	if err != nil {
+		return err
+	}
+	if err := s.exec(`INSERT INTO classes_classenrollment (status, enrolled_at, enrolled_class_id, student_id) VALUES ('active', now(), $1, $2)`, class, id); err != nil {
+		return fmt.Errorf("enrol: %w", err)
+	}
+	return s.sharedProfilePhoto(mediaBlobs(), id, filepath.Join(appRoot, filepath.Clean(x.Avatar.Path)))
+}
+
+// levelClass is a class at the learner's level at another school.
+func (s *seeder) levelClass(level, school, teacher int64) (int64, error) {
+	class, err := s.scalar(`INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)
+		VALUES ('Senior 3', 'private', true, now(), $1, $2, $3) RETURNING id`, level, school, teacher)
+	if err != nil {
+		return 0, fmt.Errorf("their class: %w", err)
+	}
+	return class, nil
+}
+
+// namedSchool is the school the sample names, made when Maple doesn't have it.
+func (s *seeder) namedSchool(name string) (int64, error) {
+	id, err := s.scalar(`SELECT id FROM institutions_institution WHERE name = $1 ORDER BY id LIMIT 1`, name)
+	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+		return id, err
+	}
+	id, err = s.scalar(`INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
+		  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)
+		VALUES ($1, '#2D4A6E', '#FFFFFF', 'UG', 'uganda', 'growth', true, now(), '[]', 'secondary', false, now()) RETURNING id`, name)
+	if err != nil {
+		return 0, fmt.Errorf("the school %s: %w", name, err)
+	}
+	return id, nil
 }
 
 // tagsBefore stores each tag's posts from before the records: the design's total less the network's own.
