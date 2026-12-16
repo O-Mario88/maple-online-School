@@ -91,3 +91,32 @@ func TestTheSampleMarkedWorkIsHandedInAcrossTheLearnersStreak(t *testing.T) {
 		}
 	}
 }
+
+// The learner home summarises the Assignments list: its counts and its rows must be the list's.
+func TestTheLearnerHomeMustAgreeWithTheAssignmentsList(t *testing.T) {
+	now := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	work, err := learnerWorkFromExport(json.RawMessage(sampleLearnerWorkJSON), 1, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := func(raw string) sampleLearnerHome {
+		var h sampleLearnerHome
+		if err := json.Unmarshal([]byte(raw), &h); err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	agrees := home(`{"marked": 1, "toDo": 3, "work": [{"title": "S3 Linear Motion — Applied Exercise", "state": "todo"}]}`)
+	if err := homeAgreesWithWork(agrees, work); err != nil {
+		t.Errorf("a home that counts the list's work: %v", err)
+	}
+	for _, raw := range []string{
+		`{"marked": 12, "toDo": 3, "work": []}`,
+		`{"marked": 1, "toDo": 2, "work": []}`,
+		`{"marked": 1, "toDo": 3, "work": [{"title": "Not on the list", "state": "todo"}]}`,
+	} {
+		if err := homeAgreesWithWork(home(raw), work); err == nil {
+			t.Errorf("accepted %s", raw)
+		}
+	}
+}

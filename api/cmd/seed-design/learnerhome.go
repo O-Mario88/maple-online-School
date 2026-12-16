@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"path"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,9 +28,6 @@ import (
 const (
 	homePictureDir = "learner-home/"
 	markedOutOf    = 100
-	// workSetDaysAgo is when the learner's open work was set; handedInHoursAgo when he handed work in.
-	workSetDaysAgo   = 2
-	handedInHoursAgo = 3
 )
 
 var (
@@ -45,6 +41,7 @@ type sampleLearnerHome struct {
 	LiveArt *assetRef `json:"liveArt"`
 	WorkArt *assetRef `json:"workArt"`
 	Marked  int       `json:"marked"`
+	ToDo    int       `json:"toDo"`
 	Goal    int       `json:"goal"`
 	Streak  struct {
 		Days int `json:"days"`
@@ -93,14 +90,6 @@ type homeRecordedSeed struct {
 	seconds        int
 }
 
-// homeWorkSeed is work set for one of the learner's subject classes: open and due some days from
-// today, or handed in and waiting to be marked.
-type homeWorkSeed struct {
-	title, subject string
-	dueInDays      int
-	handedIn       bool
-}
-
 type homeNoticeSeed struct {
 	title, detail string
 	hoursAgo      int
@@ -112,7 +101,6 @@ type learnerHomeSeed struct {
 	subjects             []homeSubjectSeed
 	reading              *homeReadingSeed
 	recorded             []homeRecordedSeed
-	work                 []homeWorkSeed
 	notices              []homeNoticeSeed
 	pictures             learnerhome.Pictures
 	assets               map[string]string
@@ -187,9 +175,6 @@ func learnerHomeFromExport(raw json.RawMessage) (learnerHomeSeed, error) {
 	if err := homeRecorded(s, &out, picture); err != nil {
 		return learnerHomeSeed{}, err
 	}
-	if out.work, err = homeWork(s, subjects); err != nil {
-		return learnerHomeSeed{}, err
-	}
 	for _, n := range s.Notices {
 		h, err := hoursAgo(n.Ago)
 		if err != nil {
@@ -221,81 +206,6 @@ func homeSubjects(s sampleLearnerHome) ([]homeSubjectSeed, error) {
 		out = append(out, homeSubjectSeed{name: sub.Subject, score: sub.Score})
 	}
 	return out, nil
-}
-
-// subjectWords are the short names the sample's work titles give subjects.
-var subjectWords = map[string]string{"Maths": "Mathematics"}
-
-// sampleWorkSubjects are the subject classes the approved sample's work is set for: its titles don't
-// name one ("Algebra Worksheet"). The lab report goes to Physics, the first science Daniel takes.
-var sampleWorkSubjects = map[string]string{
-	"Algebra Worksheet":                   "Mathematics",
-	"Science Lab Report":                  "Physics",
-	"Quadratic Equations – Problem Set 2": "Mathematics",
-}
-
-// workSubject is the subject a piece of the sample's work is set in: the one its title starts with
-// ("S3 Maths · Topic"), or the one sampleWorkSubjects gives it.
-func workSubject(title string) string {
-	if subject, ok := sampleWorkSubjects[title]; ok {
-		return subject
-	}
-	level, _, ok := strings.Cut(title, " · ")
-	if !ok {
-		return ""
-	}
-	_, word, _ := strings.Cut(level, " ")
-	if full, short := subjectWords[word]; short {
-		return full
-	}
-	return word
-}
-
-// homeWork reads the learner's work, each piece in a subject the learner takes (workSubject). Open work
-// falls due as many days after today as it does after the sample's date.
-func homeWork(s sampleLearnerHome, subjects []homeSubjectSeed) ([]homeWorkSeed, error) {
-	out := make([]homeWorkSeed, 0, len(s.Work))
-	for _, w := range s.Work {
-		subject := workSubject(w.Title)
-		if subject == "" || !slices.ContainsFunc(subjects, func(x homeSubjectSeed) bool { return x.name == subject }) {
-			return nil, fmt.Errorf("the work %q isn't in a subject the learner takes", w.Title)
-		}
-		seed := homeWorkSeed{title: w.Title, subject: subject, handedIn: w.State == "submitted"}
-		if !seed.handedIn && w.Due != nil {
-			days, err := daysAfter(s.Date, *w.Due)
-			if err != nil {
-				return nil, fmt.Errorf("the work %q: %w", w.Title, err)
-			}
-			seed.dueInDays = days
-		}
-		out = append(out, seed)
-	}
-	return out, nil
-}
-
-var dayAndMonth = regexp.MustCompile(`(\d{1,2}) ([A-Za-z]{3})`)
-
-// daysAfter is how many days the second date ("Due Fri, 4 Dec") falls after the first ("WEDNESDAY, 2 DECEMBER").
-func daysAfter(from, to string) (int, error) {
-	parse := func(text string) (time.Time, error) {
-		m := dayAndMonth.FindStringSubmatch(text)
-		if m == nil {
-			return time.Time{}, fmt.Errorf("no day and month in %q", text)
-		}
-		return time.Parse("2 Jan", m[1]+" "+strings.ToUpper(m[2][:1])+strings.ToLower(m[2][1:]))
-	}
-	a, err := parse(from)
-	if err != nil {
-		return 0, err
-	}
-	b, err := parse(to)
-	if err != nil {
-		return 0, err
-	}
-	if b.Before(a) {
-		b = b.AddDate(1, 0, 0)
-	}
-	return int(b.Sub(a).Hours() / 24), nil
 }
 
 // homeRecorded reads the recorded lessons; their level is the level of every subject class.
@@ -393,9 +303,6 @@ func storeLearnerHome(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learner
 	if err := storeHomeRecorded(ctx, tx, &k, h, now); err != nil {
 		return err
 	}
-	if err := storeHomeWork(ctx, tx, k, h, now); err != nil {
-		return err
-	}
 	if err := storeHomeReading(ctx, tx, k, h, now); err != nil {
 		return err
 	}
@@ -479,33 +386,6 @@ func storeHomeRecorded(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, $2, $3, $4)`,
 			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.seconds, at, lesson); err != nil {
 			return fmt.Errorf("the recording of %s: %w", r.title, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeWork sets the learner's open and handed-in work for his subject classes.
-func storeHomeWork(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	for _, w := range h.work {
-		set, due := now.AddDate(0, 0, -workSetDaysAgo), endOfSchoolDay(now.AddDate(0, 0, w.dueInDays))
-		if w.handedIn {
-			due = endOfSchoolDay(now.AddDate(0, 0, 1))
-		}
-		var assessment int64
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, term_id, created_by_id, instructions, is_published, title, due_at)
-			VALUES ($1, $2, $3, $4, $5, $6, 'Answer every question and show your working.', true, $7, $8) RETURNING id`,
-			assessmentKind, assessmentSource, markedOutOf, set, k.term, k.teachers[w.subject], w.title, due).Scan(&assessment); err != nil {
-			return fmt.Errorf("the work %s: %w", w.title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, k.classes[w.subject]); err != nil {
-			return fmt.Errorf("the class of %s: %w", w.title, err)
-		}
-		if !w.handedIn {
-			continue
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, assessment_id, student_id)
-			VALUES ('submitted', $1, '{"text": "My answers."}', $2, $3)`, now.Add(-handedInHoursAgo*time.Hour), assessment, k.learner); err != nil {
-			return fmt.Errorf("the learner's answer to %s: %w", w.title, err)
 		}
 	}
 	return nil

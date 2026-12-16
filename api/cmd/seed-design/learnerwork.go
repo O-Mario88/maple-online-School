@@ -193,14 +193,32 @@ func placeLearnerWork(s sampleLearnerWork, now time.Time) (learnerWorkSeed, erro
 	return w, nil
 }
 
-func markedCount(work []learnerWorkSeed) int {
-	n := 0
+// homeAgreesWithWork checks the learner home's sample summarises the Assignments sample: its marked and
+// to-do counts are the list's, and each piece of work it shows is on the list.
+func homeAgreesWithWork(home sampleLearnerHome, work []learnerWorkSeed) error {
+	marked, open := 0, 0
+	titles := make(map[string]bool, len(work))
 	for _, w := range work {
-		if w.markedAt != nil {
-			n++
+		titles[w.title] = true
+		switch {
+		case w.markedAt != nil:
+			marked++
+		case w.submittedAt == nil:
+			open++
 		}
 	}
-	return n
+	if marked != home.Marked {
+		return fmt.Errorf("the sample assignments have %d pieces of marked work but the learner home counts %d", marked, home.Marked)
+	}
+	if open != home.ToDo {
+		return fmt.Errorf("the sample assignments have %d pieces of work to do but the learner home counts %d", open, home.ToDo)
+	}
+	for _, w := range home.Work {
+		if !titles[w.Title] {
+			return fmt.Errorf("the learner home shows %q, which isn't in the sample assignments", w.Title)
+		}
+	}
+	return nil
 }
 
 // placeMarked hands marked work in daysAgo days ago in the morning and marks it that afternoon, or by now.
@@ -236,8 +254,8 @@ func seedLearnerWork(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 	if err != nil {
 		return 0, err
 	}
-	if n := markedCount(work); n != learner.Home.Marked {
-		return 0, fmt.Errorf("the sample assignments have %d pieces of marked work but the learner home counts %d", n, learner.Home.Marked)
+	if err := homeAgreesWithWork(learner.Home, work); err != nil {
+		return 0, err
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		var id int64
