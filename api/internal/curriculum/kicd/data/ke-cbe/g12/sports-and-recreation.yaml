@@ -1,0 +1,30 @@
+# KICD Grade 12 Sports and Recreation, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_SPORTS
+design:
+  code: "kicd-g12-sports-and-recreation"
+  title: "KICD Grade 12 Sports and Recreation Curriculum Design"
+  url: "https://drive.google.com/file/d/1imCyMeOYWYoV0ZvustqxwN5xIU08EwKU/preview"
+strands:
+  - number: 1
+    name: "Health and Fitness"
+    sub_strands:
+      - {number: 1, name: "Exercise and Nutrition Requirement"}
+      - {number: 2, name: "Principles of training: Specificity, Overload and Progression"}
+      - {number: 3, name: "Injuries in Sports and Recreation"}
+  - number: 2
+    name: "Coaching"
+    sub_strands:
+      - {number: 1, name: "Basic Elements of Sports Coaching"}
+      - {number: 2, name: "Management of Sports and Recreation Activities"}
+      - {number: 3, name: "Team Management"}
+      - {number: 4, name: "Tactical Skills and Formations"}
+      - {number: 5, name: "Talent Exposure and Monetization"}
+  - number: 3
+    name: "Officiating"
+    sub_strands:
+      - {number: 1, name: "Game Officials"}
+      - {number: 2, name: "Officiating Athletics III"}
+      - {number: 3, name: "Officiating Games III"}
+      - {number: 4, name: "Ethical Issues in Sports and Recreation"}

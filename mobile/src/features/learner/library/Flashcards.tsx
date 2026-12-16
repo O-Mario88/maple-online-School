@@ -8,7 +8,7 @@ import { MathLine } from '@/features/learner/work/MathText';
 import { deckProgress, nextCard, RATINGS, type Rating } from '@/lib/library/shelf';
 import type { IconName } from '@/lib/icons';
 
-import type { Hub } from './useShelf';
+import type { SampleHub as Hub } from './useShelf';
 import { Maple } from '@/constants/maple';
 
 const INK = Maple.navy;

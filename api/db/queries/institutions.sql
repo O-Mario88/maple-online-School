@@ -10,9 +10,11 @@ WHERE m.user_id = $1 AND m.status = 'active'
 ORDER BY i.name;
 
 -- name: CreateSchool :one
+-- A school starts verified only when Maple's own team creates it (D4).
 INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
-  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period)
-VALUES ($1, '#B4402A', '#ffffff', $2, $3, 'trial', true, now(), '[]', $4, false)
+  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at, verified_by)
+VALUES (sqlc.arg(name), '#B4402A', '#ffffff', sqlc.arg(country_code), sqlc.arg(curriculum_track), 'trial', true, now(), '[]',
+  sqlc.arg(school_level), false, CASE WHEN sqlc.arg(verified)::boolean THEN now() END, sqlc.narg(verified_by))
 RETURNING id;
 
 -- name: UpdateSchool :exec
@@ -31,11 +33,12 @@ RETURNING id;
 SELECT id FROM accounts_user WHERE lower(email) = lower(sqlc.arg(email));
 
 -- name: CreateInvitedUser :one
--- '!' is Django's unusable password: the person sets one through password reset.
+-- '!' is Django's unusable password: the person sets one through password reset. Only a verified
+-- school invites, so the person it vouches for starts verified (D4).
 INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role, whatsapp_opt_in,
-  is_active, is_staff, date_joined, email_verified)
+  is_active, is_staff, date_joined, email_verified, verified_at)
 VALUES ('!', false, lower(sqlc.arg(email)), sqlc.arg(full_name), sqlc.arg(country_code), sqlc.arg(role), false,
-  true, false, now(), false)
+  true, false, now(), false, now())
 RETURNING id;
 
 -- name: SchoolCountry :one
@@ -66,3 +69,17 @@ WHERE id = sqlc.arg(id);
 -- name: CountActiveLeaders :one
 SELECT count(*) FROM institutions_institutionmembership
 WHERE institution_id = $1 AND status = 'active' AND role = ANY(sqlc.arg(leader_roles)::text[]);
+
+-- name: UserAccountVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM accounts_user WHERE id = $1;
+
+-- name: SchoolAccountVerified :one
+SELECT (verified_at IS NOT NULL)::boolean FROM institutions_institution WHERE id = $1;
+
+-- name: VerifyUserAccount :execrows
+UPDATE accounts_user SET verified_at = COALESCE(verified_at, now()), verified_by = sqlc.arg(verified_by)
+WHERE id = sqlc.arg(id);
+
+-- name: VerifySchoolAccount :execrows
+UPDATE institutions_institution SET verified_at = COALESCE(verified_at, now()), verified_by = sqlc.arg(verified_by)
+WHERE id = sqlc.arg(id);

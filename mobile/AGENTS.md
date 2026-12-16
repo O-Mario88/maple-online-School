@@ -1,5 +1,7 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+**Design preservation (owner's permanent rule):** the latest approved Maple mock design is the authoritative frontend design reference. Backend integration must preserve the approved layout, navigation, sidebars, typography, colors, spacing, imagery, component structure and responsive behaviour. All dynamic sample data must be replaced with actual database-backed API data. No production-facing page may be considered complete until both visual parity and functional correctness have been verified. Design modifications require separate approval. See the repository root `CLAUDE.md` / `AGENTS.md` and `docs/design-registry.md`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
@@ -39,3 +41,9 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Approved mock pages replace the live pages
+
+The approved mock pages in `mobile/src/mock` must replace their corresponding existing live frontend pages. The approved mock implementation is the authoritative visual and structural foundation. Existing live pages are retained only as references for functional logic during migration. No unauthorized changes to layout, navigation, sidebars, colors, typography, spacing, images or component structure are permitted. All dynamic sample data must be migrated into the local development database and retrieved through actual backend APIs. Every page must pass visual parity and end-to-end functionality testing before being considered complete.
+
+See `../CLAUDE.md` (or `../AGENTS.md`) for how this applies in the codebase: a live route renders the design component itself, frame included, fed by an adapter over the Go API.

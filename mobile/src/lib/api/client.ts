@@ -1,13 +1,15 @@
 import createClient from 'openapi-fetch';
 
+import { apiUrlForThisBuild } from '@/lib/api/api-url';
 import { SessionManager } from '@/lib/auth/session';
 import { tokenStore } from '@/lib/auth/token-store';
-import { mockApi } from '@/lib/mock';
+import { mockApi, mockData } from '@/lib/mock';
+import { teacherWorkspace, withTeacherWorkspace } from '@/lib/teacher-workspace';
 
 import type { components, paths } from './schema';
 
-/** The Go API. Override per build with EXPO_PUBLIC_API_URL. */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+/** The Go API: EXPO_PUBLIC_API_URL, with localhost pointed at the computer from a phone or emulator (lib/api/api-url). */
+export const API_URL = apiUrlForThisBuild();
 
 export type Me = components['schemas']['Me'];
 
@@ -20,7 +22,17 @@ export function onSignedOut(listener: SignedOutListener): () => void {
   return () => signedOutListeners.delete(listener);
 }
 
-const clientFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const clientFetch = async (request: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  // A teacher's requests name the workspace chosen in the switcher (lib/teacher-workspace).
+  const input = request instanceof Request ? withTeacherWorkspace(request, teacherWorkspace()) : request;
+  // A design build's sample books open in the one reader: their reader addresses are answered from the sample.
+  // It is loaded only then, so a deployment build's first page load leaves the sample reader out.
+  const design = mockData();
+  if (design && input instanceof Request) {
+    const { sampleLibraryFetch } = await import('@/features/learner/reader/sample-api');
+    const sample = await sampleLibraryFetch(design, input);
+    if (sample) return sample;
+  }
   const mock = mockApi();
   if (mock) return mock.shared.mockApiFetch(input, init);
   return fetch(input, init);

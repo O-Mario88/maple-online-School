@@ -78,7 +78,7 @@ INSERT INTO network_saves (user_id, school_id) VALUES ($1, $2) ON CONFLICT DO NO
 DELETE FROM network_saves WHERE user_id = $1 AND school_id = $2;
 
 -- name: MyApplications :many
-SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at
+SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at, a.draft, COALESCE(a.draft_step, '')::text AS draft_step
 FROM network_applications a
 JOIN institutions_institution i ON i.id = a.school_id
 WHERE a.user_id = $1
@@ -94,14 +94,19 @@ RETURNING id;
 SELECT id FROM network_applications WHERE school_id = $1 AND user_id = $2;
 
 -- name: MyApplication :one
-SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at
+SELECT a.id, a.school_id, i.name AS school_name, a.status, a.shared, a.started_at, a.submitted_at, a.draft, COALESCE(a.draft_step, '')::text AS draft_step
 FROM network_applications a
 JOIN institutions_institution i ON i.id = a.school_id
 WHERE a.id = $1 AND a.user_id = $2;
 
 -- name: SubmitApplication :execrows
 UPDATE network_applications
-SET status = 'submitted', shared = $3, consent_text = $4, consented_at = now(), submitted_at = now()
+SET status = 'submitted', shared = $3, consent_text = $4, consented_at = now(), submitted_at = now(), draft = NULL, draft_step = NULL
+WHERE id = $1 AND user_id = $2 AND status = 'started';
+
+-- name: SaveApplicationDraft :execrows
+-- Keeps the learner's half-filled form while the application is still theirs to send.
+UPDATE network_applications SET draft = $3, draft_step = $4
 WHERE id = $1 AND user_id = $2 AND status = 'started';
 
 -- name: SchoolTotals :one

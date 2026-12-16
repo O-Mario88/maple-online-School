@@ -1,6 +1,7 @@
 import { Image } from '@/components/picture';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,8 +12,12 @@ import { mockApi, mockData } from '@/lib/mock';
 import type { Portal } from '@/lib/navigation';
 import { usePortal } from '@/lib/portal-context';
 import { SwitcherContext } from '@/lib/switcher-context';
-import { type Mode, modesFrom } from '@/lib/switcher-modes';
+import { type Mode, modesFrom, type TeacherWorkspaces } from '@/lib/switcher-modes';
+import { openTeacherWorkspace, teacherWorkspace, workspaceToOpen } from '@/lib/teacher-workspace';
+
+import { useTeacherWorkspaces } from './use-teacher-menu';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 interface Account {
   key?: 'student' | 'teacher' | 'parent' | 'institution' | 'admin';
@@ -30,10 +35,10 @@ const INK = Maple.navy;
  * Design builds show the reference's modes and accounts; the real app lists the person's own
  * modes, in the design's cards when there is design data.
  */
-function modesFor(portals: readonly Portal[]): Mode[] {
+function modesFor(portals: readonly Portal[], workspaces: TeacherWorkspaces | undefined): Mode[] {
   const designed = mockApi()?.shared.contexts;
   if (designed) return [...designed];
-  return modesFrom(portals, mockData()?.shared.contexts);
+  return modesFrom(portals, mockData()?.shared.contexts, workspaces);
 }
 
 function Tile({ m, phone }: { m: Mode; phone: boolean }) {
@@ -116,7 +121,8 @@ function Accounts({
 export function SwitcherProvider({ children }: { children: ReactNode }) {
   const { portal, portals, setPortal } = usePortal();
   const { signOut } = useAuth();
-  const modes = modesFor(portals);
+  const queryClient = useQueryClient();
+  const modes = modesFor(portals, useTeacherWorkspaces(portals.includes('teacher')));
   const accounts = mockApi()?.shared.accounts;
   const [visible, setVisible] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -125,10 +131,26 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
   const wide = width >= Breakpoints.wide;
   const phone = !wide;
   // The chosen mode while its portal is still the one in use; otherwise the first mode for the portal.
-  const current = modes.find((m) => m.key === chosen && m.portal === portal) ?? modes.find((m) => m.portal === portal) ?? modes[0];
+  // Every page reloads its data for the newly chosen workspace (the person and their list of schools stay).
+  const openWorkspace = (next: string) => void openTeacherWorkspace(queryClient, next);
+  // A teacher starts in their first workspace (their first school, else their personal teaching), and starts
+  // there again when the one chosen is not theirs, so the card the switcher marks is the work the pages show.
+  const available = modes.flatMap((m) => (m.portal === 'teacher' && m.workspace !== undefined ? [m.workspace] : []));
+  const toOpen = workspaceToOpen(teacherWorkspace(), available);
+  useEffect(() => {
+    if (toOpen !== null) openWorkspace(toOpen);
+  });
+  const workspace = toOpen ?? teacherWorkspace();
+  const current =
+    modes.find((m) => m.key === chosen && m.portal === portal) ??
+    modes.find((m) => m.portal === portal && workspace !== null && m.workspace === workspace) ??
+    modes.find((m) => m.portal === portal) ??
+    modes[0];
 
   const choose = (m: Mode) => {
     setChosen(m.key);
+    // A teacher card opens its workspace; the teacher pages then load that school's (or personal) work.
+    if (m.workspace !== undefined && m.workspace !== teacherWorkspace()) openWorkspace(m.workspace);
     setPortal(m.portal);
     setVisible(false);
     router.replace('/');
@@ -195,7 +217,7 @@ export function SwitcherProvider({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11, 20, 36, 0.4)' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: Overlay.tint0B1424A40 },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: 24 },
   sheet: { backgroundColor: Maple.surface },
   sheetWide: { width: 580, maxHeight: '96%', paddingHorizontal: 22, paddingTop: 20, paddingBottom: 20, borderRadius: 14 },

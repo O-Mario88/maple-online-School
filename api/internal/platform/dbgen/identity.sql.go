@@ -112,21 +112,23 @@ func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
 FROM accounts_user
 WHERE lower(email) = lower($1)
 LIMIT 1
 `
 
 type UserByEmailRow struct {
-	ID            int64
-	Password      string
-	Email         string
-	FullName      string
-	CountryCode   string
-	Role          string
-	IsActive      bool
-	EmailVerified bool
+	ID             int64
+	Password       string
+	Email          string
+	FullName       string
+	CountryCode    string
+	Role           string
+	IsActive       bool
+	EmailVerified  bool
+	GuardianStatus string
+	PhotoKey       pgtype.Text
 }
 
 // Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
@@ -142,25 +144,29 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (UserByEmailRow
 		&i.Role,
 		&i.IsActive,
 		&i.EmailVerified,
+		&i.GuardianStatus,
+		&i.PhotoKey,
 	)
 	return i, err
 }
 
 const userByID = `-- name: UserByID :one
-SELECT id, password, email, full_name, country_code, role, is_active, email_verified
+SELECT id, password, email, full_name, country_code, role, is_active, email_verified, guardian_status, photo_key
 FROM accounts_user
 WHERE id = $1
 `
 
 type UserByIDRow struct {
-	ID            int64
-	Password      string
-	Email         string
-	FullName      string
-	CountryCode   string
-	Role          string
-	IsActive      bool
-	EmailVerified bool
+	ID             int64
+	Password       string
+	Email          string
+	FullName       string
+	CountryCode    string
+	Role           string
+	IsActive       bool
+	EmailVerified  bool
+	GuardianStatus string
+	PhotoKey       pgtype.Text
 }
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
@@ -175,6 +181,8 @@ func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {
 		&i.Role,
 		&i.IsActive,
 		&i.EmailVerified,
+		&i.GuardianStatus,
+		&i.PhotoKey,
 	)
 	return i, err
 }

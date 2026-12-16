@@ -16,4 +16,9 @@ export const COMPASS_SECTIONS = [
 export type CompassSection = (typeof COMPASS_SECTIONS)[number]['key'];
 
 export const isCompassSection = (v: unknown): v is CompassSection => COMPASS_SECTIONS.some((x) => x.key === v);
+
+/** This build's sections, for the sidebar, the page's tabs and the address (?tab=): every one, each served by the API. */
+export const LIVE_COMPASS_SECTIONS = COMPASS_SECTIONS;
+
+export const isLiveSection = (v: unknown): v is CompassSection => LIVE_COMPASS_SECTIONS.some((x) => x.key === v);
 export const compassHref = (key: CompassSection) => (key === 'home' ? '/learn/careers' : `/learn/careers?tab=${key}`);

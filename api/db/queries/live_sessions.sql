@@ -55,6 +55,9 @@ WHERE s.id = sqlc.arg(id)
              WHERE e.enrolled_class_id = c.id AND e.status = 'active'
                AND e.student_id = ANY(sqlc.arg(learner_ids)::bigint[]))));
 
+-- name: LiveSessionMeetingLink :one
+SELECT meeting_link FROM live_sessions_livesession WHERE id = $1;
+
 -- name: CreateLiveSession :one
 INSERT INTO live_sessions_livesession (meeting_link, provider, scheduled_start, duration_minutes, capacity,
                                        enrolled_count, status, artifact_sync_status, lesson_id)

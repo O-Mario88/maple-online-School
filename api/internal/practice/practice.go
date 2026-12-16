@@ -1,0 +1,279 @@
+// Package practice serves the learner's exam simulator (/learn/paper): the published practice papers
+// (the objective section of a past paper) and one paper with its questions, each with its options, the
+// right one, the worked steps, the marking scheme and the topic it tests, so the app can mark answers as
+// they are chosen, and the learner's own record (record.go): the papers they saved and the attempts they
+// made, marked by the server. A paper also carries how its design names it, its sections, its teacher's
+// walkthroughs and the learner's sitting left part-way (sitting.go). Anyone signed in may practise.
+package practice
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/academic"
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
+)
+
+const pathPapers = "/api/v1/learner/practice-papers/"
+
+// List is GET /api/v1/learner/practice-papers/: newest first.
+type List struct {
+	Papers []Summary `json:"papers"`
+}
+
+type Summary struct {
+	ID          int64  `json:"id"`
+	Board       string `json:"board"`
+	Subject     string `json:"subject"`
+	Year        int    `json:"year"`
+	Paper       string `json:"paper"`
+	Exam        string `json:"exam"`
+	SubjectName string `json:"subject_name"`
+	Title       string `json:"title"`
+	Section     string `json:"section"`
+	Minutes     int    `json:"minutes"`
+	Questions   int    `json:"questions"`
+	// Saved is whether the signed-in learner saved the paper.
+	Saved bool `json:"saved"`
+	// Label is what kind of paper its sitting is, as the curriculum review labelled the past paper.
+	Label string `json:"label"`
+}
+
+// Paper is GET /api/v1/learner/practice-papers/{id}/.
+type Paper struct {
+	ID           int64      `json:"id"`
+	Board        string     `json:"board"`
+	Subject      string     `json:"subject"`
+	Year         int        `json:"year"`
+	Paper        string     `json:"paper"`
+	Exam         string     `json:"exam"`
+	SubjectName  string     `json:"subject_name"`
+	SubjectShort string     `json:"subject_short"`
+	Title        string     `json:"title"`
+	ShortTitle   string     `json:"short_title"`
+	Section      string     `json:"section"`
+	Sub          string     `json:"sub"`
+	Minutes      int        `json:"minutes"`
+	Questions    []Question `json:"questions"`
+	// How the exam simulator names and lays out the paper (sitting.go).
+	Crumbs       []string  `json:"crumbs"`
+	PhoneCrumbs  []string  `json:"phone_crumbs"`
+	Heading      string    `json:"heading"`
+	PhoneHeading string    `json:"phone_heading"`
+	Sections     []Section `json:"sections"`
+	Teacher      *string   `json:"teacher"`
+	VideoURL     *string   `json:"video_url"`
+	// Resume is the signed-in learner's sitting left part-way, to pick up; nil when there is none.
+	Resume *Resume `json:"resume"`
+}
+
+type Question struct {
+	N           int      `json:"n"`
+	Text        string   `json:"text"`
+	FigureURL   *string  `json:"figure_url"`
+	FigureLabel string   `json:"figure_label"`
+	Options     []string `json:"options"`
+	Answer      int      `json:"answer"`
+	Domain      string   `json:"domain"`
+	Summary     string   `json:"summary"`
+	Steps       []Step   `json:"steps"`
+	Scheme      Scheme   `json:"scheme"`
+	Topic       Topic    `json:"topic"`
+	// Walkthrough is the teacher's filmed walkthrough of the question; nil where none was filmed.
+	Walkthrough *Walkthrough `json:"walkthrough"`
+}
+
+// Step is one line of the worked answer; Scheme is how the official scheme awards it; Topic is what it tests.
+type Step struct {
+	Label string `json:"label"`
+	Math  string `json:"math"`
+}
+
+type Scheme struct {
+	Award  string   `json:"award"`
+	Answer string   `json:"answer"`
+	Notes  []string `json:"notes"`
+}
+
+type Topic struct {
+	Title string `json:"title"`
+	Meta  string `json:"meta"`
+}
+
+// Title is how a paper is named ("UCE Mathematics - 2023 Paper 1"), from its exam, subject, year and paper.
+func Title(exam, subject string, year int, paper string) string {
+	return fmt.Sprintf("%s %s - %d %s", exam, subject, year, paper)
+}
+
+type Handler struct {
+	pool        *pgxpool.Pool
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(pathPapers, h.list)
+		r.Get(pathPapers+"{id}/", h.paper)
+		h.mountRecord(r)
+	})
+}
+
+var errNotFound = errors.New("practice paper not found")
+
+// curriculumOf is the curriculum the learner's request is for (docs/global-curriculum.md, G4): 0 while they have
+// none, which leaves only the papers for any curriculum. A curriculum they don't study is academic.ErrNotYours.
+func (h *Handler) curriculumOf(r *http.Request) (int64, error) {
+	c, err := academic.Resolve(r.Context(), dbgen.New(h.pool), identity.UserFrom(r.Context()).ID, academic.Requested(r))
+	switch {
+	case errors.Is(err, academic.ErrChooseCurriculum):
+		return 0, nil
+	case err != nil:
+		return 0, err
+	}
+	return c.Academic.CurriculumID, nil
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	curriculum, err := h.curriculumOf(r)
+	if err != nil {
+		academic.WriteError(w, err)
+		return
+	}
+	rows, err := dbgen.New(h.pool).PublishedPracticePapers(r.Context(), dbgen.PublishedPracticePapersParams{
+		UserID: identity.UserFrom(r.Context()).ID, CurriculumID: curriculum,
+	})
+	if err != nil {
+		serverError(w, fmt.Errorf("read the practice papers: %w", err))
+		return
+	}
+	papers := make([]Summary, 0, len(rows))
+	for _, p := range rows {
+		papers = append(papers, Summary{
+			ID: p.ID, Board: p.Board, Subject: p.Subject, Year: int(p.Year), Paper: p.Paper, Exam: p.Exam,
+			SubjectName: p.SubjectName, Title: Title(p.Exam, p.SubjectName, int(p.Year), p.Paper), Section: p.Section,
+			Minutes: int(p.Minutes), Questions: int(p.Questions), Saved: p.Saved, Label: p.Label,
+		})
+	}
+	httpx.WriteJSON(w, http.StatusOK, List{Papers: papers})
+}
+
+func (h *Handler) paper(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		notFound(w)
+		return
+	}
+	curriculum, err := h.curriculumOf(r)
+	if err != nil {
+		academic.WriteError(w, err)
+		return
+	}
+	paper, err := load(r.Context(), dbgen.New(h.pool), id, curriculum)
+	if err == nil {
+		err = h.describe(r.Context(), &paper, identity.UserFrom(r.Context()).ID)
+	}
+	switch {
+	case errors.Is(err, errNotFound):
+		notFound(w)
+	case err != nil:
+		serverError(w, err)
+	default:
+		httpx.WriteJSON(w, http.StatusOK, paper)
+	}
+}
+
+// load reads a published paper of the curriculum (or for any curriculum) with its questions.
+func load(ctx context.Context, q *dbgen.Queries, id, curriculum int64) (Paper, error) {
+	p, err := q.PublishedPracticePaper(ctx, dbgen.PublishedPracticePaperParams{ID: id, CurriculumID: curriculum})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Paper{}, errNotFound
+	}
+	if err != nil {
+		return Paper{}, fmt.Errorf("read practice paper %d: %w", id, err)
+	}
+	rows, err := q.PracticeQuestions(ctx, id)
+	if err != nil {
+		return Paper{}, fmt.Errorf("read the questions of practice paper %d: %w", id, err)
+	}
+	questions := make([]Question, 0, len(rows))
+	for _, row := range rows {
+		question, err := questionFrom(row)
+		if err != nil {
+			return Paper{}, fmt.Errorf("practice paper %d: %w", id, err)
+		}
+		questions = append(questions, question)
+	}
+	year := int(p.Year)
+	return Paper{
+		ID: p.ID, Board: p.Board, Subject: p.Subject, Year: year, Paper: p.Paper, Exam: p.Exam,
+		SubjectName: p.SubjectName, SubjectShort: p.SubjectShort, Title: Title(p.Exam, p.SubjectName, year, p.Paper),
+		ShortTitle: Title(p.Exam, p.SubjectShort, year, p.Paper), Section: p.Section, Sub: p.Sub, Minutes: int(p.Minutes),
+		Questions: questions,
+	}, nil
+}
+
+func questionFrom(row dbgen.PracticeQuestionsRow) (Question, error) {
+	var steps []Step
+	var scheme Scheme
+	var topic Topic
+	if err := json.Unmarshal(row.Steps, &steps); err != nil {
+		return Question{}, fmt.Errorf("question %d's steps are not valid: %w", row.N, err)
+	}
+	if err := json.Unmarshal(row.Scheme, &scheme); err != nil {
+		return Question{}, fmt.Errorf("question %d's scheme is not valid: %w", row.N, err)
+	}
+	if err := json.Unmarshal(row.Topic, &topic); err != nil {
+		return Question{}, fmt.Errorf("question %d's topic is not valid: %w", row.N, err)
+	}
+	return Question{
+		N: int(row.N), Text: row.Text, FigureURL: figureURL(row.FigureAsset), FigureLabel: row.FigureLabel,
+		Options: orEmpty(row.Options), Answer: int(row.Answer), Domain: row.Domain, Summary: row.Summary,
+		Steps: orEmpty(steps), Scheme: Scheme{Award: scheme.Award, Answer: scheme.Answer, Notes: orEmpty(scheme.Notes)},
+		Topic: topic,
+	}, nil
+}
+
+// figureURL serves a stored figure; a missing or malformed key is no figure.
+func figureURL(key pgtype.Text) *string {
+	if !key.Valid || !site.ValidAssetKey(key.String) {
+		return nil
+	}
+	u := site.AssetURL(key.String)
+	return &u
+}
+
+func orEmpty[T any](xs []T) []T {
+	if xs == nil {
+		return []T{}
+	}
+	return xs
+}
+
+func notFound(w http.ResponseWriter) {
+	httpx.WriteError(w, http.StatusNotFound, "not_found", "We don't have that practice paper.")
+}
+
+func serverError(w http.ResponseWriter, err error) {
+	if !errors.Is(err, context.Canceled) {
+		slog.Error("practice papers", "err", err)
+	}
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}

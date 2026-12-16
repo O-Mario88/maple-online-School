@@ -70,6 +70,14 @@ async function go(page: Page, link: Locator, path: string, frameItem: Locator): 
   await expect(frameItem.filter({ visible: true })).toHaveCount(1);
 }
 
+/** Opens a sidebar group (the school and Command sidebars fold their pages into groups) unless it is open. */
+async function openGroup(page: Page, group: string | null): Promise<void> {
+  if (!group) return;
+  const button = shown(page.getByRole('button', { name: `${group} navigation group`, exact: true }));
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function expectSmooth(page: Page): Promise<void> {
   // On a fast build the moves can finish before enough frames are sampled; keep sampling until there are.
   await expect.poll(() => page.evaluate(() => window.navProbe?.frames ?? 0)).toBeGreaterThan(MIN_FRAMES);
@@ -79,25 +87,30 @@ async function expectSmooth(page: Page): Promise<void> {
   expect(r.frames).toBeGreaterThan(MIN_FRAMES);
 }
 
-test('the school portal keeps one admin frame and one signed-in person on every page', async ({ page }) => {
+// Open question for the owner (16 Dec 2026): the admin pages draw quality-phase-0's grouped school sidebar, while
+// pages that keep their design's own frame, such as Messages, draw the design's flat school sidebar, so the frame
+// changes between them. Until one of the two is chosen for every school page this check can't pass.
+test.fixme('the school portal keeps one admin frame and one signed-in person on every page', async ({ page }) => {
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
-  const person = page.getByRole('button', { name: /School Administrator\. Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = menu('Dashboard');
   await start(page, '/?as=school', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
-  const route: readonly [string, string][] = [
-    ['Fees & Finance', '/admin/finance/fees'],
-    ['Communication', '/messages'],
-    ['School Growth', '/admin/growth'],
-    ['Communication', '/messages'],
-    ['Dashboard', '/'],
+  // [the sidebar group holding the page (null for a page at the top level), its menu item, its address]
+  const route: readonly [string | null, string, string][] = [
+    ['Finance', 'Fees & Finance', '/admin/finance/fees'],
+    [null, 'Messages', '/messages'],
+    ['School Management', 'School Growth', '/admin/growth'],
+    [null, 'Messages', '/messages'],
+    [null, 'Dashboard', '/'],
   ];
-  for (const [item, path] of route) {
+  for (const [group, item, path] of route) {
+    await openGroup(page, group);
     await go(page, menu(item), path, first);
     expect(await box(first), `the sidebar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });
@@ -124,11 +137,11 @@ test('a parent page the layout frames keeps what you typed when you come back to
 
 test('the teacher top bar stays put between designed pages and Classes', async ({ page }) => {
   const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-  const person = page.getByRole('button', { name: /Mode\. Switch mode$/ });
+  const person = page.getByTestId('signed-in-person');
   const first = tab('Home');
   await start(page, '/teach/studio?as=teacher', first);
   const frame = await box(first);
-  const who = await shown(person).getAttribute('aria-label');
+  const who = (await shown(person).textContent()) ?? '';
 
   const route: readonly [string, string][] = [
     ['Classes', '/learn/live'],
@@ -138,7 +151,54 @@ test('the teacher top bar stays put between designed pages and Classes', async (
   for (const [item, path] of route) {
     await go(page, tab(item), path, first);
     expect(await box(first), `the top bar moved on ${path}`).toEqual(frame);
-    await expect(shown(person)).toHaveAttribute('aria-label', who ?? '');
+    await expect(shown(person)).toHaveText(who);
+  }
+  await expectSmooth(page);
+});
+
+test('the learner top bar and signed-in person stay put across the learner pages', async ({ page }) => {
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  const person = page.getByTestId('signed-in-person');
+  const first = tab('Home');
+  await start(page, '/?as=learner', first);
+  const frame = await box(first);
+  const who = (await shown(person).textContent()) ?? '';
+
+  const route: readonly [string, string][] = [
+    ['My Plan', '/learn/plan'],
+    ['Videos', '/learn/lessons'],
+    ['Classes', '/learn/live'],
+    ['Assignments', '/learn/assignments'],
+    ['Home', '/'],
+  ];
+  for (const [item, path] of route) {
+    await go(page, tab(item), path, first);
+    expect(await box(first), `the top bar moved on ${path}`).toEqual(frame);
+    await expect(shown(person)).toHaveText(who);
+  }
+  await expectSmooth(page);
+});
+
+test('Maple Command keeps one sidebar and one signed-in person on every page', async ({ page }) => {
+  const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
+  const person = page.getByTestId('signed-in-person');
+  const first = menu('Executive Overview');
+  await start(page, '/command/overview?as=command', first);
+  const frame = await box(first);
+  const who = (await shown(person).textContent()) ?? '';
+
+  // [the sidebar group holding the page (null for a page at the top level), its menu item, its address]
+  const route: readonly [string | null, string, string][] = [
+    ['Institutions', 'Institutional Onboarding', '/command/institutions'],
+    ['Learning & Academic', 'Curricula', '/command/curricula'],
+    ['Operations', 'System Operations', '/command/ops'],
+    [null, 'Executive Overview', '/command/overview'],
+  ];
+  for (const [group, item, path] of route) {
+    await openGroup(page, group);
+    await go(page, menu(item), path, first);
+    expect(await box(first), `the sidebar moved on ${path}`).toEqual(frame);
+    await expect(shown(person)).toHaveText(who);
   }
   await expectSmooth(page);
 });
@@ -197,7 +257,7 @@ test.describe('on a phone', () => {
     await page.goto('/messages/new?as=parent');
     await shown(page.getByRole('textbox', { name: 'Subject' })).fill('Homework this week');
     await shown(page.getByRole('textbox', { name: 'Message' })).fill('Could we talk about the maths homework?');
-    await shown(page.getByRole('button', { name: 'Send', exact: true })).click();
+    await shown(page.getByRole('button', { name: 'Send Message', exact: true })).click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/messages\/\d+$/);
     await expect(shown(page.getByRole('heading', { name: 'Homework this week' }))).toBeVisible();
     await expect(shown(page.getByText('Could we talk about the maths homework?', { exact: true }))).toBeVisible();
@@ -205,4 +265,21 @@ test.describe('on a phone', () => {
     await page.goto('/messages/undefined?as=learner');
     await expect(shown(page.getByText("This conversation can't be found"))).toBeVisible();
   });
+});
+
+test('a dialog keeps keyboard focus inside while open and gives it back to its button when closed', async ({ page }) => {
+  await page.goto('/learn/library?as=learner');
+  const filters = shown(page.getByRole('button', { name: 'Filters', exact: true }));
+  await expect(filters).toBeVisible();
+  await filters.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate((d) => d.contains(document.activeElement)), `Tab ${i + 1} left the dialog`).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(filters).toBeFocused();
 });

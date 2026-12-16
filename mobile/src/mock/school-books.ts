@@ -2,6 +2,7 @@
  * The school's books for the Chart of Accounts and Journal Entries pages (Green Valley Academy,
  * Term 1 2026). Balances are opening balances plus the posted entries below. Figures are illustrative.
  */
+import { dayLabel } from '@/lib/day-label';
 import type { Account, AccountType, Entry } from '@/features/school/accounting/books';
 
 export interface BookAccount extends Account {
@@ -155,7 +156,7 @@ export interface BookEntry extends Entry {
   attachments: readonly string[];
 }
 
-export const dayLabel = (iso: string): string => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+export { dayLabel };
 
 export const entries: readonly BookEntry[] = seeds.map((s) => ({
   id: s.id,

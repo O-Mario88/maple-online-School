@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -109,5 +110,81 @@ func TestMigrateBuildsAFreshDatabaseFromNothing(t *testing.T) {
 		VALUES ('!', false, 'fresh@test.test', 'Fresh', 'UG', 'student', false, true, false, now(), true) RETURNING id`).Scan(&id)
 	if err != nil || id == 0 {
 		t.Errorf("a fresh database takes new users: %v", err)
+	}
+}
+
+// beforeCBC is the last migration every build has before the CBC programme's first (00051).
+const beforeCBC = 49
+
+// A dry run (docs/curriculum-cbc.md, 8a) starts a copy at an older migration, brings it up to date and
+// takes it back: the version reads where it stands at each step, and rolling back undoes only what is newer.
+func TestADatabaseMigratesToAVersionAndRollsBackToIt(t *testing.T) {
+	ctx := context.Background()
+	pool, err := Open(ctx, scratchURL(t, "maple_rollback_"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	if err := MigrateTo(ctx, pool, beforeCBC); err != nil {
+		t.Fatalf("migrate to %d: %v", beforeCBC, err)
+	}
+	if v, err := MigrationVersion(ctx, pool); err != nil || v != beforeCBC {
+		t.Fatalf("version after migrating to %d = %d, %v", beforeCBC, v, err)
+	}
+	if err := Migrate(ctx, pool); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	latest, err := MigrationVersion(ctx, pool)
+	if err != nil || latest <= beforeCBC {
+		t.Fatalf("latest version = %d, %v", latest, err)
+	}
+	if err := RollbackTo(ctx, pool, beforeCBC); err != nil {
+		t.Fatalf("roll back to %d: %v", beforeCBC, err)
+	}
+	if v, err := MigrationVersion(ctx, pool); err != nil || v != beforeCBC {
+		t.Fatalf("version after rolling back = %d, %v", v, err)
+	}
+	var cbc bool
+	if err := pool.QueryRow(ctx, "SELECT to_regclass('public.resource_alignments') IS NOT NULL").Scan(&cbc); err != nil || cbc {
+		t.Errorf("a table made after the version should be gone after rolling back (present %v, %v)", cbc, err)
+	}
+}
+
+// Behind PgBouncer in transaction mode the pool runs each query as an unnamed statement, keeping no named prepared
+// statements on a server connection another client may get next (phase 30b).
+func TestTransactionPoolingKeepsNoNamedStatements(t *testing.T) {
+	url := os.Getenv("MAPLE_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("MAPLE_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	pool, err := Open(ctx, url, TransactionPooling())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	if mode := pool.Config().ConnConfig.DefaultQueryExecMode; mode != pgx.QueryExecModeDescribeExec {
+		t.Errorf("the query mode: %v", mode)
+	}
+	var n int64
+	if err := pool.QueryRow(ctx, `SELECT $1::bigint + 1`, int64(41)).Scan(&n); err != nil || n != 42 {
+		t.Errorf("a query with a parameter: %d %v", n, err)
+	}
+	var kind string
+	if err := pool.QueryRow(ctx, `SELECT jsonb_typeof($1::jsonb)`, map[string]any{"a": 1}).Scan(&kind); err != nil || kind != "object" {
+		t.Errorf("a map sent as jsonb: %q %v", kind, err)
+	}
+	var named int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_prepared_statements`).Scan(&named); err != nil || named != 0 {
+		t.Errorf("named statements left on the connection: %d %v", named, err)
+	}
+	plain, err := Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if mode := plain.Config().ConnConfig.DefaultQueryExecMode; mode == pgx.QueryExecModeDescribeExec {
+		t.Error("a direct pool uses the extended protocol")
 	}
 }

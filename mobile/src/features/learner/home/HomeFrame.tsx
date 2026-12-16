@@ -13,10 +13,12 @@ import { useSwitcher } from '@/lib/switcher-context';
 import type { MockData } from '@/mock';
 import { openMenuPage } from '@/lib/menu-nav';
 
+import { pageContentWidth, type RefTrim } from '@/lib/layout';
+
 import { FRAME_HEADER, FRAME_SIDE } from './frameBody';
 import { Maple, Radii } from '@/constants/maple';
 import { MapleLogo } from '@/components/brand/MapleLogo';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export type Home = MockData['learner']['learnerHome'];
 
@@ -29,10 +31,10 @@ export const BLUE = Maple.blue;
  * app's one header and sidebar. These references leave a 187px strip for their old sidebar and a
  * 54px strip for their old header; the app shell draws those now, so the strips are cropped off.
  */
-export function HomeCanvas({ refWidth, children }: { refWidth: number; children: ReactNode }) {
+export function HomeCanvas({ refWidth, trim, children }: { refWidth: number; trim?: RefTrim; children: ReactNode }) {
   const width = useContentWidth();
   return (
-    <RefScale width={width} refWidth={refWidth - FRAME_SIDE}>
+    <RefScale width={pageContentWidth(width)} refWidth={refWidth - FRAME_SIDE} trim={trim}>
       <View style={styles.crop}>
         <View style={styles.shift}>{children}</View>
       </View>
@@ -54,7 +56,7 @@ export function HomeSidebar({
 }) {
   return (
     <LinearGradient colors={[Palette.blue950d, Palette.blue950b]} style={styles.side}>
-      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+      <Pressable style={styles.logo} onPress={() => router.push('/')} accessibilityRole="link">
         <MapleLogo markStyle={styles.leaf} />
       </Pressable>
       <View style={styles.nav}>
@@ -90,7 +92,7 @@ export function HomeSidebar({
         <View style={styles.libraryPromo}>
           <Image decorative source={h.sidebarBooks} style={styles.sidebarBooksImg} contentFit="contain" />
           <Text style={styles.promoTitle}>{'Explore the\nDigital Library'}</Text>
-          <Text style={styles.promoSub}>Thousands of books, notes and study resources.</Text>
+          <Text style={styles.promoSub}>Books, notes and study resources for your classes.</Text>
           <Pressable
             style={styles.promoBtn}
             onPress={() => router.push('/learn/library')}
@@ -150,7 +152,7 @@ export function HomeHeader({
         style={styles.me}
         onPress={switcher?.open}
         accessibilityRole="button"
-        accessibilityLabel={`${h.name}, ${h.grade}. Switch mode`}>
+        accessibilityHint="Opens the mode switcher" testID="signed-in-person">
         <Image decorative source={h.avatar} style={styles.avatar} />
         <View>
           <Text style={styles.meName}>{h.name}</Text>
@@ -187,7 +189,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Maple.navy,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: Overlay.whiteA10,
     alignItems: 'center',
   },
   sidebarBooksImg: {

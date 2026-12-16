@@ -1,0 +1,28 @@
+# KICD Grade 10 Biology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_BIO
+design:
+  code: "kicd-g10-biology"
+  title: "KICD Grade 10 Biology Curriculum Design"
+  url: "https://drive.google.com/file/d/146apd-v5RRjkag1oqn214pPStKsSIanK/preview"
+strands:
+  - number: 1
+    name: "Cell Biology and Biodiversity"
+    sub_strands:
+      - {number: 1, name: "Introduction to Biology"}
+      - {number: 2, name: "Specimen Collection and Preservation"}
+      - {number: 3, name: "Cell Structure and Specialisation"}
+      - {number: 4, name: "Chemicals of life"}
+  - number: 2
+    name: "Anatomy and Physiology of Plants"
+    sub_strands:
+      - {number: 1, name: "Nutrition"}
+      - {number: 2, name: "Transport"}
+      - {number: 3, name: "Gaseous Exchange and Respiration"}
+  - number: 3
+    name: "Anatomy and Physiology of Animals"
+    sub_strands:
+      - {number: 1, name: "Nutrition"}
+      - {number: 2, name: "Transport"}
+      - {number: 3, name: "Gaseous Exchange and Respiration"}

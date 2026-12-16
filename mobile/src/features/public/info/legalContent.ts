@@ -1,0 +1,61 @@
+import type { IconName } from '@/lib/icons';
+
+export type InfoCard = { icon: IconName; title: string; body: string; href?: string; link?: string };
+export type InfoBlock =
+  | { kind: 'cards'; title: string; sub?: string; cards: readonly InfoCard[] }
+  | { kind: 'steps'; title: string; steps: readonly { title: string; body: string }[] }
+  | { kind: 'stats'; stats: readonly { value: string; label: string }[] }
+  | { kind: 'faq'; title: string; items: readonly { q: string; a: string }[] }
+  | { kind: 'legal'; updated: string; sections: readonly { title: string; body: string }[] };
+export type InfoLink = { label: string; href: string };
+export type InfoPageData = {
+  nav?: 'Pricing' | 'Curriculums' | 'For Teachers';
+  icon: IconName;
+  eyebrow: string;
+  title: string;
+  sub: string;
+  cta?: InfoLink;
+  second?: InfoLink;
+  blocks: readonly InfoBlock[];
+};
+
+export const LIVE_INFO_PAGES: Record<'terms' | 'privacy', InfoPageData> = {
+  terms: {
+    icon: 'clipboard',
+    eyebrow: 'Legal · Draft for legal review',
+    title: 'Terms of Service',
+    sub: 'The agreement between you and Maple Global Online School when you use our website and apps.',
+    blocks: [
+      {
+        kind: 'legal',
+        updated: '30 November 2026',
+        sections: [
+          { title: 'Your account', body: 'You must give accurate details when you sign up. Learners under 18 join through an invitation from their school or a parent or guardian account.' },
+          { title: 'School fees and payments', body: 'Payments recorded or completed through Maple are receipted in your school currency. Refunds and reversals are managed by your school administrator.' },
+          { title: 'Using Maple safely', body: 'Keep conversations respectful and within Maple, and do not share personal contact details with learners. We may suspend content or accounts that break safeguarding rules.' },
+          { title: 'Content and intellectual property', body: 'Lessons and resources are provided for educational use. Teachers and schools retain ownership of materials they publish.' },
+          { title: 'Contact', body: 'Questions about these terms can be sent through the Help Center.' },
+        ],
+      },
+    ],
+  },
+  privacy: {
+    icon: 'lock',
+    eyebrow: 'Legal · Draft for legal review',
+    title: 'Privacy Policy',
+    sub: 'What we collect, why we collect it and the choices you and your school have.',
+    blocks: [
+      {
+        kind: 'legal',
+        updated: '30 November 2026',
+        sections: [
+          { title: 'What we collect', body: 'Your name, contact details, date of birth (for learners), school memberships and learning progress so we can deliver classes, assessments and reports.' },
+          { title: 'Children’s privacy', body: 'We collect only the information needed for a learner’s schooling. Parents and guardians linked to a learner can review or request deletion of their child’s records.' },
+          { title: 'Who we share it with', body: 'Your teachers and school leaders see your academic progress and attendance. Payment processors receive only what is required to process a fee payment. We never sell personal data.' },
+          { title: 'Data retention', body: 'We retain account data while your account or school membership is active, and delete or anonymize personal data within 90 days of account closure.' },
+          { title: 'Your choices', body: 'Update your profile in Settings, or request a copy or deletion of your data from the Help Center.' },
+        ],
+      },
+    ],
+  },
+};

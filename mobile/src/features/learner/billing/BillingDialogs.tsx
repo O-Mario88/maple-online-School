@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/finance/fees';
 
 import type { BillingState, PayFor, Plan } from './useBilling';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 const NAVY = Maple.navy;
 const BODY = Maple.body;
@@ -75,7 +76,7 @@ function PayDialog({ s, what }: { s: BillingState; what: PayFor }) {
           </Pressable>
         );
       })}
-      <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text>
+      {m ? <Text style={styles.note}>{m.kind === 'card' ? `${m.label} will be charged.` : `We'll send a prompt to ${m.sub}. Approve it with your ${m.kind === 'mtn' ? 'MTN MoMo' : 'Airtel Money'} PIN.`}</Text> : null}
       <Pressable style={[styles.primary, s.paying && styles.busy]} onPress={() => s.pay(what)} disabled={s.paying} accessibilityRole="button">
         <Text style={styles.primaryText}>{s.paying ? 'Waiting for confirmation…' : `Pay ${ugx(p.amount)}`}</Text>
       </Pressable>
@@ -184,7 +185,7 @@ function MethodDialog({ s }: { s: BillingState }) {
   const [kind, setKind] = useState<Network | 'card'>('mtn');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const logo = (k: string) => s.hub.methods.find((m) => m.kind === k)?.logo ?? s.hub.methods[0].logo;
+  const logo = (k: Network | 'card') => s.hub.logos[k];
   const add = () => {
     if (kind === 'card') return;
     const number = validMobileMoney(phone, kind);
@@ -285,7 +286,7 @@ export function BillingDialogs({ s }: { s: BillingState }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(8,12,20,0.5)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint080C14A50 },
   dialog: { width: '100%', maxWidth: 460, maxHeight: '90%', borderRadius: 14, backgroundColor: Maple.surface, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16 },
   title: { fontSize: 17, fontWeight: '700', color: NAVY },

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,13 +7,19 @@ import { HomeHeroDesktop, HomeHeroPhone } from '@/features/public/HomeHero';
 import { HomeNav } from '@/features/public/HomeNav';
 import { LiveStrip } from '@/features/public/LiveStrip';
 import { RefScale } from '@/features/public/home/RefScale';
-import { TryLesson } from '@/features/public/TryLesson';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { HOME_CONTENT } from '@/features/public/home/content';
+import { usePublicLiveClasses } from '@/features/public/home/live-classes';
+import { useSiteHome } from '@/features/public/home/site-home';
+import { Loading } from '@/components/ui';
+import type { Landing } from '@/features/public/home/types';
 import { mockData } from '@/lib/mock';
-import { PUBLIC_PREVIEWS } from '@/lib/navigation';
+import { PUBLIC_PREVIEWS } from '@/lib/public-previews';
 import { LightOnly } from '@/hooks/use-theme';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
+
+/** The sample lesson sits below the hero and live classes, so it loads after the page (its own script on the web). */
+const TryLesson = lazy(() => import('@/features/public/TryLesson').then((m) => ({ default: m.TryLesson })));
 
 /** From this width the page is the reference itself, scaled to fit. */
 const DESKTOP_MIN = 1200;
@@ -41,41 +47,49 @@ export default function WelcomeScreen() {
   const mock = useMemo(() => mockData(), []);
   const { width } = useWindowDimensions();
   const desktop = width >= DESKTOP_MIN;
-
-  if (!mock) {
-    // Deployment builds have no sample data yet; PreviewScreen says "Coming soon".
-    return <PreviewScreen title="Maple Online School">{() => null}</PreviewScreen>;
+  // One page for both builds (D17): the design's sample data, or the API's homepage (seeded from the
+  // design locally) and its live classes; the built-in content stands in until the API has a homepage.
+  const site = useSiteHome(!mock);
+  const live = usePublicLiveClasses(!mock);
+  if (!mock && site === undefined) {
+    return (
+      <LightOnly>
+        <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+          <HomeNav active="Home" />
+          <Loading label="Loading Maple" />
+        </SafeAreaView>
+      </LightOnly>
+    );
   }
-  const landing = mock.publicPages.landing;
+  const landing: Landing = mock ? mock.publicPages.landing : { ...(site ?? HOME_CONTENT), liveClasses: live };
+  const hasLive = landing.liveClasses.length > 0;
   const column = Math.min(width, COLUMN_MAX);
 
   return (
     <LightOnly>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        {desktop ? (
-          <RefScale width={width}>
-            <HomeNav wide fullWidth />
-          </RefScale>
-        ) : (
-          <HomeNav wide={false} />
-        )}
+        <HomeNav active="Home" />
         <PageScroll style={styles.scroll} contentContainerStyle={styles.page}>
           {desktop ? (
             <RefScale width={width}>
               <HomeHeroDesktop landing={landing} />
-              <LiveStrip classes={landing.liveClasses} />
+              {hasLive ? <LiveStrip classes={landing.liveClasses} /> : null}
               <View style={styles.deskGap} />
-              <TryLesson lesson={landing.sampleLesson} />
+              <Suspense fallback={null}>
+                <TryLesson lesson={landing.sampleLesson} />
+              </Suspense>
             </RefScale>
           ) : (
             <View style={[styles.column, { width: column }]}>
               <HomeHeroPhone landing={landing} width={column} />
-              <LiveStrip classes={landing.liveClasses} phone />
+              {hasLive ? <LiveStrip classes={landing.liveClasses} phone /> : null}
               <View style={styles.phoneGap} />
-              <TryLesson lesson={landing.sampleLesson} phone />
+              <Suspense fallback={null}>
+                <TryLesson lesson={landing.sampleLesson} phone />
+              </Suspense>
             </View>
           )}
-          <DesignFooter />
+          {mock ? <DesignFooter /> : null}
         </PageScroll>
       </SafeAreaView>
     </LightOnly>

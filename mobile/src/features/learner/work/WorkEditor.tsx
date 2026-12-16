@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { type ReactNode, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -42,7 +42,7 @@ function Toolbar({ s, editing, setEditing, tall, setTall, phone }: { s: WorkStat
           setHeading(!heading);
         }}
         accessibilityRole="button"
-        accessibilityLabel="Toggle heading on this line">
+        accessibilityLabel={`${heading ? 'Heading' : 'Paragraph'}: toggle a heading on this line`}>
         <Text style={styles.paraText}>{heading ? 'Heading' : 'Paragraph'}</Text>
         <Icon name="chevronDown" size={12} color={INK} />
       </Pressable>
@@ -88,7 +88,7 @@ function TextPane({ s, phone }: { s: WorkState; phone: boolean }) {
           />
         ) : (
           <ScrollView>
-            <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel="Edit your answers">
+            <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityHint="Edit your answers">
               <MathDoc text={e.text} size={phone ? 13.5 : 14.5} />
             </Pressable>
           </ScrollView>
@@ -114,7 +114,7 @@ function CodePane({ s }: { s: WorkState }) {
   );
 }
 
-function FileRow({ icon, title, meta, onPress }: { icon: number; title: string; meta: string; onPress?: () => void }) {
+function FileRow({ icon, title, meta, onPress }: { icon: Picture; title: string; meta: string; onPress?: () => void }) {
   return (
     <View style={styles.file}>
       <Image decorative source={icon} style={styles.fileIcon} />
@@ -152,7 +152,7 @@ export function WorkEditor({ w, s, phone = false, scanner, viva }: { w: Work; s:
   return (
     <View>
       <Text style={styles.title}>My Work</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist" accessibilityLabel="My Work">
         {TABS.map((t) => {
           const on = s.tab === t.key;
           return (

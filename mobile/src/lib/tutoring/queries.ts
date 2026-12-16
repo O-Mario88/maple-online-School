@@ -1,0 +1,90 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { api } from '@/lib/api/client';
+
+import type { ApiBooking, ApiTutor, ApiWallet } from './from-api';
+
+function fail(error: { detail?: string } | undefined, fallback: string): never {
+  throw new Error(error?.detail ?? fallback);
+}
+
+/** Tutors taking Homework Rescue sessions now, most reviewed first. */
+export function useTutors() {
+  return useQuery({
+    queryKey: ['tutoring', 'tutors'],
+    queryFn: async (): Promise<ApiTutor[]> => {
+      const { data, error } = await api.GET('/api/v1/tutoring/tutors/');
+      if (error || !data) fail(error, 'Could not load tutors.');
+      return data.results;
+    },
+  });
+}
+
+/** Mobile money, or a card, that pays for a session there and then (nothing is held in a wallet). */
+export type TutoringPay = { method: 'mtn_momo' | 'airtel_money'; phone: string };
+
+/** How often to look again while a payment waits to be approved on the payer's phone. */
+const PAYMENT_POLL_MS = 5000;
+
+/** The person's rescue sessions, as learner or tutor; looked at again while a payment is waiting. */
+export function useRescueBookings() {
+  return useQuery({
+    queryKey: ['tutoring', 'bookings'],
+    refetchInterval: (query) => (query.state.data?.some((b) => b.status === 'awaiting_payment') ? PAYMENT_POLL_MS : false),
+    queryFn: async (): Promise<ApiBooking[]> => {
+      const { data, error } = await api.GET('/api/v1/tutoring/bookings/');
+      if (error || !data) fail(error, 'Could not load your sessions.');
+      return data.results;
+    },
+  });
+}
+
+/** The person's Maple wallet. */
+export function useWallet() {
+  return useQuery({
+    queryKey: ['wallet'],
+    queryFn: async (): Promise<ApiWallet> => {
+      const { data, error } = await api.GET('/api/v1/wallet/');
+      if (error || !data) fail(error, 'Could not load your wallet.');
+      return data;
+    },
+  });
+}
+
+/**
+ * Books a rescue paid by mobile money: the booking waits until the payer approves the payment on their
+ * phone, then starts. One key per booking attempt, so a double tap books (and charges) once.
+ */
+export function useBookRescue() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ tutor, key, pay }: { tutor: number; key: string; pay: TutoringPay }): Promise<ApiBooking> => {
+      const { data, error } = await api.POST('/api/v1/tutoring/bookings/', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: { tutor, method: pay.method, phone: pay.phone },
+      });
+      if (error || !data) fail(error, 'Could not book the session.');
+      return data;
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] });
+      void client.invalidateQueries({ queryKey: ['wallet'] });
+    },
+  });
+}
+
+
+/** A tutor sets the time of a session a parent booked (`startsAt` is an ISO time), or declines it (refunded in full). */
+export function useAnswerRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, startsAt }: { id: number; startsAt?: string }): Promise<ApiBooking> => {
+      const { data, error } = startsAt
+        ? await api.POST('/api/v1/tutoring/bookings/{id}/schedule/', { params: { path: { id } }, body: { starts_at: startsAt } })
+        : await api.POST('/api/v1/tutoring/bookings/{id}/decline/', { params: { path: { id } } });
+      if (error || !data) fail(error, 'Could not save that. Please try again.');
+      return data;
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['tutoring', 'bookings'] }),
+  });
+}

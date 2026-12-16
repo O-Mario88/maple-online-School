@@ -7,12 +7,11 @@ import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { useAuth } from '@/lib/auth/auth-context';
 import { MAX_MESSAGE } from '@/lib/squad';
 import { reviewProblem } from '@/lib/review';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 import { Maple } from '@/constants/maple';
 
-type Course = MockData['publicPages']['coursePage'];
+import type { CoursePage as Course } from './types';
 export type NewReview = { name: string; stars: number; text: string; when: string };
 
 /** The surname a catalogue search finds a teacher's courses by ("Mr. James Kato" → "Kato"). */

@@ -1,26 +1,27 @@
+import type { Picture } from '@/components/picture';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pageContentWidth } from '@/lib/layout';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
+import { Button, ErrorText, Loading, useContentWidth, useShell } from '@/components/ui';
 import { ScannerCard, ScannerPanel, VivaCard, VivaPanel } from '@/features/learner/work/Capture';
 import { BLUE, BODY, INK } from '@/features/learner/work/MathText';
 import { WorkEditor } from '@/features/learner/work/WorkEditor';
 import { ChecklistCard, Crumbs, DetailsCard, DueChip, FilesCard, InstructionsCard, ProgressCard, ResourcesCard, SubmitButton } from '@/features/learner/work/WorkSide';
-import { LiveWork } from '@/features/learner/work/LiveWork';
 import { useWork, type Work, type WorkState } from '@/features/learner/work/useWork';
+import { useLearnerAssignmentWork } from '@/features/learner/records-api';
 import { RefScale } from '@/features/public/home/RefScale';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The workspace reference's page (x 18–1176 at 1536 wide); the desktop layout uses its pixels. */
 const WORK_REF_WIDTH = 1158;
-const MAX_DESK_WIDTH = 1400;
 type Top = 'Instructions' | 'My Work' | 'Submit' | 'Feedback';
 const TOP_TABS: readonly { key: Top; icon?: IconName }[] = [{ key: 'Instructions' }, { key: 'My Work', icon: 'notes' }, { key: 'Submit', icon: 'edit' }, { key: 'Feedback', icon: 'star' }];
 
@@ -107,11 +108,10 @@ function Desktop({ w, s }: { w: Work; s: WorkState }) {
   );
 }
 
-function Phone({ w, s, avatar }: { w: Work; s: WorkState; avatar: number }) {
+function Phone({ w, s }: { w: Work; s: WorkState; avatar?: Picture }) {
   const [on, setOn] = useState<Top>('My Work');
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} globe />
       <PageScroll contentContainerStyle={styles.phone}>
         <Crumbs items={w.phoneCrumbs} phone />
         <Text style={styles.titleP} {...PAGE_TITLE}>
@@ -168,16 +168,30 @@ function Toast({ text }: { text: string | null }) {
   );
 }
 
+function LiveAssignmentWork({ id }: { id: string }) {
+  const query = useLearnerAssignmentWork(id);
+
+  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading assignment workspace" /></View>;
+  if (query.isError || !query.data) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load assignment workspace.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  return <WorkView w={query.data} />;
+}
+
 /** Inventory 27: the assignment workspace: maths editor, code and files, camera scanner and 60-second viva. */
 export default function AssignmentWorkScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  // Real builds work on the API's assignment; design builds keep the reference's sample.
-  if (!mock) return <LiveWork id={Number(id)} />;
+  if (!mock) return <LiveAssignmentWork id={String(id ?? '')} />;
   return <WorkView w={mock.learner.assignmentWork} avatar={mock.learner.dashboard.avatar} />;
 }
 
-function WorkView({ w, avatar }: { w: Work; avatar: number }) {
+function WorkView({ w, avatar }: { w: Work; avatar?: Picture }) {
   const s = useWork(w);
   const { wide } = useShell();
   const width = useContentWidth();
@@ -185,7 +199,7 @@ function WorkView({ w, avatar }: { w: Work; avatar: number }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={WORK_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} refWidth={WORK_REF_WIDTH}>
             <Desktop w={w} s={s} />
           </RefScale>
         </PageScroll>
@@ -233,5 +247,6 @@ const styles = StyleSheet.create({
   cardP: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: Maple.blueSelected, backgroundColor: Maple.surface },
   hint: { fontSize: 12.5, color: BODY },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

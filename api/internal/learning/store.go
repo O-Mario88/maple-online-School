@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -20,6 +21,9 @@ type Scope struct {
 	UserID       int64
 	ActiveSchool []int64 // any active membership
 	StaffSchool  []int64 // active membership with a staff role
+	// Learners are whose classes decide the work a non-staff person sees: a learner's own, a parent's
+	// approved children's. Work reaches a learner only when it is set for a class they are enrolled in.
+	Learners []int64
 }
 
 // IsStaff reports whether the person teaches or administers in any school.
@@ -53,13 +57,13 @@ func (s *PostgresStore) Scope(ctx context.Context, userID int64) (Scope, error) 
 func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers bool, page Paging) ([]Assessment, int64, error) {
 	viewer := pgtype.Int8{Int64: sc.UserID, Valid: true}
 	count, err := s.q.CountVisibleAssessments(ctx, dbgen.CountVisibleAssessmentsParams{
-		ViewerID: viewer, SchoolIds: sc.ActiveSchool, PublishedOnly: publishedOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count assignments: %w", err)
 	}
 	rows, err := s.q.ListVisibleAssessments(ctx, dbgen.ListVisibleAssessmentsParams{
-		ViewerID: viewer, SchoolIds: sc.ActiveSchool, PublishedOnly: publishedOnly,
+		AsLearner: !sc.IsStaff(), ViewerID: viewer, SchoolIds: sc.ActiveSchool, LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -77,7 +81,8 @@ func (s *PostgresStore) ListAssessments(ctx context.Context, sc Scope, published
 
 func (s *PostgresStore) GetAssessment(ctx context.Context, sc Scope, id int64, publishedOnly, withAnswers bool) (Assessment, error) {
 	row, err := s.q.GetVisibleAssessment(ctx, dbgen.GetVisibleAssessmentParams{
-		ID: id, ViewerID: pgtype.Int8{Int64: sc.UserID, Valid: true}, SchoolIds: sc.ActiveSchool, PublishedOnly: publishedOnly,
+		ID: id, AsLearner: !sc.IsStaff(), ViewerID: pgtype.Int8{Int64: sc.UserID, Valid: true}, SchoolIds: sc.ActiveSchool,
+		LearnerIds: sc.Learners, PublishedOnly: publishedOnly,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Assessment{}, ErrNotFound
@@ -97,12 +102,40 @@ func (s *PostgresStore) CreateAssessment(ctx context.Context, in NewAssessment) 
 	if err != nil {
 		return Assessment{}, err
 	}
-	row, err := s.q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
+	cfg := in.BuilderConfig
+	if len(cfg) == 0 {
+		cfg = json.RawMessage(`{}`)
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Assessment{}, fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := s.q.WithTx(tx)
+	if len(in.Spaces) > 0 {
+		own, err := q.CountOwnClassSpaces(ctx, dbgen.CountOwnClassSpacesParams{TeacherID: in.CreatedBy, SpaceIds: in.Spaces})
+		if err != nil {
+			return Assessment{}, fmt.Errorf("check class spaces: %w", err)
+		}
+		if own != int64(len(in.Spaces)) {
+			return Assessment{}, ErrNotYourClass
+		}
+	}
+	row, err := q.CreateAssessment(ctx, dbgen.CreateAssessmentParams{
 		Title: in.Title, Instructions: in.Instructions, Type: in.Type, Source: "manual_school_test",
 		MaxScore: maxScore, IsPublished: in.IsPublished, CreatedByID: pgtype.Int8{Int64: in.CreatedBy, Valid: true},
+		DueAt: dueTime(in.DueAt), BuilderConfig: cfg,
 	})
 	if err != nil {
 		return Assessment{}, fmt.Errorf("create assignment: %w", err)
+	}
+	if len(in.Spaces) > 0 {
+		if err := q.SetAssessmentSpaces(ctx, dbgen.SetAssessmentSpacesParams{AssessmentID: row.ID, SpaceIds: in.Spaces}); err != nil {
+			return Assessment{}, fmt.Errorf("set the assignment's classes: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Assessment{}, fmt.Errorf("commit: %w", err)
 	}
 	a := toAssessment(dbgen.ListVisibleAssessmentsRow(row))
 	a.Questions = []Question{}
@@ -316,12 +349,24 @@ func (s *PostgresStore) Grade(ctx context.Context, staffSchools []int64, submiss
 // ---- row conversion -----------------------------------------------------------
 
 func toAssessment(r dbgen.ListVisibleAssessmentsRow) Assessment {
+	var cfg json.RawMessage
+	if len(r.BuilderConfig) > 0 && string(r.BuilderConfig) != "{}" {
+		cfg = json.RawMessage(r.BuilderConfig)
+	}
 	return Assessment{
 		ID: r.ID, Title: r.Title, Instructions: r.Instructions, Type: r.Type, Source: r.Source,
 		MaxScore: decimalString(r.MaxScore), IsPublished: r.IsPublished, CreatedAt: r.CreatedAt.Time,
 		CreatedBy: optionalID(r.CreatedByID), TargetGroup: optionalID(r.TargetGroupID),
 		Term: optionalID(r.TermID), Topic: optionalID(r.TopicID), Window: optionalID(r.WindowID),
+		DueAt: optionalTime(r.DueAt), BuilderConfig: cfg,
 	}
+}
+
+func dueTime(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
 func toSubmission(r dbgen.CreateSubmissionRow) Submission {

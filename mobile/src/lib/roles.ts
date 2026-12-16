@@ -68,7 +68,66 @@ export function admissionsSchools(memberships: readonly SchoolMembership[]): Sch
   return schoolsWithRoles(memberships, ADMISSIONS_ROLES);
 }
 
+/**
+ * Roles that arrange an alternative such as General Science for a learner, and the only ones who see who it is
+ * arranged for. Matches the Go API's roles.Accommodations (docs/curriculum-cbc.md phase 6b).
+ */
+const ACCOMMODATION_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools where the person may see and arrange learners' alternatives. */
+export function accommodationSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, ACCOMMODATION_ROLES);
+}
+
+/**
+ * Roles that run a school's co-curricular programme and may keep any activity on it. Matches the Go API's
+ * roles.CoCurricularLeads (docs/curriculum-ncdc.md section 14, N8a); each activity's patrons keep their own.
+ */
+const CO_CURRICULAR_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools whose co-curricular programme the person runs. */
+export function coCurricularSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, CO_CURRICULAR_ROLES);
+}
+
+/**
+ * Roles that decide whether a school reviews its library and review what its teachers add. Matches the Go API's
+ * roles.LibraryReviewers (docs/curriculum-cbc.md phase 6c).
+ */
+const LIBRARY_REVIEW_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools whose library the person reviews. */
+export function libraryReviewSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, LIBRARY_REVIEW_ROLES);
+}
+
+/**
+ * Roles that write schemes of work and plan lessons, and those that approve schemes and read every one of their
+ * school's. Match the Go API's roles.SchemeWriters and roles.SchemeApprovers (docs/curriculum-cbc.md phase 6d).
+ */
+const SCHEME_WRITER_ROLES = new Set(['class_teacher', 'subject_teacher', 'headteacher', 'deputy', 'dos']);
+const SCHEME_APPROVER_ROLES = new Set(['headteacher', 'deputy', 'dos']);
+
+/** Schools where the person writes schemes of work, and whether they approve them there. */
+export function schemeSchools(memberships: readonly SchoolMembership[]): (SchoolRef & { approves: boolean })[] {
+  const approves = new Set(schoolsWithRoles(memberships, SCHEME_APPROVER_ROLES).map((s) => s.id));
+  return schoolsWithRoles(memberships, SCHEME_WRITER_ROLES).map((s) => ({ ...s, approves: approves.has(s.id) }));
+}
+
+/** Schools where the person is on the staff: where they can run the QR scanner. Matches the Go API's roles.Staff. */
+export function staffSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, STAFF_ROLES);
+}
+
 /** Schools the person leads: where they can change the timetable, terms, rooms and report cards. */
+/** Roles that keep a school's own library in School admin › Library. Matches the Go API's schoollibrary keepers. */
+const LIBRARY_ROLES = new Set([...LEADER_ROLES, 'librarian']);
+
+/** Schools whose library the person keeps. */
+export function librarySchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
+  return schoolsWithRoles(memberships, LIBRARY_ROLES);
+}
+
 export function leaderSchools(memberships: readonly SchoolMembership[]): SchoolRef[] {
   return schoolsWithRoles(memberships, LEADER_ROLES);
 }

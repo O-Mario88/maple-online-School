@@ -2,7 +2,7 @@ import type { components } from '@/lib/api/schema';
 
 import type { ApplicationForm } from '@/features/learner/schools/applicationForm';
 
-import { formatDay, networkData, toApplicationBody, toCard } from './school-network';
+import { draftForm, formatDay, networkData, toApplicationBody, toCard } from './school-network';
 
 type ApiSchool = components['schemas']['NetworkSchool'];
 
@@ -29,8 +29,20 @@ const school = (over: Partial<ApiSchool> = {}): ApiSchool => ({
   views: 5200,
   listed_at: '2026-03-01T09:00:00Z',
   apply: { intake: 'Term 1, 2027', fee_ugx: 50000, programs: ['Senior Five (S.5)'], documents: [{ id: 'report', label: 'Latest report card' }] },
+  photo: null,
+  crest: null,
+  rating: null,
+  reviews: 0,
+  km: null,
+  tags: [],
+  featured: false,
+  kind: null,
+  teachers: 0,
+  photos: [],
   ...over,
 });
+
+const NO_PREFS = { district: null, curriculum: null, level: null, stay: null, subjects: [] };
 
 describe('School Network from the API', () => {
   test('dates read like the design: 1 Nov 2026', () => {
@@ -39,7 +51,7 @@ describe('School Network from the API', () => {
   });
 
   test('a school becomes a card with its results, admissions, exam centre and published facts', () => {
-    const c = toCard(school());
+    const c = toCard(school(), '');
     expect(c).toMatchObject({
       id: '7',
       name: 'Lakeview International School',
@@ -56,17 +68,30 @@ describe('School Network from the API', () => {
     });
   });
 
-  test('Maple does not know distance or reviews yet, so it never makes them up', () => {
-    const c = toCard(school());
+  test('a school without pictures, reviews or a known distance shows none, never made up', () => {
+    const c = toCard(school(), 'https://api.test');
     expect(c.km).toBeNull();
     expect(c.rating).toBeNull();
     expect(c.reviews).toBe(0);
     expect(c.photo).toBeUndefined();
+    expect(c.crest).toBeUndefined();
+  });
+
+  test("the card's campus photo, crest, reviews and distance come from Maple", () => {
+    const c = toCard(school({ photo: '/api/v1/site/assets/network/campus.png', crest: '/api/v1/site/assets/network/crest.png', rating: 4.8, reviews: 286, km: 12 }), 'https://api.test');
+    expect(c.photo).toEqual({ uri: 'https://api.test/api/v1/site/assets/network/campus.png' });
+    expect(c.crest).toEqual({ uri: 'https://api.test/api/v1/site/assets/network/crest.png' });
+    expect(c).toMatchObject({ rating: 4.8, reviews: 286, km: 12 });
+  });
+
+  test('the chips are the ones the school chose, when it chose some', () => {
+    expect(toCard(school({ tags: ['UNEB', 'Cambridge', 'Online'] }), '').tags).toEqual(['UNEB', 'Cambridge', 'Online']);
   });
 
   test('missing facts read honestly: no pass rate, open all year, rolling, fees on request, hidden views', () => {
     const c = toCard(
       school({ pass_rate: null, established: null, views: null, exam_centre: null, mode: 'Online', admissions: { opens: null, deadline: null, fee_min_ugx: null, fee_max_ugx: null, requirements: [] } }),
+      '',
     );
     expect(c.passRate).toBeNull();
     expect(c.passLabel).toBe('Pass rate');
@@ -87,7 +112,10 @@ describe('School Network from the API', () => {
         { school: 9, status: 'started' },
         { school: 7, status: 'submitted' },
       ],
+      prefs: NO_PREFS,
+      plans: [],
       today: '2026-11-05',
+      apiBase: '',
     });
     expect(net.saved).toEqual(['9']);
     expect(net.applications).toEqual([
@@ -104,8 +132,32 @@ describe('School Network from the API', () => {
     expect(net.plans).toEqual([]);
   });
 
+  test("the learner's own matching choices and the plans for schools come from Maple", () => {
+    const net = networkData({
+      schools: [],
+      saved: [],
+      applications: [],
+      prefs: { district: 'Kampala', curriculum: 'UNEB', level: null, stay: 'Day & Boarding', subjects: ['STEM'] },
+      plans: [
+        { id: 'launch', name: 'Maple Launch', price_term_ugx: 1500000, popular: false },
+        { id: 'growth', name: 'Maple Growth', price_term_ugx: 3500000, popular: true },
+      ],
+      today: '2026-11-05',
+      apiBase: '',
+    });
+    expect(net.prefs).toEqual({ district: 'Kampala', curriculum: 'UNEB', stay: 'Day & Boarding', subjects: ['STEM'] });
+    expect(net.plans).toEqual([
+      { id: 'launch', name: 'Launch', from: false, priceUGX: 1500000, popular: false },
+      { id: 'growth', name: 'Growth', from: false, priceUGX: 3500000, popular: true },
+    ]);
+  });
+
+  test('with nothing chosen the learner has no matching choices', () => {
+    expect(networkData({ schools: [], saved: [], applications: [], prefs: NO_PREFS, plans: [], today: '2026-11-05', apiBase: '' }).prefs).toEqual({});
+  });
+
   test('the form keeps the shared choice lists, with the last three years, and no sample draft', () => {
-    const { apply } = networkData({ schools: [], saved: [], applications: [], today: '2026-11-05' });
+    const { apply } = networkData({ schools: [], saved: [], applications: [], prefs: NO_PREFS, plans: [], today: '2026-11-05', apiBase: '' });
     expect(apply.years).toEqual(['2024', '2025', '2026']);
     expect(apply.relationships).toContain('Guardian');
     expect(apply.draft).toBeUndefined();
@@ -152,5 +204,35 @@ describe('School Network from the API', () => {
     expect(body.guardian).toMatchObject({ email: 'john@example.com', occupation: 'Accountant' });
     expect(body.current).toEqual({ school: 'Bright Future Junior School', grade: 'P.7' });
     expect(body.academic).toMatchObject({ subjects: ['Physics'], boarding: 'Boarding', needs: 'Asthma inhaler' });
+  });
+
+  test("the learner's newest unsent draft on Maple is the form's draft, at the step they left it", () => {
+    const { apply } = networkData({
+      schools: [],
+      saved: [],
+      applications: [
+        { school: 9, status: 'submitted' },
+        { school: 7, status: 'started', draft: { step: 'academic', form: { first: 'Aisha', guardian: { name: 'John Kato' } } } },
+        { school: 8, status: 'started', draft: { step: 'applicant', form: { first: 'Older' } } },
+      ],
+      prefs: NO_PREFS,
+      plans: [],
+      today: '2026-11-05',
+      apiBase: '',
+    });
+    expect(apply.draft?.schoolId).toBe('7');
+    expect(apply.draft?.step).toBe('academic');
+    expect(apply.draft?.form.first).toBe('Aisha');
+    expect(apply.draft?.form.guardian).toEqual({ name: 'John Kato', relationship: '', phone: '', email: '', occupation: '', address: '' });
+  });
+
+  test('a stored draft is read field by field: anything not a string, list or switch is left blank', () => {
+    const f = draftForm({ first: 42, middle: 'N', academic: { subjects: ['Physics', 3], stream: null }, documents: { report: 'r.pdf', bad: 1 }, consent: 'yes' });
+    expect(f.first).toBe('');
+    expect(f.middle).toBe('N');
+    expect(f.academic.subjects).toEqual(['Physics']);
+    expect(f.academic.stream).toBe('');
+    expect(f.documents).toEqual({ report: 'r.pdf' });
+    expect(f.consent).toBe(false);
   });
 });

@@ -7,6 +7,8 @@ package dbgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const accountByEmailForLink = `-- name: AccountByEmailForLink :one
@@ -69,9 +71,11 @@ func (q *Queries) AccountForLink(ctx context.Context, id int64) (AccountForLinkR
 
 const createAccount = `-- name: CreateAccount :one
 INSERT INTO accounts_user (password, is_superuser, email, full_name, country_code, role, whatsapp_opt_in,
-  is_active, is_staff, date_joined, email_verified)
+  is_active, is_staff, date_joined, email_verified, verified_at, date_of_birth)
 VALUES ($1, false, lower($2), $3, $4,
-  $5, false, true, false, now(), false)
+  $5, false, true, false, now(), false,
+  CASE WHEN $6::boolean THEN now() ELSE NULL END,
+  $7::date)
 RETURNING id
 `
 
@@ -81,6 +85,8 @@ type CreateAccountParams struct {
 	FullName    string
 	CountryCode string
 	Role        string
+	Verified    bool
+	DateOfBirth pgtype.Date
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (int64, error) {
@@ -90,6 +96,8 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (i
 		arg.FullName,
 		arg.CountryCode,
 		arg.Role,
+		arg.Verified,
+		arg.DateOfBirth,
 	)
 	var id int64
 	err := row.Scan(&id)

@@ -1,8 +1,7 @@
 import { Image } from '@/components/picture';
-import { type Href, router } from 'expo-router';
+import { router } from 'expo-router';
 import { type ReactNode, useCallback } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
@@ -14,8 +13,9 @@ import { openMenuPage } from '@/lib/menu-nav';
 
 import { BLUE, BODY, INK, LINE, RED } from './TeacherParts';
 import { Maple } from '@/constants/maple';
-import { isNarrowPhone } from '@/lib/layout';
 import { MapleLogo } from '@/components/brand/MapleLogo';
+import { initialsOf } from '@/features/command/kit/CommandFrame';
+import { Overlay } from '@/constants/palette';
 
 
 /** The teacher top bar's height at the designs' scale. */
@@ -78,7 +78,8 @@ const LIVE_TABS: readonly { label: TopTab; icon: IconName; go: TeacherDest }[] =
 /** Who the frame shows in its header: name, photo, unread alerts and mode (as the reference prints it). */
 export interface TeacherMe {
   name: string;
-  avatar: number;
+  /** Their picture; real builds have none for now, so the chip shows their initials in its place. */
+  avatar?: number;
   notifications: number;
   mode: string;
 }
@@ -98,7 +99,7 @@ function Bell({ count, size = 22 }: { count: number; size?: number }) {
 
 function Logo({ small = false, markOnly = false }: { small?: boolean; markOnly?: boolean }) {
   return (
-    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link" accessibilityLabel="Maple home">
+    <Pressable style={styles.logo} onPress={() => openMenuPage('/')} accessibilityRole="link">
       <MapleLogo markStyle={small ? styles.leafSmall : styles.leaf} markOnly={markOnly} />
     </Pressable>
   );
@@ -150,8 +151,14 @@ export function TeacherTopBar({
         <Icon name="chevronDown" size={12} color={INK} />
       </LanguageMenu>
       <Bell count={me.notifications} />
-      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}, ${me.mode}. Switch mode`}>
-        <Image decorative source={me.avatar} style={styles.avatar} />
+      <Pressable style={styles.me} onPress={switcher?.open} accessibilityRole="button" accessibilityHint="Opens the mode switcher" testID="signed-in-person">
+        {me.avatar !== undefined ? (
+          <Image decorative source={me.avatar} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.initials]}>
+            <Text style={styles.initialsText}>{initialsOf(me.name)}</Text>
+          </View>
+        )}
         <View style={styles.meText}>
           <Text style={styles.meName} numberOfLines={1}>
             {me.name}
@@ -285,30 +292,6 @@ export function TeacherGrowSideNav({
   );
 }
 
-/** The phone header from the references: menu, logo, alerts and the teacher's name. */
-export function TeacherPhoneTop({ me }: { me: TeacherMe }) {
-  const switcher = useSwitcher();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  return (
-    <View style={[styles.phoneTop, { paddingTop: insets.top, height: 60 + insets.top }]}>
-      <Pressable onPress={() => router.push('/more' as Href)} accessibilityRole="button" accessibilityLabel="Menu" hitSlop={8}>
-        <Icon name="menu" size={22} color={INK} />
-      </Pressable>
-      <Logo small markOnly={isNarrowPhone(width)} />
-      <View style={styles.flex} />
-      <Bell count={me.notifications} size={21} />
-      <Pressable style={styles.phoneMe} onPress={switcher?.open} accessibilityRole="button" accessibilityLabel={`${me.name}. Switch mode`}>
-        <Image decorative source={me.avatar} style={styles.phoneAvatar} />
-        <View style={styles.phoneText}>
-          <Text style={styles.phoneName} numberOfLines={1}>{me.name}</Text>
-          <Text style={styles.phoneMode} numberOfLines={1}>{me.mode}</Text>
-        </View>
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   bar: { height: TEACHER_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, borderRadius: 10, backgroundColor: Maple.surface, borderWidth: 1, borderColor: LINE },
@@ -334,11 +317,13 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: '700', color: Maple.surface },
   me: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 6 },
   avatar: { width: 38, height: 38, borderRadius: 19 },
+  initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.blueSoft },
+  initialsText: { fontSize: 14, fontWeight: '800', color: INK },
   meName: { fontSize: 13, fontWeight: '700', color: INK },
   meText: { maxWidth: 112 },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   meMode: { flexShrink: 1, fontSize: 11, color: BODY },
-  side: { width: 175, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: LINE },
+  side: { width: 175, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 10, backgroundColor: Overlay.whiteA70, borderWidth: 1, borderColor: LINE },
   sideTitle: { fontSize: 17, fontWeight: '800', color: INK, marginLeft: 8, marginBottom: 10 },
   sideTitleDense: { fontSize: 15 },
   sideList: { gap: 3 },
@@ -350,16 +335,10 @@ const styles = StyleSheet.create({
   sideDense: { paddingHorizontal: 6 },
   sideItemDense: { gap: 8, paddingHorizontal: 7 },
   sideBadge: { minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: RED },
-  growSide: { width: 158, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1, borderColor: LINE },
+  growSide: { width: 158, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10, backgroundColor: Overlay.whiteA75, borderWidth: 1, borderColor: LINE },
   growHeading: { fontSize: 12.5, fontWeight: '800', color: INK, marginLeft: 8, marginBottom: 6 },
   growList: { gap: 2 },
   growSideItem: { height: 31, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 8, borderRadius: 7 },
   growSideText: { flex: 1, fontSize: 11.5, color: Maple.navy, letterSpacing: -0.1 },
   growDivider: { height: 1, backgroundColor: LINE, marginVertical: 9 },
-  phoneTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, backgroundColor: Maple.surface, borderBottomWidth: 1, borderColor: LINE },
-  phoneMe: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
-  phoneAvatar: { width: 32, height: 32, borderRadius: 16 },
-  phoneText: { maxWidth: 92, flexShrink: 1, minWidth: 0 },
-  phoneName: { fontSize: 11.5, fontWeight: '700', color: INK },
-  phoneMode: { fontSize: 9.5, color: BODY },
 });

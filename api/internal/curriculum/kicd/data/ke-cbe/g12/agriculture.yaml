@@ -1,0 +1,31 @@
+# KICD Grade 12 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_AGRI
+design:
+  code: "kicd-g12-agriculture"
+  title: "KICD Grade 12 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/1gfH3cDl2282221lDeCgFHmdNhLhr6U2t/preview"
+strands:
+  - number: 1
+    name: "Crop Production"
+    sub_strands:
+      - {number: 1, name: "Soil Erosion Control: cut-off drains, terraces, gabions"}
+      - {number: 2, name: "Ornamental Cropping"}
+      - {number: 3, name: "Crop Protection: Disease Control"}
+      - {number: 4, name: "Forage Crops: types, growing, ensiling"}
+  - number: 2
+    name: "Animal Production"
+    sub_strands:
+      - {number: 1, name: "Livestock Nutrition"}
+      - {number: 2, name: "Animal Breeding"}
+      - {number: 3, name: "Animal Health: Disease Control"}
+      - {number: 4, name: "Non-conventional Livestock and Companion Animals"}
+  - number: 3
+    name: "Agricultural Technologies and Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Urban and Peri-urban Agriculture"}
+      - {number: 2, name: "Powered Agricultural Implements"}
+      - {number: 3, name: "Agricultural Biotechnology"}
+      - {number: 4, name: "Agribusiness Accounts: balance sheet, profit and loss account"}
+      - {number: 5, name: "Business and Career Opportunities in Agriculture"}

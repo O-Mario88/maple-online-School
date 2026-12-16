@@ -1,0 +1,22 @@
+# KICD Grade 10 Chemistry, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_CHEM
+design:
+  code: "kicd-g10-chemistry"
+  title: "KICD Grade 10 Chemistry Curriculum Design"
+  url: "https://drive.google.com/file/d/1R293rOfFoxio7GqwY-mVAolmLDnnHnQ2/preview"
+strands:
+  - number: 1
+    name: "Inorganic Chemistry"
+    sub_strands:
+      - {number: 1, name: "Introduction to Chemistry"}
+      - {number: 2, name: "The Atom"}
+      - {number: 3, name: "The periodic Table"}
+      - {number: 4, name: "Chemical Bonding"}
+      - {number: 5, name: "Periodicity"}
+  - number: 2
+    name: "Physical Chemistry"
+    sub_strands:
+      - {number: 1, name: "Acids and Bases"}
+      - {number: 2, name: "Introduction to Salts"}

@@ -4,14 +4,13 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import { Brand } from '@/features/public/palette';
-import { toast } from '@/lib/toast';
+import type { ClassLayout } from '@/lib/classroom';
 import type { MockData } from '@/mock';
 
 type Room = MockData['shared']['classroom'];
 /** Rail items that open in a sheet rather than the side panel. */
 export type SheetRail = 'resources' | 'polls' | 'rooms' | 'recording';
 export const isSheetRail = (key: string): key is SheetRail => key === 'resources' || key === 'polls' || key === 'rooms' || key === 'recording';
-export type ClassLayout = 'full' | 'focus';
 
 function Poll({ poll }: { poll: Room['poll'] }) {
   const [vote, setVote] = useState<number | null>(null);
@@ -43,13 +42,14 @@ export function RailSheet({ rail, room, onClose }: { rail: SheetRail | null; roo
     <Sheet visible={rail != null} title={rail ? TITLES[rail] : ''} onClose={onClose}>
       {rail === 'resources'
         ? room.resources.map((r) => (
-            <Pressable key={r.title} style={styles.option} onPress={() => toast(`${r.title} saved for offline study`)} accessibilityRole="button" accessibilityLabel={`Download ${r.title}`}>
-              <Icon name="download" size={18} color={Brand.blue} />
+            // The teacher's files for the class; the sample has no files behind them, so nothing offers to download one.
+            <View key={r.title} style={styles.option}>
+              <Icon name="doc" size={18} color={Brand.blue} />
               <View style={styles.flex}>
                 <Text style={styles.strong}>{r.title}</Text>
                 <Text style={styles.muted}>{r.meta}</Text>
               </View>
-            </Pressable>
+            </View>
           ))
         : null}
       {rail === 'polls' ? <Poll poll={room.poll} /> : null}

@@ -43,6 +43,25 @@ export const storefrontEditor = {
   bio: 'Passionate about making mathematics simple, engaging, and confident for every learner. I help students from primary to O-Level build strong foundations, improve exam performance, and develop a love for problem solving through clear explanations and practical examples.',
   videoDuration: '02:15',
   timezone: 'East Africa Time (EAT)',
+  introVideoUrl: 'https://maple.school/videos/sarah-intro.mp4',
+  tutoring: { priceMinor: 40000, currency: 'UGX', minutes: 60, available: true },
+  /** Learners taught, counting those from before Maple held the teacher's records. */
+  studentsCount: 102,
+  /** The latest reviews with words; rating and reviewsCount count every review. */
+  reviews: [
+    {
+      learner: 'Mary N.',
+      rating: 5,
+      text: 'Ms. Sarah breaks down quadratic equations so clearly. My test score jumped from 68% to 89%!',
+      at: '2026-12-01T10:00:00Z',
+    },
+    {
+      learner: 'Daniel O.',
+      rating: 5,
+      text: 'Patient, structured, and always shares worked practice sheets right after each session.',
+      at: '2026-11-26T15:30:00Z',
+    },
+  ],
   subjects: [
     {
       id: 'sub-1',
@@ -90,6 +109,7 @@ export const storefrontEditor = {
   promotion: {
     status: 'Active',
     title: '10% Off First Class',
+    discountPercent: 10,
     description:
       "Get 10% off your first 1-on-1 tutoring session. Let's build your confidence in maths!",
     validRange: '1 Oct – 31 Dec 2026',

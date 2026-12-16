@@ -1,0 +1,36 @@
+# KICD Grade 12 Business Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_BUS
+design:
+  code: "kicd-g12-business-studies"
+  title: "KICD Grade 12 Business Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/15pl2sGv6-x3hYyZPrn0QavTz0toPXZ9h/preview"
+strands:
+  - number: 1
+    name: "Business and its Environment"
+    sub_strands:
+      - {number: 1, name: "Types of Business Ownership"}
+      - {number: 2, name: "Networking in Business"}
+      - {number: 3, name: "Entrepreneurship"}
+      - {number: 4, name: "Marketing"}
+  - number: 2
+    name: "Financial Records in Business"
+    sub_strands:
+      - {number: 1, name: "Income Statement"}
+      - {number: 2, name: "Statement of Financial Position"}
+      - {number: 3, name: "Cash Flow Statement"}
+      - {number: 4, name: "End-of-Year Adjustments"}
+  - number: 3
+    name: "Business and Money Management"
+    sub_strands:
+      - {number: 1, name: "Insurance"}
+      - {number: 2, name: "Foreign Exchange Markets"}
+      - {number: 3, name: "Money Markets"}
+  - number: 4
+    name: "Government and Global Influence in Business"
+    sub_strands:
+      - {number: 1, name: "Public Finance"}
+      - {number: 2, name: "Inflation"}
+      - {number: 3, name: "Economic Integration"}
+      - {number: 4, name: "National Income"}

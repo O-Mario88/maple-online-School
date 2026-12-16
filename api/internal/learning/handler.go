@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -79,6 +80,17 @@ func (h *Handler) scope(w http.ResponseWriter, r *http.Request) (identity.User, 
 		serverError(w, "load scope", err)
 		return user, Scope{}, false
 	}
+	if sc.IsStaff() {
+		return user, sc, true
+	}
+	sc.Learners = []int64{user.ID}
+	if user.Role == "parent" {
+		kids, allowed := h.childrenFor(w, r, user.ID)
+		if !allowed {
+			return user, Scope{}, false
+		}
+		sc.Learners = kids
+	}
 	return user, sc, true
 }
 
@@ -126,6 +138,10 @@ type createAssessmentRequest struct {
 	Type         string          `json:"type"`
 	MaxScore     json.RawMessage `json:"max_score"`
 	IsPublished  bool            `json:"is_published"`
+	// DueAt is optional; when given it must be an RFC 3339 time that hasn't passed.
+	DueAt *string `json:"due_at"`
+	// BuilderConfig holds optional format, rubric criteria, target classes, and delivery settings.
+	BuilderConfig json.RawMessage `json:"builder_config"`
 	// Accepted for compatibility with the Django API and ignored.
 	Source json.RawMessage `json:"source"`
 }
@@ -152,6 +168,10 @@ func (h *Handler) createAssessment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, err := h.store.CreateAssessment(r.Context(), in)
+	if errors.Is(err, ErrNotYourClass) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "Choose classes you teach.")
+		return
+	}
 	if err != nil {
 		serverError(w, "create assignment", err)
 		return
@@ -182,7 +202,71 @@ func validateAssessment(req createAssessmentRequest, author int64) (NewAssessmen
 		}
 		maxScore = v
 	}
-	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished, CreatedBy: author}, ""
+	due, problem := parseDue(req.DueAt, time.Now())
+	if problem != "" {
+		return NewAssessment{}, problem
+	}
+	var cfg json.RawMessage
+	var spaces []int64
+	if len(req.BuilderConfig) > 0 && string(req.BuilderConfig) != "null" {
+		var obj map[string]any
+		if err := json.Unmarshal(req.BuilderConfig, &obj); err != nil {
+			return NewAssessment{}, "Builder configuration must be a valid JSON object."
+		}
+		cfg = req.BuilderConfig
+		var problem string
+		if spaces, problem = classSpaces(req.BuilderConfig); problem != "" {
+			return NewAssessment{}, problem
+		}
+	}
+	return NewAssessment{Title: title, Instructions: instructions, Type: kind, MaxScore: maxScore, IsPublished: req.IsPublished,
+		CreatedBy: author, DueAt: due, BuilderConfig: cfg, Spaces: spaces}, ""
+}
+
+// maxClassSpaces bounds how many classes one piece of work can be set for.
+const maxClassSpaces = 50
+
+// classSpaces reads the class spaces the work is set for from builder_config.class_ids, once each.
+func classSpaces(cfg json.RawMessage) ([]int64, string) {
+	var body struct {
+		ClassIDs []int64 `json:"class_ids"`
+	}
+	if err := json.Unmarshal(cfg, &body); err != nil {
+		return nil, "Classes must be a list of class ids."
+	}
+	seen := make(map[int64]bool, len(body.ClassIDs))
+	out := make([]int64, 0, len(body.ClassIDs))
+	for _, id := range body.ClassIDs {
+		if id <= 0 {
+			return nil, "Classes must be a list of class ids."
+		}
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	if len(out) > maxClassSpaces {
+		return nil, "Set work for at most 50 classes at a time."
+	}
+	return out, ""
+}
+
+// dueGrace lets a due time a moment in the past through (a slow phone, a clock a little behind).
+const dueGrace = 5 * time.Minute
+
+// parseDue reads an optional due time. Work can't be due before it is set, so a time already past is refused.
+func parseDue(raw *string, now time.Time) (*time.Time, string) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return nil, ""
+	}
+	due, err := time.Parse(time.RFC3339, strings.TrimSpace(*raw))
+	if err != nil {
+		return nil, "Due date must be a date and time like 2026-11-14T17:00:00+03:00."
+	}
+	if due.Before(now.Add(-dueGrace)) {
+		return nil, "The due date has already passed. Choose a later date."
+	}
+	return &due, ""
 }
 
 // ---- submissions --------------------------------------------------------------

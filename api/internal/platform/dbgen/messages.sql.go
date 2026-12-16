@@ -60,8 +60,8 @@ func (q *Queries) CountThreadsFor(ctx context.Context, arg CountThreadsForParams
 }
 
 const createThread = `-- name: CreateThread :one
-INSERT INTO msg_threads (school_id, student_id, staff_id, subject, created_by)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO msg_threads (school_id, student_id, staff_id, subject, category, created_by)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
@@ -70,6 +70,7 @@ type CreateThreadParams struct {
 	StudentID int64
 	StaffID   int64
 	Subject   string
+	Category  string
 	CreatedBy int64
 }
 
@@ -79,6 +80,7 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (int
 		arg.StudentID,
 		arg.StaffID,
 		arg.Subject,
+		arg.Category,
 		arg.CreatedBy,
 	)
 	var id int64
@@ -88,7 +90,15 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (int
 
 const getThread = `-- name: GetThread :one
 SELECT t.id, t.school_id, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
-       t.subject, t.created_at, t.last_message_at
+       t.subject, t.category, t.created_at, t.last_message_at,
+       COALESCE((
+         SELECT c.title
+         FROM classes_class c
+         JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+         WHERE c.teacher_id = t.staff_id AND e.student_id = t.student_id AND e.status = 'active'
+         ORDER BY c.id
+         LIMIT 1
+       ), '')::text AS class_name
 FROM msg_threads t
 JOIN accounts_user su ON su.id = t.student_id
 JOIN accounts_user st ON st.id = t.staff_id
@@ -103,8 +113,10 @@ type GetThreadRow struct {
 	StaffID       int64
 	StaffName     string
 	Subject       string
+	Category      string
 	CreatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
+	ClassName     string
 }
 
 func (q *Queries) GetThread(ctx context.Context, id int64) (GetThreadRow, error) {
@@ -118,9 +130,35 @@ func (q *Queries) GetThread(ctx context.Context, id int64) (GetThreadRow, error)
 		&i.StaffID,
 		&i.StaffName,
 		&i.Subject,
+		&i.Category,
 		&i.CreatedAt,
 		&i.LastMessageAt,
+		&i.ClassName,
 	)
+	return i, err
+}
+
+const getThreadState = `-- name: GetThreadState :one
+SELECT starred, archived, last_read_at
+FROM msg_thread_state
+WHERE thread_id = $1 AND user_id = $2
+`
+
+type GetThreadStateParams struct {
+	ThreadID int64
+	UserID   int64
+}
+
+type GetThreadStateRow struct {
+	Starred    bool
+	Archived   bool
+	LastReadAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetThreadState(ctx context.Context, arg GetThreadStateParams) (GetThreadStateRow, error) {
+	row := q.db.QueryRow(ctx, getThreadState, arg.ThreadID, arg.UserID)
+	var i GetThreadStateRow
+	err := row.Scan(&i.Starred, &i.Archived, &i.LastReadAt)
 	return i, err
 }
 
@@ -142,6 +180,23 @@ func (q *Queries) IsApprovedParent(ctx context.Context, arg IsApprovedParentPara
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const markThreadRead = `-- name: MarkThreadRead :exec
+INSERT INTO msg_thread_state (thread_id, user_id, last_read_at, updated_at)
+VALUES ($1, $2, now(), now())
+ON CONFLICT (thread_id, user_id)
+DO UPDATE SET last_read_at = now(), updated_at = now()
+`
+
+type MarkThreadReadParams struct {
+	ThreadID int64
+	UserID   int64
+}
+
+func (q *Queries) MarkThreadRead(ctx context.Context, arg MarkThreadReadParams) error {
+	_, err := q.db.Exec(ctx, markThreadRead, arg.ThreadID, arg.UserID)
+	return err
 }
 
 const messageContacts = `-- name: MessageContacts :many
@@ -205,13 +260,81 @@ type SharedSchoolParams struct {
 	Student    int64
 }
 
-// Family-staff conversations. Go owns msg_threads and msg_messages (migration 00008).
+// Family-staff conversations. Go owns msg_threads, msg_messages, and msg_thread_state (migrations 00008, 00063).
 // A school where the learner studies and the staff member works (0 if none).
 func (q *Queries) SharedSchool(ctx context.Context, arg SharedSchoolParams) (int64, error) {
 	row := q.db.QueryRow(ctx, sharedSchool, arg.Staff, arg.StaffRoles, arg.Student)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const staffMessageRecipients = `-- name: StaffMessageRecipients :many
+SELECT DISTINCT ON (u.id)
+       u.id,
+       u.full_name,
+       COALESCE(c.title, '')::text AS class_name,
+       COALESCE((
+         SELECT pu.full_name
+         FROM parent_portal_parentstudentlink l
+         JOIN accounts_parentprofile pp ON pp.id = l.parent_profile_id
+         JOIN accounts_user pu ON pu.id = pp.user_id
+         JOIN accounts_studentprofile sp ON sp.id = l.student_profile_id
+         WHERE sp.user_id = u.id AND l.consent_status = 'approved'
+         ORDER BY l.id
+         LIMIT 1
+       ), '')::text AS parent_name
+FROM accounts_user u
+JOIN institutions_institutionmembership ls
+  ON ls.user_id = u.id AND ls.role = 'student' AND ls.status = 'active'
+LEFT JOIN classes_classenrollment e
+  ON e.student_id = u.id AND e.status = 'active'
+LEFT JOIN classes_class c
+  ON c.id = e.enrolled_class_id AND c.teacher_id = $1::bigint
+WHERE u.is_active
+  AND (
+    c.id IS NOT NULL
+    OR ls.institution_id = ANY($2::bigint[])
+  )
+ORDER BY u.id, c.id NULLS LAST
+`
+
+type StaffMessageRecipientsParams struct {
+	Viewer        int64
+	LeaderSchools []int64
+}
+
+type StaffMessageRecipientsRow struct {
+	ID         int64
+	FullName   string
+	ClassName  string
+	ParentName string
+}
+
+// Learners a teacher teaches (or all learners at schools the viewer leads), with primary class & parent name.
+func (q *Queries) StaffMessageRecipients(ctx context.Context, arg StaffMessageRecipientsParams) ([]StaffMessageRecipientsRow, error) {
+	rows, err := q.db.Query(ctx, staffMessageRecipients, arg.Viewer, arg.LeaderSchools)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StaffMessageRecipientsRow{}
+	for rows.Next() {
+		var i StaffMessageRecipientsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FullName,
+			&i.ClassName,
+			&i.ParentName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const teachesStudent = `-- name: TeachesStudent :one
@@ -275,11 +398,28 @@ func (q *Queries) ThreadMessages(ctx context.Context, threadID int64) ([]ThreadM
 
 const threadsFor = `-- name: ThreadsFor :many
 SELECT t.id, t.school_id, t.student_id, su.full_name AS student_name, t.staff_id, st.full_name AS staff_name,
-       t.subject, t.last_message_at,
-       COALESCE(lm.body, '')::text AS last_body, COALESCE(la.full_name, '')::text AS last_author
+       t.subject, t.category, t.last_message_at,
+       COALESCE(lm.body, '')::text AS last_body,
+       COALESCE(la.full_name, '')::text AS last_author,
+       COALESCE(lm.author_id, 0)::bigint AS last_author_id,
+       COALESCE(ts.starred, false)::boolean AS starred,
+       COALESCE(ts.archived, false)::boolean AS archived,
+       ts.last_read_at,
+       COALESCE((
+         SELECT count(*)::int FROM msg_messages m2 WHERE m2.thread_id = t.id
+       ), 0)::int AS message_count,
+       COALESCE((
+         SELECT c.title
+         FROM classes_class c
+         JOIN classes_classenrollment e ON e.enrolled_class_id = c.id
+         WHERE c.teacher_id = t.staff_id AND e.student_id = t.student_id AND e.status = 'active'
+         ORDER BY c.id
+         LIMIT 1
+       ), '')::text AS class_name
 FROM msg_threads t
 JOIN accounts_user su ON su.id = t.student_id
 JOIN accounts_user st ON st.id = t.staff_id
+LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1::bigint
 LEFT JOIN LATERAL (SELECT m.body, m.author_id FROM msg_messages m WHERE m.thread_id = t.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) lm ON true
 LEFT JOIN accounts_user la ON la.id = lm.author_id
 WHERE (t.staff_id = $1::bigint AND EXISTS (
@@ -311,9 +451,16 @@ type ThreadsForRow struct {
 	StaffID       int64
 	StaffName     string
 	Subject       string
+	Category      string
 	LastMessageAt pgtype.Timestamptz
 	LastBody      string
 	LastAuthor    string
+	LastAuthorID  int64
+	Starred       bool
+	Archived      bool
+	LastReadAt    pgtype.Timestamptz
+	MessageCount  int32
+	ClassName     string
 }
 
 // Conversations the person takes part in (as the staff member or a confirmed
@@ -341,9 +488,16 @@ func (q *Queries) ThreadsFor(ctx context.Context, arg ThreadsForParams) ([]Threa
 			&i.StaffID,
 			&i.StaffName,
 			&i.Subject,
+			&i.Category,
 			&i.LastMessageAt,
 			&i.LastBody,
 			&i.LastAuthor,
+			&i.LastAuthorID,
+			&i.Starred,
+			&i.Archived,
+			&i.LastReadAt,
+			&i.MessageCount,
+			&i.ClassName,
 		); err != nil {
 			return nil, err
 		}
@@ -362,4 +516,50 @@ UPDATE msg_threads SET last_message_at = now() WHERE id = $1
 func (q *Queries) TouchThread(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, touchThread, id)
 	return err
+}
+
+const upsertThreadState = `-- name: UpsertThreadState :one
+INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, last_read_at, updated_at)
+VALUES (
+  $1::bigint,
+  $2::bigint,
+  COALESCE($3::boolean, false),
+  COALESCE($4::boolean, false),
+  CASE WHEN $5::boolean THEN now() ELSE NULL END,
+  now()
+)
+ON CONFLICT (thread_id, user_id)
+DO UPDATE SET
+  starred = COALESCE($3::boolean, msg_thread_state.starred),
+  archived = COALESCE($4::boolean, msg_thread_state.archived),
+  last_read_at = CASE WHEN $5::boolean THEN now() ELSE msg_thread_state.last_read_at END,
+  updated_at = now()
+RETURNING starred, archived, last_read_at
+`
+
+type UpsertThreadStateParams struct {
+	ThreadID int64
+	UserID   int64
+	Starred  pgtype.Bool
+	Archived pgtype.Bool
+	MarkRead bool
+}
+
+type UpsertThreadStateRow struct {
+	Starred    bool
+	Archived   bool
+	LastReadAt pgtype.Timestamptz
+}
+
+func (q *Queries) UpsertThreadState(ctx context.Context, arg UpsertThreadStateParams) (UpsertThreadStateRow, error) {
+	row := q.db.QueryRow(ctx, upsertThreadState,
+		arg.ThreadID,
+		arg.UserID,
+		arg.Starred,
+		arg.Archived,
+		arg.MarkRead,
+	)
+	var i UpsertThreadStateRow
+	err := row.Scan(&i.Starred, &i.Archived, &i.LastReadAt)
+	return i, err
 }

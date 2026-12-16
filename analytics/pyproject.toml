@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maple-intelligence"
+version = "0.1.0"
+description = "Maple Online School Python Academic Intelligence, Skill Tree, and Evidence-Based Mastery Engine"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+maple-intelligence = "maple_intelligence.server:main"

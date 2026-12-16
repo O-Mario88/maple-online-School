@@ -1,20 +1,55 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
+import { Button, EmptyState, Loading } from '@/components/ui';
 import { ClassroomView } from '@/features/classroom/ClassroomView';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { resolveSharedAssets, useSharedClassroom } from '@/features/shared/shared-pages-api';
+import { LightOnly } from '@/hooks/use-theme';
+import { API_URL } from '@/lib/api/client';
 import { mockData } from '@/lib/mock';
+import type { MockData } from '@/mock';
 
-/** Inventory 25: Learner Live Session Interface (active live lesson or bootcamp using LiveKit). */
-export default function LiveRoomScreen() {
-  const mock = useMemo(() => mockData(), []);
-  if (!mock) {
+type Room = MockData['shared']['classroom'];
+
+function LiveRoomFromApi({ slug }: { slug: string }) {
+  const query = useSharedClassroom(slug);
+  const room = useMemo(() => (query.data ? (resolveSharedAssets(query.data.room, API_URL) as Room) : null), [query.data]);
+
+  if (query.isPending && !room) {
     return (
-      <PreviewScreen
-        title="Live class"
-        subtitle="Teacher on stage, live whiteboard, lesson notes, transcript, assignments, participants and class chat">
-        {() => null}
-      </PreviewScreen>
+      <LightOnly>
+        <View style={styles.center}>
+          <Loading label="Opening live room" />
+        </View>
+      </LightOnly>
     );
   }
+  if (query.isError || !room) {
+    return (
+      <LightOnly>
+        <EmptyState
+          icon="live"
+          title="This class isn't live"
+          body="Check your live schedule for the next session."
+          action={<Button label="Back to Live Classes" variant="secondary" compact onPress={() => router.replace('/learn/live')} />}
+        />
+      </LightOnly>
+    );
+  }
+  return <ClassroomView room={room} />;
+}
+
+/**
+ * Inventory 25: Learner Live Session Interface (active live lesson or bootcamp).
+ */
+export default function LiveRoomScreen() {
+  const { session } = useLocalSearchParams<{ session?: string }>();
+  const mock = useMemo(() => mockData(), []);
+  if (!mock) return <LiveRoomFromApi slug={String(session ?? 'p7-maths-revision-bootcamp')} />;
   return <ClassroomView room={mock.shared.classroom} />;
 }
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+});

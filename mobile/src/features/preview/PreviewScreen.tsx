@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Badge, EmptyState, Screen } from '@/components/ui';
 import { HomeNav } from '@/features/public/HomeNav';
-import { Brand, PUBLIC_WIDE } from '@/features/public/palette';
+import { Brand } from '@/features/public/palette';
 import { mockData } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { LightOnly } from '@/hooks/use-theme';
@@ -26,16 +26,24 @@ interface PreviewScreenProps {
  * deployment build (no mock data) it says "Coming soon" instead.
  */
 export function PreviewScreen({ publicNav = false, ...props }: PreviewScreenProps) {
-  const { width } = useWindowDimensions();
   if (!publicNav) return <PreviewBody {...props} />;
   return (
-    <LightOnly>
-    <View style={styles.public}>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.nav}>
-        <HomeNav wide={width >= PUBLIC_WIDE} />
-      </SafeAreaView>
+    <PublicFrame>
       <PreviewBody {...props} />
-    </View>
+    </PublicFrame>
+  );
+}
+
+/** The public site's top bar above a page, in the light theme the public site uses. */
+export function PublicFrame({ children }: { children: ReactNode }) {
+  return (
+    <LightOnly>
+      <View style={styles.public}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.nav}>
+          <HomeNav />
+        </SafeAreaView>
+        {children}
+      </View>
     </LightOnly>
   );
 }
@@ -44,8 +52,8 @@ function PreviewBody({ title, subtitle, eyebrow, back = false, width = 'wide', a
   const mock = useMemo(() => mockData(), []);
   if (!mock) {
     return (
-      <Screen back title={title}>
-        <EmptyState icon="clock" title="Coming soon" body="This part of Maple is on its way." />
+      <Screen back title="Page not found">
+        <EmptyState icon="alert" title="Page not found" body="This page isn’t available." />
       </Screen>
     );
   }

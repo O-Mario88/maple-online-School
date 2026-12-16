@@ -1,0 +1,490 @@
+# S5 Economics: the NCDC Advanced Secondary Curriculum Economics Syllabus (2025), Senior Five (planner p. 9, detailed
+# syllabus pp. 11–25), imported as the official syllabus of Curriculum 2025 (docs/curriculum-ncdc.md section 11, N5a).
+# Topics keep the planner's numbers, which run on through S6, its terms and periods. The syllabus names no subtopics, so
+# outcomes stand under their topic; each keeps its printed letter, kinds (va read as v, NR8) and printed page. Price
+# Theory letters its outcomes a, b, d to h and National Income a, b, d to g: there is no c in either. Obvious slips in
+# the printed outcomes are mended, such as "Gross Domestic Product, Gross (GDP), National Product" in National Income a,
+# read as Gross Domestic Product (GDP) and Gross National Product. The year is 288 periods, 96 a term, as the planner
+# gives them. The suggested activities and assessment strategy are Maple's short summaries of the syllabus's own. The
+# syllabus prints no Activities of Integration: each topic's is Maple's own (N5e), scored on bases of assessment for one
+# of its constructs, after the Economics assessment guideline's sample items. Pages are printed pages.
+level: Advanced Secondary
+version: Curriculum 2025
+class: S5
+subject: Economics
+source: ncdc-asc-economics-2025
+
+topics:
+  - code: s5-eco-01
+    name: Introduction to Economics
+    term: 1
+    periods: 16
+    pages: "11–12"
+    constructs: [1]
+    competency: The learner applies key economic concepts and fundamental economic problems through analysing specific data to make proper decisions for personal and community development.
+    outcomes:
+      - {code: s5-eco-01-a, kinds: [u, v, gs], pages: "11", text: "Describe the economic concepts, types of goods, economic questions and fundamental economic problems, in microeconomics."}
+      - {code: s5-eco-01-b, kinds: [s, v, gs], pages: "11", text: "Illustrate and interpret the Production Possibility Frontier (PPF) for effective resource allocation."}
+      - {code: s5-eco-01-c, kinds: [u, s, gs], pages: "12", text: "Analyse the economic systems that determine the allocation and utilisation of resources in different countries."}
+    activities:
+      - Discuss scarcity, choice and opportunity cost, the kinds of goods and the basic economic questions, using examples from the learners' own homes and community.
+      - Plot a production possibility frontier from a production schedule and display the graphs for a gallery walk.
+      - Compare how market, command and mixed economies allocate resources, with countries as examples.
+    assessment:
+      - Watch learners plot and explain their graphs, looking for accuracy and clear reasoning.
+      - Ask learners what a point inside or outside the frontier means for a community's choices.
+      - Check write-ups for correct concepts and sound comparison of economic systems.
+    skills: [critical-thinking, mathematics, communication]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Maize or sunflower for a Kamuli youth group
+      situation: "A youth group in Kamuli has 20 acres, ten members, a borrowed ox-plough and a small fund for seed. They can grow maize, sunflower or a mix of the two. Last season two members left to ride boda bodas and the fertiliser came late, so the group harvested less than its land could give. Some members want the sub-county to tell them what to grow; others want to follow whatever prices the traders offer. The group asks your class to help it choose."
+      support: "The group's production possibilities for one season, in 100 kg bags: A 0 maize and 60 sunflower; B 40 maize and 56 sunflower; C 80 maize and 48 sunflower; D 120 maize and 36 sunflower; E 160 maize and 20 sunflower; F 200 maize and no sunflower. Last season it harvested 100 bags of maize and 30 of sunflower. Its target for next season is 160 bags of maize and 40 of sunflower."
+      tasks:
+        - Explain the scarcity, choice and opportunity cost the group faces, and the kinds of goods involved in its farming.
+        - Plot the group's production possibility frontier, work out the opportunity cost of each extra 40 bags of maize, and explain the shape of the curve.
+        - Mark last season's harvest and next season's target on your graph and explain what each point means for the group.
+        - Compare how a market, a command and a mixed economy would decide what the group grows, and advise the group on how to decide.
+      output: A short report to the group with the frontier, the opportunity costs and the advice.
+      materials: The data, graph paper and a calculator.
+      minutes: 80
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-eco-01-a, s5-eco-01-b, s5-eco-01-c]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic]
+      objective: Uses the production possibility frontier and economic systems to advise on allocating scarce resources.
+      construct: 1
+      teacher_notes: "Each extra 40 bags of maize costs 4, 8, 12, 16 and then 20 bags of sunflower, that is 0.1, 0.2, 0.3, 0.4 and 0.5 bags a bag, so the frontier bows outwards because the land and labour are not equally suited to both crops. At 100 bags of maize the frontier gives 42 bags of sunflower, so last season's 30 lies inside it, showing idle or misused resources. At 160 bags of maize the frontier gives only 20 bags of sunflower, so the target of 40 lies outside it and needs more or better resources, such as irrigation, improved seed or more members. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the group must choose how to use limited land, labour and capital, and how that choice should be made."
+          three: "Identifies the choice with a minor gap."
+          two: "Treats it as a farming question only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Explains scarcity, choice, opportunity cost, the kinds of goods and the three economic systems correctly."
+          three: "Explains most of these correctly."
+          two: "Explains some with errors."
+          one: "Gives little or incorrect economics."
+        - name: Connecting ideas
+          four: "Links the shape of the frontier and the two points to the group's resources and the way it decides."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The graph is accurate and labelled, the costs are correct and the report is clear."
+          three: "Mostly accurate and clear."
+          two: "Partly accurate or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives the group practical advice on what to grow and how to decide, justified by the frontier and the systems."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Explains the basic economic problem
+          outcome: s5-eco-01-a
+          evidence: The explanation of scarcity, choice, opportunity cost and goods
+          further_practice: The concepts are missing or confused.
+          developing: The concepts are named without the group's example.
+          demonstrating: Each concept is explained through the group's choices.
+        - name: Draws and reads the frontier
+          outcome: s5-eco-01-b
+          evidence: The graph, the opportunity costs and the two points
+          further_practice: No frontier is drawn.
+          developing: The frontier is drawn but the costs or points are wrong.
+          demonstrating: The frontier, costs and points are correct and explained.
+        - name: Compares economic systems
+          outcome: s5-eco-01-c
+          evidence: The comparison and advice on how to decide
+          further_practice: The systems are not compared.
+          developing: The systems are described without the group's case.
+          demonstrating: Each system is applied to the group's choice and one is advised.
+
+  - code: s5-eco-02
+    name: Price Theory
+    term: 1
+    periods: 80
+    pages: "13–16"
+    constructs: [1]
+    competency: The learner supports community actors on the efficient allocation of resources, by analysing data on market behaviour and household consumption concerning community welfare.
+    outcomes:
+      - {code: s5-eco-02-a, kinds: [u, v, gs], pages: "13", text: "Analyse economic concepts including market and price, types of price, functions of price in the market, types and characteristics of a market in a market economy."}
+      - {code: s5-eco-02-b, kinds: [u, s, gs], pages: "13", text: "Demonstrate understanding of the theory of demand including, types of demand, demand function, the slope of the demand curve and law of demand, determinants of quantity demanded, change in quantity demanded and change in demand, exceptional demand curves, market demand and its determinants, the indifference curve approach and consumer's equilibrium, deriving the equilibrium of the consumer using the indifference curve approach, and the utility theory as used in a free market economy."}
+      - {code: s5-eco-02-d, kinds: [u, s, gs], pages: "14", text: "Demonstrate understanding of the theory of supply, including the law of supply and deriving the normal supply curve, the supply schedule, the slope of the supply curve, factors influencing supply, aggregate supply, exceptional supply curves, interrelated supply, change in quantity supplied and change in supply in a free market economy."}
+      - {code: s5-eco-02-e, kinds: [u, s, gs], pages: "14", text: "Analyse market equilibrium including the meaning of equilibrium price and quantity, derivation of the market equilibrium, consumer's and producer's surplus."}
+      - {code: s5-eco-02-f, kinds: [u, s, gs], pages: "14", text: "Demonstrate an understanding of elasticity of demand, types of elasticity of demand, types of price elasticity of demand, determinants of price elasticity of demand, incidence of a tax and subsidy, income elasticity of demand and its factors, uses of income elasticity of demand, cross elasticity of demand and their respective interpretation in a market."}
+      - {code: s5-eco-02-g, kinds: [u, s, gs], pages: "15", text: "Illustrate elasticity of supply including the meaning of elasticity of supply, types of elasticity of supply, its computation and interpretation, determinants of elasticity of supply, elasticity and incidence of tax and subsidy, and importance of elasticity of supply in the market."}
+      - {code: s5-eco-02-h, kinds: [u, v, gs], pages: "16", text: "Describe price fluctuations and price control, including causes of price fluctuations of agricultural products compared to industrial products, price control, types and implications of price control in the market."}
+    activities:
+      - Search and discuss markets, kinds of price and what price does, drawing on local markets.
+      - Derive demand and supply curves from schedules, show their exceptions and shifts, and find the consumer's equilibrium with indifference curves.
+      - Use given data to find market equilibrium and consumer's and producer's surplus, and display the graphs for critique.
+      - Compute and interpret elasticities of demand and supply and the incidence of a tax or subsidy, and explain why farm prices swing more than factory prices.
+    assessment:
+      - Watch learners compute and graph, looking for accuracy and use of ICT.
+      - Ask learners what a given elasticity means for a seller or for the government.
+      - Check graphs, computations and write-ups for accuracy and coherence.
+    skills: [critical-thinking, mathematics, ict, cooperation]
+    values: [hard-work, honesty]
+    issues: [socio-economic]
+    integration:
+      title: Pineapple prices at a Kayunga collection centre
+      situation: "Pineapple growers in Kayunga sell to traders who carry the fruit to Kampala. When the main harvest comes in, the price at the collection centre falls sharply, and in the dry months it rises again. The district has proposed a levy on every pineapple sold, and the growers' association wants the government to fix a minimum price of 2,000 shillings a pineapple. The association asks your class to explain the market and advise it."
+      support: "Weekly schedule at the collection centre, price in shillings a pineapple, then thousands of pineapples demanded and supplied: 500, 90 and 10; 1,000, 70 and 30; 1,500, 50 and 50; 2,000, 30 and 70; 2,500, 10 and 90. Both lines are straight. The district's proposed levy is 200 shillings a pineapple, paid by the seller."
+      tasks:
+        - In groups, plot the demand and supply curves from the schedule, using a spreadsheet if one is available, find the market equilibrium and work out the consumer's and producer's surplus.
+        - Compute the price elasticity of demand and of supply for a rise in price from 1,500 to 2,000 shillings, and say what each means for traders and growers.
+        - Show how the levy changes the equilibrium, work out how it is shared between buyers and sellers, and the revenue it raises each week.
+        - Explain why pineapple prices swing more than the prices of factory goods, work out the effect of the minimum price the association wants, and advise it.
+      output: A presentation to the association with the graphs, the calculations and the advice.
+      materials: The data, graph paper or a spreadsheet, and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-eco-02-e, s5-eco-02-f, s5-eco-02-g, s5-eco-02-h]
+      skills: [critical-thinking, mathematics, ict, cooperation]
+      issues: [socio-economic]
+      objective: Analyses a farm market's equilibrium, elasticities, a tax and a price control to advise producers.
+      construct: 1
+      teacher_notes: "Equilibrium is 1,500 shillings and 50,000 pineapples a week. Demand would fall to nothing at 2,750 shillings and supply begins at 250, so the consumer's surplus and the producer's surplus are each 31,250,000 shillings a week. From 1,500 to 2,000 the price elasticity of demand is (−20/50) ÷ (500/1,500) = −1.2, elastic, and of supply 1.2. With the levy the new equilibrium is 1,600 shillings and 46,000 pineapples: buyers pay 100 shillings more and sellers keep 1,400, so the levy is shared equally because the curves are equally steep, and it raises 9,200,000 shillings a week. At a minimum price of 2,000, 70,000 are offered and only 30,000 bought, a surplus of 40,000 pineapples a week that someone must buy, store or process. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the association needs to understand how prices are set and what the levy and minimum price would do."
+          three: "Identifies the need with a minor gap."
+          two: "Addresses the price swings only."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses equilibrium, surplus, elasticity, tax incidence and price control correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the elasticities to who bears the levy and to the surplus a minimum price would cause."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The graphs and calculations are correct and labelled and the presentation is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Gives the association practical advice on the levy and the minimum price, justified by the results."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Finds the market equilibrium and surpluses
+          outcome: s5-eco-02-e
+          evidence: The graph, the equilibrium and the surpluses
+          further_practice: No equilibrium is found.
+          developing: The equilibrium is found but the surpluses are wrong.
+          demonstrating: The equilibrium and both surpluses are correct and shown.
+        - name: Computes elasticity of demand and the levy's incidence
+          outcome: s5-eco-02-f
+          evidence: The elasticity of demand and the levy working
+          further_practice: Neither is computed.
+          developing: One is correct or neither is interpreted.
+          demonstrating: Both are correct and interpreted for buyers and sellers.
+        - name: Computes elasticity of supply
+          outcome: s5-eco-02-g
+          evidence: The elasticity of supply and its meaning
+          further_practice: It is not computed.
+          developing: It is computed without interpretation.
+          demonstrating: It is correct and explained for growers.
+        - name: Explains price swings and price control
+          outcome: s5-eco-02-h
+          evidence: The explanation and the minimum price working
+          further_practice: Price swings are not explained.
+          developing: Causes are listed without the minimum price's effect.
+          demonstrating: The causes and the surplus from the minimum price are explained and weighed.
+
+  - code: s5-eco-03
+    name: Production and Market Structures
+    term: 2
+    periods: 96
+    pages: "17–20"
+    constructs: [4]
+    competency: The learner participates in evaluating local producers by analysing data from surveys to understand the dynamics of production and market settings, and applies this knowledge to efficiently operate firms that support community development.
+    outcomes:
+      - {code: s5-eco-03-a, kinds: [u, v, gs], pages: "17", text: "Analyse the concepts of production, including types, forms, levels, factors, and mobility of factors, as well as division of labour and specialisation, to understand how they contribute to wealth creation in a community."}
+      - {code: s5-eco-03-b, kinds: [s, v, gs], pages: "18", text: "Demonstrate an understanding of a firm, its objectives, size, input-output relationship, the law of diminishing returns, location and localisation, their merits and demerits, survival of firms, and co-existence of small-scale and large-scale firms in the production process."}
+      - {code: s5-eco-03-c, kinds: [s, v, gs], pages: "18", text: "Analyse the theory of costs including types of costs in the short run, relationship between total cost, total variable cost, fixed cost and average costs, average variable costs, marginal cost, economies of scale and diseconomies of scale and performance of firms in terms of output, profits and efficiency in production."}
+      - {code: s5-eco-03-d, kinds: [s, v, gs], pages: "19", text: "Analyse the theory of revenue including types of revenue, their relationship, determination of different types of revenue, profits and losses, and relationship between, total revenue, average revenue, marginal revenue and demand in a firm."}
+      - {code: s5-eco-03-e, kinds: [u, gs], pages: "19", text: "Classify different market structures including, Perfect competition, Monopoly, Monopolistic competition and Oligopoly, while considering the dynamics of price in the market."}
+      - {code: s5-eco-03-f, kinds: [u, s, gs], pages: "19", text: "Examine market structures including Perfect competition, Monopoly, Monopolistic competition, and Oligopoly, considering their characteristics, the relationship between average revenue, marginal revenue, price, and demand, short and long-run equilibrium, break-even, and shutdown points of a firm under perfect competition, advantages, and disadvantages, price discrimination, price determination under oligopoly and forms of non-price competition in a market situation."}
+    activities:
+      - Survey local producers on their factors of production, scale and location, and report on how they create wealth in the community.
+      - Draw cost and revenue curves from given data and relate them to the law of diminishing returns and economies of scale.
+      - Classify market structures and compare their features, using round robin discussion.
+      - Show the short- and long-run equilibrium, break-even and shut-down points of firms, and weigh price discrimination and non-price competition.
+    assessment:
+      - Watch learners gather and analyse survey data, looking for cooperation and sound method.
+      - Ask learners probing questions on why a firm under a given structure behaves as it does.
+      - Check survey reports, curves and calculations for accuracy and analysis.
+    skills: [critical-thinking, mathematics, cooperation, communication]
+    values: [hard-work, integrity]
+    issues: [socio-economic]
+    integration:
+      title: Costs and prices at a Hoima maize mill
+      situation: "A miller in Hoima set up near the maize growers and the main road three years ago. Many mills in the region sell maize flour, so she must take the market price, which has fallen to 100,000 shillings for a 50 kg bag. She is making a loss and is thinking of closing until the price recovers. A neighbouring sub-county has no mill at all, and she has been offered a licence to be its only miller. She asks your class to study her costs and advise her."
+      support: "Her daily costs, in thousands of shillings, for output in bags of flour a day: 0 bags, 200; 1 bag, 280; 2 bags, 340; 3 bags, 390; 4 bags, 450; 5 bags, 530; 6 bags, 630; 7 bags, 760; 8 bags, 920. The 200 at no output is rent, the loan repayment and the watchman."
+      tasks:
+        - Explain the mill's objectives, why it is located where it is, and where the law of diminishing returns shows in its costs.
+        - From the schedule, work out the total variable, average variable, average total and marginal costs, and draw the short-run cost curves.
+        - Work out the total, average and marginal revenue at the market price, the output that gives the best result and the mill's profit or loss each day.
+        - Find the break-even and shut-down prices, advise the miller whether to keep milling, and explain how her output and price would differ if she became the only mill in the neighbouring sub-county.
+      output: A report to the miller with the cost and revenue tables, the curves and the advice.
+      materials: The data, graph paper and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-eco-03-b, s5-eco-03-c, s5-eco-03-d, s5-eco-03-f]
+      skills: [critical-thinking, mathematics, communication]
+      issues: [socio-economic]
+      objective: Analyses a firm's costs and revenue to advise on output, survival and market structure.
+      construct: 4
+      teacher_notes: "Marginal cost runs 80, 60, 50, 60, 80, 100, 130 and 160, rising after the third bag as diminishing returns set in. Average variable cost is lowest, 62.5, at 4 bags, and average total cost lowest, 105, at 6 bags. At a price of 100 marginal cost equals price at the sixth bag, so 5 or 6 bags give the same result: a loss of 30,000 shillings a day. The break-even price is 105,000 and the shut-down price 62,500, so at 100,000 she should keep milling in the short run, because closing would lose the whole 200,000 of fixed costs. As the only mill she would face the whole downward-sloping demand, produce where marginal revenue equals marginal cost and charge more for less flour. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the miller must decide whether to keep producing and how her market position shapes that choice."
+          three: "Identifies the decision with a minor gap."
+          two: "Works the costs without the decision."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses cost, revenue, diminishing returns and market structure theory correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the cost curves to the best output, the break-even and shut-down prices and the change of market structure."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The tables, curves and calculations are correct and the report is clear."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Advises the miller clearly on staying open and on the licence, justified by the figures."
+          three: "Gives sound advice with partial reasons."
+          two: "Gives advice without reasons."
+          one: "Gives no advice."
+      criteria:
+        - name: Explains the firm and diminishing returns
+          outcome: s5-eco-03-b
+          evidence: The explanation of objectives, location and diminishing returns
+          further_practice: These are not explained.
+          developing: They are named without the mill's figures.
+          demonstrating: Each is explained and diminishing returns is shown in the costs.
+        - name: Works the costs
+          outcome: s5-eco-03-c
+          evidence: The cost table and curves
+          further_practice: The costs are not worked.
+          developing: Some costs or curves are wrong.
+          demonstrating: All costs and curves are correct.
+        - name: Works the revenue and profit
+          outcome: s5-eco-03-d
+          evidence: The revenue table and the profit or loss
+          further_practice: Revenue is not worked.
+          developing: Revenue is worked but the best output or loss is wrong.
+          demonstrating: Revenue, best output and loss are all correct.
+        - name: Applies market structures
+          outcome: s5-eco-03-f
+          evidence: The break-even and shut-down prices and the monopoly comparison
+          further_practice: Market structure is not used.
+          developing: The prices are found without the comparison, or the reverse.
+          demonstrating: Both prices are correct and the monopoly outcome is explained.
+
+  - code: s5-eco-04
+    name: National Income
+    term: 3
+    periods: 50
+    pages: "21–23"
+    constructs: [3]
+    competency: The learner assesses the impact of various income variables on community development, by collecting and analysing relevant data on macroeconomic indicators and income distribution, to inform the decisions of community actors.
+    outcomes:
+      - {code: s5-eco-04-a, kinds: [u, v, gs], pages: "21", text: "Analyse and apply key concepts related to National Income, such as Gross Domestic Product (GDP), Gross National Product, Net National Product (NNP), per capita income, disposable income, real income, transfer payments."}
+      - {code: s5-eco-04-b, kinds: [u, v, gs], pages: "21", text: "Analyse National Income concepts including the circular flow of income in a closed and open economy, uses of National Income statistics and the equilibrium position of National Income in Closed and Open Economies."}
+      - {code: s5-eco-04-d, kinds: [u, s, v, gs], pages: "22", text: "Estimate the National Income figures of a country using different approaches of measuring National Income, considering the problems of measuring national income, adjustment of national income, comparison of national income and per capita income over time and between countries, inflationary and deflationary gaps, the concepts of the multiplier and accelerator and factors that influence the investment multiplier in an economy, particularly of Uganda."}
+      - {code: s5-eco-04-e, kinds: [u, v, gs], pages: "22", text: "Explain national income determination including factors determining the national income of a country."}
+      - {code: s5-eco-04-f, kinds: [u, s, v, gs], pages: "22", text: "Compare per capita income and welfare including distribution of income and wealth in East African countries, income inequality, types of income inequality and their causes, arguments for and against uneven distribution of income and wealth and low per capita incomes in developing countries drawing specific reference to Uganda."}
+      - {code: s5-eco-04-g, kinds: [u, s, v, gs], pages: "23", text: "Demonstrate understanding of cost and standard of living, the relationship between cost and standard of living, consumer price indices, uses and limitations in an economy."}
+    activities:
+      - Discuss the national income measures and trace the circular flow of income in closed and open economies.
+      - Estimate national income by the output, income and expenditure approaches from given data, and work the multiplier and accelerator.
+      - Compare per capita income, income inequality and welfare across East Africa using published statistics.
+      - Build a simple consumer price index from local prices and discuss what it shows about the cost and standard of living.
+    assessment:
+      - Watch learners work with data, looking for accurate computation and use of ICT.
+      - Ask learners why national income figures can mislead as a measure of welfare.
+      - Check computations and reports for accuracy and sound interpretation.
+    skills: [critical-thinking, mathematics, ict, communication]
+    values: [honesty, social-responsibility]
+    issues: [socio-economic, citizenship]
+    integration:
+      title: Is the country better off? A briefing for Mbale city council
+      situation: "Mbale city councillors have read that the country's national income rose by ten per cent last year, and one asks why the families in her ward feel poorer. The council asks your class to brief it on what the national income figures show and what they hide. Use the figures below, which are made up for the task for a country like Uganda."
+      support: "This year, in trillions of shillings: household spending 60, investment 15, government spending 20, exports 18, imports 25, net income paid abroad 3, depreciation 7, indirect taxes 9, subsidies 1. Population 44 million, up 3 per cent on last year. Last year's GDP was 80 trillion, and the GDP price index rose from 100 to 110. Of each extra shilling of income, 0.1 is saved, 0.05 taxed and 0.05 spent on imports. The government plans 2 trillion more on roads. The richest tenth of households receive 35 per cent of income and the poorest two-fifths 15 per cent. A Mbale household basket, weight then this year's price relative: food 50 and 120; transport 20 and 110; rent 20 and 105; school costs 10 and 100."
+      tasks:
+        - Work out GDP at market prices, GNP, NNP, NNP at factor cost and GDP per head, and explain what each measures.
+        - Work out real GDP this year and say whether the economy grew in real terms and per head.
+        - Work out the multiplier and the rise in national income the road spending could bring.
+        - Build the price index for the Mbale basket, and brief the council on how far GDP per head shows welfare, given prices and inequality.
+      output: A written briefing for the council with the calculations.
+      materials: The data and a calculator or spreadsheet.
+      minutes: 90
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-eco-04-a, s5-eco-04-d, s5-eco-04-f, s5-eco-04-g]
+      skills: [critical-thinking, mathematics, ict, communication]
+      issues: [socio-economic, citizenship]
+      objective: Measures and interprets national income figures to inform community leaders.
+      construct: 3
+      teacher_notes: "GDP at market prices is 60 + 15 + 20 + 18 − 25 = 88 trillion, GNP 85, NNP 78 and NNP at factor cost 78 − 9 + 1 = 70. GDP per head is 2,000,000 shillings. Real GDP is 88 ÷ 1.10 = 80 trillion, the same as last year, so the ten per cent rise was all prices, and with 3 per cent more people real GDP per head fell by about 3 per cent. Leakages are 0.2, so the multiplier is 5 and the road spending could raise national income by 10 trillion. The basket's index is 113, a 13 per cent rise in the cost of living. The briefing should say that per head figures hide inequality, prices, unpaid work and the subsistence sector. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the council needs to know what the figures show about welfare and what they hide."
+          three: "Identifies the need with a minor gap."
+          two: "Computes the figures without the question."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses the national income measures, real income, the multiplier and price indices correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links prices, population growth and inequality to why families feel poorer despite rising GDP."
+          three: "Links most of these."
+          two: "States results without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the briefing is clear for councillors."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Judges how far GDP per head shows welfare and suggests better measures, with reasons."
+          three: "Gives a sound judgement with partial reasons."
+          two: "Gives a judgement without reasons."
+          one: "Gives no judgement."
+      criteria:
+        - name: Uses national income concepts
+          outcome: s5-eco-04-a
+          evidence: The measures and their meanings
+          further_practice: The measures are not worked.
+          developing: Some measures or meanings are wrong.
+          demonstrating: All measures are correct and explained.
+        - name: Estimates real income and the multiplier
+          outcome: s5-eco-04-d
+          evidence: The real GDP and multiplier working
+          further_practice: Neither is worked.
+          developing: One is correct.
+          demonstrating: Both are correct and interpreted.
+        - name: Relates per capita income to welfare
+          outcome: s5-eco-04-f
+          evidence: The discussion of per capita income and inequality
+          further_practice: Welfare is not discussed.
+          developing: Limits are listed without the data.
+          demonstrating: The data on population and inequality is used to judge welfare.
+        - name: Builds a price index
+          outcome: s5-eco-04-g
+          evidence: The index and its meaning for the cost of living
+          further_practice: No index is built.
+          developing: The index is wrong or not interpreted.
+          demonstrating: The index is correct and its uses and limits are explained.
+
+  - code: s5-eco-05
+    name: Economic Growth, Economic Development and Development Theories
+    term: 3
+    periods: 46
+    pages: "24–25"
+    constructs: [2]
+    competency: The learner analyses and applies growth theories to develop evidence-based recommendations for community stakeholders and policymakers, promoting informed decision-making for sustainable economic growth and national development.
+    outcomes:
+      - {code: s5-eco-05-a, kinds: [u, s, gs], pages: "24", text: "Evaluate economic growth emphasising the factors determining it, costs, benefits and its implication on the development of Uganda's economy."}
+      - {code: s5-eco-05-b, kinds: [u, s, gs], pages: "24", text: "Analyse economic development, its objectives and factors influencing it in a country with specific reference to Uganda."}
+      - {code: s5-eco-05-c, kinds: [u, s, v, gs], pages: "24", text: "Recommend the most appropriate theory for economic growth and development concerning balanced growth, unbalanced growth and big push, assessing their advantages, disadvantages and limitations in the Ugandan context."}
+      - {code: s5-eco-05-d, kinds: [u, s, v, gs], pages: "25", text: "Design measures to address poverty and underdevelopment in an economy, pointing out the forms, vicious cycle of poverty, and causes of poverty and underdevelopment, with reference to Uganda."}
+    activities:
+      - Visit the school's surroundings or a nearby community to judge its schools, health care, water, housing and quality of life, and report on growth and development.
+      - Weigh the costs and benefits of economic growth for Uganda.
+      - Compare balanced growth, unbalanced growth and the big push, and argue which suits Uganda.
+      - Assess poverty in the community, trace the vicious cycle of poverty and design a project to address it.
+    assessment:
+      - Watch learners collect information in the field, looking for careful observation and respect for the people met.
+      - Ask learners which theory they would recommend and why.
+      - Check field and project reports for evidence, analysis and practical measures.
+    skills: [critical-thinking, communication, cooperation, creativity]
+    values: [social-responsibility, patriotism]
+    issues: [socio-economic, citizenship, environment]
+    integration:
+      title: Growth without development in a Buliisa sub-county
+      situation: "New roads and works for the oil fields have brought jobs and trade to a sub-county in Buliisa. Land prices have soared and a new trading centre has grown up. Yet the health centre still has no doctor, many children leave school before P7, and fishing families say their catch has fallen since the works began. The sub-county council asks your class whether the area is developing, and what it should do next."
+      support: "Figures for the task from the sub-county's own survey, five years ago and now: average household cash income 1.2 million and 2.0 million shillings a year; prices in the trading centre up by half; children completing P7, 45 and 48 per cent; households with safe water, 40 and 42 per cent; fish landed per boat a week, 100 kg and 70 kg; households below the poverty line, 38 and 35 per cent."
+      tasks:
+        - Work out the change in income in money and in real terms, and use the survey to distinguish economic growth from economic development in the sub-county.
+        - Set out the costs and benefits of the growth, and the factors that are holding back development.
+        - Trace the vicious cycle of poverty for a fishing family, and compare balanced growth, unbalanced growth and the big push as a way forward for the sub-county.
+        - In groups, design a project the sub-county could run to reduce poverty, with what it does, who leads it, how it is paid for and how the council will know it worked.
+      output: A report to the council with the analysis and the project design.
+      materials: The data, chart paper and a calculator.
+      minutes: 100
+      evidence: [data_calculations, written_report, recommended_solution]
+      outcomes: [s5-eco-05-a, s5-eco-05-b, s5-eco-05-c, s5-eco-05-d]
+      skills: [critical-thinking, creativity, communication, cooperation]
+      issues: [socio-economic, citizenship, environment]
+      objective: Analyses growth and development in a community and designs measures against poverty.
+      construct: 2
+      teacher_notes: "Money income rose by two-thirds, 67 per cent, but with prices up by half real income rose only about 11 per cent (2.0 ÷ 1.5 = 1.33 against 1.2). Schooling and water barely moved, the fish catch fell by 30 per cent and poverty fell by only three points, so the area shows growth with little development. Good answers weigh land prices, jobs and trade against displacement, lost fishing and the strain on services, and recommend a theory that fits the sub-county's resources. The project should be practical, funded and measured. The bases score the item for the school's Activity of Integration record only."
+      bases:
+        - name: Interpreting the task
+          four: "Sees that the council needs to know whether growth has brought development and what to do about poverty."
+          three: "Identifies the need with a minor gap."
+          two: "Describes the changes without the question."
+          one: "Does not identify what is asked."
+        - name: Generating ideas
+          four: "Uses growth, development, the poverty cycle and the growth theories correctly."
+          three: "Uses most of these correctly."
+          two: "Uses some with errors."
+          one: "Uses little or incorrect theory."
+        - name: Connecting ideas
+          four: "Links the survey data to the costs and benefits of growth and to the chosen theory and project."
+          three: "Links most of these."
+          two: "States them without linking."
+          one: "Makes no links."
+        - name: Presenting ideas coherently
+          four: "The calculations are correct and the report and project are clear and complete."
+          three: "Mostly correct and clear."
+          two: "Partly correct or unclear."
+          one: "Missing or wrong."
+        - name: Making an informed judgement
+          four: "Recommends a theory and a practical, funded, measurable project, justified by the evidence."
+          three: "Gives sound recommendations with partial reasons."
+          two: "Gives recommendations without reasons."
+          one: "Gives no recommendation."
+      criteria:
+        - name: Evaluates economic growth
+          outcome: s5-eco-05-a
+          evidence: The income calculation and the costs and benefits
+          further_practice: Growth is not evaluated.
+          developing: Costs or benefits are given without the data.
+          demonstrating: Real growth is worked and its costs and benefits weighed.
+        - name: Analyses development
+          outcome: s5-eco-05-b
+          evidence: The distinction and the factors holding back development
+          further_practice: Development is not distinguished from growth.
+          developing: It is distinguished without the factors.
+          demonstrating: Development is judged from the survey with its factors.
+        - name: Recommends a growth theory
+          outcome: s5-eco-05-c
+          evidence: The comparison of the three theories
+          further_practice: The theories are not compared.
+          developing: They are described without a recommendation.
+          demonstrating: One is recommended for the sub-county with its limits.
+        - name: Designs a poverty measure
+          outcome: s5-eco-05-d
+          evidence: The poverty cycle and the project design
+          further_practice: No project is designed.
+          developing: The project is vague or not linked to the cycle.
+          demonstrating: The project breaks the cycle and is practical and measured.

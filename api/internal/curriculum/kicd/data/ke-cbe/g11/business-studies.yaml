@@ -1,0 +1,36 @@
+# KICD Grade 11 Business Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_BUS
+design:
+  code: "kicd-g11-business-studies"
+  title: "KICD Grade 11 Business Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1l7zGw0k_uFDMmMYc62pXOmCTAY03EO8a/preview"
+strands:
+  - number: 1
+    name: "Business and Its Environment"
+    sub_strands:
+      - {number: 1, name: "Types of Business Ownership"}
+      - {number: 2, name: "Methods of Price Determination"}
+      - {number: 3, name: "Entrepreneurship"}
+      - {number: 4, name: "Procurement"}
+      - {number: 5, name: "Marketing"}
+  - number: 2
+    name: "Financial Records in Business"
+    sub_strands:
+      - {number: 1, name: "The Ledger"}
+      - {number: 2, name: "Trial Balance"}
+      - {number: 3, name: "Cash Books"}
+  - number: 3
+    name: "Business and Money Management"
+    sub_strands:
+      - {number: 1, name: "Savings and Investments"}
+      - {number: 2, name: "Financial Markets"}
+  - number: 4
+    name: "Government and Global Influence in Business"
+    sub_strands:
+      - {number: 1, name: "Public Finance"}
+      - {number: 2, name: "Consumer and Investor Protection"}
+      - {number: 3, name: "Financial Regulators in Business"}
+      - {number: 4, name: "Economic Planning and Development in Kenya"}
+      - {number: 5, name: "International Trade"}

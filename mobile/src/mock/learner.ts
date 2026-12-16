@@ -145,6 +145,7 @@ export const pastPapers = [
     year: 2025,
     paper: 'Paper 1',
     minutes: 150,
+    marks: 100,
     attempts: 3412,
     uploader: 'Mr. Daniel Ssempala',
     views: 18_420,
@@ -158,16 +159,30 @@ export const pastPapers = [
       { n: 4, text: 'Find the gradient of the line through (1, 2) and (4, 11)', options: ['2', '3', '9', '1/3'], answer: 1, marks: 2, walkthrough: '1 min · Mr. Ssempala' },
     ] as MockQuestion[],
   },
-  { id: 'pp-uce-bio-2025', board: 'UNEB', exam: 'UCE', subject: 'Biology', year: 2025, paper: 'Paper 1', minutes: 150, attempts: 2210, uploader: 'Ms. Grace Atim', views: 9_860, rating: 4.7, likes: 1_140, comments: 92, questions: [] as MockQuestion[] },
-  { id: 'pp-ple-sci-2025', board: 'UNEB', exam: 'PLE', subject: 'Integrated Science', year: 2025, paper: 'Paper 1', minutes: 135, attempts: 5120, uploader: 'Ms. Nambasa', views: 24_300, rating: 4.9, likes: 3_480, comments: 241, questions: [] as MockQuestion[] },
-  { id: 'pp-uace-chem-2024', board: 'UNEB', exam: 'UACE', subject: 'Chemistry', year: 2024, paper: 'Paper 2', minutes: 180, attempts: 860, uploader: 'Dr. Ruth Namusoke', views: 3_720, rating: 4.6, likes: 412, comments: 37, questions: [] as MockQuestion[] },
+  { id: 'pp-uce-bio-2025', board: 'UNEB', exam: 'UCE', subject: 'Biology', year: 2025, paper: 'Paper 1', minutes: 150, marks: 100, attempts: 2210, uploader: 'Ms. Grace Atim', views: 9_860, rating: 4.7, likes: 1_140, comments: 92, questions: [] as MockQuestion[] },
+  { id: 'pp-ple-sci-2025', board: 'UNEB', exam: 'PLE', subject: 'Integrated Science', year: 2025, paper: 'Paper 1', minutes: 135, marks: 100, attempts: 5120, uploader: 'Ms. Nambasa', views: 24_300, rating: 4.9, likes: 3_480, comments: 241, questions: [] as MockQuestion[] },
+  { id: 'pp-uace-chem-2024', board: 'UNEB', exam: 'UACE', subject: 'Chemistry', year: 2024, paper: 'Paper 2', minutes: 180, marks: 100, attempts: 860, uploader: 'Dr. Ruth Namusoke', views: 3_720, rating: 4.6, likes: 412, comments: 37, questions: [] as MockQuestion[] },
 ];
 
+/** The sample papers the learner saved, as the past papers design counts them (3). */
+export const savedPastPapers = ['pp-uce-math-2025', 'pp-uce-bio-2025', 'pp-ple-sci-2025'];
+
+/** The sample learner's own record on Past Papers, with the design's figures. */
+export const pastPaperRecord = {
+  saved: 3,
+  sessions: 8,
+  attempts: [
+    { id: 2, paper_id: 1, title: 'UCE Mathematics 2023 – P1', answered: 100, correct: 76, total: 100, percent: 76, completed: true, at: '2026-03-24T10:24:00' },
+    { id: 1, paper_id: 2, title: 'UCE Physics 2022 – P1', answered: 42, correct: 42, total: 100, percent: 42, completed: false, at: '2026-03-23T16:15:00' },
+  ],
+  progress: { papers: 5, percent: 68 },
+};
+
 export const shorts = [
-  { id: 's1', title: 'Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
-  { id: 's2', title: 'Why leaves are green: chlorophyll', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },
-  { id: 's3', title: 'PLE composition: the perfect opening line', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410 },
-  { id: 's4', title: 'Moles made easy', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740 },
+  { id: 's1', title: 'S3 · Completing the square in 60 seconds', teacher: 'Mr. Daniel Ssempala', subject: 'Mathematics', seconds: 58, likes: 1820 },
+  { id: 's2', title: 'S2 · Photosynthesis & chlorophyll explained', teacher: 'Ms. Grace Atim', subject: 'Biology', seconds: 47, likes: 960 },
+  { id: 's3', title: 'P7 · PLE composition opening techniques', teacher: 'Mrs. Harriet Akello', subject: 'English', seconds: 55, likes: 2410 },
+  { id: 's4', title: 'S3 · Acids, bases & the mole concept', teacher: 'Dr. Ruth Namusoke', subject: 'Chemistry', seconds: 60, likes: 740 },
 ];
 
 export const live = [
@@ -192,19 +207,19 @@ export const classroom = {
 export type AssignmentState = 'due' | 'draft' | 'submitted' | 'graded';
 
 export const assignments = [
-  { id: 'a5', title: 'Assignment 3: Fraction Word Problems', subject: 'Mathematics', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a1', title: 'Quadratics practice set', subject: 'Mathematics', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
-  { id: 'a2', title: 'Genetics crosses worksheet', subject: 'Biology', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
-  { id: 'a3', title: 'Formal letter to the headteacher', subject: 'English', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
+  { id: 'a5', title: 'S3 Quadratic Equations — Activity of Integration', subject: 'S3 · Mathematics · Quadratic Equations', due: 'Fri 24 Oct · 23:59', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a1', title: 'S3 Linear Motion — Applied Exercise', subject: 'S3 · Physics · Linear & Non-Linear Motion', due: 'Tomorrow · 08:00', state: 'due' as AssignmentState, max: 20 },
+  { id: 'a2', title: 'S3 Respiration — Practical Evidence Report', subject: 'S3 · Biology · Respiration', due: 'Fri', state: 'draft' as AssignmentState, max: 30 },
+  { id: 'a3', title: 'S3 Formal Letter to the Headteacher (AoI)', subject: 'S3 · English · Formal Writing', due: 'Submitted Mon', state: 'submitted' as AssignmentState, max: 25 },
   {
     id: 'a4',
-    title: 'Expanding brackets',
-    subject: 'Mathematics',
+    title: 'S3 Factorising Expressions — Foundation Exercise',
+    subject: 'S3 · Mathematics · Quadratic Equations',
     due: 'Marked last week',
     state: 'graded' as AssignmentState,
     max: 20,
     score: 17,
-    feedback: 'Strong work. Watch the sign when you expand −(x − 3).',
+    feedback: 'Strong CBC competency working. Watch the sign when expanding −(x − 3).',
     rubric: [
       { criterion: 'Method', score: 8, max: 8 },
       { criterion: 'Accuracy', score: 6, max: 8 },
@@ -220,19 +235,6 @@ export const mastery = [
   { subject: 'Biology', skills: [{ name: 'Cells', state: 'mastered' as MasteryState }, { name: 'DNA', state: 'review' as MasteryState }, { name: 'Inheritance', state: 'locked' as MasteryState }] },
   { subject: 'English', skills: [{ name: 'Letters', state: 'mastered' as MasteryState }, { name: 'Comprehension', state: 'mastered' as MasteryState }, { name: 'Composition', state: 'review' as MasteryState }] },
 ];
-
-export type SyncState = 'saved' | 'syncing' | 'backed_up';
-
-export const offline = {
-  usedMB: 412,
-  limitMB: 2048,
-  items: [
-    { id: 'o1', title: 'Quadratic equations (4 lessons)', kind: 'Videos', sizeMB: 310, state: 'backed_up' as SyncState },
-    { id: 'o2', title: 'UCE Mathematics 2025 Paper 1', kind: 'Past paper', sizeMB: 4, state: 'backed_up' as SyncState },
-    { id: 'o3', title: 'Genetics crosses worksheet (your draft)', kind: 'Homework', sizeMB: 2, state: 'saved' as SyncState },
-    { id: 'o4', title: 'Formal letter (submitted)', kind: 'Homework', sizeMB: 1, state: 'syncing' as SyncState },
-  ],
-};
 
 export const passport = {
   learner: 'Amina Nakato',
@@ -357,9 +359,15 @@ export const courseOverview = {
 
 export { examSimulator } from './exam';
 export { liveHub } from './live-hub';
+export { networkHome } from './network-home';
+export { communityFeed, learnerFeed } from './network-feeds';
+export { schoolFeed, teacherFeed } from './network-feeds-staff';
+export { schoolSpace, teacherSpace } from './network-spaces';
+export { riversideProfile } from './network-profile';
 export { assignmentWork } from './assignment-work';
 export { assignmentFeedback } from './assignment-feedback';
 export { learnerHome } from './learner-home';
+export { learnerDashboard } from './learner-dashboard';
 export { projectsPage } from './projects';
 export { libraryHub } from './library-hub';
 export { learnerPlan } from './learner-plan';
@@ -371,3 +379,4 @@ export { squadRoom } from './squad-room';
 export { billingHub } from './billing-hub';
 export { learnerAccount } from './learner-account';
 export * as explore from './learner-explore';
+export { questionReview } from './network-review';

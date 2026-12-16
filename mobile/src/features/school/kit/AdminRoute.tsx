@@ -17,8 +17,9 @@ interface AdminRouteProps {
 }
 
 /**
- * A school-admin route: design builds show the reference page (desktop or phone);
- * real builds show the `live` page, or "Coming soon" until the API serves it.
+ * A school-admin route: design builds (and the app on the local design database, which loads the
+ * same sample pages from it) show the reference page (desktop or phone); real builds show the
+ * `live` page, or "Coming soon" until the API serves it.
  */
 export function AdminRoute({ desk: Desk, phone: Phone, title, subtitle, live: Live }: AdminRouteProps) {
   const mock = useMemo(() => mockData(), []);

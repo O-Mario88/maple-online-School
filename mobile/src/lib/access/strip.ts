@@ -6,7 +6,7 @@ export function stripMessage(state: StripState, phone: boolean): { text: string;
     return { text: phone ? 'Browsing free resources.' : 'You’re browsing free resources. Sign up free and everything opens for a month.', action: 'Sign up free' };
   }
   if (state.kind === 'ended') {
-    return { text: phone ? 'Your free month has ended.' : 'Your free month has ended. Free plan: 5 lessons, 1 live class and 10 past papers a month, every library book, with ads.', action: 'Pay to continue' };
+    return { text: phone ? 'Your free month has ended.' : 'Your free month has ended. Free plan: 5 lessons and 10 past papers a month, 2 live classes a week, every library book, with ads.', action: 'Pay to continue' };
   }
   const days = `${state.daysLeft} ${state.daysLeft === 1 ? 'day' : 'days'} left`;
   return { text: phone ? `Free trial: ${days}.` : `Free trial: ${days}. Everything is open until ${state.ends}.`, action: 'Choose a plan' };

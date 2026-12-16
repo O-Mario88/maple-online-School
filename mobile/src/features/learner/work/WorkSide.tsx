@@ -78,7 +78,7 @@ export function InstructionsCard({ w }: { w: Work }) {
         ))}
       </View>
       <View style={styles.aoi}>
-        <Text style={styles.aoiLabel}>NCDC competency</Text>
+        <Text style={styles.aoiLabel}>CBC competency</Text>
         <Text style={styles.aoiText}>{w.competency}</Text>
         <View style={styles.tags}>
           {w.domains.map((d) => (

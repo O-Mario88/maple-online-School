@@ -1,0 +1,31 @@
+# KICD Grade 12 Physics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_PHY
+design:
+  code: "kicd-g12-physics"
+  title: "KICD Grade 12 Physics Curriculum Design"
+  url: "https://drive.google.com/file/d/19s1ooB6CzN5RB9hAz85T0HemYdCx3sf9/preview"
+strands:
+  - number: 1
+    name: "Mechanics and Thermal Physics"
+    sub_strands:
+      - {number: 1, name: "Dynamics"}
+      - {number: 2, name: "Uniform Circular motion"}
+      - {number: 3, name: "Floating and Sinking"}
+      - {number: 4, name: "Quantity of Heat"}
+  - number: 2
+    name: "Waves and Optics"
+    sub_strands:
+      - {number: 1, name: "Thin lenses"}
+      - {number: 2, name: "Photoelectric effect"}
+  - number: 3
+    name: "Electricity and Magnetism"
+    sub_strands:
+      - {number: 1, name: "Electromagnetic induction"}
+      - {number: 2, name: "Mains electricity"}
+      - {number: 3, name: "Transistors"}
+  - number: 4
+    name: "Environmental and Space Physics"
+    sub_strands:
+      - {number: 1, name: "Introduction to Satellites"}

@@ -6,7 +6,6 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -171,7 +170,7 @@ export function SpeedGraderDesk({ g, me, phone = false }: { g: SpeedGrader; me: 
 
           <Pressable
             style={s.studentViewBtn}
-            onPress={() => toast(`Previewing ${currentSub.name}'s graded feedback view.`)}>
+            onPress={() => router.push('/learn/assignments/1/feedback')}>
             <Icon name="cap" size={13} color={INK} />
             <Text style={s.studentViewText}>Student View</Text>
           </Pressable>
@@ -666,7 +665,6 @@ export function SpeedGraderDesk({ g, me, phone = false }: { g: SpeedGrader; me: 
 export function SpeedGraderPhone({ g, me }: { g: SpeedGrader; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <SpeedGraderDesk g={g} me={me} phone />
     </ScrollView>
   );

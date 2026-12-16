@@ -99,9 +99,13 @@ export function KeyValue({ items }: { items: readonly { label: string; value: Re
 }
 
 /** A labelled switch that remembers its own state (for design previews). */
-export function ToggleRow({ label, detail, initial }: { label: string; detail?: string; initial: boolean }) {
+export function ToggleRow({ label, detail, initial, onChange }: { label: string; detail?: string; initial: boolean; onChange?: (next: boolean) => void }) {
   const { theme, styles } = useStyles(makeStyles);
   const [on, setOn] = useState(initial);
+  const toggle = (next: boolean) => {
+    setOn(next);
+    onChange?.(next);
+  };
   return (
     <View style={styles.toggle}>
       <View style={styles.flex}>
@@ -110,7 +114,7 @@ export function ToggleRow({ label, detail, initial }: { label: string; detail?: 
       </View>
       <Switch
         value={on}
-        onValueChange={setOn}
+        onValueChange={toggle}
         accessibilityLabel={label}
         trackColor={{ true: theme.accent, false: theme.borderStrong }}
         thumbColor={theme.backgroundElement}
@@ -185,7 +189,17 @@ function makeStyles(t: Theme) {
     kvValue: { ...Type.bodyStrong, color: t.text, textAlign: 'right' },
     toggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 52 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-    chip: { minHeight: 34, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: 1, borderColor: t.borderStrong, justifyContent: 'center' },
+    // A label longer than its row (a learning outcome, say) wraps inside the chip instead of running off the screen.
+    chip: {
+      minHeight: 34,
+      maxWidth: '100%',
+      paddingHorizontal: Spacing.three,
+      paddingVertical: Spacing.one,
+      borderRadius: Radius.pill,
+      borderWidth: 1,
+      borderColor: t.borderStrong,
+      justifyContent: 'center',
+    },
     chipOn: { backgroundColor: t.accent, borderColor: t.accent },
     chipHover: { backgroundColor: t.backgroundSelected },
     chipText: { ...Type.small, fontWeight: '600', color: t.text },

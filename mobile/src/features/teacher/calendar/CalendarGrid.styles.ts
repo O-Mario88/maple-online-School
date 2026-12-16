@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, INK, LINE, MUTED } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 /** Height of one hour row in the week grid. */
 export const ROW_H = 44;
@@ -119,7 +120,7 @@ export const styles = StyleSheet.create({
     position: 'relative',
   },
   dayColToday: {
-    backgroundColor: 'rgba(220, 234, 254, 0.16)',
+    backgroundColor: Overlay.tintDCEAFEA16,
   },
   personalCol: {
     backgroundColor: Maple.blueSoft,

@@ -1,0 +1,38 @@
+# KICD Grade 11 Building Construction, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_BUILDING
+design:
+  code: "kicd-g11-building-construction"
+  title: "KICD Grade 11 Building Construction Curriculum Design"
+  url: "https://drive.google.com/file/d/1Oy5eGKsV7gGzMMU7kHhZ7LwHpRshPuXu/preview"
+strands:
+  - number: 1
+    name: "Foundation of Building Construction"
+    sub_strands:
+      - {number: 1, name: "Construction Hand Power Tools"}
+      - {number: 2, name: "Construction Plant"}
+      - {number: 3, name: "Site Organisation"}
+      - {number: 4, name: "Appropriate Technology in Building"}
+  - number: 2
+    name: "Related Drawing"
+    sub_strands:
+      - {number: 1, name: "Orthographic Projection"}
+      - {number: 2, name: "Computer Aided Drawing (CAD)"}
+  - number: 3
+    name: "Building Construction Processes"
+    sub_strands:
+      - {number: 1, name: "Masonry Superstructure Walling"}
+      - {number: 2, name: "Timber Superstructure Walling"}
+      - {number: 3, name: "Wall Openings"}
+      - {number: 4, name: "Scaffolding"}
+      - {number: 5, name: "Roof Construction"}
+      - {number: 6, name: "Doors"}
+      - {number: 7, name: "Windows"}
+  - number: 4
+    name: "Building Services"
+    sub_strands:
+      - {number: 1, name: "Domestic Water Supply"}
+      - {number: 2, name: "Sanitary Appliances"}
+      - {number: 3, name: "Drainage Systems"}
+      - {number: 4, name: "Building Construction Project"}

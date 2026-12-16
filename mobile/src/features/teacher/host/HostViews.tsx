@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { drawCandidate } from '@/lib/excalidraw-livekit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { HostMaterial, HostToolKey, TeacherHost } from '@/mock/teacher-host';
+import { HOST_NOT_CONNECTED, HOST_QUIZ_SECONDS, type HostLive, type HostMaterial, type HostPage, type HostToolKey, hostEndBody } from './host-frame';
 
 import { HostRightPanels, usePulseQuizTimer } from './HostRightPanels';
 import { WhiteboardStage } from './WhiteboardStage';
@@ -15,6 +15,10 @@ import { d, p } from './HostViews.styles';
 import { Maple } from '@/constants/maple';
 
 export { HOST_REF_WIDTH } from './HostViews.styles';
+
+/** In a real build a control that needs a live-class service says so instead of acting. */
+const notConnected = () => toast(HOST_NOT_CONNECTED);
+const sampleOnly = (live: HostLive | undefined, fn: () => void) => (live ? notConnected : fn);
 
 function formatHMS(totalSeconds: number) {
   const hrs = Math.floor(totalSeconds / 3600);
@@ -27,14 +31,15 @@ function formatHMS(totalSeconds: number) {
  * Desktop Maple Live Teacher Host Console (`/(teacher)/live-host/[sessionId]`),
  * matching the presenter studio reference design.
  */
-export function HostDesk({ h }: { h: TeacherHost }) {
+export function HostDesk({ h, live }: { h: HostPage; live?: HostLive }) {
   const router = useRouter();
   const [activeTool, setActiveTool] = useState<HostToolKey>('Whiteboard');
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(h.elapsedSeconds);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
-  const [recording, setRecording] = useState(true);
+  // A real build records nothing until live classes are connected.
+  const [recording, setRecording] = useState(!live);
   const [locksOpen, setLocksOpen] = useState(false);
   const [lockStudentMics, setLockStudentMics] = useState(false);
   const [lockStudentCams, setLockStudentCams] = useState(false);
@@ -58,7 +63,8 @@ export function HostDesk({ h }: { h: TeacherHost }) {
     toast('Board saved to Lesson Notes and Class Materials.');
   };
 
-  const quiz = usePulseQuizTimer(h.pulseQuiz.durationSeconds);
+  const quiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
+  const launchQuiz = h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
 
   useEffect(() => {
     if (paused) return;
@@ -123,7 +129,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
         <View style={d.topActions}>
           <Pressable
             style={d.topDarkBtn}
-            onPress={() => toast('Join link copied. Share it with learners or a co-teacher.')}
+            onPress={live ? live.invite : () => toast('Join link copied. Share it with learners or a co-teacher.')}
             accessibilityRole="button"
             accessibilityLabel="Invite: copy the join link">
             <Icon name="plus" size={11} color={Maple.surface} />
@@ -162,7 +168,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
 
           <Pressable
             style={[d.lockChip, lockStudentMics && d.lockChipActive]}
-            onPress={() => setLockStudentMics((v) => !v)}>
+            onPress={sampleOnly(live, () => setLockStudentMics((v) => !v))}>
             <Icon
               name={lockStudentMics ? 'micOff' : 'mic'}
               size={11}
@@ -175,7 +181,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
 
           <Pressable
             style={[d.lockChip, lockStudentCams && d.lockChipActive]}
-            onPress={() => setLockStudentCams((v) => !v)}>
+            onPress={sampleOnly(live, () => setLockStudentCams((v) => !v))}>
             <Icon
               name={lockStudentCams ? 'videoOff' : 'video'}
               size={11}
@@ -207,7 +213,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
             </Pressable>
           )}
 
-          <Pressable style={d.lockChip} onPress={saveBoardToResources}>
+          <Pressable style={d.lockChip} onPress={live ? notConnected : saveBoardToResources}>
             <Icon name="download" size={11} color={Maple.blue} />
             <Text style={[d.lockChipText, { color: Maple.blue, fontWeight: '600' }]}>
               Save Board to Notes & Resources
@@ -237,7 +243,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
                   style={[d.navItem, active && d.navItemActive]}
                   onPress={() => {
                     setActiveTool(item.label);
-                    if (item.label === 'Pulse Quiz') quiz.launch();
+                    if (item.label === 'Pulse Quiz') launchQuiz();
                     if (item.label === 'Settings' || item.label === 'Class Tools') {
                       setLocksOpen((o) => !o);
                     }
@@ -261,7 +267,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
           <View style={d.materialsSection}>
             <View style={d.materialsHeader}>
               <Text style={d.materialsTitle}>Class Materials</Text>
-              <Pressable style={d.materialsAddBtn} onPress={saveBoardToResources}>
+              <Pressable style={d.materialsAddBtn} onPress={live ? notConnected : saveBoardToResources}>
                 <Icon name="plus" size={11} color={Maple.body} />
               </Pressable>
             </View>
@@ -273,7 +279,8 @@ export function HostDesk({ h }: { h: TeacherHost }) {
                   style={d.materialRow}
                   onPress={() => {
                     setActiveTool(mat.kind === 'video' ? 'Media (Video)' : 'Slides / PDF');
-                    toast(`Presenting ${mat.title} to the class.`);
+                    if (live) live.present(mat);
+                    else toast(`Presenting ${mat.title} to the class.`);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Present ${mat.title}`}>
@@ -293,7 +300,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
               ))}
             </View>
 
-            <Pressable style={d.addResourceRow} onPress={saveBoardToResources}>
+            <Pressable style={d.addResourceRow} onPress={live ? notConnected : saveBoardToResources}>
               <Icon name="plus" size={11} color={Maple.blue} />
               <Text style={d.addResourceText}>Save Board / Resource</Text>
             </Pressable>
@@ -303,6 +310,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
         {/* Center Presenter Stage */}
         <WhiteboardStage
           h={h}
+          onOpenRoom={live?.openRoom}
           studentsMutedAll={lockStudentMics}
           onToggleStudentMute={toggleStudentMute}
           mutedIds={mutedIds}
@@ -313,7 +321,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
           <View style={d.bottomDock}>
             <View style={d.dockInner}>
               {/* Primary Mic Circle */}
-              <Pressable style={d.dockPrimaryItem} onPress={() => setMicOn((m) => !m)}>
+              <Pressable style={d.dockPrimaryItem} onPress={sampleOnly(live, () => setMicOn((m) => !m))}>
                 <View style={d.dockCircleRow}>
                   <View style={[d.dockCircleGreen, !micOn && { backgroundColor: Maple.error }]}>
                     <Icon name={micOn ? 'mic' : 'micOff'} size={15} color={Maple.surface} />
@@ -324,7 +332,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
               </Pressable>
 
               {/* Primary Camera Circle */}
-              <Pressable style={d.dockPrimaryItem} onPress={() => setCamOn((c) => !c)}>
+              <Pressable style={d.dockPrimaryItem} onPress={sampleOnly(live, () => setCamOn((c) => !c))}>
                 <View style={d.dockCircleRow}>
                   <View style={[d.dockCircleDark, !camOn && { backgroundColor: Maple.error }]}>
                     <Icon name={camOn ? 'video' : 'videoOff'} size={15} color={Maple.surface} />
@@ -342,7 +350,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
               />
 
               {/* Record button with red dot */}
-              <Pressable style={d.dockItem} onPress={() => setRecording((r) => !r)}>
+              <Pressable style={d.dockItem} onPress={sampleOnly(live, () => setRecording((r) => !r))}>
                 <View style={d.recordIconRing}>
                   <View style={[d.recordIconDot, !recording && { backgroundColor: Maple.faint }]} />
                 </View>
@@ -372,7 +380,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
               <DockItem
                 icon="bolt"
                 label="Pulse Quiz"
-                onPress={quiz.launch}
+                onPress={launchQuiz}
               />
               <DockItem
                 icon="more"
@@ -388,7 +396,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
           h={h}
           quizTimer={quiz.seconds}
           quizRunning={quiz.running}
-          onLaunchQuiz={quiz.launch}
+          onLaunchQuiz={launchQuiz}
         />
       </View>
 
@@ -397,7 +405,7 @@ export function HostDesk({ h }: { h: TeacherHost }) {
           <View style={d.confirmCard} accessibilityRole="alert">
             <Text style={d.confirmTitle}>End the class for everyone?</Text>
             <Text style={d.confirmBody}>
-              All {h.studentsCount} students leave the room. The recording, chat and transcript are saved to Class Materials.
+              {hostEndBody(h, live)}
             </Text>
             <View style={d.confirmRow}>
               <Pressable style={d.confirmKeep} onPress={() => setEndAsk(false)} accessibilityRole="button">
@@ -407,6 +415,10 @@ export function HostDesk({ h }: { h: TeacherHost }) {
                 style={d.confirmEnd}
                 onPress={() => {
                   setEndAsk(false);
+                  if (live) {
+                    void live.endClass().then((ended) => ended && router.push('/teach/calendar' as never));
+                    return;
+                  }
                   toast('Class ended. The recording and transcript are in Class Materials.');
                   router.push('/teach/calendar' as never);
                 }}
@@ -443,14 +455,16 @@ function DockItem({
 /**
  * Compact mobile view of the Maple Live Teacher Host Console for narrow viewports.
  */
-export function HostPhone({ h }: { h: TeacherHost }) {
+export function HostPhone({ h, live }: { h: HostPage; live?: HostLive }) {
   const router = useRouter();
-  const quiz = usePulseQuizTimer(h.pulseQuiz.durationSeconds);
+  const quiz = usePulseQuizTimer(h.pulseQuiz?.durationSeconds ?? HOST_QUIZ_SECONDS);
+  const launchQuiz = h.pulseQuiz ? quiz.launch : () => toast(HOST_NOT_CONNECTED);
   const [mutedIds, setMutedIds] = useState<Record<string, boolean>>({ s7: true });
   const [lockMics, setLockMics] = useState(false);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
-  const [recording, setRecording] = useState(true);
+  // A real build records nothing until live classes are connected.
+  const [recording, setRecording] = useState(!live);
   const [endAsk, setEndAsk] = useState(false);
   // The page holds still while a stroke is drawn: on Android the scroll view would otherwise take the drag over.
   const [stroking, setStroking] = useState(false);
@@ -463,11 +477,11 @@ export function HostPhone({ h }: { h: TeacherHost }) {
   }, []);
 
   const dock: { key: string; icon: IconName; label: string; on: boolean; onPress: () => void }[] = [
-    { key: 'mic', icon: micOn ? 'mic' : 'micOff', label: 'Mic', on: micOn, onPress: () => setMicOn((v) => !v) },
-    { key: 'cam', icon: camOn ? 'video' : 'videoOff', label: 'Camera', on: camOn, onPress: () => setCamOn((v) => !v) },
-    { key: 'rec', icon: 'record', label: recording ? 'Recording' : 'Record', on: recording, onPress: () => setRecording((v) => !v) },
-    { key: 'lock', icon: lockMics ? 'micOff' : 'lock', label: lockMics ? 'Mics locked' : 'Lock mics', on: lockMics, onPress: () => setLockMics((v) => !v) },
-    { key: 'quiz', icon: 'bolt', label: 'Pulse Quiz', on: quiz.running, onPress: quiz.launch },
+    { key: 'mic', icon: micOn ? 'mic' : 'micOff', label: 'Mic', on: micOn, onPress: sampleOnly(live, () => setMicOn((v) => !v)) },
+    { key: 'cam', icon: camOn ? 'video' : 'videoOff', label: 'Camera', on: camOn, onPress: sampleOnly(live, () => setCamOn((v) => !v)) },
+    { key: 'rec', icon: 'record', label: recording ? 'Recording' : 'Record', on: recording, onPress: sampleOnly(live, () => setRecording((v) => !v)) },
+    { key: 'lock', icon: lockMics ? 'micOff' : 'lock', label: lockMics ? 'Mics locked' : 'Lock mics', on: lockMics, onPress: sampleOnly(live, () => setLockMics((v) => !v)) },
+    { key: 'quiz', icon: 'bolt', label: 'Pulse Quiz', on: quiz.running, onPress: launchQuiz },
   ];
 
   return (
@@ -494,13 +508,14 @@ export function HostPhone({ h }: { h: TeacherHost }) {
       <ScrollView style={p.scroll} contentContainerStyle={p.content} scrollEnabled={!stroking}>
         <WhiteboardStage
           h={h}
+          onOpenRoom={live?.openRoom}
           phone
           onStroke={setStroking}
           studentsMutedAll={lockMics}
           onToggleStudentMute={(id) => setMutedIds((prev) => ({ ...prev, [id]: !prev[id] }))}
           mutedIds={mutedIds}
         />
-        <HostRightPanels h={h} phone quizTimer={quiz.seconds} quizRunning={quiz.running} onLaunchQuiz={quiz.launch} />
+        <HostRightPanels h={h} phone quizTimer={quiz.seconds} quizRunning={quiz.running} onLaunchQuiz={launchQuiz} />
       </ScrollView>
 
       <View style={[p.dock, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -521,7 +536,7 @@ export function HostPhone({ h }: { h: TeacherHost }) {
           <View style={[d.confirmCard, p.confirmCard]} accessibilityRole="alert">
             <Text style={d.confirmTitle}>End the class for everyone?</Text>
             <Text style={d.confirmBody}>
-              All {h.studentsCount} students leave the room. The recording, chat and transcript are saved to Class Materials.
+              {hostEndBody(h, live)}
             </Text>
             <View style={d.confirmRow}>
               <Pressable style={d.confirmKeep} onPress={() => setEndAsk(false)} accessibilityRole="button">
@@ -531,6 +546,10 @@ export function HostPhone({ h }: { h: TeacherHost }) {
                 style={d.confirmEnd}
                 onPress={() => {
                   setEndAsk(false);
+                  if (live) {
+                    void live.endClass().then((ended) => ended && router.push('/teach/calendar' as never));
+                    return;
+                  }
                   toast('Class ended. The recording and transcript are in Class Materials.');
                   router.push('/teach/calendar' as never);
                 }}

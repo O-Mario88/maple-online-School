@@ -54,10 +54,10 @@ export const attendanceRegister = {
     { label: 'Student Feedback', icon: 'chat' as IconName, go: '/teach/attendance' as TeacherDest },
     { label: 'Quiz Results', icon: 'clipboard' as IconName, go: '/teach/attendance' as TeacherDest },
     { label: 'Chat & Questions', icon: 'chat' as IconName, go: '/teach/attendance' as TeacherDest },
-    { label: 'Resources Shared', icon: 'book' as IconName, go: '/teach/attendance' as TeacherDest },
+    { label: 'Resources Shared', icon: 'book' as IconName, go: '/teach/library' as TeacherDest },
     { label: 'Class Analytics', icon: 'chart' as IconName, go: '/teach/attendance' as TeacherDest },
     { label: 'Manage Students', icon: 'people' as IconName, go: '/teach/class-spaces' as TeacherDest },
-    { label: 'Session Settings', icon: 'settings' as IconName, go: '/teach/attendance' as TeacherDest },
+    { label: 'Session Settings', icon: 'settings' as IconName, go: '/teach/calendar' as TeacherDest },
   ],
   kpis: [
     { id: 'total', value: '28', label: 'Total Students', icon: null, color: Maple.navy, bg: Maple.blueSoft },

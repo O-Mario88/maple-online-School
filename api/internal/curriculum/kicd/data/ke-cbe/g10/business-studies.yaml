@@ -1,0 +1,36 @@
+# KICD Grade 10 Business Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_BUS
+design:
+  code: "kicd-g10-business-studies"
+  title: "KICD Grade 10 Business Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1IWWelD1Cfk2TaqhWg8pA1adt1ieKLx7L/preview"
+strands:
+  - number: 1
+    name: "Business and Money Management"
+    sub_strands:
+      - {number: 1, name: "Money", lessons: 10}
+      - {number: 2, name: "Business Goals", lessons: 13}
+      - {number: 3, name: "Budgeting in Business", lessons: 12}
+      - {number: 4, name: "Banking", lessons: 11}
+  - number: 2
+    name: "Business and Its Environment"
+    sub_strands:
+      - {number: 1, name: "Business Activities", lessons: 7}
+      - {number: 2, name: "Types of Business Ownership", lessons: 18}
+      - {number: 3, name: "Social Responsibility of Business", lessons: 6}
+      - {number: 4, name: "Entrepreneurship", lessons: 12}
+      - {number: 5, name: "Production", lessons: 12}
+      - {number: 6, name: "Consumer Satisfaction", lessons: 10}
+  - number: 3
+    name: "Government and Global Influence in Business"
+    sub_strands:
+      - {number: 1, name: "Public Finance", lessons: 12}
+      - {number: 2, name: "International Trade", lessons: 18}
+  - number: 4
+    name: "Financial Records in Business"
+    sub_strands:
+      - {number: 1, name: "Business Transactions", lessons: 9}
+      - {number: 2, name: "Effects of Business Transactions", lessons: 12}
+      - {number: 3, name: "Source Documents and Books of Original Entry", lessons: 18}

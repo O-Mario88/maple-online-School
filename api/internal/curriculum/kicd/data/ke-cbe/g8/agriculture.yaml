@@ -1,0 +1,34 @@
+# KICD Grade 8 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 8"
+subject: KE_AGRI
+design:
+  code: "kicd-g8-agriculture"
+  title: "KICD Grade 8 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/1MzOFhLc8kbRwvjg03q7oeDrbbvux75Wy/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Conservation of Resources"
+    sub_strands:
+      - {number: 1, name: "Soil Conservation Measures", lessons: 10}
+      - {number: 2, name: "Water Harvesting and Storage", lessons: 9}
+  - number: 2
+    name: "Food Production Processes"
+    sub_strands:
+      - {number: 1, name: "Kitchen and Backyard Gardening", lessons: 9}
+      - {number: 2, name: "Poultry Rearing in a Fold", lessons: 11}
+      - {number: 3, name: "Crop Pest and Disease Control", lessons: 10}
+      - {number: 4, name: "Preparation of Animal Products", lessons: 9}
+      - {number: 5, name: "Preserving Animal Products", lessons: 9}
+      - {number: 6, name: "Cooking: Preparing a Balanced Meal", lessons: 11}
+  - number: 3
+    name: "Hygiene Practices"
+    sub_strands:
+      - {number: 1, name: "Cleaning the Kitchen", lessons: 9}
+  - number: 4
+    name: "Production Techniques"
+    sub_strands:
+      - {number: 1, name: "Sewing Skills: Constructing Household Items", lessons: 14}
+      - {number: 2, name: "Constructing Innovative Animal Waterer", lessons: 10}
+      - {number: 3, name: "ICT Support Services", lessons: 9}

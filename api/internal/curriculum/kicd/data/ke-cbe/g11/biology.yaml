@@ -1,0 +1,28 @@
+# KICD Grade 11 Biology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_BIO
+design:
+  code: "kicd-g11-biology"
+  title: "KICD Grade 11 Biology Curriculum Design"
+  url: "https://drive.google.com/file/d/1JqMHCxYA2nCucmO7YEDKawQ7xr_ub1Cc/preview"
+strands:
+  - number: 1
+    name: "Cell Biology and Biodiversity"
+    sub_strands:
+      - {number: 1, name: "Taxonomy I"}
+      - {number: 2, name: "Ecology"}
+      - {number: 3, name: "Taxonomy II"}
+      - {number: 4, name: "Cell Division"}
+  - number: 2
+    name: "Anatomy and Physiology of Plants"
+    sub_strands:
+      - {number: 1, name: "Reproduction in Plants"}
+      - {number: 2, name: "Growth and Development in Plants"}
+      - {number: 3, name: "Excretion in Plants"}
+  - number: 3
+    name: "Anatomy and Physiology of Animals"
+    sub_strands:
+      - {number: 1, name: "Reproduction in Animals"}
+      - {number: 2, name: "Growth and Development in Animals"}
+      - {number: 3, name: "Excretion and Homeostasis in Animals"}

@@ -10,12 +10,58 @@ export function signedOutLanding(os: string, homepage: boolean): 'welcome' | 'si
 }
 
 type Status = 'restoring' | 'signedOut' | 'signedIn';
+/** The sign-in status, with the design sample's automatic demo learner ('demo') told apart from someone who signed in. */
+export type Session = Status | 'demo';
+
+export function sessionOf(status: Status, demo: boolean): Session {
+  return status === 'signedIn' && demo ? 'demo' : status;
+}
 
 /**
- * Whether to open the dashboard: right after someone signs in (or signs up). Otherwise the app falls
- * back to its anchor page, which on the web is the public homepage. A session restored at start-up
- * stays on the address it was opened at.
+ * How the app starts: a saved session is restored, or the visitor starts signed out. The design sample
+ * (`sample`) signs its demo learner in when nothing is saved; after a reload the saved session is that
+ * demo learner's, so it stays 'demo' and sign-in and sign-up stay open.
  */
-export function goesHomeOnSignIn(prev: Status | undefined, next: Status): boolean {
-  return prev === 'signedOut' && next === 'signedIn';
+export function startingSession(restored: boolean, sample: boolean): { session: Session; signInDemo: boolean } {
+  if (sample) return { session: 'demo', signInDemo: !restored };
+  return { session: restored ? 'signedIn' : 'signedOut', signInDemo: false };
+}
+
+/**
+ * Whether sign-in and sign-up open: to anyone not signed in, and in the design sample, which signs every
+ * visitor in as its demo learner, to that visitor too, so the top bar's Sign in and Get started reach them.
+ */
+export function opensSignIn(session: Session): boolean {
+  return session !== 'signedIn';
+}
+
+/**
+ * Whether to open the dashboard: right after someone signs in (or signs up), including over the design
+ * sample's demo learner. Otherwise the app falls back to its anchor page, which on the web is the public
+ * homepage. A session restored at start-up, or the demo learner starting, stays on the address it was opened at.
+ */
+export function goesHomeOnSignIn(prev: Session | undefined, next: Session): boolean {
+  return (prev === 'signedOut' || prev === 'demo') && next === 'signedIn';
+}
+
+/**
+ * The first part of every address anyone can open, signed in or not: the public pages and the
+ * sign-in pages registered in app/_layout.tsx outside the (app) group. Teacher storefronts are /@handle.
+ */
+const OPEN_TO_EVERYONE = new Set([
+  'welcome', 'sign-in', 'sign-up', 'forgot-password', 'activate', 'reset-password',
+  'courses', 'universities', 'explore', 'schools', 'p', 'pay', 'shorts', 'live', 'past-papers',
+  'event', 'digest', 'verify', 'help', 'get-started', 'qr-sign-in', 'qr-login', 'consent',
+  'guardian-consent', 'claim-child', 'pricing', 'curriculums', 'teachers', 'about', 'terms', 'privacy',
+]);
+
+/**
+ * Whether a page draws while the saved session is still being checked. Pages anyone can open draw
+ * at once, so the web server sends them with their content instead of an empty page. Signed-in
+ * pages wait: drawn early, they would send a returning user to sign-in before the session loads.
+ */
+export function drawsWhileRestoring(path: string): boolean {
+  const first = path.split(/[?#]/)[0].split('/').find(Boolean);
+  if (!first) return false;
+  return first.startsWith('@') || OPEN_TO_EVERYONE.has(first);
 }

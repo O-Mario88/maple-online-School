@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -6,7 +7,6 @@ import { Icon } from '@/components/icon';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -36,10 +36,14 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
     'Transactions' | 'Escrow (Pending)' | 'Payout History' | 'Invoices & Tax Statements'
   >('Transactions');
   const [txQuery, setTxQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Paid' | 'In Escrow' | 'Pending'>('All');
+  const [periodIdx, setPeriodIdx] = useState(0);
+  const periods = [e.dateRange, 'Sep 1, 2026 – Sep 30, 2026', 'Q3 2026', 'Year to Date (2026)'];
   const [primaryMethodId, setPrimaryMethodId] = useState('pm-1');
 
   const filteredTx: EarningsTransactionRow[] = e.transactions.filter((tx) => {
     if (ledgerTab === 'Escrow (Pending)' && tx.status !== 'In Escrow') return false;
+    if (statusFilter !== 'All' && tx.status !== statusFilter) return false;
     if (!txQuery.trim()) return true;
     const q = txQuery.trim().toLowerCase();
     return (
@@ -47,6 +51,13 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
       tx.type.toLowerCase().includes(q)
     );
   });
+
+  const cycleStatusFilter = () => {
+    const order: ('All' | 'Paid' | 'In Escrow' | 'Pending')[] = ['All', 'Paid', 'In Escrow', 'Pending'];
+    const next = order[(order.indexOf(statusFilter) + 1) % order.length];
+    setStatusFilter(next);
+    toast(next === 'All' ? 'Showing all transactions.' : `Filtered ledger to ${next}.`);
+  };
 
   return (
     <View style={s.page}>
@@ -78,9 +89,9 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
 
             <Pressable
               style={s.dateRangeBtn}
-              onPress={() => toast('Selected period: Oct 1, 2026 – Oct 31, 2026')}>
+              onPress={() => setPeriodIdx((i) => (i + 1) % periods.length)}>
               <Icon name="calendar" size={12} color={BLUE} />
-              <Text style={s.dateRangeText}>{e.dateRange}</Text>
+              <Text style={s.dateRangeText}>{periods[periodIdx]}</Text>
               <Icon name="chevronDown" size={10} color={INK} />
             </Pressable>
           </View>
@@ -272,9 +283,9 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
                 </View>
                 <Pressable
                   style={s.filterBtn}
-                  onPress={() => toast('Filtered transactions ledger.')}>
+                  onPress={cycleStatusFilter}>
                   <Icon name="list" size={11} color={INK} />
-                  <Text style={s.filterBtnText}>Filter</Text>
+                  <Text style={s.filterBtnText}>{statusFilter === 'All' ? 'Filter' : statusFilter}</Text>
                 </Pressable>
               </View>
             </View>
@@ -481,7 +492,10 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
                 />
                 <Pressable
                   style={s.contactBookBtn}
-                  onPress={() => toast('Selected saved number +256 772 123 456')}>
+                  onPress={() => {
+                    setPhoneNumber('+256 772 123 456');
+                    toast('Selected saved number +256 772 123 456');
+                  }}>
                   <Icon name="person" size={13} color={BLUE} />
                 </Pressable>
               </View>
@@ -530,7 +544,7 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
                 <Text style={s.rightCardTitle}>Payout Methods</Text>
                 <Icon name="info" size={11} color={MUTED} />
               </View>
-              <Pressable onPress={() => toast('Managing saved payout methods.')}>
+              <Pressable onPress={() => router.push('/teach/verification')}>
                 <Text style={s.manageLink}>Manage</Text>
               </Pressable>
             </View>
@@ -638,7 +652,6 @@ export function EarningsDesk({ e, me, phone = false }: { e: EarningsLedger; me: 
 export function EarningsPhone({ e, me }: { e: EarningsLedger; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <EarningsDesk e={e} me={me} phone />
     </ScrollView>
   );

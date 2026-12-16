@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
@@ -11,7 +11,7 @@ import type { Career } from '@/mock/career-compass';
 import { BRAND_SOFT, BRAND_BLUE } from './CareerParts';
 import { Maple, Radii } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export { BRAND_BLUE };
 /** The main study route into a career, e.g. "Degree · 4 years". */
@@ -191,7 +191,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    backgroundColor: Overlay.whiteA94,
   },
   cardBody: { gap: 6, padding: 12 },
   cardTitle: { fontSize: 15, fontWeight: '700', color: L.navy },
@@ -264,14 +264,14 @@ export interface HeroButton {
 
 /** The purple section hero of the Career Compass references: kicker, headline, two buttons and a photo on the right. */
 /** `wide` gives the photo more of the banner (heroes with no right column beside them). */
-export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = false, wide = false }: { kicker: string; icon: IconName; title: string; sub: string; photo: number; buttons: readonly [HeroButton, HeroButton]; phone?: boolean; wide?: boolean }) {
+export function PurpleHero({ kicker, icon, title, sub, photo, buttons, phone = false, wide = false }: { kicker: string; icon: IconName; title: string; sub: string; photo: Picture; buttons: readonly [HeroButton, HeroButton]; phone?: boolean; wide?: boolean }) {
   return (
     <View style={[h.hero, phone ? h.heroP : h.heroD]}>
       <LinearGradient colors={[Maple.blue, BRAND_BLUE, Maple.blue]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={phone ? h.photoP : wide ? h.photoWide : h.photo} pointerEvents="none">
         {/* On phones the photo strip is narrow, so keep its left side, where the person is. */}
         <Image decorative source={photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={phone ? 'top left' : 'top'} />
-        <LinearGradient colors={[Maple.blue, 'rgba(106,68,223,0.55)', 'rgba(106,68,223,0)']} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[Maple.blue, Overlay.tint2D4A6EA55, Overlay.tint2D4A6EA0]} locations={[0, 0.3, 0.7]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </View>
       <View style={phone ? h.textP : h.text}>
         <View style={h.kicker}>
@@ -353,7 +353,7 @@ export function ColorTiles({ items, phone = false }: { items: readonly { key: st
   const row = (
     <View style={h.tiles}>
       {items.map((t) => (
-        <Pressable key={t.key} style={[h.tile, phone ? h.tileP : h.tileD, { backgroundColor: t.tint }]} onPress={t.onPress} accessibilityRole="button" accessibilityLabel={`${t.title}: ${t.sub}`}>
+        <Pressable key={t.key} style={[h.tile, phone ? h.tileP : h.tileD, { backgroundColor: t.tint }]} onPress={t.onPress} accessibilityRole="button">
           <Icon name={t.icon} size={phone ? 24 : 30} color={t.color} />
           <Text style={h.tileTitle}>{t.title}</Text>
           <Text style={[s.small, h.center]}>{t.sub}</Text>

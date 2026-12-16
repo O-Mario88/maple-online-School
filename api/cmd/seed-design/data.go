@@ -4,14 +4,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"time"
 )
 
 // designData is .local/design-data.json, written by the app's `npm run design:export`
 // (mobile/scripts/design-data/export.design.ts): the design build's sample data.
 type designData struct {
-	Accounts map[string]account         `json:"accounts"`
-	API      map[string]json.RawMessage `json:"api"`
-	School   schoolDesigns              `json:"school"`
+	// ExportedAt is when the sample data was exported: the samples' "minutes ago" are measured from it.
+	ExportedAt time.Time                  `json:"exportedAt"`
+	Accounts   map[string]account         `json:"accounts"`
+	API        map[string]json.RawMessage `json:"api"`
+	School     schoolDesigns              `json:"school"`
+	Access     accessDesigns              `json:"access"`
+	Hub        hubDesigns                 `json:"hub"`
+	// Lesson is the lesson page's sample (mobile/src/mock/learner-lesson.ts).
+	Lesson json.RawMessage `json:"lesson"`
 }
 
 type account struct {
@@ -71,14 +78,16 @@ type apiLive struct {
 	JoinURL         string `json:"join_url"`
 }
 
+// apiAssessment is the API's Assessment (openapi/maple.yaml), plus the class it was set for.
 type apiAssessment struct {
-	ID             int64  `json:"id"`
-	Title          string `json:"title"`
-	Description    string `json:"description"`
-	AssessmentType string `json:"assessment_type"`
-	TotalMarks     int    `json:"total_marks"`
-	ParentClass    int64  `json:"parent_class"`
-	IsPublished    bool   `json:"is_published"`
+	ID           int64  `json:"id"`
+	Title        string `json:"title"`
+	Instructions string `json:"instructions"`
+	Type         string `json:"type"`
+	MaxScore     string `json:"max_score"`
+	DueAt        string `json:"due_at"`
+	ParentClass  int64  `json:"parent_class"`
+	IsPublished  bool   `json:"is_published"`
 }
 
 type apiSubmission struct {
@@ -106,10 +115,10 @@ type apiReport struct {
 	IsPublished        bool   `json:"is_published"`
 }
 
+// apiSubjectGrade is one of the sample's subject marks, in the API's shape: the mark is its total.
 type apiSubjectGrade struct {
-	Student     int64  `json:"student"`
-	SubjectName string `json:"subject_name"`
-	Score       string `json:"score"`
+	Student int64  `json:"student"`
+	Score   string `json:"total_score"`
 }
 
 type apiFeeItem struct {
@@ -141,8 +150,13 @@ type apiLibraryItem struct {
 type apiThread struct {
 	ID       int64  `json:"id"`
 	Subject  string `json:"subject"`
+	Category string `json:"category"`
 	Student  ref    `json:"student"`
 	Staff    ref    `json:"staff"`
+	// The staff member's own view of the conversation (the thread list's): starred, archived, unread.
+	Starred  bool `json:"starred"`
+	Archived bool `json:"archived"`
+	Unread   bool `json:"unread"`
 	Messages []struct {
 		Author    ref    `json:"author"`
 		Body      string `json:"body"`
@@ -173,6 +187,7 @@ type apiAttendance struct {
 
 type designLesson struct {
 	Subject string `json:"subject"`
+	Label   string `json:"label"`
 	Room    string `json:"room"`
 	Teacher string `json:"teacher"`
 }
@@ -202,6 +217,7 @@ type schoolDesigns struct {
 			Item   string `json:"item"`
 			Grade  string `json:"grade"`
 			Amount int64  `json:"amount"`
+			To     string `json:"to"`
 		} `json:"structures"`
 		Payments []struct {
 			Date   string `json:"date"`
@@ -210,6 +226,18 @@ type schoolDesigns struct {
 			Method string `json:"method"`
 			Ref    string `json:"ref"`
 		} `json:"payments"`
+		Arrears []struct {
+			Name string `json:"name"`
+		} `json:"arrears"`
+		Installments []struct {
+			Title string `json:"title"`
+			Pct   string `json:"pct"`
+		} `json:"installments"`
+		Scholarships []struct {
+			Name   string `json:"name"`
+			Covers string `json:"covers"`
+			Budget string `json:"budget"`
+		} `json:"scholarships"`
 	} `json:"fees"`
 }
 

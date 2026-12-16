@@ -1,4 +1,4 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import type { ReactNode } from 'react';
 import { Pressable, type StyleProp, StyleSheet, Switch, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 
@@ -128,7 +128,7 @@ export function IconTile({ icon, tone, size = 44, solid = false, iconSize, radiu
 export type AvatarBadge = 'online' | 'away' | 'mic' | 'check' | 'none';
 
 /** A round photo with an optional corner badge: a green or red dot, a voice-note mic or a blue check. */
-export function Avatar({ source, size = 44, badge = 'none' }: { source: number; size?: number; badge?: AvatarBadge }) {
+export function Avatar({ source, size = 44, badge = 'none' }: { source: Picture; size?: number; badge?: AvatarBadge }) {
   const dot = Math.max(12, Math.round(size * 0.28));
   return (
     <View style={{ width: size, height: size }}>
@@ -146,11 +146,12 @@ export function Avatar({ source, size = 44, badge = 'none' }: { source: number; 
 }
 
 /** The references' green switch. */
-export function Toggle({ value, onChange, label }: { value: boolean; onChange: (next: boolean) => void; label: string }) {
+export function Toggle({ value, onChange, label, disabled = false }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <Switch
       value={value}
       onValueChange={onChange}
+      disabled={disabled}
       trackColor={{ false: Maple.borderStrong, true: Maple.success }}
       thumbColor={WHITE}
       ios_backgroundColor={Maple.borderStrong}

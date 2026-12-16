@@ -97,6 +97,7 @@ type Profile struct {
 	// Views is the total profile views, or null below MinCohort.
 	Views    *int64    `json:"views"`
 	ListedAt time.Time `json:"listed_at"`
+	Card
 }
 
 // Filters narrow the directory. Empty fields don't filter.
@@ -120,6 +121,15 @@ type Application struct {
 	Shared      *Shared    `json:"shared"`
 	StartedAt   time.Time  `json:"started_at"`
 	SubmittedAt *time.Time `json:"submitted_at"`
+	// Draft is the learner's half-filled form, only while the application is theirs to send.
+	Draft *Draft `json:"draft,omitempty"`
+}
+
+// Draft is a half-filled application as the app holds it: the form and the step the learner was on.
+// Maple keeps it for the learner only; the school receives what is submitted.
+type Draft struct {
+	Step string          `json:"step"`
+	Form json.RawMessage `json:"form"`
 }
 
 // Totals is everything a school learns about the people who looked at it.
@@ -133,15 +143,16 @@ type Totals struct {
 }
 
 type PostgresStore struct {
-	q *dbgen.Queries
+	q    *dbgen.Queries
+	pool *pgxpool.Pool
 }
 
 func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
-	return &PostgresStore{q: dbgen.New(pool)}
+	return &PostgresStore{q: dbgen.New(pool), pool: pool}
 }
 
-// List returns one page of listed schools and how many match in all.
-func (s *PostgresStore) List(ctx context.Context, f Filters, limit, offset int32) ([]Profile, int64, error) {
+// List returns one page of listed schools, as the user's cards, and how many match in all.
+func (s *PostgresStore) List(ctx context.Context, user int64, f Filters, limit, offset int32) ([]Profile, int64, error) {
 	rows, err := s.q.ListProfiles(ctx, dbgen.ListProfilesParams{
 		MinCohort: MinCohort, District: f.District, Curriculum: f.Curriculum, Level: f.Level,
 		Category: f.Category, TopPassRate: TopPassRate, Query: f.Query, PageLimit: limit, PageOffset: offset,
@@ -154,11 +165,14 @@ func (s *PostgresStore) List(ctx context.Context, f Filters, limit, offset int32
 		total = rows[0].TotalCount
 	}
 	out, err := s.withDetails(ctx, rows)
-	return out, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	return out, total, s.withCards(ctx, user, out)
 }
 
-// Profile returns a listed school, or ErrNotFound.
-func (s *PostgresStore) Profile(ctx context.Context, school int64) (Profile, error) {
+// Profile returns a listed school as the user's card, or ErrNotFound.
+func (s *PostgresStore) Profile(ctx context.Context, user, school int64) (Profile, error) {
 	row, err := s.q.GetProfile(ctx, dbgen.GetProfileParams{MinCohort: MinCohort, SchoolID: school})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Profile{}, ErrNotFound
@@ -168,6 +182,9 @@ func (s *PostgresStore) Profile(ctx context.Context, school int64) (Profile, err
 	}
 	out, err := s.withDetails(ctx, []dbgen.ListProfilesRow{dbgen.ListProfilesRow(row)})
 	if err != nil {
+		return Profile{}, err
+	}
+	if err := s.withCards(ctx, user, out); err != nil {
 		return Profile{}, err
 	}
 	return out[0], nil
@@ -354,6 +371,21 @@ func (s *PostgresStore) Submit(ctx context.Context, user, id int64, shared Share
 	return s.Application(ctx, user, id)
 }
 
+// SaveDraft keeps the learner's half-filled form on their started application. It returns ErrSubmitted if
+// the application was already sent (or isn't theirs).
+func (s *PostgresStore) SaveDraft(ctx context.Context, user, id int64, d Draft) error {
+	n, err := s.q.SaveApplicationDraft(ctx, dbgen.SaveApplicationDraftParams{
+		ID: id, UserID: user, Draft: d.Form, DraftStep: pgtype.Text{String: d.Step, Valid: true},
+	})
+	if err != nil {
+		return fmt.Errorf("save application draft: %w", err)
+	}
+	if n == 0 {
+		return ErrSubmitted
+	}
+	return nil
+}
+
 // Application returns the user's own application, or ErrNotFound.
 func (s *PostgresStore) Application(ctx context.Context, user, id int64) (Application, error) {
 	row, err := s.q.MyApplication(ctx, dbgen.MyApplicationParams{ID: id, UserID: user})
@@ -370,6 +402,9 @@ func toApplication(r dbgen.MyApplicationRow) (Application, error) {
 	a := Application{ID: r.ID, School: r.SchoolID, SchoolName: r.SchoolName, Status: r.Status, StartedAt: r.StartedAt.Time}
 	if r.SubmittedAt.Valid {
 		a.SubmittedAt = &r.SubmittedAt.Time
+	}
+	if len(r.Draft) > 0 && r.Status == "started" {
+		a.Draft = &Draft{Step: r.DraftStep, Form: json.RawMessage(r.Draft)}
 	}
 	if len(r.Shared) > 0 {
 		var sh Shared

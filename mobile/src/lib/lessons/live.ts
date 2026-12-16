@@ -27,8 +27,11 @@ export function liveAction(s: SessionLike, now: Date): LiveAction {
   return { kind: 'ended' };
 }
 
-/** The provider for a pasted meeting link, or null if it isn't Meet or Zoom. */
-export function providerFor(link: string): 'google_meet' | 'zoom' | null {
+/** Where Microsoft Teams meeting links live: work and school, personal, and the newer cloud domain. */
+const TEAMS_HOSTS = ['teams.microsoft.com', 'teams.live.com', 'teams.cloud.microsoft'];
+
+/** The provider for a pasted meeting link, or null if it isn't Meet, Zoom or Teams. */
+export function providerFor(link: string): LiveSession['provider'] | null {
   let url: URL;
   try {
     url = new URL(link.trim());
@@ -39,6 +42,7 @@ export function providerFor(link: string): 'google_meet' | 'zoom' | null {
   const host = url.hostname.toLowerCase();
   if (host === 'meet.google.com') return 'google_meet';
   if (host === 'zoom.us' || host.endsWith('.zoom.us')) return 'zoom';
+  if (TEAMS_HOSTS.includes(host)) return 'microsoft_teams';
   return null;
 }
 

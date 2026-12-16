@@ -548,3 +548,51 @@ func mustExec(t *testing.T, w *testkit.World, query string, args ...any) {
 		t.Fatalf("fixture: %v", err)
 	}
 }
+
+// A learner's half-filled application is kept on Maple as their draft, so it is there on any device.
+// Only the learner sees it: it is never part of what the school is sent, and it goes once submitted.
+func TestAnApplicationDraftIsKeptForTheLearnerUntilItIsSent(t *testing.T) {
+	w := newWorld(t)
+	learner := w.Person("student", "", 0)
+	someone := w.Person("student", "", 0)
+	school := listed(w, "Draft School", profile{district: "Draft " + token()})
+
+	_, app := w.Call(learner, http.MethodPost, schoolPath(school, "applications/"), nil)
+	id := testkit.ID(app)
+	draft := fmt.Sprintf("%s%d/draft/", applicationsURL, id)
+	form := map[string]any{"first": "Aisha", "guardian": map[string]any{"name": "John Kato"}}
+
+	for name, body := range map[string]any{
+		"an unknown step":  map[string]any{"step": "payment", "form": form},
+		"no form":          map[string]any{"step": "applicant"},
+		"a form too large": map[string]any{"step": "applicant", "form": map[string]any{"needs": strings.Repeat("x", 40_000)}},
+	} {
+		if code, _ := w.Call(learner, http.MethodPut, draft, body); code != http.StatusBadRequest {
+			t.Errorf("%s: want 400, got %d", name, code)
+		}
+	}
+	if code, _ := w.Call(someone, http.MethodPut, draft, map[string]any{"step": "applicant", "form": form}); code != http.StatusNotFound {
+		t.Errorf("saving someone else's draft: want 404, got %d", code)
+	}
+	if code, saved := w.Call(learner, http.MethodPut, draft, map[string]any{"step": "academic", "form": form}); code != http.StatusOK {
+		t.Fatalf("save draft: %d %v", code, saved)
+	}
+
+	_, mine := w.Call(learner, http.MethodGet, applicationsURL, nil)
+	got, _ := results(mine)[0]["draft"].(map[string]any)
+	if got["step"] != "academic" || got["form"].(map[string]any)["first"] != "Aisha" {
+		t.Errorf("the learner gets their draft back: %v", mine)
+	}
+
+	if code, done := w.Call(learner, http.MethodPost, fmt.Sprintf("%s%d/submit/", applicationsURL, id), submission(nil)); code != http.StatusOK || done["draft"] != nil {
+		t.Fatalf("submit: %d %v", code, done)
+	}
+	if code, _ := w.Call(learner, http.MethodPut, draft, map[string]any{"step": "applicant", "form": form}); code != http.StatusConflict {
+		t.Errorf("a sent application has no draft to save: want 409, got %d", code)
+	}
+	var kept bool
+	_ = w.Pool.QueryRow(context.Background(), `SELECT draft IS NOT NULL FROM network_applications WHERE id = $1`, id).Scan(&kept)
+	if kept {
+		t.Error("the draft goes once the application is sent")
+	}
+}

@@ -17,11 +17,11 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
+	"github.com/O-Mario88/maple-online-School/api/internal/site"
 )
 
 const (
 	foreignKeyViolation = "23503"
-	mediaPrefix         = "/media/" // where files uploaded before the move were served
 )
 
 // ProgressInput is one progress report from a learner.
@@ -55,6 +55,9 @@ func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (
 	if v.Leaders, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Leaders}); err != nil {
 		return v, fmt.Errorf("load led schools: %w", err)
 	}
+	if v.Reviewers, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.LibraryReviewers}); err != nil {
+		return v, fmt.Errorf("load reviewed schools: %w", err)
+	}
 	switch role {
 	case "student":
 		v.Learners = []int64{userID}
@@ -81,18 +84,19 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	if f.Search != nil {
 		search = pgtype.Text{String: "%" + likeEscape(*f.Search) + "%", Valid: true}
 	}
+	ids := uuids(f.IDs)
 	count, err := s.q.CountLibraryItems(ctx, dbgen.CountLibraryItemsParams{
-		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
-		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly,
+		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count items: %w", err)
 	}
 	rows, err := s.q.ListLibraryItems(ctx, dbgen.ListLibraryItemsParams{
-		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 		Search: search, ContentType: text(f.ContentType), SubjectID: id(f.Subject), TopicID: id(f.Topic),
-		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly,
+		ClassLevelID: id(f.ClassLevel), Status: text(f.Status), MineOnly: f.MineOnly, Ids: ids,
 		PageLimit: page.Limit, PageOffset: page.Offset,
 	})
 	if err != nil {
@@ -102,12 +106,15 @@ func (s *PostgresStore) List(ctx context.Context, v Viewer, f Filter, page httpx
 	for _, r := range rows {
 		out = append(out, toItem(dbgen.GetLibraryItemRow(r)))
 	}
+	if out, err = s.enrich(ctx, v, out); err != nil {
+		return nil, 0, err
+	}
 	return out, count, nil
 }
 
 func (s *PostgresStore) Get(ctx context.Context, v Viewer, itemID pgtype.UUID) (Item, error) {
 	r, err := s.q.GetLibraryItem(ctx, dbgen.GetLibraryItemParams{
-		ID: itemID, ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes,
+		ID: itemID, ViewerID: v.UserID, LeaderSchools: v.Leaders, IsAdmin: v.isAdmin(), MemberSchools: v.Members, ClassIds: v.Classes, SeesGuides: v.seesGuides(),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Item{}, ErrNotFound
@@ -115,7 +122,11 @@ func (s *PostgresStore) Get(ctx context.Context, v Viewer, itemID pgtype.UUID) (
 	if err != nil {
 		return Item{}, fmt.Errorf("get item: %w", err)
 	}
-	return toItem(r), nil
+	items, err := s.enrich(ctx, v, []Item{toItem(r)})
+	if err != nil {
+		return Item{}, err
+	}
+	return items[0], nil
 }
 
 func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.UUID, error) {
@@ -132,6 +143,15 @@ func (s *PostgresStore) Create(ctx context.Context, by int64, d Draft) (pgtype.U
 		if err != nil {
 			return writeErr(err, "create item")
 		}
+		if err := savePlacement(ctx, q, newID, d); err != nil {
+			return err
+		}
+		if err := saveParts(ctx, q, newID, by, d); err != nil {
+			return err
+		}
+		if err := saveStage(ctx, q, newID, stageOnSave(nil, d)); err != nil {
+			return err
+		}
 		return logChange(ctx, q, newID, by, "created", nil, d, "")
 	})
 	return newID, err
@@ -145,18 +165,34 @@ func (s *PostgresStore) Update(ctx context.Context, by int64, before Item, d Dra
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		err := q.UpdateLibraryItem(ctx, dbgen.UpdateLibraryItemParams{
-			ID: itemID, Title: d.Title, Description: d.Description, ContentType: d.ContentType, OwnerType: d.OwnerType,
-			VisibilityScope: d.Scope, PublicationStatus: d.Status, ModerationStatus: d.Moderation,
-			RejectionReason: d.RejectionReason, ExternalUrl: d.ExternalURL, Language: d.Language,
-			ClassLevelID: id(d.ClassLevel), OwnerInstitutionID: id(d.OwnerInstitution), SubjectID: id(d.Subject), TopicID: id(d.Topic),
-		})
-		if err != nil {
-			return writeErr(err, "update item")
+		if err := updateItem(ctx, q, itemID, d); err != nil {
+			return err
+		}
+		if err := savePlacement(ctx, q, itemID, d); err != nil {
+			return err
+		}
+		if err := saveParts(ctx, q, itemID, by, d); err != nil {
+			return err
+		}
+		if err := saveStage(ctx, q, itemID, stageOnSave(&before, d)); err != nil {
+			return err
 		}
 		old := draftOf(before)
 		return logChange(ctx, q, itemID, by, action, &old, d, notes)
 	})
+}
+
+func updateItem(ctx context.Context, q *dbgen.Queries, itemID pgtype.UUID, d Draft) error {
+	err := q.UpdateLibraryItem(ctx, dbgen.UpdateLibraryItemParams{
+		ID: itemID, Title: d.Title, Description: d.Description, ContentType: d.ContentType, OwnerType: d.OwnerType,
+		VisibilityScope: d.Scope, PublicationStatus: d.Status, ModerationStatus: d.Moderation,
+		RejectionReason: d.RejectionReason, ExternalUrl: d.ExternalURL, Language: d.Language,
+		ClassLevelID: id(d.ClassLevel), OwnerInstitutionID: id(d.OwnerInstitution), SubjectID: id(d.Subject), TopicID: id(d.Topic),
+	})
+	if err != nil {
+		return writeErr(err, "update item")
+	}
+	return nil
 }
 
 func (s *PostgresStore) Archive(ctx context.Context, by int64, item Item) error {
@@ -210,15 +246,31 @@ func (s *PostgresStore) SaveProgress(ctx context.Context, studentID int64, p Pro
 	if err != nil {
 		return Progress{}, fmt.Errorf("save progress: %w", err)
 	}
+	return toProgress(dbgen.LearnerItemProgressRow(r)), nil
+}
+
+// ItemProgress is the learner's progress on the item; an item never opened is not started.
+func (s *PostgresStore) ItemProgress(ctx context.Context, studentID int64, item pgtype.UUID) (Progress, error) {
+	r, err := s.q.LearnerItemProgress(ctx, dbgen.LearnerItemProgressParams{StudentID: studentID, ItemID: item})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Progress{CompletionPercentage: notStartedPercent, Status: notStarted}, nil
+	}
+	if err != nil {
+		return Progress{}, fmt.Errorf("item progress: %w", err)
+	}
+	return toProgress(r), nil
+}
+
+func toProgress(r dbgen.LearnerItemProgressRow) Progress {
 	return Progress{
 		ViewCount: r.ViewCount, ActiveTimeSeconds: r.ActiveTimeSeconds, CompletionPercentage: decimal(r.CompletionPercentage),
 		LastPosition: r.LastPosition, IsCompleted: r.IsCompleted, Status: r.Status, FirstAccessed: optTime(r.FirstAccessed),
 		LastAccessed: optTime(r.LastAccessed), CompletedAt: optTime(r.CompletedAt),
-	}, nil
+	}
 }
 
-func (s *PostgresStore) Continue(ctx context.Context, studentID int64) ([]Continue, error) {
-	rows, err := s.q.ContinueLearning(ctx, studentID)
+func (s *PostgresStore) Continue(ctx context.Context, v Viewer) ([]Continue, error) {
+	rows, err := s.q.ContinueLearning(ctx, dbgen.ContinueLearningParams{StudentID: v.UserID, MemberSchools: v.Members, ClassIds: v.Classes})
 	if err != nil {
 		return nil, fmt.Errorf("continue list: %w", err)
 	}
@@ -226,7 +278,7 @@ func (s *PostgresStore) Continue(ctx context.Context, studentID int64) ([]Contin
 	for _, r := range rows {
 		out = append(out, Continue{
 			Item: uuidString(r.ContentItemID), Title: r.Title, ContentType: r.ContentType, ExternalURL: r.ExternalUrl,
-			FileURL: fileURL(r.File), DurationSeconds: optInt(r.DurationSeconds), CompletionPercentage: decimal(r.CompletionPercentage),
+			hasFile: r.HasFile, DurationSeconds: optInt(r.DurationSeconds), CompletionPercentage: decimal(r.CompletionPercentage),
 			LastPosition: r.LastPosition, LastAccessed: optTime(r.LastAccessed),
 		})
 	}
@@ -239,12 +291,14 @@ func toItem(r dbgen.GetLibraryItemRow) Item {
 	return Item{
 		ID: uuidString(r.ID), Title: r.Title, Description: r.Description, ContentType: r.ContentType, OwnerType: r.OwnerType,
 		VisibilityScope: r.VisibilityScope, PublicationStatus: r.PublicationStatus, ModerationStatus: r.ModerationStatus,
-		RejectionReason: r.RejectionReason, FileURL: fileURL(r.File), ExternalURL: r.ExternalUrl,
+		RejectionReason: r.RejectionReason, hasFile: r.HasFile, ExternalURL: r.ExternalUrl,
 		DurationSeconds: optInt(r.DurationSeconds), Language: r.Language, IsFeatured: r.IsFeatured,
 		CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, PublishedAt: optTime(r.PublishedAt),
 		ClassLevel: optID(r.ClassLevelID), OwnerInstitution: optID(r.OwnerInstitutionID), Subject: optID(r.SubjectID),
 		Topic: optID(r.TopicID), UploadedBy: r.UploadedByID, UploaderName: r.UploaderName,
-		SubjectName: r.SubjectName, TopicName: r.TopicName,
+		Cover:       cover(uuidString(r.ID), r.Thumbnail),
+		SubjectName: r.SubjectName, TopicName: r.TopicName, ClassLevelName: r.ClassLevelName,
+		Parts: []string{}, StageReviews: []Review{},
 	}
 }
 
@@ -255,6 +309,21 @@ func parseID(s string) (pgtype.UUID, error) {
 		return u, ErrNotFound
 	}
 	return u, nil
+}
+
+// uuids is the filter's ids as UUIDs: nil (no filter) for nil, and never nil otherwise, so an empty or
+// unreadable list matches nothing rather than everything.
+func uuids(ids []string) []pgtype.UUID {
+	if ids == nil {
+		return nil
+	}
+	out := make([]pgtype.UUID, 0, len(ids))
+	for _, s := range ids {
+		if u, err := parseID(s); err == nil {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 func uuidString(u pgtype.UUID) string {
@@ -293,11 +362,17 @@ func decimal(n pgtype.Numeric) string {
 	return strconv.FormatFloat(f.Float64, 'f', 2, 64)
 }
 
-func fileURL(t pgtype.Text) *string {
-	if !t.Valid || t.String == "" {
+// cover is where an item's thumbnail is served: an uploaded library thumbnail or a site picture.
+func cover(itemID, key string) *string {
+	if strings.HasPrefix(key, thumbPrefix) {
+		version := strings.TrimPrefix(key, thumbPrefix)
+		u := itemsPrefix + itemID + "/thumbnail/?v=" + version
+		return &u
+	}
+	if !site.ValidAssetKey(key) {
 		return nil
 	}
-	u := mediaPrefix + t.String
+	u := site.AssetURL(key)
 	return &u
 }
 
@@ -335,3 +410,74 @@ func optTime(t pgtype.Timestamptz) *time.Time {
 	}
 	return &t.Time
 }
+
+// ---- files ---------------------------------------------------------------------------
+
+// SaveFile stores an item's file. A new file takes away an approval, which covered the item as it was reviewed.
+func (s *PostgresStore) SaveFile(ctx context.Context, item pgtype.UUID, by int64, f StoredFile) error {
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if err := q.SaveLibraryFile(ctx, dbgen.SaveLibraryFileParams{
+			ItemID: item, ContentType: f.ContentType, SizeBytes: int32(f.Size), Sha256: f.SHA256, StorageKey: f.Key, UploadedBy: by, // #nosec G115 -- at most maxFileBytes
+		}); err != nil {
+			return fmt.Errorf("save file: %w", err)
+		}
+		if err := q.ClearItemApproval(ctx, item); err != nil {
+			return fmt.Errorf("clear approval: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *PostgresStore) File(ctx context.Context, item pgtype.UUID) (StoredFile, error) {
+	r, err := s.q.LibraryFile(ctx, item)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StoredFile{}, ErrNotFound
+	}
+	if err != nil {
+		return StoredFile{}, fmt.Errorf("get file: %w", err)
+	}
+	return StoredFile{ContentType: r.ContentType, Size: int(r.SizeBytes), SHA256: r.Sha256, Key: r.StorageKey}, nil
+}
+
+// ---- offline -------------------------------------------------------------------------
+
+// ErrNoFile means the person can see the item, but Maple holds no file of it to save.
+var ErrNoFile = errors.New("library: no file")
+
+// OfflineBook is a book a person may save offline: its title and the version of the file Maple holds.
+type OfflineBook struct {
+	Title  string
+	SHA256 string
+}
+
+// OfflineBook is the book with this id when the person can see it (ErrNotFound otherwise) and Maple holds
+// its file (ErrNoFile otherwise).
+func (s *PostgresStore) OfflineBook(ctx context.Context, userID int64, role, item string) (OfflineBook, error) {
+	itemID, err := parseID(item)
+	if err != nil {
+		return OfflineBook{}, ErrNotFound
+	}
+	v, err := s.Viewer(ctx, userID, role)
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	it, err := s.Get(ctx, v, itemID)
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	f, err := s.File(ctx, itemID)
+	if errors.Is(err, ErrNotFound) {
+		return OfflineBook{}, ErrNoFile
+	}
+	if err != nil {
+		return OfflineBook{}, err
+	}
+	return OfflineBook{Title: it.Title, SHA256: f.SHA256}, nil
+}
+
+// CoverURL is where an item's thumbnail is served, or nil when it has none.
+func CoverURL(itemID, key string) *string { return cover(itemID, key) }
+
+// NewThumbKey is a fresh place for an uploaded thumbnail's bytes; ext is ".jpg", ".png" or ".webp".
+func NewThumbKey(ext string) (string, error) { return thumbKey(ext) }

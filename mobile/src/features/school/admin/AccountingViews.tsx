@@ -2,25 +2,49 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import type { BooksPeriod } from '@/features/school/accounting/BooksFrame';
 import { Bar, Btn, Card, CardHead, IconTile, Pill, UnderTabs } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import type { Stat } from '@/lib/school/accounting-design';
 import { toast } from '@/lib/toast';
 import type { MockData } from '@/mock';
 
-import { AdminDesk, AdminPhone, BigButton, Cell, type Column, DataTable, Legend, ListCard, ListRow, money, PageHead, SelectBox, StatusCell, useChoice } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone, BigButton, Cell, type Column, DataTable, Legend, ListCard, ListRow, money, PageHead, SelectBox, StatusCell, useChoice } from '../kit/AdminKit';
 import { BarChart, Donut, DonutLabel, Spark } from '../kit/Charts';
 import { Maple } from '@/constants/maple';
 
 type Admin = MockData['schoolAdmin'];
-type Acc = Admin['accounting'];
+/** The design's books; a figure's change may have no tone when there is nothing to compare it with. */
+type Acc = Omit<Admin['accounting'], 'stats' | 'balances'> & { stats: readonly Stat[]; balances: readonly { label: string; pct: number; color: string }[] };
 type Journal = Acc['journal'][number];
 type Bill = Acc['bills'][number];
 type Account = Acc['accounts'][number];
+/** What the page draws: the person, the pickers' sample choices and the books. */
+export type AccountingData = { me: AdminMe; years: readonly string[]; terms: readonly string[]; campuses: readonly string[]; accounting: Acc };
+
+/**
+ * Real builds: the page on the school's books. The figures come through `a`; the pickers, the bills' moves, the
+ * reconciliation and the reports' downloads come through here.
+ */
+export interface AccountingLive {
+  period: BooksPeriod;
+  campuses: readonly string[];
+  /** The trend's year: "This Year" or "Last Year", and the top of its axis in millions. */
+  trend: { value: string; options: readonly string[]; set: (v: string) => void; max: number };
+  totalAssets: string;
+  /** Approve a pending bill, or pay an approved one. */
+  moveBill: (id: string) => void;
+  bank: { value: string; options: readonly string[]; set: (v: string) => void; month: string; months: readonly string[]; setMonth: (v: string) => void; reconciled: boolean; reconcile: () => void };
+  report: (title: string) => void;
+  addAccount: () => void;
+  newJournal: () => void;
+  phone: { reports: () => void; tile: (label: string) => void; transactions: () => void; approvals: () => void; adjustments: () => void };
+}
 
 const BILL_TONE: Readonly<Record<string, Tone>> = { Pending: 'orange', Approved: 'green', Draft: 'grey', Paid: 'blue' };
 
 /** Bills can be approved (Pending → Approved) and the bank account reconciled. */
-function useBooks(acc: Acc) {
+function useBooks(acc: Acc, live?: AccountingLive) {
   const [bills, setBills] = useState<readonly Bill[]>(acc.bills);
   const [reconciled, setReconciled] = useState(false);
   const approve = (id: string) => {
@@ -32,6 +56,7 @@ function useBooks(acc: Acc) {
     setReconciled(true);
     toast('Matched 214 bank lines to the books. The UGX 300,000 gap is a deposit in transit, now flagged for next month.');
   };
+  if (live) return { bills: acc.bills, approve: live.moveBill, reconciled: live.bank.reconciled, reconcile: live.bank.reconcile };
   return { bills, approve, reconciled, reconcile };
 }
 
@@ -61,16 +86,21 @@ function HeadStats({ acc }: { acc: Acc }) {
 }
 
 /** Full Institutional Accounting ERP Suite on the desktop reference. */
-export function AccountingDesk({ a }: { a: Admin }) {
+export function AccountingDesk({ a, live }: { a: AccountingData; live?: AccountingLive }) {
   const acc = a.accounting;
-  const b = useBooks(acc);
-  const [year, setYear, years] = useChoice(a.years);
-  const [term, setTerm, terms] = useChoice(a.terms);
-  const [campus, setCampus, campuses] = useChoice(a.campuses);
+  const b = useBooks(acc, live);
+  const [sampleYear, setSampleYear, sampleYears] = useChoice(a.years);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(a.terms);
+  const [campus, setCampus, campuses] = useChoice(live?.campuses ?? a.campuses);
   const [tab, setTab] = useState(acc.tabs[0]);
-  const [period, setPeriod, periods] = useChoice(['This Year', 'Last Year']);
-  const [bank, setBank, banks] = useChoice(acc.bank.accounts);
-  const [month, setMonth, months] = useChoice(acc.bank.months);
+  const [samplePeriod, setSamplePeriod, samplePeriods] = useChoice(['This Year', 'Last Year']);
+  const [sampleBank, setSampleBank, sampleBanks] = useChoice(acc.bank.accounts);
+  const [sampleMonth, setSampleMonth, sampleMonths] = useChoice(acc.bank.months);
+  const [year, setYear, years] = live ? [live.period.year, live.period.setYear, live.period.years] : [sampleYear, setSampleYear, sampleYears];
+  const [term, setTerm, terms] = live ? [live.period.term, live.period.setTerm, live.period.terms] : [sampleTerm, setSampleTerm, sampleTerms];
+  const [period, setPeriod, periods] = live ? [live.trend.value, live.trend.set, live.trend.options] : [samplePeriod, setSamplePeriod, samplePeriods];
+  const [bank, setBank, banks] = live ? [live.bank.value, live.bank.set, live.bank.options] : [sampleBank, setSampleBank, sampleBanks];
+  const [month, setMonth, months] = live ? [live.bank.month, live.bank.setMonth, live.bank.months] : [sampleMonth, setSampleMonth, sampleMonths];
   const jCols: readonly Column<Journal>[] = [
     { label: '#', flex: 0.85, render: (x) => <Cell strong>{x.id}</Cell> },
     { label: 'Date', flex: 1.15, render: (x) => <Cell>{x.date}</Cell> },
@@ -121,7 +151,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
       <HeadStats acc={acc} />
       {tab === 'Chart of Accounts' ? (
         <Card style={[styles.block, styles.mt]}>
-          <CardHead title="Chart of Accounts" subtitle="Your accounts and their balances." right={<Btn label="Add Account" icon="plus" onPress={() => toast('Add an account under assets, liabilities, equity, income or expenses.')} height={42} />} />
+          <CardHead title="Chart of Accounts" subtitle="Your accounts and their balances." right={<Btn label="Add Account" icon="plus" onPress={live ? live.addAccount : () => toast('Add an account under assets, liabilities, equity, income or expenses.')} height={42} />} />
           <DataTable columns={aCols} rows={acc.accounts} rowKey={(x) => x.code} menu dense />
         </Card>
       ) : null}
@@ -139,7 +169,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
                 { name: 'Income', color: Maple.successText, values: acc.trend.income },
                 { name: 'Expenses', color: Maple.error, values: acc.trend.expenses },
               ]}
-              max={300}
+              max={live?.trend.max ?? 300}
               ticks={6}
               height={210}
               format={(n) => (n ? `UGX ${n}M` : '0')}
@@ -149,7 +179,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
             <CardHead title="Account Balances (Top Level)" link="View All" onLink={() => setTab('Chart of Accounts')} />
             <View style={styles.balRow}>
               <Donut slices={acc.balances.map((x) => ({ value: x.pct, color: x.color }))} size={170} stroke={24}>
-                <DonutLabel value="UGX 482.5M" caption="Total Assets" size={19} />
+                <DonutLabel value={live?.totalAssets ?? 'UGX 482.5M'} caption="Total Assets" size={19} />
               </Donut>
               <View style={styles.flex}>
                 {acc.balances.map((x) => (
@@ -164,7 +194,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
         <View style={styles.row}>
           {showAll || tab === 'Journal Entries' ? (
             <Card style={[styles.block, styles.flex]}>
-              <CardHead title="Recent Journal Entries" link="View All" onLink={() => setTab('Journal Entries')} right={tab === 'Journal Entries' ? <Btn label="New Journal" icon="plus" onPress={() => toast('Debits must equal credits before you can post.')} height={40} /> : undefined} />
+              <CardHead title="Recent Journal Entries" link="View All" onLink={() => setTab('Journal Entries')} right={tab === 'Journal Entries' ? <Btn label="New Journal" icon="plus" onPress={live ? live.newJournal : () => toast('Debits must equal credits before you can post.')} height={40} /> : undefined} />
               <DataTable columns={jCols} rows={acc.journal} rowKey={(x) => x.id} dense />
             </Card>
           ) : null}
@@ -184,7 +214,7 @@ export function AccountingDesk({ a }: { a: Admin }) {
               <CardHead title="Financial Reports" />
               <View style={styles.reportGrid}>
                 {acc.reports.map((r) => (
-                  <Pressable key={r.title} style={styles.report} onPress={() => toast(`${r.title} for Term 1, 2026 is ready (PDF and Excel).`)} accessibilityRole="button" accessibilityLabel={r.title}>
+                  <Pressable key={r.title} style={styles.report} onPress={() => (live ? live.report(r.title) : toast(`${r.title} for Term 1, 2026 is ready (PDF and Excel).`))} accessibilityRole="button" accessibilityLabel={r.title}>
                     <IconTile icon={r.icon} tone={r.tone} solid size={40} radius={10} />
                     <View style={styles.flex}>
                       <Text style={styles.reportTitle}>{r.title}</Text>
@@ -231,15 +261,18 @@ export function AccountingDesk({ a }: { a: Admin }) {
 }
 
 /** The phone reference: term, the three totals, the report tiles, recent transactions and pending approvals. */
-export function AccountingPhone({ a }: { a: Admin }) {
+export function AccountingPhone({ a, live }: { a: AccountingData; live?: AccountingLive }) {
   const acc = a.accounting;
-  const b = useBooks(acc);
-  const [term, setTerm, terms] = useChoice(['Term 1, 2026', 'Term 2, 2026']);
-  const totals = [
-    { value: 'UGX 185.6M', label: 'Total Income', delta: '↑ 12%', tone: 'green' as Tone },
-    { value: 'UGX 123.4M', label: 'Total Expenses', delta: '↑ 5%', tone: 'red' as Tone },
-    { value: 'UGX 62.2M', label: 'Surplus', delta: '↑ 28%', tone: 'blue' as Tone },
-  ];
+  const b = useBooks(acc, live);
+  const [sampleTerm, setSampleTerm, sampleTerms] = useChoice(['Term 1, 2026', 'Term 2, 2026']);
+  const [term, setTerm, terms] = live ? [live.period.anyTerm.value, live.period.anyTerm.set, live.period.anyTerm.options] : [sampleTerm, setSampleTerm, sampleTerms];
+  const totals = live
+    ? acc.stats.slice(0, 3).map((s, i) => ({ value: s.short, label: ['Total Income', 'Total Expenses', 'Surplus'][i], delta: s.sub.replace(' from last term', ''), tone: s.tone }))
+    : [
+        { value: 'UGX 185.6M', label: 'Total Income', delta: '↑ 12%', tone: 'green' as Tone },
+        { value: 'UGX 123.4M', label: 'Total Expenses', delta: '↑ 5%', tone: 'red' as Tone },
+        { value: 'UGX 62.2M', label: 'Surplus', delta: '↑ 28%', tone: 'blue' as Tone },
+      ];
   const pending = b.bills.filter((x) => x.status === 'Pending');
   return (
     <AdminPhone me={a.me}>
@@ -262,10 +295,10 @@ export function AccountingPhone({ a }: { a: Admin }) {
           </View>
         ))}
       </View>
-      <BigButton label="View Financial Reports" onPress={() => toast('Trial balance, income & expenditure and balance sheet for Term 1, 2026.')} />
+      <BigButton label="View Financial Reports" onPress={live ? live.phone.reports : () => toast('Trial balance, income & expenditure and balance sheet for Term 1, 2026.')} />
       <View style={styles.tiles}>
         {acc.phoneTiles.map((t) => (
-          <Pressable key={t.label} style={styles.tile} onPress={() => toast(`${t.label} for Term 1, 2026.`)} accessibilityRole="button" accessibilityLabel={t.label}>
+          <Pressable key={t.label} style={styles.tile} onPress={() => (live ? live.phone.tile(t.label) : toast(`${t.label} for Term 1, 2026.`))} accessibilityRole="button" accessibilityLabel={t.label}>
             <IconTile icon={t.icon} tone={t.tone} solid size={34} radius={9} />
             <Text style={styles.tileText} numberOfLines={2}>
               {t.label}
@@ -273,10 +306,10 @@ export function AccountingPhone({ a }: { a: Admin }) {
           </Pressable>
         ))}
       </View>
-      <ListCard title="Recent Transactions" onAll={() => toast('All transactions this term.')}>
+      <ListCard title="Recent Transactions" onAll={live ? live.phone.transactions : () => toast('All transactions this term.')}>
         {acc.recent.map((r, i) => (
           <ListRow
-            key={r.title}
+            key={`${r.title}-${i}`}
             last={i === acc.recent.length - 1}
             lead={<IconTile icon={r.icon} tone={r.in ? 'green' : 'red'} size={40} radius={20} />}
             title={r.title}
@@ -285,7 +318,7 @@ export function AccountingPhone({ a }: { a: Admin }) {
           />
         ))}
       </ListCard>
-      <ListCard title="Pending Approvals" onAll={() => toast('Approvals waiting for you.')}>
+      <ListCard title="Pending Approvals" onAll={live ? live.phone.approvals : () => toast('Approvals waiting for you.')}>
         <ListRow
           lead={<IconTile icon="clock" tone="orange" solid size={40} radius={20} />}
           title={`${pending.length} Vendor Bills`}
@@ -293,7 +326,7 @@ export function AccountingPhone({ a }: { a: Admin }) {
           onPress={() => (pending[0] ? b.approve(pending[0].id) : toast('No bills waiting.'))}
           right={<Icon name="chevronRight" size={20} color={BLUE} />}
         />
-        <ListRow last lead={<IconTile icon={acc.approvals[1].icon} tone="red" solid size={40} radius={20} />} title={acc.approvals[1].title} body={acc.approvals[1].body} onPress={() => toast('3 journal adjustments approved and posted.')} right={<Icon name="chevronRight" size={20} color={BLUE} />} />
+        <ListRow last lead={<IconTile icon={acc.approvals[1].icon} tone="red" solid size={40} radius={20} />} title={acc.approvals[1].title} body={acc.approvals[1].body} onPress={live ? live.phone.adjustments : () => toast('3 journal adjustments approved and posted.')} right={<Icon name="chevronRight" size={20} color={BLUE} />} />
       </ListCard>
       <Pill label={b.reconciled ? 'Bank reconciled' : `${acc.bank.pct}% of the bank account reconciled`} tone={b.reconciled ? 'green' : 'orange'} size={13} />
     </AdminPhone>

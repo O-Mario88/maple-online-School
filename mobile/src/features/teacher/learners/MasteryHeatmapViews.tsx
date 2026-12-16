@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -6,10 +7,10 @@ import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
+import { saveCsv } from '@/lib/files/save-csv';
 import { toast } from '@/lib/toast';
 import type {
   HeatCellTier,
@@ -55,6 +56,7 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
     'Mastery Heatmap' | 'Competency Analysis' | 'Intervention Centre' | 'Parent Communication'
   >('Mastery Heatmap');
   const [studentQuery, setStudentQuery] = useState('');
+  const [bandFilter, setBandFilter] = useState<'All' | 'Support' | 'Developing' | 'Mastered'>('All');
   const [rightTab, setRightTab] = useState<
     'Overview' | 'Learning Gaps' | 'Interventions' | 'History'
   >('Overview');
@@ -68,11 +70,33 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
     m.students.find((s) => s.id === selectedStudentId) ?? m.students[1];
   const firstName = selectedStudent.name.split(' ')[0];
 
-  const filteredStudents = m.students.filter(
-    (st) =>
-      !studentQuery.trim() ||
-      st.name.toLowerCase().includes(studentQuery.trim().toLowerCase()),
-  );
+  const filteredStudents = m.students.filter((st) => {
+    const matchesBand =
+      bandFilter === 'All'
+        ? true
+        : bandFilter === 'Support'
+          ? st.overall < 70
+          : bandFilter === 'Developing'
+            ? st.overall >= 70 && st.overall < 85
+            : st.overall >= 85;
+    return matchesBand && (!studentQuery.trim() || st.name.toLowerCase().includes(studentQuery.trim().toLowerCase()));
+  });
+
+  const cycleBandFilter = () => {
+    const order: ('All' | 'Support' | 'Developing' | 'Mastered')[] = ['All', 'Support', 'Developing', 'Mastered'];
+    const next = order[(order.indexOf(bandFilter) + 1) % order.length];
+    setBandFilter(next);
+    toast(next === 'All' ? 'Showing all competency bands.' : `Filtered mastery heatmap to ${next}.`);
+  };
+
+  const exportHeatmap = () => {
+    const headers = ['Student', 'Overall', ...m.competencies.map((c) => c.label.replace(/\n/g, ' '))];
+    const csv = [
+      headers.join(','),
+      ...filteredStudents.map((st) => [`"${st.name}"`, `${st.overall}%`, ...st.scores.map((sc) => `${sc}%`)].join(',')),
+    ].join('\n');
+    void saveCsv('class-mastery-heatmap.csv', csv).then(() => toast(`Exported mastery heatmap (${filteredStudents.length} students).`));
+  };
 
   return (
     <View style={s.page}>
@@ -133,7 +157,7 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
 
           <Pressable
             style={s.addClassBtn}
-            onPress={() => toast('Opened New Class cohort wizard.')}>
+            onPress={() => router.push('/teach/class-spaces')}>
             <Icon name="plus" size={12} color={BLUE} />
             <Text style={s.addClassText}>Add Class</Text>
           </Pressable>
@@ -169,7 +193,7 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
 
               <Pressable
                 style={s.exportBtn}
-                onPress={() => toast('Exported Class Mastery Heatmap report (CSV & PDF).')}>
+                onPress={exportHeatmap}>
                 <Icon name="download" size={13} color={INK} />
                 <Text style={s.exportBtnText}>Export</Text>
               </Pressable>
@@ -239,9 +263,9 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
                 </View>
                 <Pressable
                   style={s.filterPillBtn}
-                  onPress={() => toast('Filtered matrix by competency band.')}>
+                  onPress={cycleBandFilter}>
                   <Icon name="list" size={11} color={INK} />
-                  <Text style={s.filterPillText}>Filter</Text>
+                  <Text style={s.filterPillText}>{bandFilter === 'All' ? 'Filter' : bandFilter}</Text>
                 </Pressable>
               </View>
             </View>
@@ -676,7 +700,6 @@ export function MasteryHeatmapDesk({ m, me, phone = false }: { m: MasteryHeatmap
 export function MasteryHeatmapPhone({ m, me }: { m: MasteryHeatmap; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <MasteryHeatmapDesk m={m} me={me} phone />
     </ScrollView>
   );

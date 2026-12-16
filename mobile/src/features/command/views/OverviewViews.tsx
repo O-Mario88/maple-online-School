@@ -6,21 +6,85 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { AfricaMap, ComboChart, HeatScale } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, Flag, OutlineBtn, Panel, RangeBox } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone, LivePill } from '@/features/command/kit/CommandFrame';
+import { CommandDesk, CmdHead, type CmdMe, CommandPhone, LivePill } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { CHART } from '@/features/command/kit/tokens';
 import { carouselPage, conversionRate, retentionShade } from '@/features/command/logic/overview';
 import { IconTile } from '@/features/portal/PortalParts';
 import { PremiumTile } from '@/features/portal/Premium';
-import { BLUE, BODY, GREEN, LINE, NAVY, TONES, WHITE } from '@/features/portal/tokens';
+import { BLUE, BODY, GREEN, LINE, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
 import { PageHead, useChoice } from '@/features/school/kit/AdminKit';
+import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
-import type { Cohort } from '@/mock/command-center/overview';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
-type O = CommandData['overview'];
+export interface OverviewCohort {
+  readonly cohort: string;
+  readonly size: number;
+  readonly d1: number;
+  readonly d7: number;
+  readonly d30: number | null;
+}
+
+export interface OverviewLiveClass {
+  readonly title: string;
+  readonly teacher: string;
+  readonly students: number;
+  readonly progress: number;
+  readonly photo: number | string;
+}
+
+export interface OverviewMetrics {
+  readonly northStar: readonly { readonly label: string; readonly value: string; readonly delta?: string; readonly from: string; readonly icon: IconName; readonly tone: Tone }[];
+  readonly signups: {
+    readonly visited: number;
+    readonly started: number;
+    readonly completed: number;
+    readonly visitors: readonly number[];
+    readonly startedDaily: readonly number[];
+    readonly completedDaily: readonly number[];
+    readonly conversion: readonly number[];
+    readonly windows: readonly string[];
+  };
+  readonly cohorts: readonly OverviewCohort[];
+  readonly cohortWindows: readonly string[];
+  readonly live: {
+    readonly inProgress: number;
+    readonly teaching: number;
+    readonly upcoming: number;
+    readonly ended: number;
+    readonly classes: readonly OverviewLiveClass[];
+  };
+  readonly regions: readonly { readonly country: string; readonly code: string; readonly users: number; readonly growth: string }[];
+  readonly gmv: {
+    readonly total: number;
+    readonly delta: string;
+    readonly months: readonly string[];
+    readonly tuition: readonly number[];
+    readonly resources: readonly number[];
+    readonly other: readonly number[];
+    readonly windows: readonly string[];
+  };
+  readonly activity: readonly { readonly title: string; readonly body: string; readonly when: string; readonly icon: IconName; readonly tone: Tone }[];
+  readonly updated: string;
+  readonly periods: readonly string[];
+}
+
+export interface OverviewData {
+  readonly me: CmdMe;
+  readonly ranges: readonly string[];
+  readonly overview: OverviewMetrics;
+}
+
+export interface OverviewLive {
+  readonly refresh: () => Promise<void>;
+}
+
+type O = OverviewMetrics;
+export const OVERVIEW_SEARCH = 'Search users, schools, classes, payments, or reports...';
 const fmtK = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}K` : `${n}`);
-const refresh = () => toast('Overview refreshed. Figures are at most 2 minutes old.');
+const refreshFallback = () => toast('Overview refreshed. Figures are at most 2 minutes old.');
 
 /** One North-Star tile: tinted card, icon, two-line label, the value in its colour, the change and where it came from. */
 function NorthTile({ k }: { k: O['northStar'][number] }) {
@@ -143,7 +207,7 @@ function Cohorts({ o, phone = false }: { o: O; phone?: boolean }) {
             </Text>
           ))}
         </View>
-        {o.cohorts.map((c: Cohort) => (
+        {o.cohorts.map((c: OverviewCohort) => (
           <View key={c.cohort} style={styles.cohortRow} accessible accessibilityLabel={`${c.cohort}: ${c.size} signups, day 1 ${c.d1}%, day 7 ${c.d7}%, day 30 ${c.d30 ?? 'not yet'}`}>
             <Text style={[styles.cohortName, styles.cohortFirst]}>{c.cohort}</Text>
             <Text style={[styles.cohortSize, styles.cohortCol]}>{c.size.toLocaleString('en-US')}</Text>
@@ -164,10 +228,11 @@ function Cohorts({ o, phone = false }: { o: O; phone?: boolean }) {
 }
 
 function ClassCard({ k, width }: { k: O['live']['classes'][number]; width: number }) {
+  const src = typeof k.photo === 'string' ? { uri: k.photo } : k.photo;
   return (
-    <Pressable style={[styles.classCard, { width }]} onPress={() => toast(`Joining ${k.title} with ${k.teacher} as a silent observer.`)} accessibilityRole="button" accessibilityLabel={`${k.title} with ${k.teacher}, ${k.students} students, live`}>
+    <Pressable style={[styles.classCard, { width }]} onPress={() => router.push('/command/ops' as never)} accessibilityRole="button" accessibilityLabel={`${k.title} with ${k.teacher}, ${k.students} students, live`}>
       <View>
-        <Image decorative source={k.photo} style={styles.classPhoto} contentFit="cover" />
+        <Image decorative source={src} style={styles.classPhoto} contentFit="cover" />
         <View style={styles.liveBadge}>
           <View style={styles.liveBadgeDot} />
           <Text style={styles.liveBadgeText}>LIVE</Text>
@@ -327,11 +392,18 @@ function Activity({ o, phone = false }: { o: O; phone?: boolean }) {
 }
 
 /** Maple Command › Executive Overview on the desktop reference. */
-export function OverviewDesk({ c }: { c: CommandData }) {
+export function OverviewDesk({ c, live }: { c: CommandData | OverviewData; live?: OverviewLive }) {
   const o = c.overview;
   const [range, setRange] = useState(c.ranges[0]);
+  const onRefresh = () => {
+    if (live) {
+      void live.refresh().then(() => toast('Overview refreshed from live platform metrics.'));
+      return;
+    }
+    refreshFallback();
+  };
   return (
-    <CommandDesk me={c.me} search="Search users, schools, classes, payments, or reports..." active="Overview">
+    <CommandDesk me={c.me} search={OVERVIEW_SEARCH} active="Overview">
       <CmdHead
         icon="home"
         title="Executive Overview"
@@ -340,7 +412,7 @@ export function OverviewDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={252} />
             <LivePill />
-            <OutlineBtn icon="sync" onPress={refresh} />
+            <OutlineBtn icon="sync" onPress={onRefresh} />
           </>
         }
       />
@@ -360,9 +432,16 @@ export function OverviewDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: the same sections stacked, live classes as a sideways strip. */
-export function OverviewPhone({ c }: { c: CommandData }) {
+export function OverviewPhone({ c, live }: { c: CommandData | OverviewData; live?: OverviewLive }) {
   const o = c.overview;
   const [range, setRange] = useState(c.ranges[0]);
+  const onRefresh = () => {
+    if (live) {
+      void live.refresh().then(() => toast('Overview refreshed from live platform metrics.'));
+      return;
+    }
+    refreshFallback();
+  };
   return (
     <CommandPhone me={c.me}>
       <PageHead title="Executive Overview" subtitle="Real-time performance, engagement and growth across Maple." phone />
@@ -370,7 +449,7 @@ export function OverviewPhone({ c }: { c: CommandData }) {
         <View style={styles.flex}>
           <RangeBox value={range} options={c.ranges} onChange={setRange} />
         </View>
-        <OutlineBtn icon="sync" onPress={refresh} />
+        <OutlineBtn icon="sync" onPress={onRefresh} />
       </View>
       <NorthStar o={o} phone />
       <Signups o={o} phone />
@@ -437,7 +516,7 @@ const styles = StyleSheet.create({
   liveBadge: { position: 'absolute', top: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: Maple.error },
   liveBadgeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: WHITE },
   liveBadgeText: { fontSize: 9.5, fontWeight: '800', color: WHITE },
-  studentsBadge: { position: 'absolute', bottom: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: 'rgba(15,23,42,0.55)' },
+  studentsBadge: { position: 'absolute', bottom: 5, right: 5, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 4, backgroundColor: Overlay.tint0F172AA55 },
   studentsText: { fontSize: 11, fontWeight: '700', color: WHITE },
   classTitle: { fontSize: 12.5, fontWeight: '700', color: NAVY },
   classTeacher: { fontSize: 11.5, color: BODY },

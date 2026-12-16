@@ -1,0 +1,39 @@
+# KICD Grade 7 Pre-Technical Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_PTS
+design:
+  code: "kicd-g7-pre-technical-studies"
+  title: "KICD Grade 7 Pre-Technical Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1vBIF-5Z0-hpYxr2YWJIrg1ATzO9f4YRH/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Foundations of Pre-Technical Studies"
+    sub_strands:
+      - {number: 1, name: "Introduction to Pre-Technical Studies", lessons: 4}
+      - {number: 2, name: "Safety in the Immediate Environment", lessons: 6}
+      - {number: 3, name: "Computer Concepts", lessons: 6}
+  - number: 2
+    name: "Communication in Pre-Technical Studies"
+    sub_strands:
+      - {number: 1, name: "Introduction to Drawing", lessons: 6}
+      - {number: 2, name: "Free-hand sketching", lessons: 10}
+      - {number: 3, name: "ICT Tools in Communication", lessons: 8}
+  - number: 3
+    name: "Materials for Production"
+    sub_strands:
+      - {number: 1, name: "Introduction to Materials", lessons: 6}
+      - {number: 2, name: "Metallic Materials", lessons: 10}
+      - {number: 3, name: "Non-Metallic Materials", lessons: 10}
+  - number: 4
+    name: "Tools and Production"
+    sub_strands:
+      - {number: 1, name: "Measuring and Marking Out Tools", lessons: 18}
+      - {number: 2, name: "Computer Hardware", lessons: 8}
+  - number: 5
+    name: "Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Introduction to Entrepreneurship", lessons: 8}
+      - {number: 2, name: "Production Unit", lessons: 10}
+      - {number: 3, name: "Financial Goals", lessons: 10}

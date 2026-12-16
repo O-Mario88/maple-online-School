@@ -6,7 +6,8 @@ import { useShell } from '@/components/ui';
 import { useMe } from '@/lib/auth/auth-context';
 import { lessonWhen, upcomingLessons } from '@/lib/lessons/lessons';
 import { groupSessions, type LiveSession } from '@/lib/lessons/live';
-import { useLessons, useLiveSessions } from '@/lib/lessons/queries';
+import { LiveClassAttendance } from '@/features/live-attendance/LiveClassAttendance';
+import { useLessons, useLiveSessions, useMakeTeamsMeeting, useOpenLiveRoom } from '@/lib/lessons/queries';
 import { isStaff } from '@/lib/roles';
 import { toast } from '@/lib/toast';
 
@@ -28,7 +29,8 @@ async function openLink(href: string) {
   }
 }
 
-const provider = (s: LiveSession) => (s.provider === 'zoom' ? 'Zoom' : 'Google Meet');
+const PROVIDER_NAMES: Record<LiveSession['provider'], string> = { google_meet: 'Google Meet', zoom: 'Zoom', microsoft_teams: 'Microsoft Teams' };
+const provider = (s: LiveSession) => PROVIDER_NAMES[s.provider];
 const when = (s: LiveSession) => (s.scheduled_start ? lessonWhen(s.scheduled_start) : 'Time to be set');
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -43,6 +45,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function LiveNow({ s }: { s: LiveSession }) {
+  const room = useOpenLiveRoom();
   return (
     <View style={styles.liveCard}>
       <View style={styles.liveTop}>
@@ -51,7 +54,7 @@ function LiveNow({ s }: { s: LiveSession }) {
       </View>
       <Text style={styles.liveTitle}>{s.title}</Text>
       <Text style={styles.liveMeta}>{[s.hostName, `${s.duration_minutes} min`].filter(Boolean).join(' · ')}</Text>
-      <Pressable style={styles.join} onPress={() => openLink(s.meeting_link)} accessibilityRole="button" accessibilityLabel={`Join ${s.title}`}>
+      <Pressable style={styles.join} onPress={() => void room.open(s.id)} disabled={room.busy} accessibilityRole="button" accessibilityLabel={`Join Class: ${s.title}`} accessibilityState={{ busy: room.busy }}>
         <Icon name="live" size={16} color={BLUE} />
         <Text style={styles.joinText}>Join Class</Text>
       </Pressable>
@@ -59,7 +62,24 @@ function LiveNow({ s }: { s: LiveSession }) {
   );
 }
 
-function SessionRow({ s, replay }: { s: LiveSession; replay?: string }) {
+/** For the class's staff: has Maple make the session's Microsoft Teams meeting (recorded, register filled after). */
+function MakeTeamsMeeting({ s }: { s: LiveSession }) {
+  const teams = useMakeTeamsMeeting();
+  return (
+    <Pressable
+      style={styles.outline}
+      onPress={() => teams.mutate(s.id)}
+      disabled={teams.isPending}
+      accessibilityRole="button"
+      accessibilityLabel={`Make Teams meeting: ${s.title}`}
+      accessibilityState={{ busy: teams.isPending }}
+    >
+      <Text style={styles.outlineText}>Make Teams meeting</Text>
+    </Pressable>
+  );
+}
+
+function SessionRow({ s, replay, staff = false }: { s: LiveSession; replay?: string; staff?: boolean }) {
   return (
     <View style={styles.rowItem}>
       <View style={styles.iconBox}>
@@ -70,9 +90,11 @@ function SessionRow({ s, replay }: { s: LiveSession; replay?: string }) {
         <Text style={styles.muted}>{[when(s), s.hostName, provider(s)].filter(Boolean).join(' · ')}</Text>
       </View>
       {replay ? (
-        <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch the replay of ${s.title}`}>
+        <Pressable style={styles.outline} onPress={() => openLink(replay)} accessibilityRole="button" accessibilityLabel={`Watch replay: ${s.title}`}>
           <Text style={styles.outlineText}>Watch replay</Text>
         </Pressable>
+      ) : staff && s.provider !== 'microsoft_teams' ? (
+        <MakeTeamsMeeting s={s} />
       ) : (
         <Text style={styles.muted}>Opens 15 min before</Text>
       )}
@@ -106,6 +128,7 @@ export function LiveClasses() {
       {pending ? <ActivityIndicator color={BLUE} accessibilityLabel="Loading your classes" /> : null}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
       {staff ? <TeachPanel /> : null}
+      {staff ? <LiveClassAttendance /> : null}
       {nothing ? (
         <View style={[styles.panel, styles.empty]}>
           <Text style={styles.rowTitle}>Nothing scheduled yet</Text>
@@ -125,7 +148,7 @@ export function LiveClasses() {
         <Section title="Coming Up">
           <View style={styles.panel}>
             {g.upcoming.map((s) => (
-              <SessionRow key={s.id} s={s} />
+              <SessionRow key={s.id} s={s} staff={staff} />
             ))}
           </View>
         </Section>

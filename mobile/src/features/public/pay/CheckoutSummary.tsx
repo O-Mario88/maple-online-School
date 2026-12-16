@@ -3,17 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { formatMoney } from '@/lib/finance/fees';
-import type { MockData } from '@/mock';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import { Maple } from '@/constants/maple';
+import type { CheckoutView } from './pay-data';
 
-type Invoice = MockData['publicPages']['invoicePage'];
+type Invoice = CheckoutView;
 
 const WHATSAPP_GREEN = Maple.success;
 
-/** Page header: logo, "secure payment", and WhatsApp help. */
-export function CheckoutHeader({ wide }: { wide: boolean }) {
+/** Page header: logo, "secure payment", and WhatsApp help where Maple runs it (the sample's only). */
+export function CheckoutHeader({ wide, help }: { wide: boolean; help: boolean }) {
   return (
     <View style={styles.header}>
       <View style={styles.brand}>
@@ -31,7 +31,7 @@ export function CheckoutHeader({ wide }: { wide: boolean }) {
             {wide ? <Text style={styles.muted}>Your information is encrypted</Text> : null}
           </View>
         </View>
-        {wide ? (
+        {wide && help ? (
           <View style={styles.headerItem}>
             <Text style={styles.whatsapp}>✆</Text>
             <View>
@@ -45,23 +45,32 @@ export function CheckoutHeader({ wide }: { wide: boolean }) {
   );
 }
 
-/** Who the payment is for, what it covers, and the total. */
-export function CheckoutSummary({ inv, total }: { inv: Invoice; total: number }) {
-  const facts = [
-    { icon: 'school' as const, text: inv.child.school },
-    { icon: 'people' as const, text: `Parent/Guardian: ${inv.child.guardian}` },
-    { icon: 'calendar' as const, text: `Academic Year: ${inv.child.year}` },
-    { icon: 'notes' as const, text: `Invoice: ${inv.invoice}` },
-  ];
+/** The learner's initials, where no photo is stored. */
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
+/** Who the payment is for, what it covers, the total, and what is still owed when some is paid. */
+export function CheckoutSummary({ inv }: { inv: Invoice }) {
   return (
     <View style={styles.gap}>
       <View style={styles.child}>
-        <Image source={inv.child.photo} style={styles.photo} contentFit="cover" accessibilityLabel={inv.child.name} />
+        {inv.child.photo ? (
+          <Image source={inv.child.photo} style={styles.photo} contentFit="cover" accessibilityLabel={inv.child.name} />
+        ) : (
+          <View style={styles.initials} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={styles.initialsText}>{initialsOf(inv.child.name)}</Text>
+          </View>
+        )}
         <View style={styles.flex}>
           <Text style={styles.childName}>{inv.child.name}</Text>
-          <Text style={styles.body}>{`${inv.child.level}  •  ${inv.child.school}`}</Text>
+          <Text style={styles.body}>{inv.child.line}</Text>
           <View style={styles.facts}>
-            {facts.map((f) => (
+            {inv.child.facts.map((f) => (
               <View key={f.text} style={styles.fact}>
                 <Icon name={f.icon} size={15} color={Brand.body} />
                 <Text style={styles.factText}>{f.text}</Text>
@@ -81,15 +90,27 @@ export function CheckoutSummary({ inv, total }: { inv: Invoice; total: number })
             </View>
             <View style={styles.flex}>
               <Text style={styles.strong}>{i.title}</Text>
-              <Text style={styles.muted}>{i.detail}</Text>
+              {i.detail ? <Text style={styles.muted}>{i.detail}</Text> : null}
             </View>
-            <Text style={styles.amount}>{formatMoney(i.ugx, 'UGX')}</Text>
+            <Text style={styles.amount}>{formatMoney(i.amount, inv.currency)}</Text>
           </View>
         ))}
         <View style={styles.total}>
           <Text style={styles.totalLabel}>Total Amount</Text>
-          <Text style={styles.totalValue}>{formatMoney(total, 'UGX')}</Text>
+          <Text style={styles.totalValue}>{formatMoney(inv.total, inv.currency)}</Text>
         </View>
+        {inv.paid > 0 ? (
+          <>
+            <View style={styles.total}>
+              <Text style={styles.body}>Already paid</Text>
+              <Text style={styles.amount}>{formatMoney(inv.paid, inv.currency)}</Text>
+            </View>
+            <View style={styles.total}>
+              <Text style={styles.totalLabel}>Due now</Text>
+              <Text style={styles.totalValue}>{formatMoney(inv.due, inv.currency)}</Text>
+            </View>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -149,6 +170,8 @@ const styles = StyleSheet.create({
   link: { fontSize: 12, color: Brand.blue },
   child: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   photo: { width: 120, height: 150, borderRadius: 14 },
+  initials: { width: 72, height: 72, borderRadius: 36, backgroundColor: Brand.blue, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontSize: 24, fontWeight: '800', color: Brand.surface },
   childName: { fontSize: 22, fontWeight: '800', color: Brand.ink },
   facts: { gap: 6, marginTop: 10 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -164,7 +187,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12 },
   noteBlue: { backgroundColor: Brand.blueSoft },
   noteRed: { backgroundColor: Brand.liveSoft },
-  red: { color: Brand.live },
+  red: { color: Maple.errorText },
   promises: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   promise: { flexGrow: 1, flexBasis: 110, alignItems: 'center', gap: 4, padding: 12, borderRadius: 12, backgroundColor: Brand.surface, borderWidth: 1, borderColor: Brand.line },
   promiseTitle: { fontSize: 11, fontWeight: '700', color: Brand.ink, textAlign: 'center' },

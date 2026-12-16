@@ -78,6 +78,10 @@ func (h *Handler) share(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if item.ContentType == teachersGuide {
+		badRequest(w, "A teacher's guide is for staff and carries the answers, so it isn't shared with a class. Share its learner's book instead.")
+		return
+	}
 	if !shareableWith(item, school, v) {
 		badRequest(w, "The class can't open this item. Share your own items, your school's library, or published Maple items.")
 		return
@@ -141,6 +145,9 @@ func (h *Handler) readingList(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "reading list", err)
 		return
 	}
+	for i := range rows {
+		rows[i].FileURL = h.fileLink(rows[i].Item, rows[i].hasFile)
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(rows), "next": nil, "previous": nil, "results": rows})
 }
 
@@ -154,6 +161,9 @@ func (h *Handler) assigned(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		serverError(w, "assigned reading", err)
 		return
+	}
+	for i := range rows {
+		rows[i].FileURL = h.fileLink(rows[i].Item, rows[i].hasFile)
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"count": len(rows), "next": nil, "previous": nil, "results": rows})
 }

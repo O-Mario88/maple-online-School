@@ -1,0 +1,30 @@
+# KICD Grade 12 Geography, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_GEO
+design:
+  code: "kicd-g12-geography"
+  title: "KICD Grade 12 Geography Curriculum Design"
+  url: "https://drive.google.com/file/d/1hNjIpVt41AJhUO8y8LN0dwJYQX6IHoLa/preview"
+strands:
+  - number: 1
+    name: "Practical Geography"
+    sub_strands:
+      - {number: 1, name: "Map Reading and Interpretation"}
+      - {number: 2, name: "Statistical Methods"}
+      - {number: 3, name: "Elementary Surveying"}
+  - number: 2
+    name: "Natural Systems and Processes"
+    sub_strands:
+      - {number: 1, name: "Action of wind and water in arid areas"}
+      - {number: 2, name: "Lakes"}
+      - {number: 3, name: "Oceans, Seas and Coasts"}
+      - {number: 4, name: "Underground Water"}
+      - {number: 5, name: "Karst Scenery"}
+      - {number: 6, name: "Glaciation"}
+  - number: 3
+    name: "Human and Economic Activities"
+    sub_strands:
+      - {number: 1, name: "Fishing"}
+      - {number: 2, name: "Trade"}
+      - {number: 3, name: "Settlement and urbanisation"}

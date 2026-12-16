@@ -29,7 +29,8 @@ export const Maple = {
 
   navy: '#101E45',
   body: '#253553',
-  secondary: '#617089',
+  /** Secondary text; 4.5:1 or more on white and on every soft tint (blueSoft, successSoft, errorSoft, the teal tile). */
+  secondary: '#596880',
   /** Placeholders and quiet captions; meets AA on white for 13px and up. */
   muted: '#667085',
   /** Decorative icons, dividers and inactive dots; never for text that must be read. */
@@ -70,6 +71,13 @@ export const Maple = {
   playYellow: '#FFC400',
   playRed: '#FF3A44',
 
+  // Payment providers' own colours, used only for their marks on the Settlements page.
+  mtnYellow: '#FFCC00',
+  airtelRed: '#E40000',
+  flutterwaveNavy: '#1B1F3B',
+  flutterwaveGold: '#F5A623',
+  stripePurple: '#635BFF',
+
   white: '#FFFFFF',
   overlay: 'rgba(16, 30, 69, 0.45)',
 } as const;
@@ -89,6 +97,22 @@ export const Categorical = {
   red: '#DC3545',
   slate: '#617089',
   navy: '#101E45',
+} as const;
+
+/**
+ * The book reader's own colours: the three highlight colours a learner picks (see-through, so the words
+ * show through) with a solid swatch for each, a search hit, a selection, and the three reading
+ * appearances (the desk around the pages and the paper). Night inverts the page itself, so its paper
+ * is only seen while a page is still being drawn.
+ */
+export const Reader = {
+  highlight: { yellow: 'rgba(250, 204, 21, 0.36)', green: 'rgba(34, 197, 94, 0.28)', blue: 'rgba(96, 165, 250, 0.32)' },
+  swatch: { yellow: '#EAB308', green: '#16A34A', blue: '#3B82F6' },
+  searchHit: 'rgba(217, 119, 6, 0.38)',
+  selection: 'rgba(45, 74, 110, 0.28)',
+  desk: { light: '#E6ECF4', sepia: '#E6DAC0', dark: '#0F1724' },
+  paper: { light: '#FFFFFF', sepia: '#F8F0DE', dark: '#1B2433' },
+  pageShadow: 'rgba(16, 30, 69, 0.14)',
 } as const;
 
 /** 4px spacing scale. */
@@ -138,4 +162,14 @@ export const TypeScale = {
   label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   kpi: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   meta: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  // The public site's larger editorial sizes (the Curriculums page and other photo heroes).
+  heroTitle: { fontSize: 56, lineHeight: 62, fontWeight: '700', letterSpacing: -1.2 },
+  heroTitlePhone: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
+  displayTitle: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -0.8 },
+  // A stacked headline set tight, its lines closer than its size (the For Schools hero).
+  displayStack: { fontSize: 44, lineHeight: 42, fontWeight: '800', letterSpacing: -1 },
+  displayTitlePhone: { fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -0.4 },
+  displayCard: { fontSize: 21, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
+  lead: { fontSize: 18, lineHeight: 27, fontWeight: '400' },
+  eyebrow: { fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: 1.4 },
 } as const;

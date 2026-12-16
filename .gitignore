@@ -70,3 +70,10 @@ playwright/.cache/
 .swarm/
 ruvector.db
 .local/
+
+# Local plugin state (never committed)
+agentdb.rvf
+agentdb.rvf.lock
+
+# Audit evidence: screenshots and raw runs (hundreds of MB), kept on the auditing machine
+docs/audits/*/evidence/

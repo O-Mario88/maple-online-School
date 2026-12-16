@@ -1,0 +1,32 @@
+# KICD Grade 10 Woodwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_WOOD_TECH
+design:
+  code: "kicd-g10-woodwork"
+  title: "KICD Grade 10 Woodwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1W_7L_7B3WLGvblXw3_6Hp9zs1Vkr33ET/preview"
+strands:
+  - number: 1
+    name: "Foundations of woodwork"
+    sub_strands:
+      - {number: 1, name: "Overview of Woodwork"}
+      - {number: 2, name: "Wood Workshop"}
+      - {number: 3, name: "Hand Tools and equipment"}
+  - number: 2
+    name: "Materials"
+    sub_strands:
+      - {number: 1, name: "Growth of timber trees"}
+      - {number: 2, name: "Timber conversion and seasoning"}
+      - {number: 3, name: "Adhesives"}
+  - number: 3
+    name: "Timber processes and products"
+    sub_strands:
+      - {number: 1, name: "Preparation of Wood"}
+      - {number: 2, name: "Wood working joints"}
+      - {number: 3, name: "Surface preparation"}
+      - {number: 4, name: "Project Activity: Furniture Item"}
+  - number: 4
+    name: "Related drawings"
+    sub_strands:
+      - {number: 1, name: "Drawing and sketching"}

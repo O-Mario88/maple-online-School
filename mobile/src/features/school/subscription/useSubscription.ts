@@ -3,11 +3,29 @@ import { useState } from 'react';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { todayISO } from '@/lib/today';
-import type { MockData } from '@/mock';
 
+import type { AdminMe } from '../kit/AdminKit';
 import { capacityAlert, changePreview, contractPrice, type PlanId, type PlanVersion, usagePct } from './plans';
+import type { SubscriptionDesign } from './subscription-data';
 
-export type Admin = MockData['schoolAdmin'];
+/** What the page draws: the sample in the design build, the school's page from the Go API in real builds. */
+export interface Admin {
+  me: AdminMe;
+  subscription: SubscriptionDesign;
+  planVersions: readonly PlanVersion[];
+}
+
+type Billing = SubscriptionDesign['billing'];
+
+/** Real builds: what the page's controls do against the Go API. Each answers what to tell the person. */
+export interface SubscriptionLive {
+  saveBilling: (billing: Billing) => Promise<string>;
+  /** Changes plan and answers the message, or why it was refused. */
+  change: (planId: PlanId) => Promise<string>;
+  download: (invoice: string) => void;
+  payUpcoming: () => void;
+  addSeats: () => void;
+}
 export const TABS = ['Overview', 'Plans & Upgrades', 'Learner Capacity', 'Usage & Allowances', 'Invoices & Payments', 'Billing Settings'] as const;
 export type Tab = (typeof TABS)[number];
 export const TAB_ICONS: readonly IconName[] = ['clock', 'layers', 'people', 'pulse', 'receipt', 'settings'];
@@ -21,12 +39,15 @@ export const longDate = (iso: string) => {
 export const ugx = (n: number) => `UGX ${n.toLocaleString('en-US')}`;
 
 /** The school's subscription page: its plan, capacity, usage, the plan-change preview and billing settings. */
-export function useSubscription(a: Admin) {
+export function useSubscription(a: Admin, live?: SubscriptionLive) {
   const sub = a.subscription;
   const versions = a.planVersions;
   const [tab, setTab] = useState<Tab>('Overview');
-  const [planId, setPlanId] = useState<PlanId>(sub.contract.planId);
-  const [pending, setPending] = useState<{ planId: PlanId; at: string } | null>(null);
+  const [samplePlan, setPlanId] = useState<PlanId>(sub.contract.planId);
+  const [samplePending, setPending] = useState<{ planId: PlanId; at: string } | null>(null);
+  // Real builds draw the contract and any waiting change from the API, which answers again after each change.
+  const planId = live ? sub.contract.planId : samplePlan;
+  const pending = live ? (sub.pending ?? null) : samplePending;
   const [target, setTarget] = useState<PlanId | null>(null);
   const [billing, setBilling] = useState(sub.billing);
   const byId = (id: PlanId): PlanVersion => versions.find((v) => v.planId === id && v.version === sub.contract.version) ?? versions[0];
@@ -56,7 +77,7 @@ export function useSubscription(a: Admin) {
     pending,
     billing,
     setBilling: (patch: Partial<typeof billing>) => setBilling((b) => ({ ...b, ...patch })),
-    saveBilling: () => toast('Billing settings saved.'),
+    saveBilling: () => (live ? void live.saveBilling(billing).then(toast) : toast('Billing settings saved.')),
     /** Opens the change preview for a plan. */
     preview: (id: PlanId) => setTarget(id),
     /** Upgrade Plan: the next plan up, or the plan list when already on the top plan. */
@@ -67,6 +88,11 @@ export function useSubscription(a: Admin) {
     confirmChange: () => {
       if (!targetPlan) return;
       const p = changePreview(current, targetPlan, term, { learners, storageGB: sub.usage.storageGB });
+      if (live) {
+        void live.change(targetPlan.planId).then(toast);
+        setTarget(null);
+        return;
+      }
       if (p.kind === 'upgrade') {
         setPlanId(targetPlan.planId);
         setPending(null);
@@ -77,9 +103,9 @@ export function useSubscription(a: Admin) {
       }
       setTarget(null);
     },
-    download: (id: string) => toast(`${id} downloaded.`),
-    payUpcoming: () => toast(`Pay ${ugx(sub.upcoming.amountUGX)} by bank transfer or Mobile Money; the reference is on the invoice.`),
-    addSeats: () => toast('Extra seats are priced in your contract with Maple. A quote request has been sent to your account manager.'),
+    download: (id: string) => (live ? live.download(id) : toast(`${id} downloaded.`)),
+    payUpcoming: live?.payUpcoming ?? (() => toast(`Pay ${ugx(sub.upcoming.amountUGX)} by bank transfer or Mobile Money; the reference is on the invoice.`)),
+    addSeats: live?.addSeats ?? (() => toast('Extra seats are priced in your contract with Maple. A quote request has been sent to your account manager.')),
   };
 }
 

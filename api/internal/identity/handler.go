@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,6 +27,15 @@ type Handler struct {
 	revoker         Revoker
 	tokens          *TokenIssuer
 	requireVerified bool
+	// signedIn hears of each successful password sign-in (School admin › Settings logs staff sign-ins).
+	signedIn func(ctx context.Context, user int64, ip string)
+}
+
+// WithSignIn reports each successful password sign-in to fn, with the request's address. fn runs before the
+// tokens are answered, so it should be quick and must not fail the sign-in.
+func (h *Handler) WithSignIn(fn func(ctx context.Context, user int64, ip string)) *Handler {
+	h.signedIn = fn
+	return h
 }
 
 // NewHandler wires the identity endpoints to their stores.
@@ -79,6 +89,9 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	if h.requireVerified && !user.EmailVerified {
 		httpx.WriteError(w, http.StatusUnauthorized, "email_not_verified", "Please verify your email before signing in.")
 		return
+	}
+	if h.signedIn != nil {
+		h.signedIn(r.Context(), user.ID, remoteIP(r))
 	}
 	h.issue(w, user.ID)
 }
@@ -151,13 +164,15 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, Me{
-		ID:          user.ID,
-		Email:       user.Email,
-		FullName:    user.FullName,
-		Role:        user.Role,
-		CountryCode: user.CountryCode,
-		Memberships: nonNil(memberships),
-		Children:    nonNil(children),
+		ID:             user.ID,
+		Email:          user.Email,
+		FullName:       user.FullName,
+		Role:           user.Role,
+		CountryCode:    user.CountryCode,
+		GuardianStatus: user.GuardianStatus,
+		PhotoURL:       photoURL(user.PhotoKey),
+		Memberships:    nonNil(memberships),
+		Children:       nonNil(children),
 	})
 }
 
@@ -208,8 +223,21 @@ func (h *Handler) RequireUser(next http.Handler) http.Handler {
 			h.serverError(w, "look up user", err)
 			return
 		}
+		if user.GuardianStatus == GuardianPending && !openWhilePending(r.URL.Path) {
+			httpx.WriteError(w, http.StatusForbidden, "guardian_consent_required", "Your parent or guardian needs to agree before you can use Maple.")
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
 	})
+}
+
+// GuardianPending is the guardian status of a learner under 18 whose parent or guardian hasn't agreed yet.
+const GuardianPending = "pending"
+
+// openWhilePending says which signed-in paths a learner waiting for a guardian may use: who they are, and asking
+// a guardian.
+func openWhilePending(path string) bool {
+	return path == "/api/v1/auth/me/" || strings.HasPrefix(path, "/api/v1/guardian-consent/")
 }
 
 // UserFrom returns the user RequireUser stored on the request context.
@@ -223,4 +251,22 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
+}
+
+// remoteIP is the request's address without its port. Behind a trusted proxy, chi's RealIP has already set
+// RemoteAddr from X-Forwarded-For.
+func remoteIP(r *http.Request) string {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// photoURL is where a person's photo is served from the site's images, or nil when they have none.
+func photoURL(key *string) *string {
+	if key == nil || *key == "" {
+		return nil
+	}
+	u := "/api/v1/site/assets/" + *key
+	return &u
 }

@@ -99,14 +99,14 @@ export function NavStrip({ s }: { s: ExamState }) {
 }
 
 /** A progress ring drawn from two clipped half-circles, so any percentage shows its true arc. */
-export function ProgressRing({ value, size = 92, stroke = 9, color = BLUE, track = Maple.blueSelected, label = true, labelSize = 21 }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: boolean; labelSize?: number }) {
+export function ProgressRing({ value, size = 92, stroke = 9, color = BLUE, track = Maple.blueSelected, label = true, labelSize = 21, name = 'Progress' }: { value: number; size?: number; stroke?: number; color?: string; track?: string; label?: boolean; labelSize?: number; /** What a screen reader calls the ring. */ name?: string }) {
   const v = Math.min(1, Math.max(0, value));
   const half = size / 2;
   const arc = { width: size, height: size, borderRadius: half, borderWidth: stroke, borderColor: 'transparent', borderTopColor: color, borderRightColor: color } as const;
   const right = v >= 0.5 ? 45 : 360 * v - 135;
   const left = 45 + 360 * (v - 0.5);
   return (
-    <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}>
+    <View style={{ width: size, height: size }} accessibilityRole="progressbar" accessibilityLabel={name} accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}>
       <View style={{ position: 'absolute', width: size, height: size, borderRadius: half, borderWidth: stroke, borderColor: track }} />
       <View style={{ position: 'absolute', left: half, width: half, height: size, overflow: 'hidden' }}>
         <View style={[arc, { marginLeft: -half, transform: [{ rotate: `${right}deg` }] }]} />
@@ -153,7 +153,7 @@ export function Progress({ s }: { s: ExamState }) {
       <Perf icon="check" color={GREEN} label="Correct" value={m.correct} />
       <Perf icon="close" color={RED} label="Incorrect" value={m.incorrect} />
       <Perf icon="dot" color={BODY} label="Not Answered" value={m.unanswered} />
-      <Text style={[styles.title, styles.domTitle]}>By learning domain (NCDC)</Text>
+      <Text style={[styles.title, styles.domTitle]}>By learning domain (CBC)</Text>
       {(['knowledge', 'skills'] as const).map((d) => {
         const id = s.domains[d];
         return (

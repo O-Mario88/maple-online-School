@@ -1,0 +1,193 @@
+/**
+ * The lesson page as its design draws it, from the learner's lesson (GET /api/v1/learner/lesson/): its
+ * breadcrumb, summary and level, its recording (played in the page from where the learner left off) or
+ * live class, objectives, details, chapters, transcript and notes, the class's next lesson, the quick check
+ * with the learner's last answer, and their progress. What a lesson lacks is left out and the page hides it.
+ * Sample builds fill the page from the design's sample data.
+ */
+import type { Href } from 'expo-router';
+
+import type { components } from '@/lib/api/schema';
+import { dayMonthYear } from '@/lib/format/dates';
+import type { IconName } from '@/lib/icons';
+
+type LearnerLesson = components['schemas']['LearnerLesson'];
+type ActivityKey = LearnerLesson['activities'][number]['key'];
+
+/** A point in the video: its label ("01:40") and what is there. */
+export interface LessonMoment {
+  at: string;
+  text: string;
+}
+
+/** How the learner's pick in the quick check was marked. */
+export interface LessonMark {
+  choice: number;
+  correct: boolean;
+  note: string;
+}
+
+/** The quick check; a sample carries its answer and notes, a real one is marked by the API. */
+export interface LessonCheck {
+  question: string;
+  options: readonly string[];
+  answer?: number;
+  right?: string;
+  wrong?: string;
+}
+
+/** What the page's controls do in a real build; a sample build keeps their state on the page. */
+export interface LessonActions {
+  /** Save the lesson to Watch Later, or take it off. */
+  save(on: boolean): Promise<void>;
+  /** Mark a pick in the quick check. */
+  mark(choice: number): Promise<LessonMark>;
+  /** The learner opened the notes. */
+  readNotes(): void;
+  /** Where the learner is in the video, in seconds, and whether they reached its end. */
+  place(seconds: number, finished: boolean): void;
+}
+
+/** What the player does: play a recording, join the lesson's live class, play the sample video, or nothing yet. */
+export type LessonPlay =
+  | { kind: 'recording'; url: string; seconds: number; start: number }
+  | { kind: 'live'; sessionId: number; start: string }
+  | { kind: 'sample'; seconds: number }
+  | { kind: 'none' };
+
+/** One line of the Lesson Details card. */
+export interface LessonFact {
+  icon: IconName;
+  label: string;
+  value: string;
+}
+
+export interface LessonActivity {
+  label: string;
+  done: boolean;
+}
+
+/** The next lesson to continue with. */
+export interface LessonNext {
+  title: string;
+  detail: string;
+  href: Href;
+  /** Its length ("12:40"), where known. */
+  length?: string;
+}
+
+export interface LessonPage {
+  title: string;
+  /** A line under the title; none hides it. */
+  summary: string | null;
+  /** The breadcrumb: subject, strand and topic, each where known. */
+  subject: string | null;
+  strand: string | null;
+  topic: string | null;
+  icon: IconName;
+  level: string | null;
+  /** Whether the learner can save the lesson for later, and whether they have. */
+  saveable: boolean;
+  saved?: boolean;
+  play: LessonPlay;
+  /** The video's length as a clock ("18:00"), where known. */
+  length: string | null;
+  objectives: readonly string[];
+  facts: readonly LessonFact[];
+  /** The learner's activities in the lesson; none hides the progress card. */
+  progress: readonly LessonActivity[];
+  next: LessonNext | null;
+  chapters: readonly LessonMoment[];
+  transcript: readonly LessonMoment[];
+  notes: readonly string[];
+  check: LessonCheck | null;
+  actions?: LessonActions;
+}
+
+const SUBJECT_ICONS: Readonly<Record<string, IconName>> = {
+  Mathematics: 'calculator',
+  English: 'book',
+  Biology: 'sparkle',
+  Chemistry: 'layers',
+  Physics: 'live',
+  History: 'clock',
+};
+const OTHER_SUBJECT: IconName = 'book';
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** A length in seconds as a clock: "18:00", or "1:05:00" past an hour. */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(s / SECONDS_PER_MINUTE);
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = `${pad(minutes % MINUTES_PER_HOUR)}:${pad(s % SECONDS_PER_MINUTE)}`;
+  return hours > 0 ? `${hours}:${rest}` : `${minutes}:${pad(s % SECONDS_PER_MINUTE)}`;
+}
+
+const ACTIVITIES: Readonly<Record<ActivityKey, string>> = {
+  watch: 'Watch the lesson',
+  notes: 'Review key notes',
+  check: 'Complete quick check',
+  practice: 'Try practice questions',
+  quiz: 'Take lesson quiz',
+};
+
+/** A place in the video as its chapters and transcript show it: "01:40". */
+const stamp = (seconds: number) => `${pad(Math.floor(seconds / SECONDS_PER_MINUTE))}:${pad(seconds % SECONDS_PER_MINUTE)}`;
+
+function playFrom(l: LearnerLesson): LessonPlay {
+  if (l.recording) return { kind: 'recording', url: l.recording.url, seconds: l.recording.seconds, start: l.place.done ? 0 : Math.min(l.place.seconds, l.recording.seconds) };
+  if (l.live) return { kind: 'live', sessionId: l.live.session, start: l.live.start };
+  return { kind: 'none' };
+}
+
+function nextFrom(next: LearnerLesson['next']): LessonNext | null {
+  if (!next) return null;
+  const href: Href = { pathname: '/learn/lesson', params: { id: String(next.id) } };
+  return { title: next.title, detail: `Next in: ${next.topic}`, href, ...(next.seconds != null ? { length: clock(next.seconds) } : {}) };
+}
+
+function factsOf(subject: string | null, topic: string | null, level: string | null, length: string | null, updated: string): LessonFact[] {
+  const facts: (LessonFact | null)[] = [
+    subject ? { icon: 'book', label: 'Subject', value: subject } : null,
+    topic ? { icon: 'layers', label: 'Topic', value: topic } : null,
+    level ? { icon: 'chart', label: 'Level', value: level } : null,
+    length ? { icon: 'clock', label: 'Duration', value: `${length} min` } : null,
+    { icon: 'calendar', label: 'Last updated', value: dayMonthYear(updated) },
+  ];
+  return facts.filter((f): f is LessonFact => f !== null);
+}
+
+export function lessonFromApi(l: LearnerLesson, actions?: LessonActions): LessonPage {
+  const play = playFrom(l);
+  const length = play.kind === 'recording' ? clock(play.seconds) : null;
+  const subject = l.subject || null;
+  const topic = l.topic || null;
+  const level = l.level || null;
+  return {
+    title: l.title,
+    summary: l.summary || null,
+    subject,
+    strand: l.strand || null,
+    topic,
+    icon: (subject && SUBJECT_ICONS[subject]) || OTHER_SUBJECT,
+    level,
+    saveable: true,
+    saved: l.saved,
+    play,
+    length,
+    objectives: l.objectives,
+    facts: factsOf(subject, topic, level, length, l.updated),
+    progress: l.activities.map((a) => ({ label: ACTIVITIES[a.key], done: a.done })),
+    next: nextFrom(l.next),
+    chapters: l.chapters.map((c) => ({ at: stamp(c.at), text: c.title })),
+    transcript: l.transcript.map((t) => ({ at: stamp(t.at), text: t.text })),
+    notes: l.notes,
+    // The card starts unanswered, as the design draws it; an earlier answer counts in the learner's progress.
+    check: l.check ? { question: l.check.question, options: l.check.options } : null,
+    ...(actions ? { actions } : {}),
+  };
+}

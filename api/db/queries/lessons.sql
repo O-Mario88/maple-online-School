@@ -117,17 +117,17 @@ RETURNING id, content_blocks, created_at, updated_at, lesson_id;
 DELETE FROM lessons_lessonnote WHERE id = $1;
 
 -- name: ListLessonRecordings :many
-SELECT id, url, duration, created_at, lesson_id
+SELECT id, url, duration, created_at, lesson_id, poster_key
 FROM lessons_lessonrecording WHERE lesson_id = ANY(sqlc.arg(lesson_ids)::bigint[])
 ORDER BY created_at, id;
 
 -- name: GetLessonRecording :one
-SELECT id, url, duration, created_at, lesson_id FROM lessons_lessonrecording WHERE id = $1;
+SELECT id, url, duration, created_at, lesson_id, poster_key FROM lessons_lessonrecording WHERE id = $1;
 
 -- name: CreateLessonRecording :one
 INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
 VALUES ($1, $2, now(), $3)
-RETURNING id, url, duration, created_at, lesson_id;
+RETURNING id, url, duration, created_at, lesson_id, poster_key;
 
 -- name: DeleteLessonRecording :exec
 DELETE FROM lessons_lessonrecording WHERE id = $1;

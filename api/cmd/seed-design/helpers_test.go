@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 )
@@ -73,5 +74,33 @@ func TestUpcomingMovesTheEarliestDateToTomorrowAndKeepsTheSpacing(t *testing.T) 
 func TestEmailForMakesADesignAddress(t *testing.T) {
 	if got := emailFor("Mrs. A. Namaganda"); got != "mrs.a.namaganda@design.maple.test" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+// Maple teaches Primary 4 to Senior 6 (docs/curriculum-ncdc.md, N1), so the seed puts nothing in a
+// class below Primary 4, even though the curriculum keeps those levels' rows.
+func TestLevelFindsOnlyTheClassesMapleTeaches(t *testing.T) {
+	s := &seeder{levels: map[string]int64{"Baby Class": 1, "P1": 5, "P3": 7, "P4": 8, "S1": 11}}
+	for name, want := range map[string]int64{"Primary 4": 8, "Primary 4A": 8, "Senior 1": 11} {
+		if got, err := s.level(name); err != nil || got != want {
+			t.Errorf("level(%q) = %d, %v; want %d", name, got, err, want)
+		}
+	}
+	for _, name := range []string{"Primary 1", "Primary 1A", "Primary 3", "Baby Class"} {
+		if _, err := s.level(name); err == nil {
+			t.Errorf("level(%q) found a class Maple does not teach", name)
+		}
+	}
+}
+
+// The sample's subject marks have the API's fields (mock/shared.ts): the mark is total_score.
+func TestSubjectMarksReadTheAPIsTotal(t *testing.T) {
+	var g apiSubjectGrade
+	if err := json.Unmarshal([]byte(`{"student": 202, "assigned_class": 1, "class_title": "Senior 3 Mathematics", "formative_score": "17.00",
+		"summative_score": "69.00", "total_score": "86.00", "grade_letter": "A"}`), &g); err != nil {
+		t.Fatal(err)
+	}
+	if g.Student != 202 || g.Score != "86.00" {
+		t.Errorf("read %+v; want learner 202 with 86.00", g)
 	}
 }

@@ -1,0 +1,40 @@
+# KICD Grade 12 History and Citizenship, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_HIST
+design:
+  code: "kicd-g12-history-and-citizenship"
+  title: "KICD Grade 12 History and Citizenship Curriculum Design"
+  url: "https://drive.google.com/file/d/1tPOlPbfa8ePIYSQq5v9vwMUI1zpiRz9R/preview"
+strands:
+  - number: 1
+    name: "Themes in Kenyan History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "Critical Issues in Kenyan History and Citizenship"}
+      - {number: 2, name: "Contemporary migrations, settlements and expansion in Kenya"}
+      - {number: 3, name: "Colonialism in Contemporary Society"}
+      - {number: 4, name: "Major Economic developments and challenges in Kenya since independence"}
+      - {number: 5, name: "The Constitutional implementation challenges and remedies"}
+      - {number: 6, name: "Structure and functions of the National Government of Kenya"}
+      - {number: 7, name: "External security in Kenya"}
+  - number: 2
+    name: "Themes in African History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "Human developments in Africa"}
+      - {number: 2, name: "African Civilisations"}
+      - {number: 3, name: "Social, Economic and Political changes during the colonial period"}
+      - {number: 4, name: "Social and Economic challenges and reforms in post-independent Africa"}
+      - {number: 5, name: "Conflict Resolutions in Independent Africa"}
+  - number: 3
+    name: "Themes in World History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "The Russian Revolution"}
+      - {number: 2, name: "International organisations (United Nations, BRICS Plus)"}
+      - {number: 3, name: "International Conventions on Human rights for special groups"}
+      - {number: 4, name: "African Diaspora"}
+  - number: 4
+    name: "Themes in Contemporary History and Citizenship"
+    sub_strands:
+      - {number: 1, name: "The 4th Generation of Industrial Revolution"}
+      - {number: 2, name: "Peace and conflict transformation at the global level"}
+      - {number: 3, name: "Kenyan innovations and their adoption in other countries"}

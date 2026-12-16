@@ -16,7 +16,7 @@ SELECT EXISTS (SELECT 1 FROM grading_reportcard WHERE student_id = $1 AND term_i
 INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
   total_score, grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
-ON CONFLICT (student_id, assigned_class_id, term_id) DO UPDATE
+ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO UPDATE
   SET formative_score = EXCLUDED.formative_score, summative_score = EXCLUDED.summative_score,
       total_score = EXCLUDED.total_score, grade_letter = EXCLUDED.grade_letter,
       descriptor = EXCLUDED.descriptor, teacher_remarks = EXCLUDED.teacher_remarks,
@@ -112,3 +112,12 @@ SET class_teacher_remarks = COALESCE(sqlc.narg(class_teacher_remarks), class_tea
                         ELSE published_at END,
     is_published = COALESCE(sqlc.narg(is_published), is_published)
 WHERE id = sqlc.arg(id);
+
+-- name: ClassCurriculumSubject :one
+-- A class's class level and curriculum subject, for its learners' construct records (N5d); 0 for a class without a
+-- school subject.
+SELECT c.class_level_id, COALESCE(isub.subject_id, 0)::bigint AS subject_id, COALESCE(s.name, '')::text AS subject_name
+FROM classes_class c
+LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+LEFT JOIN curriculum_subject s ON s.id = isub.subject_id
+WHERE c.id = $1;

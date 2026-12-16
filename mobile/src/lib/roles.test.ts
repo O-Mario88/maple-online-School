@@ -1,4 +1,4 @@
-import { admissionsSchools, homeFor, isLeader, isStaff, leaderSchools } from './roles';
+import { accommodationSchools, admissionsSchools, coCurricularSchools, libraryReviewSchools, librarySchools, homeFor, isLeader, isStaff, leaderSchools, schemeSchools } from './roles';
 
 describe('isLeader', () => {
   it('is true only for active school leadership roles', () => {
@@ -55,6 +55,20 @@ describe('admissionsSchools', () => {
   });
 });
 
+describe('librarySchools', () => {
+  it('lists schools whose library the person keeps: its leaders and its librarian', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'librarian', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'subject_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'deputy', status: 'active' },
+    ];
+    expect(librarySchools(memberships)).toEqual([
+      { id: 1, name: 'Alpha' },
+      { id: 3, name: 'Gamma' },
+    ]);
+  });
+});
+
 describe('leaderSchools', () => {
   it('lists each school the person actively leads, once', () => {
     const memberships = [
@@ -68,5 +82,64 @@ describe('leaderSchools', () => {
       { id: 1, name: 'Alpha' },
       { id: 4, name: 'Delta' },
     ]);
+  });
+});
+
+describe('accommodationSchools', () => {
+  it('lists only the schools where the person is an active headteacher, deputy or director of studies', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'dos', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'exam_officer', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'counselor', status: 'active' },
+      { institution_id: 4, institution_name: 'Delta', role: 'headteacher', status: 'pending' },
+      { institution_id: 5, institution_name: 'Epsilon', role: 'deputy', status: 'active' },
+    ];
+    expect(accommodationSchools(memberships)).toEqual([
+      { id: 1, name: 'Alpha' },
+      { id: 5, name: 'Epsilon' },
+    ]);
+  });
+});
+
+describe('libraryReviewSchools', () => {
+  it('lists the schools whose library the person reviews: active headteachers, deputies and directors of studies', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'headteacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'subject_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'dos', status: 'left' },
+    ];
+    expect(libraryReviewSchools(memberships)).toEqual([{ id: 1, name: 'Alpha' }]);
+  });
+});
+
+describe('schemeSchools', () => {
+  it('lists the schools where the person writes schemes of work, and whether they approve them there', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'subject_teacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'class_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'dos', status: 'active' },
+      { institution_id: 4, institution_name: 'Delta', role: 'registrar', status: 'active' },
+      { institution_id: 5, institution_name: 'Epsilon', role: 'exam_officer', status: 'active' },
+      { institution_id: 6, institution_name: 'Zeta', role: 'headteacher', status: 'left' },
+      { institution_id: 7, institution_name: 'Eta', role: 'student', status: 'active' },
+    ];
+    expect(schemeSchools(memberships)).toEqual([
+      { id: 1, name: 'Alpha', approves: false },
+      { id: 2, name: 'Beta', approves: false },
+      { id: 3, name: 'Gamma', approves: true },
+    ]);
+  });
+});
+
+describe('coCurricularSchools', () => {
+  it('lists only the schools whose co-curricular programme the person runs: headteacher, deputy or director of studies', () => {
+    const memberships = [
+      { institution_id: 1, institution_name: 'Alpha', role: 'headteacher', status: 'active' },
+      { institution_id: 2, institution_name: 'Beta', role: 'subject_teacher', status: 'active' },
+      { institution_id: 3, institution_name: 'Gamma', role: 'counselor', status: 'active' },
+      { institution_id: 4, institution_name: 'Delta', role: 'dos', status: 'suspended' },
+      { institution_id: 5, institution_name: 'Epsilon', role: 'ict_admin', status: 'active' },
+    ];
+    expect(coCurricularSchools(memberships)).toEqual([{ id: 1, name: 'Alpha' }]);
   });
 });

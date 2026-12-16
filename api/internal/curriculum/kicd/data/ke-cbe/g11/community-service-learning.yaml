@@ -1,0 +1,33 @@
+# KICD Grade 11 Community Service Learning, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_CSL
+design:
+  code: "kicd-g11-community-service-learning"
+  title: "KICD Grade 11 Community Service Learning Curriculum Design"
+  url: "https://drive.google.com/file/d/1bLrkKq-wn2csEEaCcDnvYmEtamU6rWlb/preview"
+strands:
+  - number: 1
+    name: "Citizenship"
+    sub_strands:
+      - {number: 1, name: "Civic Dialogue"}
+      - {number: 2, name: "Advocacy in the School Community"}
+      - {number: 3, name: "Leadership Development"}
+      - {number: 4, name: "Intercultural Competence"}
+  - number: 2
+    name: "Life Skills Education"
+    sub_strands:
+      - {number: 1, name: "Nurturing Empathy"}
+      - {number: 2, name: "Negotiation Skills"}
+      - {number: 3, name: "Building Consensus"}
+  - number: 3
+    name: "Action Research"
+    sub_strands:
+      - {number: 1, name: "Problem Identification Process"}
+      - {number: 2, name: "Implementation and Reflection"}
+  - number: 4
+    name: "Social Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Social Enterprise Development"}
+      - {number: 2, name: "Social Enterprise Promotion"}
+      - {number: 3, name: "Social Enterprise Management"}

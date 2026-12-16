@@ -32,7 +32,7 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 }
 
 func (s *PostgresStore) Viewer(ctx context.Context, userID int64, role string) (Viewer, error) {
-	v := Viewer{UserID: userID, Learners: []int64{}}
+	v := Viewer{UserID: userID, Role: role, Learners: []int64{}}
 	var err error
 	if v.Leaders, err = s.q.StaffSchoolIDs(ctx, dbgen.StaffSchoolIDsParams{UserID: userID, StaffRoles: roles.Leaders}); err != nil {
 		return v, fmt.Errorf("load led schools: %w", err)
@@ -77,9 +77,38 @@ func (s *PostgresStore) ListSessions(ctx context.Context, v Viewer, status *stri
 	}
 	out := make([]Session, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toSession(dbgen.GetVisibleLiveSessionRow(r)))
+		sess := toSession(dbgen.GetVisibleLiveSessionRow(r))
+		sess = linkFor(v, sess)
+		out = append(out, sess)
 	}
-	return out, count, nil
+	out, err = s.withLevels(ctx, out)
+	return out, count, err
+}
+
+// withLevels names each session's class level.
+func (s *PostgresStore) withLevels(ctx context.Context, sessions []Session) ([]Session, error) {
+	classes := make([]int64, len(sessions))
+	for i, x := range sessions {
+		classes[i] = x.class
+	}
+	rows, err := s.pool.Query(ctx, `SELECT c.id, cl.name FROM classes_class c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = ANY($1)`, classes)
+	if err != nil {
+		return nil, fmt.Errorf("class levels: %w", err)
+	}
+	levels := map[int64]string{}
+	var (
+		id   int64
+		name string
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { levels[id] = name; return nil }); err != nil {
+		return nil, fmt.Errorf("class levels: %w", err)
+	}
+	out := make([]Session, len(sessions))
+	for i, x := range sessions {
+		x.Level = levels[x.class]
+		out[i] = x
+	}
+	return out, nil
 }
 
 func (s *PostgresStore) Session(ctx context.Context, v Viewer, sessionID int64) (Session, error) {
@@ -92,7 +121,32 @@ func (s *PostgresStore) Session(ctx context.Context, v Viewer, sessionID int64) 
 	if err != nil {
 		return Session{}, fmt.Errorf("get session: %w", err)
 	}
-	return toSession(r), nil
+	sess := toSession(r)
+	sess = linkFor(v, sess)
+	out, err := s.withLevels(ctx, []Session{sess})
+	if err != nil {
+		return Session{}, err
+	}
+	return out[0], nil
+}
+
+// MeetingLink is a session's room link, read only to issue it to someone joining.
+func (s *PostgresStore) MeetingLink(ctx context.Context, sessionID int64) (string, error) {
+	link, err := s.q.LiveSessionMeetingLink(ctx, sessionID)
+	if err != nil {
+		return "", fmt.Errorf("meeting link: %w", err)
+	}
+	return link, nil
+}
+
+// RecordJoin keeps when a learner first came into the session's room; the post-class register reads it.
+func (s *PostgresStore) RecordJoin(ctx context.Context, sessionID, studentID int64) error {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO live_class_register (session_id, student_id, joined_at) VALUES ($1, $2, now())
+		ON CONFLICT (session_id, student_id) DO UPDATE SET joined_at = COALESCE(live_class_register.joined_at, EXCLUDED.joined_at)`,
+		sessionID, studentID); err != nil {
+		return fmt.Errorf("record learner %d joining live class %d: %w", studentID, sessionID, err)
+	}
+	return nil
 }
 
 func (s *PostgresStore) Lesson(ctx context.Context, v Viewer, lessonID int64) (LessonRef, error) {

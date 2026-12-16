@@ -1,0 +1,25 @@
+# KICD Grade 10 Marine and Fisheries Technology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_MARINE
+design:
+  code: "kicd-g10-marine-and-fisheries-technology"
+  title: "KICD Grade 10 Marine and Fisheries Technology Curriculum Design"
+  url: "https://drive.google.com/file/d/14ix9r65U-ZF4dcGc4nuI2LtR5fAKnQyc/preview"
+strands:
+  - number: 1
+    name: "Fish Biology and Ecology"
+    sub_strands:
+      - {number: 1, name: "Fundamentals of Marine and Freshwater Fisheries Technology"}
+      - {number: 2, name: "Fish Morphology and Anatomy"}
+  - number: 2
+    name: "Aquaculture"
+    sub_strands:
+      - {number: 1, name: "Fundamentals of Aquaculture"}
+      - {number: 2, name: "Production Systems"}
+      - {number: 3, name: "Fish Pond"}
+  - number: 3
+    name: "Capture Fisheries"
+    sub_strands:
+      - {number: 1, name: "Fundamentals of Capture Fisheries"}
+      - {number: 2, name: "Safety and Survival Techniques"}

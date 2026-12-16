@@ -1,0 +1,32 @@
+# KICD Grade 12 Woodwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_WOOD_TECH
+design:
+  code: "kicd-g12-woodwork"
+  title: "KICD Grade 12 Woodwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1f9UaX2QeG1nyNpD__ASZ-V6JDMi2QuXx/preview"
+strands:
+  - number: 1
+    name: "Foundations of Woodwork"
+    sub_strands:
+      - {number: 1, name: "Occupational Information"}
+      - {number: 2, name: "Emergency Management"}
+      - {number: 3, name: "Entrepreneurship in Woodwork"}
+  - number: 2
+    name: "Materials"
+    sub_strands:
+      - {number: 1, name: "Blending wood with other materials"}
+  - number: 3
+    name: "Timber processes and products"
+    sub_strands:
+      - {number: 1, name: "Furniture Making"}
+      - {number: 2, name: "Framed Wooden Doors and Windows"}
+      - {number: 3, name: "Fittings"}
+      - {number: 4, name: "Upholstery"}
+      - {number: 5, name: "Project Activity"}
+  - number: 4
+    name: "Related drawings"
+    sub_strands:
+      - {number: 1, name: "Design in Woodwork"}
+      - {number: 2, name: "Estimation of Materials"}

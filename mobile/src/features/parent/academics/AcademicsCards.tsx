@@ -1,29 +1,63 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Bar, Btn, Card, CardHead, GradeChip, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
-import { BLUE, BODY, LINE, MUTED, NAVY, RED, SOFT, TEXT, TONES, WHITE } from '@/features/portal/tokens';
-import { toast } from '@/lib/toast';
-import type { GradeRow, Homework, ParentPortal, SubjectScore } from '@/mock/portal';
+import type { GradeRow, Homework, ParentAcademicsData, SubjectScore } from '@/features/portal/portalTypes';
+import { BLUE, BODY, LINE, MUTED, NAVY, RED, SELECT, SOFT, TEXT, TONES, WHITE } from '@/features/portal/tokens';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
-type Academics = ParentPortal['academics'];
+import type { ParentAcademicsLive } from './academics-data';
+
+type Academics = ParentAcademicsData;
 
 /** Where a homework or grade row leads in a design build. */
 const openWork = () => router.push('/learn/assignments');
 const openFeedback = () => router.push('/learn/assignments/a5/feedback' as never);
 
 /** The term picker at the top right ("Term 2, 2026"). */
-export function TermPicker({ term }: { term: string }) {
+export function TermPicker({
+  term,
+  terms,
+  onSelect,
+}: {
+  term: string;
+  terms?: readonly string[];
+  onSelect?: (next: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const options = terms && terms.length > 0 ? terms : [term, 'Term 1, 2026', 'Term 3, 2025'];
+  const choose = (t: string) => {
+    setOpen(false);
+    if (onSelect && t !== term) onSelect(t);
+  };
   return (
-    <Pressable style={styles.term} onPress={() => toast(`Showing ${term}. Earlier terms are under Report Cards.`)} accessibilityRole="button" accessibilityLabel={`Term: ${term}`}>
-      <Icon name="calendar" size={21} color={BLUE} />
-      <Text style={styles.termText}>{term}</Text>
-      <Icon name="chevronDown" size={16} color={BODY} />
-    </Pressable>
+    <>
+      <Pressable style={styles.term} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Term: ${term}`}>
+        <Icon name="calendar" size={21} color={BLUE} />
+        <Text style={styles.termText}>{term}</Text>
+        <Icon name="chevronDown" size={16} color={BODY} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Select Academic Term</Text>
+            {options.map((opt) => {
+              const active = opt === term;
+              return (
+                <Pressable key={opt} style={[styles.termOption, active && styles.termOptionOn]} onPress={() => choose(opt)} accessibilityRole="radio" accessibilityState={{ selected: active }}>
+                  <Text style={[styles.termOptionText, active && styles.termOptionTextOn]}>{opt}</Text>
+                  {active ? <Icon name="check" size={18} color={BLUE} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
@@ -324,9 +358,30 @@ export function FeedbackCard({ f, title, layout, primary = false }: { f: Academi
 }
 
 /** The current report card with its download button, and past report cards to download. */
-export function ReportCardsCard({ a, title, compact, phone = false }: { a: Academics; title: string; compact: boolean; phone?: boolean }) {
+export function ReportCardsCard({
+  a,
+  title,
+  compact,
+  phone = false,
+  live,
+  onViewAll,
+}: {
+  a: Academics;
+  title: string;
+  compact: boolean;
+  phone?: boolean;
+  live?: ParentAcademicsLive;
+  onViewAll?: () => void;
+}) {
   const r = a.reportCard;
-  const download = (what: string) => toast(`Downloading ${what} (PDF)…`);
+  const [downloaded, setDownloaded] = useState<string | null>(null);
+  const download = (id: number | undefined, what: string) => {
+    if (live) {
+      live.onDownloadReportCard(id, what);
+    } else {
+      setDownloaded(what);
+    }
+  };
   const current = (
     <View style={styles.reportRow}>
       <Icon name="doc" size={compact ? 30 : 36} color={BLUE} />
@@ -346,23 +401,24 @@ export function ReportCardsCard({ a, title, compact, phone = false }: { a: Acade
           <Text style={styles.reportSub}>{r.date}</Text>
         </View>
       )}
-      {compact ? <Btn label="Download" icon="download" onPress={() => download(r.title)} height={42} style={styles.reportBtnSmall} /> : null}
+      {compact ? <Btn label="Download" icon="download" onPress={() => download(r.id, r.title)} height={42} style={styles.reportBtnSmall} /> : null}
     </View>
   );
   return (
     <Card style={styles.gapCard}>
-      <CardHead title={title} link={compact ? 'View All' : undefined} onLink={() => toast('All report cards are listed below.')} />
+      <CardHead title={title} link={compact && onViewAll ? 'View All' : undefined} onLink={onViewAll} />
       {current}
-      {compact ? null : <Btn label="Download Report Card" icon="download" onPress={() => download(r.title)} height={48} />}
+      {compact ? null : <Btn label="Download Report Card" icon="download" onPress={() => download(r.id, r.title)} height={48} />}
+      {downloaded ? <Text style={styles.dlNote}>{`Prepared ${downloaded}`}</Text> : null}
       <Text style={styles.pastHead}>Past Report Cards</Text>
       <View style={styles.pastList}>
         {a.pastReports.map((p, i) => (
-          <View key={p.term} style={[styles.pastRow, i > 0 && styles.listRowLine]}>
+          <View key={p.id ? `rc-${p.id}` : p.term} style={[styles.pastRow, i > 0 && styles.listRowLine]}>
             <Text style={styles.pastTerm} numberOfLines={1}>
               {p.term}
             </Text>
             <Text style={styles.pastMeta}>{`PDF • ${p.size}`}</Text>
-            <Pressable style={styles.pastDl} onPress={() => download(`${p.term} report card`)} accessibilityRole="button" accessibilityLabel={`Download ${p.term} report card`}>
+            <Pressable style={styles.pastDl} onPress={() => download(p.id, `${p.term} report card`)} accessibilityRole="button" accessibilityLabel={`Download ${p.term} report card`}>
               <Icon name="download" size={19} color={BLUE} />
             </Pressable>
           </View>
@@ -378,6 +434,13 @@ const styles = StyleSheet.create({
   hover: { backgroundColor: SOFT },
   term: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingHorizontal: 18, borderRadius: 12, backgroundColor: WHITE, borderWidth: 1, borderColor: LINE },
   termText: { fontSize: 16, fontWeight: '600', color: NAVY },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 340, borderRadius: 16, backgroundColor: WHITE, padding: 18, gap: 10, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: NAVY, marginBottom: 4 },
+  termOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
+  termOptionOn: { borderColor: BLUE, backgroundColor: SELECT },
+  termOptionText: { fontSize: 15, fontWeight: '600', color: NAVY },
+  termOptionTextOn: { color: BLUE },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7, rowGap: 14 },
   gridCell: { width: '50%', paddingHorizontal: 7 },
   subject: { gap: 14, padding: 18, borderRadius: 14 },
@@ -462,6 +525,7 @@ const styles = StyleSheet.create({
   reportStatus: { gap: 6 },
   reportPhoneStatus: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 6 },
   reportBtnSmall: { paddingHorizontal: 14 },
+  dlNote: { fontSize: 13, color: BLUE, fontWeight: '600' },
   pastHead: { fontSize: 15, fontWeight: '700', color: NAVY },
   pastList: { borderRadius: 12, borderWidth: 1, borderColor: LINE },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10 },

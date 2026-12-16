@@ -1,0 +1,35 @@
+# KICD Grade 12 Building Construction, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_BUILDING
+design:
+  code: "kicd-g12-building-construction"
+  title: "KICD Grade 12 Building Construction Curriculum Design"
+  url: "https://drive.google.com/file/d/1r84vSdYuUxgv3joxvFyShSI2n1xgF0Xr/preview"
+strands:
+  - number: 1
+    name: "Foundation of Building Construction"
+    sub_strands:
+      - {number: 1, name: "Building Construction Project Phase II"}
+      - {number: 2, name: "Careers and Entrepreneurship in Building Construction"}
+  - number: 2
+    name: "Related Drawing"
+    sub_strands:
+      - {number: 1, name: "Introduction to Building Drawing"}
+      - {number: 2, name: "Building Drawing"}
+      - {number: 3, name: "Computer Aided Drawing"}
+  - number: 3
+    name: "Building Construction Processes"
+    sub_strands:
+      - {number: 1, name: "Wall Finishes"}
+      - {number: 2, name: "Floor Finishes"}
+      - {number: 3, name: "Ceilings"}
+      - {number: 4, name: "Fixings and Fittings"}
+      - {number: 5, name: "Pre-cast Concrete Products"}
+      - {number: 6, name: "Building Material Schedules"}
+  - number: 4
+    name: "Building Services"
+    sub_strands:
+      - {number: 1, name: "Waste Water Disposal"}
+      - {number: 2, name: "Maintenance of Plumbing Systems"}
+      - {number: 3, name: "Electrical Services"}

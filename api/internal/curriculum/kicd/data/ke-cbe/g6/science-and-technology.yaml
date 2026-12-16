@@ -1,0 +1,27 @@
+# KICD Grade 6 Science and Technology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 6"
+subject: KE_SCITECH
+design:
+  code: "kicd-g6-science-and-technology"
+  title: "KICD Grade 6 Science and Technology Curriculum Design"
+  url: "https://drive.google.com/file/d/1Cqoxx-afRo1d3DdjdCY8l5STD1lXJhJI/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Living things and their Environment"
+    sub_strands:
+      - {number: 1, name: "Fungi", lessons: 12}
+      - {number: 2, name: "Invertebrates", lessons: 14}
+      - {number: 3, name: "Human circulatory system", lessons: 16}
+  - number: 2
+    name: "Matter"
+    sub_strands:
+      - {number: 1, name: "Change of State", lessons: 18}
+      - {number: 2, name: "Composition of Air", lessons: 16}
+  - number: 3
+    name: "Force and energy"
+    sub_strands:
+      - {number: 1, name: "Light", lessons: 16}
+      - {number: 2, name: "Levers as simple machines", lessons: 14}
+      - {number: 3, name: "Slopes as simple machines", lessons: 14}

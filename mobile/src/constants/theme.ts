@@ -25,7 +25,8 @@ export const Colors = {
     accentSoft: Maple.blueSoft,
     accentText: Maple.blueText,
     onAccent: Maple.white,
-    danger: Maple.error,
+    // Danger is read as text and icons on white and errorSoft, so it takes the darker error text red, as success and warning do.
+    danger: Maple.errorText,
     dangerSoft: Maple.errorSoft,
     success: Maple.successText,
     successSoft: Maple.successSoft,
@@ -120,6 +121,11 @@ export const Elevation = {
   raised: Platform.select({
     web: { boxShadow: '0 8px 24px rgba(26, 25, 23, 0.12)' },
     default: { shadowColor: '#1A1917', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  }),
+  /** The phone tab bar that floats above the page (Edwin's mobile menu standard, 15 Dec 2026). */
+  floating: Platform.select({
+    web: { boxShadow: '0 8px 24px rgba(16, 30, 69, 0.10), 0 1px 3px rgba(16, 30, 69, 0.06)' },
+    default: { shadowColor: '#101E45', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   }),
 } as const;
 

@@ -1,0 +1,38 @@
+# KICD Grade 11 Core Mathematics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_CORE_MATH
+design:
+  code: "kicd-g11-core-mathematics"
+  title: "KICD Grade 11 Core Mathematics Curriculum Design"
+  url: "https://drive.google.com/file/d/10-EFHm5J8wzO8h_zzEstrBKDMeOdrrGY/preview"
+strands:
+  - number: 1
+    name: "Numbers and Algebra"
+    sub_strands:
+      - {number: 1, name: "Quadratic Expressions and Equations"}
+      - {number: 2, name: "Irrational numbers"}
+      - {number: 3, name: "Linear Inequalities"}
+      - {number: 4, name: "Logarithms II"}
+      - {number: 5, name: "Formulae and Variations"}
+      - {number: 6, name: "Sequences and Series"}
+      - {number: 7, name: "Matrices I"}
+  - number: 2
+    name: "Measurements and Geometry"
+    sub_strands:
+      - {number: 1, name: "Approximation and Errors"}
+      - {number: 2, name: "Angle Properties of a Circle"}
+      - {number: 3, name: "Commercial Arithmetic"}
+      - {number: 4, name: "Circles, Chords and Tangents"}
+      - {number: 5, name: "Trigonometry II"}
+      - {number: 6, name: "Graphical Methods"}
+  - number: 3
+    name: "Statistics and Probability"
+    sub_strands:
+      - {number: 1, name: "Permutations and combinations"}
+      - {number: 2, name: "Probability II"}
+  - number: 4
+    name: "Calculus"
+    sub_strands:
+      - {number: 1, name: "Functions"}
+      - {number: 2, name: "Differentiation I"}

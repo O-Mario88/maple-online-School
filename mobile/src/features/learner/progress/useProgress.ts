@@ -16,7 +16,9 @@ export function useProgress(p: Progress) {
   const [view, setView] = useState<View>('overview');
   const [phoneTab, setPhoneTab] = useState<PhoneTab>('tree');
   const [period, setPeriod] = useState<'week' | 'month'>('month');
-  const [curriculum, setCurriculum] = useState(p.curricula[0]);
+  const [curriculum, setCurriculum] = useState(
+    p.curricula[0] === 'O-Level Curriculum' ? 'Uganda CBC (Lower Secondary)' : p.curricula[0],
+  );
   const [picked, setPicked] = useState<Picked | null>(null);
   const subject = p.subjects[subjectIndex];
   return {

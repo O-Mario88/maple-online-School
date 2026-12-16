@@ -1,11 +1,10 @@
 import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, router } from 'expo-router';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useContext, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { SupportsGoalsCard } from '@/features/learner/careers/CareerLinks';
 import { CareerPathPanel } from '@/features/learner/careers/CareerPath';
@@ -31,11 +30,13 @@ import {
   subjectAction,
   type SubjectLevel,
 } from './plan';
+import type { Kept } from './plan-api';
+import { PlanSaveContext } from './plan-save';
 import type { Session } from './schedule';
 import { Maple } from '@/constants/maple';
 import { prefersReducedMotion } from '@/lib/motion';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 type Plan = MockData['learner']['learnerPlan'];
 type Tab = PlanTab;
@@ -55,8 +56,10 @@ const LEVEL_TONE: Readonly<Record<SubjectLevel, { fg: string; bg: string }>> = {
 };
 const AMBER = Maple.warning;
 
-/** Everything both layouts need: the plan as the learner has set it, this week's ticks, and what the buttons do. */
+/** Everything both layouts need: the plan as the learner has set it, this week's ticks, and what the buttons do.
+ * In the real app each change is saved (PlanSaveContext); the design build keeps it on screen. */
 export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTab?: string) {
+  const persist = useContext(PlanSaveContext);
   const [tab, setTab] = useState<Tab>(planTabFromLink(startTab) ?? 'plan');
   // A link with ?tab= can arrive while the page is open, so follow it when it changes.
   const [linkTab, setLinkTab] = useState(startTab);
@@ -76,6 +79,8 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
   const [subjects, setSubjects] = useState(plan.subjects);
   const overall = overallProgress(plan.subjects.map((x) => x.progress));
   const week = Math.min(plan.week, weeks);
+  // The whole plan as it stands with one change made, saved where the page keeps it.
+  const keep = (change: Partial<Kept>) => persist?.({ goal, target, weeks, style, focus, milestones: goals, sessions, subjects, ...change });
   return {
     plan,
     tab,
@@ -91,7 +96,11 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     week,
     phases: scalePhases(plan.phases, plan.weeks, weeks),
     focus,
-    toggle: (id: string) => setFocus((f) => f.map((x) => (x.id === id ? { ...x, done: !x.done } : x))),
+    toggle: (id: string) => {
+      const next = focus.map((x) => (x.id === id ? { ...x, done: !x.done } : x));
+      setFocus(next);
+      keep({ focus: next });
+    },
     overall,
     status: planStatus(overall, week, weeks),
     recommended: plan.recommended.map((id) => lessons.find((l) => l.id === id)).filter((l): l is VideoLessonItem => !!l),
@@ -99,23 +108,34 @@ export function usePlan(plan: Plan, lessons: readonly VideoLessonItem[], startTa
     setAdjusting,
     goals,
     addGoal: (title: string, week: number) => {
-      setGoals([...goals, { id: `g-${Date.now()}`, title, week, done: false, progress: 0 }]);
+      const next = [...goals, { id: `g-${Date.now()}`, title, week, done: false, progress: 0 }];
+      setGoals(next);
+      keep({ milestones: next });
       toast('Goal added to your plan.');
     },
-    toggleGoal: (id: string) => setGoals(goals.map((g) => (g.id === id ? { ...g, done: !g.done, progress: g.done ? g.progress : 1 } : g))),
+    toggleGoal: (id: string) => {
+      const next = goals.map((g) => (g.id === id ? { ...g, done: !g.done, progress: g.done ? g.progress : 1 } : g));
+      setGoals(next);
+      keep({ milestones: next });
+    },
     sessions,
     addSession: (s: Session) => {
-      setSessions([...sessions, s]);
+      const next = [...sessions, s];
+      setSessions(next);
+      keep({ sessions: next });
       toast('Study session added.');
     },
     subjects,
     addSubject: (name: string) => {
       if (subjects.some((x) => x.name === name)) return;
-      setSubjects([...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }]);
+      const next = [...subjects, { name, icon: 'book' as IconName, tint: Maple.secondary, progress: 0, next: 'First lesson' }];
+      setSubjects(next);
+      keep({ subjects: next });
       toast(`${name} added to your plan.`);
     },
     save: () => {
       setAdjusting(false);
+      keep({});
       toast('Your plan is updated.');
     },
     openSubject: (name: string) => router.push(`/learn/lessons?subject=${encodeURIComponent(name)}` as Href),
@@ -407,26 +427,6 @@ function WeekFocus({ p, phone = false }: { p: P; phone?: boolean }) {
   );
 }
 
-function Advisor({ p }: { p: P }) {
-  return (
-    <View style={[s.card, s.advisor]}>
-      <LinearGradient colors={[Maple.blueSoft, Maple.blueSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={s.advisorText}>
-        <View style={s.cardHead}>
-          <Icon name="sparkle" size={24} color={Maple.blue} />
-          <Text style={s.cardTitle}>AI Learning Advisor</Text>
-        </View>
-        <Text style={s.advisorBody}>{p.plan.advisor.text}</Text>
-        <Pressable style={s.boost} onPress={() => p.go('/copilot')} accessibilityRole="button">
-          <Icon name="bolt" size={16} color={Maple.blue} />
-          <Text style={s.boostText}>Get a Study Boost</Text>
-        </Pressable>
-      </View>
-      <Image source={p.plan.advisor.robot} style={s.robot} contentFit="contain" accessibilityLabel="Maple's study robot" />
-    </View>
-  );
-}
-
 function Recommended({ p, count = 2, phone = false }: { p: P; count?: number; phone?: boolean }) {
   return (
     <View style={s.card}>
@@ -539,7 +539,6 @@ function TabBody({ p, phone }: { p: P; phone: boolean }) {
         <View style={s.card}>
           <SupportsGoalsCard subjects={p.plan.subjects.map((x) => x.name)} onCareerPath={() => p.setTab('career')} />
         </View>
-        <Advisor p={p} />
         <Recommended p={p} phone />
       </View>
     );
@@ -555,7 +554,6 @@ function TabBody({ p, phone }: { p: P; phone: boolean }) {
         <View style={s.card}>
           <SupportsGoalsCard subjects={p.plan.subjects.map((x) => x.name)} onCareerPath={() => p.setTab('career')} />
         </View>
-        <Advisor p={p} />
         <Recommended p={p} />
       </View>
     </View>
@@ -578,13 +576,13 @@ export function PlanDesk({ plan, lessons, avatar, tab }: PlanProps) {
       <View style={s.heroPhoto} pointerEvents="none">
         <Image decorative source={plan.hero} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" />
         <LinearGradient
-          colors={[L.canvas, 'rgba(246,248,253,0)']}
+          colors={[L.canvas, Overlay.tintF6F8FDA0]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 0.6, y: 0.5 }}
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient
-          colors={['rgba(246,248,253,0)', L.canvas]}
+          colors={[Overlay.tintF6F8FDA0, L.canvas]}
           start={{ x: 0.5, y: 0.6 }}
           end={{ x: 0.5, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -616,7 +614,6 @@ export function PlanPhone({ plan, lessons, avatar, tab }: PlanProps) {
   const p = usePlan(plan, lessons, tab);
   return (
     <View style={s.phoneRoot}>
-      {avatar ? <LearnerPhoneTop avatar={avatar} /> : null}
       <ScrollView contentContainerStyle={s.phone}>
         <View style={s.headP}>
           <View style={[s.headIcon, s.headIconP]}>
@@ -658,7 +655,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: L.line,
-    backgroundColor: 'rgba(255,255,255,0.96)',
+    backgroundColor: Overlay.whiteA96,
   },
   statCardP: { paddingVertical: 12 },
   goalCard: { width: 293, height: 84 },
@@ -835,23 +832,6 @@ const s = StyleSheet.create({
   checkOn: { borderColor: L.green, backgroundColor: L.green },
   focusText: { fontSize: 14.5, color: L.ink },
   focusDone: { color: L.body },
-  advisor: { flexDirection: 'row', borderColor: Maple.blueSelected },
-  advisorText: { flex: 1, gap: 10 },
-  advisorBody: { fontSize: 14, lineHeight: 20, color: L.body },
-  boost: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: Maple.blue,
-    backgroundColor: L.white,
-  },
-  boostText: { fontSize: 14, fontWeight: '600', color: Maple.blue },
-  robot: { width: 104, height: 104, alignSelf: 'center' },
   seeAll: { fontSize: 14, fontWeight: '600', color: L.blue },
   recs: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   rec: { flex: 1, minWidth: 140, overflow: 'hidden', borderRadius: 12, borderWidth: 1, borderColor: L.line },
@@ -859,7 +839,7 @@ const s = StyleSheet.create({
   recBody: { gap: 4, padding: 10 },
   recTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: L.navy },
   recMeta: { fontSize: 12.5, color: L.body },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 520, gap: 14, padding: 20, borderRadius: 18, backgroundColor: L.white },
   group: { gap: 8 },
   groupTitle: { fontSize: 14, fontWeight: '600', color: L.body },

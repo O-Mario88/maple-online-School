@@ -6,8 +6,8 @@ import { STORE_LINKS } from '@/lib/public-footer';
 import { toast } from '@/lib/toast';
 
 const STORES = [
-  { key: 'playStore', small: 'GET IT ON', label: 'Get it on Google Play', name: 'Google Play', soon: 'The Maple app is coming to Google Play soon.' },
-  { key: 'appStore', small: 'Download on the', label: 'Download on the App Store', name: 'App Store', soon: 'The Maple app is coming to the App Store soon.' },
+  { key: 'playStore', small: 'GET IT ON', name: 'Google Play', soon: 'The Maple app is coming to Google Play soon.' },
+  { key: 'appStore', small: 'Download on the', name: 'App Store', soon: 'The Maple app is coming to the App Store soon.' },
 ] as const;
 
 /** The Google Play mark: its triangle in the store's four colours. */
@@ -48,8 +48,7 @@ export function StoreButtons() {
             key={s.key}
             onPress={() => (url ? void Linking.openURL(url) : toast(s.soon))}
             style={({ hovered }: { hovered?: boolean }) => [styles.badge, hovered && styles.badgeHover]}
-            accessibilityRole="link"
-            accessibilityLabel={s.label}>
+            accessibilityRole="link">
             {s.key === 'playStore' ? <PlayMark /> : <AppleMark />}
             <View>
               <Text style={[styles.small, s.key === 'playStore' && styles.smallCaps]}>{s.small}</Text>

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Icon } from '@/components/icon';
 import { CmdStat, CountTabs, Initials, KpiGrid, OutlineBtn, PhotoDot, PrimaryBtn, RangeBox } from '@/features/command/kit/CmdParts';
 import { CmdHead, CommandDesk, CommandPhone } from '@/features/command/kit/CommandFrame';
+import type { CmdMe } from '@/features/command/kit/CommandFrame';
 import type { CommandData } from '@/features/command/kit/CommandRoute';
 import { ReasonModal, type ReasonAsk } from '@/features/command/kit/ReasonModal';
 import { filterThreads, type Message, sendMessage, type ThreadTab, toggleReaction } from '@/features/command/logic/comms';
@@ -13,19 +14,73 @@ import { PageHead, Search } from '@/features/school/kit/AdminKit';
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import type { Participant, ThreadRow } from '@/mock/command-center/comms';
+import type { KpiData } from '@/mock/command-center/shared';
 import { Maple } from '@/constants/maple';
 
-type M = CommandData['comms'];
+/** A person in a conversation; a real build's photo is an address, and someone may have none. */
+export type MessagePerson = Omit<Participant, 'avatar'> & { avatar?: number | string };
+/** A conversation as the page draws it; a real build adds what the API keeps with it. */
+export type MessageThread = Omit<ThreadRow, 'avatar' | 'participants'> & {
+  avatar?: number | string;
+  participants?: readonly MessagePerson[];
+  day?: string;
+  links?: readonly string[];
+  tasks?: readonly string[];
+  events?: readonly string[];
+  muted?: boolean;
+};
+export interface MessagesDash {
+  threads: readonly MessageThread[];
+  threadTabs: CommandData['comms']['threadTabs'];
+  messageStats: readonly KpiData[];
+}
+export interface MessagesData {
+  me: CmdMe;
+  ranges: readonly string[];
+  comms: MessagesDash;
+}
+/** What a real build does with the page's controls. */
+export interface MessagesLive {
+  send: (t: MessageThread, body: string) => Promise<boolean>;
+  react: (t: MessageThread, m: Message, emoji: string) => void;
+  read: (t: MessageThread) => void;
+  start: (text: string) => Promise<string | null>;
+  archive: (t: MessageThread, archived: boolean) => Promise<boolean>;
+  mute: (t: MessageThread, muted: boolean) => Promise<boolean>;
+  task: (t: MessageThread, body: string) => Promise<boolean>;
+  /** Books the meeting and answers when it is, as the page says it. */
+  meet: (t: MessageThread) => Promise<string | null>;
+  range: string;
+  setRange: (range: string) => void;
+}
+
+type M = MessagesDash;
 const CHAT_TABS = ['Messages', 'Files', 'Links', 'Tasks', 'Events'] as const;
 const FILE_TONE = { pdf: 'red', doc: 'blue', xls: 'green' } as const;
+/** What a real build says for the controls Maple Command can't carry out yet: nothing is claimed that didn't happen. */
+const NOT_YET = {
+  video: 'Video calls from Maple Command aren’t connected yet; no call was started.',
+  voice: 'Voice calls from Maple Command aren’t connected yet; no call was made.',
+  people: 'Adding people to a conversation isn’t available yet; no one was added.',
+  attach: 'Attaching files isn’t available yet; nothing was uploaded.',
+  file: (name: string) => `${name} is listed as shared; the file itself isn’t kept here yet.`,
+  filters: 'Use the tabs and search to narrow conversations; more filters aren’t available yet.',
+  menu: 'Announcements and Broadcasts are under Communications in the menu.',
+} as const;
 
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+/** The conversation's name in "Name: message", as the API reads it. */
+const namedIn = (text: string) => {
+  const i = text.indexOf(':');
+  return i > 0 && text.slice(i + 1).trim() ? text.slice(0, i).trim() : 'New conversation';
+};
 
-function useMessages(m: M, me: string) {
-  const [list, setList] = useState<readonly ThreadRow[]>(m.threads);
+function useMessages(m: M, me: string, live?: MessagesLive) {
+  const [localList, setList] = useState<readonly MessageThread[]>(m.threads);
+  const list = live ? m.threads : localList;
   const [tab, setTab] = useState<ThreadTab>('All Messages');
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState(m.threads[0].id);
+  const [openId, setOpenId] = useState(m.threads[0]?.id ?? '');
   const [draft, setDraft] = useState('');
   const [chatTab, setChatTab] = useState<string>('Messages');
   const [muted, setMuted] = useState<ReadonlySet<string>>(new Set());
@@ -34,22 +89,27 @@ function useMessages(m: M, me: string) {
   const [ask, setAsk] = useState<ReasonAsk | null>(null);
   const shown = useMemo(() => filterThreads(list, tab, query), [list, tab, query]);
   const open = list.find((t) => t.id === openId) ?? null;
-  const update = (t: ThreadRow) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+  const update = (t: MessageThread) => setList((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+  const say = (design: string, real: string) => toast(live ? real : design);
 
   const pick = (id: string) => {
     setOpenId(id);
     setChatTab('Messages');
+    const t = list.find((x) => x.id === id);
+    if (live) return void (t && (t.unread || t.mentions) ? live.read(t) : undefined);
     setList((prev) => prev.map((x) => (x.id === id ? { ...x, unread: 0, mentions: 0 } : x)));
   };
   const send = () => {
     if (!open) return;
     const r = sendMessage(open, draft, me, clock());
     if (r.error) return toast(r.error);
+    if (live) return void live.send(open, draft).then((ok) => ok && setDraft(''));
     update(r.thread);
     setDraft('');
   };
   const react = (msg: Message, emoji: string) => {
     if (!open) return;
+    if (live) return live.react(open, msg, emoji);
     update({ ...open, messages: open.messages.map((x) => (x.id === msg.id ? toggleReaction(x, emoji, me) : x)) });
   };
   const newMessage = () =>
@@ -60,10 +120,19 @@ function useMessages(m: M, me: string) {
       tone: 'blue',
       placeholder: 'Name: message',
       onConfirm: (text) => {
+        if (live) {
+          return void live.start(text).then((ref) => {
+            if (!ref) return;
+            setTab('All Messages');
+            setOpenId(ref);
+            setChatTab('Messages');
+            toast(`Conversation with ${namedIn(text)} started.`);
+          });
+        }
         const [name, ...rest] = text.split(':');
         const body = rest.join(':').trim() || text;
         const id = `t-new-${Date.now()}`;
-        const thread: ThreadRow = { id, name: rest.length ? name.trim() : 'New conversation', kind: 'Internal', sub: 'Internal · 1 member', icon: 'people', tone: 'blue', unread: 0, mentions: 0, archived: false, preview: '', time: clock(), messages: [], participants: [], files: [] };
+        const thread: MessageThread = { id, name: rest.length ? name.trim() : 'New conversation', kind: 'Internal', sub: 'Internal · 1 member', icon: 'people', tone: 'blue', unread: 0, mentions: 0, archived: false, preview: '', time: clock(), messages: [], participants: [], files: [] };
         const r = sendMessage(thread, body, me, clock());
         setList((prev) => [r.thread, ...prev]);
         setTab('All Messages');
@@ -73,12 +142,16 @@ function useMessages(m: M, me: string) {
     });
   const archiveOpen = () => {
     if (!open) return;
+    const said = open.archived ? `${open.name} moved back to the inbox.` : `${open.name} archived. Find it under Archived.`;
+    if (live) return void live.archive(open, !open.archived).then((ok) => ok && toast(said));
     update({ ...open, archived: !open.archived });
-    toast(open.archived ? `${open.name} moved back to the inbox.` : `${open.name} archived. Find it under Archived.`);
+    toast(said);
   };
+  const isMuted = (t: MessageThread) => (live ? !!t.muted : muted.has(t.id));
   const toggleMute = () => {
     if (!open) return;
-    const on = muted.has(open.id);
+    const on = isMuted(open);
+    if (live) return void live.mute(open, !on).then((ok) => ok && toast(on ? `Notifications on for ${open.name}.` : `${open.name} muted for you.`));
     setMuted((prev) => {
       const next = new Set(prev);
       if (on) next.delete(open.id);
@@ -94,6 +167,13 @@ function useMessages(m: M, me: string) {
       confirm: 'Create Task',
       placeholder: 'Review the P5 lesson plan by Friday',
       onConfirm: (t) => {
+        if (live && open) {
+          return void live.task(open, t).then((ok) => {
+            if (!ok) return;
+            setChatTab('Tasks');
+            toast('Task created and kept with the conversation.');
+          });
+        }
         setTasks((prev) => [t, ...prev]);
         setChatTab('Tasks');
         toast('Task created and shared with the conversation.');
@@ -101,23 +181,56 @@ function useMessages(m: M, me: string) {
     });
   const scheduleMeeting = () => {
     if (!open) return;
+    if (live) {
+      return void live.meet(open).then((when) => {
+        if (!when) return;
+        setChatTab('Events');
+        toast(`Meeting booked for ${when} and kept with the conversation. No invites or call link were sent.`);
+      });
+    }
     setEvents((prev) => [`Live meeting with ${open.name} · Tomorrow, 10:00 AM (45 min)`, ...prev]);
     setChatTab('Events');
     toast('Meeting scheduled. Everyone gets a calendar invite and a LiveKit link.');
   };
-  const countOf = (l: readonly ThreadRow[], f: (t: ThreadRow) => boolean) => l.filter((t) => !t.archived && f(t)).length;
-  const live: Readonly<Record<string, number>> = {
+  const countOf = (l: readonly MessageThread[], f: (t: MessageThread) => boolean) => l.filter((t) => !t.archived && f(t)).length;
+  const moved: Readonly<Record<string, number>> = {
     'All Messages': list.length - m.threads.length,
     Unread: countOf(list, (t) => t.unread > 0) - countOf(m.threads, (t) => t.unread > 0),
     Mentions: countOf(list, (t) => t.mentions > 0) - countOf(m.threads, (t) => t.mentions > 0),
   };
-  const tabs = m.threadTabs.map((t) => ({ label: t.label, count: t.base === undefined ? undefined : t.base + (live[t.label] ?? 0), tone: 'red' as const }));
-  return { shown, tab, setTab: (x: string) => setTab(x as ThreadTab), tabs, query, setQuery, open, pick, draft, setDraft, send, react, chatTab, setChatTab, muted: open ? muted.has(open.id) : false, toggleMute, tasks, events, createTask, scheduleMeeting, archiveOpen, newMessage, ask, setAsk };
+  const tabs = m.threadTabs.map((t) => ({ label: t.label, count: t.base === undefined ? undefined : t.base + (moved[t.label] ?? 0), tone: 'red' as const }));
+  return {
+    shown,
+    tab,
+    setTab: (x: string) => setTab(x as ThreadTab),
+    tabs,
+    query,
+    setQuery,
+    open,
+    pick,
+    draft,
+    setDraft,
+    send,
+    react,
+    chatTab,
+    setChatTab,
+    muted: open ? isMuted(open) : false,
+    toggleMute,
+    tasks: live ? (open?.tasks ?? []) : tasks,
+    events: live ? (open?.events ?? []) : events,
+    createTask,
+    scheduleMeeting,
+    archiveOpen,
+    newMessage,
+    ask,
+    setAsk,
+    say,
+  };
 }
 type U = ReturnType<typeof useMessages>;
 
-function ThreadLead({ t, size = 40 }: { t: ThreadRow; size?: number }) {
-  if (t.avatar) return <PhotoDot source={t.avatar} size={size} />;
+function ThreadLead({ t, size = 40 }: { t: MessageThread; size?: number }) {
+  if (t.avatar !== undefined) return <PhotoDot source={t.avatar} size={size} />;
   const tone = TONES[t.tone ?? 'blue'];
   return (
     <View style={[styles.lead, { width: size, height: size, borderRadius: size / 2, backgroundColor: tone.soft }]}>
@@ -126,7 +239,7 @@ function ThreadLead({ t, size = 40 }: { t: ThreadRow; size?: number }) {
   );
 }
 
-function ThreadItem({ t, on, onPress }: { t: ThreadRow; on: boolean; onPress: () => void }) {
+function ThreadItem({ t, on, onPress }: { t: MessageThread; on: boolean; onPress: () => void }) {
   return (
     <Pressable style={({ hovered }) => [styles.thread, on && styles.threadOn, hovered && !on && styles.hover]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t.name}, ${t.preview}${t.unread ? `, ${t.unread} unread` : ''}`}>
       <ThreadLead t={t} />
@@ -167,17 +280,17 @@ function ThreadList({ u, onOpen }: { u: U; onOpen: (id: string) => void }) {
   );
 }
 
-function Face({ name, people, size = 36 }: { name: string; people: readonly Participant[]; size?: number }) {
+function Face({ name, people, size = 36 }: { name: string; people: readonly MessagePerson[]; size?: number }) {
   const p = people.find((x) => x.name.startsWith(name));
   return (
     <View style={styles.face}>
-      {p ? <PhotoDot source={p.avatar} size={size} /> : <Initials name={name} size={size} />}
+      {p?.avatar !== undefined ? <PhotoDot source={p.avatar} size={size} /> : <Initials name={name} size={size} />}
       {p?.online ? <View style={styles.online} /> : null}
     </View>
   );
 }
 
-function Bubble({ msg, u, people, me }: { msg: Message; u: U; people: readonly Participant[]; me: string }) {
+function Bubble({ msg, u, people, me }: { msg: Message; u: U; people: readonly MessagePerson[]; me: string }) {
   const p = people.find((x) => x.name.startsWith(msg.by));
   const mine = msg.by === me;
   const reactions = Object.entries(msg.reactions).filter(([, who]) => who.length);
@@ -193,7 +306,7 @@ function Bubble({ msg, u, people, me }: { msg: Message; u: U; people: readonly P
         <View style={[styles.bubble, mine && styles.bubbleMine]}>
           <Text style={styles.msgText}>{msg.text}</Text>
           {msg.file ? (
-            <Pressable style={styles.file} onPress={() => toast(`${msg.file?.name} opens in the document viewer.`)} accessibilityRole="button" accessibilityLabel={`Open ${msg.file.name}`}>
+            <Pressable style={styles.file} onPress={() => u.say(`${msg.file?.name} opens in the document viewer.`, NOT_YET.file(msg.file?.name ?? 'The file'))} accessibilityRole="button" accessibilityLabel={`Open ${msg.file.name}`}>
               <View style={[styles.fileIcon, { backgroundColor: TONES.red.soft }]}>
                 <Icon name="doc" size={16} color={TONES.red.solid} />
               </View>
@@ -229,7 +342,7 @@ function Composer({ u }: { u: U }) {
   const empty = !u.draft.trim();
   return (
     <View style={styles.composer}>
-      <Pressable onPress={() => toast('Attach a file, photo or lesson resource (up to 25 MB).')} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={6}>
+      <Pressable onPress={() => u.say('Attach a file, photo or lesson resource (up to 25 MB).', NOT_YET.attach)} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={6}>
         <Icon name="paperclip" size={19} color={BODY} />
       </Pressable>
       <View style={styles.inputBox}>
@@ -251,14 +364,14 @@ function Composer({ u }: { u: U }) {
 function ChatBody({ u, me }: { u: U; me: string }) {
   const t = u.open;
   if (!t) return null;
-  if (u.chatTab === 'Files') return <FileList t={t} />;
-  if (u.chatTab === 'Links') return <Text style={[styles.small, styles.empty]}>{'maple.school/live/p5-maths-review\nmaple.school/library/fractions-pack'}</Text>;
+  if (u.chatTab === 'Files') return <FileList t={t} u={u} />;
+  if (u.chatTab === 'Links') return <Text style={[styles.small, styles.empty]}>{t.links ? t.links.join('\n') || 'No links shared yet.' : 'maple.school/live/p5-maths-review\nmaple.school/library/fractions-pack'}</Text>;
   if (u.chatTab === 'Tasks') return <Text style={[styles.small, styles.empty]}>{u.tasks.length ? u.tasks.map((x) => `☐ ${x}`).join('\n') : 'No tasks yet. Use Create Task to add one.'}</Text>;
   if (u.chatTab === 'Events') return <Text style={[styles.small, styles.empty]}>{u.events.length ? u.events.join('\n') : 'No meetings yet. Use Schedule Meeting to add one.'}</Text>;
   return (
     <View style={styles.msgs}>
       <View style={styles.dateChip}>
-        <Text style={styles.dateText}>Oct 26, 2026</Text>
+        <Text style={styles.dateText}>{t.day ?? 'Oct 26, 2026'}</Text>
       </View>
       {t.messages.map((msg) => (
         <Bubble key={msg.id} msg={msg} u={u} people={t.participants ?? []} me={me} />
@@ -271,9 +384,9 @@ function ChatHead({ u, onInfo, compact = false }: { u: U; onInfo?: () => void; c
   const t = u.open;
   if (!t) return null;
   const actions: readonly [IconName, string, () => void][] = [
-    ['video', 'Start video call', () => toast(`Starting a LiveKit video call with ${t.name}.`)],
-    ['phone', 'Start voice call', () => toast(`Calling ${t.name}…`)],
-    ['userPlus', 'Add people', () => toast('Pick teachers, parents, staff or a class to add.')],
+    ['video', 'Start video call', () => u.say(`Starting a LiveKit video call with ${t.name}.`, NOT_YET.video)],
+    ['phone', 'Start voice call', () => u.say(`Calling ${t.name}…`, NOT_YET.voice)],
+    ['userPlus', 'Add people', () => u.say('Pick teachers, parents, staff or a class to add.', NOT_YET.people)],
     ['more', t.archived ? 'Move back to inbox' : 'Archive conversation', u.archiveOpen],
   ];
   return (
@@ -313,7 +426,7 @@ function ChatTabs({ u }: { u: U }) {
   );
 }
 
-function FileList({ t }: { t: ThreadRow }) {
+function FileList({ t, u }: { t: MessageThread; u: U }) {
   const files = t.files ?? [];
   return (
     <View style={styles.block}>
@@ -328,7 +441,7 @@ function FileList({ t }: { t: ThreadRow }) {
             </Text>
             <Text style={styles.tiny}>{f.meta}</Text>
           </View>
-          <Pressable style={styles.moreBtn} onPress={() => toast(`${f.name}: open, download or remove.`)} accessibilityRole="button" accessibilityLabel={`More for ${f.name}`}>
+          <Pressable style={styles.moreBtn} onPress={() => u.say(`${f.name}: open, download or remove.`, NOT_YET.file(f.name))} accessibilityRole="button" accessibilityLabel={`More for ${f.name}`}>
             <Icon name="more" size={16} color={NAVY} />
           </Pressable>
         </View>
@@ -350,7 +463,7 @@ function Details({ u, onClose }: { u: U; onClose?: () => void }) {
   const quick: readonly [IconName, string, () => void][] = [
     ['calendar', 'Schedule Meeting', u.scheduleMeeting],
     ['clipboard', 'Create Task', u.createTask],
-    ['userPlus', 'Add Members', () => toast('Pick teachers, parents, staff or a class to add.')],
+    ['userPlus', 'Add Members', () => u.say('Pick teachers, parents, staff or a class to add.', NOT_YET.people)],
     ['bell', u.muted ? 'Unmute Notifications' : 'Mute Notifications', u.toggleMute],
   ];
   return (
@@ -379,13 +492,13 @@ function Details({ u, onClose }: { u: U; onClose?: () => void }) {
       <View style={styles.rule} />
       <View style={styles.inline}>
         <Text style={[styles.section, styles.flex]}>{`Participants (${people.length})`}</Text>
-        <Pressable onPress={() => toast('Add, remove or change roles for participants.')} accessibilityRole="link" accessibilityLabel="Manage participants" hitSlop={6}>
+        <Pressable onPress={() => u.say('Add, remove or change roles for participants.', NOT_YET.people)} accessibilityRole="link" accessibilityLabel="Manage participants" hitSlop={6}>
           <Text style={styles.link}>Manage</Text>
         </Pressable>
       </View>
       {people.map((p) => (
         <View key={p.name} style={styles.person}>
-          <PhotoDot source={p.avatar} size={32} />
+          {p.avatar !== undefined ? <PhotoDot source={p.avatar} size={32} /> : <Initials name={p.name} size={32} />}
           <View style={styles.flex}>
             <Text style={styles.personName} numberOfLines={1}>
               {p.name}
@@ -403,7 +516,7 @@ function Details({ u, onClose }: { u: U; onClose?: () => void }) {
           <Text style={styles.link}>View All</Text>
         </Pressable>
       </View>
-      <FileList t={t} />
+      <FileList t={t} u={u} />
       <View style={styles.rule} />
       <Text style={styles.section}>Quick Actions</Text>
       <View style={styles.quick}>
@@ -419,10 +532,12 @@ function Details({ u, onClose }: { u: U; onClose?: () => void }) {
 }
 
 /** Maple Command › Communications › Messages on the desktop reference. */
-export function MessagesDesk({ c }: { c: CommandData }) {
+export function MessagesDesk({ c, live }: { c: MessagesData; live?: MessagesLive }) {
   const m = c.comms;
-  const u = useMessages(m, c.me.name);
-  const [range, setRange] = useState(c.ranges[0]);
+  const u = useMessages(m, c.me.name, live);
+  const [picked, setPicked] = useState(c.ranges[0]);
+  const range = live ? live.range : picked;
+  const setRange = live ? live.setRange : setPicked;
   const [details, setDetails] = useState(true);
   return (
     <CommandDesk me={c.me} search="Search users, schools, classes, messages, or reference IDs..." active="Communications" sub="Messages">
@@ -435,7 +550,7 @@ export function MessagesDesk({ c }: { c: CommandData }) {
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
             <PrimaryBtn label="New Message" onPress={u.newMessage} />
-            <OutlineBtn icon="chevronDown" onPress={() => toast('New announcement, broadcast or template.')} />
+            <OutlineBtn icon="chevronDown" onPress={() => u.say('New announcement, broadcast or template.', NOT_YET.menu)} />
           </>
         }
       />
@@ -449,7 +564,7 @@ export function MessagesDesk({ c }: { c: CommandData }) {
           <CountTabs tabs={u.tabs} active={u.tab} onChange={u.setTab} size={13.5} style={styles.noWrap} />
         </View>
         <Search placeholder="Search conversations..." value={u.query} onChange={u.setQuery} style={styles.searchBox} />
-        <OutlineBtn label="Filters" icon="filter" onPress={() => toast('Filter by school, role, unread or date.')} />
+        <OutlineBtn label="Filters" icon="filter" onPress={() => u.say('Filter by school, role, unread or date.', NOT_YET.filters)} />
       </Card>
       <View style={styles.row}>
         <Card style={styles.listCol}>
@@ -473,9 +588,9 @@ export function MessagesDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: counts, then the inbox; a conversation opens full screen with its details a tap away. */
-export function MessagesPhone({ c }: { c: CommandData }) {
+export function MessagesPhone({ c, live }: { c: MessagesData; live?: MessagesLive }) {
   const m = c.comms;
-  const u = useMessages(m, c.me.name);
+  const u = useMessages(m, c.me.name, live);
   const [view, setView] = useState<'list' | 'chat' | 'details'>('list');
   if (view === 'details') {
     return (

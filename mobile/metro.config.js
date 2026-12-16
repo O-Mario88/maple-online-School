@@ -1,4 +1,4 @@
-// Metro config: Expo's defaults, plus two resolver rules.
+// Metro config: Expo's defaults, plus four resolver rules.
 //
 // 1. Mock data stays out of deployment builds. Expo only inlines EXPO_PUBLIC_*
 //    variables that are set, so with EXPO_PUBLIC_MOCK_DATA and EXPO_PUBLIC_DESIGN_DATA
@@ -12,11 +12,23 @@
 //    On the web, Expo rewrites `import { Text } from 'react-native'` into react-native-web's own
 //    Text and TextInput files, so those two land on small files that re-export the same wrappers.
 //    Libraries in node_modules, and the files in src/lib/fonts, get React Native untouched.
+//
+// 3. On the web, Lucide icons are drawn as plain DOM <svg> (src/components/lucide-dom-icon.tsx)
+//    instead of through react-native-svg, which keeps react-native-svg off the first page load.
+//    iOS and Android keep lucide-react-native's own Icon.
+//
+// 4. On the web, react-native-web's prop filter (modules/pick) resolves to src/lib/web/pick.js, which
+//    first turns each element's accessibilityState into the ARIA attributes its role allows. Without it,
+//    react-native-web 0.21 drops accessibilityState, so no radio is "checked" and no tab "selected" for
+//    screen readers. iOS and Android read accessibilityState themselves.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-const mockEnabled = process.env.EXPO_PUBLIC_MOCK_DATA === 'true' || process.env.EXPO_PUBLIC_DESIGN_DATA === 'true';
+// With EXPO_PUBLIC_DESIGN_SOURCE=database (npm run web:design-db) the sample pages come from the local
+// design database, so the bundle leaves the fixtures out too, which proves every page draws from it.
+const designFromDatabase = process.env.EXPO_PUBLIC_DESIGN_SOURCE === 'database' && process.env.EXPO_PUBLIC_MOCK_DATA !== 'true';
+const mockEnabled = process.env.EXPO_PUBLIC_MOCK_DATA === 'true' || (process.env.EXPO_PUBLIC_DESIGN_DATA === 'true' && !designFromDatabase);
 const SRC = path.join(__dirname, 'src') + path.sep;
 const FONTS = path.join(__dirname, 'src', 'lib', 'fonts');
 const TYPE_SHIM = path.join(FONTS, 'react-native.js');
@@ -24,6 +36,12 @@ const WEB_TEXT = {
   'react-native-web/dist/exports/Text': path.join(FONTS, 'web-text.tsx'),
   'react-native-web/dist/exports/TextInput': path.join(FONTS, 'web-text-input.tsx'),
 };
+
+const LUCIDE_FACTORY = path.join('lucide-react-native', 'dist', 'esm', 'createLucideIcon.mjs');
+const LUCIDE_DOM_ICON = path.join(__dirname, 'src', 'components', 'lucide-dom-icon.tsx');
+
+const RNW_DIST = path.join('react-native-web', 'dist') + path.sep;
+const WEB_PICK = path.join(__dirname, 'src', 'lib', 'web', 'pick.js');
 
 const upstream = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
@@ -38,6 +56,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
   if (appCode && WEB_TEXT[moduleName]) {
     return resolve(context, WEB_TEXT[moduleName], platform);
+  }
+  if (platform === 'web' && moduleName === './Icon.mjs' && origin.endsWith(LUCIDE_FACTORY)) {
+    return resolve(context, LUCIDE_DOM_ICON, platform);
+  }
+  if (platform === 'web' && moduleName.endsWith('/modules/pick') && origin.includes(RNW_DIST)) {
+    return resolve(context, WEB_PICK, platform);
   }
   return resolve(context, moduleName, platform);
 };

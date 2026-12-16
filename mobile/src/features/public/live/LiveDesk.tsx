@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Image } from '@/components/picture';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
@@ -10,6 +10,7 @@ import { sharePage } from '@/lib/save-text';
 import { Brand } from '../palette';
 import { LiveBooking, type Session } from './LiveBooking';
 import { AboutLive, card, LearnList, MoreLive, TeacherCard } from './LiveCards';
+import { LiveSaveContext, useLiveSave } from './live-save';
 import { crumbHref } from '@/features/public/HomeNav';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
@@ -21,7 +22,7 @@ const TABS = ['Overview', 'Syllabus', 'Teacher', 'Reviews', 'FAQ'] as const;
 const NAVY = [Palette.blue950, Palette.blue900b] as const;
 
 function Hero({ s }: { s: Session }) {
-  const [saved, setSaved] = useState(false);
+  const { saved, toggle } = useLiveSave(useContext(LiveSaveContext));
   const meta = [
     { icon: 'calendar' as const, title: s.when.day, detail: s.when.time },
     { icon: 'people' as const, title: s.where.title, detail: s.where.detail },
@@ -55,9 +56,11 @@ function Hero({ s }: { s: Session }) {
         <Icon name="share" size={12} color={Brand.ink} />
         <Text style={styles.shareText}>Share</Text>
       </Pressable>
-      <Pressable style={styles.heart} onPress={() => setSaved((v) => !v)} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
-        <Icon name="heart" size={13} color={saved ? Palette.red400c : Brand.surface} />
-      </Pressable>
+      {s.canSave === false ? null : (
+        <Pressable style={styles.heart} onPress={toggle} accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save'}>
+          <Icon name="heart" size={13} color={saved ? Palette.red400c : Brand.surface} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -81,7 +84,7 @@ function Features({ s }: { s: Session }) {
 }
 
 /** The live class page on desktop, positioned in the reference's pixels. */
-export function LiveDesk({ s }: { s: Session }) {
+export function LiveDesk({ s, onRegister }: { s: Session; onRegister?: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Overview');
   return (
     <View style={styles.canvas}>
@@ -111,17 +114,76 @@ export function LiveDesk({ s }: { s: Session }) {
           );
         })}
       </View>
-      <View style={[styles.box, styles.about]}>
-        <AboutLive s={s} />
-      </View>
-      <View style={[styles.box, styles.learn]}>
-        <LearnList s={s} />
-      </View>
-      <View style={[styles.box, styles.teacher]}>
-        <TeacherCard s={s} />
-      </View>
+      {tab === 'Overview' ? (
+        <>
+          <View style={[styles.box, styles.about]}>
+            <AboutLive s={s} />
+          </View>
+          <View style={[styles.box, styles.learn]}>
+            <LearnList s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      ) : tab === 'Syllabus' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <LearnList s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <AboutLive s={s} />
+          </View>
+        </>
+      ) : tab === 'Teacher' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <TeacherCard s={s} />
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <AboutLive s={s} />
+          </View>
+        </>
+      ) : tab === 'Reviews' ? (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <Text style={styles.tabCardTitle}>Learner & Parent Reviews</Text>
+            {s.teacher.rating ? (
+              <Text style={styles.tabCardLead}>{`${s.teacher.rating.value} ★ · ${s.teacher.rating.reviews}`}</Text>
+            ) : (
+              <Text style={styles.tabCardBody}>Verified learner ratings appear here after the first live cohort completes.</Text>
+            )}
+            <Text style={styles.tabCardBody}>{s.teacher.bio}</Text>
+            <View style={styles.tabChipRow}>
+              {s.teacher.badges.map((b) => (
+                <View key={b} style={styles.tabChip}>
+                  <Text style={styles.tabChipText}>{b}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={[styles.box, styles.wideLeft]}>
+            <Text style={styles.tabCardTitle}>Frequently Asked Questions</Text>
+            <Text style={styles.tabCardQ}>When does this live class run?</Text>
+            <Text style={styles.tabCardBody}>{`${s.when.day} · ${s.when.time} (${s.minutes} minutes).`}</Text>
+            <Text style={styles.tabCardQ}>Who is this class for?</Text>
+            <Text style={styles.tabCardBody}>{s.forWho}</Text>
+            <Text style={styles.tabCardQ}>What is included after I register?</Text>
+            <Text style={styles.tabCardBody}>{`${s.access} — ${s.perks.map((p) => p.label).join(' · ')}`}</Text>
+          </View>
+          <View style={[styles.box, styles.teacher]}>
+            <TeacherCard s={s} />
+          </View>
+        </>
+      )}
       <View style={[styles.box, styles.booking]}>
-        <LiveBooking s={s} />
+        <LiveBooking s={s} onRegister={onRegister} />
       </View>
       <View style={styles.more}>
         <MoreLive s={s} />
@@ -164,7 +226,15 @@ const styles = StyleSheet.create({
   box: { position: 'absolute', padding: 17, ...card },
   about: { left: 30, top: 438, width: 470, height: 352, paddingLeft: 15 },
   learn: { left: 517, top: 438, width: 388, height: 352 },
+  wideLeft: { left: 30, top: 438, width: 875, height: 352, gap: 10 },
   teacher: { left: 920, top: 438, width: 308, height: 352 },
+  tabCardTitle: { fontSize: 16, fontWeight: '700', color: Brand.ink },
+  tabCardLead: { fontSize: 14, fontWeight: '700', color: Brand.blue },
+  tabCardQ: { fontSize: 12.5, fontWeight: '700', color: Brand.ink, marginTop: 4 },
+  tabCardBody: { fontSize: 12, lineHeight: 18, color: Maple.body },
+  tabChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  tabChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: Maple.blueSoft },
+  tabChipText: { fontSize: 11, fontWeight: '600', color: Brand.blue },
   booking: { left: 920, top: 20, width: 308, height: 407, paddingTop: 18 },
   more: { position: 'absolute', left: 36, top: 806, width: 1190 },
 });

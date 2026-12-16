@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/reports"
 )
@@ -106,20 +109,47 @@ func (s *seeder) seedAssessments() error {
 	if err != nil {
 		return err
 	}
+	dues := make([]string, 0, len(items))
+	for _, a := range items {
+		if a.DueAt != "" {
+			dues = append(dues, a.DueAt)
+		}
+	}
+	// Due dates move with today like lessons do: the earliest is tomorrow, the rest keep their spacing.
+	dueOn, err := upcoming(dues)
+	if err != nil {
+		return err
+	}
 	for _, a := range items {
 		class := s.classes[a.ParentClass]
 		teacher, err := s.classTeacher(class)
 		if err != nil {
 			return fmt.Errorf("teacher of %s: %w", a.Title, err)
 		}
+		var due any
+		if a.DueAt != "" {
+			t, err := dueOn(a.DueAt)
+			if err != nil {
+				return err
+			}
+			due = endOfSchoolDay(t)
+		}
+		kind := a.Type
+		if kind == "" {
+			kind = assessmentKind
+		}
 		id, err := s.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published,
-			  created_by_id, created_at, term_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8) RETURNING id`,
-			a.Title, a.Description, assessmentKind, assessmentSource, a.TotalMarks, a.IsPublished, teacher, s.terms[s.classSchool[class]])
+			  created_by_id, created_at, term_id, due_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9) RETURNING id`,
+			a.Title, a.Instructions, kind, assessmentSource, a.MaxScore, a.IsPublished, teacher, s.terms[s.classSchool[class]], due)
 		if err != nil {
 			return fmt.Errorf("assignment %s: %w", a.Title, err)
 		}
 		s.assessments[a.ID] = id
+		s.assessmentClass[id] = class
+		if err := s.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, id, class); err != nil {
+			return fmt.Errorf("the class of %s: %w", a.Title, err)
+		}
 	}
 	subs, err := apiList[apiSubmission](s.data, "/api/v1/assessments/submission/")
 	if err != nil {
@@ -129,6 +159,13 @@ func (s *seeder) seedAssessments() error {
 		student, err := s.user(s.fakeStudents[sub.Student])
 		if err != nil {
 			return err
+		}
+		// Only a learner in the class the work is set for hands it in.
+		if in, err := s.enrolled(student, s.assessmentClass[s.assessments[sub.Assessment]]); err != nil || !in {
+			if err != nil {
+				return err
+			}
+			continue
 		}
 		answers, err := json.Marshal(map[string]string{"text": sub.TextEntry})
 		if err != nil {
@@ -146,8 +183,12 @@ func (s *seeder) seedAssessments() error {
 		return err
 	}
 	for _, g := range grades {
+		submission, ok := s.submissions[g.Submission]
+		if !ok {
+			continue // its work was handed in by a learner outside the class
+		}
 		err := s.exec(`INSERT INTO grading_graderecord (submission_id, score, teacher_feedback, graded_at) VALUES ($1, $2, $3, $4)`,
-			s.submissions[g.Submission], g.Score, g.Feedback, g.GradedAt)
+			submission, g.Score, g.Feedback, g.GradedAt)
 		if err != nil {
 			return fmt.Errorf("grade for submission %d: %w", g.Submission, err)
 		}
@@ -167,11 +208,11 @@ func (s *seeder) subjectGrade(student, class, by int64, total float64) error {
 	return s.exec(`INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score,
 		  total_score, grade_letter, descriptor, finalized_by_id, finalized_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
-		ON CONFLICT (student_id, assigned_class_id, term_id) DO NOTHING`,
+		ON CONFLICT (student_id, assigned_class_id, term_id) WHERE subject_id IS NULL DO NOTHING`,
 		student, class, s.terms[s.classSchool[class]], formative, summative, band.Total, band.Grade, band.Descriptor, by)
 }
 
-// seedMarks: the fake API's subject marks and published report cards, and the Primary 1A marks
+// seedMarks: the fake API's subject marks and published report cards, and the Primary 4A marks
 // from the report-cards design.
 func (s *seeder) seedMarks() error {
 	cards, err := apiList[apiReport](s.data, "/api/v1/grading/reports/")
@@ -204,6 +245,9 @@ func (s *seeder) fakeMark(fakeStudent, class int64, score string) error {
 	if err != nil {
 		return err
 	}
+	if in, err := s.enrolled(student, class); err != nil || !in {
+		return err // a learner not in the class has no mark in it
+	}
 	teacher, err := s.classTeacher(class)
 	if err != nil {
 		return err
@@ -220,11 +264,17 @@ func (s *seeder) reportCard(c apiReport, class int64) error {
 	if err != nil {
 		return err
 	}
+	school := s.classSchool[class]
+	if s.isDesignLearner(s.fakeStudents[c.Student]) {
+		// The design learner's report card is his own school's, for the classes he is in there.
+		school = s.schools[1]
+	} else if in, err := s.enrolled(student, class); err != nil || !in {
+		return err // a learner not in the class has no report card for it
+	}
 	total, err := strconv.ParseFloat(c.OverallScore, 64)
 	if err != nil {
 		return fmt.Errorf("unreadable overall score %q", c.OverallScore)
 	}
-	school := s.classSchool[class]
 	return s.exec(`INSERT INTO grading_reportcard (overall_score, overall_grade_letter, class_teacher_remarks, headteacher_remarks,
 		  is_published, published_at, generated_at, institution_id, student_id, term_id)
 		VALUES ($1, $2, $3, $4, $5, CASE WHEN $5 THEN now() END, now(), $6, $7, $8)`,
@@ -232,13 +282,13 @@ func (s *seeder) reportCard(c apiReport, class int64) error {
 }
 
 func (s *seeder) designMarks() error {
-	class := s.designClasses["Primary 1A"]
+	class := s.designClasses["Primary 4A"]
 	teacher, err := s.classTeacher(class)
 	if err != nil {
 		return err
 	}
 	for _, m := range s.data.School.Marks {
-		student, err := s.user(m.Name)
+		student, err := s.schoolLearner(m.Name)
 		if err != nil {
 			return err
 		}
@@ -247,4 +297,71 @@ func (s *seeder) designMarks() error {
 		}
 	}
 	return nil
+}
+
+// seedCardTotals sets every report card's overall score and grade the way the API does when it builds
+// a card (db/queries/reports.sql StudentTermAverage): the mean of the learner's subject totals for the
+// term within the card's school. It runs after every mark is in, so a card never contradicts the
+// marks beneath it; a card whose learner has no marks keeps the sample's figure.
+func (s *seeder) seedCardTotals() error {
+	rows, err := s.pool.Query(s.ctx, `
+		SELECT rc.id, avg(g.total_score)::float8
+		FROM grading_reportcard rc
+		JOIN grading_subjectgrade g ON g.student_id = rc.student_id AND g.term_id = rc.term_id
+		JOIN classes_class c ON c.id = g.assigned_class_id AND c.institution_id = rc.institution_id
+		GROUP BY rc.id`)
+	if err != nil {
+		return fmt.Errorf("report card means: %w", err)
+	}
+	type mean struct {
+		card  int64
+		value float64
+	}
+	var means []mean
+	for rows.Next() {
+		var m mean
+		if err := rows.Scan(&m.card, &m.value); err != nil {
+			rows.Close()
+			return err
+		}
+		means = append(means, m)
+	}
+	rows.Close()
+	for _, m := range means {
+		total := math.Round(m.value*100) / 100
+		if err := s.exec(`UPDATE grading_reportcard SET overall_score = $1, overall_grade_letter = $2 WHERE id = $3`, total, reports.Band(total).Grade, m.card); err != nil {
+			return fmt.Errorf("report card %d: %w", m.card, err)
+		}
+	}
+	return nil
+}
+
+// schoolDueHour is when work set in the designs falls due: 17:00, the end of the school day.
+const schoolDueHour = 17
+
+// endOfSchoolDay is 17:00 in Kampala on the day t falls on there; the designs' "23:59 UTC" would be 02:59.
+func endOfSchoolDay(t time.Time) time.Time {
+	kampala, err := time.LoadLocation("Africa/Kampala")
+	if err != nil {
+		kampala = time.FixedZone("EAT", 3*60*60) // Kampala keeps UTC+3 all year
+	}
+	local := t.In(kampala)
+	return time.Date(local.Year(), local.Month(), local.Day(), schoolDueHour, 0, 0, 0, kampala)
+}
+
+// setUnsetWork sets each piece of sample work that names no class for its author's classes that the
+// learners who handed it in are in. Work no learner of the author handed in stays the teacher's own:
+// a learner sees only work set for a class they are in.
+func setUnsetWork(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	tag, err := pool.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id)
+		SELECT DISTINCT a.id, c.id
+		FROM assessments_assessment a
+		JOIN assessments_submission s ON s.assessment_id = a.id
+		JOIN classes_classenrollment e ON e.student_id = s.student_id AND e.status = 'active'
+		JOIN classes_class c ON c.id = e.enrolled_class_id AND c.teacher_id = a.created_by_id
+		WHERE NOT EXISTS (SELECT 1 FROM assessment_classes t WHERE t.assessment_id = a.id)`)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
 }

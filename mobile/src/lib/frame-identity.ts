@@ -1,3 +1,5 @@
+import type { Picture } from '@/components/picture';
+
 /**
  * Who a designed portal frame (top bar and sidebar) shows as signed in. The
  * frames came with a sample person; once someone is signed in, the frame shows
@@ -6,7 +8,7 @@
 export interface FrameMe {
   name: string;
   role: string;
-  avatar?: number;
+  avatar?: Picture;
   initial: string;
   notifications: number;
 }

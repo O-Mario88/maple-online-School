@@ -5,25 +5,30 @@ package finance
 
 import (
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
 	"regexp"
 	"slices"
 	"time"
 )
 
 var (
-	ErrNotFound    = errors.New("not found")
-	ErrHasPayments = errors.New("invoice has payments")
-	ErrMismatch    = errors.New("confirmation doesn't match the payment")
+	ErrNotFound        = errors.New("not found")
+	ErrHasPayments     = errors.New("invoice has payments")
+	ErrMismatch        = errors.New("confirmation doesn't match the payment")
+	ErrExceedsBalance  = errors.New("amount exceeds the invoice balance")
+	ErrAlreadyReversed = errors.New("payment already reversed")
+	ErrCannotReverse   = errors.New("only settled payments can be reversed")
 )
 
-// Ledger account codes (see EnsureSchoolAccounts).
+// Ledger account roles: Maple posts to whichever of the school's accounts holds each (see EnsureSchoolAccounts).
 const (
-	acctCash       = "1000"
-	acctBank       = "1010"
-	acctMobile     = "1020"
-	acctCard       = "1030"
-	acctReceivable = "1100"
-	acctFeeIncome  = "4000"
+	acctCash       = "cash"
+	acctBank       = "bank"
+	acctMobile     = "mobile"
+	acctCard       = "card"
+	acctReceivable = "receivable"
+	acctFeeIncome  = "fee_income"
+	acctBursary    = "bursary"
 )
 
 const (
@@ -33,10 +38,14 @@ const (
 	statusPending   = "pending"
 	statusSucceeded = "successful"
 	statusFailed    = "failed"
+	statusReversed  = "reversed"
 )
 
 var (
-	staffMethods    = []string{"cash", "bank"}
+	staffMethods = []string{"cash", "bank", "mtn_momo", "airtel_money"}
+	// mobileMethods recorded by the bursar carry the transaction's reference.
+	mobileMethods   = []string{"mtn_momo", "airtel_money"}
+	maxReferenceLen = 60
 	providerMethods = []string{"mtn_momo", "airtel_money", "card"}
 	currencyCode    = regexp.MustCompile(`^[A-Z]{3}$`)
 	phoneNumber     = regexp.MustCompile(`^\+?[0-9]{9,15}$`)
@@ -56,15 +65,27 @@ func accountFor(method string) string {
 }
 
 type FeeItem struct {
-	ID          int64     `json:"id"`
-	School      int64     `json:"school"`
-	Name        string    `json:"name"`
-	AmountMinor int64     `json:"amount_minor"`
-	Currency    string    `json:"currency"`
-	Term        *int64    `json:"term"`
-	ClassLevel  *int64    `json:"class_level"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          int64  `json:"id"`
+	School      int64  `json:"school"`
+	Name        string `json:"name"`
+	AmountMinor int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+	Term        *int64 `json:"term"`
+	ClassLevel  *int64 `json:"class_level"`
+	// AppliesTo is who pays it: "all" learners, "boarding" or "day" scholars.
+	AppliesTo string `json:"applies_to"`
+	// GradeGroup, for an item without a class level, is "Primary" or "Secondary" when it is for one of them only.
+	GradeGroup *string   `json:"grade_group"`
+	CreatedAt  time.Time `json:"created_at"`
 }
+
+// The audiences a fee item can apply to, and the groups of classes it can cover.
+var (
+	feeAudiences  = []string{"all", "boarding", "day"}
+	feeGroups     = []string{"Primary", "Secondary"}
+	feesPage      = "fees"
+	errNoFeesTerm = errors.New("term is not the school's")
+)
 
 type Line struct {
 	ID          int64  `json:"id"`
@@ -74,22 +95,24 @@ type Line struct {
 }
 
 type Invoice struct {
-	ID           int64      `json:"id"`
-	School       int64      `json:"school"`
-	Student      int64      `json:"student"`
-	StudentName  string     `json:"student_name"`
-	Term         *int64     `json:"term"`
-	Class        *int64     `json:"class"`
-	Number       string     `json:"number"`
-	Currency     string     `json:"currency"`
-	TotalMinor   int64      `json:"total_minor"`
-	PaidMinor    int64      `json:"paid_minor"`
-	BalanceMinor int64      `json:"balance_minor"`
-	Status       string     `json:"status"`
-	DueDate      *string    `json:"due_date"`
-	CreatedAt    time.Time  `json:"created_at"`
-	VoidedAt     *time.Time `json:"voided_at"`
-	Lines        []Line     `json:"lines"`
+	ID          int64  `json:"id"`
+	School      int64  `json:"school"`
+	Student     int64  `json:"student"`
+	StudentName string `json:"student_name"`
+	Term        *int64 `json:"term"`
+	Class       *int64 `json:"class"`
+	Number      string `json:"number"`
+	Currency    string `json:"currency"`
+	TotalMinor  int64  `json:"total_minor"`
+	PaidMinor   int64  `json:"paid_minor"`
+	// CreditedMinor is what bursaries and scholarships have waived.
+	CreditedMinor int64      `json:"credited_minor"`
+	BalanceMinor  int64      `json:"balance_minor"`
+	Status        string     `json:"status"`
+	DueDate       *string    `json:"due_date"`
+	CreatedAt     time.Time  `json:"created_at"`
+	VoidedAt      *time.Time `json:"voided_at"`
+	Lines         []Line     `json:"lines"`
 }
 
 type Payment struct {
@@ -143,12 +166,17 @@ type Summary struct {
 // Viewer is the signed-in person: the schools whose fees they run, and the
 // learners whose fees they may see (themselves, or a parent's children).
 type Viewer struct {
-	UserID   int64
+	UserID int64
+	// Finance are the schools whose fees the viewer sees; Access says what else they may do at each.
 	Finance  []int64
+	Access   map[int64]finaccess.Access
 	Learners []int64
 }
 
 func (v Viewer) runs(school int64) bool { return slices.Contains(v.Finance, school) }
+
+// can reports whether the viewer may do this with the school's money.
+func (v Viewer) can(school int64, right finaccess.Right) bool { return v.Access[school].Can(right) }
 
 // sees reports whether the viewer may see a student's fees at a school.
 func (v Viewer) sees(school, student int64) bool {
@@ -156,3 +184,10 @@ func (v Viewer) sees(school, student int64) bool {
 }
 
 func validAmount(n int64) bool { return n > 0 && n <= maxAmountMinor }
+
+// Reminders says how many families a reminder run reached, and how many it
+// left alone because they were reminded within the last day.
+type Reminders struct {
+	Reminded int `json:"reminded"`
+	Skipped  int `json:"skipped"`
+}

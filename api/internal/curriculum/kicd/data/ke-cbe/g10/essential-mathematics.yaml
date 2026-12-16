@@ -1,0 +1,31 @@
+# KICD Grade 10 Essential Mathematics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_ESS_MATH
+design:
+  code: "kicd-g10-essential-mathematics"
+  title: "KICD Grade 10 Essential Mathematics Curriculum Design"
+  url: "https://drive.google.com/file/d/1_pRZqZQQ_XiSbJc5BFUNgKPjlo5XSu7X/preview"
+strands:
+  - number: 1
+    name: "Numbers and Algebra"
+    sub_strands:
+      - {number: 1, name: "Real Numbers"}
+      - {number: 2, name: "Indices"}
+      - {number: 3, name: "Quadratic Equations"}
+  - number: 2
+    name: "Measurement and Geometry"
+    sub_strands:
+      - {number: 1, name: "Similarity and Enlargement"}
+      - {number: 2, name: "Reflection"}
+      - {number: 3, name: "Trigonometry"}
+      - {number: 4, name: "Area of Polygons"}
+      - {number: 5, name: "Area of a Part of a Circle (sector, segment)"}
+      - {number: 6, name: "Surface area of solids"}
+      - {number: 7, name: "Volume and Capacity"}
+      - {number: 8, name: "Commercial Arithmetic"}
+  - number: 3
+    name: "Statistics and Probability"
+    sub_strands:
+      - {number: 1, name: "Statistics I (ungrouped data)"}
+      - {number: 2, name: "Probability I"}

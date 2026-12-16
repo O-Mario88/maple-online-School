@@ -7,7 +7,7 @@ import { BLUE, BODY, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 
 import { AdminDesk, AdminPhone } from '../kit/AdminKit';
 import { BillingSummary, Capacity, CapacityBanner, ChangeSheet, CurrentPlan, Head, Invoices, Usage } from './SubscriptionParts';
-import { type Admin, longDate, type SubState, TAB_ICONS, TABS, type Tab, ugx, useSubscription } from './useSubscription';
+import { type Admin, longDate, type SubState, type SubscriptionLive, TAB_ICONS, TABS, type Tab, ugx, useSubscription } from './useSubscription';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -209,8 +209,8 @@ function Body({ x, phone }: { x: SubState; phone: boolean }) {
 }
 
 /** Settings › Subscription & Billing on the desktop: one workspace for the plan, capacity, usage, invoices and billing. */
-export function SubscriptionDesk({ a }: { a: Admin }) {
-  const x = useSubscription(a);
+export function SubscriptionDesk({ a, live }: { a: Admin; live?: SubscriptionLive }) {
+  const x = useSubscription(a, live);
   return (
     <AdminDesk me={a.me} search="Search plans, invoices or billing..." active="Subscription & Billing">
       <PageTitle />
@@ -224,8 +224,8 @@ export function SubscriptionDesk({ a }: { a: Admin }) {
 }
 
 /** Subscription & Billing on phones: the same tabs, one column. */
-export function SubscriptionPhone({ a }: { a: Admin }) {
-  const x = useSubscription(a);
+export function SubscriptionPhone({ a, live }: { a: Admin; live?: SubscriptionLive }) {
+  const x = useSubscription(a, live);
   return (
     <AdminPhone me={a.me}>
       <PageTitle phone />

@@ -1,0 +1,31 @@
+# KICD Grade 12 Community Service Learning, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_CSL
+design:
+  code: "kicd-g12-community-service-learning"
+  title: "KICD Grade 12 Community Service Learning Curriculum Design"
+  url: "https://drive.google.com/file/d/1V0UL6mPGkAI8GhwVyaphU0uEbnK6vm8n/preview"
+strands:
+  - number: 1
+    name: "Citizenship"
+    sub_strands:
+      - {number: 1, name: "Advocacy in the Community"}
+      - {number: 2, name: "Leadership Development"}
+  - number: 2
+    name: "Life Skills Education"
+    sub_strands:
+      - {number: 1, name: "Building Resilience"}
+      - {number: 2, name: "Support Systems"}
+      - {number: 3, name: "Making Important Choices"}
+  - number: 3
+    name: "Action Research"
+    sub_strands:
+      - {number: 1, name: "Problem Validation"}
+      - {number: 2, name: "Implementation and Reflection"}
+  - number: 4
+    name: "Social Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Social Enterprise Evaluation"}
+      - {number: 2, name: "Social Enterprise Innovation"}
+      - {number: 3, name: "Social Enterprise Exhibition"}

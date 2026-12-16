@@ -250,8 +250,6 @@ const ENTRIES: Entry[] = [
   [g('roles', 'icon-tutor'), 'person', 'teal'],
   [g('roles', 'icon-teacher'), 'people', 'blue'],
   [g('roles', 'icon-parent'), 'heart', 'green'],
-  [g('studio', 'spark'), 'sparkle', 'blue'],
-  [g('studio', 'robot'), 'sparkle', 'blue'],
   [(photos as unknown as { homeTrophy?: Asset }).homeTrophy, 'trophy', 'amber'],
 ];
 

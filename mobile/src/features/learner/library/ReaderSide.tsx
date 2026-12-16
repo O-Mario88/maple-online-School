@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
 import { openBook } from './ShelfParts';
-import type { Hub } from './useShelf';
+import type { SampleHub as Hub } from './useShelf';
 import { Maple } from '@/constants/maple';
 
 const INK = Maple.navy;
@@ -47,7 +47,7 @@ export function ShelfTiles({ hub, current }: { hub: Hub; current: string }) {
       {hub.reader.shelf.map((t, i) => {
         const on = t.name === current;
         return (
-          <Pressable key={t.name} style={[styles.tile, i === 0 && styles.tileFirst, on && styles.tileOn]} onPress={() => toLibrary(i < 5 ? { subject: t.name } : {})} accessibilityRole="link" accessibilityLabel={`${t.name}, ${t.count}`}>
+          <Pressable key={t.name} style={[styles.tile, i === 0 && styles.tileFirst, on && styles.tileOn]} onPress={() => toLibrary(i < 5 ? { subject: t.name } : {})} accessibilityRole="link">
             <Image decorative source={t.icon} style={styles.tileIcon} contentFit="contain" />
             <View>
               <Text style={styles.tileName}>{t.name}</Text>
@@ -137,7 +137,7 @@ export function ReadingLists({ hub, toast, phone = false }: { hub: Hub; toast: (
       </View>
       <View style={[styles.listRow, phone && styles.listCol]}>
         {hub.reader.lists.map((l, i) => (
-          <Pressable key={l.title} style={phone ? styles.listP : styles.list} onPress={() => toast(`${l.title} • ${l.count} from ${l.who}`)} accessibilityRole="button">
+          <Pressable key={l.title} style={phone ? styles.listP : styles.list} onPress={() => router.push('/learn/library')} accessibilityRole="button">
             <View style={[styles.listIconBox, { backgroundColor: LIST_TONES[i] }]}>
               <Image decorative source={l.icon} style={styles.listIcon} contentFit="contain" />
             </View>

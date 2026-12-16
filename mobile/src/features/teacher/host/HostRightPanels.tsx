@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import type { HostChatMsg, TeacherHost } from '@/mock/teacher-host';
+import { HOST_NOT_CONNECTED, type HostChatMsg, type HostPage } from './host-frame';
+import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 interface Props {
-  h: TeacherHost;
+  h: HostPage;
   quizTimer: number;
   quizRunning: boolean;
   onLaunchQuiz: () => void;
@@ -26,12 +27,16 @@ interface Props {
 export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone = false }: Props) {
   const [selectedOpt, setSelectedOpt] = useState<'A' | 'B' | 'C' | 'D'>('B');
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<HostChatMsg[]>(h.chat);
+  const [messages, setMessages] = useState<HostChatMsg[]>(h.chat ?? []);
   const [draft, setDraft] = useState('');
 
   const sendMessage = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
+    if (!h.chat) {
+      toast(HOST_NOT_CONNECTED);
+      return;
+    }
     setMessages((prev) => [
       ...prev,
       {
@@ -39,12 +44,14 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
         name: 'You (Teacher)',
         time: '10:23 AM',
         text: trimmed,
-        photo: h.teacherVideo,
+        photo: h.teacherVideo ?? h.studentTiles[0]?.photo,
       },
     ]);
     setDraft('');
   };
 
+  const pq = h.pulseQuiz;
+  const comp = h.comprehension;
   const formattedQuizTime = `00:${String(quizTimer).padStart(2, '0')}`;
 
   return (
@@ -66,10 +73,12 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </Pressable>
         </View>
 
-        <Text style={s.quizQuestion}>{h.pulseQuiz.question}</Text>
+        {pq ? (
+          <>
+        <Text style={s.quizQuestion}>{pq.question}</Text>
 
         <View style={s.quizOptions}>
-          {h.pulseQuiz.options.map((opt) => {
+          {pq.options.map((opt) => {
             const isSelected = selectedOpt === opt.letter;
             return (
               <Pressable
@@ -102,6 +111,10 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             {quizRunning ? `Live in Class (${quizTimer}s)...` : 'Launch to Class (15s)'}
           </Text>
         </Pressable>
+          </>
+        ) : (
+          <Text style={s.quizQuestion}>{HOST_NOT_CONNECTED}</Text>
+        )}
       </View>
 
       {/* 2. Live Comprehension Card */}
@@ -113,6 +126,8 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           <Text style={s.cardTitle}>Live Comprehension</Text>
         </View>
 
+        {comp ? (
+          <>
         <View style={s.compTopRow}>
           {/* Gauge + 78% */}
           <View style={s.gaugeCluster}>
@@ -124,14 +139,14 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
               <View style={s.gaugeHub} />
             </View>
             <View style={s.gaugeTextCol}>
-              <Text style={s.compPercent}>{h.comprehension.percent}%</Text>
+              <Text style={s.compPercent}>{comp.percent}%</Text>
               <Text style={s.compSub}>Class understanding (AI)</Text>
             </View>
           </View>
 
           {/* Legend */}
           <View style={s.legendCol}>
-            {h.comprehension.legend.map((item) => (
+            {comp.legend.map((item) => (
               <View key={item.label} style={s.legendRow}>
                 <View style={[s.legendDot, { backgroundColor: item.color }]} />
                 <Text style={s.legendText}>{item.label}</Text>
@@ -142,7 +157,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
 
         {/* 20-bar Comprehension Heatmap */}
         <View style={s.heatmapRow}>
-          {h.comprehension.bars.map((bar, idx) => (
+          {comp.bars.map((bar, idx) => (
             <View key={idx} style={s.heatmapTrack}>
               <View
                 style={[
@@ -156,6 +171,10 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             </View>
           ))}
         </View>
+          </>
+        ) : (
+          <Text style={s.quizQuestion}>{HOST_NOT_CONNECTED}</Text>
+        )}
       </View>
 
       {/* 3. Breakout Rooms Card */}
@@ -166,11 +185,12 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </View>
           <Text style={s.cardTitle}>Breakout Rooms</Text>
           <View style={{ flex: 1 }} />
-          <Pressable style={s.manageBtn} onPress={() => setJoinedRoomId(null)}>
+          <Pressable style={s.manageBtn} onPress={() => (h.breakoutRooms ? setJoinedRoomId(null) : toast(HOST_NOT_CONNECTED))}>
             <Text style={s.manageBtnText}>Manage</Text>
           </Pressable>
         </View>
 
+        {h.breakoutRooms ? (
         <View style={s.roomsList}>
           {h.breakoutRooms.map((room) => {
             const joined = joinedRoomId === room.id;
@@ -196,6 +216,9 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             );
           })}
         </View>
+        ) : (
+          <Text style={s.quizQuestion}>{HOST_NOT_CONNECTED}</Text>
+        )}
       </View>
 
       {/* 4. Class Chat Card */}
@@ -212,6 +235,7 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
           </Pressable>
         </View>
 
+        {h.chat ? (
         <View style={s.chatList}>
           {messages.slice(-3).map((msg) => (
             <View key={msg.id} style={s.chatRow}>
@@ -228,6 +252,11 @@ export function HostRightPanels({ h, quizTimer, quizRunning, onLaunchQuiz, phone
             </View>
           ))}
         </View>
+        ) : (
+          <View style={s.chatList}>
+            <Text style={s.quizQuestion}>{HOST_NOT_CONNECTED}</Text>
+          </View>
+        )}
 
         <View style={s.chatInputRow}>
           <View style={s.chatInputBox}>

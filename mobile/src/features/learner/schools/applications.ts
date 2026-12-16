@@ -1,7 +1,8 @@
 /**
  * The learner's own school applications while the app is open: each school's draft, which step
  * it is on, and whether it has been submitted. The School Network page and the application form
- * both read it. It lives on this device only; nothing reaches a school until submitted.
+ * both read it. In real builds an unsent draft is also kept on Maple for the learner; nothing reaches a
+ * school until submitted.
  */
 import { useSyncExternalStore } from 'react';
 
@@ -28,10 +29,10 @@ const subscribe = (l: () => void) => {
 };
 const snapshot = () => apps;
 
-/** Seeds a draft once (sample data), without replacing one the learner has already changed. */
-export function seedApplication(schoolId: string, form: ApplicationForm): void {
+/** Seeds a draft once (the sample's, or the one Maple keeps), without replacing one the learner has already changed. */
+export function seedApplication(schoolId: string, form: ApplicationForm, step: StepKey = 'applicant'): void {
   if (apps[schoolId]) return;
-  apps = { ...apps, [schoolId]: { schoolId, form, step: 'applicant', submitted: false, at: 0 } };
+  apps = { ...apps, [schoolId]: { schoolId, form, step, submitted: false, at: 0 } };
 }
 
 export function saveApplication(a: Omit<Application, 'at'>): void {

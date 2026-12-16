@@ -1,4 +1,5 @@
 import { Image } from '@/components/picture';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -6,7 +7,6 @@ import { Icon } from '@/components/icon';
 import {
   TeacherGrowSideNav,
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
@@ -57,7 +57,7 @@ export function StorefrontDesk({ sf, me, phone = false }: { sf: StorefrontEditor
       <View style={s.body}>
         {/* Two-Section Left Sidebar */}
         {phone ? null : (
-          <TeacherGrowSideNav active="Storefront" growItems={sf.growNav} />
+          <TeacherGrowSideNav active="Storefront" />
         )}
 
         {/* Center Editor Column */}
@@ -208,7 +208,7 @@ export function StorefrontDesk({ sf, me, phone = false }: { sf: StorefrontEditor
                 </Pressable>
                 <Pressable
                   style={s.videoActionBtn}
-                  onPress={() => toast('Opening webcam studio to record intro video.')}>
+                  onPress={() => router.push('/teach/studio')}>
                   <Icon name="video" size={11} color={BLUE} />
                   <Text style={s.videoActionBtnText}>Record New</Text>
                 </Pressable>
@@ -450,12 +450,12 @@ export function StorefrontDesk({ sf, me, phone = false }: { sf: StorefrontEditor
               <View style={s.previewCtaBtns}>
                 <Pressable
                   style={s.bookClassBtn}
-                  onPress={() => toast('Opened 1-on-1 Class Booking modal.')}>
+                  onPress={() => router.push('/teach/calendar')}>
                   <Text style={s.bookClassBtnText}>Book a Class</Text>
                 </Pressable>
                 <Pressable
                   style={s.messageBtn}
-                  onPress={() => toast(`Direct messaging ${displayName}.`)}>
+                  onPress={() => router.push('/messages')}>
                   <Text style={s.messageBtnText}>Message</Text>
                 </Pressable>
               </View>
@@ -605,7 +605,6 @@ export function StorefrontDesk({ sf, me, phone = false }: { sf: StorefrontEditor
 export function StorefrontPhone({ sf, me }: { sf: StorefrontEditor; me: TeacherMe }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
       <StorefrontDesk sf={sf} me={me} phone />
     </ScrollView>
   );

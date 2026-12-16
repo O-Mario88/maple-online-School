@@ -109,7 +109,8 @@ export function ProgramSheet({
   fit?: Fit;
   scholarships: readonly { id: string; title: string; amount: string; deadline: string }[];
   saved: boolean;
-  onSave: () => void;
+  /** Saving the program; without it, no save is offered. */
+  onSave?: () => void;
   onUniversity?: () => void;
   onClose: () => void;
 }) {
@@ -147,10 +148,12 @@ export function ProgramSheet({
         </Section>
       ) : null}
       <View style={s.actions}>
-        <Pressable style={s.ghost} onPress={onSave} accessibilityRole="button">
-          <Icon name={saved ? 'bookmarkOn' : 'bookmark'} size={16} color={BRAND_BLUE} />
-          <Text style={s.ghostText}>{saved ? 'Saved' : 'Save program'}</Text>
-        </Pressable>
+        {onSave ? (
+          <Pressable style={s.ghost} onPress={onSave} accessibilityRole="button">
+            <Icon name={saved ? 'bookmarkOn' : 'bookmark'} size={16} color={BRAND_BLUE} />
+            <Text style={s.ghostText}>{saved ? 'Saved' : 'Save program'}</Text>
+          </Pressable>
+        ) : null}
         {onUniversity ? (
           <Pressable style={s.primary} onPress={onUniversity} accessibilityRole="link">
             <Text style={s.primaryText}>View institution</Text>

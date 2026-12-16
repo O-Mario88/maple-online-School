@@ -9,6 +9,7 @@ import type { IconName } from '@/lib/icons';
 import type { ExamCentre, SchoolCard } from './networkData';
 import type { SchoolPrefs, Stay } from './schoolNetwork';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 export const BRAND_BLUE = Maple.blue;
 export const BRAND_SOFT = Maple.blueSoft;
@@ -36,7 +37,7 @@ export function Crest({ c, size = 40 }: { c: SchoolCard; size?: number }) {
     .map((w) => w[0].toUpperCase())
     .join('');
   return (
-    <View style={[s.initials, { width: size, height: size, borderRadius: size / 4 }]} accessibilityLabel={`${c.name} crest`}>
+    <View style={[s.initials, { width: size, height: size, borderRadius: size / 4 }]} accessible accessibilityRole="image" accessibilityLabel={`${c.name} crest`}>
       <Text style={[s.initialsText, { fontSize: size * 0.38 }]}>{initials}</Text>
     </View>
   );
@@ -46,7 +47,7 @@ export function Crest({ c, size = 40 }: { c: SchoolCard; size?: number }) {
 export function Campus({ c, style }: { c: SchoolCard; style: object[] }) {
   if (c.photo) return <Image source={c.photo} style={style} contentFit="cover" accessibilityLabel={`${c.name} campus`} />;
   return (
-    <View style={[...style, s.campusBlank]} accessibilityLabel={`${c.name} campus photo not added yet`}>
+    <View style={[...style, s.campusBlank]} accessible accessibilityRole="image" accessibilityLabel={`${c.name} campus photo not added yet`}>
       <Icon name="building" size={34} color={BRAND_BLUE} />
     </View>
   );
@@ -302,7 +303,7 @@ const s = StyleSheet.create({
   viewText: { fontSize: 12.5, fontWeight: '600', color: L.navy },
   apply: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: L.blue },
   applyText: { fontSize: 12.5, fontWeight: '600', color: L.white },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(11,26,63,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0B1A3FA35 },
   sheet: { width: '100%', maxWidth: 560, maxHeight: '90%', overflow: 'hidden', borderRadius: 18, backgroundColor: L.white },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderBottomWidth: 1, borderBottomColor: L.line },
   sheetTitle: { flex: 1, fontSize: 19, fontWeight: '700', color: L.navy },

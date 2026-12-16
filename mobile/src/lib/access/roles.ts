@@ -26,6 +26,7 @@ export interface Who {
 const SHARED = ['/learn/live', '/learn/library'];
 const AREAS: readonly [string, Portal][] = [
   ['/command/', 'command'],
+  ['/network/school', 'school'],
   ['/admin/', 'school'],
   ['/teach/', 'teacher'],
   ['/family/', 'parent'],
@@ -41,17 +42,20 @@ const SCHOOL_PAGES: readonly [string, readonly string[]][] = [
   ['/admin/growth', LEADERS],
   ['/admin/school-profile', LEADERS],
   ['/admin/community', LEADERS],
+  ['/network/school', LEADERS],
 ];
 
 const under = (path: string, prefix: string) => path === prefix.replace(/\/$/, '') || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`) || path === prefix;
 
 export function canOpen(path: string, who: Who): boolean {
-  if (SHARED.some((p) => under(path, p))) return true;
-  const area = AREAS.find(([prefix]) => path.startsWith(prefix));
+  const clean = path.split(/[?#]/, 1)[0];
+  if (SHARED.some((p) => under(clean, p))) return true;
+  // Whole path segments only: /network/school is the school's page, /network/schools/… anyone's to read.
+  const area = AREAS.find(([prefix]) => under(clean, prefix));
   if (!area) return true;
   if (!who.portals.includes(area[1])) return false;
   if (area[1] !== 'school' || who.institution) return true;
-  const rule = SCHOOL_PAGES.find(([p]) => under(path, p));
+  const rule = SCHOOL_PAGES.find(([p]) => under(clean, p));
   const allowed = rule ? rule[1] : STAFF;
   return who.schoolRoles.some((r) => allowed.includes(r));
 }

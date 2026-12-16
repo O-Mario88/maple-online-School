@@ -1,0 +1,32 @@
+# KICD Grade 10 Metalwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_METALWORK
+design:
+  code: "kicd-g10-metalwork"
+  title: "KICD Grade 10 Metalwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1WoBDudNEMssactstaIBIq1GzsvZ4AyqL/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Metalwork"
+    sub_strands:
+      - {number: 1, name: "Introduction to Metalwork"}
+      - {number: 2, name: "Safety in the workshop"}
+  - number: 2
+    name: "Tools and materials in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Hand tools and bench tools"}
+      - {number: 2, name: "Measuring and marking out tools"}
+      - {number: 3, name: "Ferrous and Non-ferrous metals"}
+      - {number: 4, name: "Project"}
+  - number: 3
+    name: "Related drawing in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Scales and conventions"}
+      - {number: 2, name: "Pictorial drawing"}
+  - number: 4
+    name: "Metal joining and finishing processes"
+    sub_strands:
+      - {number: 1, name: "Methods of joining sheet metal"}
+      - {number: 2, name: "Sheet metal processes"}
+      - {number: 3, name: "Project"}

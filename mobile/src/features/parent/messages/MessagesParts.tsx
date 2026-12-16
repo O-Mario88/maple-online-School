@@ -1,16 +1,14 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Avatar, Btn, Card, CardHead, CountBadge, IconTile, Pill, PlayButton, Wave } from '@/features/portal/PortalParts';
+import type { AnnouncementItem, BookingConfig, ChatMessage, MeetingItem, TeacherSummaryItem, Thread } from '@/features/portal/portalTypes';
 import { BLUE, BODY, GREEN, LINE, MUTED, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
-import { toast } from '@/lib/toast';
-import type { ChatMessage, ParentPortal, Thread } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
-
-type Messages = ParentPortal['messages'];
+import { Overlay } from '@/constants/palette';
 
 export const MESSAGE_TABS = ['All', 'Teachers', 'Announcements'] as const;
 export type MessageTab = (typeof MESSAGE_TABS)[number];
@@ -40,8 +38,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
       style={({ hovered }) => [styles.thread, phone && styles.threadPhone, selected && styles.threadOn, hovered && !selected && styles.hover]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${t.name}${t.unread ? `, ${t.unread} unread` : ''}: ${t.previewLong}`}>
+      accessibilityState={{ selected }}>
       <ThreadFace t={t} size={phone ? 58 : 54} />
       <View style={styles.threadBody}>
         <View style={styles.threadTop}>
@@ -67,7 +64,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
 }
 
 /** A bubble in the conversation: the teacher's on the left, the parent's on the right. */
-function Bubble({ m }: { m: ChatMessage }) {
+function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: string; size: string }) => void }) {
   const [playing, setPlaying] = useState(false);
   const mine = m.from === 'me';
   return (
@@ -81,7 +78,7 @@ function Bubble({ m }: { m: ChatMessage }) {
       ) : null}
       <Text style={styles.bubbleText}>{m.text}</Text>
       {m.file ? (
-        <Pressable style={styles.file} onPress={() => toast(`Opening ${m.file?.name}…`)} accessibilityRole="button" accessibilityLabel={`Open ${m.file.name}, ${m.file.size}`}>
+        <Pressable style={styles.file} onPress={() => onOpenFile(m.file!)} accessibilityRole="button">
           <View style={styles.pdf}>
             <Icon name="doc" size={20} color={WHITE} />
           </View>
@@ -94,7 +91,7 @@ function Bubble({ m }: { m: ChatMessage }) {
         </Pressable>
       ) : null}
       <View style={styles.bubbleFoot}>
-        <Text style={styles.bubbleTime}>{m.time}</Text>
+        <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>{m.time}</Text>
         {mine ? <Icon name="doneAll" size={14} color={BLUE} /> : null}
       </View>
     </View>
@@ -102,15 +99,37 @@ function Bubble({ m }: { m: ChatMessage }) {
 }
 
 /** The open conversation: header with call buttons, the messages and a box to reply. */
-export function ChatPane({ t, chat, onSend, onBack }: { t: Thread; chat: readonly ChatMessage[]; onSend: (text: string) => void; onBack?: () => void }) {
+export function ChatPane({
+  t,
+  chat,
+  onSend,
+  onBack,
+  onQuickBook,
+}: {
+  t: Thread;
+  chat: readonly ChatMessage[];
+  onSend: (text: string, file?: { name: string; size: string }) => void;
+  onBack?: () => void;
+  onQuickBook?: (teacher: string, mode: 'video' | 'phone') => void;
+}) {
   const [draft, setDraft] = useState('');
+  const [attached, setAttached] = useState<{ name: string; size: string } | null>(null);
+  const [previewFile, setPreviewFile] = useState<{ name: string; size: string } | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+
   const send = () => {
     const text = draft.trim();
     if (!text) return;
-    onSend(text);
+    onSend(text, attached ?? undefined);
     setDraft('');
+    setAttached(null);
   };
+
+  const toggleAttach = () => {
+    setAttached((prev) => (prev ? null : { name: 'Parent_Note_Attachment.pdf', size: '240 KB' }));
+  };
+
   return (
     <View style={styles.chat}>
       <View style={styles.chatHead}>
@@ -138,16 +157,24 @@ export function ChatPane({ t, chat, onSend, onBack }: { t: Thread; chat: readonl
         </View>
         {t.kind === 'teacher' ? (
           <View style={styles.callGroup}>
-            <Pressable style={styles.callBtn} onPress={() => toast(`Starting a video call with ${t.name}…`)} accessibilityRole="button" accessibilityLabel={`Video call ${t.name}`}>
+            <Pressable
+              style={styles.callBtn}
+              onPress={() => (onQuickBook ? onQuickBook(t.name, 'video') : setDetailsOpen(true))}
+              accessibilityRole="button"
+              accessibilityLabel={`Video call ${t.name}`}>
               <Icon name="video" size={22} color={BLUE} />
             </Pressable>
-            <Pressable style={styles.callBtn} onPress={() => toast(`Calling ${t.name}…`)} accessibilityRole="button" accessibilityLabel={`Phone ${t.name}`}>
+            <Pressable
+              style={styles.callBtn}
+              onPress={() => (onQuickBook ? onQuickBook(t.name, 'phone') : setDetailsOpen(true))}
+              accessibilityRole="button"
+              accessibilityLabel={`Phone ${t.name}`}>
               <Icon name="phone" size={22} color={BLUE} />
             </Pressable>
           </View>
         ) : null}
         {onBack ? null : (
-          <Pressable style={styles.moreBtn} onPress={() => toast('Conversation details are coming soon.')} accessibilityRole="button" accessibilityLabel="Conversation options">
+          <Pressable style={styles.moreBtn} onPress={() => setDetailsOpen(true)} accessibilityRole="button" accessibilityLabel="Conversation options">
             <Icon name="grid" size={18} color={BLUE} />
           </Pressable>
         )}
@@ -158,12 +185,21 @@ export function ChatPane({ t, chat, onSend, onBack }: { t: Thread; chat: readonl
         contentContainerStyle={styles.chatBody}
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
         {chat.map((m, i) => (
-          <Bubble key={`${m.time}-${i}`} m={m} />
+          <Bubble key={m.id ? `m-${m.id}` : `${m.time}-${i}`} m={m} onOpenFile={setPreviewFile} />
         ))}
       </ScrollView>
+      {attached ? (
+        <View style={styles.attachedBar}>
+          <Icon name="doc" size={16} color={BLUE} />
+          <Text style={styles.attachedText} numberOfLines={1}>{`Attached: ${attached.name} (${attached.size})`}</Text>
+          <Pressable onPress={() => setAttached(null)} accessibilityRole="button" accessibilityLabel="Remove attachment">
+            <Text style={styles.attachedRemove}>Remove</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.compose}>
-        <Pressable onPress={() => toast('Attach a photo or a PDF.')} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={8}>
-          <Icon name="paperclip" size={24} color={BODY} />
+        <Pressable onPress={toggleAttach} accessibilityRole="button" accessibilityLabel="Attach a file" hitSlop={8}>
+          <Icon name="paperclip" size={24} color={attached ? BLUE : BODY} />
         </Pressable>
         <View style={styles.input}>
           <TextInput
@@ -181,20 +217,86 @@ export function ChatPane({ t, chat, onSend, onBack }: { t: Thread; chat: readonl
           <Icon name="send" size={22} color={WHITE} />
         </Pressable>
       </View>
+
+      <Modal visible={previewFile !== null} transparent animationType="fade" onRequestClose={() => setPreviewFile(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{previewFile?.name}</Text>
+            <Text style={styles.modalSub}>{`Shared by ${t.name} • ${previewFile?.size ?? ''}. Verified school attachment.`}</Text>
+            <Btn label="Close" onPress={() => setPreviewFile(null)} height={44} />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={detailsOpen} transparent animationType="fade" onRequestClose={() => setDetailsOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{t.name}</Text>
+            <Text style={styles.modalSub}>{[t.subject, t.child, t.online ? 'Available during school hours' : 'School channel'].filter(Boolean).join(' • ')}</Text>
+            <Text style={styles.modalSub}>All messages on Maple are school-audited for learner safety and kept in your family record.</Text>
+            <Btn label="Close" onPress={() => setDetailsOpen(false)} height={44} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
+const NEXT_WEEK_DAYS = [
+  { dow: 'Mon', date: '3 Nov', slots: ['10:00 AM', '2:00 PM'] },
+  { dow: 'Tue', date: '4 Nov', slots: ['11:00 AM', '3:00 PM'] },
+  { dow: 'Wed', date: '5 Nov', slots: ['10:00 AM', '1:00 PM'] },
+  { dow: 'Thu', date: '6 Nov', slots: ['2:00 PM', '4:00 PM'] },
+  { dow: 'Fri', date: '7 Nov', slots: ['10:00 AM', '11:00 AM'] },
+] as const;
+
 /** Book a Meeting: meeting type, a week of free slots, how to meet, and the button. */
-export function BookingCard({ b, bare = false, phone = false }: { b: Messages['booking']; bare?: boolean; phone?: boolean }) {
+export function BookingCard({
+  b,
+  teacherOverride,
+  modeOverride,
+  onBook,
+  bare = false,
+  phone = false,
+}: {
+  b: BookingConfig;
+  teacherOverride?: string;
+  modeOverride?: string;
+  onBook?: (input: { teacher: string; meeting_type: string; mode: string; when: string }) => void;
+  bare?: boolean;
+  phone?: boolean;
+}) {
   const [type, setType] = useState(0);
+  const [weekIdx, setWeekIdx] = useState(0);
   const [slot, setSlot] = useState('Tue 28 Oct|3:00 PM');
-  const [mode, setMode] = useState(b.modes[0].key);
-  const [day, time] = slot.split('|');
-  const book = () => {
-    const how = b.modes.find((m) => m.key === mode)?.label.replace('\n', ' ');
-    toast(`Booked: ${b.types[type]} with ${b.teacher}, ${day} at ${time} (${how}).`);
+  const [localMode, setLocalMode] = useState<string | null>(null);
+  const [confirmedNote, setConfirmedNote] = useState<string | null>(null);
+
+  const teacher = teacherOverride || b.teacher;
+  const mode = localMode ?? modeOverride ?? b.modes[0]?.key ?? 'video';
+  const days = weekIdx === 0 ? b.days : NEXT_WEEK_DAYS;
+  const range = weekIdx === 0 ? b.range : 'Nov 3 – Nov 7, 2026';
+
+  const shiftWeek = (delta: number) => {
+    const next = Math.max(0, Math.min(1, weekIdx + delta));
+    setWeekIdx(next);
+    const first = (next === 0 ? b.days : NEXT_WEEK_DAYS)[0];
+    if (first && first.slots[0]) {
+      setSlot(`${first.dow} ${first.date}|${first.slots[0]}`);
+    }
   };
+
+  const book = () => {
+    const [day, time] = slot.split('|');
+    const when = `${day.replace(' ', ', ')} 2026 • ${time}`;
+    const mType = b.types[type] ?? b.types[0];
+    if (onBook) {
+      onBook({ teacher, meeting_type: mType, mode, when });
+    } else {
+      setConfirmedNote(`Booked ${mType} with ${teacher} (${when})`);
+    }
+  };
+
   const body = (
     <>
       <View style={styles.bookHead}>
@@ -203,7 +305,7 @@ export function BookingCard({ b, bare = false, phone = false }: { b: Messages['b
         </View>
         <View style={styles.flex}>
           <Text style={styles.bookTitle}>Book a Meeting</Text>
-          <Text style={styles.bookSub}>{phone ? `Schedule a parent–teacher meeting with ${b.teacher}` : `Schedule a parent–teacher meeting\nwith ${b.teacher}`}</Text>
+          <Text style={styles.bookSub}>{phone ? `Schedule a parent–teacher meeting with ${teacher}` : `Schedule a parent–teacher meeting\nwith ${teacher}`}</Text>
         </View>
       </View>
       <Text style={styles.label}>Select Meeting Type</Text>
@@ -213,16 +315,16 @@ export function BookingCard({ b, bare = false, phone = false }: { b: Messages['b
       </Pressable>
       <View style={[styles.slotHead, phone && styles.slotHeadPhone]}>
         <Text style={[styles.label, phone ? styles.slotLabelPhone : styles.flex]}>Available Time Slots (EAT)</Text>
-        <Pressable onPress={() => toast('Earlier weeks are fully booked.')} accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={8}>
-          <Icon name="chevronLeft" size={18} color={BLUE} />
+        <Pressable onPress={() => shiftWeek(-1)} accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={8}>
+          <Icon name="chevronLeft" size={18} color={weekIdx === 0 ? MUTED : BLUE} />
         </Pressable>
-        <Text style={styles.range}>{b.range}</Text>
-        <Pressable onPress={() => toast('Next week opens on Friday.')} accessibilityRole="button" accessibilityLabel="Next week" hitSlop={8}>
-          <Icon name="chevronRight" size={18} color={BLUE} />
+        <Text style={styles.range}>{range}</Text>
+        <Pressable onPress={() => shiftWeek(1)} accessibilityRole="button" accessibilityLabel="Next week" hitSlop={8}>
+          <Icon name="chevronRight" size={18} color={weekIdx === 1 ? MUTED : BLUE} />
         </Pressable>
       </View>
       <View style={styles.days}>
-        {b.days.map((d) => (
+        {days.map((d) => (
           <View key={d.dow} style={styles.day}>
             <Text style={styles.dow}>{d.dow}</Text>
             <Text style={styles.date}>{d.date}</Text>
@@ -245,7 +347,7 @@ export function BookingCard({ b, bare = false, phone = false }: { b: Messages['b
         {b.modes.map((m) => {
           const on = m.key === mode;
           return (
-            <Pressable key={m.key} style={[styles.mode, phone && styles.modePhone, on && styles.modeOn]} onPress={() => setMode(m.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={m.label.replace('\n', ' ')}>
+            <Pressable key={m.key} style={[styles.mode, phone && styles.modePhone, on && styles.modeOn]} onPress={() => setLocalMode(m.key)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={m.label.replace('\n', ' ')}>
               <View style={[styles.modeIcon, on && styles.modeIconOn]}>
                 <Icon name={m.icon} size={24} color={on ? BLUE : BODY} />
               </View>
@@ -254,19 +356,41 @@ export function BookingCard({ b, bare = false, phone = false }: { b: Messages['b
           );
         })}
       </View>
+      {confirmedNote ? <Text style={styles.confirmNote}>{confirmedNote}</Text> : null}
       <Btn label="Book Meeting" onPress={book} height={54} textStyle={styles.bookBtnText} />
     </>
   );
   return bare ? <View style={styles.bookBare}>{body}</View> : <Card style={styles.bookCard}>{body}</Card>;
 }
 
+const RESCHEDULE_SLOTS = [
+  'Wed, 29 Oct 2026 • 1:00 PM',
+  'Thu, 30 Oct 2026 • 11:00 AM',
+  'Fri, 31 Oct 2026 • 2:00 PM',
+] as const;
+
 /** Upcoming Meetings: who, when, its status and how to join. */
-export function MeetingsCard({ meetings, phone = false }: { meetings: Messages['meetings']; phone?: boolean }) {
+export function MeetingsCard({
+  meetings,
+  phone = false,
+  onReschedule,
+  onCancel,
+}: {
+  meetings: readonly MeetingItem[];
+  phone?: boolean;
+  onReschedule?: (id: number, when: string) => void;
+  onCancel?: (id: number) => void;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const [editing, setEditing] = useState<MeetingItem | null>(null);
+  const [joining, setJoining] = useState<MeetingItem | null>(null);
+  const visible = showAll ? meetings : meetings.slice(0, 2);
+
   return (
     <Card style={[styles.gapCard, phone && styles.cardPhone]}>
-      <CardHead title="Upcoming Meetings" size={phone ? 18 : 20} link="View All" onLink={() => toast('You have one meeting booked.')} />
-      {meetings.map((m) => (
-        <View key={m.when} style={[styles.meeting, phone && styles.meetingPhone]}>
+      <CardHead title="Upcoming Meetings" size={phone ? 18 : 20} link={meetings.length > 2 ? (showAll ? 'Show Less' : 'View All') : undefined} onLink={() => setShowAll((v) => !v)} />
+      {visible.map((m) => (
+        <View key={m.id ? `mt-${m.id}` : m.when} style={[styles.meeting, phone && styles.meetingPhone]}>
           <View style={styles.meetingTop}>
             <Avatar source={m.avatar} size={phone ? 50 : 72} badge="check" />
             <View style={styles.flex}>
@@ -286,22 +410,66 @@ export function MeetingsCard({ meetings, phone = false }: { meetings: Messages['
           </View>
           {phone ? <Pill label={m.status} tone="green" size={13} style={styles.confirmedPhone} /> : null}
           <View style={styles.meetingBtns}>
-            <Btn label="Reschedule" kind="outline" onPress={() => toast('Pick a new time from the free slots.')} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
-            <Btn label="Join Meeting" icon="video" onPress={() => toast('The meeting opens 10 minutes before it starts.')} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
+            <Btn label="Reschedule" kind="outline" onPress={() => setEditing(m)} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
+            <Btn label="Join Meeting" icon="video" onPress={() => setJoining(m)} style={[styles.flex, phone && styles.meetingBtnPhone]} textStyle={phone ? styles.meetingBtnText : undefined} height={46} />
           </View>
         </View>
       ))}
+
+      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{`Reschedule with ${editing?.teacher ?? ''}`}</Text>
+            <Text style={styles.modalSub}>Pick a new available time slot or cancel this booking.</Text>
+            {RESCHEDULE_SLOTS.map((slot) => (
+              <Pressable
+                key={slot}
+                style={styles.slotChoice}
+                onPress={() => {
+                  if (editing?.id && onReschedule) onReschedule(editing.id, slot);
+                  setEditing(null);
+                }}
+                accessibilityRole="button">
+                <Text style={styles.slotChoiceText}>{slot}</Text>
+              </Pressable>
+            ))}
+            {editing?.id && onCancel ? (
+              <Pressable
+                style={styles.dangerBtn}
+                onPress={() => {
+                  onCancel(editing.id!);
+                  setEditing(null);
+                }}
+                accessibilityRole="button">
+                <Text style={styles.dangerBtnText}>Cancel Meeting</Text>
+              </Pressable>
+            ) : null}
+            <Btn label="Close" kind="outline" onPress={() => setEditing(null)} height={44} />
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={joining !== null} transparent animationType="fade" onRequestClose={() => setJoining(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{`Meeting with ${joining?.teacher ?? ''}`}</Text>
+            <Text style={styles.modalSub}>{`${joining?.when ?? ''} • ${joining?.subject ?? ''}. The secure Maple meeting room opens 10 minutes before the scheduled start.`}</Text>
+            <Btn label="Got it" onPress={() => setJoining(null)} height={44} />
+          </View>
+        </View>
+      </Modal>
     </Card>
   );
 }
 
 /** School Announcements as a card of notices. */
-export function AnnouncementsCard({ items }: { items: Messages['announcements'] }) {
+export function AnnouncementsCard({ items, onViewAll }: { items: readonly AnnouncementItem[]; onViewAll?: () => void }) {
+  const [reading, setReading] = useState<AnnouncementItem | null>(null);
   return (
     <Card style={styles.gapCard}>
-      <CardHead title="School Announcements" link="View All" onLink={() => toast('All announcements are in the Announcements tab.')} icon={<IconTile icon="megaphone" tone="purple" size={44} />} />
+      <CardHead title="School Announcements" link={onViewAll ? 'View All' : undefined} onLink={onViewAll} icon={<IconTile icon="megaphone" tone="purple" size={44} />} />
       {items.map((a, i) => (
-        <Pressable key={a.title} style={[styles.notice, i > 0 && styles.noticeLine]} onPress={() => toast(a.body)} accessibilityRole="button" accessibilityLabel={`${a.title}, ${a.date}`}>
+        <Pressable key={a.id ? `ann-${a.id}` : a.title} style={[styles.notice, i > 0 && styles.noticeLine]} onPress={() => setReading(a)} accessibilityRole="button" accessibilityLabel={`${a.title}, ${a.date}`}>
           <IconTile icon={a.icon} tone={a.tone} size={52} />
           <View style={styles.flex}>
             <View style={styles.threadTop}>
@@ -315,19 +483,39 @@ export function AnnouncementsCard({ items }: { items: Messages['announcements'] 
           <Icon name="chevronRight" size={20} color={BLUE} />
         </Pressable>
       ))}
+      <Modal visible={reading !== null} transparent animationType="fade" onRequestClose={() => setReading(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{reading?.title}</Text>
+            <Text style={styles.noticeDate}>{reading?.date}</Text>
+            <Text style={styles.modalSub}>{reading?.body}</Text>
+            <Btn label="Close" onPress={() => setReading(null)} height={44} />
+          </View>
+        </View>
+      </Modal>
     </Card>
   );
 }
 
 /** Teachers: each of the children's teachers with Message and Book buttons. */
-export function TeachersCard({ teachers, onMessage }: { teachers: Messages['teachers']; onMessage: (name: string) => void }) {
+export function TeachersCard({
+  teachers,
+  onMessage,
+  onBookTeacher,
+  onViewAll,
+}: {
+  teachers: readonly TeacherSummaryItem[];
+  onMessage: (name: string) => void;
+  onBookTeacher?: (name: string) => void;
+  onViewAll?: () => void;
+}) {
   return (
     <Card style={styles.gapCard}>
       <CardHead
         title="Teachers"
         subtitle="Message or book a meeting with your child's teachers."
-        link="View All"
-        onLink={() => toast('These are all of your children’s teachers.')}
+        link={onViewAll ? 'View All' : undefined}
+        onLink={onViewAll}
         icon={<IconTile icon="person" tone="blue" size={44} />}
       />
       {teachers.map((t, i) => (
@@ -342,7 +530,7 @@ export function TeachersCard({ teachers, onMessage }: { teachers: Messages['teac
             </Text>
           </View>
           <Btn label="Message" kind="outline" onPress={() => onMessage(t.name)} height={38} style={styles.smallBtn} textStyle={styles.smallBtnText} />
-          <Btn label="Book" icon="clock" kind="outline" onPress={() => toast(`Pick a time to meet ${t.name}.`)} height={38} style={styles.smallBtn} textStyle={styles.smallBtnText} />
+          <Btn label="Book" icon="clock" kind="outline" onPress={() => (onBookTeacher ? onBookTeacher(t.name) : onMessage(t.name))} height={38} style={styles.smallBtn} textStyle={styles.smallBtnText} />
         </View>
       ))}
     </Card>
@@ -350,7 +538,7 @@ export function TeachersCard({ teachers, onMessage }: { teachers: Messages['teac
 }
 
 /** "Need to speak with a teacher?" with the reference's illustration. */
-export function HelpCard({ art }: { art: number }) {
+export function HelpCard({ art }: { art: Picture }) {
   return (
     <Card style={styles.help}>
       <Image source={art} style={styles.helpArt} contentFit="cover" accessibilityLabel="A parent and child talking to a teacher online" />
@@ -396,12 +584,17 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 15, lineHeight: 22, color: Maple.body },
   bubbleFoot: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6 },
   bubbleTime: { fontSize: 12, color: MUTED },
+  // The muted grey is too faint on the blue of your own messages (WCAG contrast).
+  bubbleTimeMine: { color: BODY },
   voice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   voiceTime: { fontSize: 14, color: BODY },
   file: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: WHITE },
   pdf: { width: 40, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.error },
   fileName: { fontSize: 14.5, fontWeight: '700', color: NAVY },
   fileSize: { fontSize: 13, color: BODY },
+  attachedBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: SELECT, borderTopWidth: 1, borderColor: LINE },
+  attachedText: { flex: 1, fontSize: 13, fontWeight: '600', color: NAVY },
+  attachedRemove: { fontSize: 13, fontWeight: '700', color: RED },
   compose: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: 1, borderColor: LINE },
   input: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 54, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   inputText: { flex: 1, height: 54, paddingVertical: 0, fontSize: 15, color: NAVY },
@@ -438,6 +631,7 @@ const styles = StyleSheet.create({
   modeTextOn: { color: Maple.blueHover, fontWeight: '600' },
   modePhone: { flexDirection: 'column', justifyContent: 'center', gap: 4, height: 96, paddingHorizontal: 6 },
   modeTextPhone: { flex: 0, textAlign: 'center', fontSize: 13 },
+  confirmNote: { fontSize: 13.5, fontWeight: '600', color: GREEN },
   bookBtnText: { fontSize: 17 },
   meeting: { gap: 14, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: LINE },
   meetingTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
@@ -467,4 +661,12 @@ const styles = StyleSheet.create({
   helpTitle: { fontSize: 21, fontWeight: '800', color: NAVY, marginTop: 6 },
   helpBody: { fontSize: 15.5, lineHeight: 23, color: BODY },
   helpBtn: { alignSelf: 'flex-start', paddingHorizontal: 34, marginTop: 6 },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 12, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
+  modalSub: { fontSize: 14.5, lineHeight: 21, color: BODY },
+  slotChoice: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: SOFT },
+  slotChoiceText: { fontSize: 14.5, fontWeight: '600', color: NAVY },
+  dangerBtn: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: RED, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
+  dangerBtnText: { fontSize: 14.5, fontWeight: '700', color: RED },
 });

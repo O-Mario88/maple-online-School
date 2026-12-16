@@ -1,29 +1,28 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
+import { pageContentWidth } from '@/lib/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { useContentWidth, useShell } from '@/components/ui';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
+import { Button, ErrorText, Loading, useContentWidth, useShell } from '@/components/ui';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
 import { AnnotatedStrip, AnnotatedViewer, VideoFeedback } from '@/features/learner/feedback/FeedbackMedia';
 import { raceSummary } from '@/features/learner/cbc/CbcParts';
 import { type Feedback, GradedChip, PracticeSheet, RaceBreakdown, ScoreCard, TeacherCard } from '@/features/learner/feedback/FeedbackParts';
 import { BLUE, BODY, GREEN, INK } from '@/features/learner/work/MathText';
-import { LiveFeedback } from '@/features/learner/work/LiveWork';
 import { Crumbs } from '@/features/learner/work/WorkSide';
+import { useLearnerAssignmentFeedback } from '@/features/learner/records-api';
 import { RefScale } from '@/features/public/home/RefScale';
 import { identifierFor } from '@/lib/cbc';
 import { mockData } from '@/lib/mock';
 import { Maple } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** The feedback reference's page (x 18–1170 at 1536 wide); the desktop layout uses its pixels. */
 const FB_REF_WIDTH = 1152;
-const MAX_DESK_WIDTH = 1400;
 const TOAST_MS = 2600;
 const DESK_TABS = ['Overview', 'Detailed Feedback', 'Annotated Work', 'Voice/Video Feedback', 'Remedial Practice'] as const;
 const PHONE_TABS = ['Overview', 'Feedback', 'Annotated Work'] as const;
@@ -132,12 +131,11 @@ function PhoneScore({ f }: { f: Feedback }) {
   );
 }
 
-function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
+function Phone({ f, a }: { f: Feedback; a: Actions; avatar?: Picture }) {
   const [tab, setTab] = useState<(typeof PHONE_TABS)[number]>('Overview');
   const t = raceSummary(f.race);
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Crumbs items={f.phoneCrumbs} phone />
         <View style={styles.titleRowP}>
@@ -203,16 +201,30 @@ function Phone({ f, a, avatar }: { f: Feedback; a: Actions; avatar: number }) {
   );
 }
 
+function LiveAssignmentFeedback({ id }: { id: string }) {
+  const query = useLearnerAssignmentFeedback(id);
+
+  if (query.isPending && !query.data) return <View style={styles.stateWrap}><Loading label="Loading feedback" /></View>;
+  if (query.isError || !query.data) {
+    return (
+      <View style={styles.stateWrap}>
+        <ErrorText message={query.error?.message ?? 'Could not load assignment feedback.'} />
+        <Button label="Try again" onPress={() => void query.refetch()} />
+      </View>
+    );
+  }
+  return <FeedbackView f={query.data} />;
+}
+
 /** Inventory 28: marked work: rubric, annotated pages, the teacher's voice and video feedback, and one-tap practice. */
 export default function FeedbackScreen() {
   const mock = useMemo(() => mockData(), []);
   const { id } = useLocalSearchParams<{ id: string }>();
-  // Real builds show the teacher's mark and comment from the API; design builds keep the reference's sample.
-  if (!mock) return <LiveFeedback id={Number(id)} />;
+  if (!mock) return <LiveAssignmentFeedback id={String(id ?? '')} />;
   return <FeedbackView f={mock.learner.assignmentFeedback} avatar={mock.learner.dashboard.avatar} />;
 }
 
-function FeedbackView({ f, avatar }: { f: Feedback; avatar: number }) {
+function FeedbackView({ f, avatar }: { f: Feedback; avatar?: Picture }) {
   const { wide } = useShell();
   const width = useContentWidth();
   const [practice, setPractice] = useState(false);
@@ -228,7 +240,7 @@ function FeedbackView({ f, avatar }: { f: Feedback; avatar: number }) {
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 48, MAX_DESK_WIDTH)} refWidth={FB_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} refWidth={FB_REF_WIDTH}>
             <Desktop f={f} a={a} />
           </RefScale>
         </PageScroll>
@@ -309,5 +321,6 @@ const styles = StyleSheet.create({
   btnPurple: { flex: 1, borderWidth: 1.5, borderColor: BRAND_BLUE, backgroundColor: Maple.surface },
   btnLineText: { fontSize: 13.5, fontWeight: '500' },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  stateWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12, backgroundColor: Maple.blueSoft },
 });

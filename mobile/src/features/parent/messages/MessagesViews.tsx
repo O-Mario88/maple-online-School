@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { ParentDesk, ParentPhoneTop } from '@/features/portal/PortalFrame';
+import { ParentDesk } from '@/features/portal/PortalFrame';
 import { Btn, Card, UnderTabs } from '@/features/portal/PortalParts';
-import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, WHITE } from '@/features/portal/tokens';
-import { toast } from '@/lib/toast';
+import type { ChatMessage, ParentMessagesData, ParentMessagesPortalData, Thread } from '@/features/portal/portalTypes';
+import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SELECT, WHITE } from '@/features/portal/tokens';
+import { Overlay } from '@/constants/palette';
 import { PAGE_TITLE } from '@/lib/fonts/type';
-import type { ChatMessage, ParentPortal, Thread } from '@/mock/portal';
 
+import type { ParentMessagesLive } from './messages-data';
 import {
   AnnouncementsCard,
   BookingCard,
@@ -23,35 +24,78 @@ import {
 } from './MessagesParts';
 
 /** The conversation state both layouts share: the open thread, the tab, and what's been said in each. */
-function useInbox(m: ParentPortal['messages']) {
+function useInbox(m: ParentMessagesData, live?: ParentMessagesLive) {
   const [tab, setTab] = useState<MessageTab>('All');
-  const [openId, setOpenId] = useState(m.threads[0].id);
+  const [openId, setOpenId] = useState(m.threads[0]?.id ?? '');
   const [sent, setSent] = useState<Readonly<Record<string, readonly ChatMessage[]>>>({});
   const open = m.threads.find((t) => t.id === openId) ?? m.threads[0];
-  const chatFor = (t: Thread): readonly ChatMessage[] => {
+
+  const selectThread = (id: string) => {
+    setOpenId(id);
+    const target = m.threads.find((t) => t.id === id);
+    if (live && target && target.unread > 0) {
+      live.onMarkRead(id);
+    }
+  };
+
+  const chatFor = (t: Thread | undefined): readonly ChatMessage[] => {
+    if (!t) return [];
+    if (m.messagesByThread && m.messagesByThread[t.id]) {
+      return m.messagesByThread[t.id];
+    }
     const base: readonly ChatMessage[] = t.id === 'sarah' ? m.chat : [{ from: 'teacher', text: t.previewLong.replace(/\.\.\.$/, '.'), time: t.time }];
     return [...base, ...(sent[t.id] ?? [])];
   };
-  const send = (t: Thread, text: string) => {
+
+  const send = (t: Thread, text: string, file?: { name: string; size: string }) => {
+    if (live) {
+      live.onSendMessage(t.id, text, file);
+      return;
+    }
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    setSent((prev) => ({ ...prev, [t.id]: [...(prev[t.id] ?? []), { from: 'me', text, time }] }));
+    setSent((prev) => ({ ...prev, [t.id]: [...(prev[t.id] ?? []), { from: 'me', text, time, file }] }));
   };
+
   const openByName = (name: string) => {
     const t = m.threads.find((x) => x.name === name);
-    if (t) setOpenId(t.id);
+    if (t) selectThread(t.id);
   };
-  return { tab, setTab: (t: string) => setTab(t as MessageTab), open, setOpenId, chatFor, send, openByName, list: threadsFor(m.threads, tab) };
+
+  return { tab, setTab: (t: string) => setTab(t as MessageTab), open, setOpenId: selectThread, chatFor, send, openByName, list: threadsFor(m.threads, tab) };
 }
 
 /** Audited Parent–Teacher Messaging & Meeting Booker on the desktop reference. */
-export function MessagesDesk({ p }: { p: ParentPortal }) {
+export function MessagesDesk({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
   const m = p.messages;
-  const inbox = useInbox(m);
+  const inbox = useInbox(m, live);
   const [query, setQuery] = useState('');
+  const [childFilter, setChildFilter] = useState<string>('All');
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [bookTeacher, setBookTeacher] = useState<string | undefined>(undefined);
+  const [bookMode, setBookMode] = useState<string | undefined>(undefined);
+
+  const filterChoices = useMemo(() => ['All', ...p.children.map((c) => c.name)], [p.children]);
+  const cycleFilter = () => {
+    const idx = filterChoices.indexOf(childFilter);
+    setChildFilter(filterChoices[(idx + 1) % filterChoices.length]);
+  };
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? inbox.list.filter((t) => `${t.name} ${t.subject ?? ''} ${t.child ?? ''} ${t.previewLong}`.toLowerCase().includes(q)) : inbox.list;
-  }, [inbox.list, query]);
+    return inbox.list.filter((t) => {
+      if (childFilter !== 'All' && !(t.child ?? '').toLowerCase().includes(childFilter.toLowerCase())) {
+        return false;
+      }
+      if (!q) return true;
+      return `${t.name} ${t.subject ?? ''} ${t.child ?? ''} ${t.previewLong}`.toLowerCase().includes(q);
+    });
+  }, [inbox.list, query, childFilter]);
+
+  const handleQuickBook = (teacher: string, mode: 'video' | 'phone') => {
+    setBookTeacher(teacher);
+    setBookMode(mode);
+  };
+
   return (
     <ParentDesk list={p.children} me={p.me} search="Search messages, teachers, or announcements..." active="Messages">
       <Text style={styles.title} {...PAGE_TITLE}>
@@ -62,7 +106,7 @@ export function MessagesDesk({ p }: { p: ParentPortal }) {
         <Card style={[styles.inbox, styles.colInbox]}>
           <View style={styles.inboxTabs}>
             <UnderTabs items={MESSAGE_TABS} active={inbox.tab} onChange={inbox.setTab} size={16} style={styles.tabs} />
-            <Btn label="New Message" icon="plus" onPress={() => toast('Pick a teacher from the Teachers list below to start a message.')} height={48} style={styles.newBtn} />
+            <Btn label="New Message" icon="plus" onPress={() => setComposerOpen(true)} height={48} style={styles.newBtn} />
           </View>
           <View style={styles.panes}>
             <View style={styles.listPane}>
@@ -71,50 +115,96 @@ export function MessagesDesk({ p }: { p: ParentPortal }) {
                   <Icon name="search" size={19} color={BODY} />
                   <TextInput style={styles.searchInput} value={query} onChangeText={setQuery} placeholder="Search messages..." placeholderTextColor={MUTED} accessibilityLabel="Search messages" />
                 </View>
-                <Pressable style={styles.filter} onPress={() => toast('Filter by child or subject is coming soon.')} accessibilityRole="button" accessibilityLabel="Filter messages">
+                <Pressable
+                  style={[styles.filter, childFilter !== 'All' && styles.filterActive]}
+                  onPress={cycleFilter}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Filter messages by child: ${childFilter}`}>
                   <Icon name="filter" size={20} color={BLUE} />
                 </Pressable>
               </View>
               <ScrollView>
                 {shown.map((t) => (
-                  <ThreadRow key={t.id} t={t} selected={t.id === inbox.open.id} onPress={() => inbox.setOpenId(t.id)} />
+                  <ThreadRow key={t.id} t={t} selected={t.id === inbox.open?.id} onPress={() => inbox.setOpenId(t.id)} />
                 ))}
               </ScrollView>
             </View>
-            <ChatPane t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text) => inbox.send(inbox.open, text)} />
+            {inbox.open ? (
+              <ChatPane t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text, file) => inbox.send(inbox.open, text, file)} onQuickBook={handleQuickBook} />
+            ) : null}
           </View>
         </Card>
         <View style={[styles.side, styles.colSide]}>
-          <BookingCard b={m.booking} />
-          <MeetingsCard meetings={m.meetings} />
+          <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} />
+          <MeetingsCard meetings={m.meetings} onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </View>
       <View style={styles.bottom}>
         <View style={styles.flex}>
-          <AnnouncementsCard items={m.announcements} />
+          <AnnouncementsCard items={m.announcements} onViewAll={() => inbox.setTab('Announcements')} />
         </View>
         <View style={styles.colTeachers}>
-          <TeachersCard teachers={m.teachers} onMessage={inbox.openByName} />
+          <TeachersCard
+            teachers={m.teachers}
+            onMessage={inbox.openByName}
+            onBookTeacher={(name) => setBookTeacher(name)}
+            onViewAll={() => inbox.setTab('Teachers')}
+          />
         </View>
         <View style={styles.colHelp}>
           <HelpCard art={m.helpArt} />
         </View>
       </View>
+
+      <Modal visible={composerOpen} transparent animationType="fade" onRequestClose={() => setComposerOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Start a Message</Text>
+            <Text style={styles.modalSub}>Choose a teacher or school channel to open the conversation.</Text>
+            {m.threads.map((t) => (
+              <Pressable
+                key={t.id}
+                style={styles.pickRow}
+                onPress={() => {
+                  inbox.setOpenId(t.id);
+                  setComposerOpen(false);
+                }}
+                accessibilityRole="button">
+                <Text style={styles.pickName}>{t.name}</Text>
+                <Text style={styles.pickMeta}>{t.subject ? `${t.subject} • ${t.child}` : t.kind}</Text>
+              </Pressable>
+            ))}
+            <Btn label="Close" kind="outline" onPress={() => setComposerOpen(false)} height={44} />
+          </View>
+        </View>
+      </Modal>
     </ParentDesk>
   );
 }
 
 /** The phone reference: tabs, Book a Meeting, the conversations and upcoming meetings; a thread or the booker opens full screen. */
-export function MessagesPhone({ p }: { p: ParentPortal }) {
+export function MessagesPhone({ p, live }: { p: ParentMessagesPortalData; live?: ParentMessagesLive }) {
   const m = p.messages;
-  const inbox = useInbox(m);
+  const inbox = useInbox(m, live);
   const [view, setView] = useState<'list' | 'chat' | 'book'>('list');
-  if (view === 'chat') {
+  const [bookTeacher, setBookTeacher] = useState<string | undefined>(undefined);
+  const [bookMode, setBookMode] = useState<string | undefined>(undefined);
+
+  if (view === 'chat' && inbox.open) {
     return (
       <View style={styles.phoneRoot}>
-        <ParentPhoneTop me={p.me} />
         <View style={styles.phoneChat}>
-          <ChatPane t={inbox.open} chat={inbox.chatFor(inbox.open)} onSend={(text) => inbox.send(inbox.open, text)} onBack={() => setView('list')} />
+          <ChatPane
+            t={inbox.open}
+            chat={inbox.chatFor(inbox.open)}
+            onSend={(text, file) => inbox.send(inbox.open, text, file)}
+            onBack={() => setView('list')}
+            onQuickBook={(teacher, mode) => {
+              setBookTeacher(teacher);
+              setBookMode(mode);
+              setView('book');
+            }}
+          />
         </View>
       </View>
     );
@@ -122,15 +212,14 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
   if (view === 'book') {
     return (
       <View style={styles.phoneRoot}>
-        <ParentPhoneTop me={p.me} />
         <ScrollView contentContainerStyle={styles.phoneScroll}>
           <Pressable style={styles.back} onPress={() => setView('list')} accessibilityRole="button" accessibilityLabel="Back to messages">
             <Icon name="arrowLeft" size={22} color={NAVY} />
             <Text style={styles.backText}>Messages</Text>
           </Pressable>
           <View style={styles.phoneBody}>
-            <BookingCard b={m.booking} phone />
-            <MeetingsCard meetings={m.meetings} phone />
+            <BookingCard b={m.booking} teacherOverride={bookTeacher} modeOverride={bookMode} onBook={live?.onBookMeeting} phone />
+            <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
           </View>
         </ScrollView>
       </View>
@@ -138,7 +227,6 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
   }
   return (
     <View style={styles.phoneRoot}>
-      <ParentPhoneTop me={p.me} />
       <ScrollView contentContainerStyle={styles.phoneScroll}>
         <Text style={styles.phoneTitle} accessibilityRole="header">
           Messages
@@ -171,7 +259,7 @@ export function MessagesPhone({ p }: { p: ParentPortal }) {
               />
             ))}
           </View>
-          <MeetingsCard meetings={m.meetings} phone />
+          <MeetingsCard meetings={m.meetings} phone onReschedule={live?.onRescheduleMeeting} onCancel={live?.onCancelMeeting} />
         </View>
       </ScrollView>
     </View>
@@ -195,6 +283,7 @@ const styles = StyleSheet.create({
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE },
   searchInput: { flex: 1, height: 48, paddingVertical: 0, fontSize: 15, color: NAVY },
   filter: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: LINE },
+  filterActive: { borderColor: BLUE, backgroundColor: SELECT },
   side: { gap: 20 },
   bottom: { flexDirection: 'row', alignItems: 'stretch', gap: 20, marginTop: 20 },
   colHelp: { flex: 0.85 },
@@ -212,4 +301,11 @@ const styles = StyleSheet.create({
   threads: { marginTop: -6 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 10 },
   backText: { fontSize: 17, fontWeight: '600', color: NAVY },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, backgroundColor: WHITE, padding: 20, gap: 10, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: NAVY },
+  modalSub: { fontSize: 14.5, color: BODY },
+  pickRow: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, gap: 2 },
+  pickName: { fontSize: 15, fontWeight: '700', color: NAVY },
+  pickMeta: { fontSize: 13, color: BODY },
 });

@@ -1,0 +1,29 @@
+# KICD Grade 10 Geography, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_GEO
+design:
+  code: "kicd-g10-geography"
+  title: "KICD Grade 10 Geography Curriculum Design"
+  url: "https://drive.google.com/file/d/1NOeCbiPRSXjsU0t_1WL0rUAT1sRJBcWb/preview"
+strands:
+  - number: 1
+    name: "Practical Geography"
+    sub_strands:
+      - {number: 1, name: "Introduction to Geography"}
+      - {number: 2, name: "Map Reading and Interpretation"}
+      - {number: 3, name: "Statistical Methods"}
+  - number: 2
+    name: "Natural Systems and Processes"
+    sub_strands:
+      - {number: 1, name: "Rocks"}
+      - {number: 2, name: "Folding"}
+      - {number: 3, name: "Vulcanicity"}
+      - {number: 4, name: "Earthquakes"}
+  - number: 3
+    name: "Human and Economic Activities"
+    sub_strands:
+      - {number: 1, name: "Agriculture"}
+      - {number: 2, name: "Mining"}
+      - {number: 3, name: "Energy"}
+      - {number: 4, name: "Industry"}

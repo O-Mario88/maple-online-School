@@ -49,7 +49,7 @@ export function LessonContent({ c, b, phone = false, editing = true }: { c: Cour
           <View key={x.id} style={[styles.row, phone ? styles.rowP : styles.rowBox, b.blocks.length - 1 - i > 0 && !phone && styles.rowGap]}>
             <Icon name="grid" size={phone ? 12 : 11} color={MUTED} />
             {x.kind === 'video' ? (
-              <Image decorative source={c.video.frame} style={phone ? styles.thumbP : styles.thumb} contentFit="cover" />
+              <Image decorative source={b.video.frame} style={phone ? styles.thumbP : styles.thumb} contentFit="cover" />
             ) : (
               <View style={phone ? styles.iconBoxP : styles.iconBox}>
                 <Image decorative source={icon(x.kind)} style={phone ? styles.iconP : styles.icon} contentFit="contain" />

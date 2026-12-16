@@ -3,8 +3,13 @@
  * (top bar and sidebar), so the app shell leaves its own out, as it does in design builds.
  * Add a path here when its designed view is wired to the API.
  */
-const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/learn/schools', '/learn/apply'];
+const LIVE_DESIGN_PATHS: readonly string[] = ['/admin/academics', '/admin/admissions', '/admin/attendance', '/admin/scan', '/admin/growth', '/admin/rosters', '/admin/finance/fees', '/admin/finance/accounting', '/admin/finance/chart-of-accounts', '/admin/finance/journal-entries', '/admin/finance/ledger', '/learn/schools', '/learn/apply', '/network', '/network/learning', '/network/teaching', '/network/school', '/command/finance/invoices', '/command/finance/expenses', '/command/finance/payroll', '/command/finance/contracts', '/command/finance/subscriptions', '/command/finance/transactions', '/command/finance/settlements', '/command/finance/revenue', '/command/finance/integrations', '/command/finance/tax', '/command/finance/teacher-payables', '/command/finance/payouts', '/command/institutions', '/command/curricula', '/command/trust-queue', '/command/trust', '/teach/attendance', '/teach/storefront', '/teach/calendar', '/teach/new-session', '/teach/earnings', '/teach/assignments', '/teach/grading', '/teach/class-spaces', '/teach/verification', '/teach/library', '/teach/course-editor', '/teach/studio', '/teach/host', '/admin/school-profile', '/admin/subscription', '/admin/settings', '/admin/onboarding', '/admin/library', '/admin/timetable', '/admin/report-cards'];
 
-export function isLiveDesign(path: string): boolean {
-  return LIVE_DESIGN_PATHS.includes(path);
+/** Pages under these are live designs too (one per school, say). */
+const LIVE_DESIGN_PREFIXES: readonly string[] = ['/network/schools/', '/network/questions/', '/teach/attendance/', '/teach/grading/', '/teach/live-host/'];
+
+export function isLiveDesign(path: string, portal?: string): boolean {
+  // The school, parent and Command home pages draw their portal's designed frame in real builds too.
+  if ((portal === 'parent' || portal === 'school' || portal === 'command') && path === '/') return true;
+  return LIVE_DESIGN_PATHS.includes(path) || LIVE_DESIGN_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);
 }

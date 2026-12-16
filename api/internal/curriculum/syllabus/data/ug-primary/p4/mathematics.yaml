@@ -1,0 +1,1114 @@
+# P4 Mathematics: Maple's competency-based adaptation of the NCDC Primary Four Mathematics Syllabus (2010, pp. 1–18),
+# read with on-device OCR as the PDF has no text layer. The book arranges the subject in themes, Sets (topic 1),
+# Numeracy (2–5), Geometry (6–7), Interpretation of Graphs and Data (8), Measurement (9–11) and Algebra (12); the
+# themes are not a level Maple keeps. Every topic and sub-topic of the book is kept in its term with the periods the
+# book proposes. Perimeter and area are taught once, in Length, Mass and Capacity where the topic list puts them, and
+# division covers remainders as the scope and sequence does (PR9). Each Activity of Integration is scored on NCDC's
+# grid as well as Maple's levels, and each project has a driving question and ends with the learner presenting
+# (docs/curriculum-ncdc.md section 13, N7a). The wording is Maple's (docs/curriculum-primary.md §1, §3). Pages are
+# printed pages.
+level: Primary
+version: Maple adaptation 2026
+class: P4
+subject: Mathematics
+source: ncdc-p4-maths-2010
+
+topics:
+  - code: p4-mtc-01
+    name: Set Concepts
+    term: 1
+    periods: 8
+    pages: 1, 5
+    competency: The learner forms, names and compares sets of things at home and at school, telling equivalent and empty sets apart and finding the members two sets share.
+    subtopics:
+      - {code: p4-mtc-01-1, name: "Forming and naming sets"}
+      - {code: p4-mtc-01-2, name: "Equivalent and empty sets"}
+      - {code: p4-mtc-01-3, name: "Common members"}
+    outcomes:
+      - {code: p4-mtc-01-a, subtopic: p4-mtc-01-1, kinds: [k, u], text: "Name, identify and form sets from things at home and at school, and count their members."}
+      - {code: p4-mtc-01-b, subtopic: p4-mtc-01-2, kinds: [u], text: "Tell equivalent sets and empty sets apart and give an example of each."}
+      - {code: p4-mtc-01-c, subtopic: p4-mtc-01-3, kinds: [s], text: "Find and list the members that two given sets share."}
+      - {code: p4-mtc-01-d, subtopic: p4-mtc-01-1, kinds: [gs], text: "Use the words set, member, equivalent and empty correctly in English and in their local language."}
+    activities:
+      - Group real things in the classroom, such as pencils, fruits and books, into named sets.
+      - Draw equivalent sets of named objects and give spoken examples of empty sets.
+      - Start a mathematics word book with the words of sets and a picture for each.
+    assessment:
+      - Observe learners as they form, name and count sets.
+      - Listen to learners describe sets in their local language and in English.
+      - Look at learners' drawings of equivalent sets and their lists of common members.
+    skills: [critical-thinking, communication]
+    values: [social-responsibility]
+    issues: [life-skills]
+    integration:
+      title: Sharing the class duties
+      situation: The class monitor has listed this week's duties. Fetching water is done by Amos, Brenda, Joy and Kato; sweeping by Joy, Kato, Lydia and Musa; the garden by Nakato, Opio, Peter and Rose. Nobody was on gate duty. The monitor wants next week's list to be fair.
+      support: Each name is one learner. A fair list gives no learner more than one duty.
+      tasks:
+        - Write each duty as a set and count its members.
+        - Name two equivalent sets and the empty set, and say why each is so.
+        - List the learners who are members of both the water set and the sweeping set.
+        - Suggest who could take gate duty next week so that nobody has two duties, and give your reason.
+      output: The four sets with their numbers of members, the equivalent and empty sets named, the common members and a short note to the monitor.
+      materials: Paper, pencil and ruler.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-mtc-01-a, p4-mtc-01-b, p4-mtc-01-c, p4-mtc-01-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses sets to organise the class duties fairly.
+      teacher_notes: Learners may act the duties first, standing in hoops or chalk circles for each set.
+      grid:
+        relevance:
+          three: "Answers the monitor on every duty: the four sets, the equivalent and empty sets, the learners on two duties and a fair gate list."
+          two: "Answers most of the monitor's questions; one set or the gate list is missing."
+          one: "Writes some names in sets but does not answer the monitor's questions."
+        accuracy:
+          three: "Every set, count and common member is right, and the equivalent and empty sets are named for the right reason."
+          two: "Most sets and counts are right; one common member or reason is wrong."
+          one: "Sets, counts or common members are mostly wrong."
+        coherence:
+          three: "Each set is written and labelled clearly, and the note to the monitor follows from them."
+          two: "Mostly clear; some sets are unlabelled or the note does not follow from them."
+          one: "Names are listed with little order and no link to the note."
+        excellence: "Shows the duty sets in rings that overlap where learners share a duty."
+      criteria:
+        - name: Forms and counts sets
+          outcome: p4-mtc-01-a
+          evidence: The four sets
+          further_practice: Sets are incomplete or wrongly counted.
+          developing: Sets are formed with a counting slip.
+          demonstrating: Every set is formed and counted correctly.
+        - name: Names equivalent and empty sets
+          outcome: p4-mtc-01-b
+          evidence: The sets named and the reasons
+          further_practice: Confuses equivalent and empty sets.
+          developing: Names them without a clear reason.
+          demonstrating: Names both correctly with a reason.
+        - name: Finds common members
+          outcome: p4-mtc-01-c
+          evidence: The list of learners on two duties
+          further_practice: The list is wrong.
+          developing: Finds one of the two learners.
+          demonstrating: Finds both learners.
+        - name: Uses the words of sets
+          outcome: p4-mtc-01-d
+          evidence: The note to the monitor
+          further_practice: Does not use the words of sets.
+          developing: Uses some words of sets correctly.
+          demonstrating: Uses set, member, equivalent and empty correctly.
+
+  - code: p4-mtc-02
+    name: Whole Numbers to 99,999
+    term: 1
+    periods: 20
+    pages: 1, 6–7
+    competency: The learner reads, writes, orders and rounds whole numbers up to 99,999, knows the value of each digit and reads Roman numerals to XX, using large numbers met in daily life.
+    subtopics:
+      - {code: p4-mtc-02-1, name: "Reading, counting and writing numbers"}
+      - {code: p4-mtc-02-2, name: "Place value and expanded form"}
+      - {code: p4-mtc-02-3, name: "Rounding off"}
+      - {code: p4-mtc-02-4, name: "Roman numerals to XX"}
+    outcomes:
+      - {code: p4-mtc-02-a, subtopic: p4-mtc-02-1, kinds: [k, s], text: "Read, count, write and order whole numbers up to 99,999 in figures and in words."}
+      - {code: p4-mtc-02-b, subtopic: p4-mtc-02-2, kinds: [u, s], text: "Give the place value and the value of each digit of a five-digit number, and write it in expanded and short form."}
+      - {code: p4-mtc-02-c, subtopic: p4-mtc-02-3, kinds: [s], text: "Round off whole numbers to the nearest 10, 100 and 1,000 using a number line."}
+      - {code: p4-mtc-02-d, subtopic: p4-mtc-02-4, kinds: [k], text: "Read and write Roman numerals from I to XX and match them to Hindu-Arabic numerals."}
+    activities:
+      - Count forwards and backwards in ones, tens and hundreds in games and competitions.
+      - Show place values on an abacus or a place value table.
+      - Round off numbers on a number line drawn on the ground or the board.
+      - Read Roman numerals on clock faces and book chapters.
+    assessment:
+      - Listen to learners count and read large numbers aloud.
+      - Look at learners' place value tables and expanded numbers.
+      - Ask learners to show rounding off on a number line and explain it.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Announcing the district final
+      situation: The district football final drew 45,308 spectators, and last year's final drew 38,950. The radio presenter wants the numbers made easy for listeners, and the organisers want the final's number, the 17th, painted on the trophy in Roman numerals.
+      support: The presenter reads numbers in words. Listeners remember round numbers best.
+      tasks:
+        - Write both crowd numbers in words.
+        - Give the place value and value of each digit of 45,308 and write it in expanded form.
+        - Round both numbers to the nearest 1,000 and say which final had the bigger crowd.
+        - Write 17 in Roman numerals for the trophy.
+      output: A short script for the presenter with the numbers in words and rounded, the place value working and the Roman numeral.
+      materials: Paper, pencil, place value table.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p4-mtc-02-a, p4-mtc-02-b, p4-mtc-02-c, p4-mtc-02-d]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses large numbers to report a real event clearly.
+      teacher_notes: Learners may read their script aloud as the presenter would.
+      grid:
+        relevance:
+          three: "Gives the presenter everything asked: both numbers in words and rounded, the bigger crowd and the Roman numeral."
+          two: "Gives most of what is asked; the comparison or the Roman numeral is missing."
+          one: "Works on the numbers but gives the presenter little they can use."
+        accuracy:
+          three: "The words, place values, rounding and Roman numeral are all right."
+          two: "Most are right; one word, place value or rounding is wrong."
+          one: "Most of the numbers are wrong."
+        coherence:
+          three: "The script reads clearly in order, with the working kept apart from it."
+          two: "Mostly clear; the working and the script are mixed."
+          one: "Numbers are written down with no script a presenter could read."
+        excellence: "Shows the rounding on a number line the presenter could understand."
+      criteria:
+        - name: Reads and writes the numbers
+          outcome: p4-mtc-02-a
+          evidence: The numbers in words
+          further_practice: The numbers are not written in words correctly.
+          developing: One number is written in words with a slip.
+          demonstrating: Both numbers are written correctly in words.
+        - name: Gives place values
+          outcome: p4-mtc-02-b
+          evidence: The place value working
+          further_practice: Place values are mostly wrong.
+          developing: Most place values are right.
+          demonstrating: All place values and the expanded form are right.
+        - name: Rounds off
+          outcome: p4-mtc-02-c
+          evidence: The rounded numbers
+          further_practice: The rounding is wrong.
+          developing: One number is rounded correctly.
+          demonstrating: Both are rounded correctly and compared.
+        - name: Writes the Roman numeral
+          outcome: p4-mtc-02-d
+          evidence: The trophy numeral
+          further_practice: The numeral is wrong.
+          developing: The numeral has a slip.
+          demonstrating: XVII is written correctly.
+
+  - code: p4-mtc-03
+    name: Operations on Whole Numbers
+    term: 1
+    periods: 20
+    pages: 2, 7–8
+    competency: The learner adds, subtracts, multiplies and divides whole numbers confidently and uses the four operations to solve problems from daily life.
+    subtopics:
+      - {code: p4-mtc-03-1, name: "Addition and subtraction"}
+      - {code: p4-mtc-03-2, name: "Multiplication"}
+      - {code: p4-mtc-03-3, name: "Division"}
+      - {code: p4-mtc-03-4, name: "Word problems"}
+    outcomes:
+      - {code: p4-mtc-03-a, subtopic: p4-mtc-03-1, kinds: [s], text: "Add and subtract whole numbers of up to five digits, with and without regrouping, within 99,999."}
+      - {code: p4-mtc-03-b, subtopic: p4-mtc-03-2, kinds: [s], text: "Multiply whole numbers of up to three digits by 0, 10, 100 and by 1 to 9."}
+      - {code: p4-mtc-03-c, subtopic: p4-mtc-03-3, kinds: [s], text: "Divide four-digit numbers by 1 to 10 and by 100, with and without remainders."}
+      - {code: p4-mtc-03-d, subtopic: p4-mtc-03-4, kinds: [u, gs], text: "Form and solve word problems from daily life with the four operations, and show how addition and subtraction undo each other."}
+    activities:
+      - Revise the four operations with mental work, number spiders and games.
+      - In pairs, make up addition and subtraction story problems for a partner to solve.
+      - Describe each step of a division first in the local language and then in English.
+    assessment:
+      - Look at learners' working for each operation.
+      - Ask learners to check a subtraction by adding.
+      - Listen to learners explain how they chose the operation for a word problem.
+    skills: [critical-thinking, mathematics-ict]
+    values: [hard-work]
+    issues: [environment]
+    integration:
+      title: Tree planting day
+      situation: The district forestry office gave the school 1,250 tree seedlings and a parent gave 875 more. 125 seedlings dried before planting day. The rest are shared equally among the school's 9 classes, and each class plants its seedlings in rows of 10.
+      support: A row must be full before a new one is started. Seedlings left over go to the school garden.
+      tasks:
+        - Find how many seedlings the school received and how many were left to plant.
+        - Share the seedlings equally among the 9 classes and say how many are left over.
+        - Find how many full rows each class plants.
+        - Check one of your answers using the opposite operation.
+      output: The working for each step, the seedlings per class and the rows, the seedlings left for the garden and a check.
+      materials: Exercise book and pencil.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p4-mtc-03-a, p4-mtc-03-b, p4-mtc-03-c, p4-mtc-03-d]
+      skills: [critical-thinking, mathematics-ict]
+      issues: [environment]
+      objective: Uses the four operations to plan a tree planting day.
+      teacher_notes: "Expected results: 2,125 received, 2,000 to plant, 222 per class with 2 left over, 22 full rows and 2 seedlings over in each class."
+      grid:
+        relevance:
+          three: "Answers every part of the plan: seedlings received and to plant, each class's share, its rows and the seedlings for the garden."
+          two: "Answers most parts; the rows or the leftovers are missing."
+          one: "Does some sums but does not plan the planting."
+        accuracy:
+          three: "Every operation is chosen and worked correctly, and the check confirms an answer."
+          two: "Most are right; one operation or the remainder is wrong."
+          one: "Most operations are wrong or wrongly chosen."
+        coherence:
+          three: "Each step is labelled and follows from the one before."
+          two: "Mostly in order; some steps are unlabelled."
+          one: "Sums are scattered with no clear order."
+        excellence: "Suggests how to plant the leftover seedlings so that no row is left half full."
+      criteria:
+        - name: Adds and subtracts
+          outcome: p4-mtc-03-a
+          evidence: The seedlings received and to plant
+          further_practice: The totals are wrong.
+          developing: One total is right.
+          demonstrating: Both totals are right.
+        - name: Multiplies
+          outcome: p4-mtc-03-b
+          evidence: The check of the rows
+          further_practice: Does not use multiplication.
+          developing: Multiplies with a slip.
+          demonstrating: Multiplies correctly to check the rows.
+        - name: Divides
+          outcome: p4-mtc-03-c
+          evidence: Each class's share and rows
+          further_practice: The division is wrong.
+          developing: Divides correctly but misreads the remainder.
+          demonstrating: Divides correctly and uses the remainder.
+        - name: Solves the problem
+          outcome: p4-mtc-03-d
+          evidence: The plan and the check
+          further_practice: Does not choose the operations for the problem.
+          developing: Chooses most operations correctly.
+          demonstrating: Chooses every operation and checks an answer with its opposite.
+
+  - code: p4-mtc-04
+    name: Patterns and Sequences
+    term: 1
+    periods: 12
+    pages: 2, 9
+    competency: The learner recognises, continues and makes patterns of shapes and colours and sequences of numbers, including even and odd numbers, and explains their rule.
+    subtopics:
+      - {code: p4-mtc-04-1, name: "Common shapes"}
+      - {code: p4-mtc-04-2, name: "Even and odd numbers"}
+      - {code: p4-mtc-04-3, name: "Patterns and sequences"}
+    outcomes:
+      - {code: p4-mtc-04-a, subtopic: p4-mtc-04-1, kinds: [k], text: "Recognise and name common shapes in English and in their local language."}
+      - {code: p4-mtc-04-b, subtopic: p4-mtc-04-2, kinds: [u, s], text: "Identify and list even and odd numbers and find sums of them."}
+      - {code: p4-mtc-04-c, subtopic: p4-mtc-04-3, kinds: [s, gs], text: "Continue and make patterns of shapes and sequences of numbers, and explain the rule they follow."}
+    activities:
+      - Identify and name cut-out shapes and pictures of shapes.
+      - List even and odd numbers and add pairs of them.
+      - Make patterns and sequences and test a neighbour on what comes next.
+    assessment:
+      - Listen to learners name shapes in both languages.
+      - Look at learners' lists of even and odd numbers.
+      - Ask learners to explain the rule of a pattern they made.
+    skills: [creativity, critical-thinking]
+    values: [creativity]
+    issues: [socio-economic]
+    integration:
+      title: The border of a woven mat
+      situation: A weaver in the village makes mats with a border of shapes and colours and sells them at the market. She wants a new border design and a way to number the 40 mats she has made, with even numbers on one stall table and odd numbers on the other.
+      support: A border repeats the same group of shapes and colours all the way round.
+      tasks:
+        - Name the shapes the weaver could use in English and in your local language.
+        - Design a border pattern and continue it for three repeats.
+        - Write the numbers of the mats on each table and say which table holds mat 27.
+        - Write a number sequence the weaver could use to count her mats in fives, and give its rule.
+      output: A coloured border design with its repeating group shown, the two lists of mat numbers and the number sequence with its rule.
+      materials: Coloured pencils, squared paper and ruler.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-mtc-04-a, p4-mtc-04-b, p4-mtc-04-c]
+      skills: [creativity, communication]
+      issues: [socio-economic]
+      objective: Uses patterns and sequences to help a weaver design and arrange her mats.
+      teacher_notes: Learners may weave a short paper strip of their border to show it repeats.
+      grid:
+        relevance:
+          three: "Gives the weaver a border design, both tables' mat numbers and a counting sequence with its rule."
+          two: "Gives most of what she needs; the sequence or one table is missing."
+          one: "Draws shapes but does not help the weaver."
+        accuracy:
+          three: "The shapes are named rightly in both languages, the pattern repeats exactly and the even, odd and five-step numbers are right."
+          two: "Mostly right; the pattern breaks once or a number is on the wrong table."
+          one: "The pattern does not repeat or most numbers are wrong."
+        coherence:
+          three: "The design shows its repeating group, and the lists and rule are clearly set out."
+          two: "Mostly clear; the repeating group or the rule is hard to see."
+          one: "Shapes and numbers are given with little order."
+        excellence: "Explains why every mat number ending in 0, 2, 4, 6 or 8 goes on the even table."
+      criteria:
+        - name: Names the shapes
+          outcome: p4-mtc-04-a
+          evidence: The names of the shapes
+          further_practice: Shapes are wrongly named.
+          developing: Names shapes in one language only.
+          demonstrating: Names the shapes in both languages.
+        - name: Sorts even and odd numbers
+          outcome: p4-mtc-04-b
+          evidence: The two tables' mat numbers
+          further_practice: Even and odd numbers are mixed.
+          developing: Sorts most numbers correctly.
+          demonstrating: Sorts all the numbers and places mat 27 correctly.
+        - name: Makes the pattern and sequence
+          outcome: p4-mtc-04-c
+          evidence: The border and the sequence
+          further_practice: The border does not repeat.
+          developing: The border repeats; the rule is unclear.
+          demonstrating: The border repeats and the rule is explained.
+
+  - code: p4-mtc-05
+    name: Fractions
+    term: 2
+    periods: 24
+    pages: 2–3, 10–11
+    competency: The learner names, compares, orders, adds and subtracts simple fractions and uses them to share things fairly in daily life.
+    subtopics:
+      - {code: p4-mtc-05-1, name: "Proper and improper fractions and mixed numbers"}
+      - {code: p4-mtc-05-2, name: "Equivalent fractions"}
+      - {code: p4-mtc-05-3, name: "Ordering fractions and fractions of a group"}
+      - {code: p4-mtc-05-4, name: "Adding and subtracting fractions"}
+    outcomes:
+      - {code: p4-mtc-05-a, subtopic: p4-mtc-05-1, kinds: [k, u], text: "Name proper fractions, improper fractions and mixed numbers, and rename improper fractions as mixed numbers and the reverse."}
+      - {code: p4-mtc-05-b, subtopic: p4-mtc-05-2, kinds: [u, s], text: "Show and write simple equivalent fractions less than one using diagrams and real objects."}
+      - {code: p4-mtc-05-c, subtopic: p4-mtc-05-3, kinds: [s], text: "Order and compare fractions with the same denominator on a number line, and find a simple fraction of a group."}
+      - {code: p4-mtc-05-d, subtopic: p4-mtc-05-4, kinds: [s, gs], text: "Add and subtract fractions with the same denominator and solve simple word problems with them."}
+    activities:
+      - Revise fractions from P1–P3 by dividing real objects such as oranges and paper.
+      - Show proper and improper fractions and mixed numbers with diagrams.
+      - Fold paper strips to show that one half equals two quarters.
+      - Order fractions with the same denominator on a number line.
+    assessment:
+      - Observe learners as they share real objects into equal parts.
+      - Look at learners' diagrams of equivalent fractions.
+      - Ask learners to explain how they renamed a mixed number.
+    skills: [critical-thinking, cooperation]
+    values: [justice]
+    issues: [mixed-abilities]
+    integration:
+      title: Sharing at the class party
+      situation: The class has 2 cakes, each cut into 8 equal pieces, for a party of 12 learners. The chairperson wants everyone to get a fair share and asks how much cake was eaten if 13 pieces are eaten before the speeches.
+      support: All the pieces of a cake are the same size.
+      tasks:
+        - Write the 13 pieces eaten as an improper fraction of a cake and as a mixed number.
+        - Show with a diagram that 4 pieces is the same as one half of a cake.
+        - Find how many pieces each learner gets if 12 pieces are shared equally, and what fraction of a cake that is.
+        - Work out how much cake is left after 13 pieces are eaten, as a fraction of a cake.
+      output: Diagrams of the cakes, the fractions with working and a sentence telling the chairperson how to share fairly.
+      materials: Paper circles, scissors and coloured pencils.
+      minutes: 40
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p4-mtc-05-a, p4-mtc-05-b, p4-mtc-05-c, p4-mtc-05-d]
+      skills: [critical-thinking, cooperation]
+      issues: [mixed-abilities]
+      objective: Uses fractions to share food fairly at a party.
+      teacher_notes: "Expected results: 13/8 or 1 5/8 cakes eaten; 4/8 equals 1/2; one piece each, 1/8 of a cake; 3/8 of a cake left."
+      grid:
+        relevance:
+          three: "Answers the chairperson fully: the cake eaten, the halves shown, each learner's share and the cake left, with fair advice."
+          two: "Answers most questions; the cake left or the advice is missing."
+          one: "Works with fractions but does not answer the chairperson."
+        accuracy:
+          three: "The improper fraction, mixed number, equivalent fraction, share and subtraction are all right."
+          two: "Most are right; one fraction or step is wrong."
+          one: "Most fractions are wrong."
+        coherence:
+          three: "Diagrams match the fractions, and the working leads to clear advice."
+          two: "Mostly clear; a diagram does not match its fraction."
+          one: "Fractions and diagrams do not go together."
+        excellence: "Shows how the cakes could be shared if 4 more learners arrived."
+      criteria:
+        - name: Names and renames fractions
+          outcome: p4-mtc-05-a
+          evidence: The fraction of cake eaten
+          further_practice: Cannot write the improper fraction.
+          developing: Writes the improper fraction but not the mixed number.
+          demonstrating: Writes both correctly.
+        - name: Shows equivalent fractions
+          outcome: p4-mtc-05-b
+          evidence: The diagram of one half
+          further_practice: The diagram does not show equal fractions.
+          developing: The diagram is right without a fraction sentence.
+          demonstrating: The diagram and the fraction sentence are right.
+        - name: Finds the share
+          outcome: p4-mtc-05-c
+          evidence: Each learner's share
+          further_practice: The share is wrong.
+          developing: Finds the pieces but not the fraction of a cake.
+          demonstrating: Finds the pieces and the fraction.
+        - name: Adds and subtracts fractions
+          outcome: p4-mtc-05-d
+          evidence: The cake left
+          further_practice: The subtraction is wrong.
+          developing: The method is right with a slip.
+          demonstrating: The cake left is right and explained.
+
+  - code: p4-mtc-06
+    name: Two-Dimensional Geometry
+    term: 2
+    periods: 18
+    pages: 3, 12–13
+    competency: The learner identifies, names and draws flat figures with a ruler, set square and compasses, finds right angles around them and builds figures from local materials.
+    subtopics:
+      - {code: p4-mtc-06-1, name: "Identifying and naming figures"}
+      - {code: p4-mtc-06-2, name: "Drawing with instruments"}
+      - {code: p4-mtc-06-3, name: "Right angles"}
+      - {code: p4-mtc-06-4, name: "Building polygons"}
+    outcomes:
+      - {code: p4-mtc-06-a, subtopic: p4-mtc-06-1, kinds: [k], text: "Identify and name two-dimensional figures, among them triangles, equilateral triangles, squares and rectangles."}
+      - {code: p4-mtc-06-b, subtopic: p4-mtc-06-2, kinds: [s], text: "Use a ruler, set square or compasses to draw lines, triangles, squares and rectangles neatly."}
+      - {code: p4-mtc-06-c, subtopic: p4-mtc-06-3, kinds: [u], text: "Recognise right angles in the classroom, the playground and the home."}
+      - {code: p4-mtc-06-d, subtopic: p4-mtc-06-4, kinds: [s, gs], text: "Build polygons from straws, sticks, reeds or wire and name them in English."}
+    activities:
+      - Match pictures of figures to their names in English.
+      - Draw figures with a ruler, set square and compasses.
+      - Play a game of finding as many right angles as possible in the classroom and playground.
+      - Build polygons from straws, sticks, reeds or wire.
+    assessment:
+      - Observe learners as they use the instruments.
+      - Look at the neatness and accuracy of learners' drawings.
+      - Ask learners to point out and name right angles.
+    skills: [creativity, cooperation]
+    values: [hard-work]
+    issues: [mixed-abilities]
+    integration:
+      title: A shapes trail for P2
+      situation: The P2 teacher wants her learners to find shapes around the school. Your class is asked to make a trail card that shows the shapes the P2 learners will see on the way, where to find right angles and a model shape for them to hold.
+      support: The trail passes the classroom door, the windows, the flag post, the football pitch and the water tank stand.
+      tasks:
+        - List the flat figures on the trail and where each is seen.
+        - Draw each figure on the trail card with your instruments.
+        - Mark three places on the trail where P2 learners can find a right angle.
+        - Build one polygon from straws or sticks for the P2 learners to hold, and name it.
+      output: A trail card with neat drawings and names, three right angles marked and a model polygon.
+      materials: Ruler, set square, compasses, manila card, straws or sticks and string.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p4-mtc-06-a, p4-mtc-06-b, p4-mtc-06-c, p4-mtc-06-d]
+      skills: [creativity, communication]
+      issues: [mixed-abilities]
+      objective: Uses flat figures and right angles to make a learning trail for younger learners.
+      teacher_notes: Learners walk the trail in groups before making the card. Each learner draws their own card.
+      grid:
+        relevance:
+          three: "The trail card gives the P2 learners every shape on the way, three right angles and a model they can hold."
+          two: "The card gives most of this; the right angles or the model are missing."
+          one: "Shapes are drawn but the card does not guide the P2 learners."
+        accuracy:
+          three: "Every figure is named rightly and drawn with the right instrument, and every right angle marked is one."
+          two: "Most are right; one figure is misnamed or a marked angle is not a right angle."
+          one: "Most figures are misnamed or roughly drawn."
+        coherence:
+          three: "The card follows the trail in order, each drawing beside its place, so a P2 learner can use it."
+          two: "Mostly in order; some drawings are away from their places."
+          one: "Drawings are scattered with no route."
+        excellence: "Adds a simple check for P2 learners to test a right angle with the corner of a book."
+      criteria:
+        - name: Identifies and names figures
+          outcome: p4-mtc-06-a
+          evidence: The figures listed on the card
+          further_practice: Figures are misnamed.
+          developing: Most figures are named correctly.
+          demonstrating: Every figure is named correctly.
+        - name: Draws with instruments
+          outcome: p4-mtc-06-b
+          evidence: The drawings
+          further_practice: Drawings are freehand or rough.
+          developing: Instruments are used with some untidy lines.
+          demonstrating: Every figure is drawn neatly with the right instrument.
+        - name: Finds right angles
+          outcome: p4-mtc-06-c
+          evidence: The marked places
+          further_practice: Places marked are not right angles.
+          developing: One or two places are right angles.
+          demonstrating: All three places are right angles.
+        - name: Builds a polygon
+          outcome: p4-mtc-06-d
+          evidence: The model
+          further_practice: The model is not a polygon.
+          developing: The model is a polygon without a name.
+          demonstrating: The polygon is built firmly and named.
+
+  - code: p4-mtc-07
+    name: Three-Dimensional Geometry
+    term: 2
+    periods: 8
+    pages: 3, 13
+    competency: The learner identifies and names common solids in everyday things, describes their faces, edges and vertices and builds models of them.
+    subtopics:
+      - {code: p4-mtc-07-1, name: "Common solids"}
+      - {code: p4-mtc-07-2, name: "Faces, edges and vertices"}
+      - {code: p4-mtc-07-3, name: "Models of solids"}
+    outcomes:
+      - {code: p4-mtc-07-a, subtopic: p4-mtc-07-1, kinds: [k], text: "Identify and name cubes, cuboids, spheres, cylinders, pyramids and cones among everyday things."}
+      - {code: p4-mtc-07-b, subtopic: p4-mtc-07-2, kinds: [u], text: "Count and describe the faces, edges and vertices of common solids."}
+      - {code: p4-mtc-07-c, subtopic: p4-mtc-07-3, kinds: [s, gs], text: "Build models of common solids and label their parts in English."}
+    activities:
+      - Collect containers and objects and sort them by solid shape.
+      - Draw figures of solids and match them to their names.
+      - Make models of solids from card, clay or banana fibre and display them.
+    assessment:
+      - Observe learners as they sort objects into solids.
+      - Ask learners to count the faces, edges and vertices of a model.
+      - Look at learners' labelled models.
+    skills: [creativity, communication]
+    values: [creativity]
+    issues: [environment]
+    integration:
+      title: Packing for the market
+      situation: A shopkeeper at the trading centre packs her goods in boxes, tins, balls of thread and cones of paper. She wants a chart that tells her helpers the names of the shapes, and a model box to show them how a carton is made.
+      support: The helpers know the goods but not the names of the shapes.
+      tasks:
+        - Name the solid shape of each of her goods.
+        - Count the faces, edges and vertices of the box and the tin.
+        - Build a model box from card and label a face, an edge and a vertex.
+      output: A chart of goods and their solids with the counts, and a labelled model box.
+      materials: Old cartons, card, scissors, glue and pencil.
+      minutes: 60
+      evidence: [observations, written_report]
+      outcomes: [p4-mtc-07-a, p4-mtc-07-b, p4-mtc-07-c]
+      skills: [creativity, communication]
+      issues: [environment]
+      objective: Uses solids to help a shopkeeper pack and name her goods.
+      teacher_notes: Learners may use old cartons, which avoids buying new card.
+      grid:
+        relevance:
+          three: "The chart names the solid of every good and the counts, and the model shows the helpers how a box is made."
+          two: "The chart or the model is incomplete."
+          one: "Some shapes are named but the shopkeeper gets little she can use."
+        accuracy:
+          three: "Every solid is named rightly, and the counts of faces, edges and vertices are right."
+          two: "Most are right; one solid or count is wrong."
+          one: "Most solids or counts are wrong."
+        coherence:
+          three: "The chart is set out good by good, and the labels on the model match the chart's words."
+          two: "Mostly clear; the labels do not match the chart."
+          one: "Names and counts are listed with little order."
+        excellence: "Shows the flat net of the box before it is folded."
+      criteria:
+        - name: Names the solids
+          outcome: p4-mtc-07-a
+          evidence: The chart
+          further_practice: Solids are misnamed.
+          developing: Most solids are named correctly.
+          demonstrating: Every solid is named correctly.
+        - name: Counts faces, edges and vertices
+          outcome: p4-mtc-07-b
+          evidence: The counts
+          further_practice: The counts are wrong.
+          developing: One solid's counts are right.
+          demonstrating: Both solids' counts are right.
+        - name: Builds and labels the model
+          outcome: p4-mtc-07-c
+          evidence: The model box
+          further_practice: The model is not a box.
+          developing: The box is built with weak labels.
+          demonstrating: The box is built and its parts labelled in English.
+
+  - code: p4-mtc-08
+    name: Data Handling
+    term: 2
+    periods: 12
+    pages: 3, 14
+    competency: The learner collects data from daily life with tally marks, shows it on pictographs, bar graphs and line graphs and explains what the graphs show.
+    subtopics:
+      - {code: p4-mtc-08-1, name: "Collecting data with tally marks"}
+      - {code: p4-mtc-08-2, name: "Pictographs"}
+      - {code: p4-mtc-08-3, name: "Bar graphs and line graphs"}
+    outcomes:
+      - {code: p4-mtc-08-a, subtopic: p4-mtc-08-1, kinds: [s], text: "Collect and group data from home and school using tally marks."}
+      - {code: p4-mtc-08-b, subtopic: p4-mtc-08-2, kinds: [s], text: "Show data on pictographs, bar graphs and line graphs with titles and labels."}
+      - {code: p4-mtc-08-c, subtopic: p4-mtc-08-3, kinds: [u, gs], text: "Read, describe and explain what a graph shows, and say which kind of graph suits the data."}
+    activities:
+      - Count people or objects and record them with tally marks.
+      - Draw pictographs, bar graphs and line graphs from the class's data.
+      - Display finished graphs on the classroom wall.
+      - Read graphs from health and education notices.
+    assessment:
+      - Look at learners' tally tables.
+      - Look at the titles, labels and scales of learners' graphs.
+      - Ask learners what a graph tells them.
+    skills: [mathematics-ict, communication]
+    values: [honesty]
+    issues: [health]
+    integration:
+      title: Which fruit should the canteen serve?
+      situation: The school cook wants to serve the fruit most learners like at break time. She asks your class to find out which fruit the P4 learners like best and to show her the answer in a way she can understand quickly.
+      support: The choices are bananas, oranges, pawpaw, mangoes and pineapple. Each learner chooses one.
+      tasks:
+        - Ask every learner in the class their favourite fruit and record the answers with tally marks.
+        - Show the results on a pictograph and on a bar graph.
+        - Say which fruit is liked most and least and which graph the cook will find easier to read.
+        - Write a short note to the cook with your advice.
+      output: A tally table, a pictograph, a bar graph and a note to the cook.
+      materials: Squared paper, ruler and coloured pencils.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p4-mtc-08-a, p4-mtc-08-b, p4-mtc-08-c]
+      skills: [mathematics-ict, communication]
+      issues: [health]
+      objective: Collects and shows data to help the school cook decide.
+      teacher_notes: Learners record each answer honestly once. A line graph is kept for data that changes over time, such as daily attendance.
+      grid:
+        relevance:
+          three: "Gives the cook a clear answer: the fruit liked most and least, two graphs and advice on which to serve."
+          two: "Gives most of this; the advice or one graph is missing."
+          one: "Collects some data but gives the cook no answer."
+        accuracy:
+          three: "Every answer is tallied once, the graphs match the tallies and the most and least liked are right."
+          two: "Mostly right; a tally or a bar does not match."
+          one: "The tallies or graphs are mostly wrong."
+        coherence:
+          three: "The tally table, graphs and note follow each other, and each graph has a title, labels and a key or scale."
+          two: "Mostly clear; a title, label or scale is missing."
+          one: "The data, graphs and note do not connect."
+        excellence: "Explains why a line graph would not suit this data."
+      criteria:
+        - name: Collects the data
+          outcome: p4-mtc-08-a
+          evidence: The tally table
+          further_practice: Answers are missed or counted twice.
+          developing: Most answers are tallied correctly.
+          demonstrating: Every answer is tallied once and grouped correctly.
+        - name: Draws the graphs
+          outcome: p4-mtc-08-b
+          evidence: The pictograph and bar graph
+          further_practice: The graphs do not match the data.
+          developing: The graphs match with weak labels.
+          demonstrating: Both graphs match the data and are titled and labelled.
+        - name: Explains the graphs
+          outcome: p4-mtc-08-c
+          evidence: The note to the cook
+          further_practice: Does not say what the graphs show.
+          developing: Says what the graphs show without advice.
+          demonstrating: Explains the graphs and advises the cook.
+
+  - code: p4-mtc-09
+    name: Money
+    term: 3
+    periods: 16
+    pages: 4, 15
+    competency: The learner recognises Uganda's coins and notes and uses money honestly to buy, sell, give change and work out profit and loss.
+    subtopics:
+      - {code: p4-mtc-09-1, name: "Uganda's coins and notes"}
+      - {code: p4-mtc-09-2, name: "Adding, subtracting and changing money"}
+      - {code: p4-mtc-09-3, name: "Buying and selling"}
+      - {code: p4-mtc-09-4, name: "Profit and loss"}
+    outcomes:
+      - {code: p4-mtc-09-a, subtopic: p4-mtc-09-1, kinds: [k], text: "Identify Uganda's coins and notes and make the same sum of money in different ways."}
+      - {code: p4-mtc-09-b, subtopic: p4-mtc-09-2, kinds: [s], text: "Add, subtract and change sums of money in shillings."}
+      - {code: p4-mtc-09-c, subtopic: p4-mtc-09-3, kinds: [s, v], text: "Buy and sell in role play, giving and checking change honestly."}
+      - {code: p4-mtc-09-d, subtopic: p4-mtc-09-4, kinds: [u], text: "Work out simple profit and loss and explain what each means."}
+    activities:
+      - Describe and sort coins and notes, using real or play money.
+      - Role play buying and selling at a classroom shop the learners stock and price.
+      - List the shop's goods and prices in English.
+      - Work out problems on profit and loss from the shop.
+    assessment:
+      - Observe learners in role play as they pay and give change.
+      - Look at learners' price lists and sums of money.
+      - Ask learners to explain whether a sale made a profit or a loss.
+    skills: [mathematics-ict, communication]
+    values: [honesty, integrity]
+    issues: [socio-economic]
+    integration:
+      title: Selling mandazi at the school fair
+      situation: Your group bought 40 mandazi for 8,000 shillings to sell at the school fair at 300 shillings each. By the end of the fair you had sold 35 and 5 were left. A buyer paid for 3 mandazi with a 1,000 shilling note.
+      support: Uganda's coins are 50, 100, 200, 500 and 1,000 shillings; its notes start at 1,000 shillings.
+      tasks:
+        - Show two different ways of paying 900 shillings with Uganda's coins.
+        - Work out the change the buyer should get.
+        - Find how much money the group made from the 35 mandazi sold.
+        - Say whether the group made a profit or a loss, and how much.
+      output: The ways of paying, the change, the money made and the profit or loss with working and a sentence explaining it.
+      materials: Play money and exercise book.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p4-mtc-09-a, p4-mtc-09-b, p4-mtc-09-c, p4-mtc-09-d]
+      skills: [mathematics-ict, communication]
+      issues: [socio-economic]
+      objective: Uses money to buy, sell and work out the profit of a fair stall.
+      teacher_notes: "Expected results: change of 100 shillings; 10,500 shillings made; a profit of 2,500 shillings."
+      grid:
+        relevance:
+          three: "Answers the group fully: two ways to pay, the change, the money made and the profit or loss."
+          two: "Answers most parts; the profit or loss is missing."
+          one: "Works with money but does not answer the group's questions."
+        accuracy:
+          three: "The coins, change, takings and profit are all right."
+          two: "Most are right; one amount is wrong."
+          one: "Most amounts are wrong."
+        coherence:
+          three: "Each answer is worked step by step and the sentence explains the profit clearly."
+          two: "Mostly clear; a step or the explanation is missing."
+          one: "Amounts are written with no working."
+        excellence: "Suggests a fair price for the 5 mandazi left so the group gains without cheating buyers."
+      criteria:
+        - name: Uses coins and notes
+          outcome: p4-mtc-09-a
+          evidence: The ways of paying
+          further_practice: The coins do not make 900 shillings.
+          developing: Shows one way only.
+          demonstrating: Shows two correct ways.
+        - name: Works with money
+          outcome: p4-mtc-09-b
+          evidence: The money made
+          further_practice: The takings are wrong.
+          developing: The method is right with a slip.
+          demonstrating: The takings are right.
+        - name: Gives change honestly
+          outcome: p4-mtc-09-c
+          evidence: The buyer's change
+          further_practice: The change is wrong.
+          developing: The change is right without working.
+          demonstrating: The change is right and checked.
+        - name: Finds the profit or loss
+          outcome: p4-mtc-09-d
+          evidence: The profit and the sentence
+          further_practice: Confuses profit and loss.
+          developing: Finds the profit with a slip.
+          demonstrating: Finds the profit and explains it.
+
+  - code: p4-mtc-10
+    name: Time
+    term: 3
+    periods: 16
+    pages: 4, 16
+    competency: The learner reads calendars and clocks, changes units of time, finds how long things take and plans their own time.
+    subtopics:
+      - {code: p4-mtc-10-1, name: "Days, months and the calendar"}
+      - {code: p4-mtc-10-2, name: "Telling time"}
+      - {code: p4-mtc-10-3, name: "Changing units and finding duration"}
+    outcomes:
+      - {code: p4-mtc-10-a, subtopic: p4-mtc-10-1, kinds: [k], text: "Name the days of the week and the months of the year in order and read a calendar."}
+      - {code: p4-mtc-10-b, subtopic: p4-mtc-10-2, kinds: [s], text: "Tell the time in hours and minutes on analogue and digital clocks, in English and their local language."}
+      - {code: p4-mtc-10-c, subtopic: p4-mtc-10-3, kinds: [s], text: "Change units of time, such as weeks to days and hours to minutes, and find how long an activity takes."}
+      - {code: p4-mtc-10-d, subtopic: p4-mtc-10-3, kinds: [v, gs], text: "Plan their own time with a weekly timetable for homework and duties."}
+    activities:
+      - Tell the time on real or model clocks.
+      - Make a monthly calendar for the classroom wall.
+      - Make a weekly homework timetable in the exercise book.
+      - Work out how long lessons, journeys and games last.
+    assessment:
+      - Ask learners to tell the time on both kinds of clock.
+      - Look at learners' calendars and timetables.
+      - Look at learners' working for changing units and durations.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [life-skills]
+    integration:
+      title: Planning visiting day
+      situation: Visiting day is on the last Saturday of the month. Parents arrive at 9:00 in the morning and leave at 1:30 in the afternoon. The head teacher wants a programme with a 45 minute class display, a 30 minute football match, a 1 hour 15 minute meeting and lunch.
+      support: The programme must fit between the parents' arrival and their leaving, with no gaps.
+      tasks:
+        - Find the date of visiting day on this month's calendar.
+        - Find how long the parents stay, in hours and minutes and in minutes.
+        - Plan the programme, giving the start and end time of each item, and show the times on clock faces.
+        - Find how long is left for lunch.
+      output: The date, a programme with start and end times, clock faces for each start time and the length of lunch.
+      materials: Calendar, model clock and paper.
+      minutes: 40
+      evidence: [written_report, recommended_solution]
+      outcomes: [p4-mtc-10-a, p4-mtc-10-b, p4-mtc-10-c, p4-mtc-10-d]
+      skills: [critical-thinking, communication]
+      issues: [life-skills]
+      objective: Uses time to plan visiting day without gaps.
+      teacher_notes: "Expected results: a stay of 4 hours 30 minutes, or 270 minutes, and the display, match and meeting take 150 minutes, which leaves 2 hours, or 120 minutes, for lunch."
+      grid:
+        relevance:
+          three: "Gives the head teacher the date and a full programme that fits the parents' visit, with lunch."
+          two: "Gives most of it; the date or lunch is missing."
+          one: "Works with times but does not plan the day."
+        accuracy:
+          three: "The date, the length of the visit, every start and end time and the clock faces are right."
+          two: "Mostly right; one time or clock face is wrong."
+          one: "Most times are wrong."
+        coherence:
+          three: "The programme runs in time order with no gaps, and the clocks match it."
+          two: "Mostly in order; a gap or overlap remains."
+          one: "Items are listed with no times in order."
+        excellence: "Shows the programme on a time line from 9:00 to 1:30."
+      criteria:
+        - name: Reads the calendar
+          outcome: p4-mtc-10-a
+          evidence: The date of visiting day
+          further_practice: The date is wrong.
+          developing: Finds the Saturday but not the last one.
+          demonstrating: The date is right.
+        - name: Tells the time
+          outcome: p4-mtc-10-b
+          evidence: The clock faces
+          further_practice: The clocks are wrong.
+          developing: Most clocks are right.
+          demonstrating: Every clock is right.
+        - name: Changes units and finds durations
+          outcome: p4-mtc-10-c
+          evidence: The length of the visit and of lunch
+          further_practice: The durations are wrong.
+          developing: One duration is right.
+          demonstrating: Both durations are right in both units.
+        - name: Plans the time
+          outcome: p4-mtc-10-d
+          evidence: The programme
+          further_practice: The programme does not fit the visit.
+          developing: The programme fits with a gap or overlap.
+          demonstrating: The programme fits exactly with no gaps.
+
+  - code: p4-mtc-11
+    name: Length, Mass and Capacity
+    term: 3
+    periods: 20
+    pages: 4, 17
+    competency: The learner measures length, mass and capacity with standard instruments and units, finds perimeters and areas of simple figures and chooses the right unit to solve everyday problems.
+    subtopics:
+      - {code: p4-mtc-11-1, name: "Standard instruments and units"}
+      - {code: p4-mtc-11-2, name: "Measuring length, mass and capacity"}
+      - {code: p4-mtc-11-3, name: "Perimeter and area"}
+      - {code: p4-mtc-11-4, name: "Problems with measures"}
+    outcomes:
+      - {code: p4-mtc-11-a, subtopic: p4-mtc-11-1, kinds: [u], text: "Explain why standard units are needed and name the instruments and units for length, mass and capacity."}
+      - {code: p4-mtc-11-b, subtopic: p4-mtc-11-2, kinds: [s], text: "Measure length in metres, centimetres and millimetres, mass in kilograms and grams and capacity in litres and millilitres."}
+      - {code: p4-mtc-11-c, subtopic: p4-mtc-11-3, kinds: [s], text: "Find the perimeter of squares, rectangles and triangles and the area of squares and rectangles."}
+      - {code: p4-mtc-11-d, subtopic: p4-mtc-11-4, kinds: [s, gs], text: "Choose the right unit and solve simple problems with length, mass, capacity and distance."}
+    activities:
+      - Measure the same length with different learners' feet and discuss why the results differ.
+      - In pairs, measure each other's height with a standard instrument.
+      - Make a table of units of length, mass and capacity with their short forms.
+      - Measure the perimeter of the playground and find areas by counting squares.
+    assessment:
+      - Observe learners as they choose and read measuring instruments.
+      - Look at learners' tables of units.
+      - Look at learners' working for perimeter, area and problems.
+    skills: [mathematics-ict, cooperation]
+    values: [honesty]
+    issues: [health]
+    integration:
+      title: Getting ready for sports day
+      situation: The games teacher needs a rectangular resting area 8 metres long and 5 metres wide marked with rope, and porridge and sugar shared among the 4 athletics teams. She has a 30 metre rope, 12 litres of porridge and 2 kilograms of sugar.
+      support: A cup holds 250 millilitres. One litre is 1,000 millilitres and one kilogram is 1,000 grams.
+      tasks:
+        - Name the instrument you would use to measure the rope, the porridge and the sugar.
+        - Find the perimeter and the area of the resting area and say whether the rope is long enough.
+        - Find how many cups of porridge the 12 litres give.
+        - Share the sugar equally among the 4 teams in grams.
+      output: The instruments named, the perimeter and area with working, the rope decision, the cups of porridge and each team's sugar.
+      materials: Tape measure, rope, measuring jug, scales and exercise book.
+      minutes: 60
+      evidence: [data_calculations, recommended_solution]
+      outcomes: [p4-mtc-11-a, p4-mtc-11-b, p4-mtc-11-c, p4-mtc-11-d]
+      skills: [mathematics-ict, cooperation]
+      issues: [health]
+      objective: Uses measures to prepare the field and food for sports day.
+      teacher_notes: "Expected results: a perimeter of 26 metres, so the rope is long enough; an area of 40 square metres; 48 cups of porridge; 500 grams of sugar a team. Groups may measure real rope and water."
+      grid:
+        relevance:
+          three: "Answers the games teacher on everything: the instruments, the rope, the area, the porridge and the sugar."
+          two: "Answers most of her questions; one is missing."
+          one: "Measures or calculates but does not answer her questions."
+        accuracy:
+          three: "The instruments, units, perimeter, area, cups and grams are all right."
+          two: "Most are right; one unit or answer is wrong."
+          one: "Most units or answers are wrong."
+        coherence:
+          three: "Each answer is worked in order with its unit, and the rope decision follows from the perimeter."
+          two: "Mostly clear; units are missing in places."
+          one: "Numbers are given with no units or working."
+        excellence: "Draws the resting area to scale on squared paper with its sides labelled."
+      criteria:
+        - name: Names instruments and units
+          outcome: p4-mtc-11-a
+          evidence: The instruments named
+          further_practice: The instruments are wrong.
+          developing: Names two of the three instruments.
+          demonstrating: Names all three with their units.
+        - name: Measures and converts
+          outcome: p4-mtc-11-b
+          evidence: The cups and the grams
+          further_practice: The conversions are wrong.
+          developing: One conversion is right.
+          demonstrating: Both conversions are right.
+        - name: Finds perimeter and area
+          outcome: p4-mtc-11-c
+          evidence: The perimeter and area
+          further_practice: Perimeter and area are confused.
+          developing: One is right.
+          demonstrating: Both are right with units.
+        - name: Solves the problems
+          outcome: p4-mtc-11-d
+          evidence: The rope decision and sharing
+          further_practice: The decisions do not follow from the working.
+          developing: One decision is right.
+          demonstrating: Every decision is right and explained.
+
+  - code: p4-mtc-12
+    name: Equations without Letters
+    term: 3
+    periods: 8
+    pages: 4, 18
+    competency: The learner finds missing numbers in simple equations without letters and changes everyday word problems into such equations.
+    subtopics:
+      - {code: p4-mtc-12-1, name: "Simple equations without letters"}
+    outcomes:
+      - {code: p4-mtc-12-a, subtopic: p4-mtc-12-1, kinds: [u], text: "Use the link between addition and subtraction, and between multiplication and division, to find a missing number."}
+      - {code: p4-mtc-12-b, subtopic: p4-mtc-12-1, kinds: [s, gs], text: "Change simple word problems into equations without letters and solve them."}
+    activities:
+      - In pairs, solve equations such as 4 + ? = 13 and 7 × ? = 42, then make up others.
+      - Write related sentences using addition and subtraction, and multiplication and division.
+      - Turn story problems told in class into equations.
+    assessment:
+      - Look at learners' solutions to missing number equations.
+      - Ask learners to write the related sentence for an equation.
+      - Listen to learners explain how they wrote a story as an equation.
+    skills: [critical-thinking, communication]
+    values: [hard-work]
+    issues: [socio-economic]
+    integration:
+      title: Counting the farmer's eggs
+      situation: A poultry farmer near the school packs eggs in trays of 30. On Monday she filled some trays and had 240 eggs packed. On Tuesday she packed 75 eggs before lunch and some more after lunch, 180 in all. She asks the class to help her find the missing numbers.
+      support: Every tray is full.
+      tasks:
+        - Write an equation without letters for Monday's trays and solve it.
+        - Write an equation without letters for the eggs packed on Tuesday after lunch and solve it.
+        - Check each answer with the related multiplication or addition.
+      output: Two equations without letters, their solutions and the checks.
+      materials: Exercise book and pencil.
+      minutes: 40
+      evidence: [data_calculations, written_report]
+      outcomes: [p4-mtc-12-a, p4-mtc-12-b]
+      skills: [critical-thinking, communication]
+      issues: [socio-economic]
+      objective: Uses equations without letters to help a farmer count her eggs.
+      teacher_notes: "Expected results: 30 × ? = 240 gives 8 trays; 75 + ? = 180 gives 105 eggs."
+      grid:
+        relevance:
+          three: "Answers both of the farmer's questions with an equation and a check."
+          two: "Answers one question fully and the other in part."
+          one: "Works with numbers but does not answer the farmer."
+        accuracy:
+          three: "Both equations fit the stories and both answers and checks are right."
+          two: "One equation or answer is wrong."
+          one: "The equations do not fit the stories."
+        coherence:
+          three: "Each equation is written, solved and checked in order."
+          two: "Mostly in order; a check is missing."
+          one: "Answers are given with no equation."
+        excellence: "Makes up a third egg story for a partner and solves their reply."
+      criteria:
+        - name: Uses related operations
+          outcome: p4-mtc-12-a
+          evidence: The solutions and checks
+          further_practice: The missing numbers are wrong.
+          developing: One missing number is right.
+          demonstrating: Both are right and checked.
+        - name: Writes equations from stories
+          outcome: p4-mtc-12-b
+          evidence: The two equations
+          further_practice: The equations do not fit the stories.
+          developing: One equation fits its story.
+          demonstrating: Both equations fit their stories.
+
+projects:
+  - code: p4-mtc-project-1
+    title: Our school in numbers
+    driving_question: "How can we show visitors our school in numbers they understand at a glance?"
+    type: research
+    problem: Visitors on visiting day know little about the school. Count, measure and show the school in numbers on a display the class presents to them.
+    background: Numbers, measures and graphs tell a school's story quickly when they are counted carefully and shown clearly.
+    delivers: A tally of learners in each class, a bar graph of the classes, the measures of the classroom and its perimeter and area, a pictograph of one more count the class chooses and a short talk for visitors.
+    materials: Tape measure, squared paper, manila card, ruler and coloured pencils.
+    weeks: 3
+    objectives:
+      - Choose what to count and plan who counts it.
+      - Count learners and other things with tally marks and measure the classroom.
+      - Draw the graphs and work out the perimeter and area.
+      - Present the display to visitors.
+    safety: Groups stay within the school compound and count with the class teacher's permission.
+    reflection: What did counting and measuring the school teach you about it that you did not know?
+    topics: [p4-mtc-02, p4-mtc-08, p4-mtc-11]
+    outcomes: [p4-mtc-02-a, p4-mtc-08-a, p4-mtc-08-b, p4-mtc-11-c]
+    skills: [mathematics-ict, communication, cooperation]
+    issues: [citizenship]
+    objective: Counts, measures and shows the school in numbers for visitors.
+    teacher_notes: Each group owns one count or measure; every learner keeps their own tally and drawing.
+    milestones:
+      - {title: "Plan the counts", description: "Agree what to count and measure and who does each.", evidence: research_notes}
+      - {title: "Count and measure", description: "Count with tally marks and measure the classroom.", evidence: observation_records}
+      - {title: "Draw and work out", description: "Draw the graphs and work out the perimeter and area.", evidence: data_calculations}
+      - {title: "Present the display", description: "Present the display to visitors on visiting day.", evidence: presentation_notes}
+    criteria:
+      - name: Counts and writes numbers
+        outcome: p4-mtc-02-a
+        evidence: The tallies and totals
+        further_practice: The totals are wrong.
+        developing: Most totals are right.
+        demonstrating: Every total is right and written in figures and words.
+      - name: Collects data
+        outcome: p4-mtc-08-a
+        evidence: The tally tables
+        further_practice: The tallies are incomplete.
+        developing: Most tallies are complete.
+        demonstrating: Every tally is complete and grouped.
+      - name: Shows data
+        outcome: p4-mtc-08-b
+        evidence: The graphs
+        further_practice: The graphs do not match the data.
+        developing: The graphs match with weak labels.
+        demonstrating: The graphs match and are titled and labelled.
+      - name: Finds perimeter and area
+        outcome: p4-mtc-11-c
+        evidence: The classroom measures
+        further_practice: Perimeter and area are confused.
+        developing: One is right.
+        demonstrating: Both are right with units.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what the numbers taught them about the school.
+
+  - code: p4-mtc-project-2
+    title: A fair snack stall for sports day
+    driving_question: "How can our class run a snack stall that is fair to buyers and does not lose money?"
+    type: entrepreneurship
+    problem: The class wants to sell snacks on sports day to buy a football. Plan, run and report on a stall that charges fair prices and makes a small profit.
+    background: A stall makes a profit when it sells for more than it spends, but buyers return only if prices are fair and change is honest.
+    delivers: A price list, a record of sales by the hour, the money made and the profit or loss with working, a bar graph of sales and a report presented to the class and the head teacher.
+    materials: Play money or tokens, exercise book, squared paper and a box for takings kept by the teacher.
+    weeks: 3
+    objectives:
+      - Agree the snacks, find their cost and set fair prices.
+      - Record each sale and the change given.
+      - Work out the money made and the profit or loss and draw a graph of sales.
+      - Present the result and what to change next time.
+    safety: The class teacher keeps any real money; snacks are handled with clean hands.
+    reflection: What did running the stall teach you about honesty and fair prices?
+    topics: [p4-mtc-09, p4-mtc-03, p4-mtc-08]
+    outcomes: [p4-mtc-09-b, p4-mtc-09-c, p4-mtc-09-d, p4-mtc-08-b]
+    skills: [mathematics-ict, communication, cooperation]
+    issues: [socio-economic]
+    objective: Uses money and data to run and report on a fair snack stall.
+    teacher_notes: Tokens may stand in for money. Each learner keeps their own sales record and writes their own part of the report.
+    milestones:
+      - {title: "Plan the stall", description: "Agree the snacks, their cost and fair prices.", evidence: research_notes}
+      - {title: "Run the stall", description: "Record each sale and the change given.", evidence: observation_records}
+      - {title: "Work it out", description: "Work out the money made and the profit or loss, and draw the graph.", evidence: data_calculations}
+      - {title: "Present the result", description: "Present the result to the class and the head teacher.", evidence: presentation_notes}
+    criteria:
+      - name: Works with money
+        outcome: p4-mtc-09-b
+        evidence: The money made
+        further_practice: The takings are wrong.
+        developing: The method is right with a slip.
+        demonstrating: The takings are right.
+      - name: Sells honestly
+        outcome: p4-mtc-09-c
+        evidence: The sales record
+        further_practice: Change is often wrong.
+        developing: Change is mostly right.
+        demonstrating: Every change given is right and recorded.
+      - name: Finds the profit or loss
+        outcome: p4-mtc-09-d
+        evidence: The working
+        further_practice: Confuses profit and loss.
+        developing: The amount has a slip.
+        demonstrating: The amount is right and explained.
+      - name: Shows the sales
+        outcome: p4-mtc-08-b
+        evidence: The bar graph
+        further_practice: The graph does not match the record.
+        developing: The graph matches with weak labels.
+        demonstrating: The graph matches and is titled and labelled.
+      - name: Reflects on the project
+        evidence: The reflection
+        further_practice: Describes what happened only.
+        developing: Says what they learnt in general terms.
+        demonstrating: Explains clearly what they learnt about honesty and fair prices.

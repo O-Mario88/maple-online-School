@@ -204,7 +204,7 @@ func (s *PostgresStore) Recordings(ctx context.Context, lessonID int64) ([]Recor
 	}
 	out := make([]Recording, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toRecording(dbgen.LessonsLessonrecording(r)))
+		out = append(out, toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID))
 	}
 	return out, nil
 }
@@ -217,7 +217,7 @@ func (s *PostgresStore) Recording(ctx context.Context, recordingID int64) (Recor
 	if err != nil {
 		return Recording{}, fmt.Errorf("get recording: %w", err)
 	}
-	return toRecording(dbgen.LessonsLessonrecording(r)), nil
+	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
 }
 
 func (s *PostgresStore) CreateRecording(ctx context.Context, lessonID int64, link string, seconds int32) (Recording, error) {
@@ -225,7 +225,7 @@ func (s *PostgresStore) CreateRecording(ctx context.Context, lessonID int64, lin
 	if err != nil {
 		return Recording{}, fmt.Errorf("create recording: %w", err)
 	}
-	return toRecording(r), nil
+	return toRecording(r.ID, r.Url, r.Duration, r.CreatedAt, r.LessonID), nil
 }
 
 func (s *PostgresStore) DeleteRecording(ctx context.Context, recordingID int64) error {
@@ -295,8 +295,8 @@ func toNote(r dbgen.LessonsLessonnote) Note {
 	return Note{ID: r.ID, ContentBlocks: r.ContentBlocks, CreatedAt: r.CreatedAt.Time, UpdatedAt: r.UpdatedAt.Time, Lesson: r.LessonID}
 }
 
-func toRecording(r dbgen.LessonsLessonrecording) Recording {
-	return Recording{ID: r.ID, URL: r.Url, Duration: r.Duration, CreatedAt: r.CreatedAt.Time, Lesson: r.LessonID}
+func toRecording(id int64, url string, seconds int32, created pgtype.Timestamptz, lesson int64) Recording {
+	return Recording{ID: id, URL: url, Duration: seconds, CreatedAt: created.Time, Lesson: lesson}
 }
 
 func writeErr(err error, action string) error {

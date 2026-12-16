@@ -17,6 +17,14 @@ export interface EarningsTransactionRow {
   status: 'Completed' | 'In Escrow';
 }
 
+export interface EarningsPayoutRow {
+  provider: 'mtn' | 'airtel' | 'bank';
+  destination: string;
+  amount: string;
+  reference: string;
+  paidAt: string;
+}
+
 export const earningsLedger = {
   dateRange: 'Oct 1, 2026 – Oct 31, 2026',
   totalEarnings: 'UGX 12,480,000',
@@ -30,6 +38,10 @@ export const earningsLedger = {
   unlockedBalance: 'UGX 4,830,000',
   unlockedDetail: 'Available for payout',
   lifetimeEarnings: 'UGX 68,420,000',
+  /** Teaching impact: active classes, learners in them, resources sold. */
+  classesCount: 4,
+  learnersCount: 102,
+  resourcesSold: 18,
   lifetimeDetail: 'Since joining • 0% platform fee on BYOS',
   availableBalanceVal: '4,830,000',
   defaultPhone: '+256 772 123 456',
@@ -148,6 +160,10 @@ export const earningsLedger = {
       primary: false,
     },
   ],
+  payouts: [
+    { provider: 'mtn', destination: '+256 772 123 456', amount: '14,500,000', reference: 'PAY-2026-1001', paidAt: '2026-11-04T10:00:00Z' },
+    { provider: 'airtel', destination: '+256 751 987 654', amount: '7,000,000', reference: 'PAY-2026-1114', paidAt: '2026-11-21T14:30:00Z' },
+  ] as EarningsPayoutRow[],
 };
 
 export type EarningsLedger = typeof earningsLedger;

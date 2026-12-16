@@ -1,0 +1,35 @@
+# KICD Grade 4 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 4"
+subject: KE_AGRI
+design:
+  code: "kicd-g4-agriculture"
+  title: "KICD Grade 4 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/1xfUKusjuRlNi22arhYCWy3IS_obPhcvL/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Conservation of Resources"
+    sub_strands:
+      - {number: 1, name: "Soil Conservation", lessons: 7}
+      - {number: 2, name: "Water Conservation", lessons: 7}
+      - {number: 3, name: "Fuel Conservation", lessons: 7}
+      - {number: 4, name: "Conserving Wild Animals", lessons: 8}
+  - number: 2
+    name: "Food Production Processes"
+    sub_strands:
+      - {number: 1, name: "Direct Sowing of Tiny Seeds", lessons: 8}
+      - {number: 2, name: "Growing Fruits", lessons: 16}
+      - {number: 3, name: "Uses of Domestic Animals", lessons: 8}
+      - {number: 4, name: "Balanced Meal", lessons: 9}
+      - {number: 5, name: "Cooking Food", lessons: 11}
+  - number: 3
+    name: "Hygiene Practices"
+    sub_strands:
+      - {number: 1, name: "Personal Hygiene", lessons: 10}
+      - {number: 2, name: "Domestic Hygiene", lessons: 9}
+      - {number: 3, name: "Cleaning Personal Protective Equipment", lessons: 9}
+  - number: 4
+    name: "Production Techniques"
+    sub_strands:
+      - {number: 1, name: "Making Tacking Stitches", lessons: 11}

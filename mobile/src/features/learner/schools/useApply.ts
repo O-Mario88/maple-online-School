@@ -20,6 +20,8 @@ export interface ApplyActions {
   /** Sends the form to the school, with the learner's consent. */
   submit: (schoolId: string, form: ApplicationForm) => Promise<void>;
   setSaved: (schoolId: string, on: boolean) => Promise<void>;
+  /** Keeps the half-filled form on Maple for the learner, so it is there on any device. Never sent to the school. */
+  saveDraft?: (schoolId: string, form: ApplicationForm, step: StepKey) => Promise<void>;
   /** Lets the learner choose a file: its name, or null if they cancelled. Undefined where the app can't open files. */
   pickFile?: () => Promise<string | null>;
 }
@@ -51,7 +53,7 @@ function feeNote(fee: number | null, school: string, live: boolean): string {
 export function useApply(network: Net, school: SchoolCard, actions?: ApplyActions) {
   // The school's own form, where it has one.
   const net: Net = { ...network, apply: formFor(network.apply, school) };
-  if (net.apply.draft) seedApplication(net.apply.draft.schoolId, net.apply.draft.form);
+  if (net.apply.draft) seedApplication(net.apply.draft.schoolId, net.apply.draft.form, net.apply.draft.step);
   const saved = useApplications()[school.id];
   const sentOnMaple = net.applications.some((x) => x.schoolId === school.id && x.submitted);
   const [form, setForm] = useState<ApplicationForm>(saved?.form ?? blankForm(net.apply.programs[0] ?? ''));
@@ -66,8 +68,13 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
   const index = STEPS.findIndex((x) => x.key === step);
   const thisYear = Number(today.slice(0, 4));
 
-  const persist = (next: Partial<{ form: ApplicationForm; step: StepKey; submitted: boolean }> = {}) =>
-    saveApplication({ schoolId: school.id, form: next.form ?? form, step: next.step ?? step, submitted: next.submitted ?? submitted });
+  const persist = (next: Partial<{ form: ApplicationForm; step: StepKey; submitted: boolean }> = {}) => {
+    const kept = { schoolId: school.id, form: next.form ?? form, step: next.step ?? step, submitted: next.submitted ?? submitted };
+    saveApplication(kept);
+    // Once started on Maple, an unsent application's draft is kept there too.
+    if (!actions?.saveDraft || !started.current || kept.submitted) return;
+    actions.saveDraft(school.id, kept.form, kept.step).catch(() => toast('Your draft is kept on this device; Maple couldn’t save it just now.'));
+  };
   // Counted once the learner moves on or saves. If it fails, the next try (or submitting) starts it.
   const start = () => {
     if (!actions || started.current) return;
@@ -149,7 +156,8 @@ export function useApply(network: Net, school: SchoolCard, actions?: ApplyAction
     saveLater: () => {
       start();
       persist();
-      toast(submitted ? 'Your application is with the school.' : 'Saved on this device. Continue any time from the School Network.');
+      const kept = actions ? 'Saved. Continue any time from the School Network.' : 'Saved on this device. Continue any time from the School Network.';
+      toast(submitted ? 'Your application is with the school.' : kept);
       router.push('/learn/schools' as Href);
     },
     backToProfile: () => {

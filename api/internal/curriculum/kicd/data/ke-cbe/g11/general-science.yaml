@@ -1,0 +1,31 @@
+# KICD Grade 11 General Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_GEN_SCI
+design:
+  code: "kicd-g11-general-science"
+  title: "KICD Grade 11 General Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1vWVsPhCo-L0RIDc8IQek9f8TNXqc8XgU/preview"
+strands:
+  - number: 1
+    name: "Life Science"
+    sub_strands:
+      - {number: 1, name: "Transport in Animals"}
+      - {number: 2, name: "Gaseous Exchange"}
+      - {number: 3, name: "Human Reproduction"}
+      - {number: 4, name: "Response and Coordination"}
+      - {number: 5, name: "Human Nervous System"}
+      - {number: 6, name: "Sensory and Endocrine System"}
+  - number: 2
+    name: "Matter and Chemical Reactions"
+    sub_strands:
+      - {number: 1, name: "Salts II"}
+      - {number: 2, name: "The Mole"}
+      - {number: 3, name: "Hydrocarbons"}
+  - number: 3
+    name: "Natural Physical Science"
+    sub_strands:
+      - {number: 1, name: "Thin Lenses"}
+      - {number: 2, name: "Newton's Laws of Motion"}
+      - {number: 3, name: "Uniform Circular Motion"}
+      - {number: 4, name: "Heating Effect of Current"}

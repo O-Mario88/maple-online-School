@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { SchoolDesk, SchoolPhoneTop } from '@/features/portal/PortalFrame';
+import { SchoolDesk } from '@/features/portal/PortalFrame';
 import { Bar, Card, CardHead, IconTile, Pill } from '@/features/portal/PortalParts';
 import { PremiumTiles } from '@/features/portal/Premium';
 import { BLUE, BODY, CANVAS, LINE, MUTED, NAVY, SOFT, TONES, type Tone, WHITE } from '@/features/portal/tokens';
@@ -30,7 +30,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Student Ledger', icon: 'doc', href: '/admin/finance/ledger' },
   { label: 'Accounting', icon: 'chart', href: '/admin/finance/accounting' },
   { label: 'School Growth', icon: 'pulse', href: '/admin/growth' },
-  { label: 'Community', icon: 'people', href: '/admin/community' },
+  { label: 'School Network', icon: 'globe', href: '/network/school' },
   { label: 'Rosters', icon: 'columns', href: '/admin/rosters' },
   { label: 'Communication', icon: 'chat', href: '/messages' },
   { label: 'School Profile', icon: 'building', href: '/admin/school-profile' },
@@ -41,7 +41,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
 export interface AdminMe {
   name: string;
   role: string;
-  avatar: number;
+  avatar?: number;
   initial: string;
   notifications: number;
 }
@@ -63,11 +63,9 @@ export function AdminDesk({ me, search, active, children }: { me: AdminMe; searc
 }
 
 /** A school-admin phone page: header, scrolling body and an optional fixed footer. */
-export function AdminPhone({ me, children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
-  const shown = useAdminMe(me);
+export function AdminPhone({ children, footer }: { me: AdminMe; children: ReactNode; footer?: ReactNode }) {
   return (
     <View style={styles.phoneRoot}>
-      <SchoolPhoneTop initial={shown.initial} notifications={shown.notifications} />
       <ScrollView contentContainerStyle={styles.phoneScroll} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
@@ -120,7 +118,7 @@ export function SelectBox({
       style={[styles.select, label ? styles.selectTall : null, width ? { width } : null, style]}
       onPress={next}
       accessibilityRole="button"
-      accessibilityLabel={`${label ?? 'Filter'}: ${value}. Tap to change`}>
+      accessibilityHint="Shows the next choice">
       <View style={styles.flex}>
         {label ? <Text style={styles.selectLabel}>{label}</Text> : null}
         <Text style={[styles.selectValue, label ? styles.selectValueTall : null]} numberOfLines={1}>
@@ -370,7 +368,7 @@ export function MiniBtn({ label, icon, onPress, tone = 'blue', style }: { label:
 /** A phone menu row: tinted icon tile, title, line and a chevron. */
 export function MenuRow({ icon, tone, title, body, onPress, right }: { icon: IconName; tone: Tone; title: string; body: string; onPress: () => void; right?: ReactNode }) {
   return (
-    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}: ${body}`}>
+    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="button">
       <IconTile icon={icon} tone={tone} size={46} radius={12} />
       <View style={styles.flex}>
         <Text style={styles.menuTitle} numberOfLines={2}>
@@ -424,7 +422,7 @@ export function ListRow({ lead, title, body, right, last = false, onPress }: { l
 }
 
 /** A round photo. */
-export function Face({ source, size = 36 }: { source: number; size?: number }) {
+export function Face({ source, size = 36 }: { source: number | { uri: string } | null; size?: number }) {
   return <Image decorative source={source} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
 }
 
@@ -451,7 +449,13 @@ export function Steps({ steps, current, done = [], compact = false, onPick }: { 
         return (
           <View key={s.title} style={[styles.stepWrap, compact && styles.stepWrapCompact]}>
             {i > 0 && !compact ? <View style={styles.stepLine} /> : null}
-            <Pressable style={[styles.step, compact && styles.stepCompact]} onPress={() => onPick?.(i)} disabled={!onPick} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`Step ${i + 1}: ${s.title}`}>
+            <Pressable
+              style={[styles.step, compact && styles.stepCompact]}
+              onPress={() => onPick?.(i)}
+              disabled={!onPick}
+              accessibilityRole={onPick ? 'button' : undefined}
+              accessibilityState={onPick ? { selected: on } : undefined}
+              aria-current={on ? 'step' : undefined}>
               <View style={[styles.stepDot, compact && styles.stepDotCompact, on && styles.stepDotOn, fin && !on && styles.stepDotDone]}>
                 {fin && !on ? <Icon name="check" size={18} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
               </View>

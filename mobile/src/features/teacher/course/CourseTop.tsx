@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Image } from "@/components/picture";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/icon";
@@ -13,7 +13,6 @@ import {
   Pill,
   TButton,
 } from "@/features/teacher/frame/TeacherParts";
-import { toast } from "@/lib/toast";
 import type { CourseBuilder } from "@/mock/teacher-course";
 
 import type { Builder } from "./useCourseBuilder";
@@ -29,7 +28,7 @@ export function CourseHeader({ c, b }: { c: CourseBuilder; b: Builder }) {
         source={k.thumb}
         style={styles.thumb}
         contentFit="cover"
-        accessibilityLabel="Subject cover: maths on a chalkboard"
+        accessibilityLabel={`Cover of ${k.title}`}
       />
       <View style={styles.flex}>
         <View style={styles.titleRow}>
@@ -95,17 +94,13 @@ function Actions({ c, b }: { c: CourseBuilder; b: Builder }) {
           {
             label: "Duplicate subject",
             icon: "grid",
-            onPress: () =>
-              toast("A copy of this subject was saved to your drafts."),
+            onPress: b.duplicateCourse,
           },
           {
             label: "Archive subject",
             icon: "folder",
             danger: true,
-            onPress: () =>
-              toast(
-                "Archiving needs the subject to be unpublished first. It is still a draft.",
-              ),
+            onPress: b.archiveCourse,
           },
         ]}
       >
@@ -136,7 +131,7 @@ function Meta({
 export function CourseHeaderPhone({ c, b }: { c: CourseBuilder; b: Builder }) {
   return (
     <View style={styles.headerP}>
-      <Image source={c.course.thumb} style={styles.thumbP} contentFit="cover" />
+      <Image decorative source={c.course.thumb} style={styles.thumbP} contentFit="cover" />
       <View style={styles.flex}>
         <Text style={styles.titleP}>{c.course.title}</Text>
         <Text

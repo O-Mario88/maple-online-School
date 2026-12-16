@@ -1,0 +1,32 @@
+# KICD Grade 11 Woodwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_WOOD_TECH
+design:
+  code: "kicd-g11-woodwork"
+  title: "KICD Grade 11 Woodwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1B0-eesVyrLVg8bxBU5NDEVLTIZYsjnqn/preview"
+strands:
+  - number: 1
+    name: "Foundations of Woodwork"
+    sub_strands:
+      - {number: 1, name: "Trends in woodwork"}
+      - {number: 2, name: "Health and Safety in the Workshop"}
+      - {number: 3, name: "Portable Power Tools"}
+      - {number: 4, name: "Woodworking Machines"}
+  - number: 2
+    name: "Materials"
+    sub_strands:
+      - {number: 1, name: "Timber Defects"}
+      - {number: 2, name: "Manufactured boards"}
+  - number: 3
+    name: "Timber processes and products"
+    sub_strands:
+      - {number: 1, name: "Mass Production of timber Items"}
+      - {number: 2, name: "Finishing"}
+      - {number: 3, name: "Project Activity: Furniture Item"}
+  - number: 4
+    name: "Related drawings"
+    sub_strands:
+      - {number: 1, name: "Orthographic Drawing"}
+      - {number: 2, name: "Detailed drawing"}

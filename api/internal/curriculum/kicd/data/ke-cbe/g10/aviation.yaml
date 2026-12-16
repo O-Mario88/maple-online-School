@@ -1,0 +1,32 @@
+# KICD Grade 10 Aviation, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_AVIATION
+design:
+  code: "kicd-g10-aviation"
+  title: "KICD Grade 10 Aviation Curriculum Design"
+  url: "https://drive.google.com/file/d/1KnaB7YU8F0Tgd483lA0PY31dluH6GzSp/preview"
+strands:
+  - number: 1
+    name: "Foundations of Aviation"
+    sub_strands:
+      - {number: 1, name: "Introduction to Aviation"}
+      - {number: 2, name: "Safety in the Aviation Workplace"}
+      - {number: 3, name: "Airport Safety"}
+  - number: 2
+    name: "Aircraft Basic Construction"
+    sub_strands:
+      - {number: 1, name: "Aircraft Components"}
+      - {number: 2, name: "Aircraft Tools and Materials"}
+      - {number: 3, name: "Aircraft Related Drawing: Isometric Drawing"}
+  - number: 3
+    name: "Flight Operations"
+    sub_strands:
+      - {number: 1, name: "Aviation Weather"}
+      - {number: 2, name: "Aviation Communication"}
+      - {number: 3, name: "Aerodynamics of Flight"}
+  - number: 4
+    name: "Airport Operations"
+    sub_strands:
+      - {number: 1, name: "The Airport"}
+      - {number: 2, name: "Airport Business Services"}

@@ -131,7 +131,7 @@ func (q *Queries) CreateLessonNote(ctx context.Context, arg CreateLessonNotePara
 const createLessonRecording = `-- name: CreateLessonRecording :one
 INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id)
 VALUES ($1, $2, now(), $3)
-RETURNING id, url, duration, created_at, lesson_id
+RETURNING id, url, duration, created_at, lesson_id, poster_key
 `
 
 type CreateLessonRecordingParams struct {
@@ -140,15 +140,25 @@ type CreateLessonRecordingParams struct {
 	LessonID int64
 }
 
-func (q *Queries) CreateLessonRecording(ctx context.Context, arg CreateLessonRecordingParams) (LessonsLessonrecording, error) {
+type CreateLessonRecordingRow struct {
+	ID        int64
+	Url       string
+	Duration  int32
+	CreatedAt pgtype.Timestamptz
+	LessonID  int64
+	PosterKey string
+}
+
+func (q *Queries) CreateLessonRecording(ctx context.Context, arg CreateLessonRecordingParams) (CreateLessonRecordingRow, error) {
 	row := q.db.QueryRow(ctx, createLessonRecording, arg.Url, arg.Duration, arg.LessonID)
-	var i LessonsLessonrecording
+	var i CreateLessonRecordingRow
 	err := row.Scan(
 		&i.ID,
 		&i.Url,
 		&i.Duration,
 		&i.CreatedAt,
 		&i.LessonID,
+		&i.PosterKey,
 	)
 	return i, err
 }
@@ -225,18 +235,28 @@ func (q *Queries) GetLessonNote(ctx context.Context, id int64) (LessonsLessonnot
 }
 
 const getLessonRecording = `-- name: GetLessonRecording :one
-SELECT id, url, duration, created_at, lesson_id FROM lessons_lessonrecording WHERE id = $1
+SELECT id, url, duration, created_at, lesson_id, poster_key FROM lessons_lessonrecording WHERE id = $1
 `
 
-func (q *Queries) GetLessonRecording(ctx context.Context, id int64) (LessonsLessonrecording, error) {
+type GetLessonRecordingRow struct {
+	ID        int64
+	Url       string
+	Duration  int32
+	CreatedAt pgtype.Timestamptz
+	LessonID  int64
+	PosterKey string
+}
+
+func (q *Queries) GetLessonRecording(ctx context.Context, id int64) (GetLessonRecordingRow, error) {
 	row := q.db.QueryRow(ctx, getLessonRecording, id)
-	var i LessonsLessonrecording
+	var i GetLessonRecordingRow
 	err := row.Scan(
 		&i.ID,
 		&i.Url,
 		&i.Duration,
 		&i.CreatedAt,
 		&i.LessonID,
+		&i.PosterKey,
 	)
 	return i, err
 }
@@ -460,26 +480,36 @@ func (q *Queries) ListLessonNotes(ctx context.Context, lessonIds []int64) ([]Les
 }
 
 const listLessonRecordings = `-- name: ListLessonRecordings :many
-SELECT id, url, duration, created_at, lesson_id
+SELECT id, url, duration, created_at, lesson_id, poster_key
 FROM lessons_lessonrecording WHERE lesson_id = ANY($1::bigint[])
 ORDER BY created_at, id
 `
 
-func (q *Queries) ListLessonRecordings(ctx context.Context, lessonIds []int64) ([]LessonsLessonrecording, error) {
+type ListLessonRecordingsRow struct {
+	ID        int64
+	Url       string
+	Duration  int32
+	CreatedAt pgtype.Timestamptz
+	LessonID  int64
+	PosterKey string
+}
+
+func (q *Queries) ListLessonRecordings(ctx context.Context, lessonIds []int64) ([]ListLessonRecordingsRow, error) {
 	rows, err := q.db.Query(ctx, listLessonRecordings, lessonIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []LessonsLessonrecording{}
+	items := []ListLessonRecordingsRow{}
 	for rows.Next() {
-		var i LessonsLessonrecording
+		var i ListLessonRecordingsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Url,
 			&i.Duration,
 			&i.CreatedAt,
 			&i.LessonID,
+			&i.PosterKey,
 		); err != nil {
 			return nil, err
 		}

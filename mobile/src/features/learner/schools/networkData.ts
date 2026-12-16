@@ -5,7 +5,7 @@
  */
 import type { IconName } from '@/lib/icons';
 
-import type { ApplicationForm } from './applicationForm';
+import type { ApplicationForm, StepKey } from './applicationForm';
 import type { Category, NetworkSchool, SchoolPrefs } from './schoolNetwork';
 
 export interface ExamCentre {
@@ -35,9 +35,9 @@ export interface SchoolApply {
 }
 
 export interface SchoolCard extends NetworkSchool {
-  /** Campus photo and crest; real schools have none until uploads exist, and the page draws a stand-in. */
-  photo?: number;
-  crest?: number;
+  /** Campus photo and crest (a bundled image or an address); the page draws a stand-in until the school adds them. */
+  photo?: number | { uri: string };
+  crest?: number | { uri: string };
   /** The chips under the rating. */
   tags: readonly string[];
   /** What the pass rate measures, e.g. "UCE Pass Rate". */
@@ -90,7 +90,8 @@ export interface NetApply extends SchoolApply {
   years: readonly string[];
   streams: readonly string[];
   subjects: readonly string[];
-  draft?: { schoolId: string; form: ApplicationForm };
+  /** The learner's half-filled form and the step they left it on (the sample's draft in design builds). */
+  draft?: { schoolId: string; form: ApplicationForm; step?: StepKey };
 }
 
 export interface SchoolNetworkData {

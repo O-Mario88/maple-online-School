@@ -12,7 +12,7 @@ import { identifierFor } from '@/lib/cbc';
 import { mmss, waveform } from '@/lib/feedback';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 export type Feedback = MockData['learner']['assignmentFeedback'];
 const DARK_GREEN = Maple.successText;
@@ -89,13 +89,17 @@ export function VoiceNote({ seconds }: { seconds: number }) {
         onPress={(e: GestureResponderEvent) => p.seek(e.nativeEvent.locationX / w)}
         accessibilityRole="adjustable"
         accessibilityLabel="Voice note position"
-        accessibilityValue={{ min: 0, max: seconds, now: p.pos, text: mmss(p.pos) }}>
+        accessibilityValue={{ min: 0, max: seconds, now: p.pos, text: mmss(p.pos) }}
+        aria-valuemin={0}
+        aria-valuemax={seconds}
+        aria-valuenow={p.pos}
+        aria-valuetext={mmss(p.pos)}>
         {BARS.map((b, i) => (
           <View key={i} style={[styles.bar, { height: 4 + b * 18, backgroundColor: i / BARS.length < played ? BLUE : Maple.blueLine }]} />
         ))}
       </Pressable>
       <Text style={styles.voiceTime}>{mmss(p.running || p.pos > 0 ? p.pos : seconds)}</Text>
-      <Pressable style={styles.speed} onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`Speed ${p.speed} times`}>
+      <Pressable style={styles.speed} onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`${p.speed}x speed`}>
         <Text style={styles.speedText}>{`${p.speed}x`}</Text>
       </Pressable>
     </View>
@@ -233,7 +237,7 @@ const styles = StyleSheet.create({
   speedText: { fontSize: 11.5, fontWeight: '600', color: INK },
   comment: { marginTop: 10, fontSize: 12, lineHeight: 17, color: Maple.navy },
   commentP: { fontSize: 12 },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: 'rgba(8,12,20,0.55)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: Overlay.tint080C14A55 },
   sheet: { width: '100%', maxWidth: 460, padding: 20, gap: 12, borderRadius: 14, backgroundColor: Maple.surface },
   sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   sheetTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: INK },

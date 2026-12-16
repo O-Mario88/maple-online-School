@@ -3,13 +3,14 @@
  * (the draft its admins change before publishing to the School Network). Illustrative.
  */
 import type { BasicInfo, SectionKey } from '@/features/school/profile/profile';
+import { PROFILE_TAB_ICONS, PROFILE_TABS, type SchoolProfileDesign } from '@/features/school/profile/profile-data';
 import type { IconName } from '@/lib/icons';
 
 import { photos } from './photos';
 
-export const schoolProfile = {
-  tabs: ['Overview', 'Academics & Programs', 'Performance', 'Admissions', 'Facilities & Gallery', 'Examination Services', 'Contact & Location'],
-  tabIcons: ['home', 'cap', 'chart', 'people', 'image', 'trophy', 'pin'] as readonly IconName[],
+export const schoolProfile: SchoolProfileDesign = {
+  tabs: PROFILE_TABS,
+  tabIcons: PROFILE_TAB_ICONS,
   done: ['basic', 'academics', 'performance', 'admissions', 'facilities', 'exams', 'contact'] as readonly SectionKey[],
   policyAccepted: true,
   performanceVerified: true,

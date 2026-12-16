@@ -7,6 +7,7 @@ import type { components } from '@/lib/api/schema';
 type ApiSchool = components['schemas']['NetworkSchool'];
 type Application = components['schemas']['NetworkApplication'];
 type Submission = components['schemas']['NetworkSubmission'];
+type Prefs = components['schemas']['NetworkPrefs'];
 
 const KEY = ['network'] as const;
 
@@ -51,6 +52,46 @@ export function useNetworkApplications() {
   });
 }
 
+/** What the learner chose to share for matching (only they can see it). */
+export function useNetworkPrefs() {
+  return useQuery({
+    queryKey: [...KEY, 'prefs'],
+    queryFn: async (): Promise<Prefs> => {
+      const { data, error } = await api.GET('/api/v1/network/prefs/');
+      if (error || !data) fail(error, 'Could not load your matching choices.');
+      return data;
+    },
+  });
+}
+
+/** Saves the learner's matching choices; distances are counted from the district they choose. */
+export function useSetPrefs() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Prefs) => {
+      const { data, error } = await api.PUT('/api/v1/network/prefs/', { body });
+      if (error || !data) fail(error, 'Could not save your choices.');
+      return data;
+    },
+    onSuccess: (data) => {
+      client.setQueryData([...KEY, 'prefs'], data);
+      return client.invalidateQueries({ queryKey: [...KEY, 'schools'] });
+    },
+  });
+}
+
+/** The plans for schools, at today's prices. */
+export function useNetworkPlans() {
+  return useQuery({
+    queryKey: [...KEY, 'plans'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/network/plans/');
+      if (error || !data) fail(error, 'Could not load the plans for schools.');
+      return data.plans;
+    },
+  });
+}
+
 export function useSetSaved() {
   const client = useQueryClient();
   return useMutation({
@@ -73,6 +114,17 @@ export function useStartApplication() {
       return data;
     },
     onSuccess: () => client.invalidateQueries({ queryKey: [...KEY, 'applications'] }),
+  });
+}
+
+/** Keeps the learner's half-filled application on Maple; only they see it. */
+export function useSaveDraft() {
+  return useMutation({
+    mutationFn: async ({ id, body }: { id: number; body: components['schemas']['NetworkDraft'] }) => {
+      const { data, error } = await api.PUT('/api/v1/network/applications/{id}/draft/', { params: { path: { id } }, body });
+      if (error || !data) fail(error, 'Could not save your draft.');
+      return data;
+    },
   });
 }
 

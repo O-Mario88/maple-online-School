@@ -49,7 +49,9 @@ func (s *seeder) room(school int64, name string) (int64, error) {
 	return s.scalar(`INSERT INTO scheduling_room (name, capacity, is_active, institution_id) VALUES ($1, 40, true, $2) RETURNING id`, name, school)
 }
 
-func (s *seeder) slot(class int64, day int, start, end, roomName, teacherName string, subject int64) error {
+// slot stores a lesson. label is the lesson's own name: the design's (Art & Craft), or the design's subject when the
+// curriculum has no such subject (Guidance, Library).
+func (s *seeder) slot(class int64, day int, start, end, roomName, teacherName string, subject int64, label string) error {
 	school := s.classSchool[class]
 	room, err := s.room(school, roomName)
 	if err != nil {
@@ -64,23 +66,38 @@ func (s *seeder) slot(class int64, day int, start, end, roomName, teacherName st
 		subj = subject
 	}
 	return s.exec(`INSERT INTO scheduling_timetableslot (day_of_week, start_time, end_time, is_active, is_draft,
-		  assigned_class_id, institution_id, room_id, teacher_id, term_id, subject_id)
-		VALUES ($1, $2, $3, true, false, $4, $5, $6, $7, $8, $9)`,
-		day, start, end, class, school, room, teacher, s.terms[school], subj)
+		  assigned_class_id, institution_id, room_id, teacher_id, term_id, subject_id, label)
+		VALUES ($1, $2, $3, true, false, $4, $5, $6, $7, $8, $9, $10)`,
+		day, start, end, class, school, room, teacher, s.terms[school], subj, label)
 }
 
-// seedTimetable: the fake API's three Monday lessons, and Primary 1A's whole designed week.
+// lessonLabel is the name a design lesson is stored under: its own label (Art & Craft), else the design's name for
+// the subject when the curriculum has none by that name (Guidance) or calls it something else (ICT, C.R.E.).
+func lessonLabel(l designLesson, subject int64) string {
+	if l.Label != "" {
+		return l.Label
+	}
+	if _, renamed := designSubjects[l.Subject]; renamed || subject == 0 {
+		return l.Subject
+	}
+	return ""
+}
+
+// designDay is the timetable API's day for the designs' n-th weekday column (0 = Monday, as the API counts).
+func designDay(column int) int { return column }
+
+// seedTimetable: the fake API's three Monday lessons, and Primary 4A's whole designed week.
 func (s *seeder) seedTimetable() error {
 	slots, err := apiList[apiSlot](s.data, "/api/v1/scheduling/timetable/")
 	if err != nil {
 		return err
 	}
 	for _, sl := range slots {
-		if err := s.slot(s.classes[sl.ClassID], sl.DayOfWeek, sl.StartTime, sl.EndTime, sl.RoomName, sl.TeacherName, 0); err != nil {
+		if err := s.slot(s.classes[sl.ClassID], sl.DayOfWeek, sl.StartTime, sl.EndTime, sl.RoomName, sl.TeacherName, 0, ""); err != nil {
 			return err
 		}
 	}
-	class := s.designClasses["Primary 1A"]
+	class := s.designClasses["Primary 4A"]
 	for _, row := range s.data.School.Timetable.Slots {
 		if row.Label != "" {
 			continue // Break and Lunch
@@ -90,7 +107,7 @@ func (s *seeder) seedTimetable() error {
 			return err
 		}
 		for i, l := range row.Lessons {
-			if err := s.slot(class, i+1, start, end, l.Room, l.Teacher, s.subject(l.Subject)); err != nil {
+			if err := s.slot(class, designDay(i), start, end, l.Room, l.Teacher, s.subject(l.Subject), lessonLabel(l, s.subject(l.Subject))); err != nil {
 				return err
 			}
 		}
@@ -98,7 +115,7 @@ func (s *seeder) seedTimetable() error {
 	return nil
 }
 
-// Primary 1A's register for the last school week: everyone present, one late arrival and one absence.
+// Primary 4A's register for the last school week: everyone present, one late arrival and one absence.
 var weekExceptions = map[int]map[string]string{2: {"Peter Atim": "late"}, 4: {"John Otim": "absent"}}
 
 func (s *seeder) seedAttendance() error {
@@ -124,12 +141,12 @@ func (s *seeder) seedAttendance() error {
 }
 
 func (s *seeder) seedDesignWeek(school int64) error {
-	teacher, err := s.user(designClassTeachers["Primary 1A"])
+	teacher, err := s.user(designClassTeachers["Primary 4A"])
 	if err != nil {
 		return err
 	}
 	rows, err := s.pool.Query(s.ctx, `SELECT u.id, u.full_name FROM classes_classenrollment e JOIN accounts_user u ON u.id = e.student_id
-		WHERE e.enrolled_class_id = $1`, s.designClasses["Primary 1A"])
+		WHERE e.enrolled_class_id = $1`, s.designClasses["Primary 4A"])
 	if err != nil {
 		return err
 	}

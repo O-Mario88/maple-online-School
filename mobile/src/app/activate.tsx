@@ -50,18 +50,32 @@ export default function ActivateScreen() {
 /** When a link fails, ask for a new one. The reply never says whether the account exists. */
 function ResendLink({ message }: { message: string }) {
   const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function resend() {
-    const { data } = await api.POST('/api/v1/auth/resend-activation/', { body: { email: email.trim() } });
-    setSent(data?.message ?? 'If that account still needs activating, we have sent a new link.');
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data, error, response } = await api.POST('/api/v1/auth/resend-activation/', { body: { email: email.trim() } });
+      if (error || !response?.ok) {
+        setProblem((error as { detail?: string } | undefined)?.detail ?? 'Could not send a new activation link. Please try again.');
+        return;
+      }
+      setSent(data?.message ?? 'If that account still needs activating, we have sent a new link.');
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Could not send a new activation link. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <>
-      <ErrorText message={message} />
+      <ErrorText message={problem ?? message} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Button label="Send a new link" onPress={resend} disabled={!email.trim()} />
+      <Button label="Send a new link" onPress={resend} busy={busy} disabled={!email.trim()} />
       {sent ? <Body>{sent}</Body> : null}
       <Button label="Back to sign in" variant="secondary" onPress={() => router.replace('/sign-in')} />
     </>

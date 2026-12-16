@@ -10,6 +10,7 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
 import { BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from './tokens';
+import { Overlay } from '@/constants/palette';
 
 export interface PremiumItem {
   label: string;
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
   valueLong: { fontSize: 20 },
   valueLonger: { fontSize: 17 },
-  track: { alignSelf: 'stretch', height: 5, marginHorizontal: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.8)', overflow: 'hidden' },
+  track: { alignSelf: 'stretch', height: 5, marginHorizontal: 6, borderRadius: 3, backgroundColor: Overlay.whiteA80, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },
   delta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   deltaText: { fontSize: 14, fontWeight: '700' },

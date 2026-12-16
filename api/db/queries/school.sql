@@ -52,8 +52,9 @@ SELECT EXISTS (SELECT 1 FROM institutions_institutionmembership
                WHERE user_id = $1 AND institution_id = $2 AND status = 'active'
                  AND role = ANY(sqlc.arg(member_roles)::text[]));
 
--- name: ClassLevelExists :one
-SELECT EXISTS (SELECT 1 FROM curriculum_classlevel WHERE id = $1);
+-- name: ClassLevelOffered :one
+-- Whether a class level exists and Maple teaches it (P4 to S6, migration 00073).
+SELECT EXISTS (SELECT 1 FROM curriculum_classlevel WHERE id = $1 AND offered);
 
 -- name: CreateClass :one
 INSERT INTO classes_class (title, visibility, is_published, created_at, class_level_id, institution_id, teacher_id)

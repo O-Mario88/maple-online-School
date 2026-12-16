@@ -3,13 +3,14 @@
  * header (back link, eyebrow, title, subtitle and actions).
  */
 import { router } from 'expo-router';
-import { createContext, type ReactNode, useContext } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Spacing, type Theme, Type } from '@/constants/theme';
 import { useStyles } from '@/hooks/use-styles';
+import { createAppContext } from '@/lib/dev-context';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
 import { useSwitcher } from '@/lib/switcher-context';
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -24,7 +25,7 @@ export interface ShellState {
   contentWidth?: number;
 }
 
-export const ShellContext = createContext<ShellState>({ inShell: false, wide: false });
+export const ShellContext = createAppContext<ShellState>('SHELL', { inShell: false, wide: false });
 
 export function useShell(): ShellState {
   return useContext(ShellContext);
@@ -44,27 +45,33 @@ interface ScreenProps {
   back?: boolean;
   actions?: ReactNode;
   width?: 'narrow' | 'wide';
+  /** Drawn edge to edge under the top bar, above the page's content box (a designed page's banner); it lines its own content up with the top bar's. */
+  hero?: ReactNode;
   children: ReactNode;
 }
 
 const NARROW_WIDTH = 720;
 
-export function Screen({ title, subtitle, eyebrow, back = false, actions, width = 'narrow', children }: ScreenProps) {
+export function Screen({ title, subtitle, eyebrow, back = false, actions, width = 'narrow', hero, children }: ScreenProps) {
   const { styles } = useStyles(makeStyles);
   const shell = useShell();
   // In the shell the tab bar owns the bottom inset and the sidebar the left.
   const edges: Edge[] = shell.inShell ? (shell.wide ? ['top', 'right'] : ['top', 'left', 'right']) : ['top', 'left', 'right', 'bottom'];
   // Wide pages share the platform's page width (lib/layout); narrow ones are forms and lists.
   const maxWidth = width === 'wide' ? PAGE_MAX_WIDTH : NARROW_WIDTH;
+  const box = [styles.container, shell.wide && styles.containerWide, hero ? styles.underHero : null, { maxWidth }];
+  const content = (
+    <>
+      {back || title ? <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} /> : null}
+      {children}
+    </>
+  );
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
-      <PageScroll
-        contentContainerStyle={[styles.container, shell.wide && styles.containerWide, { maxWidth }]}
-        keyboardShouldPersistTaps="handled">
-        {back || title ? (
-          <PageHeader title={title} subtitle={subtitle} eyebrow={eyebrow} back={back} actions={actions} />
-        ) : null}
-        {children}
+      {/* With a hero the content box sits under it, so the hero alone runs edge to edge. */}
+      <PageScroll contentContainerStyle={hero ? undefined : box} keyboardShouldPersistTaps="handled">
+        {hero}
+        {hero ? <View style={box}>{content}</View> : content}
       </PageScroll>
     </SafeAreaView>
   );
@@ -145,6 +152,7 @@ function makeStyles(t: Theme) {
       alignSelf: 'center',
     },
     containerWide: { paddingHorizontal: PAGE_GUTTER, paddingTop: Spacing.five },
+    underHero: { paddingTop: Spacing.three },
     header: { gap: Spacing.two },
     back: {
       flexDirection: 'row',

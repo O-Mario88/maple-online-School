@@ -26,26 +26,44 @@ const LEARNER_REF_PATHS: readonly string[] = [
   '/learn/schools',
   '/learn/apply',
   '/learn/careers',
+  '/network',
+  '/network/learning',
 ];
 
 /** Teacher pages that draw the teacher frame in any mode (a link can open one from another mode). */
-const TEACHER_REF_PATHS: readonly string[] = ['/teach/studio', '/teach/course-editor', '/teach/calendar', '/teach/new-session', '/teach/host'];
+const TEACHER_REF_PATHS: readonly string[] = ['/teach/studio', '/teach/course-editor', '/teach/host'];
 const TEACHER_REF_PREFIXES: readonly string[] = [
   '/teach/live-host',
-  '/teach/assignments',
   '/teach/attendance',
-  '/teach/grading',
-  '/teach/learners',
-  '/teach/class-spaces',
-  '/teach/storefront',
   '/teach/verification',
-  '/teach/earnings',
   '/teach/library',
 ];
 
 /** Full-screen pages: live rooms, the book reader and Pricing show no portal frame. */
 const FULL_SCREEN_PATHS: readonly string[] = ['/teach/host', '/learn/live-room', PRICING];
 const FULL_SCREEN_PREFIXES: readonly string[] = ['/teach/live-host/', '/learn/library/'];
+
+/** What decides whether a page shows the app's own bars. */
+export interface AppBarsInput {
+  path: string;
+  /** A design build (sample data). */
+  design: boolean;
+  /** The page is on its way to Pricing or sign-up. */
+  locked: boolean;
+  /** A book reader holds the screen (lib/reader-focus). */
+  readerFocus: boolean;
+}
+
+/**
+ * Whether the app shell hides its bars (top bar, tab bar, free-month strip) for this page: a library
+ * book while its reader holds the screen, in any build, and the live rooms in design builds.
+ */
+export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput): boolean {
+  if (locked) return false;
+  if (readerFocus && path.startsWith('/learn/library/')) return true;
+  const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
+  return design && liveRoom;
+}
 
 /** Every school-admin page draws the school frame. */
 export function isSchoolRefPath(path: string): boolean {
@@ -76,8 +94,10 @@ export function routePath(name: string, params?: Readonly<Record<string, unknown
 
 /** The frame this page draws itself in a design build, or null when it leaves the frame to the layout. */
 export function ownFrame(portal: string, path: string): PageFrame | null {
-  if (isSchoolRefPath(path) || isCommandRefPath(path) || (portal === 'school' && path === '/')) return 'school';
-  if (isTeacherRefPath(path) || (portal === 'teacher' && path === '/')) return 'teacher';
+  // School Network draws its own navy frame for every role.
+  if (path === '/network' || path.startsWith('/network/')) return portal === 'command' ? 'school' : (portal as PageFrame);
+  if (isSchoolRefPath(path) || isCommandRefPath(path) || ((portal === 'school' || portal === 'command') && path === '/')) return 'school';
+  if (isTeacherRefPath(path)) return 'teacher';
   if (portal === 'parent' && (path === '/' || PARENT_REF_PATHS.includes(path))) return 'parent';
   if (portal === 'learner' && (LEARNER_REF_PATHS.includes(path) || path.startsWith('/learn/library/'))) return 'learner';
   return null;
@@ -86,9 +106,51 @@ export function ownFrame(portal: string, path: string): PageFrame | null {
 /** The portal frame the layout draws around this page, or null when the page needs none from it. */
 export function layoutFrame(portal: string, path: string): FramePortal | null {
   if (!FRAMED_PORTALS.includes(portal)) return null;
+  if (
+    portal === 'teacher' &&
+    (path === '/' ||
+      path === '/teach/calendar' ||
+      path === '/teach/new-session' ||
+      path === '/teach/learners' ||
+      path === '/teach/class-spaces' ||
+      path === '/teach/grading' ||
+      path.startsWith('/teach/grading/') ||
+      path === '/teach/assignments' ||
+      path.startsWith('/teach/assignments/') ||
+      path === '/teach/storefront' ||
+      path.startsWith('/teach/storefront/') ||
+      path === '/teach/earnings' ||
+      path.startsWith('/teach/earnings/') ||
+      path === '/messages' ||
+      path.startsWith('/messages/') ||
+      path === '/inbox' ||
+      path === '/learn/library' ||
+      path === '/learn/past-papers')
+  ) {
+    return null;
+  }
   if (FULL_SCREEN_PATHS.includes(path) || FULL_SCREEN_PREFIXES.some((p) => path.startsWith(p))) return null;
   if (ownFrame(portal, path) !== null) return null;
   return portal as FramePortal;
+}
+
+/**
+ * The frame the layout draws in this build. A design build frames every portal; a real build frames
+ * the school portal, whose frame names the signed-in person from the API. The parent and teacher
+ * frames still read sample data, so real builds leave them out until they are ported.
+ */
+export function buildLayoutFrame(portal: string, path: string, design: boolean): FramePortal | null {
+  const frame = layoutFrame(portal, path);
+  if (design) return frame;
+  return frame === 'school' ? frame : null;
+}
+
+/**
+ * Whether the phone shows the portal's own tab bar (the one its designs draw) rather than the shared one: on a
+ * designed page, and on a page the layout gives the school frame, so its bottom bar matches the frame above it.
+ */
+export function drawsPortalTabs(designed: boolean, layout: FramePortal | null): boolean {
+  return designed || layout === 'school';
 }
 
 interface MenuLink {

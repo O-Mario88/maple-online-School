@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FormCard, OutlineButton } from './DesignForm';
+import { Overlay } from '@/constants/palette';
 
 const SHEET_MAX_WIDTH = 520;
 
@@ -23,7 +24,7 @@ export function FormSheet({ visible, title, onClose, children }: { visible: bool
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: 'rgba(11, 20, 36, 0.45)', alignItems: 'center', justifyContent: 'center', padding: 16 },
+  scrim: { flex: 1, backgroundColor: Overlay.tint0B1424A45, alignItems: 'center', justifyContent: 'center', padding: 16 },
   sheet: { width: '100%', maxWidth: SHEET_MAX_WIDTH, flexGrow: 0 },
   content: { flexGrow: 0 },
 });

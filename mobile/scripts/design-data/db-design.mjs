@@ -3,10 +3,12 @@
  * `npm run db:design`: builds the local design database, so the live app (real sign-in, real API)
  * shows the designs' school, people and records on this machine.
  *
- * 1. Exports the design build's sample data to .local/design-data.json (scripts/design-data/export.design.ts).
+ * 1. Exports the design build's sample data to .local/design-data.json and every sample page as it is, with
+ *    its images, to .local/design-pages.json (scripts/design-data/export.design.ts).
  * 2. Drops, rebuilds and seeds the local `maple_design` Postgres database (api/cmd/seed-design). The seeder
  *    refuses APP_ENV=production, any database that isn't on this machine, and any name not ending in _design.
- * 3. Writes .local/design-api.env: the API's usual .local/api.env, pointed at maple_design on port 8088.
+ * 3. Writes .local/design-api.env: the API's usual .local/api.env, pointed at maple_design on port 8088, with
+ *    DESIGN_PAGES=true so the API serves the stored sample pages and the app draws every page from them.
  *
  * Then run the API with that file and the app with `npm run web:design-db` (or the launch configurations
  * "api-design" and "app-design-db"). Sign-ins are in .local/design-accounts.env. Nothing here runs in a
@@ -44,7 +46,8 @@ if (!existsSync(base)) {
   console.error('No .local/api.env to copy the API settings from (JWT_SIGNING_KEY and the rest). Create it first.');
   process.exit(1);
 }
-const overrides = { DATABASE_URL: DESIGN_DB, MAPLE_ADDR: `:${DESIGN_API_PORT}`, CORS_ORIGINS: DESIGN_ORIGINS.join(',') };
+// DESIGN_PAGES serves the sample pages stored in maple_design, so the app on it draws every page from the database.
+const overrides = { DATABASE_URL: DESIGN_DB, MAPLE_ADDR: `:${DESIGN_API_PORT}`, CORS_ORIGINS: DESIGN_ORIGINS.join(','), DESIGN_PAGES: 'true' };
 const lines = readFileSync(base, 'utf8')
   .split('\n')
   .filter((l) => !Object.keys(overrides).some((k) => l.startsWith(`${k}=`)));

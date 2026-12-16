@@ -1,0 +1,244 @@
+// Package learnerwork serves a learner's Assignments list: every published piece of work set for a class they
+// are in, with its class level, subject and topic (as the teacher aligned it, else its class and topic) and where
+// the learner stands on it (due, a draft kept on Maple,
+// handed in or marked), and the drafts themselves.
+package learnerwork
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"sort"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+)
+
+const (
+	pathWork  = "/api/v1/learner/work/"
+	pathDraft = pathWork + "{id}/draft/"
+
+	learnerRole = "student"
+	// maxDraftBytes bounds one draft's answers.
+	maxDraftBytes = 256 << 10
+)
+
+// Work is one piece of work set for the learner. State is due, draft, submitted or graded.
+type Work struct {
+	ID           int64      `json:"id"`
+	Title        string     `json:"title"`
+	Kind         string     `json:"kind"`
+	Level        string     `json:"level"`
+	Subject      string     `json:"subject"`
+	Topic        *string    `json:"topic"`
+	DueAt        *time.Time `json:"due_at"`
+	MaxScore     float64    `json:"max_score"`
+	State        string     `json:"state"`
+	DraftSavedAt *time.Time `json:"draft_saved_at"`
+	SubmittedAt  *time.Time `json:"submitted_at"`
+	Score        *float64   `json:"score"`
+	MarkedAt     *time.Time `json:"marked_at"`
+}
+
+// Handler serves the list and the drafts.
+type Handler struct {
+	pool        *pgxpool.Pool
+	requireUser func(http.Handler) http.Handler
+}
+
+func NewHandler(pool *pgxpool.Pool, requireUser func(http.Handler) http.Handler) *Handler {
+	return &Handler{pool: pool, requireUser: requireUser}
+}
+
+func (h *Handler) Mount(r chi.Router) {
+	r.Group(func(r chi.Router) {
+		r.Use(h.requireUser)
+		r.Get(pathWork, h.list)
+		r.Get(pathDraft, h.getDraft)
+		r.Put(pathDraft, h.saveDraft)
+	})
+}
+
+// visible is the rule for which work a learner sees, as the assessments API applies it: published work set for a
+// class they are actively enrolled in, or a class space they joined.
+const visible = `a.is_published AND EXISTS (
+	SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+	WHERE t.assessment_id = a.id
+	  AND (EXISTS (SELECT 1 FROM classes_classenrollment e
+	               WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active' AND e.student_id = $1)
+	       OR EXISTS (SELECT 1 FROM teacher_class_space_members sm WHERE sm.space_id = t.space_id AND sm.student_id = $1)))`
+
+func learner(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user := identity.UserFrom(r.Context())
+	if user.Role != learnerRole {
+		httpx.WriteError(w, http.StatusForbidden, "forbidden", "Assignments are for learners.")
+		return user, false
+	}
+	return user, true
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT a.id, a.title, a.type,
+		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,class_level_name}', ''), cls.level, ''),
+		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,subject_name}', ''), cls.subject, ''),
+		       COALESCE(NULLIF(a.builder_config #>> '{curriculum,topic_name}', ''), tp.name), a.due_at, a.max_score::float8,
+		       d.saved_at, sub.status, sub.submitted_at, g.score::float8, g.graded_at
+		FROM assessments_assessment a
+		LEFT JOIN curriculum_topic tp ON tp.id = a.topic_id
+		LEFT JOIN LATERAL (
+			SELECT l.name AS level, sj.name AS subject
+			FROM assessment_classes t
+			LEFT JOIN teacher_class_spaces s ON s.id = t.space_id
+			JOIN classes_class c ON c.id = COALESCE(t.class_id, s.class_id)
+			LEFT JOIN curriculum_classlevel l ON l.id = c.class_level_id
+			LEFT JOIN institutions_institutionsubject isub ON isub.id = c.institution_subject_id
+			LEFT JOIN curriculum_subject sj ON sj.id = isub.subject_id
+			WHERE t.assessment_id = a.id
+			ORDER BY EXISTS (SELECT 1 FROM classes_classenrollment e WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND e.student_id = $1) DESC, t.id
+			LIMIT 1) cls ON true
+		LEFT JOIN learner_work_drafts d ON d.assessment_id = a.id AND d.student_id = $1
+		LEFT JOIN LATERAL (SELECT id, status, submitted_at FROM assessments_submission
+		                   WHERE assessment_id = a.id AND student_id = $1 ORDER BY id DESC LIMIT 1) sub ON true
+		LEFT JOIN grading_graderecord g ON g.submission_id = sub.id
+		WHERE `+visible+`
+		ORDER BY a.created_at DESC, a.id DESC`, user.ID)
+	if err != nil {
+		fail(w, "list the learner's work", err)
+		return
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Work, error) {
+		var wk Work
+		var status *string
+		err := row.Scan(&wk.ID, &wk.Title, &wk.Kind, &wk.Level, &wk.Subject, &wk.Topic, &wk.DueAt, &wk.MaxScore,
+			&wk.DraftSavedAt, &status, &wk.SubmittedAt, &wk.Score, &wk.MarkedAt)
+		wk.State = stateOf(status, wk.Score, wk.DraftSavedAt)
+		return wk, err
+	})
+	if err != nil {
+		fail(w, "read the learner's work", err)
+		return
+	}
+	// Open work first, then drafts, handed-in and marked work, each newest first (the query's order).
+	sort.SliceStable(out, func(i, j int) bool { return stateRank[out[i].State] < stateRank[out[j].State] })
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"results": out})
+}
+
+var stateRank = map[string]int{"due": 0, "draft": 1, "submitted": 2, "graded": 3}
+
+// stateOf is where the learner stands: marked once a mark is recorded (or the work was marked on submission),
+// handed in, a draft kept on Maple, or due.
+func stateOf(status *string, score *float64, draft *time.Time) string {
+	switch {
+	case score != nil || (status != nil && *status == "graded"):
+		return "graded"
+	case status != nil:
+		return "submitted"
+	case draft != nil:
+		return "draft"
+	default:
+		return "due"
+	}
+}
+
+// own is the learner's piece of work by the id in the path; it writes 404 when they can't see it.
+func (h *Handler) own(w http.ResponseWriter, r *http.Request, learner int64) (int64, bool) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return 0, false
+	}
+	var found bool
+	if err := h.pool.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM assessments_assessment a WHERE a.id = $2 AND `+visible+`)`, learner, id).Scan(&found); err != nil {
+		fail(w, "find the learner's work", err)
+		return 0, false
+	}
+	if !found {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
+		return 0, false
+	}
+	return id, true
+}
+
+type draft struct {
+	AnswersData json.RawMessage `json:"answers_data"`
+	SavedAt     *time.Time      `json:"saved_at"`
+}
+
+func (h *Handler) getDraft(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	id, ok := h.own(w, r, user.ID)
+	if !ok {
+		return
+	}
+	out := draft{AnswersData: json.RawMessage(`{}`)}
+	err := h.pool.QueryRow(r.Context(), `SELECT answers_data, saved_at FROM learner_work_drafts WHERE assessment_id = $1 AND student_id = $2`,
+		id, user.ID).Scan(&out.AnswersData, &out.SavedAt)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		fail(w, "read the draft", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
+	user, ok := learner(w, r)
+	if !ok {
+		return
+	}
+	id, ok := h.own(w, r, user.ID)
+	if !ok {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxDraftBytes)
+	var in struct {
+		AnswersData map[string]json.RawMessage `json:"answers_data"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
+		return
+	}
+	if in.AnswersData == nil {
+		in.AnswersData = map[string]json.RawMessage{}
+	}
+	body, err := json.Marshal(in.AnswersData)
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid", "The draft must be your answers.")
+		return
+	}
+	var saved time.Time
+	err = h.pool.QueryRow(r.Context(), `
+		INSERT INTO learner_work_drafts (assessment_id, student_id, answers_data, saved_at)
+		SELECT $1, $2, $3, now()
+		WHERE NOT EXISTS (SELECT 1 FROM assessments_submission WHERE assessment_id = $1 AND student_id = $2)
+		ON CONFLICT (assessment_id, student_id) DO UPDATE SET answers_data = EXCLUDED.answers_data, saved_at = EXCLUDED.saved_at
+		RETURNING saved_at`, id, user.ID, body).Scan(&saved)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, http.StatusConflict, "already_submitted", "You have already handed this in.")
+		return
+	}
+	if err != nil {
+		fail(w, "save the draft", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, draft{AnswersData: body, SavedAt: &saved})
+}
+
+func fail(w http.ResponseWriter, what string, err error) {
+	slog.Error(what, "err", err)
+	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
+}

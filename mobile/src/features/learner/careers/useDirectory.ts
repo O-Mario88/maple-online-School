@@ -10,8 +10,12 @@ import type { CC } from './useCompass';
 
 const unique = (xs: readonly string[]) => [...new Set(xs)].sort();
 
-/** The University & Programs Directory: filters, the type tabs, order, pages, saves and the program sheet. Free for everyone. */
-export function useDirectory(cc: CC) {
+/**
+ * The University & Programs Directory: filters, the type tabs, order, pages, saves and the program sheet.
+ * Free for everyone. canSave is false where saves aren't kept anywhere (a real build's public directory),
+ * and then no save is offered.
+ */
+export function useDirectory(cc: CC, canSave = true) {
   const [filters, setFilters] = useState<DirFilters>({ ...NO_FILTERS, type: 'University' });
   const [draft, setDraft] = useState('');
   const [sort, setSort] = useState<DirSort>('relevant');
@@ -61,12 +65,15 @@ export function useDirectory(cc: CC) {
     levelCount: (level: string) => cc.programs.filter((p) => programMatches(p, typeOf(p.universityId), { ...NO_FILTERS, level }, today)).length,
     uni: (id: string) => cc.universities.find((u) => u.id === id),
     status: (p: Program) => programStatus(p.accreditation, today),
-    fit: (p: Program) => subjectFit(p.essentials, cc.learner.subjects),
+    // Only against subjects Maple knows: a visitor's, or a learner's before they choose, would read as missing.
+    fit: (p: Program) => (cc.learner.subjects.length ? subjectFit(p.essentials, cc.learner.subjects) : undefined),
     scholarshipsFor: (p: Program) => cc.scholarships.filter((x) => p.scholarshipIds.includes(x.id)),
     events: cc.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)),
     saves,
+    canSave,
     toggleInstitution,
-    toggleProgram,
+    /** What saving a program does, or nothing where saves aren't kept. */
+    saveProgram: (id: string) => (canSave ? () => toggleProgram(id) : undefined),
     program: cc.programs.find((p) => p.id === programId),
     openProgram,
   };

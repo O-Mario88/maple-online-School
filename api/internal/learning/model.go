@@ -19,6 +19,7 @@ var (
 	ErrNotFound         = errors.New("not found")
 	ErrAlreadySubmitted = errors.New("already submitted")
 	ErrScoreTooHigh     = errors.New("score is above the assignment's maximum")
+	ErrNotYourClass     = errors.New("not one of the teacher's class spaces")
 )
 
 // JSON shapes match the Django serializers so existing clients keep working.
@@ -35,20 +36,23 @@ type Question struct {
 }
 
 type Assessment struct {
-	ID           int64      `json:"id"`
-	Title        string     `json:"title"`
-	Instructions string     `json:"instructions"`
-	Type         string     `json:"type"`
-	Source       string     `json:"source"`
-	MaxScore     string     `json:"max_score"`
-	IsPublished  bool       `json:"is_published"`
-	CreatedAt    time.Time  `json:"created_at"`
-	CreatedBy    *int64     `json:"created_by"`
-	TargetGroup  *int64     `json:"target_group"`
-	Term         *int64     `json:"term"`
-	Topic        *int64     `json:"topic"`
-	Window       *int64     `json:"window"`
-	Questions    []Question `json:"questions"`
+	ID           int64     `json:"id"`
+	Title        string    `json:"title"`
+	Instructions string    `json:"instructions"`
+	Type         string    `json:"type"`
+	Source       string    `json:"source"`
+	MaxScore     string    `json:"max_score"`
+	IsPublished  bool      `json:"is_published"`
+	CreatedAt    time.Time `json:"created_at"`
+	CreatedBy    *int64    `json:"created_by"`
+	TargetGroup  *int64    `json:"target_group"`
+	Term         *int64    `json:"term"`
+	Topic        *int64    `json:"topic"`
+	Window       *int64    `json:"window"`
+	// DueAt is when the work is due; null for open-ended work.
+	DueAt         *time.Time      `json:"due_at"`
+	BuilderConfig json.RawMessage `json:"builder_config,omitempty"`
+	Questions     []Question      `json:"questions"`
 }
 
 type Submission struct {
@@ -80,12 +84,16 @@ type Grade struct {
 
 // NewAssessment is what a teacher sends to create an assignment.
 type NewAssessment struct {
-	Title        string
-	Instructions string
-	Type         string
-	MaxScore     float64
-	IsPublished  bool
-	CreatedBy    int64
+	Title         string
+	Instructions  string
+	Type          string
+	MaxScore      float64
+	IsPublished   bool
+	CreatedBy     int64
+	DueAt         *time.Time
+	BuilderConfig json.RawMessage
+	// Spaces are the teacher's class spaces the work is set for (builder_config.class_ids).
+	Spaces []int64
 }
 
 // ---- decimals ---------------------------------------------------------------

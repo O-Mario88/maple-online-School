@@ -23,23 +23,19 @@ export function AddTermSheet({ visible, onClose, school }: SheetProps) {
   const [current, setCurrent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const save = () => {
+  const save = async () => {
     const p = termProblem(name, start, end);
     if (p) return setProblem(p);
     setProblem(null);
-    add.mutate(
-      { institution: school, name: name.trim(), start_date: start.trim(), end_date: end.trim(), is_active: current },
-      {
-        onSuccess: (t) => {
-          toast(`${t.name} added.`);
-          setName('');
-          setStart('');
-          setEnd('');
-          onClose();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await add.submit({ institution: school, name: name.trim(), start_date: start.trim(), end_date: end.trim(), is_active: current });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    const t = r.value;
+    toast(`${t.name} added.`);
+    setName('');
+    setStart('');
+    setEnd('');
+    onClose();
   };
 
   return (
@@ -57,7 +53,7 @@ export function AddTermSheet({ visible, onClose, school }: SheetProps) {
         <Choice label="Current term" on={current} onPress={() => setCurrent(true)} />
       </Choices>
       <FormMessage text={problem} />
-      <PrimaryButton label="Create Term" busy={add.isPending} onPress={save} />
+      <PrimaryButton label="Create Term" busy={add.busy} onPress={save} />
     </FormSheet>
   );
 }
@@ -71,22 +67,18 @@ export function AddGradeSheet({ visible, onClose, school, levels, teachers }: Sh
   const [problem, setProblem] = useState<string | null>(null);
   const chosenTeacher = teacher ?? teachers[0]?.user ?? null;
 
-  const save = () => {
+  const save = async () => {
     if (!title.trim()) return setProblem('Name the stream, such as S1 Blue.');
     if (levelId === null) return setProblem('Choose the grade level.');
     if (chosenTeacher === null) return setProblem('Invite a teacher first, then choose the class teacher.');
     setProblem(null);
-    create.mutate(
-      { title: title.trim(), institution: school, class_level: levelId, teacher: chosenTeacher },
-      {
-        onSuccess: (c) => {
-          toast(`${c.title} created. Add its learners from Rosters.`);
-          setTitle('');
-          onClose();
-        },
-        onError: (e) => setProblem(e.message),
-      },
-    );
+    const r = await create.submit({ title: title.trim(), institution: school, class_level: levelId, teacher: chosenTeacher });
+    if (r.status === 'failed') return setProblem(r.error.message);
+    if (r.status !== 'done') return;
+    const c = r.value;
+    toast(`${c.title} created. Add its learners from Rosters.`);
+    setTitle('');
+    onClose();
   };
 
   return (
@@ -107,7 +99,7 @@ export function AddGradeSheet({ visible, onClose, school, levels, teachers }: Sh
         ))}
       </Choices>
       <FormMessage text={problem} />
-      <PrimaryButton label="Add Grade Stream" busy={create.isPending} onPress={save} />
+      <PrimaryButton label="Add Grade Stream" busy={create.busy} onPress={save} />
     </FormSheet>
   );
 }

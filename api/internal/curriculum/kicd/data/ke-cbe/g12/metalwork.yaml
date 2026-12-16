@@ -1,0 +1,31 @@
+# KICD Grade 12 Metalwork, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_METALWORK
+design:
+  code: "kicd-g12-metalwork"
+  title: "KICD Grade 12 Metalwork Curriculum Design"
+  url: "https://drive.google.com/file/d/1OhSGrdsU4-06mTX7bTE5Dkx9WgjRWdpA/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Metalwork"
+    sub_strands:
+      - {number: 1, name: "Career Opportunities in Metalwork"}
+      - {number: 2, name: "Metalwork related businesses"}
+  - number: 2
+    name: "Tools and Materials in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Heat treatment of steel"}
+      - {number: 2, name: "Centre Lathe"}
+      - {number: 3, name: "Project 1"}
+  - number: 3
+    name: "Related Drawing in Metalwork"
+    sub_strands:
+      - {number: 1, name: "Assembly Drawings"}
+  - number: 4
+    name: "Metal Joining and Finishing Processes"
+    sub_strands:
+      - {number: 1, name: "Gas Welding"}
+      - {number: 2, name: "Forging"}
+      - {number: 3, name: "Surface Finishing Processes"}
+      - {number: 4, name: "Project 2"}

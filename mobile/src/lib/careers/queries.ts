@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 
 import type { CareerRequest, CareerRequestKind } from './requests';
 
@@ -21,12 +22,12 @@ export function useMyCareerRequests() {
 /** Sends a request to Maple's career team; the API checks the kind and length and limits how many an hour. */
 export function useSendCareerRequest() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { kind: CareerRequestKind; body: string }): Promise<CareerRequest> => {
-      const { data, error } = await api.POST('/api/v1/career-requests/', { body: input });
+  return useSubmit(
+    async (input: { kind: CareerRequestKind; body: string }, key): Promise<CareerRequest> => {
+      const { data, error } = await api.POST('/api/v1/career-requests/', { params: { header: { 'Idempotency-Key': key } }, body: input });
       if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not send your request. Please try again.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
-  });
+    () => client.invalidateQueries({ queryKey: KEY }),
+  );
 }

@@ -1,0 +1,24 @@
+# KICD Grade 12 Biology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_BIO
+design:
+  code: "kicd-g12-biology"
+  title: "KICD Grade 12 Biology Curriculum Design"
+  url: "https://drive.google.com/file/d/1YNHD3E0kZ55o_B2HBtcWQPKttHBA6-W1/preview"
+strands:
+  - number: 1
+    name: "Cell Biology and Biodiversity"
+    sub_strands:
+      - {number: 1, name: "Genetics"}
+      - {number: 2, name: "Evolution"}
+  - number: 2
+    name: "Anatomy and Physiology of Plants"
+    sub_strands:
+      - {number: 1, name: "Response and Coordination"}
+      - {number: 2, name: "Support and Movement"}
+  - number: 3
+    name: "Anatomy and Physiology of Animals"
+    sub_strands:
+      - {number: 1, name: "Response and Coordination"}
+      - {number: 2, name: "Support and Movement"}

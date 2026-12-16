@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { BLUE, BODY, INK, LINE, MUTED } from '@/features/teacher/frame/TeacherParts';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 /** Styles for StorefrontViews (kept apart so the view file stays readable). */
 export const STOREFRONT_REF_WIDTH = 1220;
@@ -234,7 +234,7 @@ export const s = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: 'rgba(15,23,42,0.65)',
+    backgroundColor: Overlay.tint0F172AA65,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -242,7 +242,7 @@ export const s = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(15,23,42,0.65)',
+    backgroundColor: Overlay.tint0F172AA65,
     borderWidth: 1.5,
     borderColor: Maple.surface,
     alignItems: 'center',
@@ -258,7 +258,7 @@ export const s = StyleSheet.create({
     justifyContent: 'space-between',
   },
   videoTimePill: {
-    backgroundColor: 'rgba(15,23,42,0.75)',
+    backgroundColor: Overlay.tint0F172AA75,
     borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
@@ -597,7 +597,7 @@ export const s = StyleSheet.create({
     top: 8,
     left: 14,
     fontSize: 10,
-    color: 'rgba(255,255,255,0.18)',
+    color: Overlay.whiteA18,
     fontWeight: '700',
   },
   heroMathDecorRight: {
@@ -605,7 +605,7 @@ export const s = StyleSheet.create({
     bottom: 8,
     right: 120,
     fontSize: 10,
-    color: 'rgba(255,255,255,0.18)',
+    color: Overlay.whiteA18,
     fontWeight: '700',
   },
   heroTextCol: {
@@ -786,7 +786,7 @@ export const s = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(15,23,42,0.65)',
+    backgroundColor: Overlay.tint0F172AA65,
     borderWidth: 1,
     borderColor: Maple.surface,
     alignItems: 'center',
@@ -796,7 +796,7 @@ export const s = StyleSheet.create({
     position: 'absolute',
     right: 4,
     bottom: 4,
-    backgroundColor: 'rgba(15,23,42,0.75)',
+    backgroundColor: Overlay.tint0F172AA75,
     borderRadius: 3,
     paddingHorizontal: 4,
     paddingVertical: 1,

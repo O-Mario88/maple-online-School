@@ -5,6 +5,9 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaccess"
+	"github.com/O-Mario88/maple-online-School/api/internal/finaudit"
+	"github.com/jackc/pgx/v5/pgtype"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,7 +20,9 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/ledger"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
+	"github.com/O-Mario88/maple-online-School/api/internal/platform/ledgerlock"
 )
 
 const (
@@ -43,10 +48,28 @@ type Store interface {
 	SetProviderReference(ctx context.Context, paymentID int64, ref string) error
 	FailPayment(ctx context.Context, paymentID int64, reason string) error
 	Confirm(ctx context.Context, provider, ref string, succeeded bool, amount int64, currency, reason string) error
+	ReversePayment(ctx context.Context, paymentID int64, reason string, by int64) error
 	Payment(ctx context.Context, id int64) (Payment, error)
+	AddPayLink(ctx context.Context, invoice int64, tokenHash []byte, by int64, expires time.Time) (time.Time, error)
+	PayLink(ctx context.Context, tokenHash []byte) (PayLink, error)
+	SchoolPayments(ctx context.Context, school int64, page httpx.Page) ([]Payment, int64, error)
+	RemindArrears(ctx context.Context, school int64) (Reminders, error)
+	Installments(ctx context.Context, school int64, term *int64) ([]Installment, error)
+	SetInstallments(ctx context.Context, school, term int64, items []NewInstallment) ([]Installment, error)
+	TermSchool(ctx context.Context, term int64) (int64, error)
+	CreateBursary(ctx context.Context, b NewBursary) (int64, error)
+	Bursaries(ctx context.Context, school int64) ([]Bursary, error)
+	AwardBursary(ctx context.Context, bursary int64, inv Invoice, by int64) (Award, error)
 	Statement(ctx context.Context, school, student int64) (Statement, error)
 	Summary(ctx context.Context, school int64, currency string) (Summary, error)
 	Export(ctx context.Context, school int64) ([]dbgen.JournalExportRow, error)
+	BroughtForward(ctx context.Context, school, term int64) (map[string]int64, error)
+	Adjust(ctx context.Context, inv Invoice, amount int64, reason string, by int64, at *time.Time) (Adjustment, error)
+	AdjustAuthorized(ctx context.Context, inv Invoice, amount int64, reason string, by int64) (Adjustment, error)
+	// Audit adds an event to the school's finance audit trail.
+	Audit(ctx context.Context, e finaudit.Event) error
+	Ledger(ctx context.Context, school, student int64, term *int64, now time.Time) (StudentLedger, error)
+	LedgerJournalLines(ctx context.Context, student int64, journals []int64) ([]dbgen.LedgerJournalLinesRow, error)
 }
 
 // Handler serves school finance.
@@ -54,29 +77,55 @@ type Handler struct {
 	store       Store
 	requireUser func(http.Handler) http.Handler
 	payments    Payments
+	photos      Photos
+}
+
+// Photos signs links to people's profile photos, for the pages that show a learner's face.
+type Photos interface {
+	Links(ctx context.Context, users []int64) (map[int64]string, error)
 }
 
 func NewHandler(store Store, requireUser func(http.Handler) http.Handler, payments Payments) *Handler {
 	return &Handler{store: store, requireUser: requireUser, payments: payments}
 }
 
+// WithPhotos shows learners' profile photos on the Student Ledger.
+func (h *Handler) WithPhotos(p Photos) *Handler {
+	h.photos = p
+	return h
+}
+
 // Mount registers the routes. Provider webhooks are public but must carry a
 // valid signature; everything else needs a signed-in user.
 func (h *Handler) Mount(r chi.Router) {
 	r.With(httpx.RateLimit(webhookLimit, webhookWindow)).Post(prefix+"webhooks/{provider}/", h.webhook)
+	h.mountPayLinks(r)
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
+		r.Post(prefix+"invoices/{id}/pay-link/", h.issuePayLink)
 		r.Get(prefix+"fee-items/", h.listFeeItems)
 		r.Post(prefix+"fee-items/", h.createFeeItem)
 		r.Post(prefix+"invoices/generate/", h.generate)
 		r.Get(prefix+"invoices/", h.listInvoices)
 		r.Get(prefix+"invoices/{id}/", h.getInvoice)
 		r.Post(prefix+"invoices/{id}/void/", h.voidInvoice)
+		r.Post(prefix+"invoices/{id}/adjust/", h.adjust)
+		r.Get(prefix+"payments/", h.listPayments)
 		r.Post(prefix+"payments/", h.recordPayment)
 		r.Post(prefix+"payments/checkout/", h.checkout)
 		r.Get(prefix+"payments/{id}/", h.getPayment)
+		r.Post(prefix+"payments/{id}/reverse/", h.reversePayment)
+		r.Post(prefix+"reminders/", h.remind)
+		r.Get(prefix+"installments/", h.listInstallments)
+		r.Put(prefix+"installments/", h.setInstallments)
+		r.Get(prefix+"bursaries/", h.listBursaries)
+		r.Post(prefix+"bursaries/", h.createBursary)
+		r.Post(prefix+"bursaries/{id}/awards/", h.awardBursary)
 		r.Get(prefix+"students/{id}/statement/", h.statement)
+		r.Get(prefix+"students/{id}/ledger/", h.ledger)
+		r.Get(prefix+"students/{id}/ledger/export/", h.ledgerExport)
 		r.Get(prefix+"summary/", h.summary)
+		r.Get(prefix+"brought-forward/", h.broughtForward)
 		r.Get(prefix+"export.csv", h.export)
 	})
 	r.HandleFunc(prefix+"*", func(w http.ResponseWriter, _ *http.Request) {
@@ -102,7 +151,7 @@ func (h *Handler) schoolParam(w http.ResponseWriter, r *http.Request, v Viewer) 
 		return 0, false
 	}
 	if !v.runs(school) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar manage its fees.")
+		forbidden(w, "Only the school's finance staff manage its fees.")
 		return 0, false
 	}
 	return school, true
@@ -150,22 +199,27 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		School      int64  `json:"school"`
-		Name        string `json:"name"`
-		AmountMinor int64  `json:"amount_minor"`
-		Currency    string `json:"currency"`
-		Term        *int64 `json:"term"`
-		ClassLevel  *int64 `json:"class_level"`
+		School      int64   `json:"school"`
+		Name        string  `json:"name"`
+		AmountMinor int64   `json:"amount_minor"`
+		Currency    string  `json:"currency"`
+		Term        *int64  `json:"term"`
+		ClassLevel  *int64  `json:"class_level"`
+		AppliesTo   string  `json:"applies_to"`
+		GradeGroup  *string `json:"grade_group"`
 	}
 	if err := httpx.DecodeJSON(r, &in); err != nil {
 		badRequest(w, "Send school, name, amount_minor and currency.")
 		return
 	}
-	if !v.runs(in.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar manage its fees.")
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff manage its fees.")
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
+	if in.AppliesTo == "" {
+		in.AppliesTo = "all"
+	}
 	in.Currency = strings.ToUpper(strings.TrimSpace(in.Currency))
 	if in.Currency == "" {
 		in.Currency = defaultCurrency
@@ -180,9 +234,16 @@ func (h *Handler) createFeeItem(w http.ResponseWriter, r *http.Request) {
 	case !currencyCode.MatchString(in.Currency):
 		badRequest(w, "currency must be a three-letter code such as UGX.")
 		return
+	case !slices.Contains(feeAudiences, in.AppliesTo):
+		badRequest(w, "applies_to is all, boarding or day.")
+		return
+	case in.GradeGroup != nil && !slices.Contains(feeGroups, *in.GradeGroup):
+		badRequest(w, "grade_group is Primary or Secondary.")
+		return
 	}
 	item, err := h.store.CreateFeeItem(r.Context(), FeeItem{
 		School: in.School, Name: in.Name, AmountMinor: in.AmountMinor, Currency: in.Currency, Term: in.Term, ClassLevel: in.ClassLevel,
+		AppliesTo: in.AppliesTo, GradeGroup: in.GradeGroup,
 	})
 	if err != nil {
 		serverError(w, "create fee item", err)
@@ -215,8 +276,8 @@ func (h *Handler) generate(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "load class", err)
 		return
 	}
-	if !v.runs(school) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar issue invoices.")
+	if !v.can(school, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff issue invoices.")
 		return
 	}
 	items, msg := h.checkItems(r.Context(), school, in.FeeItems)
@@ -300,8 +361,8 @@ func (h *Handler) voidInvoice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar cancel invoices.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff cancel invoices.")
 		return
 	}
 	err := h.store.VoidInvoice(r.Context(), inv, v.UserID)
@@ -326,6 +387,38 @@ type paymentInput struct {
 	AmountMinor int64  `json:"amount_minor"`
 	Method      string `json:"method"`
 	Phone       string `json:"phone"`
+	ReceivedOn  string `json:"received_on"`
+	// Reference is the slip's or mobile money transaction's own reference; mobile money the bursar records needs one.
+	Reference string `json:"reference"`
+	// ConfirmDuplicate records a cash or bank payment that matches one entered on the invoice a
+	// moment ago (the bursar has said it is a second payment, not a slip).
+	ConfirmDuplicate bool `json:"confirm_duplicate"`
+}
+
+// schoolZone is Kampala's clock (UTC+3 all year, no daylight saving): the day a bursar means.
+var schoolZone = time.FixedZone("EAT", 3*60*60)
+
+// receivedAt reads the day cash or a deposit reached the bursar: empty or today means now; an
+// earlier day is recorded at midday on it; a future day, or one before the invoice, is refused.
+func receivedAt(day string, issued, now time.Time) (*time.Time, string) {
+	if day == "" {
+		return nil, ""
+	}
+	d, err := time.ParseInLocation(time.DateOnly, day, schoolZone)
+	if err != nil {
+		return nil, "received_on must look like 2026-11-07."
+	}
+	today := now.In(schoolZone).Format(time.DateOnly)
+	switch {
+	case day > today:
+		return nil, "Money can't be received on a day that hasn't come yet."
+	case day < issued.In(schoolZone).Format(time.DateOnly):
+		return nil, "That day is before the invoice was issued."
+	case day == today:
+		return nil, ""
+	}
+	at := d.Add(12 * time.Hour)
+	return &at, ""
 }
 
 // idempotencyKey reads the required Idempotency-Key header (playbook section 15).
@@ -350,24 +443,52 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	}
 	var in paymentInput
 	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(staffMethods, in.Method) {
-		badRequest(w, "Send the invoice, amount_minor and a method of cash or bank.")
+		badRequest(w, "Send the invoice, amount_minor and a method of cash, bank, mtn_momo or airtel_money.")
+		return
+	}
+	reference := strings.TrimSpace(in.Reference)
+	if len(reference) > maxReferenceLen || (reference == "" && slices.Contains(mobileMethods, in.Method)) {
+		badRequest(w, "Give the mobile money transaction's reference (up to 60 characters).")
 		return
 	}
 	inv, ok := h.visibleInvoice(w, r, v, in.Invoice)
 	if !ok {
 		return
 	}
-	if !v.runs(inv.School) {
-		forbidden(w, "Only the school's headteacher, deputy or registrar record payments.")
+	if !v.can(inv.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff record payments.")
 		return
 	}
 	if inv.Status == "void" {
 		badRequest(w, "That invoice was cancelled.")
 		return
 	}
+	if inv.Status == "paid" || in.AmountMinor > inv.BalanceMinor {
+		badRequest(w, "Pay up to the invoice's balance.")
+		return
+	}
+	at, problem := receivedAt(strings.TrimSpace(in.ReceivedOn), inv.CreatedAt, time.Now())
+	if problem != "" {
+		badRequest(w, problem)
+		return
+	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusSucceeded, IdempotencyKey: key, By: v.UserID,
+		ReceivedAt: at, ConfirmDuplicate: in.ConfirmDuplicate, Reference: reference,
 	})
+	var dup *DuplicateError
+	if errors.As(err, &dup) {
+		possibleDuplicate(w, dup, money(in.AmountMinor, inv.Currency))
+		return
+	}
+	if errors.Is(err, ErrExceedsBalance) {
+		badRequest(w, "Pay up to the invoice's balance.")
+		return
+	}
+	if errors.Is(err, ErrDuplicateReference) {
+		httpx.WriteError(w, http.StatusConflict, "duplicate_reference", "A payment with reference "+reference+" is already recorded.")
+		return
+	}
 	if err != nil {
 		serverError(w, "record payment", err)
 		return
@@ -375,6 +496,8 @@ func (h *Handler) recordPayment(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
+		h.audit(inv.School, v.UserID, "payment_recorded", "payment", paymentID, inv.Number, nil,
+			map[string]any{"invoice": inv.Number, "amount_minor": in.AmountMinor, "method": in.Method, "reference": reference})
 	}
 	h.respondPayment(w, r, paymentID, status)
 }
@@ -390,36 +513,61 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var in paymentInput
-	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(providerMethods, in.Method) {
-		badRequest(w, "Send the invoice, amount_minor and a method of mtn_momo, airtel_money or card.")
-		return
-	}
-	in.Phone = strings.ReplaceAll(strings.TrimSpace(in.Phone), " ", "")
-	if in.Method != "card" && !phoneNumber.MatchString(in.Phone) {
-		badRequest(w, "Enter the mobile money number, for example +256772000111.")
+	in, ok := decodeCharge(w, r, "Send the invoice, amount_minor and a method of mtn_momo, airtel_money or card.")
+	if !ok {
 		return
 	}
 	inv, ok := h.visibleInvoice(w, r, v, in.Invoice)
 	if !ok {
 		return
 	}
+	paymentID, ok := h.startCharge(w, r, inv, in, key, v.UserID)
+	if !ok {
+		return
+	}
+	h.respondPayment(w, r, paymentID, http.StatusAccepted)
+}
+
+// decodeCharge reads a mobile money or card payment's amount, method and number; it answers for itself
+// (with ask) when they can't be paid.
+func decodeCharge(w http.ResponseWriter, r *http.Request, ask string) (paymentInput, bool) {
+	var in paymentInput
+	if err := httpx.DecodeJSON(r, &in); err != nil || !validAmount(in.AmountMinor) || !slices.Contains(providerMethods, in.Method) {
+		badRequest(w, ask)
+		return paymentInput{}, false
+	}
+	in.Phone = strings.ReplaceAll(strings.TrimSpace(in.Phone), " ", "")
+	if in.Method != "card" && !phoneNumber.MatchString(in.Phone) {
+		badRequest(w, "Enter the mobile money number, for example +256772000111.")
+		return paymentInput{}, false
+	}
+	return in, true
+}
+
+// startCharge records a pending payment on the invoice and asks the method's provider to collect it.
+// The same idempotency key returns the first payment and charges nothing again. by is who started it,
+// or 0 for a family paying from a pay link without signing in. It answers for itself when it can't.
+func (h *Handler) startCharge(w http.ResponseWriter, r *http.Request, inv Invoice, in paymentInput, key string, by int64) (int64, bool) {
 	if inv.Status == "void" || inv.Status == "paid" || in.AmountMinor > inv.BalanceMinor {
 		badRequest(w, "Pay up to the invoice's balance.")
-		return
+		return 0, false
 	}
 	provider, ok := h.payments.Providers[in.Method]
 	if !ok {
 		httpx.WriteError(w, http.StatusServiceUnavailable, "not_configured", "This payment method isn't connected yet. Pay at the school or try another method.")
-		return
+		return 0, false
 	}
 	paymentID, created, err := h.store.RecordPayment(r.Context(), NewPayment{
 		Invoice: inv, AmountMinor: in.AmountMinor, Method: in.Method, Status: statusPending, Phone: in.Phone,
-		Provider: provider.Name(), IdempotencyKey: key, By: v.UserID,
+		Provider: provider.Name(), IdempotencyKey: key, By: by,
 	})
+	if errors.Is(err, ErrExceedsBalance) {
+		badRequest(w, "Pay up to the invoice's balance.")
+		return 0, false
+	}
 	if err != nil {
 		serverError(w, "start payment", err)
-		return
+		return 0, false
 	}
 	if created {
 		ref, err := provider.Charge(r.Context(), Charge{PaymentID: paymentID, AmountMinor: in.AmountMinor, Currency: inv.Currency, Phone: in.Phone, Method: in.Method})
@@ -431,7 +579,7 @@ func (h *Handler) checkout(w http.ResponseWriter, r *http.Request) {
 			_ = h.store.FailPayment(r.Context(), paymentID, "The payment provider didn't accept the request.")
 		}
 	}
-	h.respondPayment(w, r, paymentID, http.StatusAccepted)
+	return paymentID, true
 }
 
 type webhookBody struct {
@@ -442,30 +590,62 @@ type webhookBody struct {
 	Reason      string `json:"reason"`
 }
 
-// webhook applies a provider's confirmation. The signature covers the raw body.
+// webhook applies a provider's confirmation. The signature covers the raw body; each signed delivery is counted.
 func (h *Handler) webhook(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxWebhookBytes))
 	if err != nil || !validSignature(h.payments.WebhookSecret, body, r.Header.Get(signatureHeader)) {
 		httpx.WriteError(w, http.StatusUnauthorized, "bad_signature", "Signature check failed.")
 		return
 	}
+	start := time.Now()
 	var in webhookBody
-	if err := json.Unmarshal(body, &in); err != nil || in.Reference == "" || (in.Status != statusSucceeded && in.Status != statusFailed) {
-		badRequest(w, "Send reference, status (successful or failed), amount_minor and currency.")
+	_ = json.Unmarshal(body, &in)
+	issue := h.applyWebhook(w, r, in)
+	if h.payments.Deliveries == nil {
 		return
 	}
-	err = h.store.Confirm(r.Context(), chi.URLParam(r, "provider"), in.Reference, in.Status == statusSucceeded, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	provider := chi.URLParam(r, "provider")
+	source, event := ledger.ProviderFor(provider), "payment.succeeded"
+	if source == "" {
+		source = provider
+	}
+	if in.Status == statusFailed {
+		event = "payment.failed"
+	}
+	h.payments.Deliveries(r.Context(), source, event, issue != "", time.Since(start).Milliseconds(), issue)
+}
+
+// applyWebhook settles the confirmation and answers the provider; it returns what went wrong, or "".
+func (h *Handler) applyWebhook(w http.ResponseWriter, r *http.Request, in webhookBody) string {
+	if in.Reference == "" || (in.Status != statusSucceeded && in.Status != statusFailed) {
+		badRequest(w, "Send reference, status (successful or failed), amount_minor and currency.")
+		return "Missing reference ID or status"
+	}
+	provider, ok := chi.URLParam(r, "provider"), in.Status == statusSucceeded
+	err := h.store.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	for _, other := range h.payments.Others {
+		if !errors.Is(err, ErrNotFound) {
+			break
+		}
+		err = other.Confirm(r.Context(), provider, in.Reference, ok, in.AmountMinor, strings.ToUpper(in.Currency), in.Reason)
+	}
 	switch {
 	case errors.Is(err, ErrNotFound):
 		notFound(w)
+		return "Unknown reference (Ref: " + in.Reference + ")"
 	case errors.Is(err, ErrMismatch):
 		slog.Warn("finance: webhook amount mismatch", "reference", in.Reference)
 		httpx.WriteError(w, http.StatusConflict, "mismatch", "The amount or currency doesn't match the payment.")
+		return "Amount or currency mismatch (Ref: " + in.Reference + ")"
+	case errors.Is(err, ErrExceedsBalance):
+		httpx.WriteError(w, http.StatusConflict, "over_settled", "The invoice no longer owes this amount.")
+		return "Invoice no longer owes this amount (Ref: " + in.Reference + ")"
 	case err != nil:
 		serverError(w, "confirm payment", err)
-	default:
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return "Not applied: server error (Ref: " + in.Reference + ")"
 	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return ""
 }
 
 func (h *Handler) getPayment(w http.ResponseWriter, r *http.Request) {
@@ -487,6 +667,73 @@ func (h *Handler) getPayment(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *Handler) reversePayment(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	p, err := h.store.Payment(r.Context(), pathID(r))
+	if errors.Is(err, ErrNotFound) {
+		notFound(w)
+		return
+	}
+	if err != nil {
+		serverError(w, "load payment", err)
+		return
+	}
+	if !v.can(p.School, finaccess.Refund) {
+		forbidden(w, "Only the Bursar processes refunds.")
+		return
+	}
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil {
+		badRequest(w, "Give the reason for reversing this payment.")
+		return
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" || len(reason) > maxName {
+		badRequest(w, "Give the reason for reversing this payment.")
+		return
+	}
+	err = h.store.ReversePayment(r.Context(), p.ID, reason, v.UserID)
+	switch {
+	case errors.Is(err, ErrAlreadyReversed):
+		httpx.WriteError(w, http.StatusConflict, "already_reversed", "This payment was already reversed.")
+	case errors.Is(err, ErrCannotReverse):
+		badRequest(w, "Only a settled payment can be reversed.")
+	case errors.Is(err, finaccess.ErrNotAuthorized):
+		httpx.WriteError(w, http.StatusConflict, "authorization_needed", "A refund needs the Director's or Head Teacher's authorization first.")
+	case errors.Is(err, finaccess.ErrOwnAuthorization):
+		forbidden(w, "Someone other than the person refunding authorizes it.")
+	case err != nil:
+		serverError(w, "reverse payment", err)
+	default:
+		h.audit(p.School, v.UserID, "payment_reversed", "payment", p.ID, "", map[string]any{"amount_minor": p.AmountMinor, "status": "successful"}, map[string]any{"status": "reversed", "reason": reason})
+		h.respondPayment(w, r, p.ID, http.StatusOK)
+	}
+}
+
+// listPayments is a school's payments, newest first, for its finance staff.
+func (h *Handler) listPayments(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	school, ok := h.schoolParam(w, r, v)
+	if !ok {
+		return
+	}
+	page := httpx.ParsePage(r)
+	payments, count, err := h.store.SchoolPayments(r.Context(), school, page)
+	if err != nil {
+		serverError(w, "list payments", err)
+		return
+	}
+	httpx.WritePage(w, r, page, count, payments)
+}
+
 func (h *Handler) respondPayment(w http.ResponseWriter, r *http.Request, paymentID int64, status int) {
 	p, err := h.store.Payment(r.Context(), paymentID)
 	if err != nil {
@@ -494,6 +741,31 @@ func (h *Handler) respondPayment(w http.ResponseWriter, r *http.Request, payment
 		return
 	}
 	httpx.WriteJSON(w, status, p)
+}
+
+// remind sends an in-app fees reminder to the family of each learner in arrears.
+func (h *Handler) remind(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		School int64 `json:"school"`
+	}
+	if err := httpx.DecodeJSON(r, &in); err != nil || in.School <= 0 {
+		badRequest(w, "Choose a school.")
+		return
+	}
+	if !v.can(in.School, finaccess.Create) {
+		forbidden(w, "Only the school's finance staff send fee reminders.")
+		return
+	}
+	sent, err := h.store.RemindArrears(r.Context(), in.School)
+	if err != nil {
+		serverError(w, "remind arrears", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, sent)
 }
 
 // ---- statements and reports -------------------------------------------------------------------
@@ -542,6 +814,34 @@ func (h *Handler) summary(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, sum)
 }
 
+// broughtForward answers a term's Fees & Finance figures from before the school's records (?school=&term=); the page
+// adds them to what the records count.
+func (h *Handler) broughtForward(w http.ResponseWriter, r *http.Request) {
+	v, ok := h.viewer(w, r)
+	if !ok {
+		return
+	}
+	school, ok := h.schoolParam(w, r, v)
+	if !ok {
+		return
+	}
+	term, err := strconv.ParseInt(r.URL.Query().Get("term"), 10, 64)
+	if err != nil || term <= 0 {
+		badRequest(w, "Choose a term (?term=).")
+		return
+	}
+	figures, err := h.store.BroughtForward(r.Context(), school, term)
+	if errors.Is(err, errNoFeesTerm) {
+		badRequest(w, "That term isn't this school's.")
+		return
+	}
+	if err != nil {
+		serverError(w, "brought-forward figures", err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"school": school, "term": term, "figures": figures})
+}
+
 // export writes the school's journal as CSV for QuickBooks or Xero.
 func (h *Handler) export(w http.ResponseWriter, r *http.Request) {
 	v, ok := h.viewer(w, r)
@@ -550,6 +850,10 @@ func (h *Handler) export(w http.ResponseWriter, r *http.Request) {
 	}
 	school, ok := h.schoolParam(w, r, v)
 	if !ok {
+		return
+	}
+	if !v.can(school, finaccess.Export) {
+		forbidden(w, "Only the school's finance staff allowed to export reports download them.")
 		return
 	}
 	rows, err := h.store.Export(r.Context(), school)
@@ -590,6 +894,17 @@ func queryID(s string) *int64 {
 	return &n
 }
 
+// possibleDuplicate answers 409 for a payment held for confirmation, naming the earlier receipt and
+// when it was entered, so the app can ask "Record it again?" and resend with confirm_duplicate.
+func possibleDuplicate(w http.ResponseWriter, dup *DuplicateError, amount string) {
+	httpx.WriteJSON(w, http.StatusConflict, map[string]any{
+		"code":           "possible_duplicate",
+		"detail":         amount + " was recorded for this invoice at " + dup.RecordedAt.In(schoolZone).Format("15:04") + " (" + dup.Receipt + "). Send it again with confirm_duplicate to record a second payment.",
+		"receipt_number": dup.Receipt,
+		"recorded_at":    dup.RecordedAt,
+	})
+}
+
 func badRequest(w http.ResponseWriter, msg string) {
 	httpx.WriteError(w, http.StatusBadRequest, "invalid", msg)
 }
@@ -602,7 +917,20 @@ func notFound(w http.ResponseWriter) {
 	httpx.WriteError(w, http.StatusNotFound, "not_found", "Not found.")
 }
 
+// audit adds what a member of staff just did to the school's finance audit trail. The change itself is already kept,
+// so a trail that can't be written is logged rather than undoing it.
+func (h *Handler) audit(school, user int64, action, object string, id int64, ref string, before, after any) {
+	e := finaudit.Event{School: school, Actor: pgtype.Int8{Int64: user, Valid: user > 0}, Action: action, Object: object, ObjectID: id, Reference: ref, Before: before, After: after}
+	if err := h.store.Audit(context.Background(), e); err != nil {
+		slog.Error("finance: audit trail", "school", school, "action", action, "err", err)
+	}
+}
+
 func serverError(w http.ResponseWriter, action string, err error) {
+	if ledgerlock.Closed(err) {
+		httpx.WriteError(w, http.StatusConflict, ledgerlock.Code, ledgerlock.Detail)
+		return
+	}
 	slog.Error("finance: "+action, "err", err)
 	httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
 }

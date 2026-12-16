@@ -8,20 +8,33 @@ import { Field, Row, SectionHead, Select } from '@/features/learner/schools/Appl
 import { Bar, Btn, Card, Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, WHITE } from '@/features/portal/tokens';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
 
-import { AdminDesk, AdminPhone } from '../kit/AdminKit';
+import { AdminDesk, type AdminMe, AdminPhone } from '../kit/AdminKit';
 import { HubHeader, HubTabs } from '../kit/HubKit';
-import { type BasicInfo, canPublish, DESCRIPTION_MAX, profileCompletion, PROFILE_SECTIONS, validateBasic } from './profile';
+import { type BasicInfo, canPublish, DESCRIPTION_MAX, profileCompletion, PROFILE_SECTIONS, type SectionKey, validateBasic } from './profile';
+import type { ProfileState, SchoolProfileDesign } from './profile-data';
 import { Maple, Radii } from '@/constants/maple';
 
-type Admin = MockData['schoolAdmin'];
-type P = Admin['schoolProfile'];
+type Admin = { me: AdminMe; schoolProfile: SchoolProfileDesign };
+type P = SchoolProfileDesign;
+
+/** What a real build does with the page's controls: the school's profile on the Go API. */
+export interface ProfileLive {
+  /** Keeps the edits as a draft; answers whether it went through and, if not, why. */
+  save: (state: ProfileState) => Promise<{ ok: boolean; detail: string }>;
+  /** Publishes the edits to the School Network listing. */
+  publish: (state: ProfileState) => Promise<{ ok: boolean; detail: string }>;
+  viewPublic: () => void;
+  setOnMap: () => void;
+  curricula: () => void;
+  submitResults: () => void;
+  addPhotos: () => void;
+}
 
 const BRAND_BLUE = Maple.blue;
 const thisYear = () => new Date().getFullYear();
 
-function useProfile(a: Admin) {
+function useProfile(a: Admin, live?: ProfileLive) {
   const p = a.schoolProfile;
   const [tab, setTab] = useState(p.tabs[0]);
   const [basic, setBasic] = useState<BasicInfo>(p.basic);
@@ -34,7 +47,10 @@ function useProfile(a: Admin) {
   const [device, setDevice] = useState<'desktop' | 'phone'>('desktop');
   const [showErrors, setShowErrors] = useState(false);
   const errors = validateBasic(basic, thisYear());
-  const done = p.done.filter((k) => k !== 'basic' || Object.keys(errors).length === 0);
+  const basicOk = Object.keys(errors).length === 0;
+  const done: readonly SectionKey[] = [...p.done.filter((k) => k !== 'basic'), ...(basicOk ? (['basic'] as const) : [])];
+  const state = (): ProfileState => ({ basic, levels, programs, facilities, admissions, exams, contact });
+  const savedText = basicOk ? 'Draft saved. Changes go live when you publish.' : 'Saved as a draft. Fix the highlighted fields before publishing.';
   const toggle = (list: readonly string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   return {
     p,
@@ -61,14 +77,26 @@ function useProfile(a: Admin) {
     setDevice,
     save: () => {
       setShowErrors(true);
-      toast(Object.keys(errors).length ? 'Saved as a draft. Fix the highlighted fields before publishing.' : 'Draft saved. Changes go live when you publish.');
+      if (!live) {
+        toast(savedText);
+        return;
+      }
+      void live.save(state()).then((r) => toast(r.ok ? savedText : r.detail));
     },
     publish: () => {
       setShowErrors(true);
       const r = canPublish({ basic, policyAccepted: p.policyAccepted, performanceVerified: p.performanceVerified }, thisYear());
-      toast(r.ok ? 'Published. Your School Network profile is updated.' : r.reasons.join(' '));
+      if (!r.ok || !live) {
+        toast(r.ok ? 'Published. Your School Network profile is updated.' : r.reasons.join(' '));
+        return;
+      }
+      void live.publish(state()).then((x) => toast(x.ok ? 'Published. Your School Network profile is updated.' : x.detail));
     },
-    viewPublic: () => router.push('/learn/schools?profile=riverside' as Href),
+    viewPublic: live?.viewPublic ?? (() => router.push('/learn/schools?profile=riverside' as Href)),
+    setOnMap: live?.setOnMap ?? (() => toast('Drop a pin on the map to set your exact location.')),
+    curricula: live?.curricula ?? (() => toast('Curricula are verified by Maple. Ask support to add one.')),
+    submitResults: live?.submitResults ?? (() => toast('Upload the official results; Maple checks them before they appear.')),
+    addPhotos: live?.addPhotos ?? (() => toast('Photos are checked by Maple before they appear on your profile.')),
   };
 }
 type X = ReturnType<typeof useProfile>;
@@ -155,7 +183,7 @@ function Overview({ x, phone }: { x: X; phone: boolean }) {
         <Field label="Physical Address" required icon="pin" value={b.address} onChange={(v) => x.set({ address: v })} error={e.address} flex={2} />
         <View style={s.mapCol}>
           <Text style={s.label}>Map Location</Text>
-          <Pressable style={s.map} onPress={() => toast('Drop a pin on the map to set your exact location.')} accessibilityRole="button">
+          <Pressable style={s.map} onPress={x.setOnMap} accessibilityRole="button">
             <Text style={s.link}>Set on Map</Text>
             <Icon name="pin" size={18} color={BRAND_BLUE} />
           </Pressable>
@@ -170,7 +198,7 @@ function Academics({ x }: { x: X }) {
     <Card style={s.card}>
       <SectionHead icon="cap" title="Academics & Programs" sub="What your school teaches. Learners are matched on these." />
       <Text style={s.label}>Curriculum</Text>
-      <Chips options={['UNEB', 'Cambridge', 'IB']} on={x.p.academics.curricula} onPress={() => toast('Curricula are verified by Maple. Ask support to add one.')} />
+      <Chips options={['UNEB', 'Cambridge', 'IB']} on={x.p.academics.curricula} onPress={x.curricula} />
       <Text style={s.label}>Levels</Text>
       <Chips options={['Primary', 'O-Level', 'A-Level']} on={x.levels} onPress={x.toggleLevel} />
       <Text style={s.label}>Programs</Text>
@@ -190,7 +218,7 @@ function Performance({ x }: { x: X }) {
         <Pill label={pf.verified ? 'Verified by Maple' : 'Awaiting verification'} tone={pf.verified ? 'green' : 'orange'} size={12} />
       </View>
       <Text style={s.small}>{`Source: ${pf.source}. New results stay hidden until Maple has checked them against the official results; Maple never ranks schools across different exam systems.`}</Text>
-      <Btn label="Submit new results for verification" kind="outline" height={40} onPress={() => toast('Upload the official results; Maple checks them before they appear.')} />
+      <Btn label="Submit new results for verification" kind="outline" height={40} onPress={x.submitResults} />
     </Card>
   );
 }
@@ -228,7 +256,7 @@ function Facilities({ x }: { x: X }) {
         {x.p.gallery.map((g, i) => (
           <Image decorative key={i} source={g} style={s.galleryPhoto} contentFit="cover" />
         ))}
-        <Pressable style={[s.galleryPhoto, s.addPhoto]} onPress={() => toast('Photos are checked by Maple before they appear on your profile.')} accessibilityRole="button" accessibilityLabel="Add photos">
+        <Pressable style={[s.galleryPhoto, s.addPhoto]} onPress={x.addPhotos} accessibilityRole="button" accessibilityLabel="Add photos">
           <Icon name="plus" size={22} color={BRAND_BLUE} />
         </Pressable>
       </View>
@@ -391,8 +419,8 @@ function Page({ x, phone }: { x: X; phone: boolean }) {
 }
 
 /** School Profile Management on the desktop. */
-export function SchoolProfileDesk({ a }: { a: Admin }) {
-  const x = useProfile(a);
+export function SchoolProfileDesk({ a, live }: { a: Admin; live?: ProfileLive }) {
+  const x = useProfile(a, live);
   return (
     <AdminDesk me={a.me} search="Search for learners, classes, resources, or school network..." active="School Profile">
       <Page x={x} phone={false} />
@@ -401,8 +429,8 @@ export function SchoolProfileDesk({ a }: { a: Admin }) {
 }
 
 /** School Profile Management on phones. */
-export function SchoolProfilePhone({ a }: { a: Admin }) {
-  const x = useProfile(a);
+export function SchoolProfilePhone({ a, live }: { a: Admin; live?: ProfileLive }) {
+  const x = useProfile(a, live);
   return (
     <AdminPhone me={a.me}>
       <Page x={x} phone />

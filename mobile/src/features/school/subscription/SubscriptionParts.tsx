@@ -9,7 +9,7 @@ import type { IconName } from '@/lib/icons';
 
 import { longDate, type SubState, ugx } from './useSubscription';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const BRAND_BLUE = Maple.blue;
 
@@ -266,7 +266,7 @@ const s = StyleSheet.create({
   invAmt: { width: 102 },
   invStatus: { width: 50 },
   invDl: { width: 24, alignItems: 'center' },
-  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(17,28,78,0.35)' },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint111C4EA35 },
   sheet: { width: '100%', maxWidth: 480, gap: 12, padding: 22, borderRadius: 16, backgroundColor: WHITE },
   sheetTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: NAVY },
   issue: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: 10, backgroundColor: Maple.warningSoft },

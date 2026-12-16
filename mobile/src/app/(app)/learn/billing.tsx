@@ -1,21 +1,24 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { pageContentWidth } from '@/lib/layout';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useContentWidth, useShell } from '@/components/ui';
+import { ErrorText, useContentWidth, useShell } from '@/components/ui';
 import { AccountSide, CurrentPlan, PaymentMethods, PhoneOverview, Plans, Purchases, Wallet } from '@/features/learner/billing/BillingCards';
 import { BillingDialogs } from '@/features/learner/billing/BillingDialogs';
-import { type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
-import { LearnerPhoneTop } from '@/features/learner/dashboard/DashPhone';
+import { type BillingOps, type BillingState, type Hub, type PhoneTab, useBilling } from '@/features/learner/billing/useBilling';
+import { useLiveBilling } from '@/features/learner/billing/useLiveBilling';
 import { RefScale } from '@/features/public/home/RefScale';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+
 import { mockData } from '@/lib/mock';
-import { Maple } from '@/constants/maple';
+import { Maple, Space } from '@/constants/maple';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { PAGE_TITLE } from '@/lib/fonts/type';
+import { Overlay } from '@/constants/palette';
 
 /** The billing reference's desktop panel (x 16–1170 of 1536), laid out in its pixels. */
 const BILLING_REF_WIDTH = 1154;
-const MAX_DESK_WIDTH = 1400;
+/** The reference's own side margins; trimmed so the page lines up with the top bar. */
+const BILLING_TRIM = { left: 12, right: 14 } as const;
 const NAVY = Maple.navy;
 const BODY = Maple.body;
 
@@ -29,7 +32,7 @@ function Desktop({ s }: { s: BillingState }) {
         <Text style={styles.title} {...PAGE_TITLE}>
           Billing & Subscriptions
         </Text>
-        <Text style={styles.sub}>Manage your study passes, tutoring credits, payment methods and purchase history.</Text>
+        <Text style={styles.sub}>Manage your study passes, Study Credits, payment methods and purchase history.</Text>
         <View style={styles.row}>
           <View style={styles.colA}>
             <CurrentPlan s={s} />
@@ -58,10 +61,9 @@ const TABS: readonly { key: PhoneTab; label: string }[] = [
   { key: 'history', label: 'History' },
 ];
 
-function Phone({ s, avatar }: { s: BillingState; avatar: number }) {
+function Phone({ s }: { s: BillingState }) {
   return (
     <View style={styles.phoneRoot}>
-      <LearnerPhoneTop avatar={avatar} />
       <PageScroll contentContainerStyle={styles.phone}>
         <Text style={styles.titleP} {...PAGE_TITLE}>
           Billing & Subscriptions
@@ -96,20 +98,20 @@ function Phone({ s, avatar }: { s: BillingState; avatar: number }) {
   );
 }
 
-function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
-  const s = useBilling(hub);
+function BillingView({ hub, ops }: { hub: Hub; ops?: BillingOps }) {
+  const s = useBilling(hub, ops);
   const { wide } = useShell();
   const width = useContentWidth();
   return (
     <View style={styles.flex}>
       {wide ? (
         <PageScroll style={styles.deskBg} contentContainerStyle={styles.deskWrap}>
-          <RefScale width={Math.min(width - 32, MAX_DESK_WIDTH)} refWidth={BILLING_REF_WIDTH}>
+          <RefScale width={pageContentWidth(width)} trim={BILLING_TRIM} refWidth={BILLING_REF_WIDTH}>
             <Desktop s={s} />
           </RefScale>
         </PageScroll>
       ) : (
-        <Phone s={s} avatar={avatar} />
+        <Phone s={s} />
       )}
       {s.toastText ? (
         <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
@@ -121,15 +123,27 @@ function BillingView({ hub, avatar }: { hub: Hub; avatar: number }) {
   );
 }
 
-/** Billing & Subscriptions: study passes, tutoring credits, payment methods and receipts. */
+/** Billing & Subscriptions: study passes, Study Credits, payment methods and receipts. */
 export default function BillingScreen() {
   const mock = useMemo(() => mockData(), []);
-  if (!mock) return <PreviewScreen title="Billing & Subscriptions">{() => null}</PreviewScreen>;
-  return <BillingView hub={mock.learner.billingHub} avatar={mock.learner.dashboard.avatar} />;
+  // Real builds draw the design from the learner's records on the API; design builds keep the reference's sample.
+  if (!mock) return <LiveBilling />;
+  return <BillingView hub={mock.learner.billingHub} />;
+}
+
+function LiveBilling() {
+  const live = useLiveBilling();
+  if (live.hub) return <BillingView hub={live.hub} ops={live.ops} />;
+  return (
+    <View style={styles.status}>
+      {live.pending ? <ActivityIndicator color={Maple.blue} size="large" accessibilityLabel="Loading your billing" /> : <ErrorText message={live.error?.message ?? 'Could not load your billing.'} />}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  status: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Space.lg },
   gap: { gap: 12 },
   deskBg: { backgroundColor: Maple.blueSoft },
   deskWrap: { alignItems: 'center', paddingVertical: 16 },
@@ -141,7 +155,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   colA: { width: 566 },
   phoneRoot: { flex: 1, backgroundColor: Maple.blueSoft },
-  phone: { gap: 12, padding: 14, paddingBottom: 110 },
+  phone: { gap: 12, padding: Space.md, paddingBottom: 110 },
   titleP: { fontSize: 22, fontWeight: '800', color: NAVY, letterSpacing: -0.4 },
   tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Maple.blueSelected },
   tab: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
@@ -149,5 +163,5 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 13, color: NAVY },
   tabTextOn: { fontWeight: '600', color: Maple.blue },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 96, alignItems: 'center' },
-  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(11,20,36,0.92)', fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
+  toastText: { maxWidth: 520, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: Overlay.tint0B1424A92, fontSize: 13, color: Maple.surface, textAlign: 'center', overflow: 'hidden' },
 });

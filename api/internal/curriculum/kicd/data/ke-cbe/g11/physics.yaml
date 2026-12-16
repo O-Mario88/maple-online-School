@@ -1,0 +1,34 @@
+# KICD Grade 11 Physics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_PHY
+design:
+  code: "kicd-g11-physics"
+  title: "KICD Grade 11 Physics Curriculum Design"
+  url: "https://drive.google.com/file/d/1RVLrkaBcX1ZgbSjJ3d21CaCW1A84ZDSQ/preview"
+strands:
+  - number: 1
+    name: "Mechanics and Thermal Physics"
+    sub_strands:
+      - {number: 1, name: "Fluid flow"}
+      - {number: 2, name: "Linear Motion"}
+      - {number: 3, name: "Projectile motion"}
+      - {number: 4, name: "Dimensional analysis"}
+      - {number: 5, name: "Heat Transmission"}
+  - number: 2
+    name: "Waves and Optics"
+    sub_strands:
+      - {number: 1, name: "Refraction of light"}
+      - {number: 2, name: "Electromagnetic waves"}
+      - {number: 3, name: "Thermionic emission and its applications"}
+  - number: 3
+    name: "Electricity and Magnetism"
+    sub_strands:
+      - {number: 1, name: "Capacitors"}
+      - {number: 2, name: "Magnetic effect of electric current"}
+      - {number: 3, name: "Diodes"}
+  - number: 4
+    name: "Environmental and Space Physics"
+    sub_strands:
+      - {number: 1, name: "Physics of wind formation"}
+      - {number: 2, name: "Introduction to Rockets"}

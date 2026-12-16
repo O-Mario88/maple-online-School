@@ -31,9 +31,12 @@ describe('liveAction', () => {
 });
 
 describe('providerFor', () => {
-  it('recognises Google Meet and Zoom links only', () => {
+  it('recognises Google Meet, Zoom and Microsoft Teams links only', () => {
     expect(providerFor('https://meet.google.com/abc-defg-hij')).toBe('google_meet');
     expect(providerFor('https://us02web.zoom.us/j/123')).toBe('zoom');
+    expect(providerFor('https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0')).toBe('microsoft_teams');
+    expect(providerFor('https://teams.live.com/meet/9876543210')).toBe('microsoft_teams');
+    expect(providerFor('https://teams.microsoft.com.evil.example/x')).toBeNull();
     expect(providerFor('https://evil.example/meet')).toBeNull();
     expect(providerFor('http://meet.google.com/abc')).toBeNull();
   });

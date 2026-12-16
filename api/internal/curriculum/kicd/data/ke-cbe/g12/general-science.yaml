@@ -1,0 +1,33 @@
+# KICD Grade 12 General Science, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_GEN_SCI
+design:
+  code: "kicd-g12-general-science"
+  title: "KICD Grade 12 General Science Curriculum Design"
+  url: "https://drive.google.com/file/d/1sZigVO4-SD6cxio9wXcbAkPuL5u14GG0/preview"
+strands:
+  - number: 1
+    name: "Life Science"
+    sub_strands:
+      - {number: 1, name: "The Ecosystems"}
+      - {number: 2, name: "Cell Division"}
+      - {number: 3, name: "Introduction to Genetics"}
+      - {number: 4, name: "Evolution and Biodiversity"}
+      - {number: 5, name: "Skeletal and Muscular System"}
+  - number: 2
+    name: "Matter and Chemical Reactions"
+    sub_strands:
+      - {number: 1, name: "Carbon and its Oxides"}
+      - {number: 2, name: "Alkanols, Alkanoic Acids and Esters"}
+      - {number: 3, name: "Detergents"}
+      - {number: 4, name: "Polymers"}
+      - {number: 5, name: "Electrolysis"}
+  - number: 3
+    name: "Natural Physical Science"
+    sub_strands:
+      - {number: 1, name: "Electrostatics"}
+      - {number: 2, name: "Current Electricity"}
+      - {number: 3, name: "Mains Electricity"}
+      - {number: 4, name: "Projectile Motion"}
+      - {number: 5, name: "Electromagnetic Spectrum"}

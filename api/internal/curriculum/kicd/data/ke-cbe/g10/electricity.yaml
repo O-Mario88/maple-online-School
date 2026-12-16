@@ -1,0 +1,35 @@
+# KICD Grade 10 Electricity, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_ELECTRICITY
+design:
+  code: "kicd-g10-electricity"
+  title: "KICD Grade 10 Electricity Curriculum Design"
+  url: "https://drive.google.com/file/d/1DohFLCqnrjdaifgNolv40vdpLNLPo67C/preview"
+strands:
+  - number: 1
+    name: "Fundamentals of Electricity"
+    sub_strands:
+      - {number: 1, name: "Introduction to Electricity"}
+      - {number: 2, name: "D.C. Electric Circuits"}
+      - {number: 3, name: "Cells and Batteries"}
+      - {number: 4, name: "Capacitors and Capacitance"}
+      - {number: 5, name: "Pictorial Drawings"}
+  - number: 2
+    name: "Electrical Machines"
+    sub_strands:
+      - {number: 1, name: "Magnetism"}
+      - {number: 2, name: "Electro-Magnetism"}
+      - {number: 3, name: "Inductors and Inductance"}
+  - number: 3
+    name: "Electrical Installation"
+    sub_strands:
+      - {number: 1, name: "Generation, Transmission and Distribution of Electricity"}
+      - {number: 2, name: "Equipment at the Consumer's Intake Point"}
+      - {number: 3, name: "Final Circuits"}
+  - number: 4
+    name: "Electronics"
+    sub_strands:
+      - {number: 1, name: "Semiconductor Theory"}
+      - {number: 2, name: "Semiconductor Diodes"}
+      - {number: 3, name: "Transistors"}

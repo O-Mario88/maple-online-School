@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
+import { useSubmit } from '@/lib/api/use-submit';
 import { collectPages } from '@/lib/api/pages';
 
 import type { Class, ClassLevel, Mark, RegisterRequest, Roster, School } from './types';
@@ -49,14 +50,14 @@ export function useClassLevels() {
 /** Create a class (school leaders only); it starts published so learners can be added straight away. */
 export function useCreateClass() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: { title: string; institution: number; class_level: number; teacher: number }): Promise<Class> => {
-      const { data, error } = await api.POST('/api/v1/classes/', { body: { ...body, is_published: true } });
+  return useSubmit(
+    async (body: { title: string; institution: number; class_level: number; teacher: number }, key): Promise<Class> => {
+      const { data, error } = await api.POST('/api/v1/classes/', { params: { header: { 'Idempotency-Key': key } }, body: { ...body, is_published: true } });
       if (error || !data) fail(error, 'Could not create the class.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['classes'] }),
-  });
+    () => client.invalidateQueries({ queryKey: ['classes'] }),
+  );
 }
 
 export function useRoster(classId: number) {
@@ -106,12 +107,54 @@ export async function classDayMarks(classId: number, day: string): Promise<Mark[
 
 export function useSaveRegister() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: RegisterRequest) => {
+  return useSubmit(
+    async (body: RegisterRequest) => {
       const { data, error } = await api.POST('/api/v1/attendance/daily/', { body });
       if (error || !data) fail(error, 'Could not save the register.');
       return data;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ['marks'] }),
+    () => client.invalidateQueries({ queryKey: ['marks'] }),
+  );
+}
+
+/** Attendance & QR Access for one school day (today in Kampala when day is null). */
+export function useAttendancePage(school: number, day: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ['school', school, 'attendance', day],
+    enabled: enabled && school > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const query = day === null ? {} : { date: day };
+      const { data, error } = await api.GET('/api/v1/schools/{school}/attendance/', { params: { path: { school }, query } });
+      if (error || !data) throw new Error('Could not load attendance.');
+      return data;
+    },
+  });
+}
+
+/** The QR Scanner's day: the school, the lesson a Lesson Check is for, and this scanner's scans today. */
+export function useScannerDay(school: number) {
+  return useQuery({
+    queryKey: ['school', school, 'scanner'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/scanner/', { params: { path: { school } } });
+      if (error || !data) throw new Error('Could not load the scanner.');
+      return data;
+    },
+  });
+}
+
+/** The learners and teachers a manual check-in may be for. */
+export function useScanPeople(school: number, q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: ['school', school, 'scanner', 'people', term],
+    enabled: term.length >= 2,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/schools/{school}/scanner/people/', { params: { path: { school }, query: { q: term } } });
+      if (error || !data) throw new Error('Could not search the school.');
+      return data.results;
+    },
   });
 }

@@ -9,8 +9,9 @@ import { MapleLogo } from '@/components/brand/MapleLogo';
 import { useStyles } from '@/hooks/use-styles';
 import { useAuth, useMe } from '@/lib/auth/auth-context';
 import { DESIGN_DATA } from '@/lib/mock';
-import { useCanOpen } from '@/lib/access/use-role';
-import { activeKey, navFor, onlyAllowed } from '@/lib/navigation';
+import { activeKey } from '@/lib/navigation';
+
+import { usePortalMenu } from './use-teacher-menu';
 import { usePortal } from '@/lib/portal-context';
 import { openMenuPage } from '@/lib/menu-nav';
 
@@ -23,8 +24,7 @@ export function Sidebar() {
   const { portal } = usePortal();
   const { signOut } = useAuth();
   const me = useMe();
-  const may = useCanOpen();
-  const items = onlyAllowed(navFor(portal, DESIGN_DATA), may);
+  const items = usePortalMenu(portal);
   const active = activeKey(items, pathname);
 
   return (

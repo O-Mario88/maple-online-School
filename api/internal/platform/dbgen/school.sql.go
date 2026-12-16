@@ -56,12 +56,13 @@ func (q *Queries) ActiveTerm(ctx context.Context, arg ActiveTermParams) (int64, 
 	return id, err
 }
 
-const classLevelExists = `-- name: ClassLevelExists :one
-SELECT EXISTS (SELECT 1 FROM curriculum_classlevel WHERE id = $1)
+const classLevelOffered = `-- name: ClassLevelOffered :one
+SELECT EXISTS (SELECT 1 FROM curriculum_classlevel WHERE id = $1 AND offered)
 `
 
-func (q *Queries) ClassLevelExists(ctx context.Context, id int64) (bool, error) {
-	row := q.db.QueryRow(ctx, classLevelExists, id)
+// Whether a class level exists and Maple teaches it (P4 to S6, migration 00073).
+func (q *Queries) ClassLevelOffered(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRow(ctx, classLevelOffered, id)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

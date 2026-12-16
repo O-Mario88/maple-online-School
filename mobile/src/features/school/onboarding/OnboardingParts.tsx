@@ -11,6 +11,7 @@ import { Maple } from '@/constants/maple';
 
 type Onboarding = SchoolAdmin['onboarding'];
 export type Profile = Onboarding['profile'];
+export type PictureKind = 'logo' | 'banner';
 
 const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
 
@@ -60,9 +61,10 @@ export function Stepper({ steps, current, done, onPick }: { steps: Onboarding['s
             <Pressable
               style={styles.step}
               onPress={() => onPick(i)}
-              accessibilityRole="tab"
+              accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`Step ${i + 1}: ${s.title}${finished ? ', done' : ''}`}>
+              aria-current={on ? 'step' : undefined}
+              accessibilityHint={`Step ${i + 1}: ${s.title}${finished ? ', done' : ''}`}>
               <View style={[styles.stepDot, on && styles.stepDotOn, finished && !on && styles.stepDotDone]}>
                 {finished && !on ? <Icon name="check" size={22} color={WHITE} /> : <Text style={[styles.stepNum, on && styles.stepNumOn]}>{i + 1}</Text>}
               </View>
@@ -119,7 +121,20 @@ export function BasicInfo({ p, set, style }: { p: Profile; set: (patch: Partial<
 }
 
 /** Step 1, School Branding: logo, the two colours and the banner. */
-export function Branding({ p, set, style, phone = false }: { p: Profile; set: (patch: Partial<Profile>) => void; style?: StyleProp<ViewStyle>; phone?: boolean }) {
+export function Branding({
+  p,
+  set,
+  style,
+  phone = false,
+  onPicture,
+}: {
+  p: Profile;
+  set: (patch: Partial<Profile>) => void;
+  style?: StyleProp<ViewStyle>;
+  phone?: boolean;
+  /** Choosing a new logo or banner; without it the buttons say what to choose. */
+  onPicture?: (kind: PictureKind) => void;
+}) {
   return (
     <Panel title="School Branding" style={style}>
       <View style={[styles.brandTop, phone && styles.brandTopPhone]}>
@@ -127,7 +142,7 @@ export function Branding({ p, set, style, phone = false }: { p: Profile; set: (p
           <Text style={styles.fieldLabel}>Logo</Text>
           <View style={[styles.logoBox, phone && styles.logoBoxPhone]}>
             <Image source={p.crest} style={styles.crest} contentFit="contain" accessibilityLabel={`${p.name} crest`} />
-            <Pressable style={styles.logoBtn} onPress={() => toast('Choose a PNG or JPG up to 2 MB.')} accessibilityRole="button" accessibilityLabel="Change Logo">
+            <Pressable style={styles.logoBtn} onPress={() => (onPicture ? onPicture('logo') : toast('Choose a PNG or JPG up to 2 MB.'))} accessibilityRole="button" accessibilityLabel="Change Logo">
               <Text style={styles.logoBtnText}>Change Logo</Text>
             </Pressable>
           </View>
@@ -144,7 +159,7 @@ export function Branding({ p, set, style, phone = false }: { p: Profile; set: (p
       </Text>
       <View>
         <Image source={p.banner} style={styles.banner} contentFit="cover" accessibilityLabel="School banner photo" />
-        <Pressable style={styles.bannerBtn} onPress={() => toast('Choose a wide photo, about 1200 × 400.')} accessibilityRole="button" accessibilityLabel="Change Banner">
+        <Pressable style={styles.bannerBtn} onPress={() => (onPicture ? onPicture('banner') : toast('Choose a wide photo, about 1200 × 400.'))} accessibilityRole="button" accessibilityLabel="Change Banner">
           <Icon name="camera" size={20} color={NAVY} />
           <Text style={styles.bannerBtnText}>Change Banner</Text>
         </Pressable>
@@ -192,8 +207,7 @@ function StepHead({ n, title, body }: { n: number; title: string; body: string }
 }
 
 /** Step 2: pick a national or international curriculum template. */
-export function CurriculumCard({ o, phone = false }: { o: Onboarding; phone?: boolean }) {
-  const [pick, setPick] = useState('uneb');
+export function CurriculumCard({ o, pick, onPick, phone = false }: { o: Onboarding; pick: string; onPick: (key: string) => void; phone?: boolean }) {
   return (
     <Card style={styles.stepCard}>
       <StepHead n={2} title="Step 2: Choose Curriculum Template" body="Select the national or international curriculum for your school." />
@@ -204,7 +218,7 @@ export function CurriculumCard({ o, phone = false }: { o: Onboarding; phone?: bo
             <Pressable
               key={c.key}
               style={[styles.curriculum, phone && styles.curriculumPhone, on && styles.curriculumOn]}
-              onPress={() => setPick(c.key)}
+              onPress={() => onPick(c.key)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               accessibilityLabel={`${c.name}: ${c.body.replace('\n', ' ')}`}>
@@ -231,8 +245,8 @@ export function CurriculumCard({ o, phone = false }: { o: Onboarding; phone?: bo
 }
 
 /** Step 3: upload the roster as a CSV, or download the template. */
-export function ImportCard({ o }: { o: Onboarding }) {
-  const [tab, setTab] = useState(o.importTabs[0]);
+export function ImportCard({ o, onChoose, onTemplate }: { o: Onboarding; onChoose?: (tab: string) => void; onTemplate?: (tab: string) => void }) {
+  const [tab, setTab] = useState<string>(o.importTabs[0]);
   const what = tab.replace(' (Optional)', '');
   return (
     <Card style={styles.stepCard}>
@@ -242,8 +256,8 @@ export function ImportCard({ o }: { o: Onboarding }) {
         <Icon name="upload" size={30} color={BLUE} />
         <Text style={styles.dropTitle}>Upload Your CSV File</Text>
         <Text style={styles.dropBody}>{'Drag and drop your file here, or click to browse\nSupports CSV, XLSX (Max 10MB)'}</Text>
-        <Btn label="Choose File" kind="outline" onPress={() => toast(`Choose a CSV or XLSX file of ${what.toLowerCase()}, up to 10 MB.`)} height={44} style={styles.chooseBtn} />
-        <Pressable style={styles.template} onPress={() => toast(`Downloading the ${what} template (CSV)…`)} accessibilityRole="button" accessibilityLabel={`Download the ${what} template`}>
+        <Btn label="Choose File" kind="outline" onPress={() => (onChoose ? onChoose(what) : toast(`Choose a CSV or XLSX file of ${what.toLowerCase()}, up to 10 MB.`))} height={44} style={styles.chooseBtn} />
+        <Pressable style={styles.template} onPress={() => (onTemplate ? onTemplate(what) : toast(`Downloading the ${what} template (CSV)…`))} accessibilityRole="button" accessibilityLabel={`Download the ${what} template`}>
           <Icon name="download" size={20} color={BLUE} />
           <Text style={styles.templateText}>Download Template</Text>
         </Pressable>
@@ -261,9 +275,8 @@ export function ImportCard({ o }: { o: Onboarding }) {
 }
 
 /** Step 4: choose a plan (starting on the one picked on the pricing page) or claim existing teacher class spaces. */
-export function PlanCard({ o, initial }: { o: Onboarding; initial?: string }) {
+export function PlanCard({ o, plan, onPlan, onClaim }: { o: Onboarding; plan: string; onPlan: (key: string) => void; onClaim?: () => void }) {
   const [tab, setTab] = useState('Choose a Plan');
-  const [plan, setPlan] = useState(o.plans.find((p) => p.key === initial)?.key ?? o.plans.find((p) => p.recommended)?.key ?? o.plans[0].key);
   return (
     <Card style={styles.stepCard}>
       <StepHead n={4} title="Step 4: Activate Subscription" body="Choose a plan or claim existing teacher class spaces." />
@@ -277,7 +290,7 @@ export function PlanCard({ o, initial }: { o: Onboarding; initial?: string }) {
                 <Pressable
                   key={p.key}
                   style={[styles.plan, on && styles.planOn]}
-                  onPress={() => setPlan(p.key)}
+                  onPress={() => onPlan(p.key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${p.name}, UGX ${p.price.toLocaleString('en-US')} a term, up to ${p.learners} learners`}>
@@ -309,7 +322,7 @@ export function PlanCard({ o, initial }: { o: Onboarding; initial?: string }) {
           <Icon name="people" size={34} color={BLUE} />
           <Text style={styles.claimTitle}>Already teaching on Maple?</Text>
           <Text style={styles.claimBody}>Teachers who run class spaces can bring them into your school. Their classes, learners and work move across.</Text>
-          <Btn label="Find teacher class spaces" icon="search" onPress={() => toast('Search by teacher name or class space code.')} height={46} />
+          <Btn label="Find teacher class spaces" icon="search" onPress={() => (onClaim ? onClaim() : toast('Search by teacher name or class space code.'))} height={46} />
         </View>
       )}
     </Card>

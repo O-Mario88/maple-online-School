@@ -1,0 +1,134 @@
+/**
+ * A lesson's recording played in the page with the design's own player bar: seek, play and pause, mute,
+ * time, speed and captions. It starts from where the learner left off and keeps their place as they watch,
+ * when they pause or seek, and when they reach the end.
+ */
+import { useEventListener } from 'expo';
+import { useVideoPlayer, type VideoPlayer, VideoView } from 'expo-video';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { StyleSheet } from 'react-native';
+
+import type { usePlayback } from '@/features/learner/exam/Walkthrough';
+import { apiLink } from '@/lib/api/api-url';
+import { API_URL } from '@/lib/api/client';
+
+type Playback = ReturnType<typeof usePlayback>;
+/** A request to move the video to a moment, in seconds; n makes a second tap on the same line count. */
+export type Jump = { to: number; n: number };
+type Speed = Playback['speed'];
+
+const SPEEDS: readonly Speed[] = [1, 1.5, 2];
+/** How often, while watching, the learner's place is kept. */
+const KEEP_EVERY_S = 15;
+
+/** Sets the player's own properties (the player is the video's, not React state). */
+function apply(player: VideoPlayer, patch: Partial<Pick<VideoPlayer, 'currentTime' | 'muted' | 'playbackRate' | 'timeUpdateEventInterval'>>) {
+  Object.assign(player, patch);
+}
+
+export interface RecordingPlayback extends Playback {
+  /** Whether the learner has started it; until then the page shows the lesson's title card. */
+  started: boolean;
+  muted: boolean;
+  toggleMute: () => void;
+  view: ReactElement;
+}
+
+interface RecordingProps {
+  url: string;
+  /** Its length in seconds. */
+  total: number;
+  /** Where the learner left off. */
+  start: number;
+  /** A chapter or transcript line the learner tapped. */
+  jump: Jump | null;
+  /** Told the learner's place as they watch. */
+  keep: (seconds: number, finished: boolean) => void;
+}
+
+export function useRecording({ url, total, start, jump, keep }: RecordingProps): RecordingPlayback {
+  const player = useVideoPlayer(apiLink(url, API_URL), (p) => {
+    apply(p, { timeUpdateEventInterval: 1, currentTime: start });
+  });
+  const [pos, setPos] = useState(start);
+  const [running, setRunning] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [speed, setSpeed] = useState<Speed>(1);
+  const [muted, setMuted] = useState(false);
+  const kept = useRef(start);
+  const wasPlaying = useRef(false);
+  const keeper = useRef(keep);
+  const [jumped, setJumped] = useState<Jump | null>(null);
+  if (jump && jump !== jumped) {
+    setJumped(jump);
+    setPos(Math.min(total, jump.to));
+  }
+  useEffect(() => {
+    keeper.current = keep;
+  }, [keep]);
+  useEffect(() => {
+    if (!jump) return;
+    apply(player, { currentTime: jump.to });
+    kept.current = jump.to;
+    keeper.current(jump.to, false);
+  }, [jump, player]);
+
+  const keepAt = (seconds: number, finished = false) => {
+    kept.current = seconds;
+    keeper.current(seconds, finished);
+  };
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    // Only while it plays: a paused or unloaded video reports a time it isn't moving through.
+    if (!wasPlaying.current) return;
+    const at = Math.min(total, Math.floor(currentTime));
+    setPos(at);
+    if (Math.abs(at - kept.current) >= KEEP_EVERY_S) keepAt(at);
+  });
+  useEventListener(player, 'playingChange', ({ isPlaying }) => {
+    setRunning(isPlaying);
+    // Only a pause keeps the place: a video that never played (or failed to load) has nothing to keep.
+    if (!isPlaying && wasPlaying.current) keepAt(Math.min(total, Math.floor(player.currentTime)));
+    wasPlaying.current = isPlaying;
+  });
+  useEventListener(player, 'playToEnd', () => {
+    setPos(total);
+    keepAt(total, true);
+  });
+
+  return {
+    pos,
+    running,
+    speed,
+    started,
+    muted,
+    toggle: () => {
+      setStarted(true);
+      if (running) {
+        player.pause();
+        return;
+      }
+      if (pos >= total) apply(player, { currentTime: 0 });
+      player.play();
+    },
+    seek: (fraction: number) => {
+      const at = Math.round(Math.min(1, Math.max(0, fraction)) * total);
+      apply(player, { currentTime: at });
+      setPos(at);
+      keepAt(at);
+    },
+    nextSpeed: () => {
+      const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      apply(player, { playbackRate: next });
+      setSpeed(next);
+    },
+    toggleMute: () => {
+      apply(player, { muted: !muted });
+      setMuted(!muted);
+    },
+    view: <VideoView player={player} style={styles.video} nativeControls={false} contentFit="contain" />,
+  };
+}
+
+const styles = StyleSheet.create({
+  video: { width: '100%', aspectRatio: 16 / 9 },
+});

@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Icon } from '@/components/icon';
 import { Btn } from '@/features/portal/PortalParts';
 import { BODY, LINE, MUTED, NAVY, TONES, type Tone, WHITE } from '@/features/portal/tokens';
+import { Overlay } from '@/constants/palette';
 
 export interface ReasonAsk {
   title: string;
@@ -13,6 +14,10 @@ export interface ReasonAsk {
   placeholder?: string;
   /** Whether the reason can be left empty. */
   optional?: boolean;
+  /** The longest reason accepted. */
+  maxLength?: number;
+  /** What the line under a too-short reason says, in place of the audit-log note. */
+  hint?: string;
   onConfirm: (note: string) => void;
 }
 
@@ -52,8 +57,9 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk | null; onClose: 
             placeholder={ask?.placeholder ?? 'Write what you checked and why'}
             placeholderTextColor={MUTED}
             accessibilityLabel={ask?.optional ? 'Note' : 'Reason'}
+            maxLength={ask?.maxLength}
           />
-          {!ready ? <Text style={styles.hint}>{`At least ${MIN_REASON} characters. It is saved in the audit log and cannot be edited later.`}</Text> : null}
+          {!ready ? <Text style={styles.hint}>{ask?.hint ?? `At least ${MIN_REASON} characters. It is saved in the audit log and cannot be edited later.`}</Text> : null}
           <View style={styles.btns}>
             <Btn label="Cancel" kind="outline" onPress={close} height={44} style={styles.flex} />
             <Pressable
@@ -77,7 +83,7 @@ export function ReasonModal({ ask, onClose }: { ask: ReasonAsk | null; onClose: 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(10,20,50,0.45)' },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: Overlay.tint0A1432A45 },
   box: { width: '100%', maxWidth: 460, gap: 10, padding: 20, borderRadius: 16, backgroundColor: WHITE },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, fontSize: 18, fontWeight: '800', color: NAVY },

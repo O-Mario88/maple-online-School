@@ -1,0 +1,27 @@
+# KICD Grade 12 Media Technology, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 12"
+subject: KE_MEDIA_TECH
+design:
+  code: "kicd-g12-media-technology"
+  title: "KICD Grade 12 Media Technology Curriculum Design"
+  url: "https://drive.google.com/file/d/1w1pWPDnjM1lVfqXou8ZWkmwBI4a8B7xH/preview"
+strands:
+  - number: 1
+    name: "Media Content Creation"
+    sub_strands:
+      - {number: 1, name: "Fundamentals of Emerging Media Technology"}
+      - {number: 2, name: "Pre-production"}
+      - {number: 3, name: "Production"}
+      - {number: 4, name: "Post-production"}
+      - {number: 5, name: "Project Activity (Live stream)"}
+  - number: 2
+    name: "Media Components"
+    sub_strands:
+      - {number: 1, name: "Photography: technology and techniques"}
+      - {number: 2, name: "Digital Video Production"}
+      - {number: 3, name: "Audio Production"}
+  - number: 3
+    name: "Media Entrepreneurship"
+    sub_strands:
+      - {number: 1, name: "Media ownership and management"}

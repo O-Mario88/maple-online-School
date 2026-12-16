@@ -15,25 +15,59 @@ import { toast } from '@/lib/toast';
 import type { ReceivableRow } from '@/mock/command-center/pf-revenue';
 
 import { amount, type FormAsk, FormModal } from './FinForm';
-import { FinDesk, FinHead, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, ugx } from './FinKit';
+import { FinDesk, FinHead, type FinMe, FinPanel, FinPhone, FinStats, FinTabs, num, PhoneRow, type Promo, RingLegend, ugx } from './FinKit';
 import { Maple } from '@/constants/maple';
 
-type D = CommandData['platformFinance']['revenue'];
+export interface ReceivablesBooks {
+  TODAY: string;
+  receivables: readonly ReceivableRow[];
+  commitments: readonly Commitment[];
+  arStats: readonly Kpi[];
+  arTotals: {
+    total: number;
+    Current: number;
+    '31 – 60 Days': number;
+    '61 – 90 Days': number;
+    '> 90 Days': number;
+    contracts: number;
+  };
+  arTrend: {
+    labels: readonly string[];
+    balance: readonly number[];
+    collections: readonly number[];
+  };
+  arActivity: readonly { text: string; when: string }[];
+}
+
+export interface ReceivablesData {
+  platformFinance: { me: FinMe; revenue: ReceivablesBooks };
+}
+
+export interface ReceivablesLive {
+  recordPayment: (id: string, amount: number, method: string) => Promise<{ error?: string }>;
+  pledge: (id: string, amount: number, due: string) => Promise<{ error?: string }>;
+  remind: (id: string, channel: string) => Promise<{ error?: string }>;
+  followup: (id: string) => Promise<{ error?: string }>;
+  exportRows: (rows: readonly ReceivableRow[]) => void;
+}
+
+type D = ReceivablesBooks;
 const PER_PAGE = 10;
 const TABS = ['Overview', 'Contracts', 'Invoices', 'Aging & Arrears', 'Collection Commitments', 'Forecast', 'Reports'] as const;
 const BUCKET_TONE: Readonly<Record<Bucket, Tone>> = { Current: 'green', '31 – 60 Days': 'orange', '61 – 90 Days': 'orange', '> 90 Days': 'red' };
 const BUCKET_COLOR: Readonly<Record<Bucket, string>> = { Current: Maple.successText, '31 – 60 Days': Maple.warning, '61 – 90 Days': Maple.warning, '> 90 Days': Maple.error };
 const PROMISE_TONE: Readonly<Record<CommitmentStatus, Tone>> = { 'On Track': 'green', 'At Risk': 'orange', Overdue: 'red', Kept: 'blue' };
 const ACTION_ICON: Readonly<Record<NextAction, IconName>> = { '—': 'check', 'Send Reminder': 'send', 'Agree Payment': 'calendar', 'Follow Up': 'phone', 'Collection Plan': 'clipboard' };
-const PROMO: Promo = { icon: 'building', color: Maple.blue, title: 'Enterprise Finance', body: 'Contracts, receivables, settlements and collections.' };
+export const RECEIVABLES_PROMO: Promo = { icon: 'building', color: Maple.blue, title: 'Enterprise Finance', body: 'Contracts, receivables, settlements and collections.' };
+export const RECEIVABLES_SEARCH = 'Search institutions, contracts, invoices, or reference...';
 const FILTERS = { institution: ['All Institutions', 'Enterprise Plus', 'School Premium', 'School Standard'], status: ['All Statuses', ...BUCKETS] } as const;
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
-function useReceivables(d: D) {
-  const [list, setList] = useState<readonly ReceivableRow[]>(d.receivables);
-  const [promises, setPromises] = useState<readonly Commitment[]>(d.commitments);
-  const [log, setLog] = useState<readonly { text: string; when: string }[]>(d.arActivity);
+function useReceivables(d: D, live?: ReceivablesLive) {
+  const [localList, setLocalList] = useState<readonly ReceivableRow[]>(d.receivables);
+  const [localPromises, setLocalPromises] = useState<readonly Commitment[]>(d.commitments);
+  const [localLog, setLocalLog] = useState<readonly { text: string; when: string }[]>(d.arActivity);
   const [tab, setTab] = useState<string>(TABS[0]);
   const [plan, setPlan] = useState<string>(FILTERS.institution[0]);
   const [status, setStatus] = useState<string>(FILTERS.status[0]);
@@ -41,6 +75,9 @@ function useReceivables(d: D) {
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<FormAsk | null>(null);
   const [selected, toggle] = useSelection();
+  const list = live ? d.receivables : localList;
+  const promises = live ? d.commitments : localPromises;
+  const log = live ? d.arActivity : localLog;
   const today = d.TODAY;
   const bucketOf = (r: ReceivableRow) => agingBucket(r, today);
   const promiseOf = (r: ReceivableRow) => promises.find((c) => c.receivable === r.id && !c.kept);
@@ -50,13 +87,28 @@ function useReceivables(d: D) {
   };
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inTab = (r: ReceivableRow) => (tab === 'Aging & Arrears' ? agingBucket(r, today) !== 'Current' : tab === 'Collection Commitments' ? promises.some((c) => c.receivable === r.id) : true);
-    return list.filter((r) => inTab(r) && (plan === FILTERS.institution[0] || r.plan === plan) && (status === FILTERS.status[0] || agingBucket(r, today) === status) && (!q || `${r.institution} ${r.id} ${r.plan}`.toLowerCase().includes(q)));
+    const inTab = (r: ReceivableRow) => {
+      if (tab === 'Aging & Arrears') return agingBucket(r, today) !== 'Current';
+      if (tab === 'Collection Commitments') return promises.some((c) => c.receivable === r.id);
+      if (tab === 'Contracts') return r.invoiced > 0;
+      if (tab === 'Invoices') return balance(r) > 0;
+      return true;
+    };
+    const filtered = list.filter(
+      (r) =>
+        inTab(r) &&
+        (plan === FILTERS.institution[0] || r.plan === plan) &&
+        (status === FILTERS.status[0] || agingBucket(r, today) === status) &&
+        (!q || `${r.institution} ${r.id} ${r.plan}`.toLowerCase().includes(q)),
+    );
+    if (tab === 'Contracts') return [...filtered].sort((a, b) => b.invoiced - a.invoiced);
+    if (tab === 'Invoices') return [...filtered].sort((a, b) => balance(b) - balance(a));
+    return filtered;
   }, [list, promises, tab, plan, status, query, today]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const note = (text: string) => setLog((l) => [{ text, when: 'Just now' }, ...l]);
+  const note = (text: string) => setLocalLog((l) => [{ text, when: 'Just now' }, ...l]);
   const owing = list.filter((r) => balance(r) > 0);
 
   const collect = (r?: ReceivableRow) =>
@@ -69,14 +121,20 @@ function useReceivables(d: D) {
         { key: 'method', label: 'Method', kind: 'choice', options: ['Bank Transfer', 'MTN MoMo', 'Airtel Money', 'Cheque'] },
       ],
       confirm: 'Record Payment',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const target = list.find((x) => v.id?.endsWith(x.id));
         if (!target) return 'Choose an institution with a balance.';
         const n = amount(v.amount);
         const res = recordCollection(target, n);
         if (res.error) return res.error;
-        setList((prev) => prev.map((x) => (x.id === target.id ? res.receivable : x)));
-        setPromises((prev) => prev.map((c) => (c.receivable === target.id && !c.kept && n >= c.amount ? { ...c, kept: true } : c)));
+        if (live) {
+          const out = await live.recordPayment(target.id, n, v.method || 'Bank Transfer');
+          if (out.error) return out.error;
+          toast(`${ugx(n)} recorded from ${target.institution} by ${v.method}. Balance now ${ugx(balance(res.receivable))}.`);
+          return undefined;
+        }
+        setLocalList((prev) => prev.map((x) => (x.id === target.id ? res.receivable : x)));
+        setLocalPromises((prev) => prev.map((c) => (c.receivable === target.id && !c.kept && n >= c.amount ? { ...c, kept: true } : c)));
         note(`Payment received: ${ugx(n)} – ${target.institution}`);
         toast(`${ugx(n)} recorded from ${target.institution} by ${v.method}. Balance now ${ugx(balance(res.receivable))}.`);
         return undefined;
@@ -91,9 +149,15 @@ function useReceivables(d: D) {
         { key: 'channel', label: 'Send by', kind: 'choice', options: ['Email + SMS', 'Email', 'SMS'] },
       ],
       confirm: 'Send Reminder',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const target = (r ? [r] : owing).find((x) => v.id?.startsWith(x.institution));
         if (!target) return 'Choose an institution with a balance.';
+        if (live) {
+          const out = await live.remind(target.id, v.channel || 'Email + SMS');
+          if (out.error) return out.error;
+          toast(`Reminder sent to ${target.institution} by ${v.channel}.`);
+          return undefined;
+        }
         note(`Reminder sent: ${ugx(balance(target))} – ${target.institution}`);
         toast(`Reminder sent to ${target.institution} by ${v.channel}.`);
         return undefined;
@@ -108,11 +172,17 @@ function useReceivables(d: D) {
         { key: 'due', label: 'Promised date (YYYY-MM-DD)', kind: 'text', placeholder: '2026-11-20' },
       ],
       confirm: 'Save Promise',
-      onSubmit: (v) => {
+      onSubmit: async (v) => {
         const res = promise(r, amount(v.amount), (v.due ?? '').trim(), today);
         if (res.error || !res.commitment) return res.error ?? 'Enter the promise.';
         const c = res.commitment;
-        setPromises((prev) => [...prev.filter((x) => x.receivable !== r.id || x.kept), c]);
+        if (live) {
+          const out = await live.pledge(r.id, c.amount, c.due);
+          if (out.error) return out.error;
+          toast(`Promise of ${ugx(c.amount)} by ${date(c.due)} saved for ${r.institution}.`);
+          return undefined;
+        }
+        setLocalPromises((prev) => [...prev.filter((x) => x.receivable !== r.id || x.kept), c]);
         note(`Payment promise: ${ugx(c.amount)} – ${r.institution}`);
         toast(`Promise of ${ugx(c.amount)} by ${date(c.due)} saved for ${r.institution}.`);
         return undefined;
@@ -142,19 +212,32 @@ function useReceivables(d: D) {
     if (act === '—') return manage(r);
     if (act === 'Agree Payment' || act === 'Collection Plan') return pledge(r);
     if (act === 'Follow Up') {
+      if (live) {
+        void live.followup(r.id).then((out) => {
+          if (out.error) toast(out.error);
+          else toast(`Follow-up logged for ${r.institution}. Their promise is due ${date(promiseOf(r)?.due ?? today)}.`);
+        });
+        return;
+      }
       note(`Follow-up call logged: ${r.institution}`);
       return toast(`Follow-up logged for ${r.institution}. Their promise is due ${date(promiseOf(r)?.due ?? today)}.`);
     }
     return remind(r);
   };
-  const exportAr = () => toast(`Aging report for ${shown.length} institutions exported (CSV).`);
+  const exportAr = () => {
+    if (live) {
+      live.exportRows(shown);
+      return;
+    }
+    toast(`Aging report for ${shown.length} institutions exported (CSV).`);
+  };
 
   // KPIs: whole-platform figures plus the effect of this session's collections on the sample contracts.
-  const live = agingSummary(list, today);
+  const currentAging = agingSummary(list, today);
   const seed = agingSummary(d.receivables, today);
   const t = d.arTotals;
-  const total = t.total + live.total - seed.total;
-  const bucketTotal = (b: Bucket) => t[b] + (live.buckets.find((x) => x.bucket === b)?.amount ?? 0) - (seed.buckets.find((x) => x.bucket === b)?.amount ?? 0);
+  const total = t.total + currentAging.total - seed.total;
+  const bucketTotal = (b: Bucket) => t[b] + (currentAging.buckets.find((x) => x.bucket === b)?.amount ?? 0) - (seed.buckets.find((x) => x.bucket === b)?.amount ?? 0);
   const buckets = BUCKETS.map((b) => ({ bucket: b, amount: bucketTotal(b), pct: total ? (bucketTotal(b) / total) * 100 : 0 }));
   const stats: readonly Kpi[] = [{ ...d.arStats[0], value: ugx(total) }, ...buckets.map((b, i) => ({ ...d.arStats[i + 1], value: ugx(b.amount), caption: `${b.pct.toFixed(1)}%` })), d.arStats[5]];
   const debtors = [...list].sort((a, b) => balance(b) - balance(a)).filter((r) => balance(r) > 0 && bucketOf(r) !== 'Current').slice(0, 5);
@@ -291,9 +374,11 @@ function Commitments({ u }: { u: U }) {
 }
 
 function Activity({ u }: { u: U }) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? u.log : u.log.slice(0, 4);
   return (
-    <FinPanel icon="clock" title="Recent Collection Activity" onAll={() => toast(`${u.log.length} collection events this month.`)}>
-      {u.log.slice(0, 4).map((a, i) => (
+    <FinPanel icon="clock" title="Recent Collection Activity" onAll={() => setExpanded((x) => !x)}>
+      {shown.map((a, i) => (
         <View key={`${a.text}-${i}`} style={styles.line}>
           <Icon name="check" size={16} color={TONES.green.solid} />
           <Text style={[styles.cell, styles.flex]} numberOfLines={2}>{a.text}</Text>
@@ -316,10 +401,10 @@ function Filters({ u }: { u: U }) {
 }
 
 /** Maple Command › Finance › Enterprise Accounts Receivable on the desktop reference. */
-export function ReceivablesDesk({ c }: { c: CommandData }) {
-  const u = useReceivables(c.platformFinance.revenue);
+export function ReceivablesDesk({ c, live }: { c: CommandData | ReceivablesData; live?: ReceivablesLive }) {
+  const u = useReceivables(c.platformFinance.revenue, live);
   return (
-    <FinDesk c={c} sub="Receivables" search="Search institutions, contracts, invoices, or reference..." promo={PROMO}>
+    <FinDesk c={c} sub="Receivables" search={RECEIVABLES_SEARCH} promo={RECEIVABLES_PROMO}>
       <FinHead
         icon="database"
         title="Enterprise Accounts Receivable"
@@ -333,7 +418,15 @@ export function ReceivablesDesk({ c }: { c: CommandData }) {
           </>
         }
       />
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Forecast') router.push('/command/finance/forecast');
+          else if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+      />
       <FinStats items={u.stats} />
       <View style={styles.row}>
         <View style={[styles.flex, styles.stack]}>
@@ -358,8 +451,8 @@ export function ReceivablesDesk({ c }: { c: CommandData }) {
 }
 
 /** The phone version: aging tiles, the ring, commitments and institution cards. */
-export function ReceivablesPhone({ c }: { c: CommandData }) {
-  const u = useReceivables(c.platformFinance.revenue);
+export function ReceivablesPhone({ c, live }: { c: CommandData | ReceivablesData; live?: ReceivablesLive }) {
+  const u = useReceivables(c.platformFinance.revenue, live);
   return (
     <FinPhone c={c} title="Receivables" subtitle="Institutional contracts, invoices and collections.">
       <FinStats items={u.stats} phone title="Receivables at a Glance" />
@@ -367,7 +460,16 @@ export function ReceivablesPhone({ c }: { c: CommandData }) {
         <PrimaryBtn label="Record Payment" icon="wallet" onPress={() => u.collect()} style={styles.flex} />
         <OutlineBtn label="Remind" icon="send" onPress={() => u.remind()} />
       </View>
-      <FinTabs tabs={TABS} active={u.tab} onChange={u.setTab} phone />
+      <FinTabs
+        tabs={TABS}
+        active={u.tab}
+        onChange={(t) => {
+          if (t === 'Forecast') router.push('/command/finance/forecast');
+          else if (t === 'Reports') router.push('/command/finance/reports');
+          else u.setTab(t);
+        }}
+        phone
+      />
       <Aging u={u} phone />
       <Commitments u={u} />
       {u.rows.map((r) => (

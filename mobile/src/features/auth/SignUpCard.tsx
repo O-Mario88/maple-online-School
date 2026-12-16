@@ -1,18 +1,22 @@
 import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Brand } from '@/features/public/palette';
 import { api } from '@/lib/api/client';
-import { apiRole, needsGuardian, newAccountProblem, parseDob, type SignUpRole } from '@/lib/auth/signup';
+import type { components } from '@/lib/api/schema';
+import { useSubmit } from '@/lib/api/use-submit';
+import { apiRole, newAccountProblem, parseDob, roleFromLink, type SignUpRole } from '@/lib/auth/signup';
 import type { IconName } from '@/lib/icons';
+import { MOCK_DATA } from '@/lib/mock';
 import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 
 type Art = MockData['publicPages']['signUpArt'];
+type RegisterBody = components['schemas']['SignUpInput'];
 
 const INK = Maple.navy;
 const BODY = Maple.body;
@@ -24,7 +28,8 @@ const ROLES: readonly { key: SignUpRole; title: string; sub: string; icon: IconN
   { key: 'teacher', title: 'Teacher', sub: 'Teach and assign', icon: 'person', tint: Maple.successText, fill: Maple.successSoft },
   { key: 'school', title: 'School', sub: 'Institution account', icon: 'school', tint: Palette.orange500b, fill: Maple.warningSoft },
 ];
-const GRADES = ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6', 'Primary 7', 'Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'];
+/** The classes Maple teaches: Primary 4 to Senior 6, with no Nursery to Primary 3 (docs/curriculum-ncdc.md, N1). */
+const GRADES = ['Primary 4', 'Primary 5', 'Primary 6', 'Primary 7', 'Senior 1', 'Senior 2', 'Senior 3', 'Senior 4', 'Senior 5', 'Senior 6'];
 const SOCIAL = [
   { key: 'google', label: 'Google' },
   { key: 'apple', label: 'Apple' },
@@ -33,7 +38,7 @@ const SOCIAL = [
 const TRUST: readonly { key: string; title: string; body: string; icon: IconName; tint: string }[] = [
   { key: 'shield', title: 'Safe & Secure', body: 'Your data is protected', icon: 'shield', tint: Maple.blue },
   { key: 'people', title: 'Child Friendly', body: 'A safe learning space', icon: 'people', tint: Maple.blue },
-  { key: 'heart', title: 'Trusted by Schools', body: 'Used by schools across Uganda and beyond', icon: 'heart', tint: Palette.pink500c },
+  { key: 'heart', title: 'Built for Schools', body: 'Made for schools and families in East Africa', icon: 'heart', tint: Palette.pink500c },
 ];
 /** Accounts are created for Uganda until the form asks for a country. */
 const COUNTRY = 'UG';
@@ -70,7 +75,8 @@ function Field({ label, icon, children, phone, half = false }: { label: string; 
 /** The sign-up card: role, details, social sign-up, terms and the trust strip. Desktop sizes are the reference's pixels. */
 export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean }) {
   const p = phone;
-  const [role, setRole] = useState<SignUpRole>('learner');
+  const linked = useLocalSearchParams<{ role?: string }>().role;
+  const [role, setRole] = useState<SignUpRole>(() => roleFromLink(linked));
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [grade, setGrade] = useState('');
@@ -81,8 +87,14 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [soon, setSoon] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ email: string; guardian: boolean } | null>(null);
+  // Sign-up takes no Idempotency-Key (no one is signed in yet); the lock stops a double press sending two.
+  const register = useSubmit(async (body: RegisterBody) => {
+    const { data, error } = await api.POST('/api/v1/auth/register/', { body });
+    if (error || !data) throw new Error((error as { detail?: string } | undefined)?.detail ?? 'Could not create the account. Please try again.');
+    return data;
+  });
+  const busy = register.busy;
+  const [done, setDone] = useState<{ email: string; pendingVerification: boolean; needsGuardian: boolean } | null>(null);
   const learner = role === 'learner';
 
   async function submit() {
@@ -91,17 +103,19 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
     setProblem(message);
     const accountRole = apiRole(role);
     if (message || !accountRole) return;
-    setBusy(true);
-    const { data, error } = await api.POST('/api/v1/auth/register/', {
-      body: { email: email.trim(), full_name: `${first.trim()} ${last.trim()}`, country_code: COUNTRY, password, role: accountRole },
-    });
-    setBusy(false);
-    if (error || !data) {
-      setProblem((error as { detail?: string } | undefined)?.detail ?? 'Could not create the account. Please try again.');
-      return;
-    }
     const born = learner ? parseDob(dob, today) : null;
-    setDone({ email: data.email, guardian: born != null && 'age' in born && needsGuardian(born.age) });
+    const made = await register.submit({
+      email: email.trim(),
+      full_name: `${first.trim()} ${last.trim()}`,
+      country_code: COUNTRY,
+      password,
+      role: accountRole,
+      ...(born && 'iso' in born ? { date_of_birth: born.iso } : {}),
+    });
+    if (made.status === 'failed') return setProblem(made.error.message);
+    if (made.status !== 'done') return;
+    const data = made.value;
+    setDone({ email: data.email, pendingVerification: accountRole === 'teacher' || accountRole === 'institution', needsGuardian: data.guardian_status === 'pending' });
   }
 
   if (done) {
@@ -110,16 +124,14 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         <Icon name="mail" size={40} color={BLUE} />
         <Text style={[styles.title, p && styles.titleP]}>Check your email</Text>
         <Text style={[styles.sub, p && styles.subP]}>{`We sent an activation link to ${done.email}. Open it to finish, then sign in.`}</Text>
-        {done.guardian ? (
-          <>
-            <Text style={[styles.sub, p && styles.subP]}>Because you’re under 18, a parent or guardian also needs to confirm your account.</Text>
-            <Pressable style={styles.primary} onPress={() => router.push('/guardian-consent')} accessibilityRole="button">
-              <Text style={styles.primaryText}>Ask a parent to confirm</Text>
-            </Pressable>
-          </>
+        {done.pendingVerification ? (
+          <Text style={[styles.sub, p && styles.subP]}>Your account is pending Maple verification before you can post, create a school or invite members.</Text>
         ) : null}
-        <Pressable style={done.guardian ? styles.secondary : styles.primary} onPress={() => router.replace('/sign-in')} accessibilityRole="button">
-          <Text style={done.guardian ? styles.secondaryText : styles.primaryText}>Go to sign in</Text>
+        {done.needsGuardian ? (
+          <Text style={[styles.sub, p && styles.subP]}>Because you’re under 18, a parent or guardian needs to agree before you can start. When you sign in, we’ll help you send them a link.</Text>
+        ) : null}
+        <Pressable style={styles.primary} onPress={() => router.replace('/sign-in')} accessibilityRole="button">
+          <Text style={styles.primaryText}>Go to sign in</Text>
         </Pressable>
       </View>
     );
@@ -130,7 +142,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
       <Text style={[styles.title, p && styles.titleP]} accessibilityRole="header">
         Create Your Account
       </Text>
-      <Text style={[styles.sub, p && styles.subP]}>Join thousands of learners and start your learning journey today.</Text>
+      <Text style={[styles.sub, p && styles.subP]}>Start your learning journey on Maple today.</Text>
 
       <View style={[styles.roles, p && styles.rolesP]} accessibilityRole="radiogroup">
         {ROLES.map((r) => {
@@ -177,7 +189,7 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
             <View style={[styles.pair, p && styles.pairP, styles.zTop]}>
               <View style={[!p && styles.flex, styles.zTop]}>
                 <Text style={[styles.label, p && styles.labelP]}>Class / Grade</Text>
-                <Pressable style={[styles.input, p && styles.inputP]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }} accessibilityLabel={`Class or grade: ${grade || 'not chosen'}`}>
+                <Pressable style={[styles.input, p && styles.inputP]} onPress={() => setGradeOpen(!gradeOpen)} accessibilityRole="button" accessibilityState={{ expanded: gradeOpen }}>
                   <Icon name="book" size={p ? 15 : 17} color={Maple.secondary} />
                   <Text style={[styles.text, styles.choice, !grade && styles.placeholder]}>{grade || 'Select your class/grade'}</Text>
                   <Icon name="chevronDown" size={14} color={INK} />
@@ -224,23 +236,28 @@ export function SignUpCard({ art, phone = false }: { art?: Art; phone?: boolean 
         </>
       )}
 
-      <View style={styles.or}>
-        <View style={styles.orLine} />
-        <Text style={[styles.orText, p && styles.orTextP]}>or sign up with</Text>
-        <View style={styles.orLine} />
-      </View>
-      <View style={[styles.socials, p && styles.socialsP]}>
-        {SOCIAL.map((x) => (
-          <Pressable key={x.key} style={[styles.social, p && styles.socialP]} onPress={() => setSoon(`Sign-up with ${x.label} is coming soon. Use your email for now.`)} accessibilityRole="button" accessibilityLabel={`Sign up with ${x.label}`}>
-            <Glyph art={art} k={x.key} size={p ? 18 : 24} icon={x.key === 'apple' ? 'person' : 'globe'} tint={INK} />
-            <Text style={[styles.socialText, p && styles.socialTextP]}>{x.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {soon ? (
-        <Text style={styles.soon} accessibilityLiveRegion="polite">
-          {soon}
-        </Text>
+      {/* Social sign-up exists only in the design; real builds show just the email form (T-07, SP-011). */}
+      {MOCK_DATA ? (
+        <>
+          <View style={styles.or}>
+            <View style={styles.orLine} />
+            <Text style={[styles.orText, p && styles.orTextP]}>or sign up with</Text>
+            <View style={styles.orLine} />
+          </View>
+          <View style={[styles.socials, p && styles.socialsP]}>
+            {SOCIAL.map((x) => (
+              <Pressable key={x.key} style={[styles.social, p && styles.socialP]} onPress={() => setSoon(`Sign-up with ${x.label} is coming soon. Use your email for now.`)} accessibilityRole="button" accessibilityLabel={`Sign up with ${x.label}`}>
+                <Glyph art={art} k={x.key} size={p ? 18 : 24} icon={x.key === 'apple' ? 'person' : 'globe'} tint={INK} />
+                <Text style={[styles.socialText, p && styles.socialTextP]}>{x.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {soon ? (
+            <Text style={styles.soon} accessibilityLiveRegion="polite">
+              {soon}
+            </Text>
+          ) : null}
+        </>
       ) : null}
       <Text style={[styles.terms, p && styles.termsP]}>
         {'By creating an account, you agree to our '}

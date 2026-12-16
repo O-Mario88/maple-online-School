@@ -52,7 +52,8 @@ function LearnerCard({ classId, learner }: { classId: number; learner: LearnerIn
 
   async function save() {
     if (!kind) return;
-    await intervene.mutateAsync({ class: classId, student: learner.student.id, kind, note });
+    const saved = await intervene.submit({ class: classId, student: learner.student.id, kind, note });
+    if (saved.status !== 'done') return;
     setDone(kind === 'parent_message' ? 'Sent to the family.' : 'Saved.');
     setKind(null);
     setNote('');
@@ -105,9 +106,10 @@ function LearnerCard({ classId, learner }: { classId: number; learner: LearnerIn
           <View style={styles.actions}>
             <Button
               label={kind === 'parent_message' ? 'Send' : 'Save'}
+              busyLabel={kind === 'parent_message' ? 'Sending…' : 'Saving…'}
               compact
               icon="check"
-              busy={intervene.isPending}
+              busy={intervene.busy}
               disabled={kind === 'parent_message' && note.trim() === ''}
               onPress={save}
             />

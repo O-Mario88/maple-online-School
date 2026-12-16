@@ -4,11 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { scoreQuiz } from '@/lib/quiz';
-import type { MockData } from '@/mock';
 
 import { Brand } from '../palette';
 
-type Course = MockData['publicPages']['coursePage'];
+import type { CoursePage as Course } from './types';
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 const PROMISES = ['Real lesson content', 'Instant feedback', 'See explanations'] as const;

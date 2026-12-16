@@ -1,0 +1,33 @@
+# KICD Grade 10 Music and Dance, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 10"
+subject: KE_MUSIC
+design:
+  code: "kicd-g10-music-and-dance"
+  title: "KICD Grade 10 Music and Dance Curriculum Design"
+  url: "https://drive.google.com/file/d/1OHOaw5D4XHReOfFu2MyAxMx4PlIRxAb8/preview"
+strands:
+  - number: 1
+    name: "Foundations of Music and Dance"
+    sub_strands:
+      - {number: 1, name: "Rhythm, Semi-quaver, Triplet, Simple time (2/4, 3/4, 4/4 and 3/8)"}
+      - {number: 2, name: "Melody in Major Keys"}
+      - {number: 3, name: "Transposition"}
+      - {number: 4, name: "Setting Text to Music"}
+      - {number: 5, name: "Two-Part Harmony"}
+      - {number: 6, name: "Music Notation Software"}
+      - {number: 7, name: "Dance Production"}
+  - number: 2
+    name: "Performing"
+    sub_strands:
+      - {number: 1, name: "Kenyan Folk Songs"}
+      - {number: 2, name: "Western Style Solo Songs"}
+      - {number: 3, name: "Kenyan Indigenous Musical Instruments"}
+      - {number: 4, name: "Western Musical Instruments (Solo Performer)"}
+      - {number: 5, name: "Contemporary Dances: Kenyan"}
+  - number: 3
+    name: "Critical Appreciation"
+    sub_strands:
+      - {number: 1, name: "Kenyan Folk Songs"}
+      - {number: 2, name: "Classical Music (Medieval and Renaissance)"}
+      - {number: 3, name: "Music and Dance in Socio-Cultural Context"}

@@ -3,10 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AfricaMap, ComboChart, Funnel, HeatScale } from '@/features/command/kit/CmdCharts';
 import { CmdSelect, CmdStat, CountTabs, Flag, type Kpi, KpiGrid, OutlineBtn, PageStrip, Panel, PrimaryBtn, RangeBox, exportMenu } from '@/features/command/kit/CmdParts';
-import { CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
-import type { CommandData } from '@/features/command/kit/CommandRoute';
+import { type CmdMe, CommandDesk, CmdHead, CommandPhone } from '@/features/command/kit/CommandFrame';
 import { CHART } from '@/features/command/kit/tokens';
-import { advance, isBottomUp, nextAction, type Stage, stageCounts } from '@/features/command/logic/institutions';
+import { advance, COUNTRIES, isBottomUp, nextAction, type Stage, stageCounts } from '@/features/command/logic/institutions';
 import { Pill } from '@/features/portal/PortalParts';
 import { BLUE, BODY, GREEN, LINE, NAVY, type Tone, WHITE } from '@/features/portal/tokens';
 import { Cell, type Column, DataTable, PageHead, Search, useChoice, useSelection } from '@/features/school/kit/AdminKit';
@@ -14,7 +13,40 @@ import { toast } from '@/lib/toast';
 import type { SchoolRow } from '@/mock/command-center/institutions';
 import { Maple } from '@/constants/maple';
 
-type I = CommandData['institutions'];
+import { AddSchoolModal, filtered, FiltersModal, type NewSchool, NO_FILTER, type SchoolFilter } from './InstitutionModals';
+
+/** The page's data: the sample's in the design build, the Go API's in real builds. */
+export interface InstitutionsDesign {
+  schools: readonly SchoolRow[];
+  quota: number;
+  kpiExtras: Readonly<Record<string, Pick<Kpi, 'delta' | 'down' | 'caption'>>>;
+  growth: {
+    months: readonly string[];
+    total: readonly number[];
+    active: readonly number[];
+    bottomUp: readonly number[];
+    enterprise: readonly number[];
+    windows: readonly string[];
+  };
+  funnel: readonly { label: string; sub: string; value: number; color: string }[];
+  regionsFilter: readonly string[];
+  byRegion: readonly { country: string; code: string; schools: number; growth: string }[];
+}
+
+export interface InstitutionsData {
+  me: CmdMe;
+  ranges: readonly string[];
+  institutions: InstitutionsDesign;
+}
+
+/** What the page's controls do in real builds: each answers the API's refusal, if any, in its own words. */
+export interface InstitutionsLive {
+  advance: (s: SchoolRow) => Promise<{ error?: string; stage?: Stage }>;
+  add: (n: NewSchool) => Promise<string | undefined>;
+  exportRows: (rows: readonly SchoolRow[]) => void;
+}
+
+type I = InstitutionsDesign;
 const PER_PAGE = 10;
 
 const STAGE_PILL: Readonly<Record<Stage, { label: string; tone: Tone; icon: 'check' | 'people' | 'clock' | 'doc' | 'sync' | 'plus' }>> = {
@@ -36,9 +68,14 @@ const TABS: readonly { key: TabKey; label: string; tone: Tone }[] = [
   { key: 'Active Tenant', label: 'Active Tenants', tone: 'green' },
 ];
 
-function useInstitutions(i: I) {
-  const [list, setList] = useState<readonly SchoolRow[]>(i.schools);
-  const [used, setUsed] = useState(() => i.schools.filter((s) => s.stage === 'Active Tenant').length);
+function useInstitutions(i: I, me: string, live?: InstitutionsLive) {
+  const [kept, setList] = useState<readonly SchoolRow[]>(i.schools);
+  const [keptUsed, setUsed] = useState(() => i.schools.filter((s) => s.stage === 'Active Tenant').length);
+  const list = live ? i.schools : kept;
+  const used = live ? i.schools.filter((s) => s.stage === 'Active Tenant').length : keptUsed;
+  const [filter, setFilter] = useState<SchoolFilter>(NO_FILTER);
+  const [adding, setAdding] = useState(false);
+  const [filtering, setFiltering] = useState(false);
   const [tab, setTab] = useState<TabKey>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -46,18 +83,41 @@ function useInstitutions(i: I) {
   const counts = useMemo(() => stageCounts(list), [list]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return list.filter((s) => (tab === 'all' || (tab === 'bottomUp' ? isBottomUp(s) : s.stage === tab)) && (!q || `${s.name} ${s.city} ${s.owner}`.toLowerCase().includes(q)));
-  }, [list, tab, query]);
+    return list.filter((s) => (tab === 'all' || (tab === 'bottomUp' ? isBottomUp(s) : s.stage === tab)) && filtered(s, filter) && (!q || `${s.name} ${s.city} ${s.owner} ${s.id}`.toLowerCase().includes(q)));
+  }, [list, tab, query, filter]);
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
   const p = Math.min(page, pages);
   const rows = shown.slice((p - 1) * PER_PAGE, p * PER_PAGE);
-  const move = (s: SchoolRow) => {
+  const move = async (s: SchoolRow) => {
     const r = advance(s, { used, quota: i.quota });
     if (r.error) return toast(r.error);
+    if (live) {
+      const a = await live.advance(s);
+      if (a.error) return toast(a.error);
+      return toast(`${s.name}: ${nextAction(s)} done. Now ${STAGE_PILL[a.stage ?? r.school.stage].label}.`);
+    }
     setList((prev) => prev.map((x) => (x.id === s.id ? { ...r.school, last: 'Today' } : x)));
     setUsed(r.quotaUsed);
     toast(`${s.name}: ${nextAction(s)} done. Now ${STAGE_PILL[r.school.stage].label}.`);
   };
+  const add = async (n: NewSchool): Promise<string | undefined> => {
+    if (live) {
+      const err = await live.add(n);
+      if (!err) toast(`${n.name} added to the pipeline as registered.`);
+      return err;
+    }
+    const num = list.length + 1;
+    const country = COUNTRIES[n.country] ?? n.country;
+    const row: SchoolRow = {
+      n: num, id: `sc-${num}`, name: n.name, city: n.town ? `${n.town}, ${country}` : country, flag: n.country, teachers: 0, students: 0,
+      stage: 'Registered', plan: n.plan, owner: me, last: 'Today', color: Maple.blue,
+    };
+    setList((prev) => [...prev, row]);
+    toast(`${n.name} added to the pipeline as registered.`);
+    return undefined;
+  };
+  const exportRows = () => (live ? live.exportRows(shown) : exportMenu('Schools'));
+  const owners = useMemo(() => [...new Set(list.map((s) => s.owner).filter((o) => o !== '—'))].sort(), [list]);
   const enterprise = list.filter((s) => s.plan === 'Enterprise').length;
   const stats: readonly Kpi[] = [
     { label: 'Total Registered Schools', value: counts.all.toLocaleString('en-US'), icon: 'building', tone: 'blue', ...i.kpiExtras['Total Registered Schools'] },
@@ -71,7 +131,17 @@ function useInstitutions(i: I) {
     setTab(k);
     setPage(1);
   };
-  return { list, rows, shown, counts, tab, setTab: pick, query, setQuery, page: p, pages, setPage, move, stats, selected, toggle };
+  const applyFilter = (f: SchoolFilter) => {
+    setFilter(f);
+    setPage(1);
+  };
+  const dialogs = (
+    <>
+      <AddSchoolModal open={adding} onClose={() => setAdding(false)} onAdd={add} />
+      <FiltersModal key={filtering ? 'open' : 'shut'} open={filtering} owners={owners} value={filter} onClose={() => setFiltering(false)} onApply={applyFilter} />
+    </>
+  );
+  return { list, rows, shown, counts, tab, setTab: pick, query, setQuery, page: p, pages, setPage, move, stats, selected, toggle, openAdd: () => setAdding(true), openFilters: () => setFiltering(true), exportRows, dialogs };
 }
 type U = ReturnType<typeof useInstitutions>;
 
@@ -189,10 +259,10 @@ function Pipeline({ i, phone = false }: { i: I; phone?: boolean }) {
   );
 }
 
-function ByRegion({ i, phone = false }: { i: I; phone?: boolean }) {
+function ByRegion({ i, phone = false, onAll }: { i: I; phone?: boolean; onAll: () => void }) {
   const values = Object.fromEntries(i.byRegion.map((r) => [r.code, r.schools]));
   return (
-    <Panel title="Bottom-Up Opportunities by Region" onAll={() => toast('Every region, with the schools behind each number.')} style={[styles.block, !phone && styles.flex]}>
+    <Panel title="Bottom-Up Opportunities by Region" onAll={onAll} style={[styles.block, !phone && styles.flex]}>
       <View style={[styles.regionBody, phone && styles.regionBodyPhone]}>
         <View style={styles.mapCol}>
           <AfricaMap values={values} width={phone ? 240 : 165} />
@@ -219,9 +289,9 @@ function ByRegion({ i, phone = false }: { i: I; phone?: boolean }) {
 }
 
 /** Maple Command › Institutions & School Onboarding Pipeline on the desktop reference. */
-export function InstitutionsDesk({ c }: { c: CommandData }) {
+export function InstitutionsDesk({ c, live }: { c: InstitutionsData; live?: InstitutionsLive }) {
   const i = c.institutions;
-  const u = useInstitutions(i);
+  const u = useInstitutions(i, c.me.name, live);
   const [range, setRange] = useState(c.ranges[0]);
   return (
     <CommandDesk me={c.me} search="Search schools, contacts, regions, or reference numbers..." active="Institutions">
@@ -232,7 +302,7 @@ export function InstitutionsDesk({ c }: { c: CommandData }) {
         right={
           <>
             <RangeBox value={range} options={c.ranges} onChange={setRange} width={250} />
-            <PrimaryBtn label="Add School" icon="plus" chevron onPress={() => toast('Add a school: name, country, admin email and plan. Or import a list.')} />
+            <PrimaryBtn label="Add School" icon="plus" chevron onPress={u.openAdd} />
           </>
         }
       />
@@ -244,38 +314,39 @@ export function InstitutionsDesk({ c }: { c: CommandData }) {
       <View style={styles.row}>
         <Growth i={i} />
         <Pipeline i={i} />
-        <ByRegion i={i} />
+        <ByRegion i={i} onAll={() => u.setTab('bottomUp')} />
       </View>
       <View style={styles.tableCard}>
         <View style={styles.tabsRow}>
           <CountTabs tabs={TABS.map((x) => ({ label: x.label, count: tabCount(u, x.key), tone: x.tone }))} active={TABS.find((x) => x.key === u.tab)?.label ?? ''} onChange={(l) => u.setTab(TABS.find((x) => x.label === l)?.key ?? 'all')} size={12.5} dense style={[styles.flex, styles.noWrap]} />
           <Search placeholder="Search schools by name, contact, or reference..." value={u.query} onChange={u.setQuery} style={styles.search} />
-          <OutlineBtn label="Filters" icon="filter" onPress={() => toast('Filter by country, plan, owner, teachers and last activity.')} />
+          <OutlineBtn label="Filters" icon="filter" onPress={u.openFilters} />
         </View>
         <DataTable columns={schoolCols(u)} rows={u.rows} rowKey={(s) => s.id} check selected={u.selected} onToggle={u.toggle} menu onMenu={(s) => u.move(s)} compact />
         <View style={styles.footer}>
           <View style={styles.flex}>
             <PageStrip label={`Showing ${u.shown.length ? (u.page - 1) * PER_PAGE + 1 : 0}–${Math.min(u.page * PER_PAGE, u.shown.length)} of ${u.shown.length.toLocaleString('en-US')} schools`} page={u.page} pages={u.pages} onPage={u.setPage} />
           </View>
-          <OutlineBtn label="Export CSV" icon="download" onPress={() => exportMenu('Schools')} />
+          <OutlineBtn label="Export CSV" icon="download" onPress={u.exportRows} />
         </View>
       </View>
+      {u.dialogs}
     </CommandDesk>
   );
 }
 
 /** The phone version: counts, charts stacked, then the schools as cards. */
-export function InstitutionsPhone({ c }: { c: CommandData }) {
+export function InstitutionsPhone({ c, live }: { c: InstitutionsData; live?: InstitutionsLive }) {
   const i = c.institutions;
-  const u = useInstitutions(i);
+  const u = useInstitutions(i, c.me.name, live);
   return (
     <CommandPhone me={c.me}>
       <PageHead title="Institutions" subtitle="Schools, bottom-up opportunities, contracts and tenant growth." phone />
-      <PrimaryBtn label="Add School" icon="plus" onPress={() => toast('Add a school: name, country, admin email and plan.')} />
+      <PrimaryBtn label="Add School" icon="plus" onPress={u.openAdd} />
       <KpiGrid items={u.stats} />
       <Growth i={i} phone />
       <Pipeline i={i} phone />
-      <ByRegion i={i} phone />
+      <ByRegion i={i} phone onAll={() => u.setTab('bottomUp')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <CountTabs tabs={TABS.map((x) => ({ label: x.label, count: tabCount(u, x.key), tone: x.tone }))} active={TABS.find((x) => x.key === u.tab)?.label ?? ''} onChange={(l) => u.setTab(TABS.find((x) => x.label === l)?.key ?? 'all')} size={13} style={styles.noWrap} />
       </ScrollView>
@@ -308,6 +379,7 @@ export function InstitutionsPhone({ c }: { c: CommandData }) {
         );
       })}
       <PageStrip label={`${u.shown.length.toLocaleString('en-US')} schools`} page={u.page} pages={u.pages} onPage={u.setPage} />
+      {u.dialogs}
     </CommandPhone>
   );
 }

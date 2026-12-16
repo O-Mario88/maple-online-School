@@ -1,0 +1,47 @@
+# KICD Grade 7 Christian Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_CRE
+design:
+  code: "kicd-g7-christian-religious-education"
+  title: "KICD Grade 7 Christian Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1Vx6Y8lWUiSpWO-MBO58nEOtPlFDM7JA3/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Overview of Christian Religious Education"
+    sub_strands:
+      - {number: 1, name: "Importance of Studying Christian Religious Education", lessons: 6}
+  - number: 2
+    name: "Creation"
+    sub_strands:
+      - {number: 1, name: "Accounts of Creation", lessons: 6}
+      - {number: 2, name: "Responsibility over Animals, Fish and Birds", lessons: 6}
+      - {number: 3, name: "Responsibility over Plants", lessons: 6}
+      - {number: 4, name: "Use and Misuse of God's Creation", lessons: 6}
+  - number: 3
+    name: "The Bible"
+    sub_strands:
+      - {number: 1, name: "Functions of the Bible", lessons: 6}
+      - {number: 2, name: "Divisions of the Bible", lessons: 6}
+      - {number: 3, name: "Bible Translations", lessons: 6}
+      - {number: 4, name: "Leadership in the Bible: Moses", lessons: 7}
+  - number: 4
+    name: "The Early Life of Jesus Christ"
+    sub_strands:
+      - {number: 1, name: "Background to the Birth of Jesus Christ", lessons: 6}
+      - {number: 2, name: "Annunciation of the Birth of John the Baptist", lessons: 7}
+      - {number: 3, name: "The Birth and Childhood of Jesus Christ", lessons: 7}
+  - number: 5
+    name: "The church in Action"
+    sub_strands:
+      - {number: 1, name: "Selected Forms of Worship", lessons: 6}
+      - {number: 2, name: "Role of the Church in Education and Health", lessons: 5}
+  - number: 6
+    name: "Christian Living Today"
+    sub_strands:
+      - {number: 1, name: "Human Sexuality", lessons: 7}
+      - {number: 2, name: "Christian Marriage and Family", lessons: 7}
+      - {number: 3, name: "Alcohol, Drugs and Substance use", lessons: 7}
+      - {number: 4, name: "Gambling", lessons: 6}
+      - {number: 5, name: "Social Media", lessons: 7}

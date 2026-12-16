@@ -1,0 +1,100 @@
+/**
+ * A learner's projects (docs/curriculum-cbc.md §9, part 5b): every project across their subjects
+ * (GET /api/v1/learner/projects/), one project with their team and own work (…/subjects/{key}/projects/{activity}/),
+ * and what they do on it: start it, write and send the proposal, save and hand in milestones, keep the journal,
+ * describe their own contribution, write and hand in the final report, and reflect. Each change answers with the
+ * project as it now stands, which replaces the cached read; the subject's and the learner's lists are refetched.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { api } from '@/lib/api/client';
+import type { components } from '@/lib/api/schema';
+
+import type { LearnerProjectItem, ProjectView } from './project';
+
+type ProposalInput = components['schemas']['ProjectProposalInput'];
+type SelfAssessment = Record<string, components['schemas']['ActivityLevel']>;
+
+const STALE_MS = 60_000;
+const LIST = ['learner', 'projects'] as const;
+const viewKey = (key: string, project: number) => ['learner', 'subjects', key, 'projects', project] as const;
+
+const problem = (error: unknown, fallback: string) => (error as { detail?: string } | undefined)?.detail ?? fallback;
+
+/** Every project of the learner's subjects. */
+export function useLearnerProjects(enabled = true) {
+  return useQuery({
+    queryKey: LIST,
+    enabled,
+    queryFn: async (): Promise<LearnerProjectItem[]> => {
+      const { data, error } = await api.GET('/api/v1/learner/projects/');
+      if (error || !data) throw new Error(problem(error, 'Could not load your projects.'));
+      return data.results;
+    },
+    staleTime: STALE_MS,
+  });
+}
+
+export function useLearnerProject(key: string, project: number) {
+  return useQuery({
+    queryKey: viewKey(key, project),
+    queryFn: async (): Promise<ProjectView> => {
+      const { data, error } = await api.GET('/api/v1/learner/subjects/{key}/projects/{activity}/', { params: { path: { key, activity: project } } });
+      if (error || !data) throw new Error(problem(error, 'Could not load this project.'));
+      return data;
+    },
+  });
+}
+
+type Answer = { data?: ProjectView; error?: unknown };
+
+/** One change to the learner's work on a project, whose answer replaces the cached project. */
+function useProjectChange<T>(key: string, project: number, send: (input: T) => Promise<Answer>, fallback: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: T): Promise<ProjectView> => {
+      const { data, error } = await send(input);
+      if (error || !data) throw new Error(problem(error, fallback));
+      return data;
+    },
+    onSuccess: (view: ProjectView) => {
+      client.setQueryData(viewKey(key, project), view);
+      return Promise.all([client.invalidateQueries({ queryKey: ['learner', 'subjects', key], exact: true }), client.invalidateQueries({ queryKey: LIST })]);
+    },
+  });
+}
+
+type MilestoneText = { milestone: number; text: string };
+const BASE = '/api/v1/learner/subjects/{key}/projects/{activity}/' as const;
+
+/** The learner's work on a project. */
+export function useProjectWork(key: string, project: number) {
+  const path = { key, activity: project };
+  const at = (milestone: number) => ({ ...path, milestone });
+  const start = useProjectChange<void>(key, project, () => api.POST(`${BASE}start/`, { params: { path } }), 'Could not start the project.');
+  const saveProposal = useProjectChange<ProposalInput>(key, project, (body) => api.PUT(`${BASE}proposal/`, { params: { path }, body }), 'Could not save the proposal.');
+  const sendProposal = useProjectChange<ProposalInput>(key, project, (body) => api.POST(`${BASE}proposal/submit/`, { params: { path }, body }), 'Could not send the proposal.');
+  const saveMilestone = useProjectChange<MilestoneText>(
+    key,
+    project,
+    ({ milestone, text }) => api.PUT(`${BASE}milestones/{milestone}/`, { params: { path: at(milestone) }, body: { text } }),
+    'Could not save the milestone.',
+  );
+  const sendMilestone = useProjectChange<MilestoneText>(
+    key,
+    project,
+    ({ milestone, text }) => api.POST(`${BASE}milestones/{milestone}/submit/`, { params: { path: at(milestone) }, body: { text } }),
+    'Could not hand in the milestone.',
+  );
+  const addJournal = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}journal/`, { params: { path }, body: { text } }), 'Could not add to the journal.');
+  const saveContribution = useProjectChange<{ contribution: string; self_assessment: SelfAssessment }>(
+    key,
+    project,
+    (body) => api.PUT(`${BASE}contribution/`, { params: { path }, body }),
+    'Could not save your contribution.',
+  );
+  const saveFinal = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}final/`, { params: { path }, body: { text } }), 'Could not save the final report.');
+  const sendFinal = useProjectChange<string>(key, project, (text) => api.POST(`${BASE}final/submit/`, { params: { path }, body: { text } }), 'Could not hand in the final report.');
+  const reflect = useProjectChange<string>(key, project, (text) => api.PUT(`${BASE}reflection/`, { params: { path }, body: { text } }), 'Could not save your reflection.');
+  return { start, saveProposal, sendProposal, saveMilestone, sendMilestone, addJournal, saveContribution, saveFinal, sendFinal, reflect };
+}

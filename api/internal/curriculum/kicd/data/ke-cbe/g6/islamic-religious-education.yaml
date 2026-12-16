@@ -1,0 +1,55 @@
+# KICD Grade 6 Islamic Religious Education, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 6"
+subject: KE_IRE
+design:
+  code: "kicd-g6-islamic-religious-education"
+  title: "KICD Grade 6 Islamic Religious Education Curriculum Design"
+  url: "https://drive.google.com/file/d/1EXqXIKZMzOu7GYtgNS6XB_Aoyv7Isncs/preview"
+total: 90
+strands:
+  - number: 1
+    name: "Qur'an"
+    sub_strands:
+      - {number: 1, name: "Selected Chapters (Surah)", lessons: 12}
+  - number: 2
+    name: "Hadith"
+    sub_strands:
+      - {number: 1, name: "Hadith on Purity of Actions", lessons: 3}
+      - {number: 2, name: "Hadith on dressing", lessons: 3}
+      - {number: 3, name: "Hadith on planting", lessons: 3}
+      - {number: 4, name: "Hadith on responsible use of human capabilities and resources", lessons: 3}
+  - number: 3
+    name: "Pillars of Iman"
+    sub_strands:
+      - {number: 1, name: "Stories of prophets Ibrahim and Yusuf (A.S.)", lessons: 8}
+      - {number: 2, name: "Taqwa (God consciousness)", lessons: 2}
+      - {number: 3, name: "Tawakul (Reliance on Allah)", lessons: 2}
+  - number: 4
+    name: "Devotional Acts"
+    sub_strands:
+      - {number: 1, name: "Twaharah (Purity)", lessons: 6}
+      - {number: 2, name: "Zakat", lessons: 3}
+      - {number: 3, name: "Saum", lessons: 4}
+      - {number: 4, name: "Hajj", lessons: 3}
+  - number: 5
+    name: "Akhlaq"
+    sub_strands:
+      - {number: 1, name: "Virtues: work as a form of ibadah", lessons: 2}
+      - {number: 2, name: "Adalah (Justice)", lessons: 2}
+      - {number: 3, name: "Prohibitions in Islam: Intoxicants", lessons: 3}
+      - {number: 4, name: "Israf (extravagance)", lessons: 2}
+      - {number: 5, name: "Dua: supplication when travelling", lessons: 2}
+  - number: 6
+    name: "Muamalat"
+    sub_strands:
+      - {number: 1, name: "Fair Treatment of Workers", lessons: 3}
+      - {number: 2, name: "Relationship with people of other faiths", lessons: 3}
+      - {number: 3, name: "Corruption", lessons: 4}
+  - number: 7
+    name: "History of Islam"
+    sub_strands:
+      - {number: 1, name: "The Battles of Badr and Uhud", lessons: 4}
+      - {number: 2, name: "The Treaty of Hudaibiya", lessons: 3}
+      - {number: 3, name: "Conquest of Makkah", lessons: 7}
+      - {number: 4, name: "Farewell Pilgrimage", lessons: 3}

@@ -7,6 +7,7 @@ import { useTeacherGo } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, GREEN, INK, LINE, Pill, RED, type Tone, toneColor } from '@/features/teacher/frame/TeacherParts';
 import { toast } from '@/lib/toast';
 import type { LevelTone, StudioLevel, StudioNew } from '@/mock/teacher-studio';
+import type { TeacherDest } from '@/lib/teacher-home';
 import { Maple } from '@/constants/maple';
 
 const LEVEL_TONE: Readonly<Record<LevelTone, Tone>> = { green: 'green', blue: 'blue', purple: 'purple' };
@@ -28,8 +29,8 @@ export function CourseCard({ s, status, levels }: { s: StudioNew; status: string
   return (
     <View>
       <View>
-        <Image source={c.cover} style={styles.cover} contentFit="cover" accessibilityLabel="Subject cover: maths on a chalkboard" />
-        <Pressable style={styles.coverEdit} onPress={() => go('/teach/course-editor')} accessibilityRole="button" accessibilityLabel="Edit cover">
+        <Image source={c.cover} style={styles.cover} contentFit="cover" accessibilityLabel={`Cover of ${c.title}`} />
+        <Pressable style={styles.coverEdit} onPress={() => go(s.editTo)} accessibilityRole="button" accessibilityLabel="Edit cover">
           <Text style={styles.coverEditText}>Edit Cover</Text>
         </Pressable>
       </View>
@@ -61,13 +62,15 @@ function Count({ icon, text }: { icon: 'play' | 'clock' | 'columns' | 'notes' | 
 }
 
 /** Learning objectives, editable in place. */
-export function Objectives({ s }: { s: StudioNew }) {
+export function Objectives({ s, onSave }: { s: StudioNew; onSave?: (items: readonly string[]) => void }) {
   const [items, setItems] = useState<readonly string[]>(s.objectives);
   const [editing, setEditing] = useState(false);
   const change = (i: number, text: string) => setItems((prev) => prev.map((x, j) => (j === i ? text : x)));
   const finish = () => {
-    setItems((prev) => prev.filter((x) => x.trim().length > 0));
+    const kept = items.filter((x) => x.trim().length > 0);
+    setItems(kept);
     setEditing(false);
+    onSave?.(kept);
   };
   return (
     <View style={styles.box}>
@@ -92,7 +95,7 @@ export function Objectives({ s }: { s: StudioNew }) {
 }
 
 /** The three levels, each folding open to its lessons, with "Add Topic". */
-export function LevelList({ levels, setLevels }: { levels: readonly StudioLevel[]; setLevels: (next: StudioLevel[]) => void }) {
+export function LevelList({ levels, setLevels, editTo, onAdd }: { levels: readonly StudioLevel[]; setLevels: (next: StudioLevel[]) => void; editTo: TeacherDest; onAdd?: () => void }) {
   const go = useTeacherGo();
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set([0, 1, 2]));
   const toggle = (i: number) =>
@@ -104,6 +107,11 @@ export function LevelList({ levels, setLevels }: { levels: readonly StudioLevel[
     });
   const addTopic = () => {
     const at = levels.length - 1;
+    if (onAdd) {
+      setOpen((prev) => new Set(prev).add(at));
+      onAdd();
+      return;
+    }
     setLevels(levels.map((l, i) => (i === at ? { ...l, lessons: l.lessons + 1, items: [...l.items, { title: 'New topic', kind: 'Video + Quiz', minutes: 30 }] } : l)));
     setOpen((prev) => new Set(prev).add(at));
     toast(`New topic added to ${levels[at].name}. Open the subject builder to fill it in.`);
@@ -139,7 +147,7 @@ export function LevelList({ levels, setLevels }: { levels: readonly StudioLevel[
                     </Text>
                     <Text style={styles.kind}>{it.kind}</Text>
                     <Text style={styles.mins}>{`${it.minutes} min`}</Text>
-                    <Pressable onPress={() => go('/teach/course-editor')} accessibilityRole="button" accessibilityLabel={`Edit ${it.title}`} hitSlop={8}>
+                    <Pressable onPress={() => go(editTo)} accessibilityRole="button" accessibilityLabel={`Edit ${it.title}`} hitSlop={8}>
                       <Icon name="more" size={15} color={BODY} />
                     </Pressable>
                   </View>
@@ -156,13 +164,13 @@ export function LevelList({ levels, setLevels }: { levels: readonly StudioLevel[
 export function Samples({ s }: { s: StudioNew }) {
   const go = useTeacherGo();
   const q = s.quiz;
-  const [chosen, setChosen] = useState<number>(q.answer);
+  const [chosen, setChosen] = useState<number>(q?.answer ?? 0);
   return (
     <View style={styles.samples}>
       <View style={styles.box}>
         <View style={styles.boxHead}>
           <Text style={styles.boxTitle} numberOfLines={1}>Sample Lesson Preview</Text>
-          <SmallEdit onPress={() => go('/teach/course-editor')} a11y="Edit the sample lesson" />
+          <SmallEdit onPress={() => go(s.editTo)} a11y="Edit the sample lesson" />
         </View>
         <Pressable onPress={() => go('/learn/lesson')} accessibilityRole="button" accessibilityLabel={`Preview ${s.lesson.title} as a learner, ${s.lesson.length}`}>
           <Image decorative source={s.lesson.video} style={styles.video} contentFit="cover" />
@@ -171,28 +179,34 @@ export function Samples({ s }: { s: StudioNew }) {
       <View style={styles.box}>
         <View style={styles.boxHead}>
           <Text style={styles.boxTitle} numberOfLines={1}>Sample Quiz Question</Text>
-          <SmallEdit onPress={() => go('/teach/course-editor')} a11y="Edit the sample question" />
+          <SmallEdit onPress={() => go(s.editTo)} a11y="Edit the sample question" />
         </View>
-        <View style={styles.quizTags}>
-          <Pill label={q.kind} tone="purple" />
-          <Pill label={q.marks} tone="amber" />
-        </View>
-        <Text style={styles.question}>{q.question}</Text>
-        {q.options.map((o, i) => {
-          const on = i === chosen;
-          const right = on && i === q.answer;
-          const wrong = on && i !== q.answer;
-          return (
-            <Pressable key={o} style={[styles.option, right && styles.optionRight, wrong && styles.optionWrong]} onPress={() => setChosen(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${LETTERS[i]}: ${o}${right ? ', correct' : wrong ? ', not correct' : ''}`}>
-              <View style={[styles.letter, right && styles.letterRight, wrong && styles.letterWrong]}>
-                <Text style={[styles.letterText, (right || wrong) && styles.letterTextOn]}>{LETTERS[i]}</Text>
-              </View>
-              <Text style={styles.optionText}>{o}</Text>
-              {right ? <Icon name="check" size={15} color={GREEN} /> : null}
-              {wrong ? <Icon name="close" size={14} color={RED} /> : null}
-            </Pressable>
-          );
-        })}
+        {q ? (
+          <>
+          <View style={styles.quizTags}>
+            <Pill label={q.kind} tone="purple" />
+            <Pill label={q.marks} tone="amber" />
+          </View>
+          <Text style={styles.question}>{q.question}</Text>
+          {q.options.map((o, i) => {
+            const on = i === chosen;
+            const right = on && i === q.answer;
+            const wrong = on && i !== q.answer;
+            return (
+              <Pressable key={o} style={[styles.option, right && styles.optionRight, wrong && styles.optionWrong]} onPress={() => setChosen(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${LETTERS[i]}: ${o}${right ? ', correct' : wrong ? ', not correct' : ''}`}>
+                <View style={[styles.letter, right && styles.letterRight, wrong && styles.letterWrong]}>
+                  <Text style={[styles.letterText, (right || wrong) && styles.letterTextOn]}>{LETTERS[i]}</Text>
+                </View>
+                <Text style={styles.optionText}>{o}</Text>
+                {right ? <Icon name="check" size={15} color={GREEN} /> : null}
+                {wrong ? <Icon name="close" size={14} color={RED} /> : null}
+              </Pressable>
+            );
+          })}
+          </>
+        ) : (
+          <Text style={styles.question}>No check questions yet. Add them to a lesson in the subject builder.</Text>
+        )}
       </View>
     </View>
   );

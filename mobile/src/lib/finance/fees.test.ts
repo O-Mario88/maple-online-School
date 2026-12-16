@@ -1,4 +1,4 @@
-import { financeSchools, formatMoney, formatMoneyCompact, invoiceStatusLabel, newIdempotencyKey } from './fees';
+import { financeSchools, formatMoney, formatMoneyCompact, invoiceStatusLabel, parseAmount } from './fees';
 
 describe('formatMoney', () => {
   it('shows whole shillings with separators', () => {
@@ -22,14 +22,6 @@ describe('financeSchools', () => {
   });
 });
 
-describe('newIdempotencyKey', () => {
-  it('is different every time', () => {
-    const keys = new Set(Array.from({ length: 50 }, () => newIdempotencyKey()));
-    expect(keys.size).toBe(50);
-    expect([...keys][0].length).toBeLessThanOrEqual(100);
-  });
-});
-
 describe('invoiceStatusLabel', () => {
   it('reads plainly', () => {
     expect(invoiceStatusLabel('partially_paid')).toBe('Part paid');
@@ -46,5 +38,22 @@ describe('formatMoneyCompact', () => {
   });
   test('keeps small amounts exact', () => {
     expect(formatMoneyCompact(9_500, 'UGX')).toBe('UGX 9,500');
+  });
+  test('can keep a fixed number of decimal places, as the fees board writes its totals', () => {
+    expect(formatMoneyCompact(185_600_000, 'UGX', 1)).toBe('UGX 185.6M');
+    expect(formatMoneyCompact(41_250_000, 'UGX', 1)).toBe('UGX 41.3M');
+    expect(formatMoneyCompact(3_000_000, 'UGX', 1)).toBe('UGX 3M');
+  });
+});
+
+describe('parseAmount', () => {
+  it('reads whole shillings, with or without commas and spaces', () => {
+    expect(parseAmount('450000')).toBe(450000);
+    expect(parseAmount('1,200,000')).toBe(1200000);
+    expect(parseAmount(' 50 000 ')).toBe(50000);
+  });
+
+  it('refuses nothing, zero, negatives, decimals and words', () => {
+    for (const text of ['', '0', '-5000', '1500.50', 'fifty']) expect(parseAmount(text)).toBeNull();
   });
 });

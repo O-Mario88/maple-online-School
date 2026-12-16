@@ -17,27 +17,23 @@ export function CareerRequestForm({ kind, intro, placeholder, sentToast, onSent 
   const [text, setText] = useState('');
   const send = useSendCareerRequest();
   const mine = useMyCareerRequests();
-  const ready = text.trim().length >= MIN && !send.isPending;
+  const ready = text.trim().length >= MIN && !send.busy;
   const earlier = (mine.data ?? []).filter((r) => r.kind === kind);
-  const submit = () =>
-    send.mutate(
-      { kind, body: text.trim() },
-      {
-        onSuccess: () => {
-          setText('');
-          toast(sentToast);
-          onSent?.();
-        },
-      },
-    );
+  const submit = async () => {
+    const done = await send.submit({ kind, body: text.trim() });
+    if (done.status !== 'done') return;
+    setText('');
+    toast(sentToast);
+    onSent?.();
+  };
   return (
     <View style={s.stack}>
       <Text style={cs.body}>{intro}</Text>
       <TextInput style={s.input} value={text} onChangeText={setText} placeholder={placeholder} placeholderTextColor={L.body} multiline maxLength={MAX} accessibilityLabel={placeholder} />
       <Text style={cs.note}>{`${text.trim().length}/${MAX}`}</Text>
       {send.error ? <Text style={s.error}>{send.error.message}</Text> : null}
-      <Pressable style={[s.btn, !ready && s.disabled]} disabled={!ready} onPress={submit} accessibilityRole="button" accessibilityState={{ disabled: !ready, busy: send.isPending }}>
-        {send.isPending ? <ActivityIndicator color={L.white} /> : <Text style={s.btnText}>Send</Text>}
+      <Pressable style={[s.btn, !ready && s.disabled]} disabled={!ready} onPress={submit} accessibilityRole="button" accessibilityState={{ disabled: !ready, busy: send.busy }}>
+        {send.busy ? <ActivityIndicator color={L.white} /> : <Text style={s.btnText}>Send</Text>}
       </Pressable>
       <Text style={s.label}>Your earlier requests</Text>
       {mine.isLoading ? <ActivityIndicator color={BRAND_BLUE} /> : null}

@@ -1,28 +1,28 @@
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, Field, Grid, Row } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, Field, Grid, Loading, Row, Screen } from '@/components/ui';
 import { Sheet, SheetButton } from '@/components/ui/Sheet';
-import { PreviewScreen } from '@/features/preview/PreviewScreen';
+import { type HelpArticle, type HelpTopic, helpFromSample, searchHelp } from '@/features/public/help/help';
+import { useHelp } from '@/features/public/help/help-api';
+import { PreviewScreen, PublicFrame } from '@/features/preview/PreviewScreen';
+import { mockData } from '@/lib/mock';
 import { toast } from '@/lib/toast';
-import type { MockData } from '@/mock';
 import { Maple } from '@/constants/maple';
 
-type Topic = MockData['publicPages']['help'][number];
-type Article = Topic['articles'][number];
-
-const matches = (a: Article, q: string) => `${a.title} ${a.answer}`.toLowerCase().includes(q.trim().toLowerCase());
+const TITLE = 'Help';
+const SUBTITLE = 'Answers for learners, parents, teachers and schools';
 
 /** The help topics, filtered by the search box; each article opens with its answer. */
-function HelpTopics({ topics }: { topics: readonly Topic[] }) {
+function HelpTopics({ topics }: { topics: readonly HelpTopic[] }) {
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<Article | null>(null);
-  const shown = topics.map((t) => ({ ...t, articles: t.articles.filter((a) => matches(a, query)) })).filter((t) => t.articles.length > 0);
+  const [open, setOpen] = useState<HelpArticle | null>(null);
+  const shown = searchHelp(topics, query);
   return (
     <>
       <Field label="Search help" placeholder="e.g. pay fees with MTN" value={query} onChangeText={setQuery} />
-      {shown.length === 0 ? <EmptyState icon="search" title="No articles match" body="Try other words, or chat with support below." /> : null}
+      {shown.length === 0 ? <EmptyState icon="search" title="No articles match" body="Try other words." /> : null}
       <Grid min={280}>
         {shown.map((h) => (
           <Card key={h.topic} title={h.topic} icon="flag">
@@ -34,7 +34,7 @@ function HelpTopics({ topics }: { topics: readonly Topic[] }) {
       </Grid>
       <Sheet visible={open != null} title={open?.title ?? ''} onClose={() => setOpen(null)}>
         <Text style={styles.answer}>{open?.answer}</Text>
-        {open && 'href' in open && open.href ? (
+        {open?.href ? (
           <SheetButton
             primary
             label="Open it"
@@ -50,13 +50,31 @@ function HelpTopics({ topics }: { topics: readonly Topic[] }) {
   );
 }
 
+/** A real build: the help Maple wrote, from the API. Service status and WhatsApp chat wait for real sources. */
+function LiveHelp() {
+  const help = useHelp();
+  return (
+    <PublicFrame>
+      <Screen title={TITLE} subtitle={SUBTITLE} width="wide">
+        {help.data ? <HelpTopics topics={help.data} /> : null}
+        {help.isPending ? <Loading label="Loading help" /> : null}
+        {help.isError ? (
+          <EmptyState icon="alert" title="Help didn’t load" body="Check your connection and try again." action={<Button label="Try again" variant="secondary" onPress={() => void help.refetch()} />} />
+        ) : null}
+      </Screen>
+    </PublicFrame>
+  );
+}
+
 /** Inventory 14: help articles and live service status. */
 export default function HelpScreen() {
+  const sample = useMemo(() => mockData(), []);
+  if (!sample) return <LiveHelp />;
   return (
-    <PreviewScreen publicNav title="Help" subtitle="Answers for learners, parents, teachers and schools">
+    <PreviewScreen publicNav title={TITLE} subtitle={SUBTITLE}>
       {(m) => (
         <>
-          <HelpTopics topics={m.publicPages.help} />
+          <HelpTopics topics={helpFromSample(m.publicPages.help)} />
           <Card title="Service status" icon="live">
             {m.publicPages.status.map((s) => (
               <Row key={s.service} icon={s.state === 'Working' ? 'check' : 'alert'} title={s.service} badge={<Badge label={s.state} tone={s.state === 'Working' ? 'good' : 'warning'} />} />

@@ -1,0 +1,36 @@
+# KICD Grade 7 Agriculture, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_AGRI
+design:
+  code: "kicd-g7-agriculture"
+  title: "KICD Grade 7 Agriculture Curriculum Design"
+  url: "https://drive.google.com/file/d/1ShQA3XZmu_X2jKolAA_rGzbvFVHNe-FA/preview"
+total: 120
+strands:
+  - number: 1
+    name: "Conservation of Resources"
+    sub_strands:
+      - {number: 1, name: "Controlling Soil Pollution", lessons: 7}
+      - {number: 2, name: "Constructing Water Retention Structures", lessons: 8}
+      - {number: 3, name: "Conserving Food Nutrients", lessons: 9}
+      - {number: 4, name: "Growing Trees", lessons: 8}
+  - number: 2
+    name: "Food Production Processes"
+    sub_strands:
+      - {number: 1, name: "Crop Establishment", lessons: 9}
+      - {number: 2, name: "Selected Crop Management Practices", lessons: 8}
+      - {number: 3, name: "Preparing Animal Products", lessons: 9}
+      - {number: 4, name: "Cooking Food", lessons: 9}
+  - number: 3
+    name: "Hygiene Practices"
+    sub_strands:
+      - {number: 1, name: "Hygiene in Rearing Animals", lessons: 9}
+      - {number: 2, name: "Laundry: Loose-coloured Items", lessons: 8}
+  - number: 4
+    name: "Production Techniques"
+    sub_strands:
+      - {number: 1, name: "Knitting Skills", lessons: 10}
+      - {number: 2, name: "Constructing Framed Suspended Garden", lessons: 10}
+      - {number: 3, name: "Adding Value to Crop Produce", lessons: 8}
+      - {number: 4, name: "Making Homemade Soap", lessons: 8}

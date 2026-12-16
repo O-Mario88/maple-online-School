@@ -1,31 +1,38 @@
-import { Image } from '@/components/picture';
+import { Image, type Picture } from '@/components/picture';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { Avatar, Btn, Card, CardHead, Pill, Toggle } from '@/features/portal/PortalParts';
-import { BLUE, BODY, GREEN, LINE, NAVY, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
+import type { GuardianItem, ParentSettingsData, PortalChild } from '@/features/portal/portalTypes';
+import { BLUE, BODY, GREEN, LINE, NAVY, RED, SELECT, SOFT, WHITE } from '@/features/portal/tokens';
 import type { IconName } from '@/lib/icons';
-import { toast } from '@/lib/toast';
-import type { ParentPortal, PortalChild } from '@/mock/portal';
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
-type Settings = ParentPortal['settings'];
+import type { ApiParentPreferences, ParentSettingsLive } from './settings-data';
+
+type Settings = ParentSettingsData;
 
 const addChild = () => router.push('/claim-child');
 
 /** My Children: each linked child with their school, and "Claim Another Child". */
 export function ChildrenCard({ list, phone = false }: { list: readonly PortalChild[]; phone?: boolean }) {
+  const [, setCurrent] = useCurrentChild();
+  const openChild = (c: PortalChild) => {
+    setCurrent(c.id);
+    router.push('/family/academics');
+  };
   const rows = (
     <View style={styles.childList}>
       {list.map((c) => (
         <Pressable
           key={c.id}
           style={({ hovered }) => [styles.child, phone && styles.childPhone, hovered && styles.hover]}
-          onPress={() => toast(`${c.name}'s profile: ${c.level}, ${c.school}.`)}
-          accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${c.level}, ${c.school}`}>
+          onPress={() => openChild(c)}
+          accessibilityRole="button">
           <Image decorative source={c.avatar} style={phone ? styles.childAvatarPhone : styles.childAvatar} contentFit="cover" />
           <View style={styles.flex}>
             <Text style={styles.childName}>{c.name}</Text>
@@ -42,7 +49,7 @@ export function ChildrenCard({ list, phone = false }: { list: readonly PortalChi
           <Icon name="chevronRight" size={22} color={BLUE} />
         </Pressable>
       ))}
-      <Pressable style={[styles.claim, phone && styles.claimPhone]} onPress={addChild} accessibilityRole="button" accessibilityLabel="Claim Another Child">
+      <Pressable style={[styles.claim, phone && styles.claimPhone]} onPress={addChild} accessibilityRole="button">
         <View style={[styles.claimTile, phone && styles.claimTilePhone]}>
           <Icon name="qr" size={34} color={BLUE} />
         </View>
@@ -101,20 +108,65 @@ export function HowToCard({ s }: { s: Settings }) {
 }
 
 /** Parent & Guardian Access: who else can see the children's updates, and how much. */
-export function GuardiansCard({ s, phone = false }: { s: Settings; phone?: boolean }) {
-  const add = () => toast('Invite a guardian by phone number or email.');
+export function GuardiansCard({ s, phone = false, live }: { s: Settings; phone?: boolean; live?: ParentSettingsLive }) {
+  const [localList, setLocalList] = useState<readonly GuardianItem[]>(s.guardians);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newRole, setNewRole] = useState('Guardian');
+  const [newContact, setNewContact] = useState('');
+  const [newAccess, setNewAccess] = useState<'View Only' | 'Full Access'>('View Only');
+  const [selected, setSelected] = useState<GuardianItem | null>(null);
+
+  const guardians = live ? s.guardians : localList;
+  const visible = phone ? guardians.slice(0, Math.max(2, guardians.length)) : guardians;
+
+  const submitAdd = () => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    if (live) {
+      live.onAddGuardian({ name: trimmed, role: newRole.trim() || 'Guardian', contact: newContact.trim(), access: newAccess });
+    } else {
+      const fallbackAvatar = s.guardians[1]?.avatar ?? s.guardians[0]?.avatar;
+      setLocalList((prev) => [...prev, { id: Date.now(), name: trimmed, role: newRole.trim() || 'Guardian', contact: newContact.trim(), access: newAccess, you: false, avatar: fallbackAvatar }]);
+    }
+    setNewName('');
+    setNewRole('Guardian');
+    setNewContact('');
+    setNewAccess('View Only');
+    setAdding(false);
+  };
+
+  const toggleAccess = (g: GuardianItem) => {
+    const next: 'Full Access' | 'View Only' = g.access === 'Full Access' ? 'View Only' : 'Full Access';
+    if (live && g.id) {
+      live.onUpdateGuardian(g.id, { access: next });
+    } else {
+      setLocalList((prev) => prev.map((x) => (x.name === g.name ? { ...x, access: next } : x)));
+    }
+    setSelected(null);
+  };
+
+  const removeGuardian = (g: GuardianItem) => {
+    if (live && g.id) {
+      live.onDeleteGuardian(g.id);
+    } else {
+      setLocalList((prev) => prev.filter((x) => x.name !== g.name));
+    }
+    setSelected(null);
+  };
+
   return (
     <Card style={[styles.gapCard, phone && styles.cardPhone]}>
       <CardHead
         title="Parent & Guardian Access"
         subtitle={phone ? 'Allow other trusted guardians to receive updates for your children.' : "Add family members who can receive updates and access your children's information."}
         size={phone ? 19 : 20}
-        right={phone ? undefined : <Btn label="Add Guardian" icon="plus" kind="soft" onPress={add} height={50} style={styles.addBtn} />}
+        right={phone ? undefined : <Btn label="Add Guardian" icon="plus" kind="soft" onPress={() => setAdding(true)} height={50} style={styles.addBtn} />}
       />
       <View style={styles.childList}>
-        {s.guardians.slice(0, phone ? 2 : 3).map((g) => (
-          <View key={g.name} style={[styles.guardian, phone && styles.guardianPhone]}>
-            <Avatar source={g.avatar} size={phone ? 48 : 64} badge={g.name.startsWith('John') && !phone ? 'check' : 'none'} />
+        {visible.map((g) => (
+          <View key={g.id ? `g-${g.id}` : g.name} style={[styles.guardian, phone && styles.guardianPhone]}>
+            <Avatar source={g.avatar} size={phone ? 48 : 64} badge={(g.verified ?? g.name.startsWith('John')) && !phone ? 'check' : 'none'} />
             <View style={styles.flex}>
               <Text style={[styles.guardianName, phone && styles.guardianNamePhone]} numberOfLines={1}>
                 {g.name}
@@ -133,14 +185,55 @@ export function GuardiansCard({ s, phone = false }: { s: Settings; phone?: boole
                 </View>
               )
             ) : (
-              <Pressable style={styles.dots} onPress={() => toast(`Change ${g.name}'s access or remove them.`)} accessibilityRole="button" accessibilityLabel={`Options for ${g.name}`} hitSlop={8}>
+              <Pressable style={styles.dots} onPress={() => setSelected(g)} accessibilityRole="button" accessibilityLabel={`Options for ${g.name}`} hitSlop={8}>
                 <Icon name="more" size={22} color={BLUE} />
               </Pressable>
             )}
           </View>
         ))}
       </View>
-      {phone ? <Btn label="Add Guardian" icon="plus" kind="soft" onPress={add} height={50} /> : null}
+      {phone ? <Btn label="Add Guardian" icon="plus" kind="soft" onPress={() => setAdding(true)} height={50} /> : null}
+
+      <Modal visible={adding} transparent animationType="fade" onRequestClose={() => setAdding(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Add Trusted Guardian</Text>
+            <Text style={styles.modalSub}>Invite a family member to follow updates for your linked children.</Text>
+            <TextInput style={styles.input} placeholder="Full name (e.g. Sarah K.)" value={newName} onChangeText={setNewName} accessibilityLabel="Guardian name" />
+            <TextInput style={styles.input} placeholder="Relationship (e.g. Guardian (Uncle))" value={newRole} onChangeText={setNewRole} accessibilityLabel="Guardian relationship" />
+            <TextInput style={styles.input} placeholder="Phone or email" value={newContact} onChangeText={setNewContact} accessibilityLabel="Guardian contact" />
+            <View style={styles.accessToggleRow}>
+              {(['View Only', 'Full Access'] as const).map((lvl) => (
+                <Pressable key={lvl} style={[styles.choiceChip, newAccess === lvl && styles.choiceChipOn]} onPress={() => setNewAccess(lvl)} accessibilityRole="radio" accessibilityState={{ selected: newAccess === lvl }}>
+                  <Text style={[styles.choiceChipText, newAccess === lvl && styles.choiceChipTextOn]}>{lvl}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.modalActions}>
+              <Btn label="Cancel" kind="outline" onPress={() => setAdding(false)} height={44} style={styles.flex} />
+              <Btn label="Save Guardian" onPress={submitAdd} height={44} style={styles.flex} disabled={!newName.trim()} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={selected !== null} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{selected?.name}</Text>
+            <Text style={styles.modalSub}>{selected ? `${selected.role} • ${selected.access}` : ''}</Text>
+            {selected ? (
+              <View style={styles.modalStack}>
+                <Btn label={selected.access === 'Full Access' ? 'Switch to View Only' : 'Grant Full Access'} kind="soft" onPress={() => toggleAccess(selected)} height={46} />
+                <Pressable style={styles.dangerBtn} onPress={() => removeGuardian(selected)} accessibilityRole="button" accessibilityLabel={`Remove ${selected.name}`}>
+                  <Text style={styles.dangerBtnText}>Remove Guardian</Text>
+                </Pressable>
+                <Btn label="Close" kind="outline" onPress={() => setSelected(null)} height={44} />
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </Card>
   );
 }
@@ -159,7 +252,7 @@ function SwitchRow({
   body: string;
   value: boolean;
   onChange: (v: boolean) => void;
-  whatsapp?: number;
+  whatsapp?: Picture;
 }) {
   return (
     <View style={styles.switchRow}>
@@ -174,15 +267,33 @@ function SwitchRow({
 }
 
 /** Privacy & permissions: three switches and the privacy policy. */
-export function PrivacyCard({ s }: { s: Settings }) {
+export function PrivacyCard({ s, live }: { s: Settings; live?: ParentSettingsLive }) {
   const [on, setOn] = useState<Readonly<Record<string, boolean>>>({ photos: true, names: true, contact: true });
+
+  const valueFor = (key: string): boolean => {
+    if (!live) return on[key] ?? false;
+    if (key === 'photos') return live.preferences.photos;
+    if (key === 'names') return live.preferences.names;
+    if (key === 'contact') return live.preferences.contact;
+    return false;
+  };
+
+  const toggle = (key: string, v: boolean) => {
+    if (live) {
+      const next: ApiParentPreferences = { ...live.preferences, [key]: v };
+      live.onSavePreferences(next);
+    } else {
+      setOn((prev) => ({ ...prev, [key]: v }));
+    }
+  };
+
   return (
     <Card style={styles.gapCard}>
       <CardHead title="Privacy & permissions" subtitle="Control what information can be shared and how your child's data is used." size={20} />
       <View style={styles.boxList}>
         {s.privacy.map((p, i) => (
           <View key={p.key} style={i > 0 ? styles.boxLine : undefined}>
-            <SwitchRow icon={p.icon} title={p.title} body={p.body} value={on[p.key] ?? false} onChange={(v) => setOn((prev) => ({ ...prev, [p.key]: v }))} />
+            <SwitchRow icon={p.icon} title={p.title} body={p.body} value={valueFor(p.key)} onChange={(v) => toggle(p.key, v)} />
           </View>
         ))}
       </View>
@@ -192,28 +303,82 @@ export function PrivacyCard({ s }: { s: Settings }) {
 }
 
 /** Notifications: the Sunday WhatsApp digest and its number, then the other alerts. */
-export function NotificationsCard({ s, phone = false }: { s: Settings; phone?: boolean }) {
+export function NotificationsCard({ s, phone = false, live }: { s: Settings; phone?: boolean; live?: ParentSettingsLive }) {
   const d = s.digest;
   const [on, setOn] = useState<Readonly<Record<string, boolean>>>({ digest: true, announcements: true, reminders: true, grades: true, messages: true });
-  const set = (key: string) => (v: boolean) => setOn((prev) => ({ ...prev, [key]: v }));
+  const [editingPhone, setEditingPhone] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState(d.phone);
+  const displayPhone = live ? live.preferences.whatsapp_phone || d.phone : phoneDraft || d.phone;
+
+  const valueFor = (key: string): boolean => {
+    if (!live) return on[key] ?? false;
+    if (key === 'digest') return live.preferences.digest;
+    if (key === 'announcements') return live.preferences.announcements;
+    if (key === 'reminders') return live.preferences.reminders;
+    if (key === 'grades') return live.preferences.grades;
+    if (key === 'messages') return live.preferences.messages;
+    return false;
+  };
+
+  const set = (key: string) => (v: boolean) => {
+    if (live) {
+      live.onSavePreferences({ ...live.preferences, [key]: v });
+    } else {
+      setOn((prev) => ({ ...prev, [key]: v }));
+    }
+  };
+
+  const savePhone = () => {
+    const cleaned = phoneDraft.trim();
+    if (live) {
+      live.onSavePreferences({ ...live.preferences, whatsapp_phone: cleaned });
+    }
+    setEditingPhone(false);
+  };
+
+  const digestOn = valueFor('digest');
+
   return (
     <Card style={styles.gapCard}>
       <CardHead title="Notifications" subtitle="Choose how and when you receive updates." size={20} />
       <View style={styles.digest}>
-        <SwitchRow whatsapp={d.whatsapp} title={d.title} body={d.body} value={on.digest ?? false} onChange={set('digest')} />
-        {on.digest ? (
+        <SwitchRow whatsapp={d.whatsapp} title={d.title} body={d.body} value={digestOn} onChange={set('digest')} />
+        {digestOn ? (
           <View style={[styles.digestPhone, phone && styles.digestPhoneNarrow]}>
             <Text style={styles.digestLabel}>WhatsApp phone number</Text>
             <View style={styles.phoneRow}>
               <View style={styles.flagBox}>
                 <Image decorative source={d.flag} style={styles.flag} contentFit="cover" />
               </View>
-              <View style={styles.phoneField}>
-                <Text style={styles.phoneText} numberOfLines={1}>
-                  {d.phone}
-                </Text>
-              </View>
-              <Btn label="Edit" kind="outline" onPress={() => toast('Change the number the digest is sent to.')} height={50} style={styles.editBtn} />
+              {editingPhone ? (
+                <TextInput
+                  style={[styles.phoneField, styles.phoneInput]}
+                  value={phoneDraft}
+                  onChangeText={setPhoneDraft}
+                  placeholder="+256 772 345 678"
+                  accessibilityLabel="WhatsApp phone number"
+                />
+              ) : (
+                <View style={styles.phoneField}>
+                  <Text style={styles.phoneText} numberOfLines={1}>
+                    {displayPhone}
+                  </Text>
+                </View>
+              )}
+              {editingPhone ? (
+                <Btn label="Save" onPress={savePhone} height={50} style={styles.editBtn} />
+              ) : (
+                <Btn
+                  label="Edit"
+                  kind="outline"
+                  onPress={() => {
+                    setPhoneDraft(displayPhone);
+                    setEditingPhone(true);
+                  }}
+                  height={50}
+                  style={styles.editBtn}
+                />
+              )}
             </View>
             <View style={styles.note}>
               <Icon name="check" size={20} color={GREEN} />
@@ -225,7 +390,7 @@ export function NotificationsCard({ s, phone = false }: { s: Settings; phone?: b
       <View style={styles.boxList}>
         {s.alerts.map((a, i) => (
           <View key={a.key} style={i > 0 ? styles.boxLine : undefined}>
-            <SwitchRow icon={a.icon} title={a.title} body={a.body} value={on[a.key] ?? false} onChange={set(a.key)} />
+            <SwitchRow icon={a.icon} title={a.title} body={a.body} value={valueFor(a.key)} onChange={set(a.key)} />
           </View>
         ))}
       </View>
@@ -234,7 +399,34 @@ export function NotificationsCard({ s, phone = false }: { s: Settings; phone?: b
 }
 
 /** Account Settings: name, email, phone and password, each opening its own edit. */
-export function AccountCard({ s, phone = false }: { s: Settings; phone?: boolean }) {
+export function AccountCard({ s, phone = false, live }: { s: Settings; phone?: boolean; live?: ParentSettingsLive }) {
+  const [editing, setEditing] = useState<{ label: string; value: string } | null>(null);
+  const [draft, setDraft] = useState('');
+
+  const openRow = (row: { label: string; value: string }) => {
+    if (row.label === 'Change Password') {
+      router.push('/forgot-password' as never);
+      return;
+    }
+    if (row.label === 'Email') {
+      setEditing(row);
+      setDraft(row.value);
+      return;
+    }
+    setEditing(row);
+    setDraft(row.value);
+  };
+
+  const saveEdit = () => {
+    if (!editing) return;
+    const trimmed = draft.trim();
+    if (live && trimmed) {
+      if (editing.label === 'Name') live.onUpdateAccount({ name: trimmed });
+      else if (editing.label === 'Phone Number') live.onUpdateAccount({ phone: trimmed });
+    }
+    setEditing(null);
+  };
+
   return (
     <Card style={styles.gapCard}>
       <CardHead title="Account Settings" subtitle="Manage your personal account." size={20} />
@@ -243,9 +435,8 @@ export function AccountCard({ s, phone = false }: { s: Settings; phone?: boolean
           <Pressable
             key={a.label}
             style={({ hovered }) => [styles.accountRow, i > 0 && styles.boxLine, hovered && styles.hover]}
-            onPress={() => toast(a.label === 'Change Password' ? 'We’ll text you a code to set a new password.' : `Edit your ${a.label.toLowerCase()}.`)}
-            accessibilityRole="button"
-            accessibilityLabel={a.value ? `${a.label}: ${a.value}` : a.label}>
+            onPress={() => openRow(a)}
+            accessibilityRole="button">
             <Icon name={a.icon} size={22} color={BLUE} />
             <View style={[styles.flex, !phone && styles.accountInline]}>
               <Text style={[styles.accountLabel, !phone && styles.accountLabelWide]}>{a.label}</Text>
@@ -259,6 +450,23 @@ export function AccountCard({ s, phone = false }: { s: Settings; phone?: boolean
           </Pressable>
         ))}
       </View>
+
+      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{editing?.label === 'Email' ? 'Account Email' : `Edit ${editing?.label ?? ''}`}</Text>
+            {editing?.label === 'Email' ? (
+              <Text style={styles.modalSub}>{`Your sign-in email is ${editing.value}. Contact Maple Support if you need to change it.`}</Text>
+            ) : (
+              <TextInput style={styles.input} value={draft} onChangeText={setDraft} accessibilityLabel={editing?.label ?? 'Value'} />
+            )}
+            <View style={styles.modalActions}>
+              <Btn label={editing?.label === 'Email' ? 'Close' : 'Cancel'} kind="outline" onPress={() => setEditing(null)} height={44} style={styles.flex} />
+              {editing?.label !== 'Email' ? <Btn label="Save" onPress={saveEdit} height={44} style={styles.flex} disabled={!draft.trim()} /> : null}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Card>
   );
 }
@@ -298,35 +506,50 @@ const styles = StyleSheet.create({
   guardianName: { fontSize: 16.5, fontWeight: '700', color: NAVY },
   guardianPhone: { gap: 12 },
   guardianNamePhone: { fontSize: 15 },
-  guardianRolePhone: { fontSize: 14 },
-  accessPhone: { alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 7 },
-  access: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8 },
-  youChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: SELECT, borderWidth: 1, borderColor: Maple.blueLine },
-  youText: { fontSize: 14, fontWeight: '600', color: BLUE },
-  dots: { width: 22, alignItems: 'center' },
-  dotsSpace: { width: 22 },
-  boxList: { borderRadius: 14, borderWidth: 1, borderColor: LINE },
+  guardianRolePhone: { fontSize: 13.5 },
+  access: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7 },
+  accessPhone: { alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 6 },
+  youChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8, backgroundColor: SOFT, borderWidth: 1, borderColor: LINE },
+  youText: { fontSize: 14, fontWeight: '600', color: BODY },
+  dots: { width: 32, alignItems: 'center', justifyContent: 'center' },
+  dotsSpace: { width: 32 },
+  boxList: { borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, overflow: 'hidden' },
   boxLine: { borderTopWidth: 1, borderColor: LINE },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 18, paddingVertical: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 16 },
+  whatsapp: { width: 42, height: 42 },
   switchTitle: { fontSize: 16, fontWeight: '700', color: NAVY },
   switchBody: { marginTop: 3, fontSize: 14, lineHeight: 20, color: BODY },
-  whatsapp: { width: 38, height: 38 },
-  digest: { borderRadius: 14, borderWidth: 1, borderColor: LINE, paddingBottom: 16 },
-  digestPhone: { gap: 10, marginLeft: 74, marginRight: 18 },
-  digestPhoneNarrow: { marginLeft: 18 },
-  digestLabel: { fontSize: 14.5, color: BODY },
+  digest: { borderRadius: 14, borderWidth: 1, borderColor: LINE, backgroundColor: SOFT, overflow: 'hidden' },
+  digestPhone: { paddingHorizontal: 18, paddingBottom: 18, gap: 10 },
+  digestPhoneNarrow: { paddingHorizontal: 14 },
+  digestLabel: { fontSize: 14, fontWeight: '600', color: NAVY },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  flagBox: { width: 50, height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: Maple.errorSoft },
-  flag: { width: 30, height: 22, borderRadius: 4 },
-  phoneField: { flex: 1, minWidth: 0, height: 50, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: LINE },
-  phoneText: { fontSize: 16.5, color: NAVY },
-  editBtn: { paddingHorizontal: 18 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  noteText: { flex: 1, fontSize: 14.5, color: BODY },
-  accountRow: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 18, paddingVertical: 15 },
-  accountInline: { flexDirection: 'row', alignItems: 'center' },
-  accountLabel: { fontSize: 15.5, color: BODY },
-  accountLabelWide: { width: 220 },
-  accountValue: { flex: 1, minWidth: 0, fontSize: 15.5, color: BODY },
-  accountValuePhone: { flex: 0, marginTop: 2, fontSize: 14, color: NAVY },
+  flagBox: { width: 52, height: 50, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  flag: { width: 32, height: 22, borderRadius: 3 },
+  phoneField: { flex: 1, height: 50, borderRadius: 12, borderWidth: 1, borderColor: LINE, backgroundColor: WHITE, justifyContent: 'center', paddingHorizontal: 14 },
+  phoneInput: { fontSize: 15.5, fontWeight: '600', color: NAVY },
+  phoneText: { fontSize: 15.5, fontWeight: '600', color: NAVY },
+  editBtn: { paddingHorizontal: 22 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  noteText: { flex: 1, fontSize: 13.5, color: BODY },
+  accountRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 16 },
+  accountInline: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  accountLabel: { fontSize: 15.5, fontWeight: '600', color: NAVY },
+  accountLabelWide: { width: 145 },
+  accountValue: { flex: 1, fontSize: 15, color: BODY },
+  accountValuePhone: { marginTop: 2, fontSize: 14 },
+  modalBackdrop: { flex: 1, backgroundColor: Overlay.blackA45, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  modalCard: { width: '100%', maxWidth: 440, borderRadius: 16, backgroundColor: WHITE, padding: 22, gap: 14, borderWidth: 1, borderColor: LINE },
+  modalTitle: { fontSize: 19, fontWeight: '800', color: NAVY },
+  modalSub: { fontSize: 14.5, lineHeight: 21, color: BODY },
+  input: { height: 46, borderRadius: 10, borderWidth: 1, borderColor: LINE, paddingHorizontal: 14, fontSize: 15, color: NAVY, backgroundColor: WHITE },
+  accessToggleRow: { flexDirection: 'row', gap: 10 },
+  choiceChip: { flex: 1, height: 42, borderRadius: 10, borderWidth: 1, borderColor: LINE, alignItems: 'center', justifyContent: 'center', backgroundColor: SOFT },
+  choiceChipOn: { borderColor: BLUE, backgroundColor: SELECT },
+  choiceChipText: { fontSize: 14, fontWeight: '600', color: BODY },
+  choiceChipTextOn: { color: BLUE },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  modalStack: { gap: 10 },
+  dangerBtn: { height: 46, borderRadius: 10, borderWidth: 1, borderColor: RED, alignItems: 'center', justifyContent: 'center', backgroundColor: WHITE },
+  dangerBtnText: { fontSize: 15, fontWeight: '700', color: RED },
 });

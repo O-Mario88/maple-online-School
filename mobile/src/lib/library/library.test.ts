@@ -1,4 +1,4 @@
-import { checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from './library';
+import { apiAddress, checkNewLink, dueLabel, itemDetail, itemHref, libraryChoices, type LibraryItem, typeLabel } from './library';
 
 const base: LibraryItem = {
   id: '6f1c2b1e-0000-4000-8000-000000000001',
@@ -20,15 +20,39 @@ const base: LibraryItem = {
   uploader_name: 'Teacher Adongo',
   subject_name: '',
   topic_name: '',
+  class_level_name: '',
+  cover: null,
+  supplementary_topic: '',
+  curriculum_version: '',
+  outcomes: [],
+  review_status: 'published',
+  approved: false,
+  review: null,
+  parts: [],
+  companion_book: null,
+  review_stage: null,
+  stage_reviews: [], views: 0, views_this_month: 0, likes: 0, comments: 0, rating: null, saved: false,
 };
 
 describe('itemHref', () => {
-  it('opens the link, or an uploaded file from the media server', () => {
-    expect(itemHref(base, 'http://media.test')).toBe('https://example.org/a');
-    expect(itemHref({ ...base, external_url: '', file_url: '/media/content/a.pdf' }, 'http://media.test/')).toBe(
-      'http://media.test/media/content/a.pdf',
-    );
-    expect(itemHref({ ...base, external_url: '' }, 'http://media.test')).toBeNull();
+  const signed = '/api/v1/library/items/a/file/?exp=1&sig=ab';
+  it('opens the file Maple holds by its signed link on the API, else the web address', () => {
+    expect(itemHref(base, 'http://api.test')).toBe('https://example.org/a');
+    expect(itemHref({ ...base, external_url: '', file_url: signed }, 'http://api.test/')).toBe(`http://api.test${signed}`);
+    expect(itemHref({ ...base, file_url: signed }, 'http://api.test')).toBe(`http://api.test${signed}`);
+    expect(itemHref({ ...base, external_url: '' }, 'http://api.test')).toBeNull();
+  });
+});
+
+describe('apiAddress', () => {
+  it('puts a path on the API, and leaves a whole address alone', () => {
+    expect(apiAddress('/api/v1/site/assets/a.png', 'http://api.test/')).toBe('http://api.test/api/v1/site/assets/a.png');
+    expect(apiAddress('http://localhost:8082/assets/a.png', 'http://api.test')).toBe('http://localhost:8082/assets/a.png');
+    expect(apiAddress('data:application/pdf;base64,JVBERi0=', 'http://api.test')).toBe('data:application/pdf;base64,JVBERi0=');
+  });
+
+  it('opens a file whose link is a whole address as it is', () => {
+    expect(itemHref({ ...base, file_url: 'data:application/pdf;base64,JVBERi0=' }, 'http://api.test')).toBe('data:application/pdf;base64,JVBERi0=');
   });
 });
 

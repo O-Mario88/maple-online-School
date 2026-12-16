@@ -12,7 +12,9 @@ const MAX_SHOWN = 9;
 export function InboxBell({ onDark = false }: { onDark?: boolean }) {
   const { theme, styles } = useStyles(makeStyles);
   const unread = useUnreadCount().data ?? 0;
-  const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications';
+  const shown = unread > MAX_SHOWN ? `${MAX_SHOWN}+` : String(unread);
+  // The name carries the badge's own text, so a screen reader and the screen say the same thing.
+  const label = unread > 0 ? `Notifications, ${shown} unread` : 'Notifications';
   return (
     <Pressable
       onPress={() => router.navigate('/inbox')}
@@ -23,7 +25,7 @@ export function InboxBell({ onDark = false }: { onDark?: boolean }) {
       <Icon name="bell" size={20} color={onDark ? theme.sidebarMuted : theme.textSecondary} />
       {unread > 0 ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{unread > MAX_SHOWN ? `${MAX_SHOWN}+` : unread}</Text>
+          <Text style={styles.badgeText}>{shown}</Text>
         </View>
       ) : null}
     </Pressable>

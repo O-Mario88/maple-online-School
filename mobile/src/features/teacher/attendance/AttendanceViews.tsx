@@ -1,29 +1,40 @@
 import { Image } from '@/components/picture';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { PremiumTiles } from '@/features/portal/Premium';
 import {
   type TeacherMe,
-  TeacherPhoneTop,
   TeacherTopBar,
 } from '@/features/teacher/frame/TeacherFrame';
 import { BLUE, BODY, INK, MUTED, Panel } from '@/features/teacher/frame/TeacherParts';
 import { toast } from '@/lib/toast';
-import type {
-  AttendanceRegister,
-  AttendanceRow,
-  AttendanceStatusKey,
-  EngagementLevelKey,
-} from '@/mock/teacher-attendance';
+import type { AttendanceStatusKey, EngagementLevelKey } from '@/mock/teacher-attendance';
+import { initialsOf } from '@/features/command/kit/CommandFrame';
+import type { Picture } from '@/components/picture';
+import type { RegisterRowView, RegisterView } from './attendance-data';
 import { ATTENDANCE_REF_WIDTH, s, s as deskS } from './AttendanceViews.styles';
 import { phoneS } from './AttendanceViews.phoneStyles';
 import { PhoneScroll } from '@/features/teacher/frame/PhoneScroll';
 import { Maple } from '@/constants/maple';
 
 export { ATTENDANCE_REF_WIDTH };
+
+/** The register's controls on the Go API (real builds); without it the page is the design's sample. */
+export interface RegisterLive {
+  /** Keeps the rows' statuses, reasons and notes; answers why not, or nothing when it did. */
+  save: (rows: RegisterRowView[]) => Promise<string | undefined>;
+  /** Downloads the register as a CSV report; answers why not, or nothing when it did. */
+  download: () => Promise<string | undefined>;
+  /** Opens the class's recording at a point, in seconds. */
+  play: (startsAt: number) => void;
+}
+
+const PAGE_SIZE = 10;
+const SAMPLE_NOTES = 'Lost internet connection at 10:20 but rejoined at 10:40';
+const FILTERS: readonly (AttendanceStatusKey | 'All')[] = ['All', 'Present Engaged', 'Present Passive', 'Partial', 'Late', 'Absent', 'Excused'];
 
 const STATUS_CYCLE: readonly AttendanceStatusKey[] = [
   'Present Engaged',
@@ -50,10 +61,24 @@ const STATUS_STYLE: Readonly<
  * Reviews auto-calculated attendance statuses, allows audited manual overrides with reason codes,
  * and previews auto-generated recording chapters.
  */
-export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister; me: TeacherMe; phone?: boolean }) {
+export function AttendanceDesk({ r, me, phone = false, live }: { r: RegisterView; me: TeacherMe; phone?: boolean; live?: RegisterLive }) {
   // Phones: the same page without the desktop top bar and side menu, stacked in one column.
   const s = phone ? phoneS : deskS;
-  const [rows, setRows] = useState<AttendanceRow[]>(r.students);
+  const [rows, setRows] = useState<RegisterRowView[]>(r.students);
+  // Live: the rows changed since the register was saved, and the status the Filter shows.
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
+  const [busy, setBusy] = useState(false);
+  // Live: when the API answers with the register again (after a save), its rows replace the page's, but for any the
+  // teacher has changed and not yet saved.
+  const dirtyRef = useRef(dirty);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+  useEffect(() => {
+    if (!live) return;
+    setRows((prev) => r.students.map((st) => (dirtyRef.current[st.id] ? (prev.find((p) => p.id === st.id) ?? st) : st)));
+  }, [live, r.students]);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<
     'Attendance Register' | 'Engagement Analytics' | 'Participation Details' | 'Notes & Follow-up'
@@ -62,57 +87,119 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
   const [activeSide, setActiveSide] = useState('Attendance & Engagement');
   const [page, setPage] = useState(1);
 
-  // Manual Override state (defaults to James T., row #4)
-  const [overrideStudentId, setOverrideStudentId] = useState<string>('st-4');
-  const [overrideStatus, setOverrideStatus] = useState<AttendanceStatusKey>('Partial');
-  const [overrideReasonIdx, setOverrideReasonIdx] = useState(0);
-  const [overrideNotes, setOverrideNotes] = useState(
-    'Lost internet connection at 10:20 but rejoined at 10:40',
-  );
+  // Manual Override state: the sample opens on James T. (row #4); a live register on the first learner the
+  // teacher gave a reason for, or its first learner.
+  const first = live ? (r.students.find((st) => st.reasonCode) ?? r.students[0]) : undefined;
+  const reasonIndex = (code?: string) => Math.max(0, code ? r.reasonCodes.indexOf(code) : 0);
+  const [overrideStudentId, setOverrideStudentId] = useState<string>(first?.id ?? 'st-4');
+  const [overrideStatus, setOverrideStatus] = useState<AttendanceStatusKey>(first?.status ?? 'Partial');
+  const [overrideReasonIdx, setOverrideReasonIdx] = useState(reasonIndex(first?.reasonCode));
+  const [overrideNotes, setOverrideNotes] = useState(live ? (first?.overrideNotes ?? '') : SAMPLE_NOTES);
 
-  const overrideStudent =
+  const overrideStudent: RegisterRowView | undefined =
     rows.find((st) => st.id === overrideStudentId) ?? rows[3] ?? rows[0];
 
-  const selectStudentForOverride = (st: AttendanceRow) => {
+  const selectStudentForOverride = (st: RegisterRowView) => {
     setOverrideStudentId(st.id);
     setOverrideStatus(st.status);
-    setOverrideNotes(
-      st.overrideNotes ?? 'Lost internet connection at 10:20 but rejoined at 10:40',
-    );
+    setOverrideNotes(st.overrideNotes ?? (live ? '' : SAMPLE_NOTES));
+    if (live) setOverrideReasonIdx(reasonIndex(st.reasonCode));
   };
 
-  const cycleRowStatus = (st: AttendanceRow) => {
+  const cycleRowStatus = (st: RegisterRowView) => {
     const idx = STATUS_CYCLE.indexOf(st.status);
     const nextStatus = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
     setRows((prev) =>
       prev.map((item) => (item.id === st.id ? { ...item, status: nextStatus } : item)),
     );
+    setDirty((prev) => ({ ...prev, [st.id]: true }));
     setOverrideStudentId(st.id);
     setOverrideStatus(nextStatus);
   };
 
+  // Live: keeps the rows on the API, then forgets they changed.
+  const keep = async (changed: RegisterRowView[], done: string) => {
+    if (!live) return;
+    if (!changed.length) {
+      toast('There are no changes to save.');
+      return;
+    }
+    setBusy(true);
+    const refused = await live.save(changed);
+    setBusy(false);
+    if (refused) {
+      toast(refused);
+      return;
+    }
+    setDirty((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !changed.some((c) => c.id === id))));
+    toast(done);
+  };
+
   const applyManualOverride = () => {
+    if (!overrideStudent) return;
     const reason = r.reasonCodes[overrideReasonIdx % r.reasonCodes.length];
-    setRows((prev) =>
-      prev.map((item) =>
-        item.id === overrideStudent.id
-          ? {
-              ...item,
-              status: overrideStatus,
-              reasonCode: reason,
-              overrideNotes,
-            }
-          : item,
-      ),
-    );
-    toast(
-      `Audited override saved for ${overrideStudent.name}: ${overrideStatus} (${reason}).`,
-    );
+    const updated = { ...overrideStudent, status: overrideStatus, reasonCode: reason, overrideNotes };
+    setRows((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    const done = `Audited override saved for ${updated.name}: ${overrideStatus} (${reason}).`;
+    if (live) void keep([updated], done);
+    else toast(done);
+  };
+
+  const saveChanges = () => {
+    if (!live) {
+      toast('Saved attendance register changes.');
+      return;
+    }
+    const changed = rows.filter((st) => dirty[st.id]);
+    void keep(changed, `Saved ${changed.length} ${changed.length === 1 ? 'change' : 'changes'} to the register.`);
+  };
+
+  const download = async () => {
+    if (!live) {
+      toast('Downloaded attendance & engagement CSV report.');
+      return;
+    }
+    const refused = await live.download();
+    toast(refused ?? 'Downloaded attendance & engagement CSV report.');
+  };
+
+  const nextFilter = () => {
+    if (!live) {
+      toast('Filtered attendance register.');
+      return;
+    }
+    const next = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length];
+    setFilter(next);
+    setPage(1);
+    toast(next === 'All' ? 'Showing every student.' : `Showing ${next} students.`);
+  };
+
+  const bulkMark = () => {
+    if (!live) {
+      toast('Marked selected students Present Engaged.');
+      return;
+    }
+    const chosen = rows.filter((st) => selectedIds[st.id]);
+    if (!chosen.length) {
+      toast('Select students first.');
+      return;
+    }
+    setRows((prev) => prev.map((st) => (selectedIds[st.id] ? { ...st, status: 'Present Engaged' } : st)));
+    setDirty((prev) => ({ ...prev, ...Object.fromEntries(chosen.map((st) => [st.id, true])) }));
+    toast(`Marked ${chosen.length} selected ${chosen.length === 1 ? 'student' : 'students'} Present Engaged. Save Changes to keep it.`);
   };
 
   const filtered = rows.filter(
-    (st) => !query.trim() || st.name.toLowerCase().includes(query.trim().toLowerCase()),
+    (st) =>
+      (!query.trim() || st.name.toLowerCase().includes(query.trim().toLowerCase())) &&
+      (filter === 'All' || st.status === filter),
   );
+  // The sample lists ten of the learners it counts; a live register pages through all of them.
+  const total = live ? filtered.length : Number(r.kpis.find((k) => k.id === 'total')?.value ?? filtered.length);
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const shown = live ? filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : filtered;
+  const firstShown = total ? (live ? (page - 1) * PAGE_SIZE + 1 : 1) : 0;
+  const lastShown = live ? (page - 1) * PAGE_SIZE + shown.length : Math.min(PAGE_SIZE, total);
 
   return (
     <View style={s.page}>
@@ -136,7 +223,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
           </Pressable>
 
           <View style={s.courseCard}>
-            <Image decorative source={r.courseThumb} style={s.courseThumb} contentFit="cover" />
+            <Thumb source={r.courseThumb} style={s.courseThumb} />
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={s.courseTitle}>{r.course}</Text>
               <Text style={s.courseSub}>{r.topic}</Text>
@@ -172,7 +259,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                   {r.dateLabel}   •   {r.timeLabel}   •   {r.course}
                 </Text>
                 <View style={s.completedPill}>
-                  <Text style={s.completedPillText}>Session Completed</Text>
+                  <Text style={s.completedPillText}>{live && !r.completed ? 'Session In Progress' : 'Session Completed'}</Text>
                 </View>
               </View>
             </View>
@@ -180,13 +267,15 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
             <View style={s.headerBtns}>
               <Pressable
                 style={s.outlineBtn}
-                onPress={() => toast('Downloaded attendance & engagement CSV report.')}>
+                onPress={() => void download()}>
                 <Icon name="download" size={13} color={INK} />
                 <Text style={s.outlineBtnText}>Download Report</Text>
               </Pressable>
               <Pressable
                 style={s.saveBtn}
-                onPress={() => toast('Saved attendance register changes.')}>
+                disabled={busy}
+                accessibilityState={{ busy }}
+                onPress={saveChanges}>
                 <Text style={s.saveBtnText}>Save Changes</Text>
               </Pressable>
             </View>
@@ -258,14 +347,14 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
 
                 <Pressable
                   style={s.filterBtn}
-                  onPress={() => toast('Filtered attendance register.')}>
+                  onPress={nextFilter}>
                   <Icon name="list" size={11} color={INK} />
                   <Text style={s.filterBtnText}>Filter</Text>
                 </Pressable>
 
                 <Pressable
                   style={s.filterBtn}
-                  onPress={() => toast('Marked selected students Present Engaged.')}>
+                  onPress={bulkMark}>
                   <Text style={s.filterBtnText}>Bulk Actions</Text>
                   <Icon name="chevronDown" size={10} color={INK} />
                 </Pressable>
@@ -288,9 +377,9 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
             </View>
 
             {/* Table Rows */}
-            {filtered.map((st) => {
+            {shown.map((st) => {
               const checked = Boolean(selectedIds[st.id]);
-              const isSelectedOverride = st.id === overrideStudent.id;
+              const isSelectedOverride = st.id === overrideStudent?.id;
               const stStyle = STATUS_STYLE[st.status];
               return (
                 <Pressable
@@ -310,7 +399,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                   <Text style={[s.tdNum, s.colNum]}>{st.num}</Text>
 
                   <View style={[s.studentCell, s.colStudent]}>
-                    <Image decorative source={st.photo} style={s.avatar} contentFit="cover" />
+                    <Face source={st.photo} name={st.name} style={s.avatar} />
                     <View style={{ gap: 1 }}>
                       <Text style={s.studentName}>{st.name}</Text>
                       <Text style={s.studentCohort}>{st.cohort}</Text>
@@ -355,10 +444,12 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
 
             {/* Pagination Footer */}
             <View style={s.paginationRow}>
-              <Text style={s.paginationInfo}>Showing 1–10 of 28 students</Text>
+              <Text style={s.paginationInfo}>
+                Showing {firstShown}–{lastShown} of {total} students
+              </Text>
 
               <View style={s.pageBtns}>
-                {[1, 2, 3].map((n) => {
+                {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => {
                   const on = page === n;
                   return (
                     <Pressable
@@ -371,7 +462,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                 })}
                 <Pressable
                   style={s.pageBtn}
-                  onPress={() => setPage((p) => (p < 3 ? p + 1 : 1))}>
+                  onPress={() => setPage((p) => (p < pageCount ? p + 1 : 1))}>
                   <Icon name="arrowRight" size={11} color={INK} />
                 </Pressable>
               </View>
@@ -395,15 +486,20 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
 
             {/* Video Preview Box */}
             <View style={s.videoBox}>
-              <Image decorative source={r.videoThumb} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <View style={s.videoBoardOverlay}>
-                <Text style={s.videoBoardEq}>x² − 5x + 6 = 0</Text>
-                <Text style={s.videoBoardSub}>(x − 2)(x − 3) = 0</Text>
-                <Text style={s.videoBoardSub}>x = 2  or  x = 3</Text>
-              </View>
+              <Thumb source={r.videoThumb} style={StyleSheet.absoluteFill} />
+              {/* The sample's board is drawn over its picture; a real recording's picture is its own board. */}
+              {live ? null : (
+                <View style={s.videoBoardOverlay}>
+                  <Text style={s.videoBoardEq}>x² − 5x + 6 = 0</Text>
+                  <Text style={s.videoBoardSub}>(x − 2)(x − 3) = 0</Text>
+                  <Text style={s.videoBoardSub}>x = 2  or  x = 3</Text>
+                </View>
+              )}
               <Pressable
                 style={s.playOverlayCircle}
-                onPress={() => toast('Playing class recording from 00:00.')}>
+                accessibilityRole="button"
+                accessibilityLabel="Play the class recording"
+                onPress={() => (live ? live.play(0) : toast('Playing class recording from 00:00.'))}>
                 <Icon name="playFill" size={18} color={Maple.surface} />
               </Pressable>
 
@@ -413,7 +509,7 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                 </View>
                 <View style={s.videoControlsBottomRow}>
                   <Icon name="playFill" size={10} color={Maple.surface} />
-                  <Text style={s.videoTimeText}>0:00 / 1:00:00</Text>
+                  <Text style={s.videoTimeText}>0:00 / {r.recordingLength ?? '1:00:00'}</Text>
                   <View style={{ flex: 1 }} />
                   <View style={s.speedChip}>
                     <Text style={s.speedChipText}>1x</Text>
@@ -433,9 +529,13 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
                 <Pressable
                   key={ch.id}
                   style={s.chapterRow}
-                  onPress={() => toast(`Jumped recording to ${ch.timestamp} — ${ch.title.replace('\n', ' ')}`)}>
+                  onPress={() =>
+                    live
+                      ? live.play(ch.startsAt ?? 0)
+                      : toast(`Jumped recording to ${ch.timestamp} — ${ch.title.replace('\n', ' ')}`)
+                  }>
                   <Text style={s.chapterTime}>{ch.timestamp}</Text>
-                  <Image decorative source={ch.thumb} style={s.chapterThumb} contentFit="cover" />
+                  <Thumb source={ch.thumb} style={s.chapterThumb} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.chapterTitle}>{ch.title}</Text>
                     <Text style={s.chapterDur}>{ch.duration}</Text>
@@ -453,13 +553,15 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
               <Icon name="close" size={12} color={MUTED} />
             </View>
 
-            <View style={s.overrideStudentRow}>
-              <Image decorative source={overrideStudent.photo} style={s.overrideAvatar} contentFit="cover" />
-              <View>
-                <Text style={s.overrideName}>{overrideStudent.name}</Text>
-                <Text style={s.overrideCohort}>{overrideStudent.cohort}</Text>
+            {overrideStudent ? (
+              <View style={s.overrideStudentRow}>
+                <Face source={overrideStudent.photo} name={overrideStudent.name} style={s.overrideAvatar} />
+                <View>
+                  <Text style={s.overrideName}>{overrideStudent.name}</Text>
+                  <Text style={s.overrideCohort}>{overrideStudent.cohort}</Text>
+                </View>
               </View>
-            </View>
+            ) : null}
 
             <View style={s.overrideSelectsRow}>
               <View style={{ flex: 1, gap: 4 }}>
@@ -512,10 +614,10 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
             <View style={s.overrideBtnsRow}>
               <Pressable
                 style={s.overrideCancelBtn}
-                onPress={() => selectStudentForOverride(overrideStudent)}>
+                onPress={() => overrideStudent && selectStudentForOverride(overrideStudent)}>
                 <Text style={s.overrideCancelText}>Cancel</Text>
               </Pressable>
-              <Pressable style={s.overrideUpdateBtn} onPress={applyManualOverride}>
+              <Pressable style={s.overrideUpdateBtn} disabled={busy} accessibilityState={{ busy }} onPress={applyManualOverride}>
                 <Text style={s.overrideUpdateText}>Update</Text>
               </Pressable>
             </View>
@@ -526,12 +628,29 @@ export function AttendanceDesk({ r, me, phone = false }: { r: AttendanceRegister
   );
 }
 
-export function AttendancePhone({ r, me }: { r: AttendanceRegister; me: TeacherMe }) {
+export function AttendancePhone({ r, me, live }: { r: RegisterView; me: TeacherMe; live?: RegisterLive }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Maple.blueSelected }}>
-      <TeacherPhoneTop me={me} />
-      <AttendanceDesk r={r} me={me} phone />
+      <AttendanceDesk r={r} me={me} phone live={live} />
     </ScrollView>
+  );
+}
+
+type PictureStyle = Parameters<typeof Image>[0]['style'];
+
+/** A picture, or the frame it sits in when the class has none. */
+function Thumb({ source, style }: { source?: Picture; style: PictureStyle }) {
+  if (source === undefined) return <View style={[style as object, { backgroundColor: Maple.blueSoft }]} />;
+  return <Image decorative source={source} style={style} contentFit="cover" />;
+}
+
+/** A learner's photo, or their initials when they have none. */
+function Face({ source, name, style }: { source?: Picture; name: string; style: PictureStyle }) {
+  if (source !== undefined) return <Image decorative source={source} style={style} contentFit="cover" />;
+  return (
+    <View style={[style as object, { backgroundColor: Maple.blueSoft, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ fontSize: 11, fontWeight: '800', color: INK }}>{initialsOf(name)}</Text>
+    </View>
   );
 }
 

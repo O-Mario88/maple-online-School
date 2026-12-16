@@ -2,8 +2,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { Badge, Body, Button, Card, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
+import { ConstructRecordView } from '@/features/curriculum/ConstructRecordView';
 import { useMe } from '@/lib/auth/auth-context';
 import { trimDecimal } from '@/lib/learning/work';
+import { wordsLine } from '@/lib/school/cocurricular';
 import { useReport, useUpdateReport } from '@/lib/reports/queries';
 import { isLeader, isStaff } from '@/lib/roles';
 
@@ -37,6 +39,7 @@ export default function ReportScreen() {
   const staff = isStaff(memberships);
   const leader = isLeader(memberships);
   const subjects = r.subjects ?? [];
+  const coCurricular = r.co_curricular ?? [];
 
   const saveRemarks = () =>
     update.mutate({
@@ -70,6 +73,28 @@ export default function ReportScreen() {
                 .filter(Boolean)
                 .join(' · ')}
               badge={<Badge label={`${s.grade_letter ?? '—'} ${s.total_score ? trimDecimal(s.total_score) : ''}`.trim()} />}
+            />
+          ))
+        )}
+      </Card>
+
+      {subjects.map((s) =>
+        s.constructs ? (
+          <Card key={`constructs-${s.id}`} title={s.class_title} subtitle="Activities of Integration by construct" icon="clipboard">
+            <ConstructRecordView record={s.constructs} />
+          </Card>
+        ) : null,
+      )}
+
+      <Card title="Co-curricular" subtitle="What each patron wrote this term, in the words of NCDC’s co-curricular guideline" icon="flag">
+        {coCurricular.length === 0 ? (
+          <Body muted>No co-curricular record this term.</Body>
+        ) : (
+          coCurricular.map((c) => (
+            <Row
+              key={c.activity_id}
+              title={c.activity_name}
+              detail={[wordsLine(c.words), c.comment ? `“${c.comment}”` : null, c.assessed_by ? `Patron: ${c.assessed_by}` : null].filter(Boolean).join(' · ')}
             />
           ))
         )}

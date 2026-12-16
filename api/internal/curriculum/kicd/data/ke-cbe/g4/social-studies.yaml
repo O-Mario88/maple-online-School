@@ -1,0 +1,43 @@
+# KICD Grade 4 Social Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Upper Primary"
+class: "Grade 4"
+subject: KE_SST
+design:
+  code: "kicd-g4-social-studies"
+  title: "KICD Grade 4 Social Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1I81sEkJJz7zj2rp4thpUN3MOlHPK5-mG/preview"
+strands:
+  - number: 1
+    name: "Natural and Built Environments"
+    sub_strands:
+      - {number: 1, name: "Compass Direction", lessons: 6}
+      - {number: 2, name: "Location and size of the County", lessons: 5}
+      - {number: 3, name: "Physical features in the County", lessons: 5}
+      - {number: 4, name: "Seasons in the County", lessons: 4}
+      - {number: 5, name: "Historic Built Environments in the County", lessons: 5}
+  - number: 2
+    name: "People and Population"
+    sub_strands:
+      - {number: 1, name: "Interdependence of people", lessons: 6}
+      - {number: 2, name: "Population Distribution", lessons: 5}
+  - number: 3
+    name: "Social Organisations"
+    sub_strands:
+      - {number: 1, name: "Aspects of Traditional Culture in the County", lessons: 4}
+      - {number: 2, name: "The School", lessons: 3}
+  - number: 4
+    name: "Resources and Economic Activities"
+    sub_strands:
+      - {number: 1, name: "Economic activities in the County", lessons: 4}
+      - {number: 2, name: "Industries in the County", lessons: 6}
+      - {number: 3, name: "Enterprise Project at School", lessons: 7}
+  - number: 5
+    name: "Citizenship and Governance in Kenya"
+    sub_strands:
+      - {number: 1, name: "Good Citizenship in School", lessons: 4}
+      - {number: 2, name: "Peace", lessons: 4}
+      - {number: 3, name: "Child Rights", lessons: 4}
+      - {number: 4, name: "Democracy in school", lessons: 3}
+      - {number: 5, name: "Children's Government in school", lessons: 4}
+      - {number: 6, name: "Community Leadership", lessons: 5}
+      - {number: 7, name: "The County Governments in Kenya", lessons: 6}

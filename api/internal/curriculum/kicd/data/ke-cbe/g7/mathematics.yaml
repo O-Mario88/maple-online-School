@@ -1,0 +1,43 @@
+# KICD Grade 7 Mathematics, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Junior School"
+class: "Grade 7"
+subject: KE_MATH
+design:
+  code: "kicd-g7-mathematics"
+  title: "KICD Grade 7 Mathematics Curriculum Design"
+  url: "https://drive.google.com/file/d/12Vb6W1_Vzn9BEH2MsM2WmUwWL5OKoucK/preview"
+total: 150
+strands:
+  - number: 1
+    name: "Numbers"
+    sub_strands:
+      - {number: 1, name: "Whole Numbers", lessons: 20}
+      - {number: 2, name: "Factors", lessons: 7}
+      - {number: 3, name: "Fractions", lessons: 9}
+      - {number: 4, name: "Decimals", lessons: 6}
+      - {number: 5, name: "Squares and Square Roots", lessons: 5}
+  - number: 2
+    name: "Algebra"
+    sub_strands:
+      - {number: 1, name: "Algebraic Expressions", lessons: 5}
+      - {number: 2, name: "Linear Equations", lessons: 6}
+      - {number: 3, name: "Linear Inequalities", lessons: 8}
+  - number: 3
+    name: "Measurements"
+    sub_strands:
+      - {number: 1, name: "Pythagorean Relationship", lessons: 4}
+      - {number: 2, name: "Length", lessons: 6}
+      - {number: 3, name: "Area", lessons: 8}
+      - {number: 4, name: "Volume and Capacity", lessons: 8}
+      - {number: 5, name: "Time, Distance, and Speed", lessons: 8}
+      - {number: 6, name: "Temperature", lessons: 6}
+      - {number: 7, name: "Money", lessons: 14}
+  - number: 4
+    name: "Geometry"
+    sub_strands:
+      - {number: 1, name: "Angles", lessons: 8}
+      - {number: 2, name: "Geometrical Constructions", lessons: 12}
+  - number: 5
+    name: "Data Handling and Probability"
+    sub_strands:
+      - {number: 1, name: "Data Handling", lessons: 10}

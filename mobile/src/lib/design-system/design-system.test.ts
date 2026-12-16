@@ -3,29 +3,13 @@ import fs from 'fs';
 import path from 'path';
 
 import { Maple } from '@/constants/maple';
+import { Overlay } from '@/constants/palette';
 
 import { contrast, isAccentBlue, isPurple } from './color';
+import { shippedFiles, sourceFiles, SRC } from '../../../test/shipped-files';
 
-const SRC = path.resolve(__dirname, '../..');
 /** Token files are where colours are allowed to be written as hex. */
 const TOKEN_FILES = new Set(['constants/maple.ts', 'constants/theme.ts', 'constants/palette.ts', 'lib/design-system/color.ts']);
-
-function sourceFiles(): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        // Sample data is not interface code.
-        if (entry.name !== 'mock' && entry.name !== 'node_modules') walk(full);
-      } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
-        out.push(full);
-      }
-    }
-  };
-  walk(SRC);
-  return out;
-}
 
 function hexLiterals(): { file: string; hex: string }[] {
   return sourceFiles()
@@ -73,6 +57,15 @@ describe('Maple palette contrast (WCAG 2.2 AA)', () => {
 });
 
 describe('pages stay on the Maple palette', () => {
+  it('has no purple among the see-through Overlay colours either', () => {
+    const toHex = (v: string) => {
+      const [r, g, b] = (v.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+      return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    };
+    const purple = Object.entries(Overlay).filter(([, v]) => isPurple(toHex(v)));
+    expect(purple.map(([k]) => k)).toEqual([]);
+  });
+
   it('uses no purple anywhere in interface code', () => {
     const purple = hexLiterals().filter(({ hex }) => isPurple(hex));
     expect(purple.map(({ file, hex }) => `${file} ${hex}`)).toEqual([]);
@@ -134,31 +127,34 @@ describe('pages stay on the Maple palette', () => {
     expect(block).toMatch(/scroll-behavior:\s*auto !important/);
   });
 
-  it('gives every control on the web a click area of at least 24px, without changing how it looks', () => {
+  it('gives every control on the web a click area of at least 24px, and 44px on a touch screen, without changing how it looks', () => {
     const css = fs.readFileSync(path.join(SRC, 'global.css'), 'utf8');
     const rule = css.match(/\[role='button'\][^{]*::after\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/content:\s*''/);
     expect(rule).toMatch(/position:\s*absolute/);
-    for (const side of ['top', 'bottom', 'left', 'right']) expect(rule).toMatch(new RegExp(`${side}:\\s*min\\(0px, calc\\(\\(100% - 24px / var\\(--ui-scale, 1\\)\\) / 2\\)\\)`));
+    for (const side of ['top', 'bottom', 'left', 'right']) expect(rule).toMatch(new RegExp(`${side}:\\s*min\\(0px, calc\\(\\(100% - var\\(--tap\\) / var\\(--ui-scale, 1\\)\\) / 2\\)\\)`));
+    expect(css).toMatch(/:root\s*\{\s*--tap:\s*24px;/);
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*:root\s*\{\s*--tap:\s*44px;/);
   });
 
-  it('never answers a button with only a toast on a page a deployment build shows', () => {
-    // Pages that ship: the real-data screens (Live*), shared components, sign-in and messages, and
-    // every route that isn't design-only (design-only routes say "Coming soon" when deployed).
-    const designOnly = (text: string) => /<PreviewScreen\b/.test(text) && !/:\s*<Live[A-Z]\w*/.test(text);
-    const ships = (rel: string, text: string) =>
-      /(^|\/)Live[A-Z]\w*\.tsx$/.test(rel) ||
-      rel.startsWith('components/') ||
-      rel.startsWith('features/auth/') ||
-      rel.startsWith('features/messages/') ||
-      (rel.startsWith('app/') && !designOnly(text));
-    const toastOnly = sourceFiles().flatMap((file) => {
-      const rel = path.relative(SRC, file);
-      const text = fs.readFileSync(file, 'utf8');
-      if (!ships(rel, text)) return [];
-      return [...text.matchAll(/onPress=\{\(\) => toast\(/g)].map(() => rel);
-    });
-    expect(toastOnly).toEqual([]);
+  // A control whose handler only shows a toast does nothing (gate G22, audit VD/LC "misleading"). The
+  // rule covers any press, change or submit handler, in JSX (`onPress={() => toast(`) or in an action
+  // list (`onPress: () => toast(`). Feedback after a real action (onSuccess, onError) is fine.
+  const TOAST_ONLY = /\bon(?!Success\b|Error\b|Settled\b|Mutate\b)[A-Z]\w*(?:=\{|:\s*)\(\)\s*=>\s*toast\(/g;
+  const toastOnlyIn = (rel: string) => (fs.readFileSync(path.join(SRC, rel), 'utf8').match(TOAST_ONLY) ?? []).length;
+
+  it('never answers a control with only a toast on a page a deployment build shows', () => {
+    const KNOWN: Record<string, number> = {};
+    const found = Object.fromEntries(shippedFiles().map((rel) => [rel, toastOnlyIn(rel)] as const).filter(([, n]) => n > 0));
+    expect(found).toEqual(KNOWN);
+  });
+
+  it('never adds a toast-only control anywhere, sample screens included', () => {
+    // Sample screens hold most of these; the count falls as real pages replace them (D17). When it
+    // falls, lower the ceiling to lock the gain in.
+    const CEILING = 34;
+    const total = sourceFiles().reduce((n, file) => n + toastOnlyIn(path.relative(SRC, file)), 0);
+    expect(total).toBe(CEILING);
   });
 
   // A ratchet on the hand-built styling the Nov 2026 audit found (pages ported screenshot by
@@ -166,7 +162,10 @@ describe('pages stay on the Maple palette', () => {
   // TypeScale, Radii, the shared controls and responsive layouts. When a migration lowers a count,
   // lower its ceiling here to lock the gain in.
   it('never adds hand-built font sizes, radii, buttons, rgba colours or scaled canvases', () => {
-    const CEILING = { fontSize: 4027, borderRadius: 2568, pressable: 1580, rgba: 184, refScale: 43 } as const;
+    // rgba: the one shadow left in features/public/palette.ts; every other see-through colour is an Overlay token.
+    // fontSize (from 3853) and pressable (from 1490) rose when quality-phase-0's parent pages and portal sidebars joined PR 60's line (15 Dec 2026).
+    // pressable rose to 1497 with the learner pages' design controls brought onto the API (16 Dec 2026).
+    const CEILING = { fontSize: 3886, borderRadius: 2460, pressable: 1497, rgba: 1, refScale: 36 } as const;
     const counts = { fontSize: 0, borderRadius: 0, pressable: 0, rgba: 0, refScale: 0 };
     for (const file of sourceFiles()) {
       if (TOKEN_FILES.has(path.relative(SRC, file))) continue;
@@ -188,7 +187,8 @@ describe('pages stay on the Maple palette', () => {
 
   it('draws every image through the Maple Image, which needs a label or the decorative flag', () => {
     const direct = sourceFiles()
-      .filter((file) => path.relative(SRC, file) !== 'components/picture.tsx')
+      // picture.tsx is the Maple Image; image-view(.web).tsx is the element it draws on each platform.
+      .filter((file) => !['components/picture.tsx', 'components/image-view.tsx', 'components/image-view.web.tsx'].includes(path.relative(SRC, file)))
       .filter((file) => {
         const text = fs.readFileSync(file, 'utf8');
         return /from 'expo-image'/.test(text) || /import \{[^}]*\b(Image|ImageBackground)\b[^}]*\} from 'react-native'/.test(text);

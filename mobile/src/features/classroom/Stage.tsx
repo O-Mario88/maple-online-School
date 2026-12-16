@@ -1,5 +1,4 @@
-import { Image } from '@/components/picture';
-import { router } from 'expo-router';
+import { Image, type Picture } from '@/components/picture';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -14,13 +13,13 @@ import type {
 import type { IconName } from '@/lib/icons';
 import { toast } from '@/lib/toast';
 import { Maple } from '@/constants/maple';
-import { Palette } from '@/constants/palette';
+import { Overlay, Palette } from '@/constants/palette';
 
 const REACTIONS = ['👏', '👍', '❤️', '😂', '🎉'] as const;
 
 interface Tile {
   name: string;
-  photo: number;
+  photo: Picture;
   speaking: boolean;
 }
 
@@ -43,9 +42,9 @@ export function Stage({
   onSaveSnapshot,
   packets = [],
 }: {
-  photo: number;
+  photo: Picture;
   teacher: string;
-  teacherAvatar?: number;
+  teacherAvatar?: Picture;
   tiles: readonly Tile[];
   others: number;
   hand: boolean;
@@ -192,7 +191,6 @@ export function Stage({
           <View style={styles.moreMenu} accessibilityRole="menu">
             {[
               { label: whiteboardOpen ? 'Show the teacher' : 'Show the whiteboard', icon: (whiteboardOpen ? 'video' : 'edit') as IconName, onPress: () => onToggleWhiteboard?.() },
-              { label: 'Report a problem', icon: 'flag' as IconName, onPress: () => router.push('/report-concern') },
             ].map((m) => (
               <Pressable
                 key={m.label}
@@ -281,7 +279,7 @@ const styles = StyleSheet.create({
   // Phones put the bar under the video and crop the printed one away.
   videoCompact: { aspectRatio: 932 / 410 },
   control: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 8 },
-  controlOn: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  controlOn: { backgroundColor: Overlay.whiteA16 },
   controlCompact: { flex: 1, minWidth: 0, paddingHorizontal: 2 },
   controlsCompact: {
     position: 'relative',
@@ -304,10 +302,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(17, 24, 39, 0.9)',
+    backgroundColor: Overlay.tint111827A90,
   },
   pickerEmoji: { fontSize: 26 },
-  moreMenu: { position: 'absolute', right: 24, bottom: 82, paddingVertical: 6, borderRadius: 12, backgroundColor: 'rgba(17, 24, 39, 0.94)' },
+  moreMenu: { position: 'absolute', right: 24, bottom: 82, paddingVertical: 6, borderRadius: 12, backgroundColor: Overlay.tint111827A94 },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9 },
   moreLabel: { fontSize: 13, color: Brand.surface },
   // The strip is exactly one tile tall (a horizontal scroll view otherwise grows and leaves a gap).
@@ -327,7 +325,7 @@ const styles = StyleSheet.create({
     left: 6,
     right: 6,
     bottom: 6,
-    backgroundColor: 'rgba(15, 23, 42, 0.8)',
+    backgroundColor: Overlay.tint0F172AA80,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,

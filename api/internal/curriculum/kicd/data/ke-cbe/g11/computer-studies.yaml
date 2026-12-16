@@ -1,0 +1,29 @@
+# KICD Grade 11 Computer Studies, read from its curriculum design on 16 Dec 2026 (docs/kenya-kicd-subjects.md).
+level: "Senior School"
+class: "Grade 11"
+subject: KE_COMP
+design:
+  code: "kicd-g11-computer-studies"
+  title: "KICD Grade 11 Computer Studies Curriculum Design"
+  url: "https://drive.google.com/file/d/1vBGOwcqmvR8vkJok_T0GQbncQpC2m1M2/preview"
+strands:
+  - number: 1
+    name: "Foundation of Computer Studies"
+    sub_strands:
+      - {number: 1, name: "Data Representation"}
+      - {number: 2, name: "Binary Arithmetic Operations"}
+      - {number: 3, name: "Logic Gates"}
+      - {number: 4, name: "Logic Circuits"}
+  - number: 2
+    name: "Computer Networking"
+    sub_strands:
+      - {number: 1, name: "Computer Network Standards and Protocols"}
+      - {number: 2, name: "Network Security"}
+  - number: 3
+    name: "Software Development"
+    sub_strands:
+      - {number: 1, name: "Object Oriented Programming (OOP) Concepts"}
+      - {number: 2, name: "Object Oriented Programming Implementation"}
+      - {number: 3, name: "Relational Database Fundamentals"}
+      - {number: 4, name: "Structured Query Language (SQL)"}
+      - {number: 5, name: "Web Development Fundamentals"}
