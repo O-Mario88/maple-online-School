@@ -1,7 +1,7 @@
 /**
  * Sample data for the learner's School Network home (the Nov 2026 "Learn · Ask · Answer · Explore
- * Together" design): Daniel in Primary 5 at Riverside Primary, his level's teacher questions, a P5
- * project and a classmate's notes. Everything is for Primary 5 only. Illustrative.
+ * Together" design): Daniel in S3 at Kampala Hill School, as his account and Passport say, his level's
+ * teacher questions, an S3 project and a classmate's notes. Everything is for S3 only. Illustrative.
  */
 import type { LearnerNetworkHome } from '@/lib/network/learner-home';
 
@@ -19,15 +19,15 @@ function nextAt(hour: number): string {
   return new Date(today) > now ? today : at(new Date(now.getTime() + DAY_MS));
 }
 
-const achieng = { name: 'Ms. Achieng S.', badge: 'Teacher', context: 'Riverside Primary School', avatar: photos.liveHub['tutor-1'] };
+const achieng = { name: 'Ms. Achieng', badge: 'Teacher', context: 'Kampala Hill School', avatar: photos.liveHub['tutor-1'] };
 
 export const networkHome: LearnerNetworkHome = {
-  learner: { name: 'Daniel Okello', short: 'Daniel O.', level: 'Primary 5', avatar: require('@/assets/images/mock/pp-daniel.png') as Photo },
-  school: 'Riverside Primary School',
+  learner: { name: 'Daniel Okello', short: 'Daniel O.', level: 'S3', avatar: require('@/assets/images/mock/pp-daniel.png') as Photo },
+  school: 'Kampala Hill School',
   hero: require('@/assets/images/network-learner-hero.jpg') as Photo,
   openQuestions: 6,
   questionsForMe: 3,
-  className: 'My Class – Primary 5',
+  className: 'My Class – S3',
   classmates: {
     faces: [
       require('@/assets/images/mock/class-face-1.jpg') as Photo,
@@ -36,7 +36,7 @@ export const networkHome: LearnerNetworkHome = {
       require('@/assets/images/mock/class-face-4.jpg') as Photo,
       require('@/assets/images/mock/class-face-5.jpg') as Photo,
     ],
-    more: 28,
+    more: 32,
   },
   feed: [
     {
@@ -44,7 +44,7 @@ export const networkHome: LearnerNetworkHome = {
       id: 'q-plants',
       author: achieng,
       ago: '1h ago',
-      tag: 'Question (P5 Science)',
+      tag: 'Question (S3 Science)',
       title: 'Why do plants need sunlight to grow?',
       prompt: 'Write a short explanation in 3–5 sentences.',
       image: require('@/assets/images/mock/net-plant.jpg') as Photo,
@@ -56,7 +56,7 @@ export const networkHome: LearnerNetworkHome = {
       id: 'p-environment',
       author: achieng,
       ago: '3h ago',
-      tag: 'P5 Project',
+      tag: 'S3 Project',
       title: 'Our School Environment Project',
       body: 'Let’s work in groups to identify ways to keep our school clean and green.',
       image: require('@/assets/images/mock/net-recycle.jpg') as Photo,
@@ -64,7 +64,7 @@ export const networkHome: LearnerNetworkHome = {
     {
       kind: 'resource',
       id: 'r-water-cycle',
-      author: { name: 'Grace N.', context: 'Primary 5', avatar: require('@/assets/images/mock/pp-grace.png') as Photo },
+      author: { name: 'Grace N.', context: 'S3', avatar: require('@/assets/images/mock/pp-grace.png') as Photo },
       ago: '3h ago',
       tag: 'From a Fellow Learner',
       body: 'Here is my helpful note on the water cycle. I hope it helps our revision!',
