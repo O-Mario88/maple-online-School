@@ -37,6 +37,9 @@ func TestTheSampleLearnerHomeBecomesTheLearnersRecords(t *testing.T) {
 	if h.goal != 90 || h.streak != 8 || h.marked != 12 || h.level != "S3" {
 		t.Errorf("the term target, streak, marked work and the classes' level: %+v", h)
 	}
+	if h.weekChange == nil || *h.weekChange != 4 {
+		t.Errorf("the term average rose 4 points this week: %v", h.weekChange)
+	}
 	if len(h.subjects) != 3 || h.subjects[1].name != "Physics" || h.subjects[1].score != 86 {
 		t.Errorf("each subject with its mark: %+v", h.subjects)
 	}
@@ -75,6 +78,8 @@ func TestASampleLearnerHomeNeedsSensibleData(t *testing.T) {
 		"a length in minutes":        func(m map[string]any) { m["recorded"].([]any)[0].(map[string]any)["length"] = "18 min" },
 		"an unknown time ago":        func(m map[string]any) { m["notices"].([]any)[0].(map[string]any)["ago"] = "soon" },
 		"recordings of mixed levels": func(m map[string]any) { m["recorded"].([]any)[1].(map[string]any)["level"] = "S4" },
+		"a change in words":          func(m map[string]any) { m["progressDelta"] = "up this week" },
+		"a change below every mark":  func(m map[string]any) { m["progressDelta"] = "+90% this week" },
 	} {
 		m := valid()
 		change(m)

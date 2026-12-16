@@ -66,3 +66,20 @@ SELECT id, label, done FROM learner_day_goals WHERE learner_id = $1 AND day = $2
 -- name: SetLearnerDayGoalDone :one
 -- Ticks one of the learner's own day goals on or off; no row when it isn't theirs.
 UPDATE learner_day_goals SET done = $3, updated_at = now() WHERE id = $1 AND learner_id = $2 RETURNING id, label, done;
+
+-- name: LearnerTermAverageChange :one
+-- How many points the learner's term average (the mean of their subject totals, rounded, as their home and report card
+-- show it) moved since the cutoff: each total as it stood then (grading_subjectgrade_history, migration 00299), against
+-- each total now. No figure when no total had been given by then.
+WITH now_avg AS (
+    SELECT round(avg(g.total_score)) AS avg FROM grading_subjectgrade g
+    WHERE g.student_id = sqlc.arg(student_id) AND g.total_score IS NOT NULL
+), then_avg AS (
+    SELECT round(avg(h.total_score)) AS avg FROM grading_subjectgrade g
+    JOIN LATERAL (SELECT total_score FROM grading_subjectgrade_history
+                  WHERE subjectgrade_id = g.id AND recorded_at <= sqlc.arg(cutoff)::timestamptz
+                  ORDER BY recorded_at DESC, id DESC LIMIT 1) h ON true
+    WHERE g.student_id = sqlc.arg(student_id)
+)
+SELECT COALESCE(now_avg.avg - then_avg.avg, 0)::int AS change, (now_avg.avg IS NOT NULL AND then_avg.avg IS NOT NULL)::bool AS known
+FROM now_avg, then_avg;

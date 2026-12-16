@@ -182,6 +182,13 @@ function notices(src: readonly Notification[], now: Date): DashboardNotice[] {
     .map((n) => ({ id: String(n.id), title: n.title, detail: n.body, ago: shortAgo(n.created_at, now), icon: 'megaphone' as const, href: appLink(n.link) as Href }));
 }
 
+/** How the term average moved this week, as the design writes it ("+4% this week"); null when it can't be told. */
+export function weekChangeLabel(change: number | null | undefined): string | null {
+  if (change == null) return null;
+  if (change === 0) return 'No change this week';
+  return `${change > 0 ? '+' : '−'}${Math.abs(change)}% this week`;
+}
+
 /** The home as the design draws it, from the API; pictures are served from base. */
 export function dashboardFromApi(src: DashboardSources, base: string, now: Date): LearnerDashboard {
   const pic = (url: string | null | undefined): Picture | null => (url ? { uri: `${base}${url}` } : null);
@@ -192,7 +199,7 @@ export function dashboardFromApi(src: DashboardSources, base: string, now: Date)
     greeting: `${greeting(now)}, ${src.firstName}`,
     hero: pic(home?.photos.hero),
     progress: termAverage(src.marks),
-    progressDelta: null,
+    progressDelta: weekChangeLabel(home?.progress.week_change),
     toDo: src.work.filter((w) => w.state === 'todo').length,
     marked: src.work.filter((w) => w.state === 'graded').length,
     upcoming: upcomingThisWeek(src, now),

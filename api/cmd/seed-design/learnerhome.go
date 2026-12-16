@@ -19,7 +19,8 @@ import (
 
 // The learner home redesign's sample (learner.learnerDashboard, /) becomes the design learner's own
 // records: his term target, a class for each of his subjects at the sample's level with its mark this
-// term (in place of his other marks) and his school's announcements; the recorded lessons he hasn't watched are
+// term (in place of his other marks), each mark as it stood last week (the sample's "+4% this week") and his school's
+// announcements; the recorded lessons he hasn't watched are
 // the Video Lessons sample's newest (videolessons.go), which give the classes their level. His marked work, handed in on each day of his streak, is the Assignments sample's
 // (learnerwork.go), which must count the home's marked work; the book he is reading is the library's first in
 // Continue Reading (learnerlibrary.go). The
@@ -29,11 +30,15 @@ import (
 const (
 	homePictureDir = "learner-home/"
 	markedOutOf    = 100
+	// The sample's earlier marks are kept from a little over a week ago, so the home counts them as last week's.
+	lastWeekMarks = 8 * 24 * time.Hour
 )
 
 var (
 	clockLength = regexp.MustCompile(`^(\d+):([0-5]\d)$`)
 	timeAgo     = regexp.MustCompile(`^(\d+)([hd]) ago$`)
+	// How the term average moved, as the home writes it: "+4% this week".
+	weekChange = regexp.MustCompile(`^([+−-])(\d+)% this week$`)
 )
 
 type sampleLearnerHome struct {
@@ -42,6 +47,7 @@ type sampleLearnerHome struct {
 	LiveArt *assetRef `json:"liveArt"`
 	WorkArt *assetRef `json:"workArt"`
 	Marked  int       `json:"marked"`
+	Delta   *string   `json:"progressDelta"`
 	ToDo    int       `json:"toDo"`
 	Goal    int       `json:"goal"`
 	Streak  struct {
@@ -98,13 +104,16 @@ type homeNoticeSeed struct {
 
 type learnerHomeSeed struct {
 	goal, streak, marked int
-	level                string
-	subjects             []homeSubjectSeed
-	reading              *homeReadingSeed
-	recorded             []homeRecordedSeed
-	notices              []homeNoticeSeed
-	pictures             learnerhome.Pictures
-	assets               map[string]string
+	// weekChange is how many points the term average rose this week (null when the sample doesn't say): each subject's
+	// mark a week ago was that much lower.
+	weekChange *int
+	level      string
+	subjects   []homeSubjectSeed
+	reading    *homeReadingSeed
+	recorded   []homeRecordedSeed
+	notices    []homeNoticeSeed
+	pictures   learnerhome.Pictures
+	assets     map[string]string
 }
 
 func homePictureKey(p string) string { return homePictureDir + strings.ToLower(path.Base(p)) }
@@ -173,6 +182,9 @@ func learnerHomeFromExport(raw json.RawMessage) (learnerHomeSeed, error) {
 		return learnerHomeSeed{}, err
 	}
 	out.subjects = subjects
+	if out.weekChange, err = homeWeekChange(s.Delta, subjects); err != nil {
+		return learnerHomeSeed{}, err
+	}
 	if err := homeRecorded(s, &out, picture); err != nil {
 		return learnerHomeSeed{}, err
 	}
@@ -193,6 +205,27 @@ func learnerHomeFromExport(raw json.RawMessage) (learnerHomeSeed, error) {
 		}
 	}
 	return out, nil
+}
+
+// homeWeekChange reads "+4% this week": each subject's mark, less the change, must still be a mark.
+func homeWeekChange(delta *string, subjects []homeSubjectSeed) (*int, error) {
+	if delta == nil {
+		return nil, nil
+	}
+	m := weekChange.FindStringSubmatch(strings.TrimSpace(*delta))
+	if m == nil {
+		return nil, fmt.Errorf("the sample's progress change %q isn't like \"+4%% this week\"", *delta)
+	}
+	change, _ := strconv.Atoi(m[2])
+	if m[1] != "+" {
+		change = -change
+	}
+	for _, sub := range subjects {
+		if was := sub.score - change; was < 0 || was > markedOutOf {
+			return nil, fmt.Errorf("the %s mark %d a week ago would be %d, which isn't a mark", sub.name, sub.score, was)
+		}
+	}
+	return &change, nil
 }
 
 func homeSubjects(s sampleLearnerHome) ([]homeSubjectSeed, error) {
@@ -357,9 +390,17 @@ func storeHomeSubjects(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 			return err
 		}
 		formative := float64(s.score) * formativeShare
-		if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term); err != nil {
+		var grade int64
+		if err := tx.QueryRow(ctx, `INSERT INTO grading_subjectgrade (formative_score, summative_score, total_score, finalized_at, assigned_class_id, finalized_by_id, student_id, term_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, formative, float64(s.score)-formative, s.score, now, class, k.teachers[s.name], k.learner, k.term).Scan(&grade); err != nil {
 			return fmt.Errorf("the %s mark: %w", s.name, err)
+		}
+		// The mark as it stood last week, so the home says how the term average moved (migration 00299 keeps today's).
+		if h.weekChange != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO grading_subjectgrade_history (subjectgrade_id, total_score, recorded_at) VALUES ($1, $2, $3)`,
+				grade, s.score-*h.weekChange, now.Add(-lastWeekMarks)); err != nil {
+				return fmt.Errorf("the %s mark last week: %w", s.name, err)
+			}
 		}
 	}
 	return nil

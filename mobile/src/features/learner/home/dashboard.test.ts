@@ -13,6 +13,7 @@ const at = (iso: string) => new Date(iso).toISOString();
 
 const home: ApiHome = {
   goal: { target: 90 },
+  progress: { week_change: 4 },
   streak: { days: 8, today: true },
   reading: { item: 'a1b2', title: 'Our Changing Earth', subject: 'Geography', topic: '', percent: 65, cover: '/api/v1/site/assets/learner-home/earth.png' },
   recorded: [
@@ -100,10 +101,17 @@ describe('the learner’s home from the API', () => {
   test('the numbers: term average, work to do, work marked and live classes this week', () => {
     const d = dashboardFromApi(sources, '', NOW);
     expect(d.progress).toBe(89);
-    expect(d.progressDelta).toBeNull();
+    expect(d.progressDelta).toBe('+4% this week');
     expect([d.toDo, d.marked]).toEqual([2, 2]);
     // Fractions and Algebra, and lesson 80 (lesson 70 is the Fractions live class; Revision and 81 are later, 82 a draft).
     expect(d.upcoming).toBe(3);
+  });
+
+  test('how the term average moved this week, if it was marked a week ago', () => {
+    const moved = (week_change: number | null) => dashboardFromApi({ ...sources, home: { ...home, progress: { week_change } } }, '', NOW).progressDelta;
+    expect(moved(-3)).toBe('−3% this week');
+    expect(moved(0)).toBe('No change this week');
+    expect(moved(null)).toBeNull();
   });
 
   test('the first three pieces of work, to do first, each opening its assignment', () => {

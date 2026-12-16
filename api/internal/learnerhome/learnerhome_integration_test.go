@@ -251,3 +251,40 @@ func TestTheBookInProgressShowsItsSupplementaryTopic(t *testing.T) {
 		t.Errorf("the book's supplementary topic: %v", reading)
 	}
 }
+
+// mark gives the learner a subject total this term in a class.
+func (h homeWorld) mark(class, term int64, total float64) int64 {
+	return h.scalar(`INSERT INTO grading_subjectgrade (student_id, assigned_class_id, term_id, formative_score, summative_score, total_score,
+		grade_letter, descriptor, teacher_remarks, finalized_by_id, finalized_at) VALUES ($1, $2, $3, 0, $4, $4, '', '', '', $5, now()) RETURNING id`,
+		h.learner, class, term, total, h.teacher)
+}
+
+func TestTheHomeSaysHowTheTermAverageMovedThisWeek(t *testing.T) {
+	h := newHomeWorld(t)
+	school := h.scalar(`SELECT institution_id FROM classes_class WHERE id = $1`, h.class)
+	term := h.w.Term(school)
+	other := h.w.Class(school, h.teacher)
+
+	code, body := h.get(h.learner)
+	if code != http.StatusOK {
+		t.Fatalf("GET home = %d %v", code, body)
+	}
+	if p := body["progress"].(map[string]any); p["week_change"] != nil {
+		t.Errorf("no change to tell before anything is marked: %v", p)
+	}
+
+	science := h.mark(h.class, term, 80)
+	maths := h.mark(other, term, 86)
+	// Both marks were first given ten days ago, lower than now; Science was raised again two days ago.
+	h.exec(`UPDATE grading_subjectgrade_history SET recorded_at = now() - interval '10 days' WHERE subjectgrade_id IN ($1, $2)`, science, maths)
+	h.exec(`UPDATE grading_subjectgrade_history SET total_score = total_score - 6 WHERE subjectgrade_id IN ($1, $2)`, science, maths)
+	h.exec(`UPDATE grading_subjectgrade SET total_score = 84 WHERE id = $1`, science)
+	h.exec(`UPDATE grading_subjectgrade_history SET recorded_at = now() - interval '2 days' WHERE subjectgrade_id = $1 AND total_score = 84`, science)
+	h.exec(`UPDATE grading_subjectgrade SET total_score = 82 WHERE id = $1`, science)
+
+	_, body = h.get(h.learner)
+	// A week ago: (74 + 80) / 2 = 77. Now: (82 + 86) / 2 = 84.
+	if p := body["progress"].(map[string]any); p["week_change"] != float64(7) {
+		t.Errorf("the term average rose 7 points this week: %v", p)
+	}
+}

@@ -44474,6 +44474,10 @@ export interface components {
         };
         LearnerHome: {
             goal: components["schemas"]["LearnerGoalTarget"];
+            progress: {
+                /** @description How many points the learner's term average moved in the last week; null when nothing had been marked a week ago. */
+                week_change: number | null;
+            };
             streak: {
                 days: number;
                 /** @description Whether today is one of the streak's days. */

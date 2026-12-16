@@ -17536,9 +17536,17 @@ components:
             board: { type: boolean, description: Whether the filmed board shows the worked steps. }
     LearnerHome:
       type: object
-      required: [goal, streak, reading, recorded, photos]
+      required: [goal, progress, streak, reading, recorded, photos]
       properties:
         goal: { $ref: "#/components/schemas/LearnerGoalTarget" }
+        progress:
+          type: object
+          required: [week_change]
+          properties:
+            week_change:
+              type: integer
+              nullable: true
+              description: How many points the learner's term average moved in the last week; null when nothing had been marked a week ago.
         streak:
           type: object
           required: [days, today]

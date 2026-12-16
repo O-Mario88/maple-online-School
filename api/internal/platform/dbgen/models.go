@@ -2418,6 +2418,13 @@ type GradingSubjectgrade struct {
 	SubjectID       pgtype.Int8
 }
 
+type GradingSubjectgradeHistory struct {
+	ID             int64
+	SubjectgradeID int64
+	TotalScore     pgtype.Numeric
+	RecordedAt     pgtype.Timestamptz
+}
+
 type GuardianConsentRequest struct {
 	ID            int64
 	LearnerID     int64
