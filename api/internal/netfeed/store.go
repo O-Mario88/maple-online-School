@@ -30,6 +30,7 @@ type Input struct {
 	Due                                  *time.Time
 	Images                               []pgtype.UUID
 	Resource                             *ResourceInput
+	Concept                              *Concept
 }
 
 type ResourceInput struct {
@@ -157,6 +158,11 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 	id, err := s.q.CreatePost(ctx, arg)
 	if err != nil {
 		return 0, "", fmt.Errorf("create post: %w", err)
+	}
+	if in.Concept != nil {
+		if err := s.setConcept(ctx, id, in.Concept); err != nil {
+			return 0, "", err
+		}
 	}
 	return id, status, nil
 }

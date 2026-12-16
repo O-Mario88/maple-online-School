@@ -14135,6 +14135,11 @@ paths:
       responses:
         "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/share/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Record that the viewer shared a post they can see
+      responses: { "204": { description: Done }, "404": { $ref: "#/components/responses/NotFound" } }
   /api/v1/network/posts/{id}/reactions/{kind}/:
     parameters:
       - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
@@ -22435,6 +22440,7 @@ components:
         due_at: { type: string, format: date-time }
         images: { type: array, items: { type: string, format: uuid } }
         resource: { type: object, required: [name], properties: { media: { type: string, format: uuid }, name: { type: string }, size: { type: string }, kind: { type: string } } }
+        concept: { $ref: "#/components/schemas/NetConcept" }
     NetworkLearning:
       type: object
       required: [classmates, today, badges]
@@ -22462,7 +22468,7 @@ components:
             projects: { type: boolean }
     NetPost:
       type: object
-      required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following]
+      required: [id, kind, scope, status, subject, title, body, created_at, due_at, author, school, level_name, images, resource, answers_visible, likes, helpfuls, joins, comments, answers, liked, helpful, saved, joined, answered, following, shares, concept]
       properties:
         id: { type: integer, format: int64 }
         kind: { type: string, enum: [post, question, project, idea, resource, event, vacancy] }
@@ -22512,6 +22518,25 @@ components:
         joined: { type: boolean }
         answered: { type: boolean }
         following: { type: boolean }
+        shares: { type: integer, description: Times shared, with those from before Maple's records }
+        concept:
+          description: A teacher's concept map, or null
+          oneOf: [{ $ref: "#/components/schemas/NetConcept" }, { type: "null" }]
+    NetConcept:
+      type: object
+      required: [centre, nodes]
+      properties:
+        centre: { type: string, maxLength: 40 }
+        nodes:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items:
+            type: object
+            required: [label, tone]
+            properties:
+              label: { type: string, maxLength: 40 }
+              tone: { type: string, enum: [blue, amber, green, teal, rose] }
     NetAnswer:
       type: object
       required: [id, learner_name, mine, body, helpful, feedback, feedback_at, created_at]

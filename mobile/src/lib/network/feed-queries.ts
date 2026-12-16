@@ -108,6 +108,14 @@ export function useReact() {
   });
 }
 
+/** Records that the viewer shared a post. */
+export function useShare() {
+  return useFeedMutation(async (id: number) => {
+    const { error } = await api.POST('/api/v1/network/posts/{id}/share/', { params: { path: { id } } });
+    if (error) fail(error, 'Could not record that share.');
+  });
+}
+
 export function useAnswers(id: number | null) {
   return useQuery({
     queryKey: ['network', 'answers', id],

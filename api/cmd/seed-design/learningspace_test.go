@@ -30,7 +30,11 @@ func TestTheLearningSpaceSampleGivesTheFacesAnswersAndOpenQuestions(t *testing.T
 	}
 }
 
-const sampleLearnerFeedJSON = `{"right": [
+const sampleLearnerFeedJSON = `{"posts": [
+  {"body": "Quick revision tip", "media": {"kind": "concept", "centre": "Ecosystems", "nodes": [{"label": "Food Chains", "tone": "rose"}],
+    "resource": {"name": "Ecosystems: Revision Notes (PDF)"}}, "reactions": 256, "comments": 42, "shares": 37},
+  {"body": "Our Robotics Team has qualified!\nProud of our learners.", "media": {"kind": "grid"}, "reactions": 512, "comments": 64, "shares": 88}
+], "right": [
   {"kind": "school", "school": {"name": "Riverside Secondary School", "featured": true}},
   {"kind": "people", "people": [{"name": "Samuel N.", "role": "Learner", "place": "Hillview Secondary", "avatar": {"$asset": "assets/images/mock/pp-samuel.png"}},
     {"name": "Ms. Wanjiku M.", "role": "Teacher", "place": "Greenfields School", "avatar": {"$asset": "assets/images/mock/home-teacher-2.png"}}]},
@@ -50,5 +54,27 @@ func TestTheNetworkHomeSampleGivesTheFeaturedSchoolPeopleAndTags(t *testing.T) {
 	}
 	if len(got.tags) != 1 || got.tags[0].Tag != "#STEMEducation" || got.tags[0].Posts != 2400 {
 		t.Errorf("the tags: %+v", got.tags)
+	}
+	if len(got.posts) != 2 {
+		t.Fatalf("the posts: %+v", got.posts)
+	}
+	concept, robotics := got.posts[0], got.posts[1]
+	if concept.resource != "Ecosystems: Revision Notes (PDF)" || concept.concept == nil || concept.concept.Centre != "Ecosystems" || concept.reactions != 256 || concept.shares != 37 {
+		t.Errorf("the concept map post is found by its resource, with its map and counts: %+v", concept)
+	}
+	if robotics.firstLine != "Our Robotics Team has qualified!" || robotics.concept != nil || robotics.comments != 64 {
+		t.Errorf("a post without a resource is found by its first line: %+v", robotics)
+	}
+}
+
+func TestSchoolsAreMadeInTheirDesignOrderSoKampalaHillIsTheFirst(t *testing.T) {
+	got := schoolOrder()
+	if len(got) != len(schoolNames) || schoolNames[got[0]] != "Kampala Hill School" {
+		t.Errorf("the schools in order: %v", got)
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i-1] >= got[i] {
+			t.Errorf("not in the designs' id order: %v", got)
+		}
 	}
 }

@@ -27,6 +27,8 @@ const post = (id: number, extra: Partial<ApiNetPost>): ApiNetPost =>
     saved: false,
     answered: false,
     following: false,
+    shares: 0,
+    concept: null,
     ...extra,
   }) as ApiNetPost;
 

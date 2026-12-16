@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -32,9 +33,17 @@ const (
 	schoolDays     = 5
 )
 
+// schoolOrder is the designs' school ids in order, so the schools are made, and numbered, the same way each run.
+func schoolOrder() []int64 {
+	ids := slices.Collect(maps.Keys(schoolNames))
+	slices.Sort(ids)
+	return ids
+}
+
 func (s *seeder) seedSchools() error {
 	now := time.Now()
-	for fakeID, name := range schoolNames {
+	for _, fakeID := range schoolOrder() {
+		name := schoolNames[fakeID]
 		id, err := s.scalar(`
 			INSERT INTO institutions_institution (name, primary_color, secondary_color, country_code, curriculum_track,
 			  subscription_plan, is_active, created_at, grade_offerings, school_level, in_grace_period, verified_at)

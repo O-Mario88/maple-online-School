@@ -142,6 +142,63 @@ func TestPeopleToConnectWithAreLearnersAndTeachersAtTheLearnersLevelInOtherSchoo
 	}
 }
 
+// feedPost finds one post in the viewer's feed.
+func feedPost(t *testing.T, x *world, viewer, id int64) map[string]any {
+	t.Helper()
+	_, feed := x.Call(viewer, http.MethodGet, "/api/v1/network/feed/?tab=all", nil)
+	for _, p := range feed["results"].([]any) {
+		if row := p.(map[string]any); row["id"] == float64(id) {
+			return row
+		}
+	}
+	t.Fatalf("post %d isn't in the feed", id)
+	return nil
+}
+
+func TestAPostCountsItsSharesAndWhatItBroughtFromBefore(t *testing.T) {
+	x := newWorld(t)
+	_, p := x.post(x.teacher, map[string]any{"kind": "resource", "scope": "maple_level", "level": x.p5, "body": "Revision tip"})
+	id := testkit.ID(p)
+	if _, err := x.Pool.Exec(context.Background(), `UPDATE net_posts SET likes_before = 250, comments_before = 40, shares_before = 30 WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	share := fmt.Sprintf("/api/v1/network/posts/%d/share/", id)
+	if code, _ := x.Call(x.learner, http.MethodPost, share, nil); code != http.StatusNoContent {
+		t.Fatalf("a learner who can see it shares it: %d", code)
+	}
+	if code, _ := x.Call(x.p6learner, http.MethodPost, share, nil); code != http.StatusNotFound {
+		t.Errorf("another level can't share what it can't see: %d", code)
+	}
+	if code, _ := x.Call(x.learner, http.MethodPut, fmt.Sprintf("/api/v1/network/posts/%d/reactions/like/", id), nil); code != http.StatusNoContent {
+		t.Fatalf("like: %d", code)
+	}
+	got := feedPost(t, x, x.learner, id)
+	if got["likes"] != float64(251) || got["comments"] != float64(40) || got["shares"] != float64(31) {
+		t.Errorf("counts with those from before: %v %v %v", got["likes"], got["comments"], got["shares"])
+	}
+}
+
+func TestATeachersConceptMapIsKeptWithTheirResource(t *testing.T) {
+	x := newWorld(t)
+	concept := map[string]any{"centre": "Ecosystems", "nodes": []map[string]any{{"label": "Food Chains", "tone": "rose"}, {"label": "Energy Flow", "tone": "amber"}}}
+	code, p := x.post(x.teacher, map[string]any{"kind": "resource", "scope": "maple_level", "level": x.p5, "body": "Concept maps", "concept": concept})
+	if code != http.StatusCreated {
+		t.Fatalf("a teacher posts a concept map: %d %v", code, p)
+	}
+	got := feedPost(t, x, x.learner, testkit.ID(p))["concept"].(map[string]any)
+	if got["centre"] != "Ecosystems" || len(got["nodes"].([]any)) != 2 || got["nodes"].([]any)[1].(map[string]any)["tone"] != "amber" {
+		t.Errorf("the learner sees the map: %v", got)
+	}
+	bad := map[string]any{"centre": "Ecosystems", "nodes": []map[string]any{{"label": "Food Chains", "tone": "neon"}}}
+	if code, _ := x.post(x.teacher, map[string]any{"kind": "resource", "scope": "maple_level", "level": x.p5, "body": "Bad map", "concept": bad}); code != http.StatusBadRequest {
+		t.Errorf("a map needs two to eight nodes in the app's colours: %d", code)
+	}
+	_, plain := x.post(x.teacher, map[string]any{"kind": "post", "scope": "maple_level", "level": x.p5, "body": "No map"})
+	if feedPost(t, x, x.learner, testkit.ID(plain))["concept"] != nil {
+		t.Error("a post without a map has none")
+	}
+}
+
 func TestTrendingCountsEachHashtagsPostsWithThoseFromBefore(t *testing.T) {
 	x := newWorld(t)
 	tag := fmt.Sprintf("#Trend%d", x.learner)

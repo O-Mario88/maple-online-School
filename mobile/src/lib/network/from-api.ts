@@ -51,7 +51,11 @@ function media(p: ApiNetPost, apiBase: string, own: boolean, now: Date): PostMed
   if (p.kind === 'question' && own) return { kind: 'responses', count: p.answers, action: 'View & Give Feedback', ...(images[0] ? { image: images[0] } : {}) };
   if (p.kind === 'question' && p.author.role === 'student') return { kind: 'question', answers: p.answers, last: '', faces: [] };
   if (p.kind === 'vacancy') return { kind: 'vacancy', title: p.title || 'Teaching vacancy', meta: [p.title ? p.body : '', p.due_at ? `Apply by: ${shortDate(p.due_at, now)}` : ''].filter(Boolean).join(' · '), action: 'Apply Now' };
-  if (p.resource) return { kind: 'resource', resource: { name: p.resource.name, size: p.resource.size, kind: p.resource.kind }, ...(images[0] ? { image: images[0] } : {}) };
+  if (p.resource) {
+    const resource = { name: p.resource.name, size: p.resource.size, kind: p.resource.kind };
+    if (p.concept) return { kind: 'concept', centre: p.concept.centre, nodes: p.concept.nodes, resource };
+    return { kind: 'resource', resource, ...(images[0] ? { image: images[0] } : {}) };
+  }
   if (images.length) return { kind: 'grid', images };
   return undefined;
 }
@@ -95,7 +99,7 @@ export function feedPostFrom(p: ApiNetPost, apiBase: string, now: Date = new Dat
     ...(m ? { media: m } : {}),
     reactions: p.likes,
     comments: p.comments,
-    shares: 0,
+    shares: p.shares,
     topics: topics(p),
     liked: p.liked,
     saved: p.saved,

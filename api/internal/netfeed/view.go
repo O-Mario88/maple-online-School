@@ -65,6 +65,8 @@ type PostJSON struct {
 	Joined         bool          `json:"joined"`
 	Answered       bool          `json:"answered"`
 	Following      bool          `json:"following"`
+	Shares         int           `json:"shares"`
+	Concept        *Concept      `json:"concept"`
 }
 
 func uuidText(u pgtype.UUID) string {

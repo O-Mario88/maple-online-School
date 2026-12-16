@@ -73,6 +73,7 @@ export interface FeedOps {
   comment: (p: FeedPost, body: string) => Promise<boolean>;
   answer: (p: FeedPost, body: string) => Promise<boolean>;
   report: (p: FeedPost, reason: string) => Promise<boolean>;
+  share: (p: FeedPost) => Promise<boolean>;
 }
 
 type OpenSheet = { kind: 'post' } | { kind: 'comment' | 'answer' | 'report'; post: FeedPost } | null;
@@ -93,6 +94,7 @@ function useFeed(home: FeedHome, ops?: FeedOps) {
   const [hidden, setHidden] = useState<Ids>([]);
   const [mine, setMine] = useState<readonly FeedPost[]>([]);
   const [extra, setExtra] = useState<Readonly<Record<string, number>>>({});
+  const [shared, setShared] = useState<Ids>([]);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [draft, setDraft] = useState('');
   const open = (next: OpenSheet) => {
@@ -163,12 +165,19 @@ function useFeed(home: FeedHome, ops?: FeedOps) {
     onSave: () => toggle(setSaved, p.id, ops ? () => ops.react(p, 'save', !saved.includes(p.id)) : undefined),
     onFollow: () => toggle(setFollowing, p.author.name, ops ? () => ops.follow(p, !following.includes(p.author.name)) : undefined),
     onComment: () => open({ kind: 'comment', post: p }),
-    onShare: () => void Share.share({ message: `${p.author.name} on Maple School Network: ${p.body}` }),
+    onShare: () =>
+      // Real builds count the share on the server and reload the feed; the sample counts it on the page.
+      void Share.share({ message: `${p.author.name} on Maple School Network: ${p.body}` }).then((r) => {
+        if (r.action === Share.dismissedAction) return;
+        if (ops) void ops.share(p);
+        else if (!shared.includes(p.id)) setShared((s) => [...s, p.id]);
+      }),
     onReport: () => setSheet({ kind: 'report', post: p }),
     onAnswer: () => open({ kind: 'answer', post: p }),
     onOpen: () => router.push('/learn/library' as Href),
     onAction: (label: string) => (label === REVIEW ? router.push(reviewHref(p.id) as Href) : p.media?.kind === 'vacancy' ? router.push(VACANCY_CONTACT as Href) : go(label)),
   });
+  const withShare = (p: FeedPost): FeedPost => (shared.includes(p.id) ? { ...p, shares: p.shares + 1 } : p);
   const withExtra = (p: FeedPost): FeedPost =>
     extra[p.id] ? (p.media?.kind === 'question' ? { ...p, media: { ...p.media, answers: p.media.answers + extra[p.id] } } : { ...p, comments: p.comments + extra[p.id] }) : p;
   const report = async (post: FeedPost, reason: string) => {
@@ -176,7 +185,7 @@ function useFeed(home: FeedHome, ops?: FeedOps) {
     setHidden((h) => [...h, post.id]);
     setSheet(null);
   };
-  return { tab, setTab, posts: posts.map(withExtra), actions, rail, go, sheet, setSheet, open, draft, setDraft, send, report, sending };
+  return { tab, setTab, posts: posts.map((p) => withShare(withExtra(p))), actions, rail, go, sheet, setSheet, open, draft, setDraft, send, report, sending };
 }
 
 type Feed = ReturnType<typeof useFeed>;

@@ -70,6 +70,7 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post(prefix+"posts/", h.create)
 			r.Post(prefix+"posts/{id}/answers/", h.answer)
 			r.Post(prefix+"answers/{id}/feedback/", h.feedback)
+			r.Post(prefix+"posts/{id}/share/", h.share)
 			r.Put(prefix+"posts/{id}/reactions/{kind}/", h.react(true))
 			r.Delete(prefix+"posts/{id}/reactions/{kind}/", h.react(false))
 			r.Post(prefix+"posts/{id}/comments/", h.comment)
@@ -135,7 +136,7 @@ func (h *Handler) render(ctx context.Context, rows []dbgen.VisiblePostsRow) ([]P
 	for _, r := range rows {
 		out = append(out, postJSON(r, h.links.File, photos))
 	}
-	return out, nil
+	return h.store.withExtras(ctx, out)
 }
 
 func page[T any](list []T) map[string]any {
@@ -201,6 +202,7 @@ type createJSON struct {
 	AnswersVisible string     `json:"answers_visible"`
 	DueAt          *time.Time `json:"due_at"`
 	Images         []string   `json:"images"`
+	Concept        *Concept   `json:"concept"`
 	Resource       *struct {
 		Media string `json:"media"`
 		Name  string `json:"name"`
@@ -244,6 +246,13 @@ func (c createJSON) input() (Input, string) {
 			return Input{}, "Attach images you uploaded."
 		}
 		in.Images = append(in.Images, u)
+	}
+	if c.Concept != nil {
+		concept, problem := c.Concept.clean()
+		if problem != "" {
+			return Input{}, problem
+		}
+		in.Concept = concept
 	}
 	if res := c.Resource; res != nil {
 		r := &ResourceInput{Name: strings.TrimSpace(res.Name), Size: strings.TrimSpace(res.Size), Kind: strings.TrimSpace(res.Kind)}

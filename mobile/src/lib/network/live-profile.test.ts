@@ -60,6 +60,8 @@ const post = (over: Partial<ApiNetPost>): ApiNetPost => ({
   joined: false,
   answered: false,
   following: true,
+  shares: 0,
+  concept: null,
   ...over,
 });
 

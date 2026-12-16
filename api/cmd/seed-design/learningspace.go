@@ -258,10 +258,27 @@ type sampleTag struct {
 	Posts int    `json:"posts"`
 }
 
+type sampleConcept struct {
+	Centre string `json:"centre"`
+	Nodes  []struct {
+		Label string `json:"label"`
+		Tone  string `json:"tone"`
+	} `json:"nodes"`
+}
+
+// samplePost is one of the home feed's posts as the design shows it: found among the seeded posts by its
+// resource's name, or failing that its first line.
+type samplePost struct {
+	resource, firstLine         string
+	concept                     *sampleConcept
+	reactions, comments, shares int
+}
+
 type networkHomeSample struct {
 	featured string // the listed school's slug
 	people   []samplePerson
 	tags     []sampleTag
+	posts    []samplePost
 }
 
 const (
@@ -273,6 +290,19 @@ const (
 
 func networkHomeFromExport(raw json.RawMessage) (networkHomeSample, error) {
 	var x struct {
+		Posts []struct {
+			Body  string `json:"body"`
+			Media struct {
+				Kind string `json:"kind"`
+				sampleConcept
+				Resource struct {
+					Name string `json:"name"`
+				} `json:"resource"`
+			} `json:"media"`
+			Reactions int `json:"reactions"`
+			Comments  int `json:"comments"`
+			Shares    int `json:"shares"`
+		} `json:"posts"`
 		Right []struct {
 			Kind   string `json:"kind"`
 			School struct {
@@ -287,6 +317,14 @@ func networkHomeFromExport(raw json.RawMessage) (networkHomeSample, error) {
 		return networkHomeSample{}, fmt.Errorf("the network home sample: %w", err)
 	}
 	var out networkHomeSample
+	for _, p := range x.Posts {
+		post := samplePost{resource: p.Media.Resource.Name, firstLine: strings.SplitN(p.Body, "\n", 2)[0], reactions: p.Reactions, comments: p.Comments, shares: p.Shares}
+		if p.Media.Kind == "concept" {
+			concept := p.Media.sampleConcept
+			post.concept = &concept
+		}
+		out.posts = append(out.posts, post)
+	}
 	for _, c := range x.Right {
 		switch c.Kind {
 		case "school":
@@ -326,7 +364,39 @@ func seedNetworkHome(s *seeder, pages pagesExport, appRoot string, now time.Time
 	if err := s.peopleToConnect(p, sample.people, appRoot); err != nil {
 		return err
 	}
+	if err := s.postsBefore(sample.posts); err != nil {
+		return err
+	}
 	return s.tagsBefore(sample.tags)
+}
+
+// postsBefore gives the design's home feed posts their concept map and the reactions, comments and shares the
+// design shows them with, less those the network has recorded.
+func (s *seeder) postsBefore(posts []samplePost) error {
+	for _, p := range posts {
+		find, key := `SELECT id FROM net_posts WHERE resource_name = $1 ORDER BY id LIMIT 1`, p.resource
+		if key == "" {
+			find, key = `SELECT id FROM net_posts WHERE starts_with(body, $1) ORDER BY id LIMIT 1`, p.firstLine
+		}
+		id, err := s.scalar(find, key)
+		if err != nil {
+			return fmt.Errorf("the home feed's post %q: %w", key, err)
+		}
+		var concept []byte
+		if p.concept != nil {
+			if concept, err = json.Marshal(p.concept); err != nil {
+				return err
+			}
+		}
+		if err := s.exec(`UPDATE net_posts SET concept = $2,
+			likes_before = greatest(0, $3 - (SELECT count(*) FROM net_reactions WHERE post_id = $1 AND kind = 'like')),
+			comments_before = greatest(0, $4 - (SELECT count(*) FROM net_comments WHERE post_id = $1 AND status = 'published')),
+			shares_before = greatest(0, $5 - (SELECT count(*) FROM net_shares WHERE post_id = $1))
+			WHERE id = $1`, id, concept, p.reactions, p.comments, p.shares); err != nil {
+			return fmt.Errorf("the home feed's post %q: %w", key, err)
+		}
+	}
+	return nil
 }
 
 // peopleToConnect puts the design's people at the design learner's level in another listed school, with their

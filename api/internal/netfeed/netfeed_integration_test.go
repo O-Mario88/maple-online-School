@@ -50,6 +50,7 @@ func newWorld(t *testing.T) *world {
 		people := `(SELECT id FROM accounts_user WHERE email LIKE '%@testkit.test')`
 		posts := `(SELECT id FROM net_posts WHERE author_id IN ` + people + `)`
 		for _, q := range []string{
+			`DELETE FROM net_shares WHERE post_id IN ` + posts + ` OR user_id IN ` + people,
 			`DELETE FROM net_reports WHERE post_id IN ` + posts + ` OR reporter_id IN ` + people,
 			`DELETE FROM net_answers WHERE post_id IN ` + posts + ` OR learner_id IN ` + people,
 			`DELETE FROM net_reactions WHERE post_id IN ` + posts + ` OR user_id IN ` + people,

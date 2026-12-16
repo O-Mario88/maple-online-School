@@ -19,7 +19,7 @@ import { toast } from '@/lib/toast';
 import type { components } from '@/lib/api/schema';
 
 import type { FeedHome, FeedPost, RailCard } from './feed';
-import { useAnswer, useComment, useCreatePost, useFollowSchool, useNetFeed, useNetworkPeople, useReact, useReport, useTrending } from './feed-queries';
+import { useAnswer, useComment, useCreatePost, useFollowSchool, useNetFeed, useNetworkPeople, useReact, useReport, useShare, useTrending } from './feed-queries';
 import { FEED_FRAMES, feedHome, MY_SCHOOL, profileHref } from './frames';
 import { type ApiNetPost, feedPostFrom } from './from-api';
 import { draftFor, type FeedRole, homePosts, liveRight, peopleToMeet } from './live-feed';
@@ -52,6 +52,7 @@ async function attempt(run: () => Promise<unknown>): Promise<boolean> {
 export function useFeedOps(role: FeedRole, places: Parameters<typeof draftFor>[1]): FeedOps {
   const create = useCreatePost();
   const react = useReact();
+  const share = useShare();
   const follow = useFollowSchool();
   const comment = useComment();
   const answer = useAnswer();
@@ -74,6 +75,7 @@ export function useFeedOps(role: FeedRole, places: Parameters<typeof draftFor>[1
     comment: async (p, body) => sent(await comment.submit({ id: id(p), body })),
     answer: async (p, body) => sent(await answer.submit({ id: id(p), body })),
     report: async (p, reason) => sent(await report.submit({ id: id(p), reason })),
+    share: (p) => attempt(() => share.mutateAsync(id(p))),
   };
 }
 

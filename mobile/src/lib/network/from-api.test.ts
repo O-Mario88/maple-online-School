@@ -31,6 +31,8 @@ const base: ApiNetPost = {
   joined: false,
   answered: false,
   following: false,
+  shares: 0,
+  concept: null,
 };
 
 describe('how long ago', () => {
@@ -61,6 +63,14 @@ describe('an API post as a feed card', () => {
 
   it('remembers what the viewer already did with it', () => {
     expect(feedPostFrom({ ...base, liked: true, saved: true, following: true }, 'http://api', NOW)).toMatchObject({ liked: true, saved: true, following: true });
+  });
+
+  it("draws a teacher's concept map with its notes, and counts the post's shares", () => {
+    const concept = { centre: 'Ecosystems', nodes: [{ label: 'Food Chains', tone: 'rose' as const }, { label: 'Energy Flow', tone: 'amber' as const }] };
+    const resource = { name: 'Ecosystems: Revision Notes (PDF)', size: '1.2 MB', kind: 'Study Resource', url: null };
+    const p = feedPostFrom({ ...base, kind: 'resource', school: null, images: [], resource, concept, shares: 37 }, 'http://api', NOW);
+    expect(p.media).toEqual({ kind: 'concept', ...concept, resource: { name: resource.name, size: resource.size, kind: resource.kind } });
+    expect(p.shares).toBe(37);
   });
 
   it('marks a teacher, a teaching idea and its attachment', () => {

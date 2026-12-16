@@ -39500,6 +39500,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/posts/{id}/share/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the viewer shared a post they can see */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Done */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/network/posts/{id}/reactions/{kind}/": {
         parameters: {
             query?: never;
@@ -48673,6 +48712,7 @@ export interface components {
                 size?: string;
                 kind?: string;
             };
+            concept?: components["schemas"]["NetConcept"];
         };
         NetworkLearning: {
             classmates: {
@@ -48744,6 +48784,18 @@ export interface components {
             joined: boolean;
             answered: boolean;
             following: boolean;
+            /** @description Times shared */
+            shares: number;
+            /** @description A teacher's concept map, or null */
+            concept: components["schemas"]["NetConcept"] | null;
+        };
+        NetConcept: {
+            centre: string;
+            nodes: {
+                label: string;
+                /** @enum {string} */
+                tone: "blue" | "amber" | "green" | "teal" | "rose";
+            }[];
         };
         NetAnswer: {
             /** Format: int64 */
