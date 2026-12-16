@@ -5,15 +5,8 @@
 
 /** Path patterns as the route files name them; `[x]` stands for one segment. */
 export const UNBUILT: readonly string[] = [
-  '/command/finance/accounting',
-  '/command/finance/forecast',
-  '/command/finance/profitability',
-  '/command/finance/receivables',
-  '/command/finance/reports',
-  '/command/finance/revenue-recognition',
   // Old addresses that only redirect into a held page.
   '/design-system',
-  '/learn/billing',
 ];
 
 function matches(pattern: string, path: string): boolean {
