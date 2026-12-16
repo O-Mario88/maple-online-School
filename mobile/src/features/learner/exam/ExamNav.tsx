@@ -153,7 +153,7 @@ export function Progress({ s }: { s: ExamState }) {
       <Perf icon="check" color={GREEN} label="Correct" value={m.correct} />
       <Perf icon="close" color={RED} label="Incorrect" value={m.incorrect} />
       <Perf icon="dot" color={BODY} label="Not Answered" value={m.unanswered} />
-      <Text style={[styles.title, styles.domTitle]}>By learning domain (NCDC)</Text>
+      <Text style={[styles.title, styles.domTitle]}>By learning domain (CBC)</Text>
       {(['knowledge', 'skills'] as const).map((d) => {
         const id = s.domains[d];
         return (

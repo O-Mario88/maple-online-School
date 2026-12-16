@@ -12,7 +12,7 @@ export const learnerPlan = {
   hero: photos.learnerHome['sdash-boy'] as Picture,
   goal: 'UNEB UCE (Lower Secondary)',
   goals: ['UNEB UCE (Lower Secondary)', 'UNEB UACE (S5–S6)', 'UNEB PLE (Primary 7)', 'S5–S6 STEM Combination (PCM/PCB)'],
-  level: 'Senior 3 · Uganda NCDC',
+  level: 'Senior 3 · Uganda CBC',
   target: 'Oct 2027',
   targets: ['Mar 2027', 'Jul 2027', 'Oct 2027', 'Nov 2027'],
   week: 7,
@@ -21,13 +21,13 @@ export const learnerPlan = {
   style: 'Visual + Practice',
   styles: ['Visual + Practice', 'Reading + Practice', 'Listening + Practice', 'Practice first'],
   phases: [
-    { title: 'NCDC Topic Foundations', from: 1, to: 6, about: 'Master core S3 syllabus topics and Foundation exercises.' },
+    { title: 'CBC Topic Foundations', from: 1, to: 6, about: 'Master core S3 syllabus topics and Foundation exercises.' },
     { title: 'Activities of Integration & Labs', from: 7, to: 12, about: 'Apply concepts in real-life AoI tasks and practicals.' },
     { title: 'UNEB Construct Practice', from: 13, to: 20, about: 'Attempt UNEB UCE construct papers and Applied questions.' },
     { title: 'Final UCE Readiness', from: 21, to: 24, about: 'Close remaining outcome gaps across every S3–S4 subject.' },
   ],
   /** What reaching the goal takes, in one line. */
-  goalNote: 'Follow Uganda NCDC 40-minute weekly periods, finish Activities of Integration, and master every syllabus outcome.',
+  goalNote: 'Follow Uganda CBC 40-minute weekly periods, finish Activities of Integration, and master every syllabus outcome.',
   focus: [
     { id: 'f1', text: 'S3 Maths · Complete 3 lessons on Quadratic Equations', done: true, href: '/learn/lessons?subject=Mathematics' as Href },
     { id: 'f2', text: 'S3 Physics · Watch Linear & Non-Linear Motion (Period 1)', done: false, href: '/learn/lesson?id=vl-p1' as Href },
@@ -50,8 +50,8 @@ export const learnerPlan = {
     { day: 'Wed', items: ['Live S3 Maths · 40 min', 'S3 Biology · 40 min (Period)'] },
     { day: 'Thu', items: ['S3 Physics · 40 min (Period)', 'UNEB Chemistry Practice · 40 min'] },
     { day: 'Fri', items: ['S3 English AoI · 40 min', 'S3 Maths Applied Exercise · 40 min'] },
-    { day: 'Sat', items: ['NCDC Practicals & Project Work · 80 min'] },
-    { day: 'Sun', items: ['Review NCDC weekly topics & plan next week · 20 min'] },
+    { day: 'Sat', items: ['CBC Practicals & Project Work · 80 min'] },
+    { day: 'Sun', items: ['Review CBC weekly topics & plan next week · 20 min'] },
   ],
   /** The learner's goals on the way to the main goal. */
   milestones: [

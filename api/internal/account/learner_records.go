@@ -481,11 +481,11 @@ func (h *Handler) postLearnerProject(w http.ResponseWriter, r *http.Request) {
 			$5, $6,
 			'Agreed with your teacher on approval', 'Planning, investigating and presenting your work',
 			'Initiative and responsibility', ARRAY['critical', 'creativity', 'communication'],
-			ARRAY['Share your plan with your teacher for NCDC competency alignment.'], 999
+			ARRAY['Share your plan with your teacher for CBC competency alignment.'], 999
 		) RETURNING id`,
 		user.ID, slug, title, subject,
-		"Your project idea · waiting for your teacher to approve and link NCDC competencies.",
-		"Learner-proposed project awaiting teacher review and NCDC competency alignment.",
+		"Your project idea · waiting for your teacher to approve and link CBC competencies.",
+		"Learner-proposed project awaiting teacher review and CBC competency alignment.",
 	).Scan(&projectID)
 	if err != nil {
 		serverError(w, fmt.Errorf("create learner project: %w", err))

@@ -231,7 +231,7 @@ export function ProjectDetail({ page, p, s, phone = false }: { page: Page; p: Pr
         <View style={styles.pane}>
           <Text style={styles.h}>Project Description</Text>
           <Text style={styles.para}>{p.description}</Text>
-          <Text style={[styles.h, styles.gap]}>Learning Objectives (NCDC)</Text>
+          <Text style={[styles.h, styles.gap]}>Learning Objectives (CBC)</Text>
           <Objectives page={page} p={p} phone={phone} />
           <Text style={[styles.h, styles.gap]}>Your Tasks</Text>
           <Tasks p={p} s={s} />

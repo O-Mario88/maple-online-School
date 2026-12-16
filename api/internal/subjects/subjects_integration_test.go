@@ -150,8 +150,8 @@ func TestALearnersLibraryListsTheirClassesThenTheirSetUpsOtherSubjects(t *testin
 		t.Fatalf("GET subjects = %d %v", code, body)
 	}
 	ctx, _ := body["context"].(map[string]any)
-	if ctx["ready"] != true || ctx["curriculum"] == "" {
-		t.Errorf("a learner with a class and a set-up has an academic context: %v", ctx)
+	if ctx["ready"] != true || ctx["curriculum"] != "Uganda CBC" {
+		t.Errorf("a learner with a class and a set-up has an academic context, its curriculum by its own name: %v", ctx)
 	}
 	if levels := list(ctx["levels"]); len(levels) != 1 || testkit.ID(levels[0]) != l.level {
 		t.Errorf("one class level, the class's and the set-up's: %v", ctx["levels"])

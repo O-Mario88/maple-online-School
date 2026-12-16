@@ -138,7 +138,7 @@ function useResolvedPlan(): Resolved {
     const lib = subjectsQuery.data;
     const prog = progressQuery.data;
     const firstLevel = lib?.context.levels[0];
-    const level = firstLevel ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda NCDC'}` : 'Uganda NCDC Curriculum';
+    const level = firstLevel ? `${levelLabel(firstLevel.name)} · ${lib?.context.curriculum || 'Uganda CBC'}` : 'Uganda CBC';
 
     // Topics covered in each subject the records show, the most covered class where a subject repeats.
     const coverage: Record<string, { done: number; of: number }> = {};
@@ -167,7 +167,7 @@ function useResolvedPlan(): Resolved {
       ? derived
       : [
           { id: 'live-f1', text: 'Open your Subject Library and continue your next topic', done: false, href: '/learn/subjects' as Href },
-          { id: 'live-f2', text: 'Review your NCDC outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
+          { id: 'live-f2', text: 'Review your learning outcomes in My Skill Tree & Progress', done: false, href: '/learn/progress' as Href },
         ];
 
     const plan = planFromApi(planQuery.data, {

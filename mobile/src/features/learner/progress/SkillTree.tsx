@@ -246,7 +246,7 @@ export function SkillTreeCard({ s, onExpand, frameless = false }: { s: ProgressS
             </Pressable>
             {menu ? (
               <View style={styles.menu}>
-                {['Uganda NCDC (Lower Secondary)', 'UNEB UCE Syllabus', 'Uganda NCDC (Upper Secondary)'].map((c) => (
+                {['Uganda CBC (Lower Secondary)', 'UNEB UCE Syllabus', 'Uganda CBC (Upper Secondary)'].map((c) => (
                   <Pressable
                     key={c}
                     style={styles.menuItem}

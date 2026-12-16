@@ -91,11 +91,18 @@ describe('the catalogue as Explore cards', () => {
 
   test('the badge is what the catalogue says about it; no learner counts or sizes Maple does not keep', () => {
     const [maths, papers] = page().catalogue;
-    expect(maths.badge).toBe('UNEB • S4–S6');
+    // Uganda's curriculum goes by its own name; UNEB is the body that examines it.
+    expect(maths.badge).toBe('CBC • S4–S6');
     expect(papers.badge).toBe('KCSE • Form 4');
     expect(maths.learners).toBeNull();
     expect(maths.size).toBeNull();
     expect(maths.lessons).toBeNull();
+  });
+
+  test("a past paper keeps the examining body's name on its badge", () => {
+    const paper = page({ catalogue: [item({ kind: 'paper', slug: 'uce-maths', meta: 'UNEB • S4' })] }).catalogue[0];
+    expect(paper.badge).toBe('UNEB • S4');
+    expect(paper.curriculum).toBe('Uganda CBC');
   });
 
   test('a rating shows only once someone has reviewed it', () => {
@@ -115,17 +122,17 @@ describe('the catalogue as Explore cards', () => {
 
 describe('curricula', () => {
   test("the boards the catalogue has, in the design's order, leaving out 'any curriculum'", () => {
-    expect(page().curricula).toEqual(['UNEB', 'KCSE', 'IGCSE']);
+    expect(page().curricula).toEqual(['Uganda CBC', 'KCSE', 'IGCSE']);
   });
 
   test("the learner's curriculum comes from the country they set up", () => {
-    expect(page({ country: 'UG' }).myCurriculum).toBe('UNEB');
+    expect(page({ country: 'UG' }).myCurriculum).toBe('Uganda CBC');
     expect(page({ country: 'KE' }).myCurriculum).toBe('KCSE');
   });
 
   test('with no set-up, or a board the catalogue lacks, the first board', () => {
-    expect(page({ country: null }).myCurriculum).toBe('UNEB');
-    expect(page({ country: 'NG' }).myCurriculum).toBe('UNEB');
+    expect(page({ country: null }).myCurriculum).toBe('Uganda CBC');
+    expect(page({ country: 'NG' }).myCurriculum).toBe('Uganda CBC');
     expect(page({ catalogue: [], country: null }).curricula).toEqual([]);
   });
 });

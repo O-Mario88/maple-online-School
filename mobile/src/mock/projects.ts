@@ -44,7 +44,7 @@ const projects: Project[] = [
     thumb: pj('thumb-1'),
     hero: pj('hero'),
     card: 'S3 Biology · Ecology & Environmental Awareness: design and monitor a school garden.',
-    description: 'Aligned to S3 Biology (Ecology) and the NCDC Cross-Cutting Issue of Environmental Awareness. Design a school garden, record plant growth over 4 weeks, and present your findings.',
+    description: 'Aligned to S3 Biology (Ecology) and the CBC cross-cutting issue of Environmental Awareness. Design a school garden, record plant growth over 4 weeks, and present your findings.',
     objectives: { knowledge: 'Plant growth, ecosystems and soil nutrition', skills: 'Planting, experimental measurement and data analysis', values: 'Respect for the environment (shapes school life; never scored)' },
     skills: ALL_SKILLS,
     tasks: [

@@ -9,7 +9,7 @@
 SELECT c.id AS class_id, cl.id AS level_id, cl.name AS level_name, cs.id AS subject_id,
        COALESCE(NULLIF(isub.custom_name, ''), cs.name, c.title)::text AS subject_name,
        COALESCE(cs.name, '')::text AS curriculum_subject, COALESCE(x.board, '')::text AS board,
-       t.name AS curriculum, co.code AS country, COALESCE(i.name, '')::text AS school,
+       COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country, COALESCE(i.name, '')::text AS school,
        (SELECT count(*) FROM curriculum_topic tp WHERE tp.subject_id = cs.id AND tp.class_level_id = cl.id)::bigint AS topics,
        (SELECT count(*) FROM lessons_lesson l WHERE l.parent_class_id = c.id AND l.access_mode <> 'draft')::bigint AS lessons,
        (SELECT count(*) FROM lessons_lesson l
@@ -31,7 +31,7 @@ ORDER BY subject_name, c.id;
 
 -- name: LearnerSetupContext :one
 -- A learner's own set-up: its class level, curriculum, country and the level's exam board.
-SELECT s.class_level_id AS level_id, cl.name AS level_name, t.name AS curriculum, co.code AS country,
+SELECT s.class_level_id AS level_id, cl.name AS level_name, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS curriculum, co.code AS country,
        COALESCE(x.board, '')::text AS board
 FROM account_setups s
 JOIN curriculum_classlevel cl ON cl.id = s.class_level_id

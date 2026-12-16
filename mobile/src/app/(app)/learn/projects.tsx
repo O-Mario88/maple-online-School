@@ -64,7 +64,7 @@ function NewProject({ page, s, open, onClose, onPropose }: { page: Page; s?: Pro
       <View style={[styles.scrim, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>Propose a new project</Text>
-          <Text style={styles.sheetSub}>Your teacher approves it and links it to the right NCDC competencies.</Text>
+          <Text style={styles.sheetSub}>Your teacher approves it and links it to the right CBC competencies.</Text>
           <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="Project title, e.g. Clean Water for Our Village" placeholderTextColor={Maple.secondary} accessibilityLabel="Project title" />
           <View style={styles.chips}>
             {page.subjects.map((x) => (
@@ -110,7 +110,7 @@ function Desktop({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () =
         <Text style={styles.title} {...PAGE_TITLE}>
           Projects
         </Text>
-        <Text style={styles.sub}>Explore, create, and submit projects that build real-world skills and NCDC competencies.</Text>
+        <Text style={styles.sub}>Explore, create, and submit projects that build real-world skills and CBC competencies.</Text>
       </View>
       <View style={styles.subjectPos}>
         <SubjectMenu page={page} s={s} />
@@ -166,7 +166,7 @@ function Phone({ page, s, onNew }: { page: Page; s: ProjectsState; onNew: () => 
                 <Text style={styles.titleP} {...PAGE_TITLE}>
                   Projects
                 </Text>
-                <Text style={styles.subP}>Real-world projects that build your NCDC competencies.</Text>
+                <Text style={styles.subP}>Real-world projects that build your CBC competencies.</Text>
               </View>
               <Pressable style={styles.newBtnP} onPress={onNew} accessibilityRole="button" accessibilityLabel="New project">
                 <Icon name="plus" size={18} color={Maple.surface} />
@@ -199,11 +199,11 @@ function LiveProjectsDesign() {
   }
   if (page.projects.length === 0) {
     return (
-      <Screen title="Projects" subtitle="Explore, create, and submit projects that build real-world skills and NCDC competencies.">
+      <Screen title="Projects" subtitle="Explore, create, and submit projects that build real-world skills and CBC competencies.">
         <EmptyState
           icon="sparkle"
           title="No projects assigned yet"
-          body="Your teacher's NCDC competency projects appear here, or you can propose a project idea."
+          body="Your teacher's CBC competency projects appear here, or you can propose a project idea."
           action={<Button label="Propose a project" icon="plus" onPress={() => setNewOpen(true)} />}
         />
         <NewProject

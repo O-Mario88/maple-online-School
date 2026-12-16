@@ -419,7 +419,7 @@ export function MasteryIntelligenceSection() {
         {drill ? (
           <View style={st.sheetBody}>
             <Type role="bodySecondary">
-              {`Showing ${drill.focus === 'overall' ? 'all qualifying mastery evidence' : `${drill.focus.replace('_', ' ')} evidence`} for ${drill.subject.subject_name} (${drill.subject.academic_class || 'Uganda NCDC'}).`}
+              {`Showing ${drill.focus === 'overall' ? 'all qualifying mastery evidence' : `${drill.focus.replace('_', ' ')} evidence`} for ${drill.subject.subject_name} (${drill.subject.academic_class || 'Uganda CBC'}).`}
             </Type>
             <View style={st.sheetMetrics}>
               <Badge label={`Assignments: ${formatPct(drill.subject.assignment_mastery_pct)}`} tone="accent" />

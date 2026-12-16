@@ -86,9 +86,22 @@ export interface ExploreSources {
 
 /** The catalogue's kinds as the page's categories; short lessons wait for the shorts feed. */
 const KINDS: Readonly<Partial<Record<Item['kind'], Kind>>> = { course: 'Subjects', paper: 'Past Papers', live: 'Live Classes', bootcamp: 'Live Classes' };
-/** The design's order of boards. */
-const BOARDS: readonly Curriculum[] = ['UNEB', 'KCSE', 'WAEC', 'IGCSE', 'IB', 'Common Core', 'Cambridge'];
-const COUNTRY_BOARDS: Readonly<Record<string, Curriculum>> = { UG: 'UNEB', KE: 'KCSE', NG: 'WAEC', GH: 'WAEC' };
+/**
+ * The curriculum a catalogue board stands for, where it has its own name: Uganda's is Uganda CBC, which UNEB examines.
+ * Other boards are named as the catalogue names them.
+ */
+const CURRICULUM_OF_BOARD: Readonly<Record<string, { name: Curriculum; short: string }>> = { UNEB: { name: 'Uganda CBC', short: 'CBC' } };
+const curriculumOf = (board: string): Curriculum => CURRICULUM_OF_BOARD[board]?.name ?? board;
+/** The design's order of curricula. */
+const BOARDS: readonly Curriculum[] = ['Uganda CBC', 'KCSE', 'WAEC', 'IGCSE', 'IB', 'Common Core', 'Cambridge'];
+const COUNTRY_BOARDS: Readonly<Record<string, Curriculum>> = { UG: 'Uganda CBC', KE: 'KCSE', NG: 'WAEC', GH: 'WAEC' };
+
+/** A card's badge: a past paper names the body that set it; anything else names the curriculum it teaches. */
+function badgeOf(i: Item, kind: Kind): string {
+  const own = CURRICULUM_OF_BOARD[i.board];
+  const badge = i.board === ANY_CURRICULUM || i.meta.includes(i.board) ? i.meta : `${i.board} • ${i.meta}`;
+  return own && kind !== 'Past Papers' ? badge.replace(i.board, own.short) : badge;
+}
 const CATEGORIES: readonly ExploreCategory[] = [
   { kind: 'Subjects', icon: 'book', tone: 'blue', note: 'Full subjects by top teachers', href: '/learn/explore' },
   { kind: 'Past Papers', icon: 'clipboard', tone: 'purple', note: 'Real exams with marking', href: '/learn/past-papers' },
@@ -115,12 +128,11 @@ export function localStamp(d: Date): string {
 
 function courseFrom(i: Item, kind: Kind, base: string): ExploreCourse {
   const image = (url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
-  const boardShown = i.board === ANY_CURRICULUM || i.meta.includes(i.board);
   return {
     id: i.slug,
     title: i.title,
     kind,
-    curriculum: i.board,
+    curriculum: curriculumOf(i.board),
     subject: i.subject,
     level: i.level,
     rating: i.reviews > 0 ? i.rating : 0,
@@ -130,7 +142,7 @@ function courseFrom(i: Item, kind: Kind, base: string): ExploreCourse {
     teacher: i.teacher,
     photo: image(i.photo_url),
     face: image(i.teacher_photo_url),
-    badge: boardShown ? i.meta : `${i.board} • ${i.meta}`,
+    badge: badgeOf(i, kind),
     size: null,
     lessons: null,
     href: i.has_page ? { pathname: '/courses/[slug]', params: { slug: i.slug } } : null,

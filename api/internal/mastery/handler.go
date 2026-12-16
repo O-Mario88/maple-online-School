@@ -151,8 +151,8 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 				TopicID:           strconv.FormatInt(topicID, 10),
 				TopicName:         topicName,
 				Title:             topicName,
-				Description:       fmt.Sprintf("Demonstrate Uganda NCDC competency in %s (%s).", topicName, subName),
-				SourceReference:   fmt.Sprintf("Uganda NCDC %s %s", className, subName),
+				Description:       fmt.Sprintf("Demonstrate Uganda CBC competency in %s (%s).", topicName, subName),
+				SourceReference:   fmt.Sprintf("Uganda CBC %s %s", className, subName),
 				EvidencePlan: &EvidencePlanPayload{
 					SkillID:              skillID,
 					RequiredAssignments:  2,

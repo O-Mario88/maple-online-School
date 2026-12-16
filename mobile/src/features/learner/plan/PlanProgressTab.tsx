@@ -37,7 +37,7 @@ type SubView = 'tree' | 'mastery' | 'overview' | 'subjects' | 'skills' | 'portfo
 const SUB_VIEWS: readonly { key: SubView; label: string; icon: IconName }[] = [
   { key: 'tree', label: 'Skill Tree', icon: 'share' },
   { key: 'mastery', label: 'Mastery Matrix & Gaps', icon: 'target' },
-  { key: 'overview', label: 'NCDC Measures', icon: 'chart' },
+  { key: 'overview', label: 'CBC Measures', icon: 'chart' },
   { key: 'subjects', label: 'Subjects & Outcomes', icon: 'book' },
   { key: 'skills', label: 'Generic Skills', icon: 'bulb' },
   { key: 'portfolio', label: 'Portfolio', icon: 'folder' },
@@ -93,7 +93,7 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
       ) : sub === 'portfolio' ? (
         <ProgressPortfolio />
       ) : progress.isPending ? (
-        <Loading label="Loading your NCDC progress" />
+        <Loading label="Loading your CBC progress" />
       ) : progress.isError ? (
         <View style={st.errorBox}>
           <ErrorText message={progress.error.message} />

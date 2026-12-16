@@ -219,7 +219,7 @@ export const assignments = [
     state: 'graded' as AssignmentState,
     max: 20,
     score: 17,
-    feedback: 'Strong NCDC competency working. Watch the sign when expanding −(x − 3).',
+    feedback: 'Strong CBC competency working. Watch the sign when expanding −(x − 3).',
     rubric: [
       { criterion: 'Method', score: 8, max: 8 },
       { criterion: 'Accuracy', score: 6, max: 8 },

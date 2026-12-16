@@ -102,8 +102,8 @@ export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
         <Text style={styles.heroTitle} {...PAGE_TITLE}>
           Digital Library
         </Text>
-        <Text style={styles.heroTag}>Uganda NCDC Curriculum · P4–S6</Text>
-        <Text style={styles.heroText}>NCDC-aligned textbooks, notes, past papers and videos organized by level, class, subject and topic.</Text>
+        <Text style={styles.heroTag}>Uganda CBC · P4–S6</Text>
+        <Text style={styles.heroText}>CBC-aligned textbooks, notes, past papers and videos organized by level, class, subject and topic.</Text>
         <View style={styles.heroSearch}>
           <Icon name="search" size={15} color={BODY} />
           <TextInput style={styles.heroInput} value={s.query} onChangeText={s.setQuery} placeholder="Search books, topics, or authors..." placeholderTextColor={Maple.secondary} accessibilityLabel="Search the library" />
@@ -148,7 +148,7 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
     ? 'Primary (P4–P7 · Maple CBC)'
     : s.level === 'Senior 5' || s.level === 'Senior 6'
       ? 'Advanced Secondary (S5–S6 · UNEB)'
-      : 'Lower Secondary (S1–S4 · NCDC)';
+      : 'Lower Secondary (S1–S4 · CBC)';
   return (
     <View style={styles.levels}>
       <Text style={styles.levelsTitle}>{`Browse by Class · ${band}`}</Text>

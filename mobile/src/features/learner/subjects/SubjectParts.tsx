@@ -100,7 +100,7 @@ export function SubjectRow({ subject, total, selected, onPress, asLink, divided 
 
 /** A digital book: its cover, what it is, how far the learner read, and the button that opens it in the reader. */
 export function BookCard({ book, percent, curriculum }: { book: SubjectResource; percent: number | null; curriculum: string }) {
-  const line = ['Digital Book', curriculum && `${curriculum} Curriculum`, book.topic_name].filter(Boolean).join(' · ');
+  const line = ['Digital Book', curriculum, book.topic_name].filter(Boolean).join(' · ');
   const open = () => openResource({ kind: 'item', id: book.id });
   const cover = coverSource(book.cover, API_URL);
   return (

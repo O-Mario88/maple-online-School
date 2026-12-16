@@ -187,7 +187,7 @@ function Desktop({ c, s, live }: { c: Course; s: State; live?: Live }) {
               <Text style={styles.modTitle}>{cur.title}</Text>
               {cur.sub ? <Text style={styles.modSub}>{cur.sub}</Text> : null}
               <View style={styles.outcomes}>
-                {cur.outcomes.length > 0 ? <Text style={styles.outTitle}>NCDC learning outcomes</Text> : null}
+                {cur.outcomes.length > 0 ? <Text style={styles.outTitle}>Learning outcomes</Text> : null}
                 {cur.outcomes.map((o) => (
                   <View key={o} style={styles.outRow}>
                     <DomainChip domain={domainOf(o)} />
