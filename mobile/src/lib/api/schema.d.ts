@@ -44362,7 +44362,7 @@ export interface components {
             id: number;
             /** Format: int64 */
             paper_id: number;
-            /** @description e.g. UCE Mathematics - 2023 Paper 1 */
+            /** @description e.g. UCE Mathematics 2023 – P1 */
             title: string;
             answered: number;
             correct: number;

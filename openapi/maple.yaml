@@ -17434,7 +17434,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         paper_id: { type: integer, format: int64 }
-        title: { type: string, description: "e.g. UCE Mathematics - 2023 Paper 1" }
+        title: { type: string, description: "e.g. UCE Mathematics 2023 – P1" }
         answered: { type: integer }
         correct: { type: integer }
         total: { type: integer, description: The questions on the paper. }

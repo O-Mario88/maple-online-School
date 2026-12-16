@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -118,6 +119,14 @@ type Topic struct {
 // Title is how a paper is named ("UCE Mathematics - 2023 Paper 1"), from its exam, subject, year and paper.
 func Title(exam, subject string, year int, paper string) string {
 	return fmt.Sprintf("%s %s - %d %s", exam, subject, year, paper)
+}
+
+// AttemptTitle names the paper an attempt was on as the learner's record shows it: "UCE Physics 2022 – P1".
+func AttemptTitle(exam, subject string, year int, paper string) string {
+	if n, ok := strings.CutPrefix(paper, "Paper "); ok {
+		paper = "P" + n
+	}
+	return fmt.Sprintf("%s %s %d – %s", exam, subject, year, paper)
 }
 
 type Handler struct {

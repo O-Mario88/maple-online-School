@@ -141,7 +141,6 @@ for (const size of SIZES)
       test.describe.configure({ mode: 'serial' });
       let sample: Page;
       let live: Page;
-      let token: string | null = null;
       const contextOptions = {
         viewport: size.viewport,
         deviceScaleFactor: 1,
@@ -150,12 +149,12 @@ for (const size of SIZES)
         reducedMotion: 'reduce' as const,
         ...(size.name === 'phone' ? { isMobile: true, hasTouch: true } : {}),
       };
-      /** A real-build tab signed in as the role. */
-      const signedIn = async (tab: Page) => {
-        if (token === null) return;
+      /** A real-build tab signed in with a refresh token of its own (a token used twice ends its session). */
+      const signedIn = async (tab: Page, refresh: string | null) => {
+        if (refresh === null) return;
         await tab.goto(`${LIVE}/sign-in`);
         await settle(tab);
-        await tab.evaluate((t) => sessionStorage.setItem('maple.refresh', t), token);
+        await tab.evaluate((t) => sessionStorage.setItem('maple.refresh', t), refresh);
       };
 
       /** A signed-in real-build tab of its own whose clock stays at the moment given (Kampala). */
@@ -164,7 +163,7 @@ for (const size of SIZES)
         if (!browser) throw new Error('No browser to open a tab at the sample moment in.');
         const tab = await (await browser.newContext(contextOptions)).newPage();
         await tab.clock.setFixedTime(new Date(`${moment}:00+03:00`));
-        await signedIn(tab);
+        await signedIn(tab, role === 'NONE' ? null : await refreshToken(role));
         return tab;
       };
 
@@ -173,8 +172,7 @@ for (const size of SIZES)
         sample = await ctx.newPage();
         live = await ctx.newPage();
         if (role === 'NONE') return;
-        token = await refreshToken(role);
-        await signedIn(live);
+        await signedIn(live, await refreshToken(role));
       });
 
       for (const p of PAGES.filter((x) => x.role === role)) {

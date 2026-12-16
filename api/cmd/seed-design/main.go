@@ -186,6 +186,11 @@ func run() error {
 		return fmt.Errorf("practice paper: %w", err)
 	}
 	fmt.Printf("Stored the exam simulator's practice paper: %d questions.\n", examQuestions)
+	practicePapers, err := seedLearnerPastPapers(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("learner past papers: %w", err)
+	}
+	fmt.Printf("Stored the learner's past papers list: %d papers, their saved papers and practice record.\n", practicePapers)
 	studyTime, err := seedAccount(ctx, pool, exported, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("learner account: %w", err)

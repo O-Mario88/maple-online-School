@@ -234,7 +234,7 @@ func (h *Handler) store(r *http.Request, user int64, paper Paper, in attemptIn, 
 		return Attempt{}, err
 	}
 	return Attempt{
-		ID: row.ID, PaperID: paper.ID, Title: Title(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Answered: answered,
+		ID: row.ID, PaperID: paper.ID, Title: AttemptTitle(paper.Exam, paper.SubjectName, paper.Year, paper.Paper), Answered: answered,
 		Correct: correct, Total: total, Percent: percent(correct, total), Completed: in.Completed, At: row.CreatedAt.Time,
 	}, nil
 }
@@ -261,7 +261,7 @@ func (h *Handler) record(w http.ResponseWriter, r *http.Request) {
 	attempts := make([]Attempt, 0, len(rows))
 	for _, a := range rows {
 		attempts = append(attempts, Attempt{
-			ID: a.ID, PaperID: a.PaperID, Title: Title(a.Exam, a.SubjectName, int(a.Year), a.Paper), Answered: int(a.Answered),
+			ID: a.ID, PaperID: a.PaperID, Title: AttemptTitle(a.Exam, a.SubjectName, int(a.Year), a.Paper), Answered: int(a.Answered),
 			Correct: int(a.Correct), Total: int(a.Total), Percent: percent(int(a.Correct), int(a.Total)), Completed: a.Completed, At: a.CreatedAt.Time,
 		})
 	}
