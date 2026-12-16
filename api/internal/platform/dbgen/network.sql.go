@@ -505,20 +505,6 @@ func (q *Queries) RecordView(ctx context.Context, arg RecordViewParams) error {
 	return err
 }
 
-const saveSchool = `-- name: SaveSchool :exec
-INSERT INTO network_saves (user_id, school_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
-`
-
-type SaveSchoolParams struct {
-	UserID   int64
-	SchoolID int64
-}
-
-func (q *Queries) SaveSchool(ctx context.Context, arg SaveSchoolParams) error {
-	_, err := q.db.Exec(ctx, saveSchool, arg.UserID, arg.SchoolID)
-	return err
-}
-
 const saveApplicationDraft = `-- name: SaveApplicationDraft :execrows
 UPDATE network_applications SET draft = $3, draft_step = $4
 WHERE id = $1 AND user_id = $2 AND status = 'started'
@@ -543,6 +529,20 @@ func (q *Queries) SaveApplicationDraft(ctx context.Context, arg SaveApplicationD
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveSchool = `-- name: SaveSchool :exec
+INSERT INTO network_saves (user_id, school_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type SaveSchoolParams struct {
+	UserID   int64
+	SchoolID int64
+}
+
+func (q *Queries) SaveSchool(ctx context.Context, arg SaveSchoolParams) error {
+	_, err := q.db.Exec(ctx, saveSchool, arg.UserID, arg.SchoolID)
+	return err
 }
 
 const schoolTotals = `-- name: SchoolTotals :one

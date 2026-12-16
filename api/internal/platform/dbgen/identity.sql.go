@@ -128,7 +128,7 @@ type UserByEmailRow struct {
 	IsActive       bool
 	EmailVerified  bool
 	GuardianStatus string
-	PhotoKey       *string
+	PhotoKey       pgtype.Text
 }
 
 // Match case-insensitively so "Student.A@..." and "student.a@..." are the same login.
@@ -166,7 +166,7 @@ type UserByIDRow struct {
 	IsActive       bool
 	EmailVerified  bool
 	GuardianStatus string
-	PhotoKey       *string
+	PhotoKey       pgtype.Text
 }
 
 func (q *Queries) UserByID(ctx context.Context, id int64) (UserByIDRow, error) {

@@ -155,8 +155,16 @@ type CountVisibleAssessmentsParams struct {
 	PublishedOnly bool
 }
 
+// Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
+// only work set for a class they are enrolled in, or a class space they joined (assessment_classes).
 func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleAssessmentsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countVisibleAssessments, arg.AsLearner, arg.ViewerID, arg.SchoolIds, arg.LearnerIds, arg.PublishedOnly)
+	row := q.db.QueryRow(ctx, countVisibleAssessments,
+		arg.AsLearner,
+		arg.ViewerID,
+		arg.SchoolIds,
+		arg.LearnerIds,
+		arg.PublishedOnly,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -317,7 +325,7 @@ SELECT a.id, a.title, a.instructions, a.type, a.source, a.max_score, a.is_publis
        a.builder_config
 FROM assessments_assessment a
 WHERE a.id = $1
-  AND (((NOT $2::boolean
+  AND ((NOT $2::boolean
          AND (a.created_by_id = $3
               OR EXISTS (SELECT 1 FROM institutions_institutionmembership m
                          WHERE m.user_id = a.created_by_id AND m.status = 'active'
@@ -330,7 +338,7 @@ WHERE a.id = $1
                                     WHERE e.enrolled_class_id = COALESCE(t.class_id, s.class_id) AND e.status = 'active'
                                       AND e.student_id = ANY($5::bigint[]))
                             OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
-                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($5::bigint[])))))))
+                                       WHERE sm.space_id = t.space_id AND sm.student_id = ANY($5::bigint[]))))))
   AND (NOT $6::boolean OR a.is_published)
 `
 
@@ -812,7 +820,7 @@ SELECT $1, unnest($2::bigint[])
 `
 
 type SetAssessmentSpacesParams struct {
-	AssessmentID interface{}
+	AssessmentID int64
 	SpaceIds     []int64
 }
 
