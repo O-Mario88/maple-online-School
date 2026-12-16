@@ -12,9 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The design's Explore catalogue (publicPages.catalogue in the sample pages), stored as real catalogue
+// The design's public Explore catalogue (publicPages.catalogue in the sample pages), stored as real catalogue
 // items (internal/catalogue) so the app draws Explore from the API exactly as designed. Ratings and
-// review counts are counted by the API from learners' reviews, so the design's numbers aren't stored.
+// review counts are counted by the API from learners' reviews, so the design's numbers aren't stored. The
+// signed-in learner's Explore has its own sample (learnerexplore.go), so these are listed only publicly.
 
 type catalogueEntry struct {
 	Popularity int32    `json:"popularity"`
@@ -97,8 +98,8 @@ func seedCatalogue(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, a
 		}
 		for _, it := range c.items {
 			if _, err := tx.Exec(ctx, `INSERT INTO catalogue_items (slug, kind, title, board, country, level, subject, teacher_name,
-				teacher_photo_asset, photo_asset, meta, tint, price_ugx, was_ugx, popularity)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+				teacher_photo_asset, photo_asset, meta, tint, price_ugx, was_ugx, popularity, listing)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'public')`,
 				it.slug, it.kind, it.title, it.board, it.country, it.level, it.subject, it.teacher,
 				it.face, it.photo, it.meta, it.tint, it.price, it.was, it.popularity); err != nil {
 				return fmt.Errorf("catalogue item %s: %w", it.title, err)

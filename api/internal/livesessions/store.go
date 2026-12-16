@@ -85,27 +85,46 @@ func (s *PostgresStore) ListSessions(ctx context.Context, v Viewer, status *stri
 	return out, count, err
 }
 
-// withLevels names each session's class level.
+// withLevels names each session's class level and the school day's lesson period it starts on (in Kampala time,
+// numbered without the breaks, which have a label).
 func (s *PostgresStore) withLevels(ctx context.Context, sessions []Session) ([]Session, error) {
+	ids := make([]int64, len(sessions))
 	classes := make([]int64, len(sessions))
+	starts := make([]*time.Time, len(sessions))
 	for i, x := range sessions {
-		classes[i] = x.class
+		ids[i], classes[i], starts[i] = x.ID, x.class, x.ScheduledStart
 	}
-	rows, err := s.pool.Query(ctx, `SELECT c.id, cl.name FROM classes_class c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id WHERE c.id = ANY($1)`, classes)
+	rows, err := s.pool.Query(ctx, `
+		SELECT x.session, cl.name, p.n
+		FROM unnest($1::bigint[], $2::bigint[], $3::timestamptz[]) AS x(session, class, start)
+		JOIN classes_class c ON c.id = x.class
+		JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		LEFT JOIN LATERAL (
+		  SELECT o.n FROM (SELECT starts, row_number() OVER (ORDER BY starts)::int AS n
+		                   FROM school_timetable_periods WHERE institution_id = c.institution_id AND label = '') o
+		  WHERE o.starts = (x.start AT TIME ZONE 'Africa/Kampala')::time) p ON true`, ids, classes, starts)
 	if err != nil {
 		return nil, fmt.Errorf("class levels: %w", err)
 	}
-	levels := map[int64]string{}
+	type place struct {
+		level  string
+		period *int32
+	}
+	places := map[int64]place{}
 	var (
-		id   int64
-		name string
+		id     int64
+		name   string
+		period *int32
 	)
-	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { levels[id] = name; return nil }); err != nil {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name, &period}, func() error {
+		places[id] = place{level: name, period: period}
+		return nil
+	}); err != nil {
 		return nil, fmt.Errorf("class levels: %w", err)
 	}
 	out := make([]Session, len(sessions))
 	for i, x := range sessions {
-		x.Level = levels[x.class]
+		x.Level, x.Period = places[x.ID].level, places[x.ID].period
 		out[i] = x
 	}
 	return out, nil

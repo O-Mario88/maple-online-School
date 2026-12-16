@@ -526,6 +526,14 @@ type CareerRequest struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type CatalogueAssignment struct {
+	LearnerID  int64
+	ItemID     int64
+	TeacherID  pgtype.Int8
+	AssignedBy string
+	AssignedAt pgtype.Timestamptz
+}
+
 type CatalogueCoursePage struct {
 	ItemID          int64
 	Badge           string
@@ -565,6 +573,19 @@ type CatalogueItem struct {
 	TeacherID         pgtype.Int8
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
+	EducationLevelID  pgtype.Int8
+	ClassLevel        string
+	SizeCount         pgtype.Int4
+	LearnersBefore    int32
+	AddedOn           pgtype.Date
+	Listing           string
+}
+
+type CatalogueProgress struct {
+	LearnerID int64
+	ItemID    int64
+	Progress  pgtype.Numeric
+	UpdatedAt pgtype.Timestamptz
 }
 
 type CatalogueReview struct {
@@ -1606,10 +1627,11 @@ type CurriculumCurriculumversion struct {
 }
 
 type CurriculumEducationlevel struct {
-	ID        int64
-	Name      string
-	TrackID   int64
-	IsPrimary bool
+	ID           int64
+	Name         string
+	TrackID      int64
+	IsPrimary    bool
+	LearnerLabel string
 }
 
 type CurriculumFrameworkElement struct {
@@ -2756,6 +2778,16 @@ type LearnerBillingPurchase struct {
 type LearnerCompass struct {
 	AccountID int64
 	State     []byte
+	UpdatedAt pgtype.Timestamptz
+}
+
+type LearnerDayGoal struct {
+	ID        int64
+	LearnerID int64
+	Day       pgtype.Date
+	Position  int16
+	Label     string
+	Done      bool
 	UpdatedAt pgtype.Timestamptz
 }
 
@@ -5245,6 +5277,7 @@ type PracticePaper struct {
 	VideoAsset        pgtype.Text
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
+	TotalMarks        pgtype.Int4
 }
 
 type PracticePaperSafe struct {

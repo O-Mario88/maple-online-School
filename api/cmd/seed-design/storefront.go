@@ -206,10 +206,11 @@ func seedStorefront(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, 
 			string(s.badges), string(s.credentials)); err != nil {
 			return fmt.Errorf("storefront %s: %w", s.handle, err)
 		}
+		// The storefront's courses are the public sample's; the signed-in learner's Explore has its own (learnerexplore.go).
 		for _, c := range s.courses {
 			if _, err := tx.Exec(ctx, `INSERT INTO catalogue_items (slug, kind, title, board, level, subject, teacher_name, teacher_id,
-				teacher_photo_asset, photo_asset, meta, tint, price_ugx, was_ugx)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+				teacher_photo_asset, photo_asset, meta, tint, price_ugx, was_ugx, listing)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'public')`,
 				c.slug, c.kind, c.title, c.board, c.level, c.subject, c.teacher, teacher,
 				nullIfEmpty(s.avatar), nullIfEmpty(c.photo), c.meta, c.tint, c.price, c.was); err != nil {
 				return fmt.Errorf("storefront course %s: %w", c.title, err)

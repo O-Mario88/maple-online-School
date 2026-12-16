@@ -108,6 +108,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathHome, h.get)
 		r.Put(pathGoal, h.putGoal)
+		r.Get(pathDayGoals, h.dayGoals)
+		r.Put(pathDayGoals+"{id}/", h.tickDayGoal)
 	})
 }
 

@@ -59,6 +59,42 @@ func (q *Queries) LearnerActivityDays(ctx context.Context, learnerID int64) ([]p
 	return items, nil
 }
 
+const learnerDayGoals = `-- name: LearnerDayGoals :many
+SELECT id, label, done FROM learner_day_goals WHERE learner_id = $1 AND day = $2 ORDER BY position
+`
+
+type LearnerDayGoalsParams struct {
+	LearnerID int64
+	Day       pgtype.Date
+}
+
+type LearnerDayGoalsRow struct {
+	ID    int64
+	Label string
+	Done  bool
+}
+
+// A learner's goals for one day, in order (migration 00297).
+func (q *Queries) LearnerDayGoals(ctx context.Context, arg LearnerDayGoalsParams) ([]LearnerDayGoalsRow, error) {
+	rows, err := q.db.Query(ctx, learnerDayGoals, arg.LearnerID, arg.Day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerDayGoalsRow{}
+	for rows.Next() {
+		var i LearnerDayGoalsRow
+		if err := rows.Scan(&i.ID, &i.Label, &i.Done); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const learnerReading = `-- name: LearnerReading :one
 SELECT i.id, i.title, COALESCE(s.name, '')::text AS subject, COALESCE(t.name, '')::text AS topic,
        e.completion_percentage, COALESCE(i.thumbnail, '')::text AS thumbnail
@@ -165,6 +201,30 @@ func (q *Queries) LearnerTermTarget(ctx context.Context, accountID int64) (int32
 	var term_target int32
 	err := row.Scan(&term_target)
 	return term_target, err
+}
+
+const setLearnerDayGoalDone = `-- name: SetLearnerDayGoalDone :one
+UPDATE learner_day_goals SET done = $3, updated_at = now() WHERE id = $1 AND learner_id = $2 RETURNING id, label, done
+`
+
+type SetLearnerDayGoalDoneParams struct {
+	ID        int64
+	LearnerID int64
+	Done      bool
+}
+
+type SetLearnerDayGoalDoneRow struct {
+	ID    int64
+	Label string
+	Done  bool
+}
+
+// Ticks one of the learner's own day goals on or off; no row when it isn't theirs.
+func (q *Queries) SetLearnerDayGoalDone(ctx context.Context, arg SetLearnerDayGoalDoneParams) (SetLearnerDayGoalDoneRow, error) {
+	row := q.db.QueryRow(ctx, setLearnerDayGoalDone, arg.ID, arg.LearnerID, arg.Done)
+	var i SetLearnerDayGoalDoneRow
+	err := row.Scan(&i.ID, &i.Label, &i.Done)
+	return i, err
 }
 
 const setLearnerTermTarget = `-- name: SetLearnerTermTarget :exec

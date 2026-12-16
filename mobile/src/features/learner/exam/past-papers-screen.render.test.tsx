@@ -28,6 +28,7 @@ const mockPaper = (id: number, exam: string, subject: string, year: number, pape
   section: 'Section A',
   minutes: 150,
   questions: 40,
+  marks: 40,
   saved,
   label: 'unclassified',
 });

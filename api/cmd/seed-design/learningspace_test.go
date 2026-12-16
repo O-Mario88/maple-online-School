@@ -46,10 +46,11 @@ func TestTheNetworkHomeSampleGivesTheFeaturedSchoolPeopleAndTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.featured != "riverside" {
-		t.Errorf("the featured school is the listed one its name starts with: %q", got.featured)
+	if got.featured != "Riverside Secondary School" {
+		t.Errorf("the featured school is the one the sample names, not another Riverside: %q", got.featured)
 	}
-	if len(got.people) != 2 || got.people[0].Name != "Samuel N." || got.people[1].Role != "Teacher" || got.people[1].Avatar.Path != "assets/images/mock/home-teacher-2.png" {
+	if len(got.people) != 2 || got.people[0].Name != "Samuel N." || got.people[1].Role != "Teacher" || got.people[1].Avatar.Path != "assets/images/mock/home-teacher-2.png" ||
+		got.people[0].Place != "Hillview Secondary" || got.people[1].Place != "Greenfields School" {
 		t.Errorf("the people: %+v", got.people)
 	}
 	if len(got.tags) != 1 || got.tags[0].Tag != "#STEMEducation" || got.tags[0].Posts != 2400 {

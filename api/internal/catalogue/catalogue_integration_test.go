@@ -179,12 +179,14 @@ func TestVisitorsOpenACoursePage(t *testing.T) {
 }
 
 // boardItem adds a published catalogue item set by board.
-func boardItem(t *testing.T, w *testkit.World, slug, board string) {
+func boardItem(t *testing.T, w *testkit.World, slug, board string) int64 {
 	t.Helper()
-	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO catalogue_items (slug, kind, title, board, level, subject, teacher_name, meta, popularity, published)
-		VALUES ($1, 'course', 'Test ' || $1, $2, 'Any level', 'Mathematics', 'Mr. Kato', $2, 50, true)`, slug, board); err != nil {
+	var id int64
+	if err := w.Pool.QueryRow(context.Background(), `INSERT INTO catalogue_items (slug, kind, title, board, level, subject, teacher_name, meta, popularity, published)
+		VALUES ($1, 'course', 'Test ' || $1, $2, 'Any level', 'Mathematics', 'Mr. Kato', $2, 50, true) RETURNING id`, slug, board).Scan(&id); err != nil {
 		t.Fatalf("catalogue item %s: %v", slug, err)
 	}
+	return id
 }
 
 // Every catalogue item is tied to the curriculum its board stands for (docs/global-curriculum.md, G4): Uganda's for
@@ -260,5 +262,67 @@ func TestALearnerSeesOnlyTheirCurriculumsCatalogue(t *testing.T) {
 	}
 	if code, _ := w.Call(0, http.MethodGet, "/api/v1/learner/catalogue/", nil); code != http.StatusUnauthorized {
 		t.Errorf("a learner's catalogue needs them signed in: %d", code)
+	}
+}
+
+// A learner's Explore shows each item's class, stage, size and learners, how far they are through it and the teacher
+// who set it them, and the stages of their curriculum with their own first; items listed only publicly stay off it and
+// items only for learners stay off the public catalogue (migration 00297).
+func TestALearnersExploreCarriesClassStageProgressAndAssignments(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := w.Pool.Exec(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s3 := boardItem(t, w, "test-s3", "UNEB")
+	p7 := boardItem(t, w, "test-p7", "UNEB")
+	public := boardItem(t, w, "test-public", "UNEB")
+	stage := `(SELECT l.id FROM curriculum_educationlevel l JOIN curriculum_curriculumtrack t ON t.id = l.track_id WHERE t.code = 'UG_CBC' AND l.name = $2)`
+	exec(`UPDATE catalogue_items SET education_level_id = `+stage+`, class_level = 'S3', size_count = 36, learners_before = 100,
+		added_on = '2026-10-30', listing = 'learners' WHERE id = $1`, s3, "Lower Secondary")
+	exec(`UPDATE catalogue_items SET education_level_id = `+stage+`, class_level = 'P7' WHERE id = $1`, p7, "Primary")
+	exec(`UPDATE catalogue_items SET listing = 'public' WHERE id = $1`, public)
+
+	learner, other := w.Person("student", "", 0), w.Person("student", "", 0)
+	for _, who := range []int64{learner, other} {
+		exec(`INSERT INTO account_setups (account_id, track_id, class_level_id)
+			SELECT $1, t.id, cl.id FROM curriculum_curriculumtrack t JOIN curriculum_educationlevel el ON el.track_id = t.id
+			JOIN curriculum_classlevel cl ON cl.level_id = el.id WHERE t.code = 'UG_CBC' AND cl.name = 'S3'`, who)
+	}
+	exec(`INSERT INTO catalogue_progress (learner_id, item_id, progress) VALUES ($1, $3, 0.42), ($2, $3, 0.1)`, learner, other, s3)
+	exec(`INSERT INTO catalogue_assignments (learner_id, item_id, assigned_by) VALUES ($1, $2, 'Mr. Daniel Ssempala')`, learner, s3)
+
+	code, b := w.Call(learner, http.MethodGet, "/api/v1/learner/catalogue/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("the learner's catalogue: %d %v", code, b)
+	}
+	got := row(b, s3)
+	if got == nil || got["class_level"] != "S3" || got["stage"] != "Lower Secondary (S1–S4)" || got["size"] != float64(36) ||
+		got["learners"] != float64(102) || got["added_on"] != "2026-10-30" || got["progress"] != 0.42 || got["assigned_by"] != "Mr. Daniel Ssempala" {
+		t.Errorf("the S3 item as the learner sees it: %v", got)
+	}
+	if got := row(b, p7); got == nil || got["stage"] != "Primary (P4–P7 · Maple CBC)" || got["size"] != nil || got["progress"] != float64(0) ||
+		got["assigned_by"] != "" || got["added_on"] != nil {
+		t.Errorf("the P7 item, with nothing of the learner's: %v", got)
+	}
+	if row(b, public) != nil {
+		t.Error("an item listed only publicly stays off the learner's Explore")
+	}
+	if stages := b["stages"].([]any); len(stages) != 2 || stages[0] != "Lower Secondary (S1–S4)" || stages[1] != "Primary (P4–P7 · Maple CBC)" {
+		t.Errorf("their own stage first, then the stages with items: %v", stages)
+	}
+	if b["class"] != "S3" {
+		t.Errorf("their own class: %v", b["class"])
+	}
+	if _, theirs := w.Call(other, http.MethodGet, "/api/v1/learner/catalogue/", nil); row(theirs, s3)["progress"] != 0.1 || row(theirs, s3)["assigned_by"] != "" {
+		t.Errorf("another learner sees their own progress and no one else's teacher: %v", row(theirs, s3))
+	}
+
+	_, pub := w.Call(0, http.MethodGet, "/api/v1/catalogue/", nil)
+	if row(pub, s3) != nil || row(pub, public) == nil {
+		t.Error("the public catalogue lists items for everyone and public ones, never those only for learners")
 	}
 }

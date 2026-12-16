@@ -53,6 +53,7 @@ const paper = (id: number, board: string, slug: string): PracticePaper => ({
   section: '',
   minutes: 60,
   questions: 20,
+  marks: 20,
   saved: false,
   label: 'unclassified',
 });

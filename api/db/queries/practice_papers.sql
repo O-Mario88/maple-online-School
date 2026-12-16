@@ -7,6 +7,7 @@
 -- (migration 00288); a curriculum of 0 leaves only the latter.
 SELECT p.id, p.board, p.subject, p.year, p.paper, p.exam, p.subject_name, p.section, p.minutes,
        (SELECT count(*) FROM practice_questions q WHERE q.paper_id = p.id)::bigint AS questions,
+       p.total_marks,
        EXISTS (SELECT 1 FROM practice_paper_saves s WHERE s.paper_id = p.id AND s.user_id = sqlc.arg(user_id)) AS saved,
        COALESCE((SELECT pp.paper_label FROM past_papers pp WHERE pp.board = p.board AND pp.subject = p.subject AND pp.year = p.year),
                 'unclassified')::text AS label

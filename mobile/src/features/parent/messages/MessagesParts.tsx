@@ -91,7 +91,7 @@ function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: str
         </Pressable>
       ) : null}
       <View style={styles.bubbleFoot}>
-        <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>{m.time}</Text>
+        <Text style={styles.bubbleTime}>{m.time}</Text>
         {mine ? <Icon name="doneAll" size={14} color={BLUE} /> : null}
       </View>
     </View>
@@ -583,9 +583,8 @@ const styles = StyleSheet.create({
   bubbleMine: { alignSelf: 'flex-end', backgroundColor: Maple.blueSelected, borderTopRightRadius: 4 },
   bubbleText: { fontSize: 15, lineHeight: 22, color: Maple.body },
   bubbleFoot: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6 },
-  bubbleTime: { fontSize: 12, color: MUTED },
-  // The muted grey is too faint on the blue of your own messages (WCAG contrast).
-  bubbleTimeMine: { color: BODY },
+  // BODY, not MUTED: the muted grey is too faint on the message bubbles' tints (WCAG contrast).
+  bubbleTime: { fontSize: 12, color: BODY },
   voice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   voiceTime: { fontSize: 14, color: BODY },
   file: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: WHITE },

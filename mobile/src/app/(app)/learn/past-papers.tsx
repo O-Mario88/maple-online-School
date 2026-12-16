@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { Badge, Button, EmptyState, ErrorText, Loading } from '@/components/ui';
+import { Button, EmptyState, ErrorText, Loading } from '@/components/ui';
 import { pastPaperRows, type PastPaperRow } from '@/features/learner/exam/past-papers';
 import { PastPapersFrame, PastPapersView } from '@/features/learner/exam/PastPapersView';
 import { usePracticePapers, usePracticeRecord, useSavePracticePaper } from '@/lib/learning/queries';
@@ -55,9 +55,6 @@ function SamplePastPapers({ m }: { m: MockData }) {
   const rows = m.learner.pastPapers.map((p) => ({ id: p.id, exam: p.exam, subject: p.subject, year: p.year, paper: p.paper, minutes: p.minutes, marks: p.marks, board: p.board, saved: saved.includes(p.id), kind: null }));
   const onSave = (row: PastPaperRow) => setSaved((was) => (row.saved ? was.filter((id) => id !== row.id) : [...was, row.id]));
   return (
-    <>
-      <Badge label="Design preview · sample data" tone="info" />
-      <PastPapersView rows={rows} record={m.learner.pastPaperRecord} onSave={onSave} />
-    </>
+<PastPapersView rows={rows} record={m.learner.pastPaperRecord} onSave={onSave} />
   );
 }

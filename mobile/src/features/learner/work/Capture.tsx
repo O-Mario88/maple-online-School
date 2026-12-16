@@ -59,7 +59,9 @@ function Thumbs({ s, small = false }: { s: WorkState; small?: boolean }) {
           </Pressable>
           {i === sc.current ? (
             <Pressable style={styles.remove} onPress={() => sc.remove(i)} accessibilityRole="button" accessibilityLabel={`Remove page ${i + 1}`} hitSlop={6}>
-              <Icon name="close" size={9} color={Maple.surface} />
+              <View style={styles.removeDot}>
+                <Icon name="close" size={9} color={Maple.surface} />
+              </View>
             </Pressable>
           ) : null}
         </View>
@@ -272,7 +274,9 @@ const styles = StyleSheet.create({
   thumb: { width: 58, height: 55, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
   thumbP: { width: 56, height: 40, borderRadius: 4, borderWidth: 1, borderColor: Maple.blueSelected, overflow: 'hidden' },
   thumbOn: { borderWidth: 2, borderColor: BLUE },
-  remove: { position: 'absolute', top: 2, right: 2, width: 15, height: 15, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Overlay.tint0B1424A75 },
+  // A 24x24 target (WCAG's smallest) round the 15px dot the design draws 2px from the corner.
+  remove: { position: 'absolute', top: -2.5, right: -2.5, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  removeDot: { width: 15, height: 15, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: Overlay.tint0B1424A75 },
   galleryTile: { width: 63, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: Maple.surface },
   galleryText: { fontSize: 10.5, color: BODY },
   scanRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 12 },

@@ -4,6 +4,7 @@
  * pages never swaps the shell.
  */
 import { PRICING } from '@/lib/access/route';
+import { isLiveDesign } from '@/lib/live-designs';
 
 export type FramePortal = 'school' | 'parent' | 'teacher';
 export type PageFrame = FramePortal | 'learner';
@@ -62,7 +63,8 @@ export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput
   if (locked) return false;
   if (readerFocus && path.startsWith('/learn/library/')) return true;
   const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
-  return design && liveRoom;
+  // A real build draws them full screen too once their designed room runs on the API (lib/live-designs).
+  return liveRoom && (design || isLiveDesign(path));
 }
 
 /** Every school-admin page draws the school frame. */

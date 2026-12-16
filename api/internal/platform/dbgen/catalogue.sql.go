@@ -83,7 +83,7 @@ SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
 LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
-WHERE i.published
+WHERE i.published AND i.listing <> 'learners'
   AND ($1::bigint IS NULL OR i.curriculum_id = $1 OR i.curriculum_neutral)
 GROUP BY i.id, t.id
 ORDER BY i.popularity DESC, i.id
@@ -303,6 +303,149 @@ func (q *Queries) CourseTeacher(ctx context.Context, id int64) (CourseTeacherRow
 		&i.Bio,
 	)
 	return i, err
+}
+
+const learnerCatalogueItems = `-- name: LearnerCatalogueItems :many
+SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name,
+       i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
+       count(r.rating)::bigint AS reviews,
+       EXISTS (SELECT 1 FROM catalogue_course_pages p WHERE p.item_id = i.id) AS has_page,
+       COALESCE(NULLIF(t.display_name, ''), t.name, '')::text AS curriculum,
+       i.class_level, COALESCE(NULLIF(l.learner_label, ''), l.name, '')::text AS stage, i.size_count,
+       (i.learners_before + (SELECT count(*) FROM catalogue_progress g WHERE g.item_id = i.id))::bigint AS learners,
+       i.added_on,
+       COALESCE((SELECT g.progress FROM catalogue_progress g WHERE g.item_id = i.id AND g.learner_id = $1), 0)::float8 AS progress,
+       COALESCE((SELECT a.assigned_by FROM catalogue_assignments a WHERE a.item_id = i.id AND a.learner_id = $1), '')::text AS assigned_by
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
+LEFT JOIN curriculum_educationlevel l ON l.id = i.education_level_id
+WHERE i.published AND i.listing <> 'public'
+  AND (i.curriculum_id = $2::bigint OR i.curriculum_neutral)
+GROUP BY i.id, t.id, l.id
+ORDER BY i.popularity DESC, i.id
+LIMIT 500
+`
+
+type LearnerCatalogueItemsParams struct {
+	Learner      int64
+	CurriculumID int64
+}
+
+type LearnerCatalogueItemsRow struct {
+	ID                int64
+	Slug              string
+	Kind              string
+	Title             string
+	Board             string
+	Country           string
+	Level             string
+	Subject           string
+	TeacherName       string
+	TeacherPhotoAsset pgtype.Text
+	PhotoAsset        pgtype.Text
+	Meta              string
+	Tint              string
+	PriceUgx          int64
+	WasUgx            pgtype.Int8
+	Popularity        int32
+	Rating            float64
+	Reviews           int64
+	HasPage           bool
+	Curriculum        string
+	ClassLevel        string
+	Stage             string
+	SizeCount         pgtype.Int4
+	Learners          int64
+	AddedOn           pgtype.Date
+	Progress          float64
+	AssignedBy        string
+}
+
+// The items a signed-in learner's Explore lists: the curriculum's and those for any curriculum (0 leaves only the
+// latter), never those listed only publicly. Each carries what CatalogueItems does, its class and stage, its size,
+// its learners (those from before Maple's records and those with progress in it), the day it was added, how far
+// this learner is through it and the teacher who set it them (migration 00297).
+func (q *Queries) LearnerCatalogueItems(ctx context.Context, arg LearnerCatalogueItemsParams) ([]LearnerCatalogueItemsRow, error) {
+	rows, err := q.db.Query(ctx, learnerCatalogueItems, arg.Learner, arg.CurriculumID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerCatalogueItemsRow{}
+	for rows.Next() {
+		var i LearnerCatalogueItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Kind,
+			&i.Title,
+			&i.Board,
+			&i.Country,
+			&i.Level,
+			&i.Subject,
+			&i.TeacherName,
+			&i.TeacherPhotoAsset,
+			&i.PhotoAsset,
+			&i.Meta,
+			&i.Tint,
+			&i.PriceUgx,
+			&i.WasUgx,
+			&i.Popularity,
+			&i.Rating,
+			&i.Reviews,
+			&i.HasPage,
+			&i.Curriculum,
+			&i.ClassLevel,
+			&i.Stage,
+			&i.SizeCount,
+			&i.Learners,
+			&i.AddedOn,
+			&i.Progress,
+			&i.AssignedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const learnerStages = `-- name: LearnerStages :many
+SELECT l.id, COALESCE(NULLIF(l.learner_label, ''), l.name)::text AS label
+FROM curriculum_educationlevel l
+WHERE l.track_id = $1
+ORDER BY l.id
+`
+
+type LearnerStagesRow struct {
+	ID    int64
+	Label string
+}
+
+// The stages of a curriculum as a learner chooses between them on Explore, in the curriculum's order.
+func (q *Queries) LearnerStages(ctx context.Context, trackID int64) ([]LearnerStagesRow, error) {
+	rows, err := q.db.Query(ctx, learnerStages, trackID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LearnerStagesRow{}
+	for rows.Next() {
+		var i LearnerStagesRow
+		if err := rows.Scan(&i.ID, &i.Label); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const relatedItems = `-- name: RelatedItems :many

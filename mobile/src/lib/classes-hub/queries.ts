@@ -70,3 +70,18 @@ export function useSetReminder() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ['reminders'] }),
   });
 }
+
+/**
+ * The learner's curriculum and class from their academic context, which names their timetable; null when they have
+ * no curriculum yet (409), so the hub keeps its general title.
+ */
+export function useMyCurriculum() {
+  return useQuery({
+    queryKey: ['academic-context'],
+    queryFn: async (): Promise<{ name: string; grade: string } | null> => {
+      const { data, response } = await api.GET('/api/v1/academic-context/');
+      if (response.status === 409 || !data) return null;
+      return { name: data.academic_context.curriculum_name, grade: data.academic_context.grade_code };
+    },
+  });
+}

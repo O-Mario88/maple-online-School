@@ -85,7 +85,7 @@ func TestTheServerMarksASubmittedAttempt(t *testing.T) {
 		t.Fatalf("attempt: %d %v", code, body)
 	}
 	if body["answered"] != float64(3) || body["correct"] != float64(2) || body["total"] != float64(4) || body["percent"] != float64(50) ||
-		body["completed"] != true || body["paper_id"] != float64(id) || body["title"] != "UCE Mathematics - 2023 Paper 1" {
+		body["completed"] != true || body["paper_id"] != float64(id) || body["title"] != "UCE Mathematics 2023 – P1" {
 		t.Errorf("the marked attempt: %v", body)
 	}
 }

@@ -37,8 +37,13 @@ const PIXEL_THRESHOLD = 48;
 const MAX_COMPARED_HEIGHT = 4000;
 
 type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ONBOARDING' | 'ADMIN' | 'NONE';
-/** `live` is the real page's link where the real record's differs from the sample's, such as a second test school's. */
-type DesignPage = { route: string; url: string; role: Role; live?: string };
+/**
+ * `live` is the real page's link where the real record's differs from the sample's, such as a second test school's.
+ * `clock` is the sample's own moment ("2026-10-31T10:30", Kampala) for a page whose design shows what is on at a time,
+ * such as a class that is live now: the real page is drawn with the browser's clock fixed there, on its own tab.
+ * A time alone ("T09:00") is that time today, for a page whose sample records the seeder moves to this week.
+ */
+type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
@@ -137,23 +142,39 @@ for (const size of SIZES)
       test.describe.configure({ mode: 'serial' });
       let sample: Page;
       let live: Page;
+      const contextOptions = {
+        viewport: size.viewport,
+        deviceScaleFactor: 1,
+        timezoneId: 'Africa/Kampala',
+        locale: 'en-GB',
+        reducedMotion: 'reduce' as const,
+        ...(size.name === 'phone' ? { isMobile: true, hasTouch: true } : {}),
+      };
+      /** A real-build tab signed in with a refresh token of its own (a token used twice ends its session). */
+      const signedIn = async (tab: Page, refresh: string | null) => {
+        if (refresh === null) return;
+        await tab.goto(`${LIVE}/sign-in`);
+        await settle(tab);
+        await tab.evaluate((t) => sessionStorage.setItem('maple.refresh', t), refresh);
+      };
+
+      /** A signed-in real-build tab of its own whose clock stays at the moment given (Kampala). */
+      const clockedTab = async (moment: string) => {
+        const browser = sample.context().browser();
+        if (!browser) throw new Error('No browser to open a tab at the sample moment in.');
+        const tab = await (await browser.newContext(contextOptions)).newPage();
+        const day = moment.startsWith('T') ? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10) : '';
+        await tab.clock.setFixedTime(new Date(`${day}${moment}:00+03:00`));
+        await signedIn(tab, role === 'NONE' ? null : await refreshToken(role));
+        return tab;
+      };
 
       test.beforeAll(async ({ browser }) => {
-        const ctx = await browser.newContext({
-          viewport: size.viewport,
-          deviceScaleFactor: 1,
-          timezoneId: 'Africa/Kampala',
-          locale: 'en-GB',
-          reducedMotion: 'reduce',
-          ...(size.name === 'phone' ? { isMobile: true, hasTouch: true } : {}),
-        });
+        const ctx = await browser.newContext(contextOptions);
         sample = await ctx.newPage();
         live = await ctx.newPage();
         if (role === 'NONE') return;
-        const token = await refreshToken(role);
-        await live.goto(`${LIVE}/sign-in`);
-        await settle(live);
-        await live.evaluate((t) => sessionStorage.setItem('maple.refresh', t), token);
+        await signedIn(live, await refreshToken(role));
       });
 
       for (const p of PAGES.filter((x) => x.role === role)) {
@@ -165,10 +186,13 @@ for (const size of SIZES)
           await sample.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
           await settle(sample);
           const a = await sample.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
-          await live.goto(`${LIVE}${p.live ?? p.url}`);
-          await settle(live);
-          const b = await live.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-live.png`) });
-          const pct = Math.round((await diffPct(live, a, b)) * 10) / 10;
+          // A page at the sample's moment gets a tab of its own, so the fixed clock stays off the other pages.
+          const tab = p.clock ? await clockedTab(p.clock) : live;
+          await tab.goto(`${LIVE}${p.live ?? p.url}`);
+          await settle(tab);
+          const b = await tab.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-live.png`) });
+          const pct = Math.round((await diffPct(tab, a, b)) * 10) / 10;
+          if (tab !== live) await tab.context().close();
           measured[key] = pct;
           expect(pct, `${p.url} differs from its approved design on ${pct}% of the page`).toBeLessThanOrEqual(LIMITS[key] ?? MAX_DIFF_PCT);
         });

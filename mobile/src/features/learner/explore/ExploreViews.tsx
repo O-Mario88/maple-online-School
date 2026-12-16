@@ -14,7 +14,7 @@ import { useOpenLiveRoom } from '@/lib/lessons/queries';
 import { toast } from '@/lib/toast';
 
 import { classLevels, continueLearning, type Curriculum, dayLabel, exploreRows, filterCourses, goalsDone, inCurriculum, justForYou, type Kind, liveNow, type Row, type RowKey, toggleGoal, upcoming } from './explore';
-import type { ExploreCategory, ExploreCourse, ExploreLive, ExplorePage } from './explore-data';
+import type { ExploreActions, ExploreCategory, ExploreCourse, ExploreLive, ExplorePage } from './explore-data';
 import { Maple } from '@/constants/maple';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 import { Overlay } from '@/constants/palette';
@@ -48,7 +48,7 @@ function Photo({ source, style }: { source: Picture | null; style: object }) {
   return <Image decorative source={source} style={style} contentFit="cover" accessibilityIgnoresInvertColors />;
 }
 
-export function useExplore(d: ExplorePage) {
+export function useExplore(d: ExplorePage, act?: ExploreActions) {
   const [curriculum, pickCurriculum] = useState<Curriculum>(d.myCurriculum);
   const [classLevel, setClassLevel] = useState<string | undefined>(undefined);
   const [kind, setKind] = useState<Kind | undefined>(undefined);
@@ -60,7 +60,7 @@ export function useExplore(d: ExplorePage) {
     pickCurriculum(c);
     setClassLevel(undefined);
   };
-  const levels = useMemo(() => classLevels(d.catalogue, curriculum), [d.catalogue, curriculum]);
+  const levels = useMemo(() => classLevels(d.catalogue, curriculum, d.myClass), [d.catalogue, curriculum, d.myClass]);
   const popular = useMemo(() => filterCourses(d.catalogue, { curriculum, level: classLevel, kind, subject, query }), [d.catalogue, curriculum, classLevel, kind, subject, query]);
   const rows = useMemo(
     () => exploreRows(classLevel ? d.catalogue.filter((c) => c.level === classLevel) : d.catalogue, { curriculum, weakest: d.weakest, now: d.NOW }),
@@ -79,10 +79,15 @@ export function useExplore(d: ExplorePage) {
   const pickCategory = (c: ExploreCategory) => (count(c.kind) ? setKind((x) => (x === c.kind ? undefined : c.kind)) : router.push(c.href));
   const pickSubject = (s: string) => setSubject((x) => (x === s ? undefined : s));
   const flip = (id: string) => {
+    const before = goals;
     const updated = toggleGoal(goals, id);
     setGoals(updated);
     const r = goalsDone(updated);
     if (r.done === r.total) toast("All of today's goals done. Great work!");
+    act?.tick(id, updated.find((x) => x.id === id)?.done ?? false).catch(() => {
+      setGoals(before);
+      toast('Could not save that goal. Please try again.');
+    });
   };
   const room = useOpenLiveRoom();
   const open = (c: Course) => {
@@ -93,10 +98,23 @@ export function useExplore(d: ExplorePage) {
       void room.open(s.sessionId);
       return;
     }
+    if (act && s.openClassId !== undefined) {
+      act.joinOpen(s.openClassId).catch((e: Error) => toast(e.message));
+      return;
+    }
     toast(`Joining ${s.title} with ${s.teacher}…`);
     router.push(`/learn/live-room?id=${s.id}`);
   };
-  const remind = (s: Live) => toast(`We will remind you 10 minutes before ${s.title} (${dayTime(s.start, d.NOW)}).`);
+  const remind = (s: Live) => {
+    if (!act) {
+      toast(`We will remind you 10 minutes before ${s.title} (${dayTime(s.start, d.NOW)}).`);
+      return;
+    }
+    act
+      .remind(s)
+      .then(() => toast(`We will remind you 15 minutes before ${s.title} (${dayTime(s.start, d.NOW)}).`))
+      .catch((e: Error) => toast(e.message));
+  };
   const filters = [classLevel, kind, subject, query.trim() && `“${query.trim()}”`].filter(Boolean).join(' • ');
   const reset = () => {
     setClassLevel(undefined);
@@ -466,8 +484,8 @@ function ForYou({ u }: { u: U }) {
 }
 
 /** Explore & Learn on the desktop reference: the learner sidebar and header, the catalogue and the day's plan. */
-export function ExploreDesk({ d, name }: { d: ExplorePage; name: string }) {
-  const u = useExplore(d);
+export function ExploreDesk({ d, name, act }: { d: ExplorePage; name: string; act?: ExploreActions }) {
+  const u = useExplore(d, act);
   return (
     <View style={styles.canvas}>
       <View style={styles.body}>
@@ -496,8 +514,8 @@ export function ExploreDesk({ d, name }: { d: ExplorePage; name: string }) {
 }
 
 /** Explore & Learn on phones. */
-export function ExplorePhone({ d, name }: { d: ExplorePage; name: string }) {
-  const u = useExplore(d);
+export function ExplorePhone({ d, name, act }: { d: ExplorePage; name: string; act?: ExploreActions }) {
+  const u = useExplore(d, act);
   return (
     <View style={styles.phoneRoot}>
       <ScrollView contentContainerStyle={styles.phone} keyboardShouldPersistTaps="handled">

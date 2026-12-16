@@ -1,8 +1,8 @@
 /**
  * The learner's Explore & Learn page as the design draws it, from the API: Maple's catalogue for the learner's
- * curriculum and the curricula they study (GET /api/v1/learner/catalogue/), their subject marks and their classes'
- * live sessions. What Maple keeps no record of (learner counts, sizes, progress,
- * teachers' picks, daily goals, reminders, shorts and practice) is left out, and the page hides it.
+ * curriculum with each item's class, stage, size, learners, the learner's progress and the teacher who set it, the
+ * curriculum's stages and the curricula they study (GET /api/v1/learner/catalogue/), their goals for the day
+ * (GET /api/v1/learner/home/day-goals/), their subject marks, their classes' live sessions and Maple's open classes.
  */
 import type { Href } from 'expo-router';
 
@@ -12,10 +12,12 @@ import { API_URL } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import type { IconName } from '@/lib/icons';
 
-import { ANY_CURRICULUM, type Curriculum, type Goal, type Kind, type Offering, type Session } from './explore';
+import { ANY_CURRICULUM, type Curriculum, type Goal, type Kind, type Offering, offeringSize, type Session } from './explore';
 
-type Item = components['schemas']['CatalogueItem'];
+type Item = components['schemas']['LearnerCatalogueItem'];
 type LiveSession = components['schemas']['LiveSession'];
+type OpenClass = components['schemas']['OpenClass'];
+type DayGoal = components['schemas']['LearnerDayGoal'];
 
 export interface ExploreCourse extends Offering {
   teacher: string;
@@ -38,6 +40,8 @@ export interface ExploreLive extends Session {
   attendees: number | null;
   /** The API's session, for joining its room; sample builds have none. */
   sessionId?: number;
+  /** The API's open class, for joining its room and setting a reminder. */
+  openClassId?: number;
 }
 
 export interface ExploreCategory {
@@ -60,6 +64,8 @@ export interface ExplorePage {
   catalogue: readonly ExploreCourse[];
   curricula: readonly Curriculum[];
   myCurriculum: Curriculum;
+  /** The learner's own class, offered first among the classes; the sample's comes first already. */
+  myClass?: string;
   /** The learner's weakest subjects, weakest first. */
   weakest: readonly string[];
   categories: readonly ExploreCategory[];
@@ -71,11 +77,29 @@ export interface ExplorePage {
   canRemind: boolean;
 }
 
+/** What the page's controls do in a real build; a sample build has none and only says what would happen. */
+export interface ExploreActions {
+  /** Ticks one of today's goals on or off. */
+  tick(id: string, done: boolean): Promise<void>;
+  /** Sets a reminder before a class. */
+  remind(s: ExploreLive): Promise<void>;
+  /** Opens an open class's room. */
+  joinOpen(id: number): Promise<void>;
+}
+
 export interface ExploreSources {
   /** The catalogue for the learner's curriculum and for any curriculum (GET /api/v1/learner/catalogue/). */
   catalogue: readonly Item[];
   /** The curricula the learner studies, the one the catalogue is for first. */
   curricula: readonly { code: string; name: string }[];
+  /** The curriculum's stages to browse, the learner's own first; none leaves the curricula as the chips. */
+  stages: readonly string[];
+  /** The learner's goals for today. */
+  goals: readonly DayGoal[];
+  /** The learner's own class (S3), where they have one. */
+  myClass?: string;
+  /** Maple's open classes for the curriculum around today. */
+  openClasses: readonly OpenClass[];
   /** Their marked subjects: the class and its total. */
   marks: readonly { subject: string; score: number }[];
   sessions: readonly LiveSession[];
@@ -86,25 +110,57 @@ export interface ExploreSources {
 }
 
 /** The catalogue's kinds as the page's categories; short lessons wait for the shorts feed. */
-const KINDS: Readonly<Partial<Record<Item['kind'], Kind>>> = { course: 'Subjects', paper: 'Past Papers', live: 'Live Classes', bootcamp: 'Live Classes' };
+const KINDS: Readonly<Partial<Record<Item['kind'], Kind>>> = { course: 'Subjects', paper: 'Past Papers', live: 'Live Classes', bootcamp: 'Live Classes', practice: 'Practice' };
 /**
  * A board's short name for the curriculum it examines, where the curriculum has its own: UNEB examines Uganda CBC.
  * Other boards are named as the catalogue names them.
  */
 const CURRICULUM_OF_BOARD: Readonly<Record<string, { short: string }>> = { UNEB: { short: 'CBC' } };
 
-/** A card's badge: a past paper names the body that set it; anything else names the curriculum it teaches. */
+/**
+ * A card's badge: an item for one class names the curriculum and the class ("CBC • S3"); otherwise a past paper names
+ * the body that set it and anything else names the curriculum it teaches.
+ */
 function badgeOf(i: Item, kind: Kind): string {
   const own = CURRICULUM_OF_BOARD[i.board];
+  if (i.class_level) return `${own?.short ?? i.board} • ${i.class_level}`;
   const badge = i.board === ANY_CURRICULUM || i.meta.includes(i.board) ? i.meta : `${i.board} • ${i.meta}`;
   return own && kind !== 'Past Papers' ? badge.replace(i.board, own.short) : badge;
 }
-const CATEGORIES: readonly ExploreCategory[] = [
-  { kind: 'Subjects', icon: 'book', tone: 'blue', note: 'Full subjects by top teachers', href: '/learn/explore' },
-  { kind: 'Past Papers', icon: 'clipboard', tone: 'purple', note: 'Real exams with marking', href: '/learn/past-papers' },
-  { kind: 'Live Classes', icon: 'live', tone: 'red', note: 'Join teachers live', href: '/learn/live' },
-  { kind: 'Library', icon: 'library', tone: 'grey', note: 'Books and notes', href: '/learn/library' },
+type Notes = Readonly<Record<Kind, string>>;
+/** What each category holds, as the design describes it for Uganda's curriculum. */
+const UGANDA_NOTES: Notes = {
+  Subjects: 'CBC subjects by class',
+  'Past Papers': 'UNEB PLE, UCE & UACE',
+  'Live Classes': '40-min CBC periods',
+  Shorts: '60-sec topic recaps',
+  Practice: 'Foundation & Applied',
+  Library: 'CBC books & notes',
+};
+/** The same for a curriculum the design has no words for. */
+const OTHER_NOTES: Notes = {
+  Subjects: 'Subjects by class',
+  'Past Papers': 'Real exams with marking',
+  'Live Classes': 'Join teachers live',
+  Shorts: '60-sec topic recaps',
+  Practice: 'Questions to practise',
+  Library: 'Books and notes',
+};
+const NOTES_OF_CURRICULUM: Readonly<Record<string, Notes>> = { UG_CBC: UGANDA_NOTES };
+const CATEGORY_ART: readonly Omit<ExploreCategory, 'note'>[] = [
+  { kind: 'Subjects', icon: 'book', tone: 'blue', href: '/learn/subjects' },
+  { kind: 'Past Papers', icon: 'clipboard', tone: 'purple', href: '/learn/past-papers' },
+  { kind: 'Live Classes', icon: 'live', tone: 'red', href: '/learn/live' },
+  { kind: 'Shorts', icon: 'play', tone: 'orange', href: '/learn/shorts' },
+  { kind: 'Practice', icon: 'timer', tone: 'green', href: '/learn/paper' },
+  { kind: 'Library', icon: 'library', tone: 'grey', href: '/learn/library' },
 ];
+const categoriesFor = (code: string | undefined): ExploreCategory[] => {
+  const notes = (code && NOTES_OF_CURRICULUM[code]) || OTHER_NOTES;
+  return CATEGORY_ART.map((c) => ({ ...c, note: notes[c.kind] }));
+};
+/** Where a card opens that has no course page: the page for its kind. */
+const KIND_PAGE: Readonly<Partial<Record<Kind, Href>>> = { Subjects: '/learn/subjects', 'Past Papers': '/learn/past-papers', 'Live Classes': '/learn/live', Practice: '/learn/paper' };
 const SUBJECT_ART: Readonly<Record<string, Omit<ExploreSubject, 'name'>>> = {
   Mathematics: { icon: 'chart', tone: 'blue' },
   English: { icon: 'book', tone: 'purple' },
@@ -123,26 +179,35 @@ export function localStamp(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function courseFrom(i: Item, kind: Kind, base: string): ExploreCourse {
+/** Where a card opens: its course page, or else the page for its kind once it belongs to a class. */
+function hrefOf(i: Item, kind: Kind): Href | null {
+  if (i.has_page) return { pathname: '/courses/[slug]', params: { slug: i.slug } };
+  return i.class_level ? (KIND_PAGE[kind] ?? null) : null;
+}
+
+function courseFrom(i: Item, kind: Kind, base: string, staged: boolean): ExploreCourse {
   const image = (url: string | null): Picture | null => (url ? { uri: `${base}${url}` } : null);
   return {
     id: i.slug,
     title: i.title,
     kind,
-    curriculum: i.curriculum || ANY_CURRICULUM,
+    // With stages as the chips, an item for no one stage belongs to every stage of the curriculum.
+    curriculum: (staged ? i.stage : i.curriculum) || ANY_CURRICULUM,
     subject: i.subject,
-    level: i.level,
+    level: i.class_level || i.level,
     rating: i.reviews > 0 ? i.rating : 0,
     popularity: i.popularity,
-    learners: null,
-    progress: 0,
+    learners: i.learners > 0 ? i.learners : null,
+    progress: i.progress,
+    ...(i.assigned_by ? { assignedBy: i.assigned_by } : {}),
+    ...(i.added_on ? { added: i.added_on } : {}),
     teacher: i.teacher,
     photo: image(i.photo_url),
     face: image(i.teacher_photo_url),
     badge: badgeOf(i, kind),
-    size: null,
-    lessons: null,
-    href: i.has_page ? { pathname: '/courses/[slug]', params: { slug: i.slug } } : null,
+    size: i.size ? offeringSize(kind, i.size) : null,
+    lessons: i.size ?? null,
+    href: hrefOf(i, kind),
   };
 }
 
@@ -169,25 +234,45 @@ function liveFrom(s: LiveSession, start: string, photo: Picture | null): Explore
   return { id: String(s.id), sessionId: s.id, title: s.title, subject: s.subject, teacher: s.hostName, start, minutes: s.duration_minutes, photo, attendees: null };
 }
 
+const MINUTE_MS = 60_000;
+
+function openFrom(c: OpenClass, base: string, fallback: Picture | null): ExploreLive {
+  const starts = new Date(c.starts_at);
+  return {
+    id: `open-${c.id}`,
+    openClassId: c.id,
+    title: c.title,
+    subject: c.subject,
+    teacher: c.host_name,
+    start: localStamp(starts),
+    minutes: Math.round((new Date(c.ends_at).getTime() - starts.getTime()) / MINUTE_MS),
+    photo: c.class_photo_url ? { uri: `${base}${c.class_photo_url}` } : fallback,
+    attendees: null,
+  };
+}
+
 export function exploreFromApi(src: ExploreSources): ExplorePage {
   const base = src.base ?? API_URL;
+  const staged = src.stages.length > 0;
   const catalogue = src.catalogue.flatMap((i) => {
     const kind = KINDS[i.kind];
-    return kind ? [courseFrom(i, kind, base)] : [];
+    return kind ? [courseFrom(i, kind, base, staged)] : [];
   });
-  const curricula = src.curricula.map((c) => c.name);
+  const curricula = staged ? [...src.stages] : src.curricula.map((c) => c.name);
   const subjects = [...new Set(catalogue.map((c) => c.subject))];
-  const sessions = src.sessions.flatMap((s) => (s.status === 'scheduled' && s.scheduled_start ? [liveFrom(s, localStamp(new Date(s.scheduled_start)), src.livePhoto)] : []));
+  const school = src.sessions.flatMap((s) => (s.status === 'scheduled' && s.scheduled_start ? [liveFrom(s, localStamp(new Date(s.scheduled_start)), src.livePhoto)] : []));
+  const open = src.openClasses.map((c) => openFrom(c, base, src.livePhoto));
   return {
     NOW: localStamp(src.now),
     catalogue,
     curricula,
     myCurriculum: curricula[0] ?? ANY_CURRICULUM,
+    ...(src.myClass ? { myClass: src.myClass } : {}),
     weakest: weakestSubjects(src.marks, subjects),
-    categories: CATEGORIES,
+    categories: categoriesFor(src.curricula[0]?.code),
     subjects: subjectsOf(catalogue),
-    goals: [],
-    sessions,
-    canRemind: false,
+    goals: src.goals.map((g) => ({ id: String(g.id), label: g.label, done: g.done })),
+    sessions: [...open, ...school],
+    canRemind: true,
   };
 }

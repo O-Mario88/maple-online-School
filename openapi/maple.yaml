@@ -6688,6 +6688,45 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/home/day-goals/:
+    get:
+      summary: The signed-in learner's goals for one day, in order
+      parameters:
+        - in: query
+          name: day
+          required: true
+          description: The learner's own day, YYYY-MM-DD.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: That day's goals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties: { results: { type: array, items: { $ref: "#/components/schemas/LearnerDayGoal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/home/day-goals/{id}/:
+    put:
+      summary: Tick one of the learner's own day goals on or off
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [done], properties: { done: { type: boolean } } }
+      responses:
+        "200":
+          description: The goal as saved
+          content: { application/json: { schema: { $ref: "#/components/schemas/LearnerDayGoal" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/teacher/home/:
     parameters:
       - { $ref: "#/components/parameters/TeacherWorkspace" }
@@ -13996,15 +14035,22 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [results, curricula]
+                required: [results, curricula, stages, class]
                 properties:
-                  results: { type: array, items: { $ref: "#/components/schemas/CatalogueItem" } }
+                  results: { type: array, items: { $ref: "#/components/schemas/LearnerCatalogueItem" } }
                   curricula:
                     type: array
                     items:
                       type: object
                       required: [code, name]
                       properties: { code: { type: string }, name: { type: string } }
+                  stages:
+                    type: array
+                    description: >-
+                      The stages of the curriculum to browse (migration 00297): the learner's own first, then those
+                      with items, in the curriculum's order; none with no curriculum yet.
+                    items: { type: string, example: "Lower Secondary (S1–S4)" }
+                  class: { type: string, example: S3, description: "The learner's own class; empty with no curriculum yet" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/storefronts/{handle}/:
@@ -15233,7 +15279,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         slug: { type: string }
-        kind: { type: string, enum: [course, live, paper, bootcamp, short] }
+        kind: { type: string, enum: [course, live, paper, bootcamp, short, practice] }
         title: { type: string }
         board: { type: string }
         country: { type: string }
@@ -15256,6 +15302,22 @@ components:
           description: >-
             The curriculum the item is tied to by its board (migration 00288), by name; empty for an item for any
             curriculum, or for a board Maple has no curriculum for, which a learner's catalogue never lists.
+    LearnerCatalogueItem:
+      description: >-
+        A catalogue item as a signed-in learner's Explore shows it (migration 00297). Items listed only publicly never
+        appear here, and those listed only for learners never appear in the public catalogue.
+      allOf:
+        - $ref: "#/components/schemas/CatalogueItem"
+        - type: object
+          required: [class_level, stage, size, learners, added_on, progress, assigned_by]
+          properties:
+            class_level: { type: string, example: S3, description: The one class it is for; empty for none }
+            stage: { type: string, example: "Lower Secondary (S1–S4)", description: The curriculum's stage it belongs to; empty for none }
+            size: { type: integer, nullable: true, description: "How many lessons, papers, sessions or questions it has" }
+            learners: { type: integer, format: int64, description: Learners from before Maple's records and those with progress in it }
+            added_on: { type: string, format: date, nullable: true }
+            progress: { type: number, description: How far this learner is through it, 0 to 1 }
+            assigned_by: { type: string, description: The teacher who set it this learner; empty for none }
     Storefront:
       type: object
       required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]
@@ -17350,7 +17412,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, saved, label]
+            required: [id, board, subject, year, paper, exam, subject_name, title, section, minutes, questions, marks, saved, label]
             properties:
               id: { type: integer, format: int64 }
               board: { type: string }
@@ -17363,6 +17425,7 @@ components:
               section: { type: string, description: "The section practised, e.g. Section A." }
               minutes: { type: integer }
               questions: { type: integer }
+              marks: { type: integer, description: "The paper's full marks as the exam sets them, or one a question where Maple has none." }
               saved: { type: boolean, description: Whether the signed-in learner saved the paper. }
               label: { $ref: "#/components/schemas/PaperLabel" }
     PracticeAttempt:
@@ -17371,7 +17434,7 @@ components:
       properties:
         id: { type: integer, format: int64 }
         paper_id: { type: integer, format: int64 }
-        title: { type: string, description: "e.g. UCE Mathematics - 2023 Paper 1" }
+        title: { type: string, description: "e.g. UCE Mathematics 2023 – P1" }
         answered: { type: integer }
         correct: { type: integer }
         total: { type: integer, description: The questions on the paper. }
@@ -17519,6 +17582,13 @@ components:
       required: [target]
       properties:
         target: { type: integer, minimum: 50, maximum: 100, nullable: true }
+    LearnerDayGoal:
+      type: object
+      required: [id, label, done]
+      properties:
+        id: { type: integer, format: int64 }
+        label: { type: string }
+        done: { type: boolean }
     LearnerGoal:
       type: object
       required: [target]
@@ -22660,7 +22730,7 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -22679,6 +22749,12 @@ components:
         hostName: { type: string }
         subject: { type: string }
         level: { type: string, description: "The class's level, such as S3" }
+        period:
+          type: [integer, "null"]
+          format: int32
+          description: >-
+            The school day's lesson period the session starts on, counted without the breaks (Kampala time), such as 2
+            for the second lesson of the day; null when it starts between periods or the school has none
         scheduledStart: { type: [string, "null"], format: date-time }
         durationMinutes: { type: integer }
         enrolledCount: { type: integer }

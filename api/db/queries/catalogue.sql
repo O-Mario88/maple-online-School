@@ -13,11 +13,44 @@ SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.
 FROM catalogue_items i
 LEFT JOIN catalogue_reviews r ON r.item_id = i.id
 LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
-WHERE i.published
+WHERE i.published AND i.listing <> 'learners'
   AND (sqlc.narg(curriculum_id)::bigint IS NULL OR i.curriculum_id = sqlc.narg(curriculum_id) OR i.curriculum_neutral)
 GROUP BY i.id, t.id
 ORDER BY i.popularity DESC, i.id
 LIMIT 500;
+
+-- name: LearnerCatalogueItems :many
+-- The items a signed-in learner's Explore lists: the curriculum's and those for any curriculum (0 leaves only the
+-- latter), never those listed only publicly. Each carries what CatalogueItems does, its class and stage, its size,
+-- its learners (those from before Maple's records and those with progress in it), the day it was added, how far
+-- this learner is through it and the teacher who set it them (migration 00297).
+SELECT i.id, i.slug, i.kind, i.title, i.board, i.country, i.level, i.subject, i.teacher_name,
+       i.teacher_photo_asset, i.photo_asset, i.meta, i.tint, i.price_ugx, i.was_ugx, i.popularity,
+       COALESCE(round(avg(r.rating), 1), 0)::float8 AS rating,
+       count(r.rating)::bigint AS reviews,
+       EXISTS (SELECT 1 FROM catalogue_course_pages p WHERE p.item_id = i.id) AS has_page,
+       COALESCE(NULLIF(t.display_name, ''), t.name, '')::text AS curriculum,
+       i.class_level, COALESCE(NULLIF(l.learner_label, ''), l.name, '')::text AS stage, i.size_count,
+       (i.learners_before + (SELECT count(*) FROM catalogue_progress g WHERE g.item_id = i.id))::bigint AS learners,
+       i.added_on,
+       COALESCE((SELECT g.progress FROM catalogue_progress g WHERE g.item_id = i.id AND g.learner_id = sqlc.arg(learner)), 0)::float8 AS progress,
+       COALESCE((SELECT a.assigned_by FROM catalogue_assignments a WHERE a.item_id = i.id AND a.learner_id = sqlc.arg(learner)), '')::text AS assigned_by
+FROM catalogue_items i
+LEFT JOIN catalogue_reviews r ON r.item_id = i.id
+LEFT JOIN curriculum_curriculumtrack t ON t.id = i.curriculum_id
+LEFT JOIN curriculum_educationlevel l ON l.id = i.education_level_id
+WHERE i.published AND i.listing <> 'public'
+  AND (i.curriculum_id = sqlc.arg(curriculum_id)::bigint OR i.curriculum_neutral)
+GROUP BY i.id, t.id, l.id
+ORDER BY i.popularity DESC, i.id
+LIMIT 500;
+
+-- name: LearnerStages :many
+-- The stages of a curriculum as a learner chooses between them on Explore, in the curriculum's order.
+SELECT l.id, COALESCE(NULLIF(l.learner_label, ''), l.name)::text AS label
+FROM curriculum_educationlevel l
+WHERE l.track_id = $1
+ORDER BY l.id;
 
 -- name: CatalogueItemBySlug :one
 -- One published item, with its rating and review count counted from reviews.

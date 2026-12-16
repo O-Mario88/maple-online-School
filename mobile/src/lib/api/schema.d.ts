@@ -17822,6 +17822,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/home/day-goals/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in learner's goals for one day, in order */
+        get: {
+            parameters: {
+                query: {
+                    /** @description The learner's own day, YYYY-MM-DD. */
+                    day: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description That day's goals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            results: components["schemas"]["LearnerDayGoal"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/home/day-goals/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Tick one of the learner's own day goals on or off */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        done: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The goal as saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerDayGoal"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/home/": {
         parameters: {
             query?: never;
@@ -38836,11 +38928,18 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            results: components["schemas"]["CatalogueItem"][];
+                            results: components["schemas"]["LearnerCatalogueItem"][];
                             curricula: {
                                 code: string;
                                 name: string;
                             }[];
+                            /** @description The stages of the curriculum to browse (migration 00297): the learner's own first, then those with items, in the curriculum's order; none with no curriculum yet. */
+                            stages: string[];
+                            /**
+                             * @description The learner's own class; empty with no curriculum yet
+                             * @example S3
+                             */
+                            class: string;
                         };
                     };
                 };
@@ -42185,7 +42284,7 @@ export interface components {
             id: number;
             slug: string;
             /** @enum {string} */
-            kind: "course" | "live" | "paper" | "bootcamp" | "short";
+            kind: "course" | "live" | "paper" | "bootcamp" | "short" | "practice";
             title: string;
             board: string;
             country: string;
@@ -42212,6 +42311,32 @@ export interface components {
              * @example Uganda CBC
              */
             curriculum: string;
+        };
+        /** @description A catalogue item as a signed-in learner's Explore shows it (migration 00297). Items listed only publicly never appear here, and those listed only for learners never appear in the public catalogue. */
+        LearnerCatalogueItem: components["schemas"]["CatalogueItem"] & {
+            /**
+             * @description The one class it is for; empty for none
+             * @example S3
+             */
+            class_level: string;
+            /**
+             * @description The curriculum's stage it belongs to; empty for none
+             * @example Lower Secondary (S1–S4)
+             */
+            stage: string;
+            /** @description How many lessons, papers, sessions or questions it has */
+            size: number | null;
+            /**
+             * Format: int64
+             * @description Learners from before Maple's records and those with progress in it
+             */
+            learners: number;
+            /** Format: date */
+            added_on: string | null;
+            /** @description How far this learner is through it */
+            progress: number;
+            /** @description The teacher who set it this learner; empty for none */
+            assigned_by: string;
         };
         Storefront: {
             handle: string;
@@ -44225,6 +44350,8 @@ export interface components {
                 section: string;
                 minutes: number;
                 questions: number;
+                /** @description The paper's full marks as the exam sets them, or one a question where Maple has none. */
+                marks: number;
                 /** @description Whether the signed-in learner saved the paper. */
                 saved: boolean;
                 label: components["schemas"]["PaperLabel"];
@@ -44235,7 +44362,7 @@ export interface components {
             id: number;
             /** Format: int64 */
             paper_id: number;
-            /** @description e.g. UCE Mathematics - 2023 Paper 1 */
+            /** @description e.g. UCE Mathematics 2023 – P1 */
             title: string;
             answered: number;
             correct: number;
@@ -44382,6 +44509,12 @@ export interface components {
         };
         LearnerGoalTarget: {
             target: number | null;
+        };
+        LearnerDayGoal: {
+            /** Format: int64 */
+            id: number;
+            label: string;
+            done: boolean;
         };
         LearnerGoal: {
             target: number;
@@ -49494,6 +49627,11 @@ export interface components {
             subject: string;
             /** @description The class's level, such as S3 */
             level: string;
+            /**
+             * Format: int32
+             * @description The school day's lesson period the session starts on, counted without the breaks (Kampala time), such as 2 for the second lesson of the day; null when it starts between periods or the school has none
+             */
+            period: number | null;
             /** Format: date-time */
             scheduledStart?: string | null;
             durationMinutes?: number;

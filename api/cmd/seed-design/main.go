@@ -186,6 +186,11 @@ func run() error {
 		return fmt.Errorf("practice paper: %w", err)
 	}
 	fmt.Printf("Stored the exam simulator's practice paper: %d questions.\n", examQuestions)
+	practicePapers, err := seedLearnerPastPapers(ctx, pool, exported, s.accountEmails["student"])
+	if err != nil {
+		return fmt.Errorf("learner past papers: %w", err)
+	}
+	fmt.Printf("Stored the learner's past papers list: %d papers, their saved papers and practice record.\n", practicePapers)
 	studyTime, err := seedAccount(ctx, pool, exported, s.accountEmails["student"])
 	if err != nil {
 		return fmt.Errorf("learner account: %w", err)
@@ -388,6 +393,11 @@ func run() error {
 		return fmt.Errorf("learner home: %w", err)
 	}
 	fmt.Printf("Stored the design learner's home (a streak of %d days).\n", streak)
+	exploreCourses, err := seedLearnerExplore(ctx, pool, exported, *appRoot, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("learner Explore: %w", err)
+	}
+	fmt.Printf("Stored the design learner's Explore: %d courses, his goals and its live classes.\n", exploreCourses)
 	if err := seedAccountPhotos(ctx, pool, exported, *appRoot, s.accountEmails); err != nil {
 		return fmt.Errorf("account photos: %w", err)
 	}

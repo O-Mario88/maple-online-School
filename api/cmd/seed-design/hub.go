@@ -630,7 +630,7 @@ func (s *seeder) bootcamp(title, hostName string, learner int64, plan []planned,
 
 // campSubject is the subject a bootcamp's title names.
 func campSubject(title string) string {
-	for _, subject := range []string{"Mathematics", "Science", "English", "ICT"} {
+	for _, subject := range []string{"Mathematics", "Chemistry", "Biology", "Physics", "Science", "English", "ICT"} {
 		if strings.Contains(title, subject) {
 			return subject
 		}

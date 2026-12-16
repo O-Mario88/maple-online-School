@@ -5,7 +5,6 @@ package catalogue
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -48,13 +47,6 @@ type Item struct {
 	Curriculum string `json:"curriculum"`
 }
 
-// LearnerCatalogue is the catalogue as one learner sees it: their curriculum's items and those for any curriculum,
-// and the curricula they study to choose between (docs/global-curriculum.md, G4).
-type LearnerCatalogue struct {
-	Results   []Item                `json:"results"`
-	Curricula []academic.Curriculum `json:"curricula"`
-}
-
 type Store interface {
 	Items(ctx context.Context) ([]Item, error)
 	LearnerItems(ctx context.Context, learner int64, requested string) (LearnerCatalogue, error)
@@ -76,42 +68,6 @@ func assetURL(key pgtype.Text) *string {
 // Items are the published catalogue, most popular first.
 func (s *PostgresStore) Items(ctx context.Context) ([]Item, error) {
 	return s.items(ctx, pgtype.Int8{})
-}
-
-// LearnerItems is the catalogue for the curriculum the learner's academic context resolves to; with none yet, only
-// what is for any curriculum. A curriculum asked for that isn't theirs is academic.ErrNotYours.
-func (s *PostgresStore) LearnerItems(ctx context.Context, learner int64, requested string) (LearnerCatalogue, error) {
-	c, err := academic.Resolve(ctx, s.q, learner, requested)
-	track := pgtype.Int8{Valid: true}
-	switch {
-	case errors.Is(err, academic.ErrChooseCurriculum):
-	case err != nil:
-		return LearnerCatalogue{}, err
-	default:
-		track.Int64 = c.Academic.CurriculumID
-	}
-	items, err := s.items(ctx, track)
-	if err != nil {
-		return LearnerCatalogue{}, err
-	}
-	return LearnerCatalogue{Results: items, Curricula: forFirst(c)}, nil
-}
-
-// forFirst is the learner's curricula with the one the context resolved to first.
-func forFirst(c academic.Context) []academic.Curriculum {
-	out := make([]academic.Curriculum, 0, len(c.Curricula))
-	if c.Academic == nil {
-		return append(out, c.Curricula...)
-	}
-	out = make([]academic.Curriculum, 0, len(c.Curricula))
-	for _, k := range c.Curricula {
-		if k.Code == c.Academic.CurriculumCode {
-			out = append([]academic.Curriculum{k}, out...)
-		} else {
-			out = append(out, k)
-		}
-	}
-	return out
 }
 
 func (s *PostgresStore) items(ctx context.Context, track pgtype.Int8) ([]Item, error) {

@@ -9,7 +9,7 @@ import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } fro
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/lib/icons';
 
-import { BODY, GREEN, LINE, NAVY, RED, TONES, type Tone, WHITE } from './tokens';
+import { BODY, LINE, NAVY, TONES, type Tone, WHITE } from './tokens';
 import { Overlay } from '@/constants/palette';
 
 export interface PremiumItem {
@@ -56,22 +56,29 @@ export function tileValue(value: string): string {
   return `${sign}UGX ${Math.round(n / 1e3)}K`;
 }
 
+/**
+ * The tone's text shade for a tile's own colour, so small type on the tinted tile reads at 4.5:1
+ * (the solid status colours are for icons and bars). Other colours are drawn as given.
+ */
+function readableOn(color: string): string {
+  const tone = Object.values(TONES).find((x) => x.solid.toLowerCase() === color.toLowerCase());
+  return tone ? tone.text : color;
+}
+
 /** One premium metric tile. */
 export function PremiumTile({ item, style, minHeight = 160 }: { item: PremiumItem; style?: StyleProp<ViewStyle>; minHeight?: number }) {
   const tone = TONES[item.tone];
-  const t = item.color ? { solid: item.color, text: item.color, fill: item.color + OWN_FILL_ALPHA, edge: item.color + OWN_EDGE_ALPHA } : { ...tone, fill: tone.soft + TILE_ALPHA, edge: tone.soft };
-  const deltaColor = item.down && !item.good ? RED : GREEN;
+  const t = item.color ? { solid: item.color, text: readableOn(item.color), fill: item.color + OWN_FILL_ALPHA, edge: item.color + OWN_EDGE_ALPHA } : { ...tone, fill: tone.soft + TILE_ALPHA, edge: tone.soft };
+  const deltaColor = item.down && !item.good ? TONES.red.text : TONES.green.text;
   const shown = tileValue(item.value);
   const long = shown.length > 8;
-  const label = `${item.label}: ${item.value}${item.delta ? `, ${item.down ? 'down' : 'up'} ${item.delta}` : ''}${item.caption ? `, ${item.caption}` : ''}`;
   return (
     <Pressable
       disabled={!item.onPress}
       onPress={item.onPress}
       style={({ pressed }) => [styles.tile, { minHeight, backgroundColor: t.fill, borderColor: t.edge }, pressed && styles.pressed, style]}
       accessible
-      accessibilityRole={item.onPress ? 'link' : undefined}
-      accessibilityLabel={label}>
+      accessibilityRole={item.onPress ? 'link' : undefined}>
       <Icon name={item.icon} size={26} color={t.solid} />
       <Text style={[styles.label, { color: t.text }]} numberOfLines={3}>
         {item.label}

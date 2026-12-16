@@ -43,6 +43,36 @@ export interface HubInput {
   openClasses: readonly ApiOpenClass[];
   /** The items the learner has reminders for ("live:12"). */
   reminders: readonly string[];
+  /** The learner's curriculum and class from their academic context ("Uganda CBC", "S3"), when they have one. */
+  curriculum?: { name: string; grade: string } | null;
+}
+
+/** A curriculum's short name, as the designs write it next to a class: "Uganda CBC" is "CBC". */
+const shortName = (curriculum: string) => curriculum.trim().split(/\s+/).pop() ?? '';
+const GRADE_WORDS: Readonly<Record<string, string>> = { S: 'Senior', P: 'Primary', G: 'Grade' };
+/** A class's full name: "S3" is "Senior 3". */
+function gradeName(grade: string): string {
+  const m = /^([A-Z])(\d+)$/.exec(grade);
+  return m && GRADE_WORDS[m[1]] ? `${GRADE_WORDS[m[1]]} ${m[2]}` : grade;
+}
+
+/** The school day's periods the learner's classes run on, as the title and subtitle name them; none without any. */
+function timetableCopy(scheduled: readonly Scheduled[], curriculum: HubInput['curriculum']) {
+  const onPeriod = scheduled.find((s) => s.period != null);
+  if (!onPeriod || !curriculum) return HUB_COPY;
+  const short = shortName(curriculum.name);
+  const minutes = onPeriod.duration_minutes;
+  return {
+    title: `Live Classes & ${short} Timetable`,
+    sub: `${gradeName(curriculum.grade)} ${curriculum.name} ${minutes}-minute lesson periods, practical double periods, bootcamps and 1-on-1 tutors.`,
+    phoneSub: `${curriculum.grade} ${short} ${minutes}-min lesson periods and 1-on-1 tutors.`,
+  };
+}
+
+/** Where a school class sits: its lesson period on the learner's timetable, else just a school class. */
+function classContext(s: Scheduled, curriculum: HubInput['curriculum']): string {
+  if (s.period == null || !curriculum) return 'School Class';
+  return `${[s.level, shortName(curriculum.name)].filter(Boolean).join(' ')} · Period ${s.period} (${s.duration_minutes} min)`;
 }
 
 type Scheduled = LiveSession & { scheduled_start: string };
@@ -53,7 +83,7 @@ const endOf = (s: Scheduled) => new Date(new Date(s.scheduled_start).getTime() +
 const classOf = (s: LiveSession) => [s.level, s.subject].filter(Boolean).join(' ');
 const fullTitle = (s: LiveSession) => (s.subject ? `${classOf(s)} · ${s.title}` : s.title);
 
-function schoolSession(s: Scheduled): HubSession {
+function schoolSession(s: Scheduled, curriculum: HubInput['curriculum']): HubSession {
   return {
     id: `live-${s.id}`,
     day: schoolDay(s.scheduled_start),
@@ -63,7 +93,7 @@ function schoolSession(s: Scheduled): HubSession {
     title: fullTitle(s),
     short: fullTitle(s),
     teacher: s.hostName,
-    context: 'School Class',
+    context: classContext(s, curriculum),
     icon: subjectIcon(s.subject),
     recording: s.replay_url != null,
     replayUrl: s.replay_url,
@@ -173,7 +203,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
   const thisWeek = input.openClasses.map(openSession).filter((x) => !carded.has(x.id) && x.day > today && x.day <= weekAhead);
   const offered = new Set(thisWeek.map((x) => x.id));
   const sessions: HubSession[] = [
-    ...scheduled.map(schoolSession),
+    ...scheduled.map((s) => schoolSession(s, input.curriculum)),
     ...input.campSessions.map(campSession).map((x) => ({ ...x, remindItem: `camp:${x.sessionId}` })),
     ...onSchedule(input.bookings).map(rescueSession),
     ...input.openClasses.filter((c) => c.saved).map(openSession).filter((x) => !offered.has(x.id)),
@@ -185,7 +215,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
     return { ...card, photo: card.photo ?? SUBJECT_ART[card.icon] };
   });
   return {
-    ...HUB_COPY,
+    ...timetableCopy(scheduled, input.curriculum),
     now: { day: schoolDay(input.now), time: timeOfDay(input.now) },
     hero: input.hero,
     nowIcon: NOW_ART,

@@ -52,10 +52,13 @@ export interface CatalogueFacets {
   levels: readonly FacetOption[];
 }
 
+/** The kinds the public Explore design has cards for; practice sets are for signed-in learners' Explore. */
+const isPublicKind = (i: Item): i is Item & { kind: CatalogueKind } => i.kind !== 'practice';
+
 /** The API's catalogue as the design's cards. */
 export function entriesFromApi(items: readonly Item[], base: string = API_URL): CatalogueEntry[] {
   const image = (url: string | null) => (url ? { uri: `${base}${url}` } : undefined);
-  return items.map((i) => {
+  return items.filter(isPublicKind).map((i) => {
     const photo = image(i.photo_url);
     const face = image(i.teacher_photo_url);
     const entry: CatalogueEntry = {
