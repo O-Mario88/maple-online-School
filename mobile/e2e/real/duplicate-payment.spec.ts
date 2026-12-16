@@ -7,6 +7,9 @@
  * 2. A second identical cash payment within 2 minutes needs explicit confirmation: the form asks
  *    "Record it again?" and the API holds the payment (still one); "Record again" records it (two).
  *
+ * Both sign in as the school's Bursar: under Maple's finance policy only the finance team records money, so the
+ * head teacher's account is refused.
+ *
  * Afterwards each test deletes exactly the rows it made, by id (payments, their journals, the family's
  * notes, the stored answers) and puts back the status of any invoice they changed.
  */
@@ -72,7 +75,7 @@ test.use({ actionTimeout: 30_000 });
 
 /** The design school's payments made after this point, and a clean-up that deletes them and restores invoice statuses. */
 async function paymentRun() {
-  const token = await accessToken('INSTITUTION');
+  const token = await accessToken('ACCOUNTANT');
   const started = sql('SELECT now()').trim();
   const school = (await everyPage<ApiInvoice>(token, '/api/v1/finance/invoices/')).find((i) => i.number === 'INV-000015')?.school;
   if (!school) throw new Error('The design school has no INV-000015.');
@@ -97,7 +100,7 @@ test('a hurried press on "Record payment" saves one payment, at both widths (PV-
       for (const gesture of ['double-click', 'triple tap'] as const satisfies readonly Gesture[]) {
         const context = await browser.newContext(options);
         const page = await context.newPage();
-        await signIn(page, 'INSTITUTION');
+        await signIn(page, 'ACCOUNTANT');
         for (const surface of ['Fees & Finance sheet', 'Fees page card'] as const) {
           amount += 2;
           await page.goto(ROUTE[surface]);
@@ -141,7 +144,7 @@ test('a second identical payment within 2 minutes waits for "Record again" (PV-0
       const amount = DUPLICATE_AMOUNTS.low + i * 2;
       const context = await browser.newContext(s.width === '1440' ? DESKTOP : PHONE);
       const page = await context.newPage();
-      await signIn(page, 'INSTITUTION');
+      await signIn(page, 'ACCOUNTANT');
       for (let press = 0; press < 2; press++) {
         await page.goto(ROUTE[s.name]);
         await settle(page);

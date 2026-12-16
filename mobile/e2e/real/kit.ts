@@ -15,7 +15,8 @@ import { expect, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ADMIN' | 'NONE';
+/** ACCOUNTANT is the design school's Bursar, the one person Maple's finance policy lets record and refund its money. */
+export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'ACCOUNTANT' | 'ADMIN' | 'NONE';
 
 export const API = process.env.REAL_API_URL ?? 'http://localhost:8088';
 const ROOT = join(__dirname, '..', '..', '..');
