@@ -26,9 +26,10 @@ const SECTION_ICONS: readonly IconName[] = ['notes', 'clipboard', 'shield'];
 
 export const letter = (i: number) => String.fromCharCode(65 + i);
 
+/** Leaves the exam, closing it so the sitting left part-way is kept (opening the past papers on top would not). */
 export function leaveExam() {
   if (router.canGoBack()) router.back();
-  else router.push('/learn/past-papers');
+  else router.replace('/learn/past-papers');
 }
 
 export function Crumbs({ items, phone = false }: { items: readonly string[]; phone?: boolean }) {

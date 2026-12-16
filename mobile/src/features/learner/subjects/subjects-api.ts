@@ -65,6 +65,8 @@ export function useSubjectTopic(key: string, topic: number) {
       if (error || !data) throw new Error(problem(error, 'Could not load this topic.'));
       return data;
     },
+    // A workspace with no topic open asks for none (no topic is 0).
+    enabled: topic > 0,
     staleTime: STALE_MS,
   });
 }
