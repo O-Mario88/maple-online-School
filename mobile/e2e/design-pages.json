@@ -424,7 +424,8 @@
  {
   "route": "/learn/paper",
   "url": "/learn/paper",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "live": "/learn/paper?id=1"
  },
  {
   "route": "/learn/passport",

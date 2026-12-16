@@ -240,8 +240,8 @@ func storeSamplePaper(ctx context.Context, tx pgx.Tx, p samplePracticePaper) (in
 	return id, nil
 }
 
-// storeSampleRecord replaces the learner's attempts with the record's, keeping any unfinished sitting on another
-// paper (the exam simulator's) before them all; the earlier attempts go on the listed papers in turn.
+// storeSampleRecord replaces the learner's attempts with the record's, keeping the exam simulator's unfinished
+// sitting before them all; the earlier attempts go on the listed papers in turn.
 func storeSampleRecord(ctx context.Context, tx pgx.Tx, learner int64, r sampleRecord, listed []int64) error {
 	papers := make([]int64, len(r.Attempts))
 	for i, a := range r.Attempts {
@@ -253,7 +253,9 @@ func storeSampleRecord(ctx context.Context, tx pgx.Tx, learner int64, r sampleRe
 			return err
 		}
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM practice_attempts WHERE user_id = $1 AND (completed OR paper_id = ANY($2))`, learner, papers); err != nil {
+	// The record's own unfinished attempts have no open question; the exam simulator's sitting has one and stays,
+	// even on a paper the record has a finished attempt on.
+	if _, err := tx.Exec(ctx, `DELETE FROM practice_attempts WHERE user_id = $1 AND (completed OR (paper_id = ANY($2) AND current IS NULL))`, learner, papers); err != nil {
 		return err
 	}
 	var existing int
