@@ -102,6 +102,7 @@ Each step ends with tests, a commit on PR 60 and screenshots for anything visibl
 | K2 | Kenya onboarding: grade, required subjects as read-only chips, language and religious education choices, Senior pathway and combination step. Idempotent confirmation through a preview → confirm pair. | Kenya 5, 7, 13 |
 | K3 | Grading policies: versioned bands and weights (EE/ME/AE/BE, KJSEA, KCBE), decimal arithmetic. Missing evidence gives an incomplete result. | Kenya 9 |
 | K4 | Curriculum calendars with groups (draft 2027 fixtures). | Kenya 8 |
+| K1c | Research (16 Dec 2026, Edwin asked for every KICD subject by level, grade and term): `docs/kenya-kicd-subjects.md` lists each grade's subjects with the strands and sub-strands read from KICD's own 209 designs, each linked. KICD gives strands, sub-strands, suggested lessons and lessons per week, but no term or semester split, so any term placement in Maple is Maple's own. Machine-read; nothing is loaded into the database until a subject is checked against its design. | Edwin, 16 Dec |
 | K5 | KICD import through Command: JSON contract, dry run, checksum-bound commit. | Kenya 4, 6 |
 | G6 | Career Compass, mastery and Python analytics partitioned by curriculum version. | Global 13, 14 |
 | G7 | Cache keys carry the academic context. Offline packages are bound to the enrolment. | Global 28, 29 |
