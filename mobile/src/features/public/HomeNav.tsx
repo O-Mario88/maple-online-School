@@ -1,17 +1,19 @@
 import { type Href, router } from 'expo-router';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { MapleLogo } from '@/components/brand/MapleLogo';
 import { Icon } from '@/components/icon';
 import { LanguageMenu } from '@/components/shell/LanguageMenu';
-import { Sheet } from '@/components/ui/Sheet';
 import { Maple } from '@/constants/maple';
 import { isServed } from '@/lib/served';
 
 import { RefScale } from './home/RefScale';
 import { REF_WIDTH } from './home/types';
 import { Brand } from './palette';
+
+/** The phone menu's sheet loads when the menu first opens, not with the page. */
+const Sheet = lazy(() => import('@/components/ui/Sheet').then((m) => ({ default: m.Sheet })));
 
 /** The homepage reference's top bar links, in its order: every public page shows these and no others. */
 export const SITE_LINKS = ['Home', 'Subjects', 'Live Classes', 'Curriculums', 'For Schools', 'For Teachers', 'Pricing', 'About'] as const;
@@ -139,11 +141,16 @@ function WideBar({ active }: { active?: SiteSection }) {
 /** Tablets and phones: the logo and the buttons, with the section links in a menu. */
 function NarrowBar({ active, width }: { active?: SiteSection; width: number }) {
   const [menu, setMenu] = useState(false);
+  const [opened, setOpened] = useState(false);
   const signInShown = width >= SIGN_IN_MIN;
   const tight = width < ROOMY_PHONE;
   const go = (href: Href) => {
     setMenu(false);
     router.push(href);
+  };
+  const openMenu = () => {
+    setOpened(true);
+    setMenu(true);
   };
   return (
     <View style={[styles.bar, styles.barNarrow, tight && styles.barTight]} role="banner">
@@ -152,27 +159,31 @@ function NarrowBar({ active, width }: { active?: SiteSection; width: number }) {
       <View style={[styles.actions, styles.actionsNarrow, tight && styles.actionsTight]}>
         {signInShown ? <SignIn narrow tight={tight} /> : null}
         <GetStarted narrow tight={tight} />
-        <Pressable style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="Menu" accessibilityState={{ expanded: menu }} hitSlop={6} onPress={() => setMenu(true)}>
+        <Pressable style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="Menu" accessibilityState={{ expanded: menu }} hitSlop={6} onPress={openMenu}>
           <Icon name="menu" size={22} color={Brand.ink} />
         </Pressable>
       </View>
-      <Sheet visible={menu} title="Menu" onClose={() => setMenu(false)}>
-        {LINKS.map((l) => {
-          const on = l === active;
-          return (
-            <Pressable key={l} style={[styles.menuRow, on && styles.menuRowOn]} accessibilityRole="link" accessibilityState={{ selected: on }} onPress={() => go(LINK_ROUTES[l])}>
-              <Text style={[styles.menuText, on && styles.menuTextOn]}>{l}</Text>
-              <Icon name="chevronRight" size={16} color={on ? Brand.blue : Maple.secondary} />
-            </Pressable>
-          );
-        })}
-        {signInShown ? null : (
-          <Pressable style={styles.menuRow} accessibilityRole="button" onPress={() => go('/sign-in')}>
-            <Text style={[styles.menuText, styles.menuTextOn]}>Sign in</Text>
-            <Icon name="chevronRight" size={16} color={Brand.blue} />
-          </Pressable>
-        )}
-      </Sheet>
+      {opened ? (
+        <Suspense fallback={null}>
+          <Sheet visible={menu} title="Menu" onClose={() => setMenu(false)}>
+            {LINKS.map((l) => {
+              const on = l === active;
+              return (
+                <Pressable key={l} style={[styles.menuRow, on && styles.menuRowOn]} accessibilityRole="link" accessibilityState={{ selected: on }} onPress={() => go(LINK_ROUTES[l])}>
+                  <Text style={[styles.menuText, on && styles.menuTextOn]}>{l}</Text>
+                  <Icon name="chevronRight" size={16} color={on ? Brand.blue : Maple.secondary} />
+                </Pressable>
+              );
+            })}
+            {signInShown ? null : (
+              <Pressable style={styles.menuRow} accessibilityRole="button" onPress={() => go('/sign-in')}>
+                <Text style={[styles.menuText, styles.menuTextOn]}>Sign in</Text>
+                <Icon name="chevronRight" size={16} color={Brand.blue} />
+              </Pressable>
+            )}
+          </Sheet>
+        </Suspense>
+      ) : null}
     </View>
   );
 }

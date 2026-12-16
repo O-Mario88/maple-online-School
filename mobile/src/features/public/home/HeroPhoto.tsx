@@ -1,13 +1,15 @@
 import { Image } from '@/components/picture';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { VideoSheet } from '@/features/shared/VideoSheet';
 
 import { Brand, CARD_SHADOW } from '../palette';
 import type { Landing } from './types';
 import { Maple, TypeScale } from '@/constants/maple';
+
+/** The story's player loads when it is first opened, not with the homepage. */
+const VideoSheet = lazy(() => import('@/features/shared/VideoSheet').then((m) => ({ default: m.VideoSheet })));
 
 // The design's hero photo is the reference's x 620–1536, y 57–570 (916×513) and carries printed
 // stat cards, a story button and a sticky note; ours are drawn over them so they stay sharp and
@@ -37,9 +39,18 @@ function StatCard({ stat, style, phone = false }: { stat: Stat; style?: object; 
 
 function StoryButton({ style }: { style?: object }) {
   const [playing, setPlaying] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const play = () => {
+    setOpened(true);
+    setPlaying(true);
+  };
   return (
-    <Pressable style={[styles.story, style]} onPress={() => setPlaying(true)} accessibilityRole="button" accessibilityLabel="Watch our story, 2 minutes">
-      <VideoSheet visible={playing} title="Maple Global Online School: our story" seconds={120} onClose={() => setPlaying(false)} />
+    <Pressable style={[styles.story, style]} onPress={play} accessibilityRole="button" accessibilityLabel="Watch our story, 2 minutes">
+      {opened ? (
+        <Suspense fallback={null}>
+          <VideoSheet visible={playing} title="Maple Global Online School: our story" seconds={120} onClose={() => setPlaying(false)} />
+        </Suspense>
+      ) : null}
       <View style={styles.storyPlay}>
         <Icon name="play" size={13} color={Brand.surface} />
       </View>
