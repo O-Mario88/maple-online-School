@@ -1,7 +1,9 @@
 package main
 
-// The design learner's Assignments list (mock learner.assignments): five pieces of S3 work in his classes, each
-// falling due, kept as a draft, handed in or marked when its label says, counted from today.
+// The design learner's Assignments list (mock learner.assignments): his S3 work in his classes, each falling
+// due, kept as a draft or handed in when its label says, counted from today. His marked work is handed in one
+// piece on each day of his home's streak (learner.learnerDashboard), today first, so the home's streak and
+// marked count come from it; its "Marked …" labels are what the list shows on the day the sample was drawn.
 
 import (
 	"context"
@@ -38,9 +40,9 @@ const (
 	namedDueMinDays = 2
 	// Handed-in work is set this long before it was handed in.
 	workSetBeforeHandIn = 3 * 24 * time.Hour
-	// Work marked "last week" was handed in this many days ago and marked this many days ago.
-	markedHandInDaysAgo = 10
-	markedDaysAgo       = 8
+	// Marked work is handed in in the morning and marked in the afternoon of the same day.
+	markedHandInAt = "08:00"
+	markedAt       = "15:00"
 	// The draft was last saved this long ago.
 	draftSavedAgo = 20 * time.Hour
 	weekDays      = 7
@@ -104,7 +106,8 @@ func placeDue(label string, now time.Time) (time.Time, error) {
 	return dayAt(now, nextWeekday(now, wd, namedDueMinDays), clock)
 }
 
-func learnerWorkFromExport(raw json.RawMessage, now time.Time) ([]learnerWorkSeed, error) {
+// learnerWorkFromExport places the sample's work, its marked work across the streak's days.
+func learnerWorkFromExport(raw json.RawMessage, streak int, now time.Time) ([]learnerWorkSeed, error) {
 	var sample []sampleLearnerWork
 	if err := json.Unmarshal(raw, &sample); err != nil {
 		return nil, fmt.Errorf("the sample assignments: %w", err)
@@ -112,11 +115,24 @@ func learnerWorkFromExport(raw json.RawMessage, now time.Time) ([]learnerWorkSee
 	if len(sample) == 0 {
 		return nil, errors.New("the sample has no assignments")
 	}
+	graded := 0
+	for _, s := range sample {
+		if s.State == "graded" {
+			graded++
+		}
+	}
+	handIns := markedDays(streak, graded)
 	out := make([]learnerWorkSeed, 0, len(sample))
 	for i, s := range sample {
 		w, err := placeLearnerWork(s, now)
 		if err != nil {
 			return nil, fmt.Errorf("the assignment %q: %w", s.Title, err)
+		}
+		if s.State == "graded" {
+			if err := placeMarked(&w, handIns[0], now); err != nil {
+				return nil, fmt.Errorf("the assignment %q: %w", s.Title, err)
+			}
+			handIns = handIns[1:]
 		}
 		// Open work is set within the last hours, newest first as the sample lists it.
 		w.setAt = now.Add(-time.Duration(i+1) * time.Hour)
@@ -171,32 +187,57 @@ func placeLearnerWork(s sampleLearnerWork, now time.Time) (learnerWorkSeed, erro
 		if s.Score == nil {
 			return w, errors.New("marked work has no score")
 		}
-		handed, err := dayAt(now, -markedHandInDaysAgo, "16:30")
-		if err != nil {
-			return w, err
-		}
-		marked, err := dayAt(now, -markedDaysAgo, "18:00")
-		if err != nil {
-			return w, err
-		}
-		w.submittedAt, w.markedAt, w.dueAt = &handed, &marked, ptr(handed.Add(time.Hour))
 	default:
 		return w, fmt.Errorf("the state %q", s.State)
 	}
 	return w, nil
 }
 
+func markedCount(work []learnerWorkSeed) int {
+	n := 0
+	for _, w := range work {
+		if w.markedAt != nil {
+			n++
+		}
+	}
+	return n
+}
+
+// placeMarked hands marked work in daysAgo days ago in the morning and marks it that afternoon, or by now.
+func placeMarked(w *learnerWorkSeed, daysAgo int, now time.Time) error {
+	handed, err := dayAt(now, -daysAgo, markedHandInAt)
+	if err != nil {
+		return err
+	}
+	marked, err := dayAt(now, -daysAgo, markedAt)
+	if err != nil {
+		return err
+	}
+	if handed.After(now) {
+		handed = now.Add(-time.Hour)
+	}
+	if marked.After(now) {
+		marked = now
+	}
+	w.submittedAt, w.markedAt, w.dueAt = &handed, &marked, ptr(handed.Add(time.Hour))
+	return nil
+}
+
 // seedLearnerWork stores the design learner's sample assignments in his classes of their subjects.
 func seedLearnerWork(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, learnerEmail string, now time.Time) (int, error) {
 	var learner struct {
-		Assignments json.RawMessage `json:"assignments"`
+		Assignments json.RawMessage   `json:"assignments"`
+		Home        sampleLearnerHome `json:"learnerDashboard"`
 	}
 	if err := json.Unmarshal(pages.Pages["learner"], &learner); err != nil || len(learner.Assignments) == 0 {
 		return 0, fmt.Errorf("the export has no sample assignments: %v", err)
 	}
-	work, err := learnerWorkFromExport(learner.Assignments, now)
+	work, err := learnerWorkFromExport(learner.Assignments, learner.Home.Streak.Days, now)
 	if err != nil {
 		return 0, err
+	}
+	if n := markedCount(work); n != learner.Home.Marked {
+		return 0, fmt.Errorf("the sample assignments have %d pieces of marked work but the learner home counts %d", n, learner.Home.Marked)
 	}
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		var id int64

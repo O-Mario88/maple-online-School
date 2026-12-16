@@ -20,16 +20,15 @@ import (
 
 // The learner home redesign's sample (learner.learnerDashboard, /) becomes the design learner's own
 // records: his term target, a class for each of his subjects at the sample's level with its mark this
-// term (in place of his other marks), the recorded lessons of those classes he hasn't watched, marked
-// work handed in on each day of his streak, the book he is reading and his school's announcements. The
+// term (in place of his other marks), the recorded lessons of those classes he hasn't watched, the book he is
+// reading and his school's announcements. His marked work, handed in on each day of his streak, is the
+// Assignments sample's (learnerwork.go), which must count the home's marked work. The
 // home's pictures become site images under learner-home/. What the home counts from other records
 // (work to do, live classes) comes from their own seeds.
 
 const (
 	homePictureDir = "learner-home/"
 	markedOutOf    = 100
-	// When marked work was marked, after it was handed in.
-	markedAfter = 20 * time.Hour
 	// workSetDaysAgo is when the learner's open work was set; handedInHoursAgo when he handed work in.
 	workSetDaysAgo   = 2
 	handedInHoursAgo = 3
@@ -394,9 +393,6 @@ func storeLearnerHome(ctx context.Context, tx pgx.Tx, h learnerHomeSeed, learner
 	if err := storeHomeRecorded(ctx, tx, &k, h, now); err != nil {
 		return err
 	}
-	if err := storeHomeMarked(ctx, tx, k, h, now); err != nil {
-		return err
-	}
 	if err := storeHomeWork(ctx, tx, k, h, now); err != nil {
 		return err
 	}
@@ -483,37 +479,6 @@ func storeHomeRecorded(ctx context.Context, tx pgx.Tx, k *homeSchool, h learnerH
 		if _, err := tx.Exec(ctx, `INSERT INTO lessons_lessonrecording (url, duration, created_at, lesson_id) VALUES ($1, $2, $3, $4)`,
 			fmt.Sprintf("%slesson-%d.mp4", sampleRecordings, lesson), r.seconds, at, lesson); err != nil {
 			return fmt.Errorf("the recording of %s: %w", r.title, err)
-		}
-	}
-	return nil
-}
-
-// storeHomeMarked adds the learner's marked work, handed in across his streak, one subject after another.
-func storeHomeMarked(ctx context.Context, tx pgx.Tx, k homeSchool, h learnerHomeSeed, now time.Time) error {
-	for i, daysAgo := range markedDays(h.streak, h.marked) {
-		s := h.subjects[i%len(h.subjects)]
-		title := fmt.Sprintf("%s: Topic quiz %d", s.name, i/len(h.subjects)+1)
-		handedIn := now.Add(-time.Duration(daysAgo)*24*time.Hour - 5*time.Minute)
-		marked := handedIn.Add(markedAfter)
-		if marked.After(now) {
-			marked = now
-		}
-		var assessment, submission int64
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (type, source, max_score, created_at, term_id, created_by_id, instructions, is_published, title, due_at)
-			VALUES ($1, $2, $3, $4, $5, $6, 'Answer every question.', true, $7, $8) RETURNING id`,
-			assessmentKind, assessmentSource, markedOutOf, handedIn.AddDate(0, 0, -5), k.term, k.teachers[s.name], title, handedIn.AddDate(0, 0, 1)).Scan(&assessment); err != nil {
-			return fmt.Errorf("the work %s: %w", title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, assessment, k.classes[s.name]); err != nil {
-			return fmt.Errorf("the class of %s: %w", title, err)
-		}
-		if err := tx.QueryRow(ctx, `INSERT INTO assessments_submission (status, submitted_at, answers_data, total_score, assessment_id, student_id)
-			VALUES ('graded', $1, '{"text": "Answered every question."}', $2, $3, $4) RETURNING id`, handedIn, s.score, assessment, k.learner).Scan(&submission); err != nil {
-			return fmt.Errorf("the learner's answer to %s: %w", title, err)
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO grading_graderecord (score, teacher_feedback, graded_at, submission_id) VALUES ($1, 'Well done.', $2, $3)`,
-			s.score, marked, submission); err != nil {
-			return fmt.Errorf("the mark for %s: %w", title, err)
 		}
 	}
 	return nil
