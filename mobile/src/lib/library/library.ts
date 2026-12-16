@@ -4,6 +4,7 @@ import { isStaff } from '@/lib/roles';
 export type LibraryItem = components['schemas']['LibraryItem'];
 export type AssignedReading = components['schemas']['AssignedReading'];
 export type ContinueItem = components['schemas']['ContinueItem'];
+export type LibraryShelf = components['schemas']['LibraryShelf'];
 export type ReadingRow = components['schemas']['ReadingRow'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;

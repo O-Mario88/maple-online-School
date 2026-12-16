@@ -31,7 +31,7 @@ const base: LibraryItem = {
   parts: [],
   companion_book: null,
   review_stage: null,
-  stage_reviews: [],
+  stage_reviews: [], views: 0, views_this_month: 0, likes: 0, comments: 0, rating: null, saved: false,
 };
 
 describe('itemHref', () => {

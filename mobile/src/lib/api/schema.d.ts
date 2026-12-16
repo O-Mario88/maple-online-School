@@ -34215,6 +34215,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/shelf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reader's My Books, bookmarks, notes, recent and finished reading, and subjects' resources from before */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The reader's shelf */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LibraryShelf"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/save/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Add a book the reader can see to My Books (again changes nothing) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {saved: true} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: boolean;
+                        };
+                    };
+                };
+                /** @description The reader can't see the book */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Take a book out of My Books */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description {saved: false} */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            saved: boolean;
+                        };
+                    };
+                };
+                /** @description The reader can't see the book */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/continue/": {
         parameters: {
             query?: never;
@@ -48319,6 +48435,66 @@ export interface components {
             review_stage: components["schemas"]["LibraryReviewStage"] | null;
             /** @description A Maple book's decision at each stage, oldest first; only for its author, its school's leaders and administrators */
             stage_reviews: components["schemas"]["LibraryReview"][];
+            /**
+             * Format: int64
+             * @description Times readers opened it: from before Maple's records and recorded since
+             */
+            views: number;
+            /**
+             * Format: int64
+             * @description Of those, this calendar month's
+             */
+            views_this_month: number;
+            /**
+             * Format: int64
+             * @description Brought from before Maple's records
+             */
+            likes: number;
+            /**
+             * Format: int64
+             * @description Brought from before Maple's records
+             */
+            comments: number;
+            /** @description Out of 5, brought from before; null when it has none */
+            rating: number | null;
+            /** @description The viewer added it to My Books */
+            saved: boolean;
+        };
+        /** @description One reader's side of the Digital Library */
+        LibraryShelf: {
+            /**
+             * Format: int64
+             * @description Books in My Books
+             */
+            saved: number;
+            /** Format: int64 */
+            bookmarks: number;
+            /**
+             * Format: int64
+             * @description Notes and highlights
+             */
+            notes: number;
+            /**
+             * Format: int64
+             * @description Items opened in the last 30 days
+             */
+            recently_viewed: number;
+            /** @description The class levels of the reader's classes (S3), which Recommended for You starts from */
+            levels: string[];
+            /** @description Reading finished, newest first (at most six) */
+            finished: {
+                /** Format: uuid */
+                item: string;
+                /** Format: date-time */
+                finished_at: string;
+            }[];
+            /** @description Each subject's resources from before Maple's records and where the library lists it */
+            subjects: {
+                name: string;
+                /** Format: int64 */
+                brought_forward: number;
+                position: number;
+            }[];
         };
         /**
          * @description Maple's books are reviewed in four stages after NCDC's Material Development Process, each decided by someone other than the author and the reviewer who passed the stage before

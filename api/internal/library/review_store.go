@@ -276,7 +276,7 @@ func (s *PostgresStore) enrich(ctx context.Context, v Viewer, items []Item) ([]I
 	if err := s.withStages(ctx, v, out, ids); err != nil {
 		return nil, err
 	}
-	return out, nil
+	return s.withUsage(ctx, v, out)
 }
 
 func withReview(v Viewer, item Item, placements []dbgen.ItemPlacementsRow, outcomes []dbgen.ItemOutcomesRow, reviews []dbgen.LatestItemReviewsRow) Item {

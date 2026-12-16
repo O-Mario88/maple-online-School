@@ -9,9 +9,10 @@ import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { libraryHubFrom } from '@/lib/library/hub-from-api';
-import type { LibraryItem } from '@/lib/library/library';
+import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
 
-const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], apiBase: '' });
+const mockShelf: LibraryShelf = { saved: 0, bookmarks: 0, notes: 0, recently_viewed: 0, levels: [], finished: [], subjects: [] };
+const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], shelf: mockShelf, apiBase: '' });
 let mockHub = mockEmptyHub;
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -48,7 +49,7 @@ const BOOK: LibraryItem = {
   parts: [],
   companion_book: null,
   review_stage: null,
-  stage_reviews: [],
+  stage_reviews: [], views: 0, views_this_month: 0, likes: 0, comments: 0, rating: null, saved: false,
 };
 
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
@@ -87,7 +88,7 @@ describe('Library on a phone for a new learner', () => {
 
 describe('a book on the Library shelf', () => {
   it("opens in Maple's reader, not as a bare file or on a subject page that drops it", async () => {
-    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await draw();
     await fireEvent.press(screen.getAllByRole('link', { name: /Our Environment/ })[0]);
@@ -96,7 +97,7 @@ describe('a book on the Library shelf', () => {
   });
 
   it("reads a subject link by its name and count, as the tile shows them", async () => {
-    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     expect(screen.getAllByRole('link', { name: /^Social Studies(, |$)/ }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /subject resources/ })).toBeNull();
@@ -105,13 +106,13 @@ describe('a book on the Library shelf', () => {
 
 describe('an academically approved book', () => {
   it('reads Academically Approved on its card', async () => {
-    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [{ ...BOOK, approved: true }], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     expect(screen.getAllByText('Academically Approved').length).toBeGreaterThan(0);
   });
 
   it('is not claimed for a book nobody reviewed', async () => {
-    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     await draw();
     expect(screen.queryByText('Academically Approved')).toBeNull();
   });
@@ -126,7 +127,7 @@ describe('the Library opened on one kind of resource', () => {
     // No class level, so the shelf's level does not filter them out.
     const book: LibraryItem = { ...BOOK, class_level_name: '' };
     const video: LibraryItem = { ...book, id: 'v1', title: 'The Water Cycle', content_type: 'video', file_url: '/media/library/water.mp4' };
-    mockHub = libraryHubFrom({ items: [book, video], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [book, video], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     mockParams = { type: 'E-books' };
     await draw();
     expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);
@@ -134,7 +135,7 @@ describe('the Library opened on one kind of resource', () => {
   });
 
   it('ignores a kind it does not have', async () => {
-    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], apiBase: 'https://api.maple.test' });
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
     mockParams = { type: 'Spaceships' };
     await draw();
     expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);

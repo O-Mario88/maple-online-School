@@ -61,6 +61,8 @@ type Store interface {
 	Decide(ctx context.Context, by int64, before Item, d Draft, as string, dec Decision) error
 	ReviewQueue(ctx context.Context, v Viewer) (ReviewQueue, error)
 	SetSchoolReview(ctx context.Context, by, school int64, required bool) (ReviewSchool, error)
+	SetSaved(ctx context.Context, userID int64, item pgtype.UUID, saved bool) error
+	Shelf(ctx context.Context, v Viewer) (Shelf, error)
 }
 
 // Handler serves the library.
@@ -99,6 +101,7 @@ func (h *Handler) Mount(r chi.Router) {
 		h.mountNotes(r)
 		h.mountHighlights(r)
 		h.mountRelated(r)
+		h.mountShelf(r)
 	})
 	// The signed link is the key to a file, so a browser can open it without a session.
 	r.Get(itemsPrefix+"{id}/file/", h.serveFile)

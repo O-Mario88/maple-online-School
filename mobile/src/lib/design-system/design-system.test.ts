@@ -164,7 +164,8 @@ describe('pages stay on the Maple palette', () => {
   it('never adds hand-built font sizes, radii, buttons, rgba colours or scaled canvases', () => {
     // rgba: the one shadow left in features/public/palette.ts; every other see-through colour is an Overlay token.
     // fontSize (from 3853) and pressable (from 1490) rose when quality-phase-0's parent pages and portal sidebars joined PR 60's line (15 Dec 2026).
-    const CEILING = { fontSize: 3886, borderRadius: 2460, pressable: 1495, rgba: 1, refScale: 36 } as const;
+    // pressable rose to 1497 with the learner pages' design controls brought onto the API (16 Dec 2026).
+    const CEILING = { fontSize: 3886, borderRadius: 2460, pressable: 1497, rgba: 1, refScale: 36 } as const;
     const counts = { fontSize: 0, borderRadius: 0, pressable: 0, rgba: 0, refScale: 0 };
     for (const file of sourceFiles()) {
       if (TOKEN_FILES.has(path.relative(SRC, file))) continue;

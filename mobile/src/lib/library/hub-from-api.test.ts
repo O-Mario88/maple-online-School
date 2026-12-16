@@ -1,5 +1,5 @@
 import { libraryHubFrom, SHELF_LEVELS, shelfLevel } from './hub-from-api';
-import type { AssignedReading, ContinueItem, LibraryItem } from './library';
+import type { AssignedReading, ContinueItem, LibraryItem, LibraryShelf } from './library';
 
 const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   id,
@@ -33,7 +33,7 @@ const item = (id: string, over: Partial<LibraryItem> = {}): LibraryItem => ({
   parts: [],
   companion_book: null,
   review_stage: null,
-  stage_reviews: [],
+  stage_reviews: [], views: 0, views_this_month: 0, likes: 0, comments: 0, rating: null, saved: false,
   ...over,
 });
 
@@ -67,35 +67,49 @@ describe('shelfLevel', () => {
 describe('libraryHubFrom', () => {
   const items = [
     item('a', { is_featured: true, subject_name: 'Science', content_type: 'video', published_at: '2026-09-01T09:00:00Z' }),
-    item('b', { published_at: '2026-10-20T09:00:00Z' }),
+    item('b', { published_at: '2026-10-20T09:00:00Z', views: 7645, likes: 688, comments: 53, rating: 4.9 }),
     item('c', { owner_type: 'platform_admin', subject_name: '', language: 'fr', class_level_name: '' }),
   ];
-  const hub = libraryHubFrom({ items, continueReading: [progress('b', '40.00')], assigned: [assigned('c', true), assigned('a', false)], apiBase: 'http://api' });
+  const shelf: LibraryShelf = {
+    saved: 24,
+    bookmarks: 18,
+    notes: 36,
+    recently_viewed: 8,
+    levels: [],
+    finished: [{ item: 'c', finished_at: '2026-10-20T09:00:00Z' }],
+    subjects: [
+      { name: 'Information and Communication Technology', brought_forward: 986, position: 0 },
+      { name: 'Mathematics', brought_forward: 1341, position: 1 },
+    ],
+  };
+  const hub = libraryHubFrom({ items, continueReading: [progress('b', '40.00')], assigned: [assigned('c', true), assigned('a', false)], shelf, apiBase: 'http://api' });
 
-  it('turns each item into a book that opens its link, with no made-up views or ratings', () => {
+  it('turns each item into a book that opens its link, with its views, likes, comments and rating', () => {
     const b = hub.books.find((x) => x.id === 'b');
     expect(b).toMatchObject({ title: 'Item b', subject: 'Mathematics', level: 'Primary 6', type: 'E-books', language: 'English', uploader: 'Sarah N.', cover: null, source: { href: 'https://example.org/b' } });
-    expect(hub.books.find((x) => x.id === 'a')?.type).toBe('Videos');
+    expect(b).toMatchObject({ views: 7645, likes: 688, comments: 53, rating: 4.9 });
+    expect(hub.books.find((x) => x.id === 'a')).toMatchObject({ type: 'Videos', views: 0, rating: 0 });
   });
 
   it('marks an academically approved item, and only that one', () => {
-    const shelf = libraryHubFrom({ items: [item('d', { approved: true }), item('e')], continueReading: [], assigned: [], apiBase: 'http://api' });
-    expect(shelf.books.find((x) => x.id === 'd')?.approved).toBe(true);
-    expect(shelf.books.find((x) => x.id === 'e')?.approved).toBe(false);
+    const one = libraryHubFrom({ items: [item('d', { approved: true }), item('e')], continueReading: [], assigned: [], shelf, apiBase: 'http://api' });
+    expect(one.books.find((x) => x.id === 'd')?.approved).toBe(true);
+    expect(one.books.find((x) => x.id === 'e')?.approved).toBe(false);
   });
 
   it('resolves uploaded thumbnails onto books and continue/completed side-panel items', () => {
     const withThumb = item('t1', { cover: '/api/v1/site/assets/library/p6-math.png' });
-    const shelf = libraryHubFrom({
+    const one = libraryHubFrom({
       items: [withThumb],
       continueReading: [progress('t1', '35.00')],
-      assigned: [assigned('t1', true)],
+      assigned: [],
+      shelf: { ...shelf, finished: [{ item: 't1', finished_at: '2026-10-20T09:00:00Z' }] },
       apiBase: 'https://api.maple.test',
     });
     const expected = { uri: 'https://api.maple.test/api/v1/site/assets/library/p6-math.png' };
-    expect(shelf.books[0]?.cover).toEqual(expected);
-    expect(shelf.continue[0]?.thumb).toEqual(expected);
-    expect(shelf.completed[0]?.thumb).toEqual(expected);
+    expect(one.books[0]?.cover).toEqual(expected);
+    expect(one.continue[0]?.thumb).toEqual(expected);
+    expect(one.completed[0]?.thumb).toEqual(expected);
   });
 
   it('files an item without a subject under General and names Maple as the publisher of its own items', () => {
@@ -104,28 +118,53 @@ describe('libraryHubFrom', () => {
     expect(hub.books.find((x) => x.id === 'b')?.publisher).toBe('Your school');
   });
 
-  it('counts the real subjects, each with a vector icon', () => {
+  it("lists the catalogue's subjects in its order with their resources from before, then the rest", () => {
     expect(hub.subjects.map((s) => [s.name, s.count])).toEqual([
-      ['Mathematics', '1 resource'],
+      ['ICT', '986 resources'],
+      ['Mathematics', '1,342 resources'],
       ['Science', '1 resource'],
       ['General', '1 resource'],
     ]);
     expect(hub.subjects.every((s) => typeof s.icon === 'string')).toBe(true);
   });
 
-  it('recommends featured items first, and lists the newest as new arrivals', () => {
+  it('names a subject as the library does, so its tile finds its books', () => {
+    const one = libraryHubFrom({ items: [item('i', { subject_name: 'Information and Communication Technology' })], continueReading: [], assigned: [], shelf, apiBase: 'http://api' });
+    expect(one.books[0]).toMatchObject({ subject: 'ICT', tag: 'ICT' });
+  });
+
+  it("recommends items at the learner's own level first, then featured ones", () => {
+    const mine = item('m', { class_level_name: 'S3' });
+    const one = libraryHubFrom({ items: [...items, mine], continueReading: [], assigned: [], shelf: { ...shelf, levels: ['S3'] }, apiBase: 'http://api' });
+    expect(one.recommended.slice(0, 2)).toEqual(['m', 'a']);
     expect(hub.recommended[0]).toBe('a');
+  });
+
+  it('lists the newest as new arrivals', () => {
     expect(hub.newArrivals.slice(0, 2)).toEqual(['b', 'c']);
   });
 
-  it('shelves reading the learner’s teachers set as teacher picks, and has no popular shelf without usage figures', () => {
+  it("shelves reading the learner's teachers set as teacher picks", () => {
     expect(hub.teacherPicks).toEqual(['c', 'a']);
+  });
+
+  it("ranks this month's most viewed as popular, leaving out what nobody opened this month", () => {
+    const one = libraryHubFrom({
+      items: [item('p', { views_this_month: 40 }), item('q', { views_this_month: 900 }), item('r')],
+      continueReading: [],
+      assigned: [],
+      shelf,
+      apiBase: 'http://api',
+    });
+    expect(one.popular).toEqual(['q', 'p']);
     expect(hub.popular).toEqual([]);
   });
 
-  it('continues unfinished reading at its progress and lists finished reading as completed', () => {
+  it('continues unfinished reading at its progress, three at most, and lists finished reading with its date', () => {
     expect(hub.continue).toEqual([{ id: 'b', progress: 0.4, thumb: null }]);
-    expect(hub.completed.map((c) => c.id)).toEqual(['c']);
+    expect(hub.completed).toEqual([{ id: 'c', on: 'Oct 20, 2026', thumb: null }]);
+    const many = libraryHubFrom({ items: [...items, item('d')], continueReading: ['a', 'b', 'c', 'd'].map((id) => progress(id, '10.00')), assigned: [], shelf, apiBase: 'http://api' });
+    expect(many.continue).toHaveLength(3);
   });
 
   it('offers only the filters the items use, with their counts', () => {
@@ -137,13 +176,15 @@ describe('libraryHubFrom', () => {
     expect(hub.filters.publishers).toEqual(['Your school', 'Maple']);
   });
 
-  it('sums the learner’s own library in the side card', () => {
+  it("sums the learner's own books, bookmarks, notes and recent reading in the side card", () => {
     expect(hub.myLibrary.map((m) => [m.title, m.meta])).toEqual([
-      ['All Resources', '3 items'],
-      ['Assigned Reading', '1 to read'],
-      ['Continue Reading', '1 in progress'],
-      ['Completed', '1 finished'],
+      ['My Books', '24 books saved'],
+      ['Bookmarks', '18 bookmarks'],
+      ['Notes & Highlights', '36 notes'],
+      ['Recently Viewed', '8 items'],
     ]);
+    const one = libraryHubFrom({ items, continueReading: [], assigned: [], shelf: { ...shelf, saved: 1, bookmarks: 1, notes: 1, recently_viewed: 1 }, apiBase: 'http://api' });
+    expect(one.myLibrary.map((m) => m.meta)).toEqual(['1 book saved', '1 bookmark', '1 note', '1 item']);
   });
 });
 

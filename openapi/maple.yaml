@@ -12413,6 +12413,35 @@ paths:
               schema: { $ref: "#/components/schemas/LibraryProgress" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/library/shelf/:
+    get:
+      summary: The reader's My Books, bookmarks, notes, recent and finished reading, and subjects' resources from before
+      responses:
+        "200":
+          description: The reader's shelf
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryShelf" }
+  /api/v1/library/items/{id}/save/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    put:
+      summary: Add a book the reader can see to My Books (again changes nothing)
+      responses:
+        "200":
+          description: "{saved: true}"
+          content:
+            application/json:
+              schema: { type: object, required: [saved], properties: { saved: { type: boolean } } }
+        "404": { description: The reader can't see the book }
+    delete:
+      summary: Take a book out of My Books
+      responses:
+        "200":
+          description: "{saved: false}"
+          content:
+            application/json:
+              schema: { type: object, required: [saved], properties: { saved: { type: boolean } } }
+        "404": { description: The reader can't see the book }
   /api/v1/library/continue/:
     get:
       summary: The learner's unfinished items, most recent first
@@ -22050,7 +22079,7 @@ components:
         email: { type: string }
     LibraryItem:
       type: object
-      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review, parts, companion_book, review_stage, stage_reviews]
+      required: [id, title, description, content_type, owner_type, visibility_scope, publication_status, moderation_status, rejection_reason, file_url, external_url, language, is_featured, created_at, updated_at, uploaded_by, uploader_name, subject_name, topic_name, class_level_name, cover, supplementary_topic, curriculum_version, outcomes, review_status, approved, review, parts, companion_book, review_stage, stage_reviews, views, views_this_month, likes, comments, rating, saved]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
@@ -22105,6 +22134,41 @@ components:
           type: array
           description: "A Maple book's decision at each stage, oldest first; only for its author, its school's leaders and administrators"
           items: { $ref: "#/components/schemas/LibraryReview" }
+        views: { type: integer, format: int64, description: "Times readers opened it: from before Maple's records and recorded since" }
+        views_this_month: { type: integer, format: int64, description: "Of those, this calendar month's" }
+        likes: { type: integer, format: int64, description: "Brought from before Maple's records" }
+        comments: { type: integer, format: int64, description: "Brought from before Maple's records" }
+        rating: { type: number, nullable: true, description: "Out of 5, brought from before; null when it has none" }
+        saved: { type: boolean, description: "The viewer added it to My Books" }
+    LibraryShelf:
+      type: object
+      description: "One reader's side of the Digital Library"
+      required: [saved, bookmarks, notes, recently_viewed, levels, finished, subjects]
+      properties:
+        saved: { type: integer, format: int64, description: "Books in My Books" }
+        bookmarks: { type: integer, format: int64 }
+        notes: { type: integer, format: int64, description: "Notes and highlights" }
+        recently_viewed: { type: integer, format: int64, description: "Items opened in the last 30 days" }
+        levels: { type: array, items: { type: string }, description: "The class levels of the reader's classes (S3), which Recommended for You starts from" }
+        finished:
+          type: array
+          description: "Reading finished, newest first (at most six)"
+          items:
+            type: object
+            required: [item, finished_at]
+            properties:
+              item: { type: string, format: uuid }
+              finished_at: { type: string, format: date-time }
+        subjects:
+          type: array
+          description: "Each subject's resources from before Maple's records and where the library lists it"
+          items:
+            type: object
+            required: [name, brought_forward, position]
+            properties:
+              name: { type: string }
+              brought_forward: { type: integer, format: int64 }
+              position: { type: integer }
     LibraryReviewStage:
       type: string
       description: "Maple's books are reviewed in four stages after NCDC's Material Development Process, each decided by someone other than the author and the reviewer who passed the stage before"

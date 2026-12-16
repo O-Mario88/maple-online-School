@@ -106,6 +106,16 @@ type Item struct {
 	ReviewStage *string `json:"review_stage"`
 	// StageReviews are a Maple book's staged decisions, oldest first, for those its review is for.
 	StageReviews []Review `json:"stage_reviews"`
+	// Views counts the times readers opened the item: those from before Maple's records and those it recorded.
+	Views int64 `json:"views"`
+	// ViewsThisMonth is how many of those were this calendar month (Popular This Month).
+	ViewsThisMonth int64 `json:"views_this_month"`
+	// Likes, Comments and Rating are the figures the item brought from before; Rating is nil when it has none.
+	Likes    int64    `json:"likes"`
+	Comments int64    `json:"comments"`
+	Rating   *float64 `json:"rating"`
+	// Saved: the viewer added the item to My Books.
+	Saved        bool `json:"saved"`
 	stageHistory []stagedReview
 	// hasFile: Maple holds a file for the item; the handler signs FileURL for it.
 	hasFile bool

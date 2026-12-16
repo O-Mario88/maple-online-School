@@ -1,17 +1,18 @@
 /**
- * The learner's Digital Library page on the API: library items, the learner's unfinished reading
- * and the reading their teachers set, shaped as the designed page draws them (lib/library/hub.ts).
- *
- * The API has no cover art, ratings or usage figures yet, so books draw a plain tile, show only
- * who uploaded them, and there is no "Popular" shelf. Filters list only what the items use.
+ * The learner's Digital Library page on the API: library items with their views, likes, comments and
+ * rating, the learner's unfinished reading, the reading their teachers set and their shelf (My Books,
+ * bookmarks, notes, finished reading, their class levels and each subject's resources from before),
+ * shaped as the designed page draws them (lib/library/hub.ts). Filters list only what the items use.
  */
 import type { IconName } from '@/lib/icons';
 
 import type { LibraryHub, ShelfBook, ShelfType } from './hub';
-import { type AssignedReading, type ContinueItem, coverSource, itemHref, type LibraryItem } from './library';
+import { type AssignedReading, type ContinueItem, coverSource, itemHref, type LibraryItem, type LibraryShelf } from './library';
 
-/** Books on each curated shelf and in the side column. */
+/** Books on each curated shelf. */
 const SHELF_SIZE = 6;
+/** Books the side column's Continue Reading lists. */
+const CONTINUE_SIZE = 3;
 const GENERAL = 'General';
 const NURSERY = 'Nursery';
 const NURSERY_CLASSES: readonly string[] = ['Baby Class', 'Middle Class', 'Top Class'];
@@ -56,6 +57,9 @@ const SUBJECT_ICON: Readonly<Record<string, IconName>> = {
   'Christian Religious Education': 'star',
 };
 const SUBJECT_TAG: Readonly<Record<string, string>> = { 'Religious Education': 'R.E.', 'Christian Religious Education': 'R.E.' };
+/** The curriculum's long subject names, as the library names them. */
+const SUBJECT_NAME: Readonly<Record<string, string>> = { 'Information and Communication Technology': 'ICT' };
+const subjectName = (name: string) => SUBJECT_NAME[name] ?? name;
 
 /**
  * "P6" → "Primary 6", "S2" → "Senior 2"; an item made for a nursery class before Maple stopped teaching them reads
@@ -68,12 +72,14 @@ export function shelfLevel(name: string): string {
   return name;
 }
 
-const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const finishedOn = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Africa/Kampala' });
 const firstSeen = (values: readonly string[]) => [...new Set(values)];
 const newest = (i: LibraryItem) => Date.parse(i.published_at ?? i.created_at) || 0;
 
 function toBook(item: LibraryItem, apiBase: string): ShelfBook {
-  const subject = item.subject_name || GENERAL;
+  const subject = subjectName(item.subject_name) || GENERAL;
   return {
     id: item.id,
     title: item.title,
@@ -86,21 +92,29 @@ function toBook(item: LibraryItem, apiBase: string): ShelfBook {
     publisher: item.owner_type === 'platform_admin' ? 'Maple' : 'Your school',
     cover: coverSource(item.cover, apiBase),
     uploader: item.uploader_name,
-    views: 0,
-    rating: 0,
-    likes: 0,
-    comments: 0,
+    views: item.views,
+    rating: item.rating ?? 0,
+    likes: item.likes,
+    comments: item.comments,
     source: { href: itemHref(item, apiBase) },
     approved: item.approved,
   };
 }
 
-function subjectsOf(books: readonly ShelfBook[]): LibraryHub['subjects'] {
+/** The catalogue's subjects in its order, with their resources from before and the books here; then the rest, most first. */
+function subjectsOf(books: readonly ShelfBook[], catalogue: LibraryShelf['subjects']): LibraryHub['subjects'] {
   const counts = new Map<string, number>();
   for (const b of books) counts.set(b.subject, (counts.get(b.subject) ?? 0) + 1);
-  return [...counts]
-    .sort(([a, x], [b, y]) => (a === GENERAL ? 1 : b === GENERAL ? -1 : y - x || a.localeCompare(b)))
-    .map(([name, n]) => ({ name, count: plural(n, 'resource'), icon: SUBJECT_ICON[name] ?? 'library' }));
+  const listed = [...catalogue].sort((a, b) => a.position - b.position).map((s) => [subjectName(s.name), s.brought_forward] as const);
+  const named = new Set(listed.map(([name]) => name));
+  const rest = [...counts]
+    .filter(([name]) => !named.has(name))
+    .sort(([a, x], [b, y]) => (a === GENERAL ? 1 : b === GENERAL ? -1 : y - x || a.localeCompare(b)));
+  return [...listed.map(([name, before]) => [name, before + (counts.get(name) ?? 0)] as const), ...rest].map(([name, n]) => ({
+    name,
+    count: plural(n, 'resource'),
+    icon: SUBJECT_ICON[name] ?? 'library',
+  }));
 }
 
 function typeCounts(books: readonly ShelfBook[]): (readonly [string, number])[] {
@@ -113,33 +127,45 @@ interface LibrarySources {
   items: readonly LibraryItem[];
   continueReading: readonly ContinueItem[];
   assigned: readonly AssignedReading[];
+  shelf: LibraryShelf;
   apiBase: string;
 }
 
-export function libraryHubFrom({ items, continueReading, assigned, apiBase }: LibrarySources): LibraryHub {
+/** Items at the learner's own class levels first, then featured ones, then the best rated; the API's order within. */
+function recommendedFrom(items: readonly LibraryItem[], levels: readonly string[]): string[] {
+  const score = (i: LibraryItem) => (levels.includes(i.class_level_name) ? 4 : 0) + (i.is_featured ? 2 : 0);
+  return [...items]
+    .sort((a, b) => score(b) - score(a) || (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, SHELF_SIZE)
+    .map((i) => i.id);
+}
+
+export function libraryHubFrom({ items, continueReading, assigned, shelf, apiBase }: LibrarySources): LibraryHub {
   const books = items.map((i) => toBook(i, apiBase));
   const booksById = new Map(books.map((b) => [b.id, b]));
   const known = new Set(books.map((b) => b.id));
-  const featuredFirst = [...items].sort((a, b) => Number(b.is_featured) - Number(a.is_featured));
-  const toRead = assigned.filter((a) => !a.is_completed);
-  const finished = assigned.filter((a) => a.is_completed && known.has(a.item));
+  const finished = shelf.finished.filter((f) => known.has(f.item));
   const unfinished = continueReading.filter((c) => known.has(c.item));
   return {
     books,
     hero: null,
-    subjects: subjectsOf(books),
+    subjects: subjectsOf(books, shelf.subjects),
     levels: SHELF_LEVELS,
-    recommended: featuredFirst.slice(0, SHELF_SIZE).map((i) => i.id),
+    recommended: recommendedFrom(items, shelf.levels),
     newArrivals: [...items].sort((a, b) => newest(b) - newest(a)).slice(0, SHELF_SIZE).map((i) => i.id),
-    popular: [],
+    popular: items
+      .filter((i) => i.views_this_month > 0)
+      .sort((a, b) => b.views_this_month - a.views_this_month)
+      .slice(0, SHELF_SIZE)
+      .map((i) => i.id),
     teacherPicks: firstSeen(assigned.map((a) => a.item).filter((id) => known.has(id))).slice(0, SHELF_SIZE),
-    continue: unfinished.slice(0, SHELF_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
-    completed: finished.slice(0, SHELF_SIZE).map((a) => ({ id: a.item, on: '', thumb: booksById.get(a.item)?.cover ?? null })),
+    continue: unfinished.slice(0, CONTINUE_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
+    completed: finished.map((f) => ({ id: f.item, on: finishedOn(f.finished_at), thumb: booksById.get(f.item)?.cover ?? null })),
     myLibrary: [
-      { title: 'All Resources', meta: plural(books.length, 'item'), icon: 'library' },
-      { title: 'Assigned Reading', meta: `${toRead.length} to read`, icon: 'clipboard' },
-      { title: 'Continue Reading', meta: `${unfinished.length} in progress`, icon: 'bookmark' },
-      { title: 'Completed', meta: `${finished.length} finished`, icon: 'check' },
+      { title: 'My Books', meta: `${plural(shelf.saved, 'book')} saved`, icon: 'library' },
+      { title: 'Bookmarks', meta: plural(shelf.bookmarks, 'bookmark'), icon: 'bookmark' },
+      { title: 'Notes & Highlights', meta: plural(shelf.notes, 'note'), icon: 'notes' },
+      { title: 'Recently Viewed', meta: plural(shelf.recently_viewed, 'item'), icon: 'clock' },
     ],
     filters: {
       types: typeCounts(books),

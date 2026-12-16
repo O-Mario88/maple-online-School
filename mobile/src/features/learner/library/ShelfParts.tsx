@@ -116,10 +116,13 @@ export function Hero({ hub, s }: { hub: Hub; s: ShelfState }) {
   );
 }
 
+/** Subject tiles the row has room for; View All opens the rest. */
+const SUBJECT_TILES = 10;
+
 export function Subjects({ hub, s }: { hub: Hub; s: ShelfState }) {
   return (
     <View style={styles.subjects}>
-      {hub.subjects.map((x) => {
+      {hub.subjects.slice(0, SUBJECT_TILES).map((x) => {
         const on = s.subject === x.name;
         return (
           <Pressable key={x.name} style={[styles.subject, on && styles.subjectOn]} onPress={() => router.push(subjectHrefFor(x.name))} accessibilityRole="link" accessibilityHint="Opens the subject's resources">
@@ -196,8 +199,8 @@ export function BookCard({ b, small = false }: { b: Book; small?: boolean }) {
         {small ? null : <Text style={styles.cardType}>{typeLabel(b.type)}</Text>}
       </View>
       <View style={styles.cardStats}>
-        {/* Books from the API have no views or ratings yet: only who uploaded them. */}
-        {b.source ? (
+        {/* A book from the API nobody has opened or rated yet shows only who uploaded it. */}
+        {b.source && b.views === 0 && b.rating === 0 ? (
           <Text style={styles.uploader} numberOfLines={1}>
             {b.uploader}
           </Text>
