@@ -359,20 +359,22 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The book the learner is reading now; My Library rows open it, where saved books, bookmarks and notes live. */
-const CURRENT_BOOK = 'fractions';
-
+/** My Library's rows open the book the learner is reading now, where saved books, bookmarks and notes live. */
 export function MyLibrary({ hub }: { hub: Hub }) {
+  const current = hub.continue[0]?.id;
+  const openCurrent = () => {
+    if (current) openBook(current);
+  };
   return (
     <View>
       <View style={styles.panelHead}>
         <Text style={styles.panelTitle}>My Library</Text>
-        <Pressable onPress={() => openBook(CURRENT_BOOK)} accessibilityRole="link" hitSlop={8}>
+        <Pressable onPress={openCurrent} accessibilityRole="link" hitSlop={8}>
           <Text style={styles.linkText}>View All</Text>
         </Pressable>
       </View>
       {hub.myLibrary.map((m) => (
-        <Pressable key={m.title} style={styles.my} onPress={() => openBook(CURRENT_BOOK)} accessibilityRole="link">
+        <Pressable key={m.title} style={styles.my} onPress={openCurrent} accessibilityRole="link">
           <ArtBox art={m.icon} style={styles.myIcon} />
           <View style={styles.flex}>
             <Text style={styles.myTitle}>{m.title}</Text>
