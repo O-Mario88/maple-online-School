@@ -120,10 +120,11 @@ describe('hidesAppBars', () => {
     expect(page('/learn/library/b1', { readerFocus: true, locked: true })).toBe(false);
   });
 
-  it('keeps the live rooms full screen in design builds only', () => {
+  it('keeps the live rooms full screen, in real builds too once their design runs on the API', () => {
     expect(page('/learn/live-room', { design: true })).toBe(true);
     expect(page('/teach/live-host/42', { design: true })).toBe(true);
-    expect(page('/learn/live-room')).toBe(false);
+    expect(page('/learn/live-room')).toBe(true);
+    expect(page('/teach/live-host/42')).toBe(true);
   });
 });
 

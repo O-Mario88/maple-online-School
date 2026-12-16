@@ -416,7 +416,7 @@
  },
  {
   "route": "/learn/live-room",
-  "url": "/learn/live-room?session=1",
+  "url": "/learn/live-room?session=p7-maths-revision-bootcamp",
   "role": "STUDENT"
  },
  {
