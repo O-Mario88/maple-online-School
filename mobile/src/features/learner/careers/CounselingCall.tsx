@@ -28,7 +28,15 @@ const nowLocal = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const wait = (m: number) => (m >= 1440 ? `${Math.floor(m / 1440)} days` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+const DAY_MINUTES = 1440;
+/** How long until a room opens, in plain words: "1 day", "2 days", "1 h 5 min", "9 min". */
+export function roomWait(m: number): string {
+  if (m >= DAY_MINUTES) {
+    const days = Math.floor(m / DAY_MINUTES);
+    return `${days} ${days === 1 ? 'day' : 'days'}`;
+  }
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}
 
 function Back() {
   return (
@@ -137,7 +145,7 @@ export function LiveCounselingCall({ sessionId }: { sessionId: string }) {
         <View style={s.notice}>
           <Icon name={open ? 'video' : 'clock'} size={18} color={Palette.yellow400b} />
           <Text style={s.noticeText}>
-            {open ? 'Your room is open. The call opens in Jitsi Meet, in your browser or its app.' : `The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${wait(minutesToOpen)}.`}
+            {open ? 'Your room is open. The call opens in Jitsi Meet, in your browser or its app.' : `The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${roomWait(minutesToOpen)}.`}
           </Text>
         </View>
         <Checks />
@@ -197,7 +205,7 @@ export function CounselingCall({ cc, sessionId }: { cc: CC; sessionId: string })
           <Text style={s.soft}>{`${slotLabel(session.at)} · ${SESSION_MINUTES} minutes · ${session.topic}`}</Text>
           <View style={s.notice}>
             <Icon name="clock" size={18} color={Palette.yellow400b} />
-            <Text style={s.noticeText}>{`The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${wait(j.minutesToOpen)}.`}</Text>
+            <Text style={s.noticeText}>{`The room opens ${JOIN_EARLY_MINUTES} minutes before your session, in ${roomWait(j.minutesToOpen)}.`}</Text>
           </View>
           <Checks />
           <Pressable style={s.primary} onPress={() => setPreview(true)} accessibilityRole="button">

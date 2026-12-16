@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LiveCounselingCall } from './CounselingCall';
+import { LiveCounselingCall, roomWait } from './CounselingCall';
 
 type Session = {
   id: number;
@@ -84,4 +84,11 @@ it('offers to try again when it doesn’t load', async () => {
   await draw();
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(refetch).toHaveBeenCalled();
+});
+
+test('says how long until the room opens in plain words', () => {
+  expect(roomWait(1500)).toBe('1 day');
+  expect(roomWait(3000)).toBe('2 days');
+  expect(roomWait(65)).toBe('1 h 5 min');
+  expect(roomWait(9)).toBe('9 min');
 });
