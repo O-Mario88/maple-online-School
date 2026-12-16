@@ -5267,6 +5267,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/schools/{school}/assessments/knec-export:
+    parameters:
+      - { name: school, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: A grade's school-based assessment as a CSV for KNEC's CBA portal
+      description: "Columns knec_assessment_number, nemis_upi, subject_code, assessment_type, score_percent, rubric_band_code and evidence_url, one row per SBA record. subject_code is Maple's code; KNEC's own subject codes are not confirmed. The school's teachers, leaders and examinations officer only (docs/kenya-assessment-chain.md, A5)."
+      parameters:
+        - { name: grade, in: query, required: true, schema: { type: string, pattern: "^G[0-9]{1,2}$" }, example: G10 }
+        - { name: year, in: query, required: true, schema: { type: integer }, example: 2026 }
+        - { name: term, in: query, schema: { type: integer, minimum: 1, maximum: 3 } }
+      responses:
+        "200":
+          description: The CSV
+          content:
+            text/csv:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/careers/:
     get:
       summary: The signed-in learner's Career Compass

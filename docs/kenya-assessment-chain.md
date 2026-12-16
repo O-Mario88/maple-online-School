@@ -46,7 +46,7 @@ publish, and sets the build order. It extends `docs/kenya-curriculum-spec.md` an
 | A2 | Built (migration 00292, internal/nationalids). Learner KNEC Assessment Number, NEMIS UPI and KJSEA report check, kept across grades. |
 | A3 | Built (migration 00293, internal/sba). SBA ledger: school staff record SBA against the class's exam and a KICD strand; KCSE refused by the API and the database. Maple has no KICD strands for Kenyan subjects yet, so a strand is required once a subject's strands are loaded (none are invented). Junior School scores take KNEC's KJSEA band and must be whole numbers, since KNEC sets no rounding rule; other classes take the teacher's EE/ME/AE/BE rubric level, since KNEC publishes no other band table. |
 | A4 | Built (internal/knec). KJSEA and KCBE calculators and KJSEA bands. |
-| A5 | KNEC CBA portal CSV export for a school, grade and year. |
+| A5 | Built (internal/sba/export.go; subject_code is Maple's code, as KNEC's own codes are unconfirmed). KNEC CBA portal CSV export for a school, grade and year. |
 | A6 | Senior School dual and triple pathway check. |
 | A7 | CBE past papers by system and the legacy KCSE practice archive. |
 | A8 | Screens, after Edwin approves mockups. |

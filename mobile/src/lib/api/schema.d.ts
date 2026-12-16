@@ -14142,6 +14142,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schools/{school}/assessments/knec-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A grade's school-based assessment as a CSV for KNEC's CBA portal
+         * @description Columns knec_assessment_number, nemis_upi, subject_code, assessment_type, score_percent, rubric_band_code and evidence_url, one row per SBA record. subject_code is Maple's code; KNEC's own subject codes are not confirmed. The school's teachers, leaders and examinations officer only (docs/kenya-assessment-chain.md, A5).
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @example G10 */
+                    grade: string;
+                    /** @example 2026 */
+                    year: number;
+                    term?: number;
+                };
+                header?: never;
+                path: {
+                    school: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/careers/": {
         parameters: {
             query?: never;

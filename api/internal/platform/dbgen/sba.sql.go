@@ -107,6 +107,85 @@ func (q *Queries) InsertSBARecord(ctx context.Context, arg InsertSBARecordParams
 	return id, err
 }
 
+const kNECExport = `-- name: KNECExport :many
+SELECT COALESCE(n.knec_assessment_number, '')::text AS knec_assessment_number,
+       COALESCE(n.nemis_upi, '')::text AS nemis_upi, COALESCE(s.code, '')::text AS subject_code,
+       r.assessment_type, to_char(r.score_percent, 'FM990.00')::text AS score_percent, r.rubric_band_code,
+       COALESCE(r.evidence_url, '')::text AS evidence_url
+FROM learner_sba_records r
+JOIN curriculum_subject s ON s.id = r.subject_id
+LEFT JOIN learner_national_ids n ON n.account_id = r.account_id AND n.country_code = 'KE'
+WHERE r.institution_id = $1 AND r.class_level_id = $2
+  AND r.academic_year = $3 AND ($4::smallint = 0 OR r.term = $4)
+ORDER BY n.knec_assessment_number NULLS LAST, s.code, r.term, r.created_at, r.id
+`
+
+type KNECExportParams struct {
+	InstitutionID int64
+	ClassLevelID  int64
+	AcademicYear  int32
+	Term          int16
+}
+
+type KNECExportRow struct {
+	KnecAssessmentNumber string
+	NemisUpi             string
+	SubjectCode          string
+	AssessmentType       string
+	ScorePercent         string
+	RubricBandCode       string
+	EvidenceUrl          string
+}
+
+// A school's SBA records for one class and year (and term, 0 for all), with the learner's Kenyan identifiers.
+func (q *Queries) KNECExport(ctx context.Context, arg KNECExportParams) ([]KNECExportRow, error) {
+	rows, err := q.db.Query(ctx, kNECExport,
+		arg.InstitutionID,
+		arg.ClassLevelID,
+		arg.AcademicYear,
+		arg.Term,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []KNECExportRow{}
+	for rows.Next() {
+		var i KNECExportRow
+		if err := rows.Scan(
+			&i.KnecAssessmentNumber,
+			&i.NemisUpi,
+			&i.SubjectCode,
+			&i.AssessmentType,
+			&i.ScorePercent,
+			&i.RubricBandCode,
+			&i.EvidenceUrl,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const kenyanClassForGrade = `-- name: KenyanClassForGrade :one
+SELECT cl.id FROM curriculum_classlevel cl
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.code = 'KE_KICD_CBE'
+WHERE cl.internal_canonical_grade = $1
+`
+
+// The Kenyan CBE class for a grade number, such as 10 for Grade 10.
+func (q *Queries) KenyanClassForGrade(ctx context.Context, internalCanonicalGrade int32) (int64, error) {
+	row := q.db.QueryRow(ctx, kenyanClassForGrade, internalCanonicalGrade)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const sBARecords = `-- name: SBARecords :many
 SELECT r.id, r.account_id, COALESCE(NULLIF(l.full_name, ''), l.email)::text AS learner_name,
        r.class_level_id, cl.name::text AS class_name, r.subject_id, COALESCE(s.code, '')::text AS subject_code,

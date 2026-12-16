@@ -52,3 +52,23 @@ WHERE r.institution_id = sqlc.arg(institution_id)
   AND (sqlc.arg(record_id)::bigint = 0 OR r.id = sqlc.arg(record_id))
 ORDER BY r.created_at DESC, r.id DESC
 LIMIT 500;
+
+-- name: KenyanClassForGrade :one
+-- The Kenyan CBE class for a grade number, such as 10 for Grade 10.
+SELECT cl.id FROM curriculum_classlevel cl
+JOIN curriculum_educationlevel el ON el.id = cl.level_id
+JOIN curriculum_curriculumtrack t ON t.id = el.track_id AND t.code = 'KE_KICD_CBE'
+WHERE cl.internal_canonical_grade = $1;
+
+-- name: KNECExport :many
+-- A school's SBA records for one class and year (and term, 0 for all), with the learner's Kenyan identifiers.
+SELECT COALESCE(n.knec_assessment_number, '')::text AS knec_assessment_number,
+       COALESCE(n.nemis_upi, '')::text AS nemis_upi, COALESCE(s.code, '')::text AS subject_code,
+       r.assessment_type, to_char(r.score_percent, 'FM990.00')::text AS score_percent, r.rubric_band_code,
+       COALESCE(r.evidence_url, '')::text AS evidence_url
+FROM learner_sba_records r
+JOIN curriculum_subject s ON s.id = r.subject_id
+LEFT JOIN learner_national_ids n ON n.account_id = r.account_id AND n.country_code = 'KE'
+WHERE r.institution_id = sqlc.arg(institution_id) AND r.class_level_id = sqlc.arg(class_level_id)
+  AND r.academic_year = sqlc.arg(academic_year) AND (sqlc.arg(term)::smallint = 0 OR r.term = sqlc.arg(term))
+ORDER BY n.knec_assessment_number NULLS LAST, s.code, r.term, r.created_at, r.id;

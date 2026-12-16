@@ -110,6 +110,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get("/api/v1/schools/{school}/sba-records/", h.list)
 		r.Post("/api/v1/schools/{school}/sba-records/", h.record)
+		r.Get("/api/v1/schools/{school}/assessments/knec-export", h.export)
 	})
 }
 
