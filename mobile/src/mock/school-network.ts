@@ -70,7 +70,7 @@ const schools: readonly SchoolCard[] = [
     passLabel: 'UCE Pass Rate',
     passSource: 'UNEB UCE 2025, school-published, verified by Maple',
     facilities: ['Robotics lab', 'Computer labs', 'Online classrooms'],
-    admissions: { opens: '15 Oct 2026', deadline: '20 Dec 2026', feesUGX: [1_400_000, 1_900_000], requirements: ['UCE results slip', 'Latest report card'] },
+    admissions: { opens: '15 Oct 2026', deadline: '20 Dec 2026', feesUGX: [1_400_000, 1_900_000], requirements: ['Completed application form', 'Previous academic report (last 2 years)', 'Birth certificate or age proof', 'Passport-size photo (recent)', 'Parent/guardian identification (National ID)', 'Application fee payment'] },
   },
   {
     id: 'greenhill',
