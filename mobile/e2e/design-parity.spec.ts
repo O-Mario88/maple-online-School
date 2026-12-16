@@ -42,8 +42,10 @@ type Role = 'STUDENT' | 'LEARNER_P7' | 'TEACHER' | 'PARENT' | 'INSTITUTION' | 'O
  * `clock` is the sample's own moment ("2026-10-31T10:30", Kampala) for a page whose design shows what is on at a time,
  * such as a class that is live now: the real page is drawn with the browser's clock fixed there, on its own tab.
  * A time alone ("T09:00") is that time today, for a page whose sample records the seeder moves to this week.
+ * `sampleClock` fixes the design build's clock the same way, for a sample dated by the calendar (a booking on a set
+ * day) that the seeder moves to near today: both pages are then drawn at the same distance from it.
  */
-type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string };
+type DesignPage = { route: string; url: string; role: Role; live?: string; clock?: string; sampleClock?: string };
 
 const PAGES: readonly DesignPage[] = JSON.parse(readFileSync(path.join(__dirname, 'design-pages.json'), 'utf8'));
 const LIMITS: Record<string, number> = JSON.parse(readFileSync(path.join(__dirname, 'design-parity-limits.json'), 'utf8'));
@@ -158,13 +160,18 @@ for (const size of SIZES)
         await tab.evaluate((t) => sessionStorage.setItem('maple.refresh', t), refresh);
       };
 
-      /** A signed-in real-build tab of its own whose clock stays at the moment given (Kampala). */
-      const clockedTab = async (moment: string) => {
+      /** A tab of its own whose clock stays at the moment given (Kampala). */
+      const fixedTab = async (moment: string) => {
         const browser = sample.context().browser();
         if (!browser) throw new Error('No browser to open a tab at the sample moment in.');
         const tab = await (await browser.newContext(contextOptions)).newPage();
         const day = moment.startsWith('T') ? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10) : '';
         await tab.clock.setFixedTime(new Date(`${day}${moment}:00+03:00`));
+        return tab;
+      };
+      /** A signed-in real-build tab of its own whose clock stays at the moment given. */
+      const clockedTab = async (moment: string) => {
+        const tab = await fixedTab(moment);
         await signedIn(tab, role === 'NONE' ? null : await refreshToken(role));
         return tab;
       };
@@ -183,9 +190,11 @@ for (const size of SIZES)
           mkdirSync(OUT, { recursive: true });
           const slug = `${p.url.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home'}-${role.toLowerCase()}-${size.name}`;
           const as = AS[role];
-          await sample.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
-          await settle(sample);
-          const a = await sample.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
+          const design = p.sampleClock ? await fixedTab(p.sampleClock) : sample;
+          await design.goto(`${SAMPLE}${p.url}${as ? `${p.url.includes('?') ? '&' : '?'}as=${as}` : ''}`);
+          await settle(design);
+          const a = await design.screenshot({ fullPage: true, path: path.join(OUT, `${slug}-design.png`) });
+          if (design !== sample) await design.context().close();
           // A page at the sample's moment gets a tab of its own, so the fixed clock stays off the other pages.
           const tab = p.clock ? await clockedTab(p.clock) : live;
           await tab.goto(`${LIVE}${p.live ?? p.url}`);

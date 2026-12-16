@@ -131,7 +131,7 @@
  },
  {
   "route": "/classroom/[slug]",
-  "url": "/classroom/1",
+  "url": "/classroom/p7-maths-revision-bootcamp",
   "role": "STUDENT"
  },
  {
@@ -246,8 +246,11 @@
  },
  {
   "route": "/counseling/[session]",
-  "url": "/counseling/900001",
-  "role": "STUDENT"
+  "url": "/counseling/session-s1",
+  "role": "STUDENT",
+  "live": "/counseling/900001",
+  "sampleClock": "2026-11-09T15:00",
+  "clock": "T15:00"
  },
  {
   "route": "/courses/[slug]",
@@ -506,11 +509,6 @@
   "route": "/network/questions/[id]",
   "url": "/network/questions/1",
   "role": "TEACHER"
- },
- {
-  "route": "/network/questions/[id]",
-  "url": "/network/questions/1",
-  "role": "STUDENT"
  },
  {
   "route": "/network/school",
