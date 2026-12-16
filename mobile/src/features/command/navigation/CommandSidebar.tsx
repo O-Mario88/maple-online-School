@@ -156,7 +156,7 @@ function ExpandedGroup({
       </Pressable>
 
       {expanded ? (
-        <View style={styles.childrenWrap}>
+        <View style={styles.childrenWrap} role="menu" aria-label={`${group.label} pages`}>
           {entry.subsections ? (
             entry.subsections.map((sub) => (
               <View key={sub.subsection.id} style={styles.subsectionBlock}>
@@ -338,7 +338,7 @@ export function UnifiedCommandSidebar({
           style={styles.logoLink}
           onPress={() => openMenuPage('/' as never)}
           accessibilityRole="link"
-          accessibilityLabel="Maple Online School Home">
+          accessibilityLabel={collapsed ? 'Maple Online School Home' : undefined}>
           {collapsed ? (
             <View style={styles.collapsedMark}>
               <Icon name="home" size={20} color={WHITE} />

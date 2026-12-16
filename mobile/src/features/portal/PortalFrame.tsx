@@ -195,7 +195,7 @@ export function useCurrentChild(): [string, (id: string) => void] {
 export function ChildPills({ list, compact = false }: { list: readonly PortalChild[]; compact?: boolean }) {
   const [current, setCurrent] = useCurrentChild();
   return (
-    <View style={styles.pills} accessibilityRole="tablist">
+    <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel="Your children">
       {list.map((c) => {
         const on = c.id === current;
         return (
@@ -203,9 +203,8 @@ export function ChildPills({ list, compact = false }: { list: readonly PortalChi
             key={c.id}
             style={[styles.pill, compact && styles.pillCompact, on && styles.pillOn]}
             onPress={() => setCurrent(c.id)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${c.name}, ${c.level}`}>
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}>
             <Image decorative source={c.avatar} style={styles.pillAvatar} contentFit="cover" />
             <View>
               <Text style={styles.pillName}>{c.name}</Text>
@@ -349,7 +348,7 @@ export function SchoolDesk({
 export function ChildCards({ list }: { list: readonly PortalChild[] }) {
   const [current, setCurrent] = useCurrentChild();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} accessibilityRole="radiogroup" accessibilityLabel="Your children">
       {list.map((c) => {
         const on = c.id === current;
         return (
@@ -357,9 +356,8 @@ export function ChildCards({ list }: { list: readonly PortalChild[] }) {
             key={c.id}
             style={[styles.card, on && styles.cardOn]}
             onPress={() => setCurrent(c.id)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${c.name}, ${c.level}`}>
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}>
             <Image decorative source={c.avatar} style={styles.cardAvatar} contentFit="cover" />
             <View>
               <Text style={styles.cardName}>{c.name}</Text>

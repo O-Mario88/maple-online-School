@@ -180,8 +180,7 @@ function ParentHeroBanner({
             <Pressable
               style={styles.weekDropdown}
               onPress={() => setWeekOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`This Week ${weekRange}`}>
+              accessibilityRole="button">
               <View style={styles.weekCalIcon}>
                 <Icon name="calendar" size={15} color={BLUE} />
               </View>
@@ -229,9 +228,8 @@ function ParentHeroBanner({
                 key={c.id}
                 style={[styles.childPill, on && styles.childPillOn]}
                 onPress={() => onSelect(c.id)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${c.tabName}, ${c.tabGrade}, ${c.school}`}>
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}>
                 <Image decorative source={c.avatar} style={styles.childPillAvatar} />
                 <View>
                   <Text style={[styles.childPillName, on && styles.childPillNameOn]}>{c.tabName}</Text>
@@ -330,8 +328,7 @@ function StudentProfileOverviewCard({ child, phone = false }: { child: ParentChi
             key={s.id}
             style={styles.subjectCard}
             onPress={() => router.push('/learn/progress')}
-            accessibilityRole="link"
-            accessibilityLabel={`${s.subject}: ${s.score}, up ${s.delta}`}>
+            accessibilityRole="link">
             <View style={[styles.subjectIconTile, { backgroundColor: s.color }]}>
               <Icon name={s.icon} size={18} color={Maple.surface} />
             </View>
@@ -423,8 +420,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
               key={a.id}
               style={styles.activityItem}
               onPress={() => router.push(a.href)}
-              accessibilityRole="link"
-              accessibilityLabel={`${a.dow} ${a.date}: ${a.title}, ${a.time}`}>
+              accessibilityRole="link">
               <View style={styles.activityDateBadge}>
                 <Text style={styles.activityDow}>{a.dow}</Text>
                 <Text style={styles.activityDate}>{a.date}</Text>
@@ -467,8 +463,7 @@ function ActivitiesAndRecentRow({ child }: { child: ParentChildProfile }) {
                 key={w.id}
                 style={styles.workItem}
                 onPress={() => router.push(w.href)}
-                accessibilityRole="link"
-                accessibilityLabel={`${w.title}, ${w.subject}, ${w.status} ${w.score}`}>
+                accessibilityRole="link">
                 <View style={[styles.workIconBox, { backgroundColor: w.iconBg }]}>
                   <Icon name="clipboard" size={14} color={w.iconColor} />
                 </View>
@@ -584,8 +579,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
         <Pressable
           style={styles.readingRow}
           onPress={() => router.push('/learn/library')}
-          accessibilityRole="link"
-          accessibilityLabel={`${cr.title}, ${cr.meta}, ${cr.percentLabel}`}>
+          accessibilityRole="link">
           <Image decorative source={cr.thumb} style={styles.readingThumb} contentFit="cover" />
           <View style={styles.flex}>
             <Text style={styles.readingTitle} numberOfLines={2}>
@@ -624,8 +618,7 @@ function ParentRightRail({ p, child }: { p: ParentHomeData; child: ParentChildPr
               key={b.id}
               style={styles.completedRow}
               onPress={() => router.push('/learn/library')}
-              accessibilityRole="link"
-              accessibilityLabel={`${b.title}, ${b.meta}`}>
+              accessibilityRole="link">
               <Image decorative source={b.thumb} style={styles.completedThumb} contentFit="cover" />
               <View style={styles.flex}>
                 <Text style={styles.readingTitle} numberOfLines={2}>

@@ -120,7 +120,7 @@ function SchoolExpandedGroup({
       </Pressable>
 
       {expanded ? (
-        <View style={styles.childrenWrap}>
+        <View style={styles.childrenWrap} role="menu" aria-label={`${group.label} pages`}>
           {items.map((item) => (
             <SchoolChildRow key={item.id} item={item} selected={item.id === activeItemId} />
           ))}
@@ -236,7 +236,7 @@ export function UnifiedSchoolSidebar({
             style={styles.brandLink}
             onPress={() => openMenuPage('/' as never)}
             accessibilityRole="link"
-            accessibilityLabel="Maple Online School Dashboard">
+            accessibilityLabel={collapsed ? 'Maple Online School Dashboard' : undefined}>
             {collapsed ? (
               <Icon name="school" size={22} color={BLUE} />
             ) : (
@@ -334,30 +334,32 @@ export function UnifiedSchoolSidebar({
 
         {/* Standalone primary items (Messages) */}
         {visible.standaloneItems.length > 0 ? <View style={styles.divider} /> : null}
-        {visible.standaloneItems.map((item) => {
-          const selected = item.id === activeItemId;
-          return (
-            <Pressable
-              key={item.id}
-              style={({ hovered }) => [
-                collapsed ? styles.railItem : styles.primaryRow,
-                selected && styles.rowActive,
-                hovered && !selected && styles.rowHover,
-              ]}
-              onPress={() => openSchoolItem(item)}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected }}
-              accessibilityLabel={item.label}>
-              {selected ? <View style={styles.activeBar} /> : null}
-              <Icon name={item.icon} size={18} color={selected ? BLUE : BODY} />
-              {collapsed ? null : (
-                <Text style={[styles.primaryText, selected && styles.rowTextActive]} numberOfLines={1}>
-                  {item.label}
-                </Text>
-              )}
-            </Pressable>
-          );
-        })}
+        <View role="menu">
+          {visible.standaloneItems.map((item) => {
+            const selected = item.id === activeItemId;
+            return (
+              <Pressable
+                key={item.id}
+                style={({ hovered }) => [
+                  collapsed ? styles.railItem : styles.primaryRow,
+                  selected && styles.rowActive,
+                  hovered && !selected && styles.rowHover,
+                ]}
+                onPress={() => openSchoolItem(item)}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected }}
+                accessibilityLabel={item.label}>
+                {selected ? <View style={styles.activeBar} /> : null}
+                <Icon name={item.icon} size={18} color={selected ? BLUE : BODY} />
+                {collapsed ? null : (
+                  <Text style={[styles.primaryText, selected && styles.rowTextActive]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
       </ScrollView>
 
       {/* Optional contextual footer (e.g. Academic Setup progress card on Academics) */}

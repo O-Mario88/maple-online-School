@@ -38,8 +38,7 @@ export function ThreadRow({ t, selected, onPress, size = 'desk' }: { t: Thread; 
       style={({ hovered }) => [styles.thread, phone && styles.threadPhone, selected && styles.threadOn, hovered && !selected && styles.hover]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${t.name}${t.unread ? `, ${t.unread} unread` : ''}: ${t.previewLong}`}>
+      accessibilityState={{ selected }}>
       <ThreadFace t={t} size={phone ? 58 : 54} />
       <View style={styles.threadBody}>
         <View style={styles.threadTop}>
@@ -79,7 +78,7 @@ function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: str
       ) : null}
       <Text style={styles.bubbleText}>{m.text}</Text>
       {m.file ? (
-        <Pressable style={styles.file} onPress={() => onOpenFile(m.file!)} accessibilityRole="button" accessibilityLabel={`Open ${m.file.name}, ${m.file.size}`}>
+        <Pressable style={styles.file} onPress={() => onOpenFile(m.file!)} accessibilityRole="button">
           <View style={styles.pdf}>
             <Icon name="doc" size={20} color={WHITE} />
           </View>
@@ -92,7 +91,7 @@ function Bubble({ m, onOpenFile }: { m: ChatMessage; onOpenFile: (f: { name: str
         </Pressable>
       ) : null}
       <View style={styles.bubbleFoot}>
-        <Text style={styles.bubbleTime}>{m.time}</Text>
+        <Text style={[styles.bubbleTime, mine && styles.bubbleTimeMine]}>{m.time}</Text>
         {mine ? <Icon name="doneAll" size={14} color={BLUE} /> : null}
       </View>
     </View>
@@ -585,6 +584,8 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 15, lineHeight: 22, color: Maple.body },
   bubbleFoot: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', gap: 6 },
   bubbleTime: { fontSize: 12, color: MUTED },
+  // The muted grey is too faint on the blue of your own messages (WCAG contrast).
+  bubbleTimeMine: { color: BODY },
   voice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   voiceTime: { fontSize: 14, color: BODY },
   file: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, backgroundColor: WHITE },

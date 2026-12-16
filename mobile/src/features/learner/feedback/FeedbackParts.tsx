@@ -89,13 +89,17 @@ export function VoiceNote({ seconds }: { seconds: number }) {
         onPress={(e: GestureResponderEvent) => p.seek(e.nativeEvent.locationX / w)}
         accessibilityRole="adjustable"
         accessibilityLabel="Voice note position"
-        accessibilityValue={{ min: 0, max: seconds, now: p.pos, text: mmss(p.pos) }}>
+        accessibilityValue={{ min: 0, max: seconds, now: p.pos, text: mmss(p.pos) }}
+        aria-valuemin={0}
+        aria-valuemax={seconds}
+        aria-valuenow={p.pos}
+        aria-valuetext={mmss(p.pos)}>
         {BARS.map((b, i) => (
           <View key={i} style={[styles.bar, { height: 4 + b * 18, backgroundColor: i / BARS.length < played ? BLUE : Maple.blueLine }]} />
         ))}
       </Pressable>
       <Text style={styles.voiceTime}>{mmss(p.running || p.pos > 0 ? p.pos : seconds)}</Text>
-      <Pressable style={styles.speed} onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`Speed ${p.speed} times`}>
+      <Pressable style={styles.speed} onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`${p.speed}x speed`}>
         <Text style={styles.speedText}>{`${p.speed}x`}</Text>
       </Pressable>
     </View>

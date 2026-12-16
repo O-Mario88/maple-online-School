@@ -32,8 +32,7 @@ export function ChildrenCard({ list, phone = false }: { list: readonly PortalChi
           key={c.id}
           style={({ hovered }) => [styles.child, phone && styles.childPhone, hovered && styles.hover]}
           onPress={() => openChild(c)}
-          accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${c.level}, ${c.school}`}>
+          accessibilityRole="button">
           <Image decorative source={c.avatar} style={phone ? styles.childAvatarPhone : styles.childAvatar} contentFit="cover" />
           <View style={styles.flex}>
             <Text style={styles.childName}>{c.name}</Text>
@@ -50,7 +49,7 @@ export function ChildrenCard({ list, phone = false }: { list: readonly PortalChi
           <Icon name="chevronRight" size={22} color={BLUE} />
         </Pressable>
       ))}
-      <Pressable style={[styles.claim, phone && styles.claimPhone]} onPress={addChild} accessibilityRole="button" accessibilityLabel="Claim Another Child">
+      <Pressable style={[styles.claim, phone && styles.claimPhone]} onPress={addChild} accessibilityRole="button">
         <View style={[styles.claimTile, phone && styles.claimTilePhone]}>
           <Icon name="qr" size={34} color={BLUE} />
         </View>
@@ -437,8 +436,7 @@ export function AccountCard({ s, phone = false, live }: { s: Settings; phone?: b
             key={a.label}
             style={({ hovered }) => [styles.accountRow, i > 0 && styles.boxLine, hovered && styles.hover]}
             onPress={() => openRow(a)}
-            accessibilityRole="button"
-            accessibilityLabel={a.value ? `${a.label}: ${a.value}` : a.label}>
+            accessibilityRole="button">
             <Icon name={a.icon} size={22} color={BLUE} />
             <View style={[styles.flex, !phone && styles.accountInline]}>
               <Text style={[styles.accountLabel, !phone && styles.accountLabelWide]}>{a.label}</Text>

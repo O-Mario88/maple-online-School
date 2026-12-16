@@ -78,7 +78,11 @@ export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: 
         onPress={(e: GestureResponderEvent) => p.seek(e.nativeEvent.locationX / trackW)}
         accessibilityRole="adjustable"
         accessibilityLabel="Video position"
-        accessibilityValue={{ min: 0, max: total, now: p.pos, text: formatPlayback(p.pos) }}>
+        accessibilityValue={{ min: 0, max: total, now: p.pos, text: formatPlayback(p.pos) }}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={p.pos}
+        aria-valuetext={formatPlayback(p.pos)}>
         <View style={styles.trackLine}>
           <View style={[styles.trackFill, { width: pct }]} />
         </View>
@@ -93,7 +97,7 @@ export function PlayerControls({ total, p, muted, onMute, cc, onCc, onExpand }: 
         </Pressable>
         <Text style={styles.time}>{`${formatPlayback(p.pos)} / ${formatPlayback(total)}`}</Text>
         <View style={styles.flex} />
-        <Pressable onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`Speed ${p.speed} times`} hitSlop={8}>
+        <Pressable onPress={p.nextSpeed} accessibilityRole="button" accessibilityLabel={`${p.speed}x speed`} hitSlop={8}>
           <Text style={styles.speed}>{`${p.speed}x`}</Text>
         </Pressable>
         <Pressable style={[styles.cc, cc && styles.ccOn]} onPress={onCc} accessibilityRole="switch" accessibilityState={{ checked: cc }} accessibilityLabel="Captions" hitSlop={8}>

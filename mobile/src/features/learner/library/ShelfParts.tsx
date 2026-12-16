@@ -163,7 +163,7 @@ export function Levels({ hub, s }: { hub: Hub; s: ShelfState }) {
         })}
       </ScrollView>
       {s.topics.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.levelRow} accessibilityRole="tablist" accessibilityLabel="Browse by topic">
           <Pressable style={[styles.level, !s.topic && styles.levelOn]} onPress={() => s.setTopic(undefined)} accessibilityRole="tab" accessibilityState={{ selected: !s.topic }}>
             <Text style={[styles.levelText, !s.topic && styles.white]}>All topics</Text>
           </Pressable>

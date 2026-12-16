@@ -180,7 +180,7 @@ export function VideoFeedback({ f, phone = false, startTab = 'Chapters' }: { f: 
       </View>
       <View style={styles.rows}>
         {rows.map((r, i) => (
-          <Pressable key={r.at} style={[styles.row, i === on && styles.rowOn]} onPress={() => jump(r.at)} accessibilityRole="button" accessibilityLabel={`${mmss(r.at)}, ${r.text}`}>
+          <Pressable key={r.at} style={[styles.row, i === on && styles.rowOn]} onPress={() => jump(r.at)} accessibilityRole="button">
             <Text style={styles.rowTime}>{mmss(r.at).replace(/^0/, '')}</Text>
             <Text style={[styles.rowText, tab === 'Transcript' && styles.rowTextSmall]}>{r.text}</Text>
           </Pressable>

@@ -66,7 +66,7 @@ function Author({ p, a }: { p: FeedPost; a: PostActions }) {
 
 function ResourceBox({ r, a }: { r: Resource; a: PostActions }) {
   return (
-    <Tap onPress={() => a.onOpen(r)} label={`Download ${r.name}, ${r.size}`} style={s.resource} hoverStyle={s.hover}>
+    <Tap onPress={() => a.onOpen(r)} label={`Download ${r.name} ${r.size} · ${r.kind}`} style={s.resource} hoverStyle={s.hover}>
       <Icon name="doc" size={28} color={Maple.blue} />
       <View style={s.flex}>
         <Text style={s.resourceName}>{r.name}</Text>
