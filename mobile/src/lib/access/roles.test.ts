@@ -8,6 +8,13 @@ const head = who(['school', 'teacher'], ['headteacher']);
 const classTeacher = who(['school', 'teacher'], ['class_teacher']);
 
 describe('which pages a role may open', () => {
+  it("opens any school's public network profile for everyone, while the school's own network page stays the school's", () => {
+    expect(canOpen('/network/schools/greenhill', learner)).toBe(true);
+    expect(canOpen('/network/schools', learner)).toBe(true);
+    expect(canOpen('/network/school', learner)).toBe(false);
+    expect(canOpen('/network/school', head)).toBe(true);
+  });
+
   test('each portal’s own area is closed to accounts without that portal', () => {
     expect(canOpen('/learn/plan', learner)).toBe(true);
     expect(canOpen('/teach/studio', learner)).toBe(false);

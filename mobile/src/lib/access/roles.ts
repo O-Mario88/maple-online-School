@@ -50,7 +50,8 @@ const under = (path: string, prefix: string) => path === prefix.replace(/\/$/, '
 export function canOpen(path: string, who: Who): boolean {
   const clean = path.split(/[?#]/, 1)[0];
   if (SHARED.some((p) => under(clean, p))) return true;
-  const area = AREAS.find(([prefix]) => clean.startsWith(prefix));
+  // Whole path segments only: /network/school is the school's page, /network/schools/… anyone's to read.
+  const area = AREAS.find(([prefix]) => under(clean, prefix));
   if (!area) return true;
   if (!who.portals.includes(area[1])) return false;
   if (area[1] !== 'school' || who.institution) return true;
