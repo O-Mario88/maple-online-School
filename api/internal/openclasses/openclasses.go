@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/O-Mario88/maple-online-School/api/internal/academic"
 	"github.com/O-Mario88/maple-online-School/api/internal/access"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
@@ -74,10 +75,15 @@ type Photos interface {
 
 // Store is what the handler needs from the database.
 type Store interface {
-	Classes(ctx context.Context, learner int64, from, to time.Time) ([]Class, error)
-	Save(ctx context.Context, learner, class int64, saved bool) error
-	Join(ctx context.Context, class int64, now time.Time) (string, error)
+	// Classes lists the classes of a curriculum and those for any curriculum; with no curriculum (an invalid one),
+	// every class.
+	Classes(ctx context.Context, learner int64, curriculum pgtype.Int8, from, to time.Time) ([]Class, error)
+	Save(ctx context.Context, learner, class, curriculum int64, saved bool) error
+	Join(ctx context.Context, class, curriculum int64, now time.Time) (string, error)
 	InSchool(ctx context.Context, learner int64) (bool, error)
+	// Curriculum is the curriculum the learner's request is for: 0 while they have none, which leaves only the
+	// classes for any curriculum; academic.ErrNotYours for one they don't study.
+	Curriculum(ctx context.Context, learner int64, requested string) (int64, error)
 }
 
 type PostgresStore struct{ q *dbgen.Queries }
@@ -86,8 +92,8 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore { return &PostgresStore
 
 func at(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
 
-func (s *PostgresStore) Classes(ctx context.Context, learner int64, from, to time.Time) ([]Class, error) {
-	rows, err := s.q.OpenClasses(ctx, dbgen.OpenClassesParams{Learner: learner, FromAt: at(from), ToAt: at(to)})
+func (s *PostgresStore) Classes(ctx context.Context, learner int64, curriculum pgtype.Int8, from, to time.Time) ([]Class, error) {
+	rows, err := s.q.OpenClasses(ctx, dbgen.OpenClassesParams{Learner: learner, FromAt: at(from), ToAt: at(to), CurriculumID: curriculum})
 	if err != nil {
 		return nil, fmt.Errorf("open classes: %w", err)
 	}
@@ -117,8 +123,19 @@ func (s *PostgresStore) Classes(ctx context.Context, learner int64, from, to tim
 	return out, nil
 }
 
-func (s *PostgresStore) Save(ctx context.Context, learner, class int64, saved bool) error {
-	if _, err := s.q.GetOpenClass(ctx, class); errors.Is(err, pgx.ErrNoRows) {
+func (s *PostgresStore) Curriculum(ctx context.Context, learner int64, requested string) (int64, error) {
+	c, err := academic.Resolve(ctx, s.q, learner, requested)
+	switch {
+	case errors.Is(err, academic.ErrChooseCurriculum):
+		return 0, nil
+	case err != nil:
+		return 0, err
+	}
+	return c.Academic.CurriculumID, nil
+}
+
+func (s *PostgresStore) Save(ctx context.Context, learner, class, curriculum int64, saved bool) error {
+	if _, err := s.q.GetOpenClass(ctx, dbgen.GetOpenClassParams{ID: class, CurriculumID: curriculum}); errors.Is(err, pgx.ErrNoRows) {
 		return errNotFound
 	} else if err != nil {
 		return fmt.Errorf("get open class: %w", err)
@@ -145,8 +162,8 @@ func (s *PostgresStore) InSchool(ctx context.Context, learner int64) (bool, erro
 }
 
 // Join returns the class's room while it is open.
-func (s *PostgresStore) Join(ctx context.Context, class int64, now time.Time) (string, error) {
-	c, err := s.q.GetOpenClass(ctx, class)
+func (s *PostgresStore) Join(ctx context.Context, class, curriculum int64, now time.Time) (string, error) {
+	c, err := s.q.GetOpenClass(ctx, dbgen.GetOpenClassParams{ID: class, CurriculumID: curriculum})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", errNotFound
 	}
@@ -215,7 +232,7 @@ type PublicClass struct {
 // public lists the open classes under way or starting within a week, soonest first, for the homepage.
 func (h *Handler) public(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
-	list, err := h.store.Classes(r.Context(), 0, now.Add(-24*time.Hour), now.Add(publicAhead))
+	list, err := h.store.Classes(r.Context(), 0, pgtype.Int8{}, now.Add(-24*time.Hour), now.Add(publicAhead))
 	if err != nil {
 		serverError(w, err)
 		return
@@ -242,7 +259,13 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid", fmt.Sprintf("Send from and to as YYYY-MM-DD, at most %d days apart.", maxRangeDays))
 		return
 	}
-	list, err := h.store.Classes(r.Context(), identity.UserFrom(r.Context()).ID, from, to)
+	user := identity.UserFrom(r.Context()).ID
+	curriculum, err := h.store.Curriculum(r.Context(), user, academic.Requested(r))
+	if err != nil {
+		academic.WriteError(w, err)
+		return
+	}
+	list, err := h.store.Classes(r.Context(), user, pgtype.Int8{Int64: curriculum, Valid: true}, from, to)
 	if err != nil {
 		serverError(w, err)
 		return
@@ -286,7 +309,12 @@ func (h *Handler) save(saved bool) http.HandlerFunc {
 			httpx.WriteError(w, http.StatusForbidden, "forbidden", "Adding classes to a calendar is for learners.")
 			return
 		}
-		err := h.store.Save(r.Context(), user.ID, id, saved)
+		curriculum, err := h.store.Curriculum(r.Context(), user.ID, academic.Requested(r))
+		if err != nil {
+			academic.WriteError(w, err)
+			return
+		}
+		err = h.store.Save(r.Context(), user.ID, id, curriculum, saved)
 		switch {
 		case errors.Is(err, errNotFound):
 			httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")
@@ -320,7 +348,12 @@ func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusForbidden, "school_learners_only", "Open classes are for learners at a Maple school.")
 		return
 	}
-	link, err := h.store.Join(r.Context(), id, time.Now())
+	curriculum, err := h.store.Curriculum(r.Context(), user.ID, academic.Requested(r))
+	if err != nil {
+		academic.WriteError(w, err)
+		return
+	}
+	link, err := h.store.Join(r.Context(), id, curriculum, time.Now())
 	switch {
 	case errors.Is(err, errNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "No such class.")

@@ -107,6 +107,13 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 		t.Fatalf("sent again on the same case: %s %s", again, status)
 	}
 
+	// A course built for a class is listed for that class's curriculum, whatever board its teacher wrote
+	// (docs/global-curriculum.md, G4).
+	if _, err := s.Pool.Exec(t.Context(), `UPDATE teacher_courses SET class_level_id = (SELECT cl.id FROM curriculum_classlevel cl
+		JOIN curriculum_educationlevel el ON el.id = cl.level_id JOIN curriculum_curriculumtrack k ON k.id = el.track_id
+		WHERE k.code = 'KE_KICD_CBE' AND cl.name = 'Grade 7') WHERE id = $1`, c); err != nil {
+		t.Fatal(err)
+	}
 	s.decide(t, ref, "resolve", "")
 	published := s.call(t, s.teacher, http.MethodGet, path, nil, http.StatusOK)
 	if published["status"] != "published" || published["published_at"] == nil || published["item_id"] == nil || published["review_note"] != "" {
@@ -130,6 +137,11 @@ func TestPublishingSendsTheCourseForItsQualityCheckBeforeItIsListed(t *testing.T
 	}
 	if got := read(); got != (listing{"course", "O-Level Mathematics", "O-Level (Cambridge)", "Mathematics", 45000, s.teacher, true}) {
 		t.Fatalf("the catalogue item: %+v", got)
+	}
+	var curriculum string
+	if err := s.Pool.QueryRow(t.Context(), `SELECT COALESCE(k.code, '') FROM catalogue_items i
+		LEFT JOIN curriculum_curriculumtrack k ON k.id = i.curriculum_id WHERE i.id = $1`, item).Scan(&curriculum); err != nil || curriculum != "KE_KICD_CBE" {
+		t.Errorf("listed for its class's curriculum: %q %v", curriculum, err)
 	}
 
 	// Publishing a published course updates its listing; a course only for the teacher's classes isn't listed.

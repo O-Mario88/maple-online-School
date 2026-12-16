@@ -385,8 +385,8 @@ func storeTeacherSchedule(
 			photo = *h.pictures.LiveThumb
 		}
 		var classID int64
-		if err := tx.QueryRow(ctx, `INSERT INTO open_classes (title, subject, kind, host_id, starts_at, minutes, meeting_link, photo_asset)
-			VALUES ($1, $2, $3, $4, $5, 60, $6, $7) RETURNING id`,
+		if err := tx.QueryRow(ctx, `INSERT INTO open_classes (title, subject, kind, host_id, starts_at, minutes, meeting_link, photo_asset, curriculum_id)
+			VALUES ($1, $2, $3, $4, $5, 60, $6, $7, `+ugandaCurriculum+`) RETURNING id`,
 			title, subject, openKind, teacherID, at, fmt.Sprintf("https://meet.maple.test/sarah-live-%d", i+1), photo).Scan(&classID); err != nil {
 			return fmt.Errorf("seed open class %s: %w", title, err)
 		}
@@ -402,8 +402,8 @@ func storeTeacherSchedule(
 
 	if h.tomorrowTitle != "" {
 		tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 10, 0, 0, 0, teacherHomeKampala)
-		if _, err := tx.Exec(ctx, `INSERT INTO open_classes (title, subject, kind, host_id, starts_at, minutes, meeting_link)
-			VALUES ($1, $2, 'class', $3, $4, 60, 'https://meet.maple.test/sarah-tomorrow')`,
+		if _, err := tx.Exec(ctx, `INSERT INTO open_classes (title, subject, kind, host_id, starts_at, minutes, meeting_link, curriculum_id)
+			VALUES ($1, $2, 'class', $3, $4, 60, 'https://meet.maple.test/sarah-tomorrow', `+ugandaCurriculum+`)`,
 			h.tomorrowTitle, h.tomorrowSubject, teacherID, tomorrow); err != nil {
 			return fmt.Errorf("seed tomorrow lesson: %w", err)
 		}

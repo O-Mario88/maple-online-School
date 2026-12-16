@@ -38186,14 +38186,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Maple's open live classes and help sessions on these Kampala days (to included, at most 62 days), with whether you added each */
+        /**
+         * Maple's open live classes and help sessions on these Kampala days (to included, at most 62 days), with whether you added each
+         * @description Only the classes of the curriculum the learner's academic context resolves to (/api/v1/academic-context/) and those for any curriculum; with no curriculum yet, only the latter. A class tied to no curriculum is on no list.
+         */
         get: {
             parameters: {
                 query: {
                     from: string;
                     to: string;
                 };
-                header?: never;
+                header?: {
+                    /** @description The curriculum the request is for, by code or an old name (UG_CBC, UG_NCDC, KE_KICD_CBE). It is only a selection request: one the account doesn't study is refused (403). Without it the account's own set-up's curriculum is used, else its only one. The query parameter curriculum does the same where a header can't be sent. */
+                    "X-Maple-Curriculum"?: components["parameters"]["CurriculumSelection"];
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -38214,6 +38220,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
             };
         };
         put?: never;
@@ -38234,7 +38241,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Add an open class to your calendar (learners) */
+        /**
+         * Add an open class to your calendar (learners)
+         * @description Another curriculum's class is not found.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -39488,7 +39498,7 @@ export interface paths {
         put?: never;
         /**
          * Open the class's room (from 10 minutes before it starts until it ends)
-         * @description Only learners enrolled at a Maple school may join (LP-008). Counts toward the week's free live classes like a school class's live session.
+         * @description Only learners enrolled at a Maple school may join (LP-008), and only their curriculum's classes or those for any curriculum; another curriculum's class is not found. Counts toward the week's free live classes like a school class's live session.
          */
         post: {
             parameters: {

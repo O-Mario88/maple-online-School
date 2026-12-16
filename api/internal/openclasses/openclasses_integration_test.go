@@ -36,10 +36,14 @@ func newWorld(t *testing.T) (*testkit.World, *dbgen.Queries) {
 	return w, dbgen.New(w.Pool)
 }
 
+// openClass stores an open class, for Uganda's curriculum unless it names one or is for any curriculum.
 func openClass(t *testing.T, q *dbgen.Queries, p dbgen.CreateOpenClassParams) int64 {
 	t.Helper()
 	p.MeetingLink = room
 	p.Minutes = 60
+	if !p.CurriculumID.Valid && !p.CurriculumNeutral {
+		p.CurriculumID = curriculum(t, q, "UG_CBC")
+	}
 	id, err := q.CreateOpenClass(context.Background(), p)
 	if err != nil {
 		t.Fatal(err)
@@ -298,5 +302,75 @@ func TestPaidLearnersJoiningALiveClassAreRecordedForTheTeacherPool(t *testing.T)
 	})
 	if last[host] != 0 {
 		t.Errorf("nothing counts toward last month: %v", last[host])
+	}
+}
+
+// curriculum is the curriculum with the code.
+func curriculum(t *testing.T, q *dbgen.Queries, code string) pgtype.Int8 {
+	t.Helper()
+	c, err := q.CurriculumByCode(context.Background(), code)
+	if err != nil {
+		t.Fatalf("curriculum %s: %v", code, err)
+	}
+	return pgtype.Int8{Int64: c.ID, Valid: true}
+}
+
+// A learner sees, saves and joins only their own curriculum's open classes and those for any curriculum; a class
+// tied to no curriculum is on no learner's list, though the public homepage still shows Maple's classes
+// (docs/global-curriculum.md, G4).
+func TestALearnerSeesOnlyTheirCurriculumsOpenClasses(t *testing.T) {
+	w, q := newWorld(t)
+	school := w.School("Open Curriculum School")
+	uganda := w.Person("student", "", 0)
+	w.Enrol(w.Class(school, w.Person("teacher", "class_teacher", school)), uganda)
+	kenyan := w.Person("student", "", 0)
+	w.Enrol(w.Class(school, w.Person("teacher", "class_teacher", school)), kenyan)
+	if _, err := w.Pool.Exec(context.Background(), `INSERT INTO account_setups (account_id, track_id, class_level_id)
+		SELECT $1, t.id, cl.id FROM curriculum_curriculumtrack t JOIN curriculum_educationlevel el ON el.track_id = t.id
+		JOIN curriculum_classlevel cl ON cl.level_id = el.id WHERE t.code = 'KE_KICD_CBE' AND cl.name = 'Grade 7'`, kenyan); err != nil {
+		t.Fatal(err)
+	}
+	ug := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Uganda", Subject: "Mathematics", Kind: "class", HostLabel: "Maple", StartsAt: after(-5 * time.Minute)})
+	ke := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Kenya", Subject: "Mathematics", Kind: "class", HostLabel: "Maple",
+		StartsAt: after(-5 * time.Minute), CurriculumID: curriculum(t, q, "KE_KICD_CBE")})
+	anyone := openClass(t, q, dbgen.CreateOpenClassParams{Title: "Test open Study Skills", Subject: "General", Kind: "help", HostLabel: "Maple",
+		StartsAt: after(time.Hour), CurriculumNeutral: true})
+	unmapped, err := q.CreateOpenClass(context.Background(), dbgen.CreateOpenClassParams{Title: "Test open Unmapped", Subject: "Chemistry", Kind: "class",
+		HostLabel: "Maple", StartsAt: after(time.Hour), Minutes: 60, MeetingLink: room})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	day := func(d time.Duration) string { return time.Now().Add(d).In(kampala).Format(time.DateOnly) }
+	week := "/api/v1/open-classes/?from=" + day(-24*time.Hour) + "&to=" + day(72*time.Hour)
+	sees := func(who int64) map[int64]bool {
+		code, list := w.Call(who, http.MethodGet, week, nil)
+		if code != http.StatusOK {
+			t.Fatalf("list: %d %v", code, list)
+		}
+		out := map[int64]bool{}
+		for _, id := range []int64{ug, ke, anyone, unmapped} {
+			out[id] = row(list, id) != nil
+		}
+		return out
+	}
+	if got := sees(uganda); !got[ug] || got[ke] || !got[anyone] || got[unmapped] {
+		t.Errorf("a Ugandan learner sees Uganda's class and the one for anyone: %v", got)
+	}
+	if got := sees(kenyan); got[ug] || !got[ke] || !got[anyone] || got[unmapped] {
+		t.Errorf("a Kenyan learner sees Kenya's class and the one for anyone: %v", got)
+	}
+	if code, _ := w.Call(uganda, http.MethodPut, fmt.Sprintf("/api/v1/open-classes/%d/save/", ke), nil); code != http.StatusNotFound {
+		t.Errorf("another curriculum's class can't be saved: %d", code)
+	}
+	if code, _ := w.Call(uganda, http.MethodPost, fmt.Sprintf("/api/v1/open-classes/%d/join/", ke), nil); code != http.StatusNotFound {
+		t.Errorf("nor joined: %d", code)
+	}
+	if code, _ := w.Call(uganda, http.MethodGet, week+"&curriculum=KE_KICD_CBE", nil); code != http.StatusForbidden {
+		t.Errorf("a curriculum they don't study is refused: %d", code)
+	}
+	_, public := w.Call(0, http.MethodGet, "/api/v1/open-classes/public/", nil)
+	if row(public, ug) == nil || row(public, unmapped) == nil {
+		t.Errorf("the homepage lists Maple's classes whatever their curriculum")
 	}
 }

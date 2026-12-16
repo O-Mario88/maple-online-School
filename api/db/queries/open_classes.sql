@@ -1,12 +1,16 @@
 -- Open live classes and learners' saves (migration 00017).
 
 -- name: CreateOpenClass :one
-INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+-- With the curriculum it is for (migration 00289), or for any curriculum.
+INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link, curriculum_id,
+                          curriculum_neutral)
+VALUES (sqlc.arg(title), sqlc.arg(subject), sqlc.arg(kind), sqlc.narg(host_id), sqlc.arg(host_label), sqlc.narg(domain),
+        sqlc.arg(starts_at), sqlc.arg(minutes), sqlc.arg(meeting_link), sqlc.narg(curriculum_id), sqlc.arg(curriculum_neutral))
 RETURNING id;
 
 -- name: OpenClasses :many
--- Published open classes starting between two instants, with whether the learner saved each.
+-- Published open classes starting between two instants, with whether the learner saved each. With a curriculum, only
+-- its classes and those for any curriculum (0 leaves only the latter); without, all of them (the public homepage).
 SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host_label)::text AS host_name, o.domain,
        o.starts_at, o.minutes, o.board, o.level, o.photo_asset, o.host_photo_asset,
        EXISTS (SELECT 1 FROM open_class_saves v WHERE v.class_id = o.id AND v.learner_id = sqlc.arg(learner)) AS saved,
@@ -14,11 +18,14 @@ SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= sqlc.arg(from_at)::timestamptz AND o.starts_at < sqlc.arg(to_at)::timestamptz
+  AND (sqlc.narg(curriculum_id)::bigint IS NULL OR o.curriculum_neutral OR o.curriculum_id = sqlc.narg(curriculum_id))
 ORDER BY o.starts_at, o.id
 LIMIT 200;
 
 -- name: GetOpenClass :one
-SELECT id, title, starts_at, minutes, meeting_link FROM open_classes WHERE id = $1 AND published;
+-- A published class of the curriculum or for any curriculum.
+SELECT id, title, starts_at, minutes, meeting_link FROM open_classes
+WHERE id = sqlc.arg(id) AND published AND (curriculum_neutral OR curriculum_id = sqlc.arg(curriculum_id)::bigint);
 
 -- name: SaveOpenClass :exec
 INSERT INTO open_class_saves (class_id, learner_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;

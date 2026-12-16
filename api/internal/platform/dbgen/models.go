@@ -4719,22 +4719,24 @@ type OfflineLicenseEvent struct {
 }
 
 type OpenClass struct {
-	ID             int64
-	Title          string
-	Subject        string
-	Kind           string
-	HostID         pgtype.Int8
-	HostLabel      string
-	Domain         pgtype.Text
-	StartsAt       pgtype.Timestamptz
-	Minutes        int32
-	MeetingLink    string
-	Published      bool
-	CreatedAt      pgtype.Timestamptz
-	PhotoAsset     pgtype.Text
-	HostPhotoAsset pgtype.Text
-	Board          string
-	Level          string
+	ID                int64
+	Title             string
+	Subject           string
+	Kind              string
+	HostID            pgtype.Int8
+	HostLabel         string
+	Domain            pgtype.Text
+	StartsAt          pgtype.Timestamptz
+	Minutes           int32
+	MeetingLink       string
+	Published         bool
+	CreatedAt         pgtype.Timestamptz
+	PhotoAsset        pgtype.Text
+	HostPhotoAsset    pgtype.Text
+	Board             string
+	Level             string
+	CurriculumID      pgtype.Int8
+	CurriculumNeutral bool
 }
 
 type OpenClassSafe struct {

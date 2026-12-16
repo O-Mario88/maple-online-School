@@ -101,6 +101,10 @@ const (
 )
 
 // fivesFor is how many top-mark reviews, the rest one star lower, average to rating (to one decimal).
+
+// ugandaCurriculum is Uganda's curriculum, which the design's open classes with no exam board are for (migration 00289).
+const ugandaCurriculum = `(SELECT id FROM curriculum_curriculumtrack WHERE code = 'UG_CBC')`
+
 func fivesFor(rating float64, reviews int) int {
 	if rating >= 5 {
 		return reviews
@@ -719,8 +723,8 @@ func (s *seeder) openClass(x hubSession, subject, domain string, shift int, save
 	if domain != "" {
 		dom = &domain
 	}
-	id, err := s.scalar(`INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+	id, err := s.scalar(`INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link, curriculum_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, `+ugandaCurriculum+`) RETURNING id`,
 		x.Title, subject, kind, host, label, dom, hubAt(x.Day, x.Start, shift), minutesBetween(x.Start, x.End), hubRoom)
 	if err != nil {
 		return 0, fmt.Errorf("open class %s: %w", x.Title, err)

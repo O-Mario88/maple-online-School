@@ -242,8 +242,25 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, h.present(course))
 }
 
-// catalogue writes the course's catalogue item and returns its id.
+// catalogue writes the course's catalogue item, tied to its curriculum, and returns its id.
 func catalogue(ctx context.Context, tx pgx.Tx, c courseJSON) (int64, error) {
+	item, err := listing(ctx, tx, c)
+	if err != nil {
+		return 0, err
+	}
+	// A course built for a class is for that class's curriculum, whatever board its teacher wrote; any other keeps
+	// the curriculum its board stands for (migration 00288).
+	if _, err := tx.Exec(ctx, `UPDATE catalogue_items i SET curriculum_id = el.track_id, curriculum_neutral = false
+		FROM teacher_courses c JOIN curriculum_classlevel cl ON cl.id = c.class_level_id
+		JOIN curriculum_educationlevel el ON el.id = cl.level_id
+		WHERE c.id = $1 AND i.id = $2`, c.ID, item); err != nil {
+		return 0, fmt.Errorf("tie the catalogue item to its curriculum: %w", err)
+	}
+	return item, nil
+}
+
+// listing writes the course's catalogue item and returns its id.
+func listing(ctx context.Context, tx pgx.Tx, c courseJSON) (int64, error) {
 	meta := strings.Join(slices.DeleteFunc([]string{c.Board, c.Subject}, func(s string) bool { return s == "" }), " • ")
 	if c.PriceKind == "monthly" {
 		meta = strings.TrimPrefix(meta+" • Monthly", " • ")

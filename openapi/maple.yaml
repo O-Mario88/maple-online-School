@@ -13724,9 +13724,13 @@ paths:
   /api/v1/open-classes/:
     get:
       summary: Maple's open live classes and help sessions on these Kampala days (to included, at most 62 days), with whether you added each
+      description: >-
+        Only the classes of the curriculum the learner's academic context resolves to (/api/v1/academic-context/) and
+        those for any curriculum; with no curriculum yet, only the latter. A class tied to no curriculum is on no list.
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
         - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - $ref: "#/components/parameters/CurriculumSelection"
       responses:
         "200":
           description: The classes in time order
@@ -13741,10 +13745,12 @@ paths:
                   previous: { type: [string, "null"] }
                   results: { type: array, items: { $ref: "#/components/schemas/OpenClass" } }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/open-classes/{id}/save/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     put:
       summary: Add an open class to your calendar (learners)
+      description: Another curriculum's class is not found.
       responses:
         "200":
           description: Added
@@ -14163,7 +14169,7 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       summary: Open the class's room (from 10 minutes before it starts until it ends)
-      description: "Only learners enrolled at a Maple school may join (LP-008). Counts toward the week's free live classes like a school class's live session."
+      description: "Only learners enrolled at a Maple school may join (LP-008), and only their curriculum's classes or those for any curriculum; another curriculum's class is not found. Counts toward the week's free live classes like a school class's live session."
       responses:
         "200":
           description: The room

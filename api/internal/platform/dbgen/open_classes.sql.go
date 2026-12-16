@@ -13,24 +13,29 @@ import (
 
 const createOpenClass = `-- name: CreateOpenClass :one
 
-INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO open_classes (title, subject, kind, host_id, host_label, domain, starts_at, minutes, meeting_link, curriculum_id,
+                          curriculum_neutral)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11)
 RETURNING id
 `
 
 type CreateOpenClassParams struct {
-	Title       string
-	Subject     string
-	Kind        string
-	HostID      pgtype.Int8
-	HostLabel   string
-	Domain      pgtype.Text
-	StartsAt    pgtype.Timestamptz
-	Minutes     int32
-	MeetingLink string
+	Title             string
+	Subject           string
+	Kind              string
+	HostID            pgtype.Int8
+	HostLabel         string
+	Domain            pgtype.Text
+	StartsAt          pgtype.Timestamptz
+	Minutes           int32
+	MeetingLink       string
+	CurriculumID      pgtype.Int8
+	CurriculumNeutral bool
 }
 
 // Open live classes and learners' saves (migration 00017).
+// With the curriculum it is for (migration 00289), or for any curriculum.
 func (q *Queries) CreateOpenClass(ctx context.Context, arg CreateOpenClassParams) (int64, error) {
 	row := q.db.QueryRow(ctx, createOpenClass,
 		arg.Title,
@@ -42,6 +47,8 @@ func (q *Queries) CreateOpenClass(ctx context.Context, arg CreateOpenClassParams
 		arg.StartsAt,
 		arg.Minutes,
 		arg.MeetingLink,
+		arg.CurriculumID,
+		arg.CurriculumNeutral,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -49,8 +56,14 @@ func (q *Queries) CreateOpenClass(ctx context.Context, arg CreateOpenClassParams
 }
 
 const getOpenClass = `-- name: GetOpenClass :one
-SELECT id, title, starts_at, minutes, meeting_link FROM open_classes WHERE id = $1 AND published
+SELECT id, title, starts_at, minutes, meeting_link FROM open_classes
+WHERE id = $1 AND published AND (curriculum_neutral OR curriculum_id = $2::bigint)
 `
+
+type GetOpenClassParams struct {
+	ID           int64
+	CurriculumID int64
+}
 
 type GetOpenClassRow struct {
 	ID          int64
@@ -60,8 +73,9 @@ type GetOpenClassRow struct {
 	MeetingLink string
 }
 
-func (q *Queries) GetOpenClass(ctx context.Context, id int64) (GetOpenClassRow, error) {
-	row := q.db.QueryRow(ctx, getOpenClass, id)
+// A published class of the curriculum or for any curriculum.
+func (q *Queries) GetOpenClass(ctx context.Context, arg GetOpenClassParams) (GetOpenClassRow, error) {
+	row := q.db.QueryRow(ctx, getOpenClass, arg.ID, arg.CurriculumID)
 	var i GetOpenClassRow
 	err := row.Scan(
 		&i.ID,
@@ -93,14 +107,16 @@ SELECT o.id, o.title, o.subject, o.kind, o.host_id, COALESCE(u.full_name, o.host
 FROM open_classes o
 LEFT JOIN accounts_user u ON u.id = o.host_id
 WHERE o.published AND o.starts_at >= $2::timestamptz AND o.starts_at < $3::timestamptz
+  AND ($4::bigint IS NULL OR o.curriculum_neutral OR o.curriculum_id = $4)
 ORDER BY o.starts_at, o.id
 LIMIT 200
 `
 
 type OpenClassesParams struct {
-	Learner int64
-	FromAt  pgtype.Timestamptz
-	ToAt    pgtype.Timestamptz
+	Learner      int64
+	FromAt       pgtype.Timestamptz
+	ToAt         pgtype.Timestamptz
+	CurriculumID pgtype.Int8
 }
 
 type OpenClassesRow struct {
@@ -121,9 +137,15 @@ type OpenClassesRow struct {
 	Learners       int64
 }
 
-// Published open classes starting between two instants, with whether the learner saved each.
+// Published open classes starting between two instants, with whether the learner saved each. With a curriculum, only
+// its classes and those for any curriculum (0 leaves only the latter); without, all of them (the public homepage).
 func (q *Queries) OpenClasses(ctx context.Context, arg OpenClassesParams) ([]OpenClassesRow, error) {
-	rows, err := q.db.Query(ctx, openClasses, arg.Learner, arg.FromAt, arg.ToAt)
+	rows, err := q.db.Query(ctx, openClasses,
+		arg.Learner,
+		arg.FromAt,
+		arg.ToAt,
+		arg.CurriculumID,
+	)
 	if err != nil {
 		return nil, err
 	}
