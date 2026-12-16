@@ -4,6 +4,7 @@
  * from the library API (lib/library/hub-from-api.ts).
  */
 import type { Engagement } from '@/lib/engagement';
+import type { IconArt } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 
 /** An uploaded thumbnail ({ uri }) or bundled cover asset (number), or null when none. */
@@ -13,7 +14,7 @@ export type CoverArt = number | { uri: string } | null;
  * A picture on the page: a bundled image (number), an uploaded thumbnail ({ uri }), a vector
  * icon drawn in a soft tile, or none (a plain tile).
  */
-export type Art = CoverArt | IconName;
+export type Art = CoverArt | IconName | IconArt;
 
 export type ShelfType = 'E-books' | 'Audiobooks' | 'Videos' | 'Articles' | 'Practice Papers' | 'Teacher Guides' | 'Flashcards';
 

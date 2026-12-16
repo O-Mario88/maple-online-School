@@ -1,3 +1,5 @@
+import { iconArt } from '@/components/picture';
+
 import { libraryHubFrom, SHELF_LEVELS, shelfLevel } from './hub-from-api';
 import type { AssignedReading, ContinueItem, LibraryItem, LibraryShelf } from './library';
 
@@ -125,7 +127,24 @@ describe('libraryHubFrom', () => {
       ['Science', '1 resource'],
       ['General', '1 resource'],
     ]);
-    expect(hub.subjects.every((s) => typeof s.icon === 'string')).toBe(true);
+    expect(hub.subjects.map((s) => s.icon)).toEqual([iconArt('screen', 'blue'), iconArt('calculator', 'blue'), iconArt('flask', 'teal'), iconArt('book', 'blue')]);
+  });
+
+  it("draws each subject's tile as the design does: sciences in teal flasks, humanities in amber globes", () => {
+    const tiles = libraryHubFrom({
+      items: ['English', 'Biology', 'Geography', 'History', 'Religious Education'].map((s) => item(s, { subject_name: s })),
+      continueReading: [],
+      assigned: [],
+      shelf: { ...shelf, subjects: [] },
+      apiBase: 'http://api',
+    }).subjects;
+    expect(Object.fromEntries(tiles.map((s) => [s.name, s.icon]))).toEqual({
+      English: iconArt('book', 'green'),
+      Biology: iconArt('flask', 'teal'),
+      Geography: iconArt('globe', 'amber'),
+      History: iconArt('globe', 'amber'),
+      'Religious Education': iconArt('heart', 'slate'),
+    });
   });
 
   it('names a subject as the library does, so its tile finds its books', () => {
@@ -183,6 +202,7 @@ describe('libraryHubFrom', () => {
       ['Notes & Highlights', '36 notes'],
       ['Recently Viewed', '8 items'],
     ]);
+    expect(hub.myLibrary.map((m) => m.icon)).toEqual([iconArt('library', 'blue'), iconArt('bookmarkOn', 'amber'), iconArt('notes', 'green'), iconArt('clock', 'slate')]);
     const one = libraryHubFrom({ items, continueReading: [], assigned: [], shelf: { ...shelf, saved: 1, bookmarks: 1, notes: 1, recently_viewed: 1 }, apiBase: 'http://api' });
     expect(one.myLibrary.map((m) => m.meta)).toEqual(['1 book saved', '1 bookmark', '1 note', '1 item']);
   });

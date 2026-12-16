@@ -4,7 +4,7 @@
  * bookmarks, notes, finished reading, their class levels and each subject's resources from before),
  * shaped as the designed page draws them (lib/library/hub.ts). Filters list only what the items use.
  */
-import type { IconName } from '@/lib/icons';
+import { type IconArt, iconArt } from '@/components/picture';
 
 import type { LibraryHub, ShelfBook, ShelfType } from './hub';
 import { type AssignedReading, type ContinueItem, coverSource, itemHref, type LibraryItem, type LibraryShelf } from './library';
@@ -45,17 +45,27 @@ const TYPE_ORDER: readonly ShelfType[] = ['E-books', 'Audiobooks', 'Videos', 'Ar
 
 const LANGUAGE: Readonly<Record<string, string>> = { en: 'English', lg: 'Luganda', fr: 'French', sw: 'Swahili' };
 
-const SUBJECT_ICON: Readonly<Record<string, IconName>> = {
-  Mathematics: 'calculator',
-  English: 'book',
-  Science: 'flask',
-  'Integrated Science': 'flask',
-  'Social Studies': 'globe',
-  ICT: 'cpu',
-  'Life Skills': 'heart',
-  'Religious Education': 'star',
-  'Christian Religious Education': 'star',
+/** Each subject's tile as the design draws it (mock/icon-art.ts): sciences in teal flasks, humanities in amber globes. */
+const SCIENCE = iconArt('flask', 'teal');
+const HUMANITIES = iconArt('globe', 'amber');
+const FAITH = iconArt('heart', 'slate');
+const SUBJECT_ICON: Readonly<Record<string, IconArt>> = {
+  Mathematics: iconArt('calculator', 'blue'),
+  English: iconArt('book', 'green'),
+  Science: SCIENCE,
+  'Integrated Science': SCIENCE,
+  Biology: SCIENCE,
+  Physics: SCIENCE,
+  Chemistry: SCIENCE,
+  'Social Studies': HUMANITIES,
+  Geography: HUMANITIES,
+  History: HUMANITIES,
+  ICT: iconArt('screen', 'blue'),
+  'Life Skills': iconArt('leaf', 'green'),
+  'Religious Education': FAITH,
+  'Christian Religious Education': FAITH,
 };
+const OTHER_SUBJECT = iconArt('book', 'blue');
 const SUBJECT_TAG: Readonly<Record<string, string>> = { 'Religious Education': 'R.E.', 'Christian Religious Education': 'R.E.' };
 /** The curriculum's long subject names, as the library names them. */
 const SUBJECT_NAME: Readonly<Record<string, string>> = { 'Information and Communication Technology': 'ICT' };
@@ -113,7 +123,7 @@ function subjectsOf(books: readonly ShelfBook[], catalogue: LibraryShelf['subjec
   return [...listed.map(([name, before]) => [name, before + (counts.get(name) ?? 0)] as const), ...rest].map(([name, n]) => ({
     name,
     count: plural(n, 'resource'),
-    icon: SUBJECT_ICON[name] ?? 'library',
+    icon: SUBJECT_ICON[name] ?? OTHER_SUBJECT,
   }));
 }
 
@@ -162,10 +172,10 @@ export function libraryHubFrom({ items, continueReading, assigned, shelf, apiBas
     continue: unfinished.slice(0, CONTINUE_SIZE).map((c) => ({ id: c.item, progress: Math.min(1, Number(c.completion_percentage) / 100 || 0), thumb: booksById.get(c.item)?.cover ?? null })),
     completed: finished.map((f) => ({ id: f.item, on: finishedOn(f.finished_at), thumb: booksById.get(f.item)?.cover ?? null })),
     myLibrary: [
-      { title: 'My Books', meta: `${plural(shelf.saved, 'book')} saved`, icon: 'library' },
-      { title: 'Bookmarks', meta: plural(shelf.bookmarks, 'bookmark'), icon: 'bookmark' },
-      { title: 'Notes & Highlights', meta: plural(shelf.notes, 'note'), icon: 'notes' },
-      { title: 'Recently Viewed', meta: plural(shelf.recently_viewed, 'item'), icon: 'clock' },
+      { title: 'My Books', meta: `${plural(shelf.saved, 'book')} saved`, icon: iconArt('library', 'blue') },
+      { title: 'Bookmarks', meta: plural(shelf.bookmarks, 'bookmark'), icon: iconArt('bookmarkOn', 'amber') },
+      { title: 'Notes & Highlights', meta: plural(shelf.notes, 'note'), icon: iconArt('notes', 'green') },
+      { title: 'Recently Viewed', meta: plural(shelf.recently_viewed, 'item'), icon: iconArt('clock', 'slate') },
     ],
     filters: {
       types: typeCounts(books),
