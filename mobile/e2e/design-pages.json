@@ -461,7 +461,7 @@
  },
  {
   "route": "/learn/squads/[id]",
-  "url": "/learn/squads/1",
+  "url": "/learn/squads/science-explorers",
   "role": "STUDENT"
  },
  {
@@ -516,7 +516,7 @@
  },
  {
   "route": "/network/schools/[slug]",
-  "url": "/network/schools/greenhill",
+  "url": "/network/schools/riverside",
   "role": "STUDENT"
  },
  {

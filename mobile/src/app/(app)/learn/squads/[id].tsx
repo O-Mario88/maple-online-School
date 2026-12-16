@@ -21,7 +21,8 @@ function LiveSquadDetail({ id }: { id: string }) {
       </View>
     );
   }
-  const squad = adapted.room.squads?.find((q) => q.id === id) ?? adapted.room.squads?.[0];
+  // As in the design: a squad the learner isn't in is one we couldn't find.
+  const squad = adapted.room.squads?.find((q) => q.id === id);
   if (!squad) return <NoSquad />;
   return <SquadRoom key={squad.id} room={adapted.room} squad={squad} avatar={adapted.avatar} />;
 }
