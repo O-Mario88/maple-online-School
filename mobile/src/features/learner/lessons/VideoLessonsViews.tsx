@@ -20,6 +20,7 @@ import {
   type LessonTab,
   lessonStatus,
   lessonTabs,
+  type SavedList,
   subjectProgress,
   topicsOf,
   type VideoHub,
@@ -61,12 +62,17 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
   const sorts = lessonSorts(hub.lessons);
   const [grid, setGrid] = useState(true);
   const [all, setAll] = useState(false);
-  const toggle = (set: (f: (xs: readonly string[]) => readonly string[]) => void, on: string, off: string) => (l: VideoLessonItem) =>
-    set((xs) => {
-      const has = xs.includes(l.id);
-      toast(has ? off : on);
-      return has ? xs.filter((x) => x !== l.id) : [...xs, l.id];
+  // Saves show at once; a real hub keeps them through the API and puts one back that it couldn't keep.
+  const toggle = (list: SavedList, xs: readonly string[], set: (f: (xs: readonly string[]) => readonly string[]) => void, on: string, off: string) => (l: VideoLessonItem) => {
+    const has = xs.includes(l.id);
+    const flip = (adding: boolean) => (cur: readonly string[]) => (adding ? (cur.includes(l.id) ? cur : [...cur, l.id]) : cur.filter((x) => x !== l.id));
+    set(flip(!has));
+    toast(has ? off : on);
+    hub.keep?.save(l.id, list, !has).catch(() => {
+      set(flip(has));
+      toast("Couldn't save that. Please try again.");
     });
+  };
   const list = filterLessons(hub.lessons, { tab, subject, level: level === 'all' ? undefined : level, topic: topic === 'all' ? undefined : topic, sort, saved: { downloaded, later } });
   const cont = continueWatching(hub.lessons, subject);
   const topics = topicsOf(hub.lessons, subject);
@@ -102,21 +108,25 @@ export function useVideoLessons(hub: Hub, startSubject?: string) {
     sortOptions: SORTS.filter((o) => sorts.includes(o.value)),
     /** Whether lessons can be saved or downloaded here. */
     saves: hub.saved !== null,
-    quizzes: hub.quiz,
+    quizzes: hub.quiz && (!hub.quizPapers || hub.quizPapers[subject] !== undefined),
     subjectOptions: hub.subjects.map((v) => ({ value: v, label: v })),
     levelOptions: [{ value: 'all', label: 'All levels' }, ...hub.levels],
     topicOptions: [{ value: 'all', label: 'All Topics' }, ...topics.map((v) => ({ value: v, label: v }))],
     locked: (l: VideoLessonItem) => lockFor('/learn/lesson', l.id) !== null,
     isLater: (l: VideoLessonItem) => later.includes(l.id),
     isDownloaded: (l: VideoLessonItem) => downloaded.includes(l.id),
-    toggleLater: toggle(setLater, 'Saved to Watch Later.', 'Removed from Watch Later.'),
-    toggleDownload: toggle(setDownloaded, 'Downloaded for offline viewing.', 'Download removed.'),
+    toggleLater: toggle('later', later, setLater, 'Saved to Watch Later.', 'Removed from Watch Later.'),
+    toggleDownload: toggle('downloaded', downloaded, setDownloaded, 'Downloaded for offline viewing.', 'Download removed.'),
     open: (l: VideoLessonItem) => router.push(`/learn/lesson?id=${l.id}` as Href),
-    restart: (l: VideoLessonItem) => {
+    restart: async (l: VideoLessonItem) => {
       toast(`Starting ${l.title} from the beginning.`);
+      await hub.keep?.place(l.id, 0).catch(() => undefined);
       router.push(`/learn/lesson?id=${l.id}` as Href);
     },
-    quiz: () => router.push('/learn/paper' as Href),
+    quiz: () => {
+      const paper = hub.quizPapers?.[subject];
+      router.push((paper ? `/learn/paper?id=${paper}` : '/learn/paper') as Href);
+    },
   };
 }
 type V = ReturnType<typeof useVideoLessons>;

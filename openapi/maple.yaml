@@ -6237,6 +6237,47 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/LearnerVideoLessons" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/learner/video-lessons/{id}/progress/:
+    put:
+      summary: Keep where the signed-in learner is in one of their video lessons
+      description: >-
+        Seconds from the start, at most the lesson's length; reaching the end finishes the lesson for good,
+        even when it is started again. Learners only, for the recorded lessons of their own classes.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seconds]
+              properties:
+                seconds: { type: integer, format: int64, minimum: 0 }
+      responses:
+        "204": { description: Kept }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/learner/video-lessons/{id}/saved/{list}/:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      - { name: list, in: path, required: true, schema: { type: string, enum: [later, downloaded] } }
+    put:
+      summary: Save one of the signed-in learner's video lessons to watch later, or as downloaded
+      responses:
+        "204": { description: Saved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: Take a video lesson off the signed-in learner's list
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/v1/learner/practice-papers/:
     get:
       summary: The practice papers a signed-in person may take in the exam simulator, newest first
@@ -16726,14 +16767,30 @@ components:
               outcomes: { type: array, items: { type: integer, format: int64 } }
     LearnerVideoLessons:
       type: object
-      required: [hero, lessons]
+      required: [hero, lessons, saved, quizzes]
       properties:
         hero: { type: string, nullable: true }
+        saved:
+          type: object
+          description: The lessons the learner saved, by list.
+          required: [later, downloaded]
+          properties:
+            later: { type: array, items: { type: integer, format: int64 } }
+            downloaded: { type: array, items: { type: integer, format: int64 } }
+        quizzes:
+          type: array
+          description: Each subject's topic quiz, its newest published practice paper; a subject without one has none.
+          items:
+            type: object
+            required: [subject, paper]
+            properties:
+              subject: { type: string }
+              paper: { type: integer, format: int64 }
         lessons:
           type: array
           items:
             type: object
-            required: [id, title, subject, level, topic, number, seconds, added, done]
+            required: [id, title, subject, level, topic, number, seconds, added, done, watched, last_watched, uploader, views, likes, comments, rating, board]
             properties:
               id: { type: integer, format: int64 }
               title: { type: string }
@@ -16743,7 +16800,15 @@ components:
               number: { type: integer, format: int64, description: Its place among its class's recorded lessons, from 1. }
               seconds: { type: integer, format: int64 }
               added: { type: string, format: date-time }
-              done: { type: boolean, description: Whether the learner attended it. }
+              done: { type: boolean, description: Whether the learner attended it or watched it to the end. }
+              watched: { type: integer, format: int64, description: Seconds watched; all of it once done, else where the learner is. }
+              last_watched: { type: string, format: date-time, nullable: true }
+              uploader: { type: string, description: Who uploaded its recording, else its class's teacher. }
+              views: { type: integer, format: int64, description: Views brought forward plus the learners who watched it. }
+              likes: { type: integer, format: int64 }
+              comments: { type: integer, format: int64 }
+              rating: { type: number, nullable: true, description: Out of 5; null when never rated. }
+              board: { type: string, description: 'What its chalkboard thumbnail writes, such as "y = x²"; "" when its recordings don''t say.' }
     PracticePaperList:
       type: object
       required: [papers]

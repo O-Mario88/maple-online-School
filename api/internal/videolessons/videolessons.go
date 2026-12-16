@@ -1,7 +1,9 @@
 // Package videolessons serves a learner's video lessons (/learn/lessons): the recorded lessons of the
 // classes they are enrolled in, each with its subject, class level, curriculum topic, number in its
-// class, length and whether the learner attended it, and the page's hero picture from site_content
-// 'video-lessons'. Read-only.
+// class, length, how far the learner has watched it (attending it counts as watching it all), who
+// uploaded it and its views, likes, comments and rating; the lessons they saved to watch later or
+// downloaded; each subject's topic quiz (its newest practice paper); and the page's hero picture from
+// site_content 'video-lessons'. Learners keep their place in a lesson and save lessons here too.
 package videolessons
 
 import (
@@ -34,6 +36,8 @@ const (
 type Hub struct {
 	Hero    *string  `json:"hero"`
 	Lessons []Lesson `json:"lessons"`
+	Saved   Saved    `json:"saved"`
+	Quizzes []Quiz   `json:"quizzes"`
 }
 
 type Lesson struct {
@@ -45,7 +49,31 @@ type Lesson struct {
 	Number  int64     `json:"number"`
 	Seconds int64     `json:"seconds"`
 	Added   time.Time `json:"added"`
-	Done    bool      `json:"done"`
+	// Attended, or watched to the end.
+	Done bool `json:"done"`
+	// Seconds watched: all of it when done, else where the learner is.
+	Watched     int64      `json:"watched"`
+	LastWatched *time.Time `json:"last_watched"`
+	// Who uploaded its recording, else its class's teacher.
+	Uploader string   `json:"uploader"`
+	Views    int64    `json:"views"`
+	Likes    int64    `json:"likes"`
+	Comments int64    `json:"comments"`
+	Rating   *float64 `json:"rating"`
+	// What its chalkboard thumbnail writes; empty when its recordings don't say.
+	Board string `json:"board"`
+}
+
+// Saved is the lessons the learner saved, by list.
+type Saved struct {
+	Later      []int64 `json:"later"`
+	Downloaded []int64 `json:"downloaded"`
+}
+
+// Quiz is a subject's topic quiz: its newest published practice paper.
+type Quiz struct {
+	Subject string `json:"subject"`
+	Paper   int64  `json:"paper"`
 }
 
 // Pictures is site_content 'video-lessons' (PicturesKey): a site image key for the hero.
@@ -66,6 +94,9 @@ func (h *Handler) Mount(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(h.requireUser)
 		r.Get(pathVideos, h.get)
+		r.Put(pathVideos+"{id}/progress/", h.keepPlace)
+		r.Put(pathVideos+"{id}/saved/{list}/", h.save)
+		r.Delete(pathVideos+"{id}/saved/{list}/", h.unsave)
 	})
 }
 
@@ -87,23 +118,23 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) hub(ctx context.Context, learner int64) (Hub, error) {
-	q := dbgen.New(h.pool)
-	rows, err := q.LearnerVideoLessons(ctx, learner)
-	if err != nil {
-		return Hub{}, fmt.Errorf("read the video lessons: %w", err)
-	}
-	hero, err := heroPicture(ctx, q)
+	lessons, err := h.lessons(ctx, learner)
 	if err != nil {
 		return Hub{}, err
 	}
-	lessons := make([]Lesson, 0, len(rows))
-	for _, l := range rows {
-		lessons = append(lessons, Lesson{
-			ID: l.ID, Title: l.Title, Subject: l.Subject, Level: l.Level, Topic: l.Topic,
-			Number: l.Number, Seconds: l.Seconds, Added: l.Added.Time, Done: l.Done,
-		})
+	hero, err := heroPicture(ctx, dbgen.New(h.pool))
+	if err != nil {
+		return Hub{}, err
 	}
-	return Hub{Hero: hero, Lessons: lessons}, nil
+	saved, err := h.saved(ctx, learner)
+	if err != nil {
+		return Hub{}, err
+	}
+	quizzes, err := h.quizzes(ctx, lessons)
+	if err != nil {
+		return Hub{}, err
+	}
+	return Hub{Hero: hero, Lessons: lessons, Saved: saved, Quizzes: quizzes}, nil
 }
 
 // heroPicture is the page's hero as an asset URL, or none when Maple hasn't stored one.

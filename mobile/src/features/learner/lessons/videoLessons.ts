@@ -42,6 +42,18 @@ export interface VideoHub {
   saved: { downloaded: readonly string[]; later: readonly string[] } | null;
   /** Whether a topic has a quiz to take after its lessons. */
   quiz: boolean;
+  /** A real hub's topic quiz in each subject: the practice paper it opens. The sample's quiz opens the newest paper. */
+  quizPapers?: Readonly<Record<string, string>>;
+  /** Where a real hub keeps what the learner saves and where they are; the sample keeps them on the page only. */
+  keep?: LessonKeeper;
+}
+
+export type SavedList = 'later' | 'downloaded';
+
+export interface LessonKeeper {
+  save(id: string, list: SavedList, on: boolean): Promise<void>;
+  /** Where the learner is in the lesson, in seconds from the start. */
+  place(id: string, seconds: number): Promise<void>;
 }
 
 /** The tabs with something behind them: My Subjects only when some lesson is from elsewhere, saves only where they're kept. */

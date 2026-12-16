@@ -1,7 +1,7 @@
 /**
  * The learner's video lessons from the API (GET /api/v1/learner/video-lessons/) as the Video Lessons
- * page draws them. A lesson the learner attended counts as watched; Maple keeps no watch progress, views,
- * ratings, saves or topic quizzes, so those stay out and the page hides what needs them.
+ * page draws them: how far the learner watched each (attending counts as all of it), who uploaded it,
+ * its figures, what its chalkboard writes, the learner's saved lists and each subject's topic quiz.
  */
 import type { components } from '@/lib/api/schema';
 
@@ -21,6 +21,8 @@ function subjectsByNewest(lessons: readonly VideoLessonItem[]): string[] {
   return unique(newest.map((l) => l.subject));
 }
 
+const day = (iso: string) => iso.slice(0, 10);
+
 function lessonFromApi(l: ApiLesson): VideoLessonItem {
   return {
     id: String(l.id),
@@ -30,11 +32,17 @@ function lessonFromApi(l: ApiLesson): VideoLessonItem {
     level: l.level,
     topic: l.topic || MORE_LESSONS,
     seconds: l.seconds,
-    watched: l.done ? l.seconds : 0,
-    added: l.added.slice(0, 10),
+    watched: l.done ? l.seconds : Math.min(l.watched, l.seconds),
+    added: day(l.added),
+    ...(l.last_watched ? { lastWatched: day(l.last_watched) } : {}),
     mine: true,
-    // The chalkboard shows the lesson's topic, or its subject when it has none.
-    board: l.topic || l.subject,
+    // What the recording writes on the chalkboard, else the lesson's topic, else its subject.
+    board: l.board || l.topic || l.subject,
+    uploader: l.uploader,
+    views: l.views,
+    likes: l.likes,
+    comments: l.comments,
+    ...(l.rating === null ? {} : { rating: l.rating }),
   };
 }
 
@@ -46,7 +54,8 @@ export function videoHubFromApi(api: Api, base: string): VideoHub {
     lessons,
     subjects: subjectsByNewest(lessons),
     levels: unique(lessons.map((l) => l.level)).map((v) => ({ value: v, label: v })),
-    saved: null,
-    quiz: false,
+    saved: { later: api.saved.later.map(String), downloaded: api.saved.downloaded.map(String) },
+    quiz: api.quizzes.length > 0,
+    quizPapers: Object.fromEntries(api.quizzes.map((q) => [q.subject, String(q.paper)])),
   };
 }

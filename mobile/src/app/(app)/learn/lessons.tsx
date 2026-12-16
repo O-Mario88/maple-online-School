@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { Button, ErrorText, Loading, Screen, useShell } from '@/components/ui';
-import { useVideoHub } from '@/features/learner/lessons/video-api';
+import { useLessonKeeper, useVideoHub } from '@/features/learner/lessons/video-api';
 import type { VideoHub } from '@/features/learner/lessons/videoLessons';
 import { VideoLessonsDesk, VideoLessonsPhone } from '@/features/learner/lessons/VideoLessonsViews';
 import { mockData } from '@/lib/mock';
@@ -17,6 +17,7 @@ function sampleHub(vh: MockData['learner']['videoHub']): VideoHub {
 function LiveVideoLessons({ subject }: { subject?: string }) {
   const { wide } = useShell();
   const hub = useVideoHub();
+  const keep = useLessonKeeper();
   if (hub.isPending) return <Loading label="Loading video lessons" />;
   if (hub.isError) {
     return (
@@ -26,7 +27,8 @@ function LiveVideoLessons({ subject }: { subject?: string }) {
       </Screen>
     );
   }
-  return wide ? <VideoLessonsDesk hub={hub.data} subject={subject} /> : <VideoLessonsPhone hub={hub.data} subject={subject} />;
+  const live = { ...hub.data, keep };
+  return wide ? <VideoLessonsDesk hub={live} subject={subject} /> : <VideoLessonsPhone hub={live} subject={subject} />;
 }
 
 /** Video Lessons: every video lesson by subject, with what to continue, progress and the topic's learning path. ?subject= opens a subject. */

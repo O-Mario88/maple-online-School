@@ -17,7 +17,7 @@ const sampleVideoHubJSON = `{
      "seconds": 842, "watched": 842, "added": "2026-09-02", "mine": true, "board": "x² + 5x + 6",
      "uploader": "Mr. James Kato", "views": 18420, "rating": 4.9, "likes": 2140, "comments": 186},
     {"id": "vl-m3", "n": 3, "title": "Quadratic Functions", "subject": "Mathematics", "level": "UACE", "topic": "Quadratics",
-     "seconds": 1458, "watched": 756, "added": "2026-10-30", "mine": true, "board": "y = x²",
+     "seconds": 1458, "watched": 756, "added": "2026-10-30", "lastWatched": "2026-10-30", "mine": true, "board": "y = x²",
      "uploader": "Mr. James Kato", "views": 12400, "rating": 4.8, "likes": 1560, "comments": 98},
     {"id": "vl-c1", "n": 1, "title": "Chemical Bonding", "subject": "Chemistry", "level": "UACE", "topic": "Bonding",
      "seconds": 1440, "watched": 0, "added": "2026-10-12", "mine": true, "board": "NaCl",
@@ -40,8 +40,14 @@ func TestTheSampleVideoHubBecomesRecordedLessonsOfTheLearnersSubjects(t *testing
 	if first.subject != "Mathematics" || first.topic != "Quadratics" || first.title != "Introduction to Quadratics" || first.seconds != 842 || !first.attended {
 		t.Errorf("a lesson watched to the end is attended: %+v", first)
 	}
-	if third.attended {
-		t.Errorf("a lesson part watched isn't attended (Maple keeps no watch progress): %+v", third)
+	if third.attended || third.watched != 756 || third.lastWatched == nil || !third.lastWatched.Equal(third.at) {
+		t.Errorf("a lesson part watched keeps the learner's place, watched last on its day moved with the rest: %+v", third)
+	}
+	if first.uploader != "Mr. James Kato" || first.board != "x² + 5x + 6" || first.views != 18420 || first.likes != 2140 || first.comments != 186 || first.rating != 4.9 {
+		t.Errorf("who uploaded it, its chalkboard and its figures: %+v", first)
+	}
+	if len(h.downloaded) != 1 || h.downloaded[0] != 0 || len(h.later) != 0 {
+		t.Errorf("the saved lists, as places in the lessons: %v %v", h.downloaded, h.later)
 	}
 	if !third.at.Equal(now.AddDate(0, 0, -videoNewestDaysAgo)) {
 		t.Errorf("the newest sample lesson ran %d days ago: %v", videoNewestDaysAgo, third.at)

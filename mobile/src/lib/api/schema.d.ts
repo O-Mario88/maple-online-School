@@ -16682,6 +16682,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/video-lessons/{id}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep where the signed-in learner is in one of their video lessons
+         * @description Seconds from the start, at most the lesson's length; reaching the end finishes the lesson for good, even when it is started again. Learners only, for the recorded lessons of their own classes.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        seconds: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Kept */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/video-lessons/{id}/saved/{list}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                list: "later" | "downloaded";
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Save one of the signed-in learner's video lessons to watch later, or as downloaded */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    list: "later" | "downloaded";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Saved */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** Take a video lesson off the signed-in learner's list */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    list: "later" | "downloaded";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/practice-papers/": {
         parameters: {
             query?: never;
@@ -43072,6 +43189,17 @@ export interface components {
         };
         LearnerVideoLessons: {
             hero: string | null;
+            /** @description The lessons the learner saved, by list. */
+            saved: {
+                later: number[];
+                downloaded: number[];
+            };
+            /** @description Each subject's topic quiz, its newest published practice paper; a subject without one has none. */
+            quizzes: {
+                subject: string;
+                /** Format: int64 */
+                paper: number;
+            }[];
             lessons: {
                 /** Format: int64 */
                 id: number;
@@ -43091,8 +43219,30 @@ export interface components {
                 seconds: number;
                 /** Format: date-time */
                 added: string;
-                /** @description Whether the learner attended it. */
+                /** @description Whether the learner attended it or watched it to the end. */
                 done: boolean;
+                /**
+                 * Format: int64
+                 * @description Seconds watched; all of it once done
+                 */
+                watched: number;
+                /** Format: date-time */
+                last_watched: string | null;
+                /** @description Who uploaded its recording */
+                uploader: string;
+                /**
+                 * Format: int64
+                 * @description Views brought forward plus the learners who watched it.
+                 */
+                views: number;
+                /** Format: int64 */
+                likes: number;
+                /** Format: int64 */
+                comments: number;
+                /** @description Out of 5; null when never rated. */
+                rating: number | null;
+                /** @description What its chalkboard thumbnail writes, such as "y = x²"; "" when its recordings don't say. */
+                board: string;
             }[];
         };
         PracticePaperList: {
