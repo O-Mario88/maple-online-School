@@ -83,9 +83,11 @@ type FrameworkElement struct {
 }
 
 type ProgrammeClass struct {
-	ID       int64            `json:"id"`
-	Name     string           `json:"name"`
-	Grade    int32            `json:"grade"`
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Grade int32  `json:"grade"`
+	// Exam is the national assessment the class leads to, such as KJSEA; empty where none is recorded.
+	Exam     string           `json:"exam"`
 	Subjects []OfferedSubject `json:"subjects"`
 }
 
@@ -211,7 +213,7 @@ func buildProgramme(country string, rows []dbgen.ProgrammeRowsRow, rules []dbgen
 		if !ok {
 			ci = len(level.Classes)
 			classIdx[r.ClassID] = ci
-			level.Classes = append(level.Classes, ProgrammeClass{ID: r.ClassID, Name: r.ClassName, Grade: r.Grade, Subjects: []OfferedSubject{}})
+			level.Classes = append(level.Classes, ProgrammeClass{ID: r.ClassID, Name: r.ClassName, Grade: r.Grade, Exam: r.Exam, Subjects: []OfferedSubject{}})
 		}
 		if r.SubjectID == 0 {
 			continue

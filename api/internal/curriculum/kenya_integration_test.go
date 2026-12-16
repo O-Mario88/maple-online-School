@@ -241,3 +241,38 @@ func TestKenyasSeniorSchoolFollowsKICD(t *testing.T) {
 		}
 	}
 }
+
+// Each Kenyan grade leads to its own national assessment (docs/kenya-assessment-chain.md, A1): KPSEA for Grades 4
+// to 6, KJSEA for 7 to 9 and KCBE for 10 to 12. KCSE belongs to the legacy 8-4-4 system and can never be bound to a
+// Kenyan CBE class.
+func TestEachKenyanGradeLeadsToItsNationalExam(t *testing.T) {
+	w := kenyaWorld(t)
+	_, classes := kenyaClasses(t, w)
+	for grade, exam := range map[string]string{"Grade 4": "KPSEA", "Grade 6": "KPSEA", "Grade 7": "KJSEA", "Grade 9": "KJSEA", "Grade 10": "KCBE", "Grade 12": "KCBE"} {
+		if got := classes[grade]["exam"]; got != exam {
+			t.Errorf("%s leads to %s: %v", grade, exam, got)
+		}
+	}
+
+	ctx := context.Background()
+	var system string
+	var linked, certificate, verified bool
+	if err := w.Pool.QueryRow(ctx, `SELECT system_code, curriculum_linked, issues_certificate, (source ->> 'verified')::boolean
+		FROM national_exams WHERE code = 'KCBE'`).Scan(&system, &linked, &certificate, &verified); err != nil {
+		t.Fatal(err)
+	}
+	if system != "CBE_26333" || !linked || !certificate || !verified {
+		t.Errorf("KCBE is the CBE system's certificate, checked against KNEC: %s %v %v %v", system, linked, certificate, verified)
+	}
+	if err := w.Pool.QueryRow(ctx, `SELECT system_code, curriculum_linked FROM national_exams WHERE code = 'KCSE'`).Scan(&system, &linked); err != nil {
+		t.Fatal(err)
+	}
+	if system != "LEGACY_844" || linked {
+		t.Errorf("KCSE is the legacy 8-4-4 exam, linked to no curriculum: %s %v", system, linked)
+	}
+	_, err := w.Pool.Exec(ctx, `UPDATE national_exam_classes SET exam_code = 'KCSE'
+		WHERE class_level_id = $1`, int64(classes["Grade 10"]["id"].(float64)))
+	if err == nil {
+		t.Error("KCSE can never be bound to a Kenyan CBE class")
+	}
+}

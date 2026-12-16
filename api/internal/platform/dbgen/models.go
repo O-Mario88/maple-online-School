@@ -4447,6 +4447,25 @@ type MsgThreadState struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type NationalExam struct {
+	Code              string
+	CountryCode       string
+	Name              string
+	SystemCode        string
+	IssuesCertificate bool
+	CurriculumLinked  bool
+	ActiveFromYear    pgtype.Int4
+	ActiveUntilYear   pgtype.Int4
+	Weighting         []byte
+	DisplayAliases    []string
+	Source            []byte
+}
+
+type NationalExamClass struct {
+	ClassLevelID int64
+	ExamCode     string
+}
+
 type NetAnswer struct {
 	ID         int64
 	PostID     int64

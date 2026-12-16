@@ -702,11 +702,13 @@ const programmeRows = `-- name: ProgrammeRows :many
 SELECT t.id AS track_id, COALESCE(NULLIF(t.display_name, ''), t.name)::text AS track_name, el.id AS level_id, el.name AS level_name,
        cl.id AS class_id, cl.name AS class_name, cl.internal_canonical_grade AS grade,
        COALESCE(s.id, 0)::bigint AS subject_id, COALESCE(s.code, '')::text AS subject_code,
-       COALESCE(s.name, '')::text AS subject_name, COALESCE(sc.is_core, false)::boolean AS compulsory
+       COALESCE(s.name, '')::text AS subject_name, COALESCE(sc.is_core, false)::boolean AS compulsory,
+       COALESCE(nx.exam_code, '')::text AS exam
 FROM curriculum_country c
 JOIN curriculum_curriculumtrack t ON t.country_id = c.id AND t.status = 'published'
 JOIN curriculum_educationlevel el ON el.track_id = t.id
 JOIN curriculum_classlevel cl ON cl.level_id = el.id AND cl.offered
+LEFT JOIN national_exam_classes nx ON nx.class_level_id = cl.id
 LEFT JOIN curriculum_subjectcombination sc ON sc.class_level_id = cl.id
 LEFT JOIN curriculum_subject s ON s.id = sc.subject_id
 WHERE c.code = $1::text
@@ -725,6 +727,7 @@ type ProgrammeRowsRow struct {
 	SubjectCode string
 	SubjectName string
 	Compulsory  bool
+	Exam        string
 }
 
 // A country's curriculum: each class level Maple teaches (P4 to S6) with the subjects it offers.
@@ -749,6 +752,7 @@ func (q *Queries) ProgrammeRows(ctx context.Context, country string) ([]Programm
 			&i.SubjectCode,
 			&i.SubjectName,
 			&i.Compulsory,
+			&i.Exam,
 		); err != nil {
 			return nil, err
 		}

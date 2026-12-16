@@ -45498,6 +45498,8 @@ export interface components {
                         id: number;
                         name: string;
                         grade: number;
+                        /** @description The national assessment the class leads to, such as KJSEA; empty where none is recorded. Never a legacy 8-4-4 examination. */
+                        exam?: string;
                         subjects: {
                             /** Format: int64 */
                             id: number;

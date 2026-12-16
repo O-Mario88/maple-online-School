@@ -18943,6 +18943,7 @@ components:
                           id: { type: integer, format: int64 }
                           name: { type: string }
                           grade: { type: integer }
+                          exam: { type: string, description: "The national assessment the class leads to, such as KJSEA; empty where none is recorded. Never a legacy 8-4-4 examination." }
                           subjects:
                             type: array
                             items:
