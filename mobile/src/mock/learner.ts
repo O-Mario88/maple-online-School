@@ -162,6 +162,8 @@ export const pastPapers = [
   { id: 'pp-uce-bio-2025', board: 'UNEB', exam: 'UCE', subject: 'Biology', year: 2025, paper: 'Paper 1', minutes: 150, marks: 100, attempts: 2210, uploader: 'Ms. Grace Atim', views: 9_860, rating: 4.7, likes: 1_140, comments: 92, questions: [] as MockQuestion[] },
   { id: 'pp-ple-sci-2025', board: 'UNEB', exam: 'PLE', subject: 'Integrated Science', year: 2025, paper: 'Paper 1', minutes: 135, marks: 100, attempts: 5120, uploader: 'Ms. Nambasa', views: 24_300, rating: 4.9, likes: 3_480, comments: 241, questions: [] as MockQuestion[] },
   { id: 'pp-uace-chem-2024', board: 'UNEB', exam: 'UACE', subject: 'Chemistry', year: 2024, paper: 'Paper 2', minutes: 180, marks: 100, attempts: 860, uploader: 'Dr. Ruth Namusoke', views: 3_720, rating: 4.6, likes: 412, comments: 37, questions: [] as MockQuestion[] },
+  // The paper of his last finished practice (pastPaperRecord below), the Exam page's sample paper.
+  { id: 'pp-uce-math-2023', board: 'UNEB', exam: 'UCE', subject: 'Mathematics', year: 2023, paper: 'Paper 1', minutes: 89, marks: 40, attempts: 1940, uploader: 'Mr. Daniel Ssempala', views: 7_420, rating: 4.7, likes: 860, comments: 64, questions: [] as MockQuestion[] },
 ];
 
 /** The sample papers the learner saved, as the past papers design counts them (3). */
