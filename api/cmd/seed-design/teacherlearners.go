@@ -15,7 +15,7 @@ import (
 
 // The teacher learners mastery heatmap sample (teacher.masteryHeatmap, /teach/learners)
 // becomes the design teacher's real cohorts, curriculum competencies, per-student mastery
-// scores, and starter intervention history in PostgreSQL.
+// scores in PostgreSQL.
 
 const teacherLearnersPictureDir = "teacher-learners/"
 
@@ -136,8 +136,8 @@ func teacherLearnersFromExport(raw json.RawMessage) (teacherLearnersSeed, error)
 	return out, nil
 }
 
-// seedTeacherLearners stores the teacher's Mastery Heatmap cohorts, competencies, student
-// scores, and starter interventions into Postgres. Returns the number of enrolled students.
+// seedTeacherLearners stores the teacher's Mastery Heatmap cohorts, competencies and student scores in Postgres: the
+// design's learners only, with no interventions yet, as the design shows. Returns the number of enrolled students.
 func seedTeacherLearners(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, teacherEmail, passwordHash string, now time.Time) (int, error) {
 	var teacher struct {
 		MasteryHeatmap json.RawMessage `json:"masteryHeatmap"`
@@ -189,12 +189,6 @@ func seedTeacherLearners(ctx context.Context, pool *pgxpool.Pool, pages pagesExp
 				return err
 			}
 			studentIDs[i] = uid
-		}
-
-		// Also create one newly joined learner with no scores yet so the "Not Enough Data" band is live.
-		newLearnerID, err := ensureLearner("learner.samuel.new@design.maple.test", "Samuel B.")
-		if err != nil {
-			return err
 		}
 
 		secondaryComps := map[int][]teacherLearnersCompSeed{
@@ -284,75 +278,6 @@ func seedTeacherLearners(ctx context.Context, pool *pgxpool.Pool, pages pagesExp
 						ON CONFLICT (cohort_id, student_id, competency_id) DO UPDATE SET score = EXCLUDED.score
 					`, cohortID, uid, compID, score); err != nil {
 						return fmt.Errorf("seed mastery score: %w", err)
-					}
-				}
-			}
-
-			// Enroll the newly added student with no scores in the primary cohort.
-			if ci == 0 {
-				if _, err := tx.Exec(ctx, `
-					INSERT INTO teacher_cohort_students (cohort_id, student_id, avatar_key, enrolled_at)
-					VALUES ($1, $2, '', $3)
-					ON CONFLICT (cohort_id, student_id) DO NOTHING
-				`, cohortID, newLearnerID, now.Add(-2*time.Hour)); err != nil {
-					return fmt.Errorf("enroll new learner: %w", err)
-				}
-				totalEnrolled++
-
-				// Seed 3 starter interventions on the primary cohort for David M. (index 7) & James T. (index 3) & Daniel O. (index 1).
-				if len(studentIDs) >= 8 {
-					starters := []struct {
-						studentID    int64
-						kind         string
-						summary      string
-						comp         string
-						group        string
-						vid, q, auto bool
-						ago          time.Duration
-					}{
-						{
-							studentID: studentIDs[7],
-							kind:      "intervention_pack",
-							summary:   "Assigned Trigonometry recap video + 5 targeted right-triangle questions.",
-							comp:      "Trigonometry",
-							vid:       true,
-							q:         true,
-							auto:      true,
-							ago:       26 * time.Hour,
-						},
-						{
-							studentID: studentIDs[3],
-							kind:      "parent_update",
-							summary:   "Shared progress note with James's guardian on Equations & Inequalities and scheduled Friday revision.",
-							comp:      "Equations & Inequalities",
-							ago:       18 * time.Hour,
-						},
-						{
-							studentID: studentIDs[7],
-							kind:      "small_group",
-							summary:   "Added to Trigonometry Rescue Group (Thu 4:00 PM).",
-							comp:      "Trigonometry",
-							group:     "Trigonometry Rescue Group",
-							ago:       6 * time.Hour,
-						},
-						{
-							studentID: studentIDs[3],
-							kind:      "small_group",
-							summary:   "Added to Trigonometry Rescue Group (Thu 4:00 PM).",
-							comp:      "Trigonometry",
-							group:     "Trigonometry Rescue Group",
-							ago:       5 * time.Hour,
-						},
-					}
-					for _, iv := range starters {
-						if _, err := tx.Exec(ctx, `
-							INSERT INTO teacher_learner_interventions (
-								teacher_id, cohort_id, student_id, kind, summary, competency_label,
-								group_name, include_video, include_questions, auto_assign, created_at
-							) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-						`, teacherID, cohortID, iv.studentID, iv.kind, iv.summary, iv.comp, iv.group, iv.vid, iv.q, iv.auto, now.Add(-iv.ago)); err != nil {
-							return fmt.Errorf("seed starter intervention: %w", err)
-						}
 					}
 				}
 			}
