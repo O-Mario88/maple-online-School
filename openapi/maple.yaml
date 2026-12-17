@@ -90,8 +90,10 @@ paths:
   /api/v1/assessments/assessment/:
     get:
       summary: Assignments the user can see
-      description: Staff see every assignment by colleagues in their schools, including drafts. Everyone else sees published ones only.
-      parameters: [{ $ref: "#/components/parameters/Page" }]
+      description: Staff see every assignment by colleagues in their schools, including drafts, or only the ones they set with ?mine=1. Everyone else sees published ones only.
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { name: mine, in: query, required: false, description: "1 keeps a staff member's list to the work they set themselves", schema: { type: string, enum: ["1"] } }
       responses:
         "200":
           description: A page of assignments

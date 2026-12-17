@@ -145,6 +145,7 @@ WHERE ((NOT $1::boolean
                             OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
                                        WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
   AND (NOT $5::boolean OR a.is_published)
+  AND (NOT $6::boolean OR a.created_by_id = $2)
 `
 
 type CountVisibleAssessmentsParams struct {
@@ -153,6 +154,7 @@ type CountVisibleAssessmentsParams struct {
 	SchoolIds     []int64
 	LearnerIds    []int64
 	PublishedOnly bool
+	MineOnly      bool
 }
 
 // Staff see their own work and their schools' work; a learner (or a parent, for their children) sees
@@ -164,6 +166,7 @@ func (q *Queries) CountVisibleAssessments(ctx context.Context, arg CountVisibleA
 		arg.SchoolIds,
 		arg.LearnerIds,
 		arg.PublishedOnly,
+		arg.MineOnly,
 	)
 	var count int64
 	err := row.Scan(&count)
@@ -718,8 +721,9 @@ WHERE ((NOT $1::boolean
                             OR EXISTS (SELECT 1 FROM teacher_class_space_members sm
                                        WHERE sm.space_id = t.space_id AND sm.student_id = ANY($4::bigint[]))))))
   AND (NOT $5::boolean OR a.is_published)
+  AND (NOT $6::boolean OR a.created_by_id = $2)
 ORDER BY a.created_at DESC, a.id DESC
-LIMIT $7 OFFSET $6
+LIMIT $8 OFFSET $7
 `
 
 type ListVisibleAssessmentsParams struct {
@@ -728,6 +732,7 @@ type ListVisibleAssessmentsParams struct {
 	SchoolIds     []int64
 	LearnerIds    []int64
 	PublishedOnly bool
+	MineOnly      bool
 	PageOffset    int32
 	PageLimit     int32
 }
@@ -757,6 +762,7 @@ func (q *Queries) ListVisibleAssessments(ctx context.Context, arg ListVisibleAss
 		arg.SchoolIds,
 		arg.LearnerIds,
 		arg.PublishedOnly,
+		arg.MineOnly,
 		arg.PageOffset,
 		arg.PageLimit,
 	)

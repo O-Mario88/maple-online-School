@@ -37,7 +37,7 @@ import {
   SampleTeacherGradingScreen,
 } from '@/features/teacher/grading/TeacherGradingScreen';
 import { PAGE_GUTTER, PAGE_MAX_WIDTH } from '@/lib/layout';
-import { useAssignments } from '@/lib/learning/queries';
+import { useMyAssignments } from '@/lib/learning/queries';
 import { useLibrary } from '@/lib/library/queries';
 import type { AssignmentBuilder } from '@/mock/teacher-assignment-new';
 import type { SpeedGrader } from '@/mock/teacher-speed-grader';
@@ -101,7 +101,7 @@ export function LiveTeacherAssignmentsHubScreen({
     return Number.isInteger(n) && n > 0 ? n : undefined;
   }, [initialAssignmentId, params.assignmentId]);
 
-  const assignmentsQuery = useAssignments();
+  const assignmentsQuery = useMyAssignments();
   const gradingQuery = useTeacherGradingApi(resolvedAssignmentId);
   const classesQuery = useTeacherClassSpacesApi();
   const libraryQuery = useLibrary('');

@@ -29,6 +29,18 @@ export function useAssignments() {
   });
 }
 
+/** The work the signed-in teacher set themselves (their Assignments page), not every colleague's in the school. */
+export function useMyAssignments() {
+  return useQuery({
+    queryKey: [...KEYS.assignments, 'mine'],
+    queryFn: async (): Promise<Assessment[]> => {
+      const { data, error } = await api.GET('/api/v1/assessments/assessment/', { params: { query: { mine: '1' } } });
+      if (error || !data) fail(error, 'Could not load your assignments.');
+      return data.results;
+    },
+  });
+}
+
 export function useAssignment(id: number) {
   return useQuery({
     queryKey: [...KEYS.assignments, id],

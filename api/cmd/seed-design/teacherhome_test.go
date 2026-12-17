@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 const sampleTeacherHomeJSON = `{
@@ -70,5 +71,24 @@ func TestTeacherHomeExportRejectsInvalidCounts(t *testing.T) {
 	bad := `{"nextClass":{"subject":"Maths"},"ungraded":{"count":2,"overdue":5}}`
 	if _, err := teacherHomeFromExport(json.RawMessage(bad)); err == nil {
 		t.Error("expected error when overdue > count")
+	}
+}
+
+// The home's one ungraded piece of current work sits on a card of the Assignments board, so the teacher's own list
+// stays the board's four instead of gaining a "Weekly Practice" no design shows.
+func TestHomeCurrentWorkIsABoardCard(t *testing.T) {
+	now := time.Date(2026, 12, 17, 9, 0, 0, 0, kampala)
+	cards := []teacherAssignmentCard{
+		{title: "Quadratic Equations – Problem Set 2", published: true, dueAt: now.AddDate(0, 0, 3)},
+		{title: "Trigonometry Ratios — Guided Lab Draft", published: false, dueAt: now.AddDate(0, 0, 7)},
+		{title: "Quadratic Equations – Problem Set 1", published: true, dueAt: now.AddDate(0, 0, 1)},
+		{title: "Chemical Reactions — Quick Concept Quiz", published: true, kind: "quiz", dueAt: now.AddDate(0, 0, 14)},
+	}
+	got, ok := homeCurrentWork(cards, now, "Quadratic Equations – Problem Set 2", overdueWorkTitle)
+	if !ok || got.title != "Chemical Reactions — Quick Concept Quiz" {
+		t.Fatalf("want the quiz, got %q (%v)", got.title, ok)
+	}
+	if _, ok := homeCurrentWork(cards[:3], now, "Quadratic Equations – Problem Set 2", overdueWorkTitle); ok {
+		t.Fatal("no free published card: the home should fall back to its own work")
 	}
 }

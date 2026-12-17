@@ -28,7 +28,7 @@ const (
 // Store is what the handler needs from the database.
 type Store interface {
 	Scope(ctx context.Context, userID int64) (Scope, error)
-	ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers bool, page Paging) ([]Assessment, int64, error)
+	ListAssessments(ctx context.Context, sc Scope, publishedOnly, withAnswers, mineOnly bool, page Paging) ([]Assessment, int64, error)
 	GetAssessment(ctx context.Context, sc Scope, id int64, publishedOnly, withAnswers bool) (Assessment, error)
 	CreateAssessment(ctx context.Context, in NewAssessment) (Assessment, error)
 	ListStudentSubmissions(ctx context.Context, studentID int64, page Paging) ([]Submission, int64, error)
@@ -102,7 +102,9 @@ func (h *Handler) listAssessments(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page := httpx.ParsePage(r)
-	list, count, err := h.store.ListAssessments(r.Context(), sc, !sc.IsStaff(), sc.IsStaff(), page)
+	// ?mine=1 keeps a teacher's list to the work they set themselves (their Assignments page).
+	mine := sc.IsStaff() && r.URL.Query().Get("mine") == "1"
+	list, count, err := h.store.ListAssessments(r.Context(), sc, !sc.IsStaff(), sc.IsStaff(), mine, page)
 	if err != nil {
 		serverError(w, "list assignments", err)
 		return

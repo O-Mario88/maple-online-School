@@ -1257,7 +1257,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         type: 'assignment',
         due_at: '2026-10-28T23:59:00Z',
         max_score: '100.00',
-        parent_class: 1,
+        // A colleague's class: the teacher's own Assignments page shows only the four cards its design shows.
+        parent_class: 4,
         is_published: true,
         source: 'manual_school_test',
         created_at: '2026-10-20T08:00:00Z',
@@ -1271,7 +1272,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
         type: 'assignment',
         due_at: '2026-10-29T23:59:00Z',
         max_score: '100.00',
-        parent_class: 2,
+        // A colleague's class: the teacher's own Assignments page shows only the four cards its design shows.
+        parent_class: 4,
         is_published: true,
         source: 'manual_school_test',
         created_at: '2026-10-20T08:00:00Z',

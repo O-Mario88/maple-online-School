@@ -226,13 +226,15 @@ export interface paths {
         };
         /**
          * Assignments the user can see
-         * @description Staff see every assignment by colleagues in their schools, including drafts. Everyone else sees published ones only.
+         * @description Staff see every assignment by colleagues in their schools, including drafts, or only the ones they set with ?mine=1. Everyone else sees published ones only.
          */
         get: {
             parameters: {
                 query?: {
                     /** @description 1-based page number; 20 items per page */
                     page?: components["parameters"]["Page"];
+                    /** @description 1 keeps a staff member's list to the work they set themselves */
+                    mine?: "1";
                 };
                 header?: never;
                 path?: never;
