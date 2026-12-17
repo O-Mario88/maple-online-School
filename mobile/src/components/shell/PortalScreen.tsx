@@ -7,6 +7,7 @@ import { CANVAS, DESK_MIN_WIDTH } from '@/features/portal/tokens';
 import { ADMIN_NAV, type AdminMe, useAdminMe } from '@/features/school/kit/AdminKit';
 import { UnifiedSchoolSidebar } from '@/features/school/navigation/SchoolSidebar';
 import { TEACHER_BAR_HEIGHT, TeacherTopBar, type TopTab } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS as TEACHER_CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { TEACHER_REF_WIDTH } from '@/features/teacher/home/TeacherHomeViews';
 import { createAppContext } from '@/lib/dev-context';
@@ -87,8 +88,9 @@ function ParentTop() {
 }
 
 function TeacherTop({ path }: { path: string }) {
-  const me = mockData()?.teacher.teacherHome.me;
-  if (!me) return null;
+  // Design builds name the sample teacher; real builds the signed-in one, with their photo and alerts.
+  const live = useTeacherMe();
+  const me = mockData()?.teacher.teacherHome.me ?? live;
   // The teacher pages float the bar as a card, 14px in from the canvas edge.
   return (
     <View style={styles.teacherBar}>
