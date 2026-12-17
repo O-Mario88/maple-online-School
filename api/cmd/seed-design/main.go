@@ -407,6 +407,11 @@ func run() error {
 		return fmt.Errorf("video lessons: %w", err)
 	}
 	fmt.Printf("Stored the design learner's %d video lessons.\n", videos)
+	outcomes, err := seedSkillTree(ctx, pool, exported, s.accountEmails["student"], time.Now())
+	if err != nil {
+		return fmt.Errorf("skill tree: %w", err)
+	}
+	fmt.Printf("Stored the design learner's skill tree: %d learning outcomes with their levels.\n", outcomes)
 	lessonTitle, err := seedLessonPage(ctx, pool, data.Lesson, s.accountEmails["student"], time.Now())
 	if err != nil {
 		return fmt.Errorf("lesson page: %w", err)

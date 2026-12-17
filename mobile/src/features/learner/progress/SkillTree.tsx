@@ -366,8 +366,10 @@ export function PhoneTree({ s }: { s: ProgressState }) {
           <View style={[styles.leafDot, styles.pLeafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
             <Icon name={t.icon} size={10} color={Maple.surface} />
           </View>
-          <Text style={styles.pLeafName}>{x.leaf.name}</Text>
-          <Text style={[styles.pLeafPct, { color: t.text }]}>{leafLabel(x.leaf)}</Text>
+          <View style={styles.flex}>
+            <Text style={styles.pLeafName}>{x.leaf.name}</Text>
+            <Text style={[styles.pLeafPct, { color: t.text }]}>{leafLabel(x.leaf)}</Text>
+          </View>
         </Pressable>
       </View>
     );
@@ -471,8 +473,8 @@ const styles = StyleSheet.create({
   pStemCentre: { height: 22 },
   pLeaf: { width: '100%', minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 8, borderWidth: 1.5 },
   pLeafDot: { width: 20, height: 20, borderRadius: 10 },
-  pLeafName: { flex: 1, fontSize: 11.5, lineHeight: 15, color: NAVY },
-  pLeafPct: { fontSize: 11, fontWeight: '700' },
+  pLeafName: { fontSize: 11.5, lineHeight: 15, color: NAVY },
+  pLeafPct: { marginTop: 2, fontSize: 11, fontWeight: '700' },
   pMore: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 12 },
   pChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1 },
   pChipText: { fontSize: 11, color: NAVY },
