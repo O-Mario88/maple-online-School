@@ -253,8 +253,8 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 	}
 }
 
-// TestALearnerIsOnlyFlaggedForWorkSetForTheirClass checks that work set for another class of the teacher's
-// doesn't count as work the learner hasn't handed in.
+// TestALearnerIsOnlyFlaggedForWorkSetForTheirClass checks that only work set for the learner's own class and
+// already due counts as work they haven't handed in.
 func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 	tw := newWorld(t, false)
 	other := tw.w.Class(tw.school, tw.teacher)
@@ -262,9 +262,16 @@ func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 	tw.w.Enrol(other, classmate)
 	for i := 1; i <= 4; i++ {
 		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
-			VALUES ($1, '', 'assignment', 'manual_school_test', 100, true, $2, now(), now() + interval '2 days') RETURNING id`,
-			"Other class quiz "+strconv.Itoa(i), tw.teacher)
+			VALUES ($1, '', 'assignment', 'manual_school_test', 100, true, $2, $3, $4) RETURNING id`,
+			"Other class quiz "+strconv.Itoa(i), tw.teacher, tw.fixed.AddDate(0, 0, -7), tw.fixed.AddDate(0, 0, -2))
 		tw.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, a, other)
+	}
+	// Work set for the first class that isn't due yet, and work with no due day, can't be late.
+	for _, due := range []any{tw.fixed.AddDate(0, 0, 2), nil} {
+		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
+			VALUES ('Not due yet', '', 'assignment', 'manual_school_test', 100, true, $1, $2, $3) RETURNING id`,
+			tw.teacher, tw.fixed.AddDate(0, 0, -1), due)
+		tw.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, a, tw.class)
 	}
 
 	code, body := tw.w.Call(tw.teacher, http.MethodGet, "/api/v1/teacher/home/", nil)
@@ -273,7 +280,7 @@ func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 	}
 	for _, f := range body["flagged"].([]any) {
 		if row := f.(map[string]any); row["student_id"] == float64(tw.student) {
-			t.Errorf("the learner in the first class has no work set, so nothing to hand in: %v", row)
+			t.Errorf("the learner in the first class has no work due, so nothing late: %v", row)
 		}
 	}
 	found := false

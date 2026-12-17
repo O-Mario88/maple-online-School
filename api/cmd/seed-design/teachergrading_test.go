@@ -28,6 +28,10 @@ func TestTeacherGradingFromExport(t *testing.T) {
 	if got.subs[0].status != "needs_review" || got.subs[1].status != "ai_scored" || got.subs[2].status != "graded" {
 		t.Fatalf("unexpected statuses: %+v", got.subs)
 	}
+	// The teacher home's ungraded count includes the two papers not marked yet.
+	if got.ungraded() != 2 {
+		t.Fatalf("ungraded = %d, want 2", got.ungraded())
+	}
 	if got.assets["teacher-grading/a.jpg"] != "assets/a.jpg" {
 		t.Fatalf("unexpected asset map: %+v", got.assets)
 	}

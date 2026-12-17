@@ -8,7 +8,7 @@ import type { Picture } from '@/components/picture';
 import { Categorical, Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { components } from '@/lib/api/schema';
-import { shortDate, timeOfDay } from '@/lib/format/dates';
+import { designClock, shortDate } from '@/lib/format/dates';
 import type { IconName } from '@/lib/icons';
 import { providerFor } from '@/lib/lessons/live';
 import type { TeacherDest } from '@/lib/teacher-home';
@@ -139,13 +139,13 @@ function durationText(minutes: number): string {
 function timeRange(startsAtISO: string, durationMinutes: number): string {
   const start = new Date(startsAtISO);
   const end = new Date(start.getTime() + durationMinutes * 60_000);
-  return `${timeOfDay(start.toISOString())} – ${timeOfDay(end.toISOString())} (${durationText(durationMinutes)})`;
+  return `${designClock(start)} – ${designClock(end)} (${durationText(durationMinutes)})`;
 }
 
 function shortRange(startsAtISO: string, durationMinutes: number): string {
   const start = new Date(startsAtISO);
   const end = new Date(start.getTime() + durationMinutes * 60_000);
-  return `${timeOfDay(start.toISOString())} – ${timeOfDay(end.toISOString())}`;
+  return `${designClock(start)} – ${designClock(end)}`;
 }
 
 function shortenTopic(topic: string): string {
@@ -205,12 +205,12 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       id: 'grade',
       title: `Grade ${api.ungraded.count} ${api.ungraded.count === 1 ? 'submission' : 'submissions'}`,
       phoneTitle: `Grade ${api.ungraded.count} submissions`,
-      detail: api.ungraded.overdue > 0 ? `${api.ungraded.count} submissions waiting · ${api.ungraded.overdue} overdue` : `${api.ungraded.count} submissions waiting`,
+      detail: `${api.ungraded.count} ${api.ungraded.count === 1 ? 'submission' : 'submissions'} waiting`,
       phoneDetail: api.ungraded.overdue > 0 ? `${api.ungraded.count} waiting (${api.ungraded.overdue} overdue)` : `${api.ungraded.count} waiting`,
       tag: overdueTag,
       tone: api.ungraded.overdue > 0 ? 'red' : 'amber',
       icon: 'notes',
-      color: Palette.orange600,
+      color: Maple.warning,
       soft: Palette.orange100,
       go: '/teach/grading',
     });
@@ -219,7 +219,7 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
     queue.push({
       id: 'support',
       title: 'Students needing support',
-      detail: `${api.struggling} ${api.struggling === 1 ? 'student' : 'students'} flagged`,
+      detail: `${api.struggling} ${api.struggling === 1 ? 'student' : 'students'} struggling`,
       phoneDetail: `${api.struggling} ${api.struggling === 1 ? 'student' : 'students'}`,
       tag: 'High Priority',
       tone: 'red',
@@ -234,13 +234,13 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       id: 'messages',
       title: 'Respond to student questions',
       phoneTitle: 'Respond to questions',
-      detail: `${api.unread_messages} ${api.unread_messages === 1 ? 'message' : 'messages'} awaiting reply`,
-      phoneDetail: `${api.unread_messages} new`,
+      detail: `${api.unread_messages} new ${api.unread_messages === 1 ? 'message' : 'messages'}`,
+      phoneDetail: `${api.unread_messages} new ${api.unread_messages === 1 ? 'message' : 'messages'}`,
       tag: `${api.unread_messages} new`,
-      tone: 'amber',
+      tone: 'red',
       icon: 'chat',
-      color: Maple.blue,
-      soft: Maple.blueSoft,
+      color: Maple.warning,
+      soft: Palette.orange100,
       go: '/messages',
     });
   }
@@ -270,8 +270,8 @@ export function teacherDashboardFromApi(api: ApiTeacherHome, firstName: string, 
       detail,
       phoneDetail: api.tomorrow_lesson.subject || api.tomorrow_lesson.title,
       tag: 'Due today',
-      tone: 'green',
-      icon: 'book',
+      tone: 'red',
+      icon: 'notes',
       color: Maple.successText,
       soft: Maple.successSoft,
       go: '/learn/live',

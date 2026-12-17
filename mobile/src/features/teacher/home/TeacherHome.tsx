@@ -4,7 +4,7 @@
  * - LiveTeacherHome fetches GET /api/v1/teacher/home/ and persists one-tap interventions via
  *   POST /api/v1/teacher/home/intervene/ for both independent and school teachers.
  */
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PageScroll } from '@/components/shell/PageScroll';
@@ -24,7 +24,6 @@ import {
   toISODate,
 } from './dashboard';
 import { useInterveneTeacherHome, useTeacherHome } from './home-api';
-import { TeacherCurriculumPulse } from './TeacherCurriculumPulse';
 import { TeacherHomeContent } from './TeacherHomeViews';
 
 /** Shared scrollable shell matching LearnerHome's background, padding and max-width alignment. */
@@ -36,7 +35,6 @@ function TeacherHomeScroll({
   onChangeDate,
   problem,
   onRetry,
-  curriculumPulse,
 }: {
   d: TeacherDashboard;
   now: Date;
@@ -45,7 +43,6 @@ function TeacherHomeScroll({
   onChangeDate: (nextISO: string) => void;
   problem?: string | null;
   onRetry?: () => void;
-  curriculumPulse?: ReactNode;
 }) {
   const { wide } = useShell();
   return (
@@ -55,9 +52,6 @@ function TeacherHomeScroll({
           <ErrorText message={problem} />
           {onRetry ? <Button label="Try again" variant="secondary" size="compact" onPress={onRetry} /> : null}
         </View>
-      ) : null}
-      {curriculumPulse ? (
-        <View style={wide ? s.problemWide : s.problem}>{curriculumPulse}</View>
       ) : null}
       <TeacherHomeContent d={d} now={now} wide={wide} busyIds={busyIds} onIntervene={onIntervene} onChangeDate={onChangeDate} />
     </PageScroll>
@@ -144,7 +138,6 @@ export function LiveTeacherHome({ firstName }: { firstName: string }) {
       onChangeDate={setDateISO}
       problem={home.isError ? home.error.message : null}
       onRetry={() => void home.refetch()}
-      curriculumPulse={<TeacherCurriculumPulse />}
     />
   );
 }

@@ -59,7 +59,7 @@ export const teacherHome = {
   ungraded: { count: 12, overdue: 3 },
   struggling: 5,
   earnings: {
-    week: 420_000,
+    week: 860_000,
     change: 12,
     month: 1_680_000,
     allTime: 4_950_000,
@@ -73,19 +73,20 @@ export const teacherHome = {
       { day: 'Sun', amount: 0 },
     ],
   },
-  queueTotal: 24,
+  queueTotal: 26,
   queue: [
-    { title: 'Grade 8 submissions', detail: '12 submissions waiting', phoneDetail: '12 waiting (3 overdue)', tag: '3 overdue', tone: 'red', icon: 'notes', color: Maple.warning, go: '/teach/grading' },
+    { title: 'Grade 12 submissions', detail: '12 submissions waiting', phoneDetail: '12 waiting (3 overdue)', tag: '3 overdue', tone: 'red', icon: 'notes', color: Maple.warning, go: '/teach/grading' },
     { title: 'Students needing support', detail: '5 students struggling', phoneDetail: '5 students', tag: 'High Priority', tone: 'red', icon: 'people', color: Maple.error, go: 'analytics' },
     { title: 'Respond to student questions', phoneTitle: 'Respond to questions', detail: '8 new messages', phoneDetail: '8 new messages', tag: '8 new', tone: 'red', icon: 'chat', color: Maple.warning, go: '/messages' },
     { title: 'Prepare tomorrow’s lesson', detail: 'O-Level Science: Photosynthesis', phoneDetail: 'O-Level Science', tag: 'Due today', tone: 'red', icon: 'notes', color: Maple.successText, go: '/learn/live' },
   ] as QueueItem[],
   flagged: [
-    { name: 'Emmanuel K.', course: 'O-Level Mathematics', score: 42, reason: 'Missed 3 assignments', photo: p.emmanuel },
-    { name: 'Grace A.', course: 'O-Level Science', score: 48, reason: 'Low quiz scores', photo: p.grace },
-    { name: 'Peter M.', course: 'O-Level English', score: 50, reason: 'Not attending live classes', photo: p.peter },
-    { name: 'Aisha N.', course: 'O-Level Mathematics', score: 38, reason: 'Needs extra practice', photo: p.aisha },
-    { name: 'Daniel O.', course: 'O-Level Science', score: 45, reason: 'Falling behind this week', photo: p.daniel },
+    // As the API lists them, from its reasons: the most urgent first, then the lowest mark.
+    { name: 'Aisha N.', course: 'O-Level Mathematics', score: 38, reason: 'Averaging 38% on marked work', photo: p.aisha },
+    { name: 'Emmanuel K.', course: 'O-Level Mathematics', score: 42, reason: 'Averaging 42% on marked work', photo: p.emmanuel },
+    { name: 'Daniel O.', course: 'O-Level Science', score: 45, reason: 'Averaging 45% on marked work', photo: p.daniel },
+    { name: 'Grace A.', course: 'O-Level Science', score: 48, reason: 'Averaging 48% on marked work', photo: p.grace },
+    { name: 'Peter M.', course: 'O-Level English', score: 50, reason: 'Averaging 50% on marked work', photo: p.peter },
   ] as Flagged[],
   schedule: [
     { time: '10:00 AM – 11:00 AM', title: 'O-Level Mathematics', kind: 'Live class', icon: 'video', color: Maple.blue, live: 'Live in 25 min', now: true, go: '/teach/host' },

@@ -152,14 +152,16 @@ SELECT u.id AS student_id,
         WHERE r.student_id = u.id AND r.institution_id = c.institution_id
           AND r.record_date >= $1::date
           AND r.status IN ('present', 'late'))::int AS days_attended,
-       -- Only the work set for this class (assessment_classes), directly or through one of its class spaces.
+       -- Only the work set for this class (assessment_classes), directly or through one of its class spaces, and
+       -- already due: work not due yet, or with no due day, can't be late.
        (SELECT count(*) FROM assessments_assessment a
-        WHERE a.created_by_id = $2 AND a.is_published
+        WHERE a.created_by_id = $2 AND a.is_published AND a.due_at < $3::timestamptz
           AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
                       WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_set,
        (SELECT count(*) FROM assessments_submission s
         JOIN assessments_assessment a ON a.id = s.assessment_id
         WHERE s.student_id = u.id AND a.created_by_id = $2 AND a.is_published
+          AND a.due_at < $3::timestamptz
           AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
                       WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_done,
        COALESCE(
@@ -181,13 +183,14 @@ FROM classes_class c
 JOIN classes_classenrollment e ON e.enrolled_class_id = c.id AND e.status = 'active'
 JOIN accounts_user u ON u.id = e.student_id AND u.is_active
 WHERE c.teacher_id = $2
-  AND ($3::bigint = 0 OR c.institution_id = $3::bigint)
+  AND ($4::bigint = 0 OR c.institution_id = $4::bigint)
 ORDER BY c.id, u.full_name
 `
 
 type TeacherLearnerSignalsParams struct {
 	Since           pgtype.Date
 	TeacherID       pgtype.Int8
+	DueBefore       pgtype.Timestamptz
 	WorkspaceSchool int64
 }
 
@@ -208,7 +211,12 @@ type TeacherLearnerSignalsRow struct {
 // Active learners across all classes taught by this teacher, with their 30-day attendance,
 // assessment completion, subject/assessment average, and most recent intervention.
 func (q *Queries) TeacherLearnerSignals(ctx context.Context, arg TeacherLearnerSignalsParams) ([]TeacherLearnerSignalsRow, error) {
-	rows, err := q.db.Query(ctx, teacherLearnerSignals, arg.Since, arg.TeacherID, arg.WorkspaceSchool)
+	rows, err := q.db.Query(ctx, teacherLearnerSignals,
+		arg.Since,
+		arg.TeacherID,
+		arg.DueBefore,
+		arg.WorkspaceSchool,
+	)
 	if err != nil {
 		return nil, err
 	}

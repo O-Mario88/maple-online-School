@@ -442,6 +442,7 @@ func (h *Handler) buildHome(ctx context.Context, teacherID int64, ws teacherscop
 	signals, err := q.TeacherLearnerSignals(ctx, dbgen.TeacherLearnerSignalsParams{
 		Since:           pgtype.Date{Time: now.AddDate(0, 0, -lookbackDays), Valid: true},
 		TeacherID:       pgtype.Int8{Int64: teacherID, Valid: true},
+		DueBefore:       pgtype.Timestamptz{Time: now, Valid: true},
 		WorkspaceSchool: ws.Filter,
 	})
 	if err != nil {

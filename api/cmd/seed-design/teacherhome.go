@@ -101,6 +101,7 @@ type teacherHomeSeed struct {
 	nextSubject, nextTopic string
 	nextStartsIn, enrolled int
 	ungraded, overdue      int
+	laterUngraded          int // the Speed-Grader queue's unmarked papers, seeded after the home
 	unreadMessages         int
 	tomorrowSubject        string
 	tomorrowTitle          string
@@ -197,6 +198,7 @@ func teacherHomeFromExport(raw json.RawMessage) (teacherHomeSeed, error) {
 func seedTeacherHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport, appRoot, teacherEmail, passwordHash string, now time.Time) (int, error) {
 	var teacher struct {
 		TeacherHome json.RawMessage `json:"teacherHome"`
+		SpeedGrader json.RawMessage `json:"speedGrader"`
 	}
 	if err := json.Unmarshal(pages.Pages["teacher"], &teacher); err != nil || len(teacher.TeacherHome) == 0 {
 		return 0, fmt.Errorf("the export has no sample teacher home: %v", err)
@@ -204,6 +206,14 @@ func seedTeacherHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 	h, err := teacherHomeFromExport(teacher.TeacherHome)
 	if err != nil {
 		return 0, err
+	}
+	// The Speed-Grader queue is seeded later and counts in the home's ungraded work, so the home leaves room for it.
+	if len(teacher.SpeedGrader) > 0 {
+		g, err := teacherGradingFromExport(teacher.SpeedGrader)
+		if err != nil {
+			return 0, err
+		}
+		h.laterUngraded = g.ungraded()
 	}
 	picsJSON, err := json.Marshal(h.pictures)
 	if err != nil {
@@ -432,7 +442,7 @@ func storeTeacherUngraded(
 		teacherID).Scan(&existingTotal, &existingOverdue); err != nil {
 		return fmt.Errorf("count existing ungraded: %w", err)
 	}
-	needTotal := max(0, h.ungraded-existingTotal)
+	needTotal := max(0, h.ungraded-existingTotal-h.laterUngraded)
 	needOverdue := max(0, h.overdue-existingOverdue)
 	if needTotal == 0 {
 		return nil

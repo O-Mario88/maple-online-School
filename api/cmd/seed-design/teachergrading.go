@@ -54,6 +54,17 @@ type teacherGradingSeed struct {
 	assets map[string]string
 }
 
+// ungraded is how many of the queue's papers have no grade record once seeded: all but the graded ones with a score.
+func (g teacherGradingSeed) ungraded() int {
+	n := 0
+	for _, sub := range g.subs {
+		if sub.status != "graded" || sub.score == nil {
+			n++
+		}
+	}
+	return n
+}
+
 // sampleSubmittedAt reads the sample's "Submitted 28 Oct, 10:14 AM" on Kampala's clock in the given year.
 func sampleSubmittedAt(label string, year int) (time.Time, error) {
 	text := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(label), "Submitted"))
