@@ -91,8 +91,8 @@ export interface ParentAcademicsLive {
   availableTerms: readonly string[];
   onSelectTerm: (term: string) => void;
   onDownloadReportCard: (reportId: number | undefined, title: string) => void;
-  /** Opens the selected child's Skill Tree and progress (read-only); absent where there is no child to open. */
-  onSkillTree?: () => void;
+  /** The selected child's learner account, whose Skill Tree the Skill Tree tab reads; absent with none linked. */
+  skillTree?: { learnerId: number; name: string };
 }
 
 const VALID_TONES: ReadonlySet<string> = new Set(['blue', 'red', 'orange', 'purple', 'green']);

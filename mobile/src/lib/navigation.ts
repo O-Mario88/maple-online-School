@@ -158,7 +158,7 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
   ],
   parent: [
     { ...home, label: 'Family' },
-    { ...item('family-academics', 'Academics', '/family/academics', 'book'), also: ['/family/progress'] },
+    item('family-academics', 'Academics', '/family/academics', 'book'),
     messages,
     fees,
     lessons,

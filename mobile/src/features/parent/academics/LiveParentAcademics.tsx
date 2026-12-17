@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
-import { router } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
-import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
 import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { CANVAS } from '@/features/portal/tokens';
 import { API_URL } from '@/lib/api/client';
@@ -54,9 +52,7 @@ export function LiveParentAcademics() {
         .then(() => toast(`Downloaded ${title}.`))
         .catch((e: Error) => toast(e.message));
     },
-    onSkillTree: child
-      ? () => router.push(viewedProgressHref('parent', child.id, child.name))
-      : undefined,
+    skillTree: child?.student_user_id ? { learnerId: child.student_user_id, name: child.name } : undefined,
   };
 
   if (!wide) return <AcademicsPhone p={viewData} live={live} />;

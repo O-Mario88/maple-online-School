@@ -23,11 +23,11 @@ export function learnerIdOf(param: string | string[] | undefined): number | null
   return Number(raw);
 }
 
-/** Where a parent (under Family) or a teacher (under Learners) opens the learner's Skill Tree, with their first name. */
-export function viewedProgressHref(reader: 'parent' | 'teacher', learnerId: number | string, name: string): Href {
+/** Where a teacher opens a learner's Skill Tree (under Learners), with their first name. A parent reads it in the
+ * Skill Tree tab of Academics. */
+export function viewedProgressHref(learnerId: number | string, name: string): Href {
   const first = name.trim().split(/\s+/)[0] ?? '';
-  const base = reader === 'parent' ? '/family/progress' : '/learners/progress';
-  return `${base}/${learnerId}?name=${encodeURIComponent(first)}` as Href;
+  return `/learners/progress/${learnerId}?name=${encodeURIComponent(first)}` as Href;
 }
 
 export function ViewedProgressScreen({ id, name }: { id: string | string[] | undefined; name: string | string[] | undefined }) {
@@ -40,15 +40,16 @@ export function ViewedProgressScreen({ id, name }: { id: string | string[] | und
       eyebrow="Learning progress"
       title={`${learner}'s Skill Tree`}
       subtitle="Mastery by topic and learning outcome, from marked work and practice. Read-only.">
-      {learnerId === null ? (
-        <Type role="body">That learner link isn’t valid.</Type>
-      ) : mockData() ? (
-        <SampleTree name={learner} />
-      ) : (
-        <LiveTree id={learnerId} name={learner} />
-      )}
+      <ViewedSkillTree learnerId={learnerId} name={learner} />
     </Screen>
   );
+}
+
+/** The learner's Skill Tree, read-only: the sample learner's in a design build, else theirs from the API. */
+export function ViewedSkillTree({ learnerId, name }: { learnerId: number | null; name: string }) {
+  if (mockData()) return <SampleTree name={name} />;
+  if (learnerId === null) return <Type role="body">That learner link isn’t valid.</Type>;
+  return <LiveTree id={learnerId} name={name} />;
 }
 
 function SampleTree({ name }: { name: string }) {

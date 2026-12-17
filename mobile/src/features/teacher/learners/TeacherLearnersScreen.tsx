@@ -123,7 +123,7 @@ export function LiveTeacherLearnersScreen() {
     <TeacherLearnersBoard
       vm={vm}
       busy={createCohort.isPending || createInterventions.isPending || upsertScore.isPending}
-      onSkillTree={(st) => router.push(viewedProgressHref('teacher', st.id, st.name))}
+      onSkillTree={(st) => router.push(viewedProgressHref(st.id, st.name))}
       onSelectCohort={(id) => setCohortId(id)}
       onCreateCohort={async (input) => {
         const created = await createCohort.mutateAsync(input);

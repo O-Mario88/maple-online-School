@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ViewedSkillTree } from '@/features/learner/progress/ViewedProgressScreen';
 import { ChildCards, DeskHost, ParentDesk, ParentTopBar } from '@/features/portal/PortalFrame';
 import { Card, CardHead, UnderTabs } from '@/features/portal/PortalParts';
-import type { ParentAcademicsData, ParentAcademicsPortalData } from '@/features/portal/portalTypes';
+import type { ParentAcademicsPortalData } from '@/features/portal/portalTypes';
 import { BLUE, BODY, CANVAS, NAVY } from '@/features/portal/tokens';
 import { PAGE_TITLE } from '@/lib/fonts/type';
 
@@ -21,7 +22,8 @@ import {
   TermPicker,
 } from './AcademicsCards';
 
-const TABS = ['Overview', 'Assignments', 'Grades', 'Report Cards'] as const;
+// The Skill Tree tab follows Report Cards (Edwin, 17 Dec 2026).
+const TABS = ['Overview', 'Assignments', 'Grades', 'Report Cards', 'Skill Tree'] as const;
 type Tab = (typeof TABS)[number];
 
 /** The tablet reference (no sidebar) is drawn at this width and scaled to the window. */
@@ -59,7 +61,7 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
         <>
           <View style={styles.row}>
             <Card style={[styles.col, styles.colSubjects, styles.gap]}>
-              <CardHead title="Subject Performance" link={live?.onSkillTree ? 'Skill Tree' : undefined} onLink={live?.onSkillTree} />
+              <CardHead title="Subject Performance" link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
               <SubjectGrid subjects={a.subjects} size="small" />
             </Card>
             <Card style={[styles.col, styles.colAssign, styles.gap]}>
@@ -84,14 +86,29 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
           </View>
         </>
       ) : (
-        <FocusedTab tab={tab} a={a} live={live} />
+        <FocusedTab tab={tab} p={p} live={live} />
       )}
     </ParentDesk>
   );
 }
 
-/** One tab on its own (Assignments, Grades or Report Cards), full width. */
-function FocusedTab({ tab, a, live }: { tab: Tab; a: ParentAcademicsData; live?: ParentAcademicsLive }) {
+/** The child's Skill Tree, read-only: the selected child's in a real build, the sample learner's in a design build. */
+function SkillTreeTab({ p, live }: { p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
+  const child = live ? live.skillTree : { learnerId: 0, name: p.children[0]?.name ?? 'Your child' };
+  if (!child) {
+    return (
+      <Card style={styles.focusNarrow}>
+        <Text style={styles.subtitle}>This child’s Skill Tree appears once their learner account is linked to yours.</Text>
+      </Card>
+    );
+  }
+  return <ViewedSkillTree learnerId={child.learnerId} name={child.name.trim().split(/\s+/)[0] ?? child.name} />;
+}
+
+/** One tab on its own (Assignments, Grades, Report Cards or Skill Tree), full width. */
+function FocusedTab({ tab, p, live }: { tab: Tab; p: ParentAcademicsPortalData; live?: ParentAcademicsLive }) {
+  const a = p.academics;
+  if (tab === 'Skill Tree') return <SkillTreeTab p={p} live={live} />;
   if (tab === 'Assignments') {
     return (
       <Card style={[styles.gap, styles.focus]}>
@@ -134,7 +151,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
           <View style={styles.row}>
             <View style={[styles.col, styles.tCol1]}>
               <Card style={styles.gap}>
-                <CardHead title="Academic Overview" size={20} link={live?.onSkillTree ? 'Skill Tree' : undefined} onLink={live?.onSkillTree} />
+                <CardHead title="Academic Overview" size={20} link={live ? 'Skill Tree' : undefined} onLink={() => setTab('Skill Tree')} />
                 <SubjectGrid subjects={a.subjects} />
               </Card>
               <Card style={styles.gap}>
@@ -155,7 +172,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
             </View>
           </View>
         ) : (
-          <FocusedTab tab={tab} a={a} live={live} />
+          <FocusedTab tab={tab} p={p} live={live} />
         )}
       </View>
     </DeskHost>
@@ -189,7 +206,10 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           Academics
         </Text>
         <ChildCards list={p.children} />
-        <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
+        {/* Five tabs are wider than a small phone: the row scrolls sideways rather than widening the page. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.phoneTabsScroll} contentContainerStyle={styles.phoneTabsRow}>
+          <UnderTabs items={TABS} active={tab} onChange={setTab} size={14.5} spread style={styles.phoneTabs} />
+        </ScrollView>
         <View style={styles.phoneBody}>
           {show('Assignments') ? (
             <View style={styles.phoneSectionWrap}>
@@ -206,8 +226,9 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
           {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" /> : null}
           {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
-          {tab === 'Overview' && live?.onSkillTree ? (
-            <Pressable onPress={live.onSkillTree} accessibilityRole="link">
+          {tab === 'Skill Tree' ? <SkillTreeTab p={p} live={live} /> : null}
+          {tab === 'Overview' && live ? (
+            <Pressable onPress={() => setTab('Skill Tree')} accessibilityRole="link">
               <Text style={styles.footLink}>See the Skill Tree and progress</Text>
             </Pressable>
           ) : null}
@@ -248,7 +269,9 @@ const styles = StyleSheet.create({
   phoneRoot: { flex: 1, backgroundColor: CANVAS },
   phoneScroll: { paddingBottom: 40 },
   phoneTitle: { marginTop: 6, marginBottom: 12, paddingHorizontal: 20, fontSize: 28, fontWeight: '800', color: NAVY, letterSpacing: -0.5 },
-  phoneTabs: { marginTop: 14, marginHorizontal: 20 },
+  phoneTabsScroll: { marginTop: 14, flexGrow: 0 },
+  phoneTabsRow: { flexGrow: 1, paddingHorizontal: 20 },
+  phoneTabs: { flexGrow: 1, gap: 16 },
   phoneBody: { gap: 22, paddingHorizontal: 20, paddingTop: 22 },
   phoneSectionWrap: { gap: 14 },
   phoneHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
