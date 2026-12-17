@@ -107,7 +107,7 @@ func (h *Handler) activePolicy(ctx context.Context) PolicyPayload {
 
 // gatherAuthoritativeSnapshot reads the learner's real curriculum topics, assignments, exercises,
 // past-paper attempts, and practical/AoI records from Postgres.
-func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity.User, subjectFilter string) (EvaluateRequest, error) {
+func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity.User, subjectFilter string, taughtBy int64) (EvaluateRequest, error) {
 	pol := h.activePolicy(ctx)
 	req := EvaluateRequest{
 		LearnerID:   strconv.FormatInt(user.ID, 10),
@@ -122,7 +122,7 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 		return req, nil
 	}
 
-	skills, err := h.learnerSkills(ctx, user.ID, subjectFilter, pol.Version)
+	skills, err := h.learnerSkills(ctx, user.ID, subjectFilter, pol.Version, taughtBy)
 	if err != nil {
 		return req, err
 	}
@@ -164,18 +164,18 @@ func (h *Handler) serveOwnMastery(w http.ResponseWriter, r *http.Request, subjec
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "Sign in required.")
 		return
 	}
-	h.serveLearnerMastery(w, r, user, subjectFilter)
+	h.serveLearnerMastery(w, r, user, subjectFilter, 0)
 }
 
 // viewedMastery is a learner's Skill Tree mastery read by their class teacher or verified parent (learnerview).
 func (h *Handler) viewedMastery(w http.ResponseWriter, r *http.Request) {
-	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveLearnerMastery(w, r, user, "")
+	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveLearnerMastery(w, r, v.Learner, "", v.TaughtBy)
 	}
 }
 
-func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, user identity.User, subjectFilter string) {
-	req, err := h.gatherAuthoritativeSnapshot(r.Context(), user, subjectFilter)
+func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, user identity.User, subjectFilter string, taughtBy int64) {
+	req, err := h.gatherAuthoritativeSnapshot(r.Context(), user, subjectFilter, taughtBy)
 	if err != nil {
 		slog.Error("mastery gather snapshot failed", "err", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "internal_error", "Could not read academic evidence.")
@@ -186,7 +186,7 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 	if pyErr != nil {
 		// §35 & PY-04: Graceful fallback — never fail the page when Python is temporarily unavailable.
 		slog.Warn("python mastery engine unavailable; serving cached fallback", "err", pyErr)
-		cached := h.cachedFallback(r.Context(), user.ID, req)
+		cached := h.cachedFallback(r.Context(), user.ID, req, taughtBy != 0)
 		httpx.WriteJSON(w, http.StatusOK, cached)
 		return
 	}
@@ -197,7 +197,13 @@ func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, us
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req EvaluateRequest) map[string]any {
+// cachedFallback is the learner's last stored mastery; with onlyAsked, only in the subjects the request holds (a
+// teacher's view: the subjects they teach the learner).
+func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req EvaluateRequest, onlyAsked bool) map[string]any {
+	asked := map[string]bool{}
+	for _, sk := range req.Skills {
+		asked[sk.SubjectKey] = true
+	}
 	skills := make([]map[string]any, 0)
 	if h.pool != nil {
 		rows, err := h.pool.Query(ctx, `
@@ -213,7 +219,7 @@ func (h *Handler) cachedFallback(ctx context.Context, learnerID int64, req Evalu
 				var code, subKey, status, suff, expl, nextAct string
 				var score *float64
 				var calcAt time.Time
-				if rows.Scan(&code, &subKey, &score, &status, &suff, &expl, &nextAct, &calcAt) == nil {
+				if rows.Scan(&code, &subKey, &score, &status, &suff, &expl, &nextAct, &calcAt) == nil && (!onlyAsked || asked[subKey]) {
 					skills = append(skills, map[string]any{
 						"skill_id":                code,
 						"subject_key":             subKey,

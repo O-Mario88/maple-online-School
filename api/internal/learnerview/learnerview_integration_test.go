@@ -48,12 +48,23 @@ func TestOnlyTheLearnersTeacherAndVerifiedParentMayReadTheirProgress(t *testing.
 		}
 	}
 
+	// The class teacher reads the learner in the class they teach; their parent in every class.
+	other := w.Class(school, otherTeacher)
+	w.Enrol(other, learner)
+	v, err := ViewOf(ctx, w.Pool, as(teacher, "teacher"), learner, "/x/")
+	if err != nil || v.TaughtBy != teacher || len(v.Classes) != 1 || v.Teaches(other) || !v.Teaches(v.Classes[0]) {
+		t.Errorf("teacher's view = %+v, %v", v, err)
+	}
+	if v, err := ViewOf(ctx, w.Pool, as(parent, "parent"), learner, "/x/"); err != nil || v.TaughtBy != 0 || !v.Teaches(other) {
+		t.Errorf("parent's view = %+v, %v", v, err)
+	}
+
 	var allowed, denied int
 	if err := w.Pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE outcome = 'allowed'), count(*) FILTER (WHERE outcome = 'denied')
 		FROM academic_access_audit_logs WHERE target_learner = $1 AND action = 'view_learner_progress'`, learner).Scan(&allowed, &denied); err != nil {
 		t.Fatal(err)
 	}
-	if allowed != 2 || denied != 3 {
-		t.Errorf("audit log: %d allowed, %d denied; want 2 and 3", allowed, denied)
+	if allowed != 4 || denied != 3 {
+		t.Errorf("audit log: %d allowed, %d denied; want 4 and 3", allowed, denied)
 	}
 }

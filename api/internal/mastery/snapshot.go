@@ -17,7 +17,9 @@ const maxEvidence = 300
 
 // learnerSkills is one skill for each topic of the learner's active classes: the topics of each class's subject at
 // its class level, in the curriculum's order. A subject filter (its key or name) narrows them to that subject.
-func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilter string, policyVersion int) ([]SkillPayload, error) {
+// learnerSkills are the topics of the learner's subjects, one skill each; with taughtBy only the subjects that teacher
+// teaches the learner.
+func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilter string, policyVersion int, taughtBy int64) ([]SkillPayload, error) {
 	rows, err := h.pool.Query(ctx, `
 		SELECT DISTINCT 'subject-' || s.id, s.name, COALESCE(cl.name, ''), t.id, t.name, COALESCE(t.term, 0), t."order"
 		FROM classes_classenrollment e
@@ -28,8 +30,9 @@ func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilte
 		LEFT JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
 		WHERE e.student_id = $1 AND e.status = 'active'
 		  AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
+		  AND ($4::bigint = 0 OR c.teacher_id = $4)
 		ORDER BY s.name, t."order", t.id
-		LIMIT $3`, learner, subjectFilter, maxTopics)
+		LIMIT $3`, learner, subjectFilter, maxTopics, taughtBy)
 	if err != nil {
 		return nil, fmt.Errorf("learner topics: %w", err)
 	}

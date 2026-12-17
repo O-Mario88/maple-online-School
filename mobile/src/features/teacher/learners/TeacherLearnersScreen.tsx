@@ -963,7 +963,7 @@ function TeacherLearnersBoard({
                 {/* TAB 3: INTERVENTION CENTRE */}
                 {mainTab === 'interventions' ? (
                   <View style={styles.tabBody}>
-                    <TeacherSupportCasePanel />
+                    <TeacherSupportCasePanel learnerId={selectedStudent?.id} />
                     {vm.groups.length > 0 ? (
                       <View style={styles.sectionBlock}>
                         <Type role="label">Active Small Groups ({vm.groups.length})</Type>

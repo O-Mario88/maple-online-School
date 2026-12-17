@@ -3,6 +3,8 @@ package mastery
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -134,39 +136,21 @@ func (h *Handler) teacherLearnerIntelligence(w http.ResponseWriter, r *http.Requ
 	}
 	h.auditAccess(r.Context(), actor, "teacher_view_learner_intelligence", &learnerID, r.URL.Path, "allowed")
 
-	supportProfile := map[string]any{
-		"situation":      "B",
-		"label":          "Strong engagement, needs targeted instructional support",
-		"interpretation": "Putting in meaningful study effort but struggling to apply concepts independently — review incorrect exercise steps and provide a focused explanation.",
+	teacher := int64(0)
+	if strings.EqualFold(strings.TrimSpace(actor.Role), "teacher") {
+		teacher = actor.ID // a teacher's case is in the subject they teach the learner
 	}
-	if h.client != nil {
-		if prof, pErr := h.client.postJSON(r.Context(), "/v1/intelligence/support-profile", map[string]any{
-			"mastery_pct":            48.0,
-			"assessed_coverage_pct":  80.0,
-			"active_study_minutes":   380.0,
-			"videos_completed":       5,
-			"exercises_completed":    5,
-			"exercises_fully_passed": 2,
-			"practical_required":     true,
-			"practical_verified":     false,
-		}); pErr == nil {
-			supportProfile = prof
-		}
+	out, err := h.supportCase(r.Context(), learnerID, teacher)
+	if errors.Is(err, errNoClass) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "That learner isn't in a class yet.")
+		return
 	}
-
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{
-		"learner_id":            learnerID,
-		"support_profile":       supportProfile,
-		"private_notes_exposed": false,
-		"engagement": map[string]any{
-			"active_study_minutes":   380,
-			"books_completed":        2,
-			"videos_completed":       5,
-			"live_classes_attended":  3,
-			"live_classes_eligible":  3,
-			"study_squad_meaningful": 4,
-		},
-	})
+	if err != nil {
+		slog.Error("support case failed", "learner", learnerID, "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "internal_error", "Could not read this learner's record.")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 func (h *Handler) listInterventions(w http.ResponseWriter, r *http.Request) {
@@ -364,27 +348,24 @@ func (h *Handler) parentChildIntelligence(w http.ResponseWriter, r *http.Request
 	}
 	h.auditAccess(r.Context(), parent, "parent_view_child_intelligence", &childID, r.URL.Path, "allowed")
 
-	weekly := map[string]any{
-		"title":          "Week in Learning",
-		"academic_class": "Senior 3",
-		"privacy_notice": "Excludes private reading notes, peer Study Squad conversations, and restricted assessment answers.",
-	}
-	if h.client != nil {
-		if rep, pErr := h.client.postJSON(r.Context(), "/v1/intelligence/parent-weekly", map[string]any{
-			"learner_name":                 "Daniel",
-			"academic_class":               "Senior 3",
-			"previous_mastery_pct":         66.0,
-			"current_mastery_pct":          71.0,
-			"assignments_passed":           3,
-			"assignments_awaiting_marking": 1,
-			"exercises_fully_passed":       7,
-			"past_papers_passed":           2,
-			"new_skills_mastered":          3,
-			"strong_subjects":              []string{"Mathematics", "Biology"},
-			"support_subjects":             []string{"Physics"},
-		}); pErr == nil {
-			weekly = rep
+	loc := time.UTC
+	if tz := r.URL.Query().Get("tz"); tz != "" {
+		l, err := time.LoadLocation(tz)
+		if err != nil {
+			httpx.WriteError(w, http.StatusBadRequest, "invalid_tz", "Unknown time zone.")
+			return
 		}
+		loc = l
+	}
+	weekly, err := h.weeklyReport(r.Context(), childID, loc)
+	if errors.Is(err, errNoClass) {
+		httpx.WriteError(w, http.StatusNotFound, "not_found", "Your child isn't in a class yet.")
+		return
+	}
+	if err != nil {
+		slog.Error("weekly report failed", "child", childID, "err", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "internal_error", "Could not read your child's week.")
+		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"child_id":                 childID,

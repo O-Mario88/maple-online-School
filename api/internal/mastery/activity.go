@@ -99,8 +99,8 @@ func (h *Handler) learnerActivity(w http.ResponseWriter, r *http.Request) {
 
 // viewedActivity is a learner's learning time read by their class teacher or verified parent (learnerview).
 func (h *Handler) viewedActivity(w http.ResponseWriter, r *http.Request) {
-	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveActivity(w, r, user.ID)
+	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveActivity(w, r, v.Learner.ID)
 	}
 }
 

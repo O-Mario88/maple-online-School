@@ -1,6 +1,7 @@
 // Package learnerview decides who besides a learner may read their progress and Skill Tree (Edwin, 17 Dec 2026):
 // a teacher of a class the learner is actively enrolled in, and a parent or guardian whose link to the learner has
-// been approved. Nobody else. Every attempt, allowed or not, goes into the academic access audit log.
+// been approved. Nobody else. Every attempt, allowed or not, goes into the academic access audit log. A teacher reads
+// only the subjects they teach the learner; a parent reads every subject.
 package learnerview
 
 import (
@@ -8,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -76,22 +78,60 @@ func mayRead(ctx context.Context, pool *pgxpool.Pool, viewer identity.User, lear
 	return ok, nil
 }
 
+// View is a learner as one reader may read them. A teacher reads only the subjects they teach the learner (Edwin,
+// 17 Dec 2026): TaughtBy is that teacher and Classes the learner's classes they teach. A parent reads every subject:
+// TaughtBy is 0 and Classes nil.
+type View struct {
+	Learner  identity.User
+	TaughtBy int64
+	Classes  []int64
+}
+
+// Teaches is whether the reader may read the learner's class: always for a parent, else one the teacher teaches.
+func (v View) Teaches(class int64) bool {
+	return v.TaughtBy == 0 || slices.Contains(v.Classes, class)
+}
+
 // FromRequest is the learner the address's {id} names, when the signed-in viewer may read their progress; else it
 // writes the answer (404 for a learner that isn't theirs, so it can't be used to find out who exists) and is false.
-func FromRequest(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool) (identity.User, bool) {
+func FromRequest(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool) (View, bool) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || id <= 0 {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That learner isn't one of yours.")
-		return identity.User{}, false
+		return View{}, false
 	}
-	l, err := Learner(r.Context(), pool, identity.UserFrom(r.Context()), id, r.URL.Path)
+	viewer := identity.UserFrom(r.Context())
+	v, err := ViewOf(r.Context(), pool, viewer, id, r.URL.Path)
 	if errors.Is(err, ErrNotYours) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found", "That learner isn't one of yours.")
-		return identity.User{}, false
+		return View{}, false
 	}
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "server_error", "Something went wrong. Please try again.")
-		return identity.User{}, false
+		return View{}, false
 	}
-	return l, true
+	return v, true
+}
+
+// ViewOf is the learner the viewer may read, with the classes a teacher reads them in.
+func ViewOf(ctx context.Context, pool *pgxpool.Pool, viewer identity.User, learnerID int64, path string) (View, error) {
+	l, err := Learner(ctx, pool, viewer, learnerID, path)
+	if err != nil {
+		return View{}, err
+	}
+	v := View{Learner: l}
+	if viewer.Role != "teacher" {
+		return v, nil
+	}
+	v.TaughtBy = viewer.ID
+	rows, err := pool.Query(ctx, `SELECT DISTINCT c.id FROM classes_classenrollment e
+		JOIN classes_class c ON c.id = e.enrolled_class_id
+		WHERE e.student_id = $1 AND e.status = 'active' AND c.teacher_id = $2 ORDER BY c.id`, learnerID, viewer.ID)
+	if err != nil {
+		return View{}, fmt.Errorf("taught classes: %w", err)
+	}
+	if v.Classes, err = pgx.CollectRows(rows, pgx.RowTo[int64]); err != nil {
+		return View{}, fmt.Errorf("taught classes: %w", err)
+	}
+	return v, nil
 }

@@ -69,24 +69,25 @@ func (s subjectInput) pair() (pair, bool) {
 
 func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 	if user, ok := learner(w, r); ok {
-		h.serveProgress(w, r, user)
+		h.serveProgress(w, r, learnerview.View{Learner: user})
 	}
 }
 
 // viewedProgress is a learner's progress read by their class teacher or verified parent (learnerview).
 func (h *Handler) viewedProgress(w http.ResponseWriter, r *http.Request) {
-	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveProgress(w, r, user)
+	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveProgress(w, r, v)
 	}
 }
 
-func (h *Handler) serveProgress(w http.ResponseWriter, r *http.Request, user identity.User) {
+func (h *Handler) serveProgress(w http.ResponseWriter, r *http.Request, v learnerview.View) {
+	user := v.Learner
 	lib, viewer, err := h.build(r.Context(), user, false)
 	if err != nil {
 		serverError(w, "progress", err)
 		return
 	}
-	in, err := h.gather(r.Context(), user, viewer, lib.Subjects, true)
+	in, err := h.gather(r.Context(), user, viewer, readable(v, lib.Subjects), true)
 	if err != nil {
 		serverError(w, "progress", err)
 		return
@@ -96,20 +97,40 @@ func (h *Handler) serveProgress(w http.ResponseWriter, r *http.Request, user ide
 
 func (h *Handler) subjectProgress(w http.ResponseWriter, r *http.Request) {
 	if user, ok := learner(w, r); ok {
-		h.serveSubjectProgress(w, r, user)
+		h.serveSubjectProgress(w, r, learnerview.View{Learner: user})
 	}
 }
 
 // viewedSubjectProgress is one of a learner's subjects read by their class teacher or verified parent.
 func (h *Handler) viewedSubjectProgress(w http.ResponseWriter, r *http.Request) {
-	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
-		h.serveSubjectProgress(w, r, user)
+	if v, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveSubjectProgress(w, r, v)
 	}
 }
 
-func (h *Handler) serveSubjectProgress(w http.ResponseWriter, r *http.Request, user identity.User) {
+// readable are the learner's subjects the reader may read: all of them for the learner and their parent, only those
+// of the classes they teach the learner for a teacher (Edwin, 17 Dec 2026).
+func readable(v learnerview.View, subjects []Subject) []Subject {
+	if v.TaughtBy == 0 {
+		return subjects
+	}
+	out := []Subject{}
+	for _, s := range subjects {
+		if s.Class != nil && v.Teaches(*s.Class) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (h *Handler) serveSubjectProgress(w http.ResponseWriter, r *http.Request, v learnerview.View) {
+	user := v.Learner
 	viewer, s, ok := h.subjectOf(w, r, user)
 	if !ok {
+		return
+	}
+	if len(readable(v, []Subject{s})) == 0 {
+		notFound(w)
 		return
 	}
 	in, err := h.gather(r.Context(), user, viewer, []Subject{s}, true)

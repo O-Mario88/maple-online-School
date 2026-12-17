@@ -78,7 +78,7 @@ func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
 		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = ANY($1)`, []int64{subject, other})
 	})
 
-	req, err := h.gatherAuthoritativeSnapshot(ctx, identity.User{ID: learner, Role: "student"}, "")
+	req, err := h.gatherAuthoritativeSnapshot(ctx, identity.User{ID: learner, Role: "student"}, "", 0)
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)
 	}

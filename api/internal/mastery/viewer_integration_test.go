@@ -73,3 +73,87 @@ func TestTheLearnersTeacherAndParentReadTheirMasteryAndNobodyElse(t *testing.T) 
 		}
 	}
 }
+
+// A teacher reads only the subjects they teach the learner, each by its topics (Edwin, 17 Dec 2026); the learner
+// themself and their parent read every subject.
+func TestATeacherReadsOnlyTheSubjectsTheyTeachTheLearner(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	h := NewHandler(w.Pool, nil, w.Auth.RequireUser)
+	scalar := func(q string, args ...any) int64 {
+		t.Helper()
+		var id int64
+		if err := w.Pool.QueryRow(ctx, q, args...).Scan(&id); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return id
+	}
+	school := w.School("Taught subjects school")
+	learner := w.Person("student", "student", school)
+	maths, science := w.Person("teacher", "subject_teacher", school), w.Person("teacher", "subject_teacher", school)
+	level := w.ClassLevel()
+	var topics, offerings, subjects []int64
+	subjectTaughtBy := func(teacher int64, name string) int64 {
+		subject := scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, fmt.Sprintf("%s %d", name, learner))
+		offered := scalar(`INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) VALUES (true, $1, $2) RETURNING id`, school, subject)
+		subjects, offerings = append(subjects, subject), append(offerings, offered)
+		topics = append(topics, scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ($1, 1, $2, $3) RETURNING id`, name+" topic", level, subject))
+		class := w.Class(school, teacher)
+		if _, err := w.Pool.Exec(ctx, `UPDATE classes_class SET class_level_id = $1, institution_subject_id = $2 WHERE id = $3`, level, offered, class); err != nil {
+			t.Fatal(err)
+		}
+		w.Enrol(class, learner)
+		return subject
+	}
+	mathsSubject := subjectTaughtBy(maths, "Maths")
+	scienceSubject := subjectTaughtBy(science, "Science")
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, topics)
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE institution_subject_id = ANY($1)`, offerings)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE id = ANY($1)`, offerings)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = ANY($1)`, subjects)
+	})
+
+	names := func(taughtBy int64) []string {
+		skills, err := h.learnerSkills(ctx, learner, "", 1, taughtBy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := []string{}
+		for _, s := range skills {
+			out = append(out, s.TopicName)
+		}
+		return out
+	}
+	if got := fmt.Sprint(names(0)); got != "[Maths topic Science topic]" {
+		t.Errorf("every subject = %s", got)
+	}
+	if got := fmt.Sprint(names(maths)); got != "[Maths topic]" {
+		t.Errorf("the maths teacher reads %s", got)
+	}
+	if got := fmt.Sprint(names(science)); got != "[Science topic]" {
+		t.Errorf("the science teacher reads %s", got)
+	}
+
+	// While the analytics engine is away, the last stored mastery is served: still only the teacher's subject.
+	for _, key := range []int64{mathsSubject, scienceSubject} {
+		if _, err := w.Pool.Exec(ctx, `INSERT INTO learner_skill_mastery (learner_id, skill_code, subject_key, status) VALUES ($1, $2, $3, 'developing')`,
+			learner, fmt.Sprintf("skill-%d", key), fmt.Sprintf("subject-%d", key)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := chi.NewRouter()
+	h.Mount(r)
+	w.Router = r
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM academic_access_audit_logs WHERE target_learner = $1`, learner)
+	})
+	_, body := w.Call(maths, http.MethodGet, fmt.Sprintf("/api/v1/learners/%d/mastery/", learner), nil)
+	stored := []string{}
+	for _, sk := range body["skills"].([]any) {
+		stored = append(stored, sk.(map[string]any)["subject_key"].(string))
+	}
+	if fmt.Sprint(stored) != fmt.Sprintf("[subject-%d]", mathsSubject) {
+		t.Errorf("the maths teacher reads stored mastery in %v", stored)
+	}
+}
