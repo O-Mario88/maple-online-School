@@ -94,7 +94,7 @@ describe("a teacher's review of the answers to their question", () => {
     expect(initials('Samuel')).toBe('S');
     expect(initials('  ')).toBe('?');
     expect(avatarTone('Grace N.')).toBe(avatarTone('Grace N.'));
-    expect(avatarTone('Grace N.')).toBe('purple');
+    expect(avatarTone('Grace N.')).toBe('teal');
     expect(avatarTone('Mary N.')).toBe('green');
     expect(avatarTone('Samuel N.')).toBe('green');
   });

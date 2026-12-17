@@ -76,7 +76,7 @@ export interface QuestionReview {
 
 export type AnswerTab = 'all' | 'needs' | 'reviewed' | 'helpful';
 export type AnswerSort = 'newest' | 'oldest';
-export type AvatarTone = 'blue' | 'purple' | 'green' | 'amber';
+export type AvatarTone = 'blue' | 'teal' | 'green' | 'amber';
 
 export const reviewHref = (id: string) => `/network/questions/${id}`;
 
@@ -128,7 +128,7 @@ export function initials(name: string): string {
 
 const TONE_RANGES: readonly [string, AvatarTone][] = [
   ['F', 'blue'],
-  ['L', 'purple'],
+  ['L', 'teal'],
   ['S', 'green'],
   ['Z', 'amber'],
 ];

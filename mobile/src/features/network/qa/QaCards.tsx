@@ -13,6 +13,7 @@ import { Tap } from '@/components/ui';
 import { dueLine } from '@/lib/network/learner-home';
 import { percentAnswered, type QuestionReview, type ReviewProgress } from '@/lib/network/review';
 
+import { Overlay } from '@/constants/palette';
 import { Qa } from './qa-style';
 
 export function Ring({ percent, size, stroke, label }: { percent: number; size: number; stroke: number; label: number }) {
@@ -58,7 +59,7 @@ export function Banner({ q, phone, onEdit, onMenu }: BannerProps) {
       {q.picture ? (
         <View style={[s.art, phone && s.artPhone]} pointerEvents="none">
           <Image decorative source={q.picture} style={s.fill} contentFit="cover" />
-          <LinearGradient colors={[Qa.banner, 'rgba(244,247,253,0)']} start={{ x: 0, y: 0.5 }} end={{ x: phone ? 0.45 : 0.3, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[Qa.banner, Overlay.tintF4F7FDA0]} start={{ x: 0, y: 0.5 }} end={{ x: phone ? 0.45 : 0.3, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </View>
       ) : null}
       <View style={[s.chips, phone && s.chipsPhone]}>

@@ -14,6 +14,7 @@ import { Image, type Picture } from '@/components/picture';
 import { Tap } from '@/components/ui';
 import type { NavItem, NavSection } from '@/lib/network/feed';
 
+import { Overlay } from '@/constants/palette';
 import { Qa } from './qa-style';
 
 export interface QaPerson {
@@ -163,7 +164,7 @@ const s = StyleSheet.create({
   sectionTitle: { color: Qa.navLabel, fontSize: 11, lineHeight: 14, fontWeight: '600', letterSpacing: 1.2, paddingLeft: 4, marginBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 35, paddingLeft: 10, paddingRight: 8, borderRadius: 7, marginBottom: 2 },
   itemActive: { backgroundColor: Qa.blue },
-  itemHover: { backgroundColor: 'rgba(255,255,255,0.06)' },
+  itemHover: { backgroundColor: Overlay.whiteA6 },
   itemLabel: { flex: 1, color: Qa.onNavy, fontSize: 14, lineHeight: 19, fontWeight: '600' },
   badge: { minWidth: 21, height: 21, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: Qa.navyBadge },
   badgeActive: { backgroundColor: Qa.blueDeep },

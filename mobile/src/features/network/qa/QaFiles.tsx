@@ -93,7 +93,7 @@ const s = StyleSheet.create({
   open: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, paddingLeft: 4 },
   chipText: { color: Qa.ink, fontSize: 13, fontWeight: '600', flexShrink: 1 },
   remove: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  recording: { borderColor: '#F6C4C4', backgroundColor: '#FDEEEE', paddingLeft: 10 },
-  recordingText: { color: '#B42323' },
+  recording: { borderColor: Qa.recordingLine, backgroundColor: Qa.recordingTint, paddingLeft: 10 },
+  recordingText: { color: Qa.recordingText },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Qa.red },
 });
