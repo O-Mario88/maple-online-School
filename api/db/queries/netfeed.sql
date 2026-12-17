@@ -189,11 +189,13 @@ DELETE FROM net_follows WHERE user_id = $1 AND school_id = $2;
 SELECT COALESCE((SELECT c.title FROM classes_class c WHERE c.id = sqlc.narg(class_id)), '')::text AS title;
 
 -- name: QuestionAudience :many
--- The learners a question went to: its class's, or its school level's; none for a question to all of Maple.
+-- The learners a question went to that its teacher answers for: its class's, its school level's, or, for a
+-- question to all of Maple at a level, the asking teacher's own learners at that level.
 SELECT DISTINCT e.student_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
 WHERE e.status = 'active' AND (
   (sqlc.arg(scope)::text = 'class' AND c.id = sqlc.narg(class_id))
-  OR (sqlc.arg(scope)::text = 'school_level' AND c.institution_id = sqlc.narg(school_id) AND c.class_level_id = sqlc.narg(level_id)))
+  OR (sqlc.arg(scope)::text = 'school_level' AND c.institution_id = sqlc.narg(school_id) AND c.class_level_id = sqlc.narg(level_id))
+  OR (sqlc.arg(scope)::text = 'maple_level' AND c.teacher_id = sqlc.arg(teacher_id) AND c.class_level_id = sqlc.narg(level_id)))
 ORDER BY e.student_id;
 
 -- name: SetHelpful :exec

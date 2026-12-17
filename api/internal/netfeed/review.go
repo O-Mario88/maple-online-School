@@ -91,7 +91,7 @@ func (s *PostgresStore) Review(ctx context.Context, v Viewer, post int64) (Revie
 	if err != nil {
 		return Review{}, fmt.Errorf("question class: %w", err)
 	}
-	audience, err := s.q.QuestionAudience(ctx, dbgen.QuestionAudienceParams{Scope: r.Scope, ClassID: r.ClassID, SchoolID: r.SchoolID, LevelID: r.LevelID})
+	audience, err := s.q.QuestionAudience(ctx, dbgen.QuestionAudienceParams{Scope: r.Scope, ClassID: r.ClassID, SchoolID: r.SchoolID, LevelID: r.LevelID, TeacherID: r.AuthorID})
 	if err != nil {
 		return Review{}, fmt.Errorf("question audience: %w", err)
 	}
@@ -307,9 +307,10 @@ func progressOf(rv Review) progressJSON {
 		}
 	}
 	p.NeedsFeedback = p.Answered - p.Reviewed
-	// A question to all of Maple's learners at a level has no class to count against.
-	if rv.Post.Scope == "class" || rv.Post.Scope == "school_level" {
-		audience, waiting := len(rv.Audience), len(rv.waiting())
+	// The class counts everyone who answered and the teacher's learners who haven't yet.
+	if rv.Post.Scope == "class" || rv.Post.Scope == "school_level" || rv.Post.Scope == "maple_level" {
+		waiting := len(rv.waiting())
+		audience := p.Answered + waiting
 		p.Audience, p.NotAnswered = &audience, &waiting
 	}
 	return p

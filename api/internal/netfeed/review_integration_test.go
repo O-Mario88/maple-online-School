@@ -161,3 +161,23 @@ func TestAFeedbackDraftWaitsForTheTeacherAndGoesWhenTheFeedbackIsSent(t *testing
 		t.Errorf("sending the feedback clears the draft: %q", got)
 	}
 }
+
+func TestAQuestionToAllOfMapleCountsTheTeachersOwnLearnersAtThatLevel(t *testing.T) {
+	x := newWorld(t)
+	code, q := x.post(x.teacher, map[string]any{"kind": "question", "scope": "maple_level", "level": x.p5, "subject": "Science",
+		"title": "Why do plants need sunlight to grow?", "body": "Explain in 3–5 sentences.", "answers_visible": "teacher_only"})
+	if code != http.StatusCreated {
+		t.Fatalf("the teacher asks all of Maple's P5: %d %v", code, q)
+	}
+	id := testkit.ID(q)
+	x.answerAs(x.far, id, "Light gives the plant energy.")
+	_, r := x.review(x.teacher, id)
+	p := r["progress"].(map[string]any)
+	// Their own P5 learner hasn't answered; the far learner, who isn't theirs, has.
+	if num(p, "audience") != 2 || num(p, "answered") != 1 || num(p, "not_answered") != 1 {
+		t.Errorf("progress counts the teacher's own P5 learners and whoever answered: %v", p)
+	}
+	if code, out := x.Call(x.teacher, http.MethodPost, fmt.Sprintf("/api/v1/network/posts/%d/remind/", id), nil); code != http.StatusOK || num(out, "reminded") != 1 {
+		t.Errorf("only their own learner who hasn't answered is reminded: %d %v", code, out)
+	}
+}

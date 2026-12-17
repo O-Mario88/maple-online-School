@@ -530,24 +530,28 @@ const questionAudience = `-- name: QuestionAudience :many
 SELECT DISTINCT e.student_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
 WHERE e.status = 'active' AND (
   ($1::text = 'class' AND c.id = $2)
-  OR ($1::text = 'school_level' AND c.institution_id = $3 AND c.class_level_id = $4))
+  OR ($1::text = 'school_level' AND c.institution_id = $3 AND c.class_level_id = $4)
+  OR ($1::text = 'maple_level' AND c.teacher_id = $5 AND c.class_level_id = $4))
 ORDER BY e.student_id
 `
 
 type QuestionAudienceParams struct {
-	Scope    string
-	ClassID  pgtype.Int8
-	SchoolID pgtype.Int8
-	LevelID  pgtype.Int8
+	Scope     string
+	ClassID   pgtype.Int8
+	SchoolID  pgtype.Int8
+	LevelID   pgtype.Int8
+	TeacherID int64
 }
 
-// The learners a question went to: its class's, or its school level's; none for a question to all of Maple.
+// The learners a question went to that its teacher answers for: its class's, its school level's, or, for a
+// question to all of Maple at a level, the asking teacher's own learners at that level.
 func (q *Queries) QuestionAudience(ctx context.Context, arg QuestionAudienceParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, questionAudience,
 		arg.Scope,
 		arg.ClassID,
 		arg.SchoolID,
 		arg.LevelID,
+		arg.TeacherID,
 	)
 	if err != nil {
 		return nil, err
