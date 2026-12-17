@@ -85,3 +85,11 @@ function portalMode(portal: Portal, designed: readonly Mode[] | undefined): Mode
     tile: card?.tile,
   };
 }
+
+/**
+ * The mode a portal starts in when none is chosen: for a teacher, a school's mode before their own tutoring (the
+ * real app opens their first school, else their personal teaching); otherwise the portal's first mode.
+ */
+export function startingMode(modes: readonly Mode[], portal: Portal): Mode | undefined {
+  return modes.find((m) => m.portal === portal && m.key.startsWith('school-teacher')) ?? modes.find((m) => m.portal === portal);
+}
