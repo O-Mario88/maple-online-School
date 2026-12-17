@@ -187,14 +187,17 @@ export function LiveTeacherGradingScreen({
 
 export function SampleTeacherGradingScreen({
   g,
+  dueAt,
   embedded = false,
   onOpenCreate,
 }: {
   g: SpeedGrader;
+  /** The board's due date for the set, where the board is drawn beside the grader. */
+  dueAt?: string;
   embedded?: boolean;
   onOpenCreate?: () => void;
 }) {
-  const base = useMemo(() => fromMock(g), [g]);
+  const base = useMemo(() => fromMock(g, dueAt), [g, dueAt]);
   const [submissions, setSubmissions] = useState<GradingSubmission[]>([...base.submissions]);
 
   const vm = useMemo<GradingViewModel>(() => {

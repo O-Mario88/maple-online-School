@@ -59,6 +59,11 @@ export const speedGrader = {
       highlight: 'Check sign of c = −12 in 4ac (should be +48, discriminant = 64).',
     },
   ] as SpeedGraderStep[],
+  /** The teacher's other work with submissions waiting: with this set's, the home's "12 submissions waiting". */
+  alsoWaiting: [
+    { title: 'Quadratic Equations – Problem Set 1', submitted: 3, graded: 0 },
+    { title: 'Chemical Reactions — Quick Concept Quiz', submitted: 1, graded: 0 },
+  ],
   totalSubmissions: 28,
   toGradeCount: 14,
   gradedCount: 10,

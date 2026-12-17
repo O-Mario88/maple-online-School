@@ -262,13 +262,14 @@ export function fromApi(data: components['schemas']['TeacherGradingPage']): Grad
   };
 }
 
-export function fromMock(g: SpeedGrader): GradingViewModel {
+/** The sample as the grader shows it; dueAt is the board's date for the set, where the board is drawn beside it. */
+export function fromMock(g: SpeedGrader, dueAt: string = g.dueAt): GradingViewModel {
   const activeAssignment: GradingAssignment = {
     id: 1,
     title: g.title,
     instructions: g.prompt,
     maxScore: 100,
-    dueAt: g.dueAt,
+    dueAt,
     totalSubmissions: g.submissions.length,
     gradedCount: g.submissions.filter((s) => s.status === 'Graded').length,
   };
@@ -297,8 +298,17 @@ export function fromMock(g: SpeedGrader): GradingViewModel {
     };
   });
   const graded = submissions.filter((s) => s.status === 'graded').length;
+  const others: GradingAssignment[] = g.alsoWaiting.map((w, i) => ({
+    id: i + 2,
+    title: w.title,
+    instructions: '',
+    maxScore: 100,
+    dueAt: null,
+    totalSubmissions: w.submitted,
+    gradedCount: w.graded,
+  }));
   return {
-    assignments: [activeAssignment],
+    assignments: [activeAssignment, ...others],
     activeAssignment,
     counts: { toGrade: submissions.length - graded, graded, total: submissions.length },
     submissions,

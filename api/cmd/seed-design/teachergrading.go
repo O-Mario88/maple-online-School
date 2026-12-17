@@ -184,7 +184,7 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 				VALUES ('assignment', 'teacher', 100.00, $1, $2, $3, true, $4, $5)
 				RETURNING id
 			`, now.Add(-5*24*time.Hour), teacherID, g.prompt,
-				g.title, now.Add(3*24*time.Hour)).Scan(&assessmentID); err != nil {
+				g.title, graderDue(cards, g.title, now)).Scan(&assessmentID); err != nil {
 				return fmt.Errorf("create speed-grader assessment: %w", err)
 			}
 		} else if err != nil {
@@ -192,9 +192,9 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 		} else {
 			if _, err := tx.Exec(ctx, `
 				UPDATE assessments_assessment
-				SET instructions = $2, due_at = COALESCE(due_at, $3), is_published = true
+				SET instructions = $2, due_at = $3, is_published = true
 				WHERE id = $1
-			`, assessmentID, g.prompt, now.Add(3*24*time.Hour)); err != nil {
+			`, assessmentID, g.prompt, graderDue(cards, g.title, now)); err != nil {
 				return fmt.Errorf("update speed-grader assessment: %w", err)
 			}
 		}
@@ -298,6 +298,16 @@ func seedTeacherGrading(ctx context.Context, pool *pgxpool.Pool, pages pagesExpo
 }
 
 // teacherAssignmentCard is one of the sample's cards on the Assignments board (teacher.assignmentBuilder.assignments).
+// graderDue is when the grader's set falls due: its board card's date, or in three days when the board has no card.
+func graderDue(cards []teacherAssignmentCard, title string, now time.Time) time.Time {
+	for _, c := range cards {
+		if c.title == title {
+			return c.dueAt
+		}
+	}
+	return now.Add(3 * 24 * time.Hour)
+}
+
 type teacherAssignmentCard struct {
 	title, instructions string
 	maxScore            int
