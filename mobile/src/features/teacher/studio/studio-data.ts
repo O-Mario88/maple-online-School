@@ -12,7 +12,7 @@ import type { TeacherDest } from '@/lib/teacher-home';
 import type { LevelTone, StudioLevel, StudioNew } from '@/mock/teacher-studio';
 
 import { type ApiChange, statusLabel } from '../course/course-data';
-import { STUDIO_FRAME } from './studio-frame';
+import { STUDIO_FRAME, STUDIO_PROMO } from './studio-frame';
 
 type ApiCourse = components['schemas']['TeacherCourse'];
 type ApiFile = components['schemas']['TeacherCourseFile'];
@@ -22,37 +22,6 @@ type ApiLessonRef = ApiCourse['modules'][number]['lessons'][number];
 const EDITOR = '/teach/course-editor';
 /** Templates are the teacher's own subjects, at most this many. */
 const MAX_TEMPLATES = 6;
-
-const WORDS: StudioNew['words'] = {
-  sideTitle: 'Subject Studio',
-  title: 'Create a New Subject',
-  subtitle: 'Choose a subject and class, and Maple builds a three-level draft from its curriculum.',
-  how: [
-    'Choose the subject and class level. Your own classes come first.',
-    "Maple puts the curriculum's topics in order in three levels, one lesson for each topic, tagged with its competency.",
-    'Add your file, link or notes, check everything, change what you like, then publish. Nothing goes live until you say so.',
-  ],
-  phoneTitle: 'Subject Studio',
-  phoneSub: "Build a subject from Maple's curriculum in seconds.",
-  processing: 'Building Your Draft',
-  processingSub: "Maple builds the draft from its curriculum topics for the subject you chose.",
-  building: 'Building your draft…',
-  buildingSub: 'This takes a few seconds.',
-  done: 'Draft ready to review!',
-  reviewWaiting: 'Your draft appears here as soon as it is built.',
-  reviewDone: "Your draft is built from Maple's curriculum. Edit the lessons, quizzes and settings before publishing.",
-  search: 'Search documents, topics, or subjects...',
-  times: false,
-};
-
-const STEPS: StudioNew['steps'] = [
-  { label: 'Reading the curriculum topics...', phone: 'Reading topics...', at: 2 },
-  { label: 'Putting the topics in order...', phone: 'Ordering topics...', at: 8 },
-  { label: 'Splitting them into three levels...', phone: 'Making three levels...', at: 18 },
-  { label: 'Making a lesson for each topic...', phone: 'Making lessons...', at: 32 },
-  { label: 'Adding objectives and competency tags...', phone: 'Adding competency tags...', at: 45 },
-  { label: 'Saving your draft...', phone: 'Done!', at: 58 },
-];
 
 const LEVEL_LOOK: readonly { tag: string; tone: LevelTone }[] = [
   { tag: 'Beginner', tone: 'green' },
@@ -145,8 +114,6 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
   const first = course?.modules.flatMap((m) => m.lessons)[0];
   return {
     ...STUDIO_FRAME,
-    words: WORDS,
-    steps: STEPS,
     sampleFile: '',
     course: {
       title: course?.title ?? 'No subject built yet',
@@ -169,11 +136,7 @@ export function studioFromApi({ course, files, choices, link = (path) => path }:
       .filter((c) => c.mine)
       .slice(0, MAX_TEMPLATES)
       .map((c) => ({ title: `${c.subject} ${c.level}`, detail: `${c.topics} topics · three levels · your class`, key: choiceKey(c) })),
-    promo: {
-      robot: STUDIO_FRAME.robot,
-      spark: STUDIO_FRAME.spark,
-      title: "Build a subject\nfrom Maple's\ncurriculum in seconds.",
-      points: ['Every topic in order', 'Three levels', 'Competency tags', 'Your files, links and notes', 'Edit before you publish'],
-    },
+    promo: STUDIO_PROMO,
+    subjects: choices.map((c) => ({ key: choiceKey(c), label: choiceLabel(c) })),
   };
 }

@@ -112,3 +112,26 @@ describe('Teach › Studio on the API', () => {
     expect(sourceNotes('Mathematics S1')).toBeNull();
   });
 });
+
+describe("Studio's design is today's page (approved 17 Dec 2026)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the sample is only read here
+  const { studioNew } = require('@/mock/teacher-studio') as typeof import('@/mock/teacher-studio');
+  const real = studioFromApi({ course: null, files: [], choices: [] });
+
+  test('the design build says what the real build says: no AI wording', () => {
+    expect(studioNew.words).toEqual(real.words);
+    expect(studioNew.steps).toEqual(real.steps);
+    expect(studioNew.promo).toEqual(real.promo);
+    expect(JSON.stringify([studioNew.words, studioNew.steps, studioNew.promo])).not.toMatch(/\bAI\b/);
+  });
+
+  test('the design build offers the subject-and-class choice, the teacher’s own classes first', () => {
+    expect(studioNew.subjects.length).toBeGreaterThan(1);
+    expect(studioNew.subjects[0].label).toMatch(/\(your class\)$/);
+  });
+
+  test('a real build lists the subjects it can build from', () => {
+    const c = { subject_id: 1, class_level_id: 3, subject: 'Mathematics', level: 'S3', topics: 21, mine: true };
+    expect(studioFromApi({ course: null, files: [], choices: [c] }).subjects).toEqual([{ key: '1:3', label: 'Mathematics · S3 (your class)' }]);
+  });
+});

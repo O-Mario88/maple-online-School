@@ -33,11 +33,12 @@ export interface StudioRun {
   build?: (key: string) => void;
 }
 
-/** Plays the AI processing steps for a chosen source. It opens finished, as the reference shows. */
+/** Plays the build steps for a chosen source, with the subject-and-class choice. It opens finished, as the reference shows. */
 export function useStudioRun(s: StudioNew): StudioRun {
   const last = s.steps[s.steps.length - 1].at;
   const [elapsed, setElapsed] = useState(last);
   const [source, setSource] = useState(s.sampleFile);
+  const [picked, setPicked] = useState(s.subjects[0]?.key);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => {
     if (timer.current) clearInterval(timer.current);
@@ -63,7 +64,9 @@ export function useStudioRun(s: StudioNew): StudioRun {
     },
     [last],
   );
-  return { elapsed, running: elapsed < last, source, start };
+  const chosen = s.subjects.find((o) => o.key === picked);
+  const choice = chosen ? { value: chosen.label, options: s.subjects, choose: setPicked } : undefined;
+  return { elapsed, running: elapsed < last, source, start, choice };
 }
 
 function StepHead({ n, title, sub, compact = false }: { n: number; title: string; sub: string; compact?: boolean }) {

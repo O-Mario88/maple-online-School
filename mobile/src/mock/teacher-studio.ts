@@ -1,9 +1,9 @@
-/** Sample data for the AI course studio reference: an O-Level Mathematics course built from a syllabus. */
+/** Sample data for the course studio reference: an O-Level Mathematics course built from Maple's curriculum. */
 import type { Picture } from '@/components/picture';
 import type { IconName } from '@/lib/icons';
 import type { TeacherDest } from '@/lib/teacher-home';
 
-import { STUDIO_FRAME } from '@/features/teacher/studio/studio-frame';
+import { STUDIO_FRAME, STUDIO_PROMO } from '@/features/teacher/studio/studio-frame';
 
 import { photos } from './photos';
 
@@ -38,41 +38,13 @@ export interface StudioLevel {
 }
 
 export const studioNew = {
-  /** The page's words: the sample's describe its AI; real builds say what they do. */
-  words: {
-    sideTitle: 'AI Subject Studio',
-    title: 'Create a New Subject with AI',
-    subtitle: 'Upload your content or paste a link and let AI build a complete, interactive subject in 60 seconds.',
-    how: [
-      'Add your content: a syllabus, worksheet, past paper, playlist or class link.',
-      'The AI reads it and builds three levels of lessons, quizzes and competency tags in about a minute.',
-      'Check everything, change what you like, then publish. Nothing goes live until you say so.',
-    ],
-    phoneTitle: 'AI Subject Studio',
-    phoneSub: 'Turn any content into an interactive subject in 60 seconds.',
-    processing: 'AI Processing',
-    processingSub: 'Our AI analyses your content and generates a complete subject.',
-    building: 'Building your subject…',
-    buildingSub: 'This takes about a minute.',
-    done: 'Subject generated in 60 seconds!',
-    reviewWaiting: 'Your subject appears here as soon as AI processing finishes.',
-    reviewDone: 'Your subject has been generated. You can edit the content, quizzes, and settings before publishing.',
-    search: 'Search documents, topics, or subjects...',
-    /** Whether each processing step shows the seconds it took. */
-    times: true,
-  },
+  /** The page's words and build steps, the same as a real build's. */
+  words: STUDIO_FRAME.words,
   sources: STUDIO_FRAME.sources,
   sampleFile: 'O-Level Mathematics syllabus (Cambridge 4024).pdf',
   supported: STUDIO_FRAME.supported,
   linkSources: STUDIO_FRAME.linkSources,
-  steps: [
-    { label: 'Reading and analysing content...', phone: 'Analysing content...', at: 2 },
-    { label: 'Identifying key topics and competencies...', phone: 'Identifying key topics...', at: 8 },
-    { label: 'Generating 3-level subject structure...', phone: 'Generating subject structure...', at: 18 },
-    { label: 'Creating interactive quizzes...', phone: 'Creating quizzes...', at: 32 },
-    { label: 'Adding learning objectives and tags...', phone: 'Adding competency tags...', at: 45 },
-    { label: 'Almost ready...', phone: 'Done!', at: 58 },
-  ],
+  steps: STUDIO_FRAME.steps,
   course: {
     title: 'O-Level Mathematics',
     status: 'Draft',
@@ -148,17 +120,21 @@ export const studioNew = {
   /** Where the subject builder opens the subject. */
   editTo: '/teach/course-editor' as TeacherDest,
   nav: STUDIO_FRAME.nav,
+  // Templates are the teacher's own subjects, as a real build lists them.
   templates: [
-    { title: 'Past-paper bootcamp', detail: '4 weeks · timed papers with walkthroughs' },
-    { title: 'Full-term syllabus subject', detail: '3 levels · lessons, quizzes and tags' },
-    { title: 'Revision sprint', detail: '10 short lessons · daily quizzes' },
+    { title: 'Mathematics S3', detail: '6 topics · three levels · your class', key: '2:13' },
   ] as { title: string; detail: string; key?: string }[],
-  promo: {
-    title: 'Turn any content\ninto an interactive\ncourse in 60 seconds.',
-    points: ['PDF, Word, PPT, Images', 'Past papers & worksheets', 'YouTube playlists', 'Google Classroom links', 'Auto quizzes & tags'],
-    robot: STUDIO_FRAME.robot,
-    spark: STUDIO_FRAME.spark,
-  },
+  promo: STUDIO_PROMO,
+  /** Step 1's subject-and-class choice: the subjects the design teacher can build from, her own class first. */
+  subjects: [
+    { key: '2:13', label: 'Mathematics · S3 (your class)' },
+    { key: '2:10', label: 'Mathematics · P7' },
+    { key: '2:11', label: 'Mathematics · S1' },
+    { key: '9:13', label: 'Biology · S3' },
+    { key: '10:13', label: 'Chemistry · S3' },
+    { key: '1:13', label: 'English · S3' },
+    { key: '11:13', label: 'Physics · S3' },
+  ] as { key: string; label: string }[],
 };
 
 export type StudioNew = typeof studioNew;
