@@ -14,6 +14,7 @@ import type { LibraryItem, LibraryShelf } from '@/lib/library/library';
 const mockShelf: LibraryShelf = { saved: 0, bookmarks: 0, notes: 0, recently_viewed: 0, levels: [], finished: [], subjects: [] };
 const mockEmptyHub = libraryHubFrom({ items: [], continueReading: [], assigned: [], shelf: mockShelf, apiBase: '' });
 let mockHub = mockEmptyHub;
+let mockRole = 'student';
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 
@@ -55,7 +56,7 @@ const BOOK: LibraryItem = {
 jest.mock('@/lib/mock', () => ({ mockData: () => null }));
 jest.mock('@/lib/auth/auth-context', () => ({
   ...jest.requireActual('@/lib/auth/auth-context'),
-  useMe: () => ({ data: { id: 1, role: 'student', full_name: 'Test Learner', memberships: [], children: [] }, isPending: false, error: null }),
+  useMe: () => ({ data: { id: 1, role: mockRole, full_name: 'Test Learner', memberships: [], children: [] }, isPending: false, error: null }),
 }));
 jest.mock('@/lib/library/live', () => ({
   ...jest.requireActual('@/lib/library/live'),
@@ -139,5 +140,20 @@ describe('the Library opened on one kind of resource', () => {
     mockParams = { type: 'Spaceships' };
     await draw();
     expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Library for a teacher', () => {
+  afterEach(() => {
+    mockRole = 'student';
+  });
+
+  it('is the designed library everyone sees, with the staff tools on their own page', async () => {
+    mockRole = 'teacher';
+    mockHub = libraryHubFrom({ items: [BOOK], continueReading: [], assigned: [], shelf: mockShelf, apiBase: 'https://api.maple.test' });
+    await draw();
+    expect(screen.getAllByRole('link', { name: /Our Environment/ }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/nothing in progress yet/i)).toBeTruthy();
+    expect(screen.queryByText('For Teachers')).toBeNull();
   });
 });

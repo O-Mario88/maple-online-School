@@ -285,6 +285,13 @@ func seedLearnerLibrary(s *seeder, pages pagesExport, appRoot string, now time.T
 	if err := s.libraryShelf(l, items, p.learner); err != nil {
 		return err
 	}
+	// The design draws the same Digital Library for the design teacher, so they have the sample's shelf and reading too.
+	if err := s.libraryProgress(l, items, p.teacher, now); err != nil {
+		return err
+	}
+	if err := s.libraryShelf(l, items, p.teacher); err != nil {
+		return err
+	}
 	return s.librarySubjects(l.subjects, p)
 }
 
@@ -356,6 +363,14 @@ func (s *seeder) approveLibraryBook(item string, b libraryBook, topic *int64, ad
 
 // libraryReading gives the design learner the sample's reading in progress and finished, and their class teacher's picks.
 func (s *seeder) libraryReading(l librarySeed, items map[string]string, learner int64, now time.Time) error {
+	if err := s.libraryProgress(l, items, learner, now); err != nil {
+		return err
+	}
+	return s.libraryPicks(l, items, learner, now)
+}
+
+// libraryProgress gives a reader the sample's reading in progress and finished.
+func (s *seeder) libraryProgress(l librarySeed, items map[string]string, learner int64, now time.Time) error {
 	for _, r := range l.reading {
 		at := now.Add(-r.ago)
 		var completed *time.Time
@@ -370,9 +385,14 @@ func (s *seeder) libraryReading(l librarySeed, items map[string]string, learner 
 			  completed_at = $5, status = $8`,
 			r.percent, r.finished, at.Add(-24*time.Hour), at, completed, items[r.id], learner, status)
 		if err != nil {
-			return fmt.Errorf("the learner's reading of %s: %w", r.id, err)
+			return fmt.Errorf("the reading of %s by user %d: %w", r.id, learner, err)
 		}
 	}
+	return nil
+}
+
+// libraryPicks puts the sample's teacher picks on the design learner's reading list, set by their class teacher.
+func (s *seeder) libraryPicks(l librarySeed, items map[string]string, learner int64, now time.Time) error {
 	var class, teacher int64
 	if err := s.pool.QueryRow(s.ctx, `SELECT c.id, c.teacher_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
 		WHERE e.student_id = $1 AND e.status = 'active' ORDER BY c.class_level_id DESC, c.id LIMIT 1`, learner).Scan(&class, &teacher); err != nil {
