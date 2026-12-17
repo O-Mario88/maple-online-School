@@ -35,10 +35,11 @@ SELECT count(*) FROM media_files WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND owner
 
 -- name: CreatePost :one
 INSERT INTO net_posts (author_id, author_school_id, kind, scope, class_id, school_id, level_id, subject, title, body,
-                       answers_visible, due_at, images, resource_media, resource_name, resource_size, resource_kind, status)
+                       answers_visible, due_at, images, resource_media, resource_name, resource_size, resource_kind, status, key_concepts)
 VALUES (sqlc.arg(author), sqlc.narg(author_school), sqlc.arg(kind), sqlc.arg(scope), sqlc.narg(class), sqlc.narg(school), sqlc.narg(level),
         sqlc.arg(subject), sqlc.arg(title), sqlc.arg(body), sqlc.arg(answers_visible), sqlc.narg(due_at), sqlc.arg(images)::uuid[],
-        sqlc.narg(resource_media), sqlc.arg(resource_name), sqlc.arg(resource_size), sqlc.arg(resource_kind), sqlc.arg(status))
+        sqlc.narg(resource_media), sqlc.arg(resource_name), sqlc.arg(resource_size), sqlc.arg(resource_kind), sqlc.arg(status),
+        sqlc.arg(key_concepts)::text[])
 RETURNING id;
 
 -- name: VisiblePosts :many
@@ -46,6 +47,7 @@ RETURNING id;
 -- (or the viewer wrote it), the viewer hasn't reported it, and its scope allows the viewer.
 SELECT p.id, p.author_id, p.author_school_id, p.kind, p.scope, p.class_id, p.school_id, p.level_id, p.subject, p.title, p.body,
        p.answers_visible, p.due_at, p.images, p.resource_media, p.resource_name, p.resource_size, p.resource_kind, p.status, p.created_at,
+       p.key_concepts, p.banner_media, p.closed_at, p.reminded_at,
        u.full_name AS author_name, u.role AS author_role,
        COALESCE(si.name, '')::text AS school_name, COALESCE(si.school_level, '')::text AS school_kind,
        (si.id IS NOT NULL AND EXISTS (SELECT 1 FROM network_profiles np WHERE np.school_id = si.id AND np.verified_at IS NOT NULL)) AS school_verified,
@@ -116,7 +118,7 @@ RETURNING id;
 
 -- name: AnswersFor :many
 -- A question's answers, oldest first, with each learner's display name (never their contact details).
-SELECT a.id, a.learner_id, u.full_name AS learner_name, a.body, a.helpful, a.feedback, a.feedback_at, a.created_at
+SELECT a.id, a.learner_id, u.full_name AS learner_name, a.body, a.helpful, a.feedback, a.feedback_at, a.created_at, a.feedback_draft
 FROM net_answers a JOIN accounts_user u ON u.id = a.learner_id
 WHERE a.post_id = $1
 ORDER BY a.created_at, a.id
@@ -126,7 +128,7 @@ LIMIT 200;
 SELECT a.post_id, p.author_id, a.learner_id FROM net_answers a JOIN net_posts p ON p.id = a.post_id WHERE a.id = $1;
 
 -- name: SetFeedback :exec
-UPDATE net_answers SET feedback = $2, helpful = $3, feedback_at = now() WHERE id = $1;
+UPDATE net_answers SET feedback = $2, helpful = $3, feedback_at = now(), feedback_draft = '' WHERE id = $1;
 
 -- name: AddReaction :exec
 INSERT INTO net_reactions (post_id, user_id, kind) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;
@@ -181,3 +183,31 @@ INSERT INTO net_follows (user_id, school_id) VALUES ($1, $2) ON CONFLICT DO NOTH
 
 -- name: Unfollow :exec
 DELETE FROM net_follows WHERE user_id = $1 AND school_id = $2;
+
+-- name: QuestionClass :one
+-- The class a question went to, as its review names it ('' for a question to a whole level).
+SELECT COALESCE((SELECT c.title FROM classes_class c WHERE c.id = sqlc.narg(class_id)), '')::text AS title;
+
+-- name: QuestionAudience :many
+-- The learners a question went to: its class's, or its school level's; none for a question to all of Maple.
+SELECT DISTINCT e.student_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+WHERE e.status = 'active' AND (
+  (sqlc.arg(scope)::text = 'class' AND c.id = sqlc.narg(class_id))
+  OR (sqlc.arg(scope)::text = 'school_level' AND c.institution_id = sqlc.narg(school_id) AND c.class_level_id = sqlc.narg(level_id)))
+ORDER BY e.student_id;
+
+-- name: SetHelpful :exec
+UPDATE net_answers SET helpful = $2 WHERE id = $1;
+
+-- name: EditQuestion :exec
+UPDATE net_posts SET title = sqlc.arg(title), body = sqlc.arg(body), due_at = sqlc.narg(due_at), key_concepts = sqlc.arg(key_concepts)::text[],
+  closed_at = CASE WHEN NOT sqlc.arg(closed)::boolean THEN NULL ELSE COALESCE(closed_at, now()) END
+WHERE id = sqlc.arg(id);
+
+-- name: MarkReminded :one
+-- Stamps a reminder unless one went out in the last hour; no row means it is too soon.
+UPDATE net_posts SET reminded_at = now() WHERE id = $1 AND (reminded_at IS NULL OR reminded_at < now() - interval '1 hour')
+RETURNING reminded_at;
+
+-- name: SetFeedbackDraft :exec
+UPDATE net_answers SET feedback_draft = $2 WHERE id = $1;

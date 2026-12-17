@@ -31,6 +31,8 @@ type Input struct {
 	Images                               []pgtype.UUID
 	Resource                             *ResourceInput
 	Concept                              *Concept
+	// KeyConcepts are what a question's answers should mention; the teacher's review counts them.
+	KeyConcepts []string
 }
 
 type ResourceInput struct {
@@ -145,6 +147,10 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 	arg := dbgen.CreatePostParams{
 		Author: v.ID, AuthorSchool: int8(in.AsSchool), Kind: in.Kind, Scope: in.Scope, Class: int8(in.Class), School: int8(in.School), Level: int8(in.Level),
 		Subject: in.Subject, Title: in.Title, Body: in.Body, AnswersVisible: in.AnswersVisible, Images: in.Images, Status: status,
+		KeyConcepts: in.KeyConcepts,
+	}
+	if arg.KeyConcepts == nil {
+		arg.KeyConcepts = []string{}
 	}
 	if arg.Images == nil {
 		arg.Images = []pgtype.UUID{}
@@ -168,7 +174,7 @@ func (s *PostgresStore) Create(ctx context.Context, v Viewer, in Input) (int64, 
 }
 
 func asPost(r dbgen.VisiblePostsRow) Post {
-	p := Post{Author: r.AuthorID, Kind: r.Kind, Scope: r.Scope, Level: r.LevelID.Int64, AnswersVisible: r.AnswersVisible}
+	p := Post{Author: r.AuthorID, Kind: r.Kind, Scope: r.Scope, Level: r.LevelID.Int64, AnswersVisible: r.AnswersVisible, Closed: r.ClosedAt.Valid}
 	if r.DueAt.Valid {
 		due := r.DueAt.Time
 		p.Due = &due

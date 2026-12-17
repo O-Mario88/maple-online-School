@@ -63,6 +63,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(prefix+"trending/", h.trending)
 		r.Get(prefix+"posts/{id}/", h.one)
 		r.Get(prefix+"posts/{id}/answers/", h.answers)
+		r.Get(prefix+"posts/{id}/review/", h.review)
 		r.Get(prefix+"posts/{id}/comments/", h.comments)
 		r.Get(prefix+"moderation/", h.queue)
 		r.Group(func(r chi.Router) {
@@ -70,6 +71,10 @@ func (h *Handler) Mount(r chi.Router) {
 			r.Post(prefix+"posts/", h.create)
 			r.Post(prefix+"posts/{id}/answers/", h.answer)
 			r.Post(prefix+"answers/{id}/feedback/", h.feedback)
+			r.Put(prefix+"answers/{id}/helpful/", h.helpful)
+			r.Put(prefix+"answers/{id}/draft/", h.draft)
+			r.Patch(prefix+"posts/{id}/question/", h.editQuestion)
+			r.Post(prefix+"posts/{id}/remind/", h.remind)
 			r.Post(prefix+"posts/{id}/share/", h.share)
 			r.Put(prefix+"posts/{id}/reactions/{kind}/", h.react(true))
 			r.Delete(prefix+"posts/{id}/reactions/{kind}/", h.react(false))
@@ -203,6 +208,7 @@ type createJSON struct {
 	DueAt          *time.Time `json:"due_at"`
 	Images         []string   `json:"images"`
 	Concept        *Concept   `json:"concept"`
+	KeyConcepts    []string   `json:"key_concepts"`
 	Resource       *struct {
 		Media string `json:"media"`
 		Name  string `json:"name"`
@@ -247,6 +253,11 @@ func (c createJSON) input() (Input, string) {
 		}
 		in.Images = append(in.Images, u)
 	}
+	concepts, ok := cleanConcepts(c.KeyConcepts)
+	if !ok {
+		return Input{}, keyConceptsProblem
+	}
+	in.KeyConcepts = concepts
 	if c.Concept != nil {
 		concept, problem := c.Concept.clean()
 		if problem != "" {

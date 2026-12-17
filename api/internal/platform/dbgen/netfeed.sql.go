@@ -82,7 +82,7 @@ func (q *Queries) AnswerPost(ctx context.Context, id int64) (AnswerPostRow, erro
 }
 
 const answersFor = `-- name: AnswersFor :many
-SELECT a.id, a.learner_id, u.full_name AS learner_name, a.body, a.helpful, a.feedback, a.feedback_at, a.created_at
+SELECT a.id, a.learner_id, u.full_name AS learner_name, a.body, a.helpful, a.feedback, a.feedback_at, a.created_at, a.feedback_draft
 FROM net_answers a JOIN accounts_user u ON u.id = a.learner_id
 WHERE a.post_id = $1
 ORDER BY a.created_at, a.id
@@ -90,14 +90,15 @@ LIMIT 200
 `
 
 type AnswersForRow struct {
-	ID          int64
-	LearnerID   int64
-	LearnerName string
-	Body        string
-	Helpful     bool
-	Feedback    string
-	FeedbackAt  pgtype.Timestamptz
-	CreatedAt   pgtype.Timestamptz
+	ID            int64
+	LearnerID     int64
+	LearnerName   string
+	Body          string
+	Helpful       bool
+	Feedback      string
+	FeedbackAt    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	FeedbackDraft string
 }
 
 // A question's answers, oldest first, with each learner's display name (never their contact details).
@@ -119,6 +120,7 @@ func (q *Queries) AnswersFor(ctx context.Context, postID int64) ([]AnswersForRow
 			&i.Feedback,
 			&i.FeedbackAt,
 			&i.CreatedAt,
+			&i.FeedbackDraft,
 		); err != nil {
 			return nil, err
 		}
@@ -212,10 +214,11 @@ func (q *Queries) CreateAnswer(ctx context.Context, arg CreateAnswerParams) (int
 
 const createPost = `-- name: CreatePost :one
 INSERT INTO net_posts (author_id, author_school_id, kind, scope, class_id, school_id, level_id, subject, title, body,
-                       answers_visible, due_at, images, resource_media, resource_name, resource_size, resource_kind, status)
+                       answers_visible, due_at, images, resource_media, resource_name, resource_size, resource_kind, status, key_concepts)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13::uuid[],
-        $14, $15, $16, $17, $18)
+        $14, $15, $16, $17, $18,
+        $19::text[])
 RETURNING id
 `
 
@@ -238,6 +241,7 @@ type CreatePostParams struct {
 	ResourceSize   string
 	ResourceKind   string
 	Status         string
+	KeyConcepts    []string
 }
 
 func (q *Queries) CreatePost(ctx context.Context, arg CreatePostParams) (int64, error) {
@@ -260,10 +264,38 @@ func (q *Queries) CreatePost(ctx context.Context, arg CreatePostParams) (int64, 
 		arg.ResourceSize,
 		arg.ResourceKind,
 		arg.Status,
+		arg.KeyConcepts,
 	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const editQuestion = `-- name: EditQuestion :exec
+UPDATE net_posts SET title = $1, body = $2, due_at = $3, key_concepts = $4::text[],
+  closed_at = CASE WHEN NOT $5::boolean THEN NULL ELSE COALESCE(closed_at, now()) END
+WHERE id = $6
+`
+
+type EditQuestionParams struct {
+	Title       string
+	Body        string
+	DueAt       pgtype.Timestamptz
+	KeyConcepts []string
+	Closed      bool
+	ID          int64
+}
+
+func (q *Queries) EditQuestion(ctx context.Context, arg EditQuestionParams) error {
+	_, err := q.db.Exec(ctx, editQuestion,
+		arg.Title,
+		arg.Body,
+		arg.DueAt,
+		arg.KeyConcepts,
+		arg.Closed,
+		arg.ID,
+	)
+	return err
 }
 
 const follow = `-- name: Follow :exec
@@ -339,6 +371,19 @@ func (q *Queries) LearnerPlaces(ctx context.Context, studentID int64) ([]Learner
 		return nil, err
 	}
 	return items, nil
+}
+
+const markReminded = `-- name: MarkReminded :one
+UPDATE net_posts SET reminded_at = now() WHERE id = $1 AND (reminded_at IS NULL OR reminded_at < now() - interval '1 hour')
+RETURNING reminded_at
+`
+
+// Stamps a reminder unless one went out in the last hour; no row means it is too soon.
+func (q *Queries) MarkReminded(ctx context.Context, id int64) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, markReminded, id)
+	var reminded_at pgtype.Timestamptz
+	err := row.Scan(&reminded_at)
+	return reminded_at, err
 }
 
 const memberSchools = `-- name: MemberSchools :many
@@ -481,6 +526,59 @@ func (q *Queries) PostPlace(ctx context.Context, id int64) (int64, error) {
 	return school_id, err
 }
 
+const questionAudience = `-- name: QuestionAudience :many
+SELECT DISTINCT e.student_id FROM classes_classenrollment e JOIN classes_class c ON c.id = e.enrolled_class_id
+WHERE e.status = 'active' AND (
+  ($1::text = 'class' AND c.id = $2)
+  OR ($1::text = 'school_level' AND c.institution_id = $3 AND c.class_level_id = $4))
+ORDER BY e.student_id
+`
+
+type QuestionAudienceParams struct {
+	Scope    string
+	ClassID  pgtype.Int8
+	SchoolID pgtype.Int8
+	LevelID  pgtype.Int8
+}
+
+// The learners a question went to: its class's, or its school level's; none for a question to all of Maple.
+func (q *Queries) QuestionAudience(ctx context.Context, arg QuestionAudienceParams) ([]int64, error) {
+	rows, err := q.db.Query(ctx, questionAudience,
+		arg.Scope,
+		arg.ClassID,
+		arg.SchoolID,
+		arg.LevelID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var student_id int64
+		if err := rows.Scan(&student_id); err != nil {
+			return nil, err
+		}
+		items = append(items, student_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const questionClass = `-- name: QuestionClass :one
+SELECT COALESCE((SELECT c.title FROM classes_class c WHERE c.id = $1), '')::text AS title
+`
+
+// The class a question went to, as its review names it (” for a question to a whole level).
+func (q *Queries) QuestionClass(ctx context.Context, classID pgtype.Int8) (string, error) {
+	row := q.db.QueryRow(ctx, questionClass, classID)
+	var title string
+	err := row.Scan(&title)
+	return title, err
+}
+
 const removeReaction = `-- name: RemoveReaction :exec
 DELETE FROM net_reactions WHERE post_id = $1 AND user_id = $2 AND kind = $3
 `
@@ -509,7 +607,7 @@ func (q *Queries) SchoolVerified(ctx context.Context, schoolID int64) (bool, err
 }
 
 const setFeedback = `-- name: SetFeedback :exec
-UPDATE net_answers SET feedback = $2, helpful = $3, feedback_at = now() WHERE id = $1
+UPDATE net_answers SET feedback = $2, helpful = $3, feedback_at = now(), feedback_draft = '' WHERE id = $1
 `
 
 type SetFeedbackParams struct {
@@ -520,6 +618,34 @@ type SetFeedbackParams struct {
 
 func (q *Queries) SetFeedback(ctx context.Context, arg SetFeedbackParams) error {
 	_, err := q.db.Exec(ctx, setFeedback, arg.ID, arg.Feedback, arg.Helpful)
+	return err
+}
+
+const setFeedbackDraft = `-- name: SetFeedbackDraft :exec
+UPDATE net_answers SET feedback_draft = $2 WHERE id = $1
+`
+
+type SetFeedbackDraftParams struct {
+	ID            int64
+	FeedbackDraft string
+}
+
+func (q *Queries) SetFeedbackDraft(ctx context.Context, arg SetFeedbackDraftParams) error {
+	_, err := q.db.Exec(ctx, setFeedbackDraft, arg.ID, arg.FeedbackDraft)
+	return err
+}
+
+const setHelpful = `-- name: SetHelpful :exec
+UPDATE net_answers SET helpful = $2 WHERE id = $1
+`
+
+type SetHelpfulParams struct {
+	ID      int64
+	Helpful bool
+}
+
+func (q *Queries) SetHelpful(ctx context.Context, arg SetHelpfulParams) error {
+	_, err := q.db.Exec(ctx, setHelpful, arg.ID, arg.Helpful)
 	return err
 }
 
@@ -584,6 +710,7 @@ func (q *Queries) UserVerified(ctx context.Context, id int64) (bool, error) {
 const visiblePosts = `-- name: VisiblePosts :many
 SELECT p.id, p.author_id, p.author_school_id, p.kind, p.scope, p.class_id, p.school_id, p.level_id, p.subject, p.title, p.body,
        p.answers_visible, p.due_at, p.images, p.resource_media, p.resource_name, p.resource_size, p.resource_kind, p.status, p.created_at,
+       p.key_concepts, p.banner_media, p.closed_at, p.reminded_at,
        u.full_name AS author_name, u.role AS author_role,
        COALESCE(si.name, '')::text AS school_name, COALESCE(si.school_level, '')::text AS school_kind,
        (si.id IS NOT NULL AND EXISTS (SELECT 1 FROM network_profiles np WHERE np.school_id = si.id AND np.verified_at IS NOT NULL)) AS school_verified,
@@ -685,6 +812,10 @@ type VisiblePostsRow struct {
 	ResourceKind   string
 	Status         string
 	CreatedAt      pgtype.Timestamptz
+	KeyConcepts    []string
+	BannerMedia    pgtype.UUID
+	ClosedAt       pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
 	AuthorName     string
 	AuthorRole     string
 	SchoolName     string
@@ -751,6 +882,10 @@ func (q *Queries) VisiblePosts(ctx context.Context, arg VisiblePostsParams) ([]V
 			&i.ResourceKind,
 			&i.Status,
 			&i.CreatedAt,
+			&i.KeyConcepts,
+			&i.BannerMedia,
+			&i.ClosedAt,
+			&i.RemindedAt,
 			&i.AuthorName,
 			&i.AuthorRole,
 			&i.SchoolName,

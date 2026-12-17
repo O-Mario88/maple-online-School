@@ -14666,6 +14666,60 @@ paths:
       responses:
         "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/answers/{id}/helpful/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: The asking teacher marks an answer helpful, or takes that back; feedback stays as it is
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [helpful], properties: { helpful: { type: boolean } } } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/answers/{id}/draft/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    put:
+      summary: Keep the feedback the asking teacher has started on an answer, until they send it
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [draft], properties: { draft: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/review/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    get:
+      summary: The asking teacher's review of their question (Q&A with Learners)
+      description: The class's progress, the key concepts the answers mention, and every answer. Only the teacher who asked opens it.
+      responses:
+        "200": { description: The review, content: { application/json: { schema: { $ref: "#/components/schemas/NetQuestionReview" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/network/posts/{id}/question/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    patch:
+      summary: The asking teacher edits, closes or reopens their question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                body: { type: string }
+                due_at: { type: string, format: date-time }
+                clear_due: { type: boolean }
+                key_concepts: { type: array, maxItems: 6, items: { type: string } }
+                status: { type: string, enum: [open, closed] }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/network/posts/{id}/remind/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Remind the learners who haven't answered (at most once an hour)
+      responses:
+        "200": { description: Sent, content: { application/json: { schema: { type: object, required: [reminded], properties: { reminded: { type: integer } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { description: Reminded less than an hour ago, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/network/posts/{id}/share/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
@@ -23396,6 +23450,61 @@ components:
         images: { type: array, items: { type: string, format: uuid } }
         resource: { type: object, required: [name], properties: { media: { type: string, format: uuid }, name: { type: string }, size: { type: string }, kind: { type: string } } }
         concept: { $ref: "#/components/schemas/NetConcept" }
+        key_concepts: { type: array, maxItems: 6, items: { type: string, maxLength: 40 }, description: A question's key concepts; the teacher's review counts the answers that mention each }
+    NetQuestionReview:
+      type: object
+      required: [question, progress, insights, answers]
+      properties:
+        question:
+          type: object
+          required: [id, title, body, subject, level_name, class_name, status, due_at, answers_visible, key_concepts, picture_url, created_at]
+          properties:
+            id: { type: integer, format: int64 }
+            title: { type: string }
+            body: { type: string }
+            subject: { type: string }
+            level_name: { type: string }
+            class_name: { type: string, description: The class it went to; empty for a question to a whole level }
+            status: { type: string, enum: [open, closed] }
+            due_at: { type: [string, "null"], format: date-time }
+            answers_visible: { type: string, enum: [teacher_only, after_answer, open] }
+            key_concepts: { type: array, items: { type: string } }
+            picture_url: { type: [string, "null"], description: The question's picture, a signed link }
+            created_at: { type: string, format: date-time }
+        progress:
+          type: object
+          required: [audience, answered, reviewed, needs_feedback, not_answered, reminded_at]
+          properties:
+            audience: { type: [integer, "null"], description: Learners the question went to; null for a question to all of Maple at a level }
+            answered: { type: integer }
+            reviewed: { type: integer, description: Answers with the teacher's feedback }
+            needs_feedback: { type: integer }
+            not_answered: { type: [integer, "null"] }
+            reminded_at: { type: [string, "null"], format: date-time }
+        insights:
+          type: array
+          items:
+            type: object
+            required: [concept, count, answers]
+            properties:
+              concept: { type: string }
+              count: { type: integer }
+              answers: { type: array, items: { type: integer, format: int64 }, description: The answers that mention it }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [id, learner_name, photo_url, body, helpful, feedback, feedback_at, feedback_draft, created_at]
+            properties:
+              id: { type: integer, format: int64 }
+              learner_name: { type: string }
+              photo_url: { type: [string, "null"] }
+              body: { type: string }
+              helpful: { type: boolean }
+              feedback: { type: string }
+              feedback_at: { type: [string, "null"], format: date-time }
+              feedback_draft: { type: string, description: Feedback the teacher started and hasn't sent }
+              created_at: { type: string, format: date-time }
     NetworkLearning:
       type: object
       required: [classmates, today, badges]

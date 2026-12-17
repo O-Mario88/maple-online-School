@@ -40749,6 +40749,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network/answers/{id}/helpful/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** The asking teacher marks an answer helpful, or takes that back; feedback stays as it is */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        helpful: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id?: number;
+                            helpful?: boolean;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/answers/{id}/draft/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep the feedback the asking teacher has started on an answer, until they send it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        draft: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id?: number;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The asking teacher's review of their question (Q&A with Learners)
+         * @description The class's progress, the key concepts the answers mention, and every answer. Only the teacher who asked opens it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The review */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NetQuestionReview"];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/question/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** The asking teacher edits, closes or reopens their question */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        body?: string;
+                        /** Format: date-time */
+                        due_at?: string;
+                        clear_due?: boolean;
+                        key_concepts?: string[];
+                        /** @enum {string} */
+                        status?: "open" | "closed";
+                    };
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: int64 */
+                            id?: number;
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/network/posts/{id}/remind/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind the learners who haven't answered (at most once an hour) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Sent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            reminded: number;
+                        };
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description Reminded less than an hour ago */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/network/posts/{id}/share/": {
         parameters: {
             query?: never;
@@ -50411,6 +50667,63 @@ export interface components {
                 kind?: string;
             };
             concept?: components["schemas"]["NetConcept"];
+            /** @description A question's key concepts; the teacher's review counts the answers that mention each */
+            key_concepts?: string[];
+        };
+        NetQuestionReview: {
+            question: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                body: string;
+                subject: string;
+                level_name: string;
+                /** @description The class it went to; empty for a question to a whole level */
+                class_name: string;
+                /** @enum {string} */
+                status: "open" | "closed";
+                /** Format: date-time */
+                due_at: string | null;
+                /** @enum {string} */
+                answers_visible: "teacher_only" | "after_answer" | "open";
+                key_concepts: string[];
+                /** @description The question's picture */
+                picture_url: string | null;
+                /** Format: date-time */
+                created_at: string;
+            };
+            progress: {
+                /** @description Learners the question went to; null for a question to all of Maple at a level */
+                audience: number | null;
+                answered: number;
+                /** @description Answers with the teacher's feedback */
+                reviewed: number;
+                needs_feedback: number;
+                not_answered: number | null;
+                /** Format: date-time */
+                reminded_at: string | null;
+            };
+            insights: {
+                concept: string;
+                count: number;
+                /** @description The answers that mention it */
+                answers: number[];
+            }[];
+            answers: {
+                /** Format: int64 */
+                id: number;
+                learner_name: string;
+                photo_url: string | null;
+                body: string;
+                helpful: boolean;
+                feedback: string;
+                /** Format: date-time */
+                feedback_at: string | null;
+                /** @description Feedback the teacher started and hasn't sent */
+                feedback_draft: string;
+                /** Format: date-time */
+                created_at: string;
+            }[];
         };
         NetworkLearning: {
             classmates: {

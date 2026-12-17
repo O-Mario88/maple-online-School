@@ -4553,14 +4553,15 @@ type NationalExamClass struct {
 }
 
 type NetAnswer struct {
-	ID         int64
-	PostID     int64
-	LearnerID  int64
-	Body       string
-	Helpful    bool
-	Feedback   string
-	FeedbackAt pgtype.Timestamptz
-	CreatedAt  pgtype.Timestamptz
+	ID            int64
+	PostID        int64
+	LearnerID     int64
+	Body          string
+	Helpful       bool
+	Feedback      string
+	FeedbackAt    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	FeedbackDraft string
 }
 
 type NetComment struct {
@@ -4603,6 +4604,10 @@ type NetPost struct {
 	LikesBefore    int32
 	CommentsBefore int32
 	SharesBefore   int32
+	KeyConcepts    []string
+	BannerMedia    pgtype.UUID
+	ClosedAt       pgtype.Timestamptz
+	RemindedAt     pgtype.Timestamptz
 }
 
 type NetReaction struct {
