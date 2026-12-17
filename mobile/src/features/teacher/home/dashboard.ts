@@ -110,11 +110,12 @@ export interface TeacherDashboard {
 
 export type ApiTeacherHome = components['schemas']['TeacherHome'];
 
+/** The design's Quick Actions (mock/teacher-home.ts), in its colours. */
 const QUICK_ACTIONS: readonly TeacherQuickAction[] = [
   { label: 'Create Assignment', icon: 'notes', color: Maple.blue, soft: Maple.blueSoft, go: '/new-assignment' },
-  { label: 'Send Message', icon: 'chat', color: Categorical.teal, soft: Palette.teal100b, go: '/messages/new' },
-  { label: 'Open Library', icon: 'book', color: Maple.successText, soft: Maple.successSoft, go: '/learn/library' },
-  { label: 'View Classes', icon: 'live', color: Palette.orange600, soft: Palette.orange100, go: '/teach/class-spaces' },
+  { label: 'Send Message', icon: 'chat', color: Maple.blue, soft: Maple.blueSoft, go: '/messages/new' },
+  { label: 'Open Resources', icon: 'book', color: Maple.successText, soft: Maple.successSoft, go: '/learn/library' },
+  { label: 'View Analytics', icon: 'chart', color: Maple.warning, soft: Palette.orange100, go: 'analytics' },
 ];
 
 /** Formats YYYY-MM-DD in local time. */
