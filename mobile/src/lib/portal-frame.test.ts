@@ -119,6 +119,12 @@ describe('hidesAppBars', () => {
     expect(page('/learn/library/b1')).toBe(false);
   });
 
+  it('lets Q&A with Learners draw its own bars and trial card, in both builds', () => {
+    expect(page('/network/questions/1')).toBe(true);
+    expect(page('/network/questions/1', { design: true })).toBe(true);
+    expect(page('/network/teaching')).toBe(false);
+  });
+
   it('keeps the bars on other pages, and on a page the free month no longer covers', () => {
     expect(page('/learn/progress', { readerFocus: true })).toBe(false);
     expect(page('/learn/library/b1', { readerFocus: true, locked: true })).toBe(false);

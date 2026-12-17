@@ -290,7 +290,8 @@ const teacherSpace: FeedFrame = {
         ['pd', 'Professional Development', 'chart', '/network'],
         ['opportunities', 'Teaching Opportunities', 'briefcase', '/learn/schools'],
         ['events', 'Events', 'calendar', '/teach/calendar'],
-        ['messages', 'Messages', 'chat', '/messages'],
+        // The design teacher's four unread conversations, as her live menu and the top bar's chat count them.
+        ['messages', 'Messages', 'chat', '/messages', 4],
       ]),
     },
   ],

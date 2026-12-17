@@ -7,6 +7,7 @@ import ArrowLeftGlyph from 'lucide-react-native/icons/arrow-left';
 import ArrowLeftRightGlyph from 'lucide-react-native/icons/arrow-left-right';
 import ArrowRightGlyph from 'lucide-react-native/icons/arrow-right';
 import ArrowUpGlyph from 'lucide-react-native/icons/arrow-up';
+import ChartBarsUpGlyph from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 import AtomGlyph from 'lucide-react-native/icons/atom';
 import AudioLinesGlyph from 'lucide-react-native/icons/audio-lines';
 import AwardGlyph from 'lucide-react-native/icons/award';
@@ -124,6 +125,7 @@ import SigmaGlyph from 'lucide-react-native/icons/sigma';
 import SmileGlyph from 'lucide-react-native/icons/face-slightly-smiling';
 import SparklesGlyph from 'lucide-react-native/icons/sparkles';
 import SquareGlyph from 'lucide-react-native/icons/square';
+import SlidersHorizontalGlyph from 'lucide-react-native/icons/sliders-horizontal';
 import StarGlyph from 'lucide-react-native/icons/star';
 import TargetGlyph from 'lucide-react-native/icons/target';
 import ThumbsDownGlyph from 'lucide-react-native/icons/thumbs-down';
@@ -326,6 +328,9 @@ const GLYPHS: Readonly<Record<IconName, { glyph: LucideIcon; filled?: boolean }>
   dictionary: { glyph: BookAGlyph },
   shrink: { glyph: Minimize2Glyph },
   saveOffline: { glyph: CloudDownloadGlyph },
+  starFill: { glyph: StarGlyph, filled: true },
+  sliders: { glyph: SlidersHorizontalGlyph },
+  barsUp: { glyph: ChartBarsUpGlyph },
 };
 
 interface IconProps {

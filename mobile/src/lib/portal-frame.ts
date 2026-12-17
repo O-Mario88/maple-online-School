@@ -57,11 +57,14 @@ export interface AppBarsInput {
 
 /**
  * Whether the app shell hides its bars (top bar, tab bar, free-month strip) for this page: a library
- * book while its reader holds the screen, in any build, and the live rooms in design builds.
+ * book while its reader holds the screen, in any build, Q&A with Learners (which draws its own), and the
+ * live rooms in design builds.
  */
 export function hidesAppBars({ path, design, locked, readerFocus }: AppBarsInput): boolean {
   if (locked) return false;
   if (readerFocus && path.startsWith('/learn/library/')) return true;
+  // Q&A with Learners draws its own top bar, phone tab bar and free-month card (its Dec 2026 mockups).
+  if (path.startsWith('/network/questions/')) return true;
   const liveRoom = path === '/teach/host' || path.startsWith('/teach/live-host') || path === '/learn/live-room';
   // A real build draws them full screen too once their designed room runs on the API (lib/live-designs).
   return liveRoom && (design || isLiveDesign(path));
