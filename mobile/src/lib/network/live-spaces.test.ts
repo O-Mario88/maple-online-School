@@ -83,6 +83,22 @@ describe("a real teacher's space", () => {
     ]);
     const events = home.right.find((c) => c.kind === 'events');
     expect(events?.kind === 'events' && events.title).toBe('Upcoming PD & Events');
+  });
+
+  it('puts Teaching Opportunities above Upcoming PD & Events, as its design does', () => {
+    const withJobs = teacherSpaceFrom({
+      me: ME,
+      name: 'Sarah N.',
+      classes: [],
+      learners: {},
+      posts: [
+        post({ id: 90, kind: 'event', school: riverside, title: 'Open Day', due_at: '2026-12-21T09:00:00Z' }),
+        post({ id: 91, kind: 'vacancy', school: riverside, title: 'Mathematics Teacher (Secondary)' }),
+      ],
+      apiBase: '',
+      now: NOW,
+    });
+    expect(withJobs.right.map((c) => c.kind)).toEqual(['insights', 'jobs', 'events']);
     expect(home.posts.map((p) => p.id)).toEqual(['1', '2', '3', '4']);
     expect(home.posts[0].media).toMatchObject({ kind: 'responses', count: 24 });
   });

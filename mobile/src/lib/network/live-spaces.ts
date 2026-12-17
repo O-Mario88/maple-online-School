@@ -38,6 +38,13 @@ function classLine(c: TeacherParts['classes'][number], learners?: number): strin
   return [c.class_level_name, c.subject_name].filter(Boolean).join(' · ');
 }
 
+/** The teacher space's design: Teaching Opportunities, then Upcoming PD & Events, with no trending card. */
+function teacherRail(cards: readonly RailCard[]): RailCard[] {
+  const jobs = cards.filter((c) => c.kind === 'jobs');
+  const events = cards.filter((c) => c.kind === 'events').map((c): RailCard => ({ ...c, title: 'Upcoming PD & Events' }));
+  return [...jobs, ...events];
+}
+
 export function teacherSpaceFrom(x: TeacherParts): FeedHome {
   const own = x.posts.filter((p) => p.author.id === x.me);
   const questions = own.filter((p) => p.kind === 'question');
@@ -66,7 +73,7 @@ export function teacherSpaceFrom(x: TeacherParts): FeedHome {
     person: { name: x.name, role: 'Teacher', avatar: x.photo ?? PERSON },
     ...(strip ? { strip } : {}),
     posts: teaching.map((p) => feedPostFrom(p, x.apiBase, x.now, x.me)),
-    right: [welcome, ...liveRight('teacher', x.posts).filter((c) => c.kind !== 'trending').map((c): RailCard => (c.kind === 'events' ? { ...c, title: 'Upcoming PD & Events' } : c))],
+    right: [welcome, ...teacherRail(liveRight('teacher', x.posts))],
     counts: { qa: open.length, messages: x.unread ?? 0 },
   });
 }
