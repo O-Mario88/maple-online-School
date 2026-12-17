@@ -39,7 +39,8 @@ export interface HubInput {
   tutors: readonly ApiTutor[];
   bookings: readonly ApiBooking[];
   /** The learner's Study Credits, which pay for bootcamps (the hub's wallet). */
-  credits: ApiStudyCredits;
+  /** Null for someone without Study Credits, such as a teacher. */
+  credits: ApiStudyCredits | null;
   openClasses: readonly ApiOpenClass[];
   /** The items the learner has reminders for ("live:12"). */
   reminders: readonly string[];
@@ -227,7 +228,7 @@ export function hubFromApi(input: HubInput): ClassesHub {
     reminded: [...new Set(remindable.filter((x) => x.remindItem && reminded.has(x.remindItem)).map((x) => x.id))],
     tutors,
     sessionMinutes: input.tutors[0]?.minutes ?? DEFAULT_RESCUE_MINUTES,
-    walletUGX: input.credits.balance_ugx,
+    walletUGX: input.credits?.balance_ugx ?? 0,
     bootcamps: campRows(input.camps).map((b) => {
       const row = hubCamp(b);
       return { ...row, icon: SUBJECT_ART[row.icon] };

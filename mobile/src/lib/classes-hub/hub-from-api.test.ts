@@ -58,6 +58,10 @@ describe('the classes hub from the API', () => {
     expect(hub.nowIcon).toBe(NOW_ART);
   });
 
+  it("has no wallet for someone without Study Credits, such as a teacher", () => {
+    expect(hubFromApi({ ...input, credits: null }).walletUGX).toBe(0);
+  });
+
   it('puts school classes on the schedule, leaving out unscheduled and cancelled ones', () => {
     expect(hub.sessions.map((s) => s.id)).toEqual(['live-2', 'live-1', 'live-3']);
     expect(hub.sessions[1]).toEqual({

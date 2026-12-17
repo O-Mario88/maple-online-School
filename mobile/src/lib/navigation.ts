@@ -77,7 +77,7 @@ const item = (key: string, label: string, href: string, icon: IconName, preview 
 const p = (key: string, label: string, href: string, icon: IconName): NavItem => item(key, label, href, icon, true);
 
 const home = item('home', 'Home', '/', 'home');
-// Lessons and live classes live on the Classes page for everyone; staff plan and publish there.
+// Lessons and live classes live on the Classes page for everyone; staff plan and publish on Teach live.
 const lessons: NavItem = { ...item('lessons', 'Lessons', '/learn/live', 'play'), also: ['/learn/live'] };
 // One Library page for everyone; staff add, review and share items on Library review. Past Papers sits under the Library crumbs.
 const library: NavItem = { ...item('library', 'Library', '/learn/library', 'library'), also: ['/learn/library', '/learn/past-papers'] };
@@ -145,6 +145,8 @@ const MENUS: Readonly<Record<Portal, readonly NavItem[]>> = {
       item('verification', 'Verification', '/teach/verification', 'check'),
       // The Library's staff tools: the review queue, adding items and class reading (the Library is the design).
       item('library-review', 'Library review', '/library-review', 'library'),
+      // The Classes page's teaching tools: planning lessons, Teams meetings, replays and attendance (Classes is the design).
+      item('teach-live', 'Teach live', '/teach-live', 'live'),
       item('attendance-register', 'Attendance', '/teach/attendance', 'calendar'),
       item('course-editor', 'Subject builder', '/teach/course-editor', 'book'),
       item('host', 'Live host', '/teach/host', 'live'),

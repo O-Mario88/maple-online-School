@@ -102,8 +102,12 @@ function SessionRow({ s, replay, staff = false }: { s: LiveSession; replay?: str
   );
 }
 
-/** Classes on the real API: live sessions to join now, what's coming up, planned lessons and replays. */
-export function LiveClasses() {
+/**
+ * Teach live: the teaching tools that sat on the Classes page, which is now the design everyone sees. Planning and
+ * publishing a lesson, live sessions now (with the Teams meeting button), what's coming up, planned lessons,
+ * replays and live attendance, on the real API.
+ */
+export function TeachLive() {
   const { wide } = useShell();
   const me = useMe();
   const staff = me.data ? isStaff(me.data.memberships) : false;
@@ -121,9 +125,9 @@ export function LiveClasses() {
     <ScrollView style={styles.bg} contentContainerStyle={[styles.page, wide && styles.pageWide]}>
       <View style={styles.hero}>
         <Text style={styles.h1} {...PAGE_TITLE}>
-          Classes
+          Teach live
         </Text>
-        <Text style={styles.body}>Join your live classes, see what’s coming up, and catch up on replays.</Text>
+        <Text style={styles.body}>Plan lessons, open your live classes and their Teams meetings, and see who attended.</Text>
       </View>
       {pending ? <ActivityIndicator color={BLUE} accessibilityLabel="Loading your classes" /> : null}
       {error ? <Text style={styles.error}>{error.message}</Text> : null}
