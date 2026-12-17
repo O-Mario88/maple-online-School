@@ -50047,6 +50047,8 @@ export interface components {
             /** Format: int64 */
             lesson: number;
             title: string;
+            /** @description The lesson's name on a phone's schedule, such as S3 Maths · Quadratics; empty for the full name */
+            short_title: string;
             description?: string | null;
             hostName: string;
             subject: string;
@@ -50892,6 +50894,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             title: string;
+            /** @description The class's name on a phone's schedule; empty for the full name */
+            short_title: string;
             subject: string;
             /** @enum {string} */
             kind: "class" | "help";
@@ -50916,6 +50920,8 @@ export interface components {
             class_photo_url: string | null;
             /** @description Learners who added it to their calendar */
             learners: number;
+            /** @description Learners who joined the class's room, once each */
+            watching: number;
         };
         Reminder: {
             item: string;
@@ -51067,6 +51073,8 @@ export interface components {
             position: number;
             title: string;
             short: string;
+            /** @description The line under the session's name, such as S3 CBC Double Period (80 min); empty for the default */
+            detail: string;
             host_name: string;
             /** Format: date-time */
             starts_at: string;

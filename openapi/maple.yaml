@@ -22909,7 +22909,7 @@ components:
         learners: { type: integer, description: Different learners who attended }
     LiveSession:
       type: object
-      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, hostName, subject, level, period]
+      required: [id, meeting_link, replay_url, provider, scheduled_start, duration_minutes, capacity, enrolled_count, status, artifact_sync_status, lesson, title, short_title, hostName, subject, level, period]
       properties:
         id: { type: integer, format: int64 }
         meeting_link: { type: string, description: "Empty unless you run the session (its school leaders or the class teacher); learners get it from join (T-03)" }
@@ -22924,6 +22924,7 @@ components:
         artifact_sync_status: { type: string, enum: [none, pending, syncing, completed, failed] }
         lesson: { type: integer, format: int64 }
         title: { type: string }
+        short_title: { type: string, description: "The lesson's name on a phone's schedule, such as S3 Maths · Quadratics; empty for the full name" }
         description: { type: [string, "null"] }
         hostName: { type: string }
         subject: { type: string }
@@ -23678,10 +23679,11 @@ components:
         created_at: { type: string, format: date-time }
     OpenClass:
       type: object
-      required: [id, title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved, board, level, class_photo_url, learners]
+      required: [id, title, short_title, subject, kind, host, host_name, photo_url, domain, starts_at, ends_at, saved, board, level, class_photo_url, learners, watching]
       properties:
         id: { type: integer, format: int64 }
         title: { type: string }
+        short_title: { type: string, description: "The class's name on a phone's schedule; empty for the full name" }
         subject: { type: string }
         kind: { type: string, enum: [class, help] }
         host: { type: [integer, "null"], format: int64 }
@@ -23695,6 +23697,7 @@ components:
         level: { type: string, description: The class level it is for, such as S3, or empty }
         class_photo_url: { type: [string, "null"], description: The class's own picture }
         learners: { type: integer, description: Learners who added it to their calendar }
+        watching: { type: integer, description: "Learners who joined the class's room, once each" }
     Reminder:
       type: object
       required: [item, title, starts_at, send_at, sent_at]
@@ -23824,7 +23827,7 @@ components:
         enrolled: { type: boolean }
     BootcampSession:
       type: object
-      required: [id, bootcamp, bootcamp_title, subject, position, title, short, host_name, starts_at, ends_at, attended, replay_url]
+      required: [id, bootcamp, bootcamp_title, subject, position, title, short, detail, host_name, starts_at, ends_at, attended, replay_url]
       properties:
         id: { type: integer, format: int64 }
         bootcamp: { type: integer, format: int64 }
@@ -23833,6 +23836,7 @@ components:
         position: { type: integer }
         title: { type: string }
         short: { type: string }
+        detail: { type: string, description: "The line under the session's name, such as S3 CBC Double Period (80 min); empty for the default" }
         host_name: { type: string }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }

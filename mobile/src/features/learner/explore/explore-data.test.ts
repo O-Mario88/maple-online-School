@@ -67,6 +67,7 @@ const session = (over: Partial<LiveSession>): LiveSession => ({
   artifact_sync_status: 'none',
   lesson: 3,
   title: 'Quadratic Equations',
+  short_title: '',
   hostName: 'Mr. James Kato',
   level: 'S3',
   period: null,
@@ -80,6 +81,7 @@ const page = (over: Partial<Parameters<typeof exploreFromApi>[0]> = {}) =>
 const openClass = (over: Partial<OpenClass>): OpenClass => ({
   id: 41,
   title: 'S3 Mathematics · Quadratic Equations (Period 2)',
+  short_title: '',
   subject: 'Mathematics',
   kind: 'class',
   host: null,
@@ -93,6 +95,7 @@ const openClass = (over: Partial<OpenClass>): OpenClass => ({
   level: 'S3',
   class_photo_url: '/api/v1/site/assets/explore/home-live-1.jpg',
   learners: 3,
+  watching: 0,
   ...over,
 });
 
@@ -246,6 +249,11 @@ describe("the learner's live classes", () => {
       photo: { uri: 'http://api/api/v1/site/assets/explore/home-live-1.jpg' },
       attendees: null,
     });
+  });
+
+  test('an open class says how many learners are watching once anyone has joined its room', () => {
+    expect(page({ openClasses: [openClass({ watching: 248 })] }).sessions[0].attendees).toBe(248);
+    expect(page({ openClasses: [openClass({ watching: 0 })] }).sessions[0].attendees).toBeNull();
   });
 
   test("the learner's goals for the day, and reminders they can set", () => {

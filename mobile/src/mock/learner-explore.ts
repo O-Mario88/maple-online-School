@@ -96,7 +96,7 @@ export const goals: readonly Goal[] = [
 ];
 
 export const sessions: readonly ExploreLive[] = [
-  { id: 'l1', title: 'S3 Mathematics · Quadratic Equations (Period 2)', subject: 'Mathematics', teacher: 'Mr. James Kato', start: '2026-10-31T10:00', minutes: 40, photo: photos.homeLive[0], attendees: 248 },
+  { id: 'l1', title: 'S3 Mathematics · Quadratic Equations (Period 2)', subject: 'Mathematics', teacher: 'Mr. James Kato', start: '2026-10-31T10:00', minutes: 40, photo: photos.homeLive[0], attendees: 24 },
   { id: 'l2', title: 'S4 Biology · Genetics & Monohybrid Crosses', subject: 'Biology', teacher: 'Dr. Grace Njeri', start: '2026-10-31T14:00', minutes: 40, photo: photos.homeLive[1], attendees: 0 },
   { id: 'l3', title: 'S3 English · Formal Writing Clinic', subject: 'English', teacher: 'Ms. Aisha Bello', start: '2026-10-31T16:00', minutes: 40, photo: photos.homeLive[2], attendees: 0 },
   { id: 'l4', title: 'S3 Chemistry · Acids, Bases & Salts', subject: 'Chemistry', teacher: 'Dr. Ruth Namusoke', start: '2026-11-01T09:00', minutes: 40, photo: photos.homeLive[3], attendees: 0 },

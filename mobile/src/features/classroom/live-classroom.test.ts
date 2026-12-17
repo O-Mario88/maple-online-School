@@ -16,6 +16,7 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   artifact_sync_status: 'none',
   lesson: 7,
   title: 'Ratios and rates',
+  short_title: '',
   description: 'Bring your exercise book.',
   hostName: 'Sarah Kimani',
   level: 'S3',

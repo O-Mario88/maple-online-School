@@ -391,7 +391,7 @@ func toSession(r dbgen.GetVisibleLiveSessionRow) Session {
 		ID: r.ID, MeetingLink: r.MeetingLink, ReplayURL: str(r.ReplayUrl), Provider: r.Provider,
 		ProviderEventID: str(r.ProviderEventID), ScheduledStart: start, DurationMinutes: r.DurationMinutes,
 		Capacity: r.Capacity, EnrolledCount: r.EnrolledCount, Status: r.Status, ArtifactSyncStatus: r.ArtifactSyncStatus,
-		Lesson: r.LessonID, Title: r.Title, HostName: r.HostName, Subject: subject,
+		Lesson: r.LessonID, Title: r.Title, ShortTitle: r.ShortTitle, HostName: r.HostName, Subject: subject,
 		ScheduledStartAlt: start, DurationAlt: r.DurationMinutes, EnrolledAlt: r.EnrolledCount,
 		school: r.InstitutionID, teacher: r.TeacherID, class: r.ParentClassID,
 	}

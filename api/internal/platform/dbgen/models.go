@@ -474,6 +474,7 @@ type BootcampSession struct {
 	Minutes     int32
 	MeetingLink string
 	ReplayUrl   pgtype.Text
+	Detail      string
 }
 
 type CapitalAllowanceClass struct {
@@ -3329,6 +3330,7 @@ type LessonsLesson struct {
 	Objectives       []string
 	PracticePaperID  pgtype.Int8
 	QuizAssessmentID pgtype.Int8
+	ShortTitle       string
 }
 
 type LessonsLessonattendance struct {
@@ -4858,6 +4860,13 @@ type OpenClass struct {
 	Level             string
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
+	ShortTitle        string
+}
+
+type OpenClassJoin struct {
+	ClassID   int64
+	LearnerID int64
+	JoinedAt  pgtype.Timestamptz
 }
 
 type OpenClassSafe struct {
