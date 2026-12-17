@@ -17717,13 +17717,83 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The marked attempt */
+                /** @description The marked attempt, with the solutions it opens: every question's once the paper is submitted, otherwise those of the questions answered. */
                 201: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PracticeAttempt"];
+                        "application/json": components["schemas"]["PracticeAttempt"] & {
+                            solutions: components["schemas"]["PracticeUnlocked"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                /** @description Too many attempts in the last hour */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learner/practice-papers/{id}/answers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer one question of a practice paper and open its solution
+         * @description Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where there is none) and returns the question's solution, which the paper keeps back until then. An answer is final: answering a question again returns the first answer.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The question's number. */
+                        n: number;
+                        /** @description The chosen option */
+                        option: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The marked answer and the question's solution */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            n: number;
+                            /** @description The learner's first answer to the question. */
+                            option: number;
+                            correct: boolean;
+                            solution: components["schemas"]["PracticeSolution"];
+                        };
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -44499,10 +44569,18 @@ export interface components {
             /** @description What the figure shows */
             figure_label: string;
             options: string[];
-            /** @description The right option */
-            answer: number;
             /** @enum {string} */
             domain: "knowledge" | "skills";
+            topic: {
+                title: string;
+                meta: string;
+            };
+            /** @description Null until the learner has answered the question in this sitting. */
+            solution: components["schemas"]["PracticeSolution"] | null;
+        };
+        PracticeSolution: {
+            /** @description The right option */
+            answer: number;
             /** @description The answer in one line. */
             summary: string;
             steps: {
@@ -44515,10 +44593,6 @@ export interface components {
                 answer: string;
                 notes: string[];
             };
-            topic: {
-                title: string;
-                meta: string;
-            };
             /** @description The teacher's filmed walkthrough; null where none was filmed. */
             walkthrough: {
                 seconds: number;
@@ -44526,6 +44600,10 @@ export interface components {
                 /** @description Whether the filmed board shows the worked steps. */
                 board: boolean;
             } | null;
+        };
+        PracticeUnlocked: {
+            n: number;
+            solution: components["schemas"]["PracticeSolution"];
         };
         LearnerHome: {
             goal: components["schemas"]["LearnerGoalTarget"];

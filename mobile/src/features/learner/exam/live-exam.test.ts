@@ -4,6 +4,7 @@ import type { components } from '@/lib/api/schema';
 import { examFromPaper, paperToOpen } from './live-exam';
 
 type ApiPaper = components['schemas']['PracticePaper'];
+type ApiSolution = components['schemas']['PracticeSolution'];
 
 const question = (n: number, figure: string | null = null): ApiPaper['questions'][number] => ({
   n,
@@ -11,14 +12,20 @@ const question = (n: number, figure: string | null = null): ApiPaper['questions'
   figure_url: figure,
   figure_label: figure ? 'Right-angled triangle ABC' : '',
   options: ['7 cm', '8 cm', '10 cm', '12 cm'],
-  answer: 2,
   domain: n % 2 ? 'knowledge' : 'skills',
-  summary: 'The length of AC is 10 cm.',
-  steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
-  scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
   topic: { title: 'Pythagoras’ Theorem', meta: 'S2 Mathematics' },
-  walkthrough: null,
+  solution: solution(),
 });
+
+function solution(walkthrough: ApiSolution['walkthrough'] = null): ApiSolution {
+  return {
+    answer: 2,
+    summary: 'The length of AC is 10 cm.',
+    steps: [{ label: 'Use Pythagoras’ theorem:', math: 'AC² = AB² + BC²' }],
+    scheme: { award: 'B1', answer: 'AC = 10 cm', notes: ['Units required.'] },
+    walkthrough,
+  };
+}
 
 const PAPER: ApiPaper = {
   id: 7,
@@ -58,7 +65,7 @@ const DESCRIBED: ApiPaper = {
   ],
   teacher: 'Ms. Nakato',
   video_url: '/api/v1/site/assets/practice/exam-video.jpg',
-  questions: [question(1), { ...question(2), walkthrough: { seconds: 134, caption: 'So AC squared.', board: true } }],
+  questions: [question(1), { ...question(2), solution: solution({ seconds: 134, caption: 'So AC squared.', board: true }) }],
   resume: { current: 2, answers: { '1': 2 }, flagged: [1], seconds_left: 5325 },
 };
 
@@ -129,6 +136,18 @@ describe('examFromPaper', () => {
     expect(exam.teacher).toBeUndefined();
     expect(exam.video).toBeUndefined();
     expect(exam.questions.every((q) => q.walkthrough === undefined)).toBe(true);
+  });
+
+  it('leaves a question the server keeps the solution of locked, with nothing of its answer in the exam', () => {
+    const e = examFromPaper({ ...PAPER, questions: [question(1), { ...question(2), solution: null }] }, '');
+    expect(e.locked).toEqual([2]);
+    const q2 = e.questions[1];
+    expect(q2.answer).toBe(-1);
+    expect(q2.summary).toBe('');
+    expect(q2.steps).toEqual([]);
+    expect(q2.scheme).toEqual({ award: '', answer: '', notes: [] });
+    expect(q2.walkthrough).toBeUndefined();
+    expect(exam.locked).toEqual([]);
   });
 
   it('counts a single question as one', () => {

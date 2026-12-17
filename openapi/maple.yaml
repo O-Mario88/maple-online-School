@@ -6657,8 +6657,53 @@ paths:
                 seconds_left: { type: integer, description: "The time left on the clock, up to the paper's minutes." }
       responses:
         "201":
-          description: The marked attempt
-          content: { application/json: { schema: { $ref: "#/components/schemas/PracticeAttempt" } } }
+          description: >-
+            The marked attempt, with the solutions it opens: every question's once the paper is submitted, otherwise
+            those of the questions answered.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/PracticeAttempt" }
+                  - type: object
+                    required: [solutions]
+                    properties:
+                      solutions: { type: array, items: { $ref: "#/components/schemas/PracticeUnlocked" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: Too many attempts in the last hour }
+  /api/v1/learner/practice-papers/{id}/answers/:
+    parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
+    post:
+      summary: Answer one question of a practice paper and open its solution
+      description: >-
+        Marks the option chosen, keeps it with the learner's unfinished attempt at the paper (starting one where
+        there is none) and returns the question's solution, which the paper keeps back until then. An answer is
+        final: answering a question again returns the first answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n, option]
+              properties:
+                n: { type: integer, description: The question's number. }
+                option: { type: integer, minimum: 0, description: The chosen option, counted from 0. }
+      responses:
+        "200":
+          description: The marked answer and the question's solution
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [n, option, correct, solution]
+                properties:
+                  n: { type: integer }
+                  option: { type: integer, description: The learner's first answer to the question. }
+                  correct: { type: boolean }
+                  solution: { $ref: "#/components/schemas/PracticeSolution" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -17530,15 +17575,27 @@ components:
             seconds_left: { type: integer }
     PracticeQuestion:
       type: object
-      required: [n, text, figure_url, figure_label, options, answer, domain, summary, steps, scheme, topic, walkthrough]
+      required: [n, text, figure_url, figure_label, options, domain, topic, solution]
       properties:
         n: { type: integer, description: Its number in the paper, from 1. }
         text: { type: string }
         figure_url: { type: string, nullable: true }
         figure_label: { type: string, description: What the figure shows, for screen readers. }
         options: { type: array, items: { type: string } }
-        answer: { type: integer, description: The right option, counted from 0. }
         domain: { type: string, enum: [knowledge, skills] }
+        topic:
+          type: object
+          required: [title, meta]
+          properties: { title: { type: string }, meta: { type: string } }
+        solution:
+          allOf: [{ $ref: "#/components/schemas/PracticeSolution" }]
+          nullable: true
+          description: Null until the learner has answered the question in this sitting.
+    PracticeSolution:
+      type: object
+      required: [answer, summary, steps, scheme, walkthrough]
+      properties:
+        answer: { type: integer, description: The right option, counted from 0. }
         summary: { type: string, description: The answer in one line. }
         steps:
           type: array
@@ -17550,10 +17607,6 @@ components:
             award: { type: string, description: "The mark awarded, e.g. B1." }
             answer: { type: string }
             notes: { type: array, items: { type: string } }
-        topic:
-          type: object
-          required: [title, meta]
-          properties: { title: { type: string }, meta: { type: string } }
         walkthrough:
           type: object
           nullable: true
@@ -17563,6 +17616,12 @@ components:
             seconds: { type: integer }
             caption: { type: string }
             board: { type: boolean, description: Whether the filmed board shows the worked steps. }
+    PracticeUnlocked:
+      type: object
+      required: [n, solution]
+      properties:
+        n: { type: integer }
+        solution: { $ref: "#/components/schemas/PracticeSolution" }
     LearnerHome:
       type: object
       required: [goal, progress, streak, reading, recorded, photos]

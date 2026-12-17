@@ -176,6 +176,15 @@ export interface SittingPlace {
   seconds_left?: number;
 }
 
+/** Has the server mark one answer on a practice paper and send the question's solution; throws when it could not. */
+export function useAnswerPracticeQuestion() {
+  return useCallback(async ({ id, n, option }: { id: number; n: number; option: number }) => {
+    const { data, error } = await api.POST('/api/v1/learner/practice-papers/{id}/answers/', { params: { path: { id } }, body: { n, option } });
+    if (error || !data) fail(error, 'Could not mark this answer.');
+    return data;
+  }, []);
+}
+
 export function useRecordPracticeAttempt() {
   const client = useQueryClient();
   return useCallback(

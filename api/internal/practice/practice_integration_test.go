@@ -175,7 +175,7 @@ func TestAPracticePaperComesWithItsQuestionsInOrder(t *testing.T) {
 		t.Fatalf("three questions: %v", questions)
 	}
 	q2 := questions[1].(map[string]any)
-	if q2["n"] != float64(2) || q2["text"] != "Question 2: find AC." || q2["answer"] != float64(2) || q2["domain"] != "skills" || q2["summary"] != "AC is 10 cm." {
+	if q2["n"] != float64(2) || q2["text"] != "Question 2: find AC." || q2["domain"] != "skills" || q2["solution"] != nil {
 		t.Errorf("question 2: %v", q2)
 	}
 	if url, _ := q2["figure_url"].(string); !strings.HasSuffix(url, "testpractice/triangle.png") || q2["figure_label"] != "Triangle ABC" {
@@ -184,10 +184,18 @@ func TestAPracticePaperComesWithItsQuestionsInOrder(t *testing.T) {
 	if opts := q2["options"].([]any); len(opts) != 4 || opts[2] != "10 cm" {
 		t.Errorf("options: %v", opts)
 	}
-	steps := q2["steps"].([]any)
-	scheme := q2["scheme"].(map[string]any)
 	topic := q2["topic"].(map[string]any)
-	if steps[0].(map[string]any)["math"] != "AC² = AB² + BC²" || scheme["award"] != "B1" || scheme["notes"].([]any)[0] != "Units required." || topic["title"] != "Pythagoras’ Theorem" {
+	if topic["title"] != "Pythagoras’ Theorem" {
+		t.Errorf("topic: %v", topic)
+	}
+	// The solution opens once the learner has answered the question.
+	p.w.Call(p.learner, http.MethodPost, fmt.Sprintf("%s%d/answers/", listURL, id), map[string]any{"n": 2, "option": 2})
+	_, body = p.w.Call(p.learner, http.MethodGet, fmt.Sprintf("%s%d/", listURL, id), nil)
+	solution := body["questions"].([]any)[1].(map[string]any)["solution"].(map[string]any)
+	steps := solution["steps"].([]any)
+	scheme := solution["scheme"].(map[string]any)
+	if solution["answer"] != float64(2) || solution["summary"] != "AC is 10 cm." || steps[0].(map[string]any)["math"] != "AC² = AB² + BC²" ||
+		scheme["award"] != "B1" || scheme["notes"].([]any)[0] != "Units required." {
 		t.Errorf("steps, scheme and topic: %v %v %v", steps, scheme, topic)
 	}
 	if q1 := questions[0].(map[string]any); q1["figure_url"] != nil {
