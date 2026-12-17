@@ -105,6 +105,11 @@ export function leafLabel(leaf: Leaf): string {
   return leaf.percent == null ? '–' : `${Math.round(leaf.percent)}%`;
 }
 
+/** Lines a skill's name may take in its small tree box: two beside a level, a word, three beside a percentage. */
+export function leafNameLines(leaf: Leaf): number {
+  return leaf.level ? 2 : 3;
+}
+
 /** The colour of one key skill under its topic. */
 export function leafState(tree: SkillTree, topic: Topic, leaf: Leaf): MapState {
   if (topicState(tree, topic.id) === 'locked') return 'locked';

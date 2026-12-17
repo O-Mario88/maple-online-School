@@ -1,4 +1,4 @@
-import { bandOf, leafLabel, leafState, nextMilestone, overall, type SkillTree, topicState, treeCounts } from './progress';
+import { bandOf, leafLabel, leafNameLines, leafState, nextMilestone, overall, type SkillTree, topicState, treeCounts } from './progress';
 
 const tree: SkillTree = {
   root: { id: 'root', name: 'Numbers', done: 8, total: 8, percent: 98 },
@@ -106,6 +106,12 @@ describe('learning outcomes as key skills', () => {
   it('labels an outcome with its level rather than a percentage, which a level does not have', () => {
     expect(outcomes.leaves.map(leafLabel)).toEqual(['Demonstrating', 'Developing', 'Further practice', '–']);
     expect(leafLabel({ id: 'x', name: 'X', percent: 72.4 })).toBe('72%');
+  });
+
+  // A level is a word, so the skill's name gives up a line to keep both inside a small box (Edwin, 17 Dec 2026).
+  it('gives a skill name two lines beside a level and three beside a percentage', () => {
+    expect(outcomes.leaves.map(leafNameLines)).toEqual([2, 2, 2, 3]);
+    expect(leafNameLines({ id: 'x', name: 'X', percent: 72.4 })).toBe(3);
   });
 });
 

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@/components/icon';
-import { leafLabel, leafState, type Leaf, type MapState, type Topic, topicState } from '@/lib/progress';
+import { leafLabel, leafNameLines, leafState, type Leaf, type MapState, type Topic, topicState } from '@/lib/progress';
 import type { IconName } from '@/lib/icons';
 
 import type { ProgressState } from './useProgress';
@@ -223,10 +223,12 @@ function LeafNode({ s, box, topic, leaf, roomy = false }: { s: ProgressState; bo
         <Icon name={icon} size={roomy ? 10 : 9} color={Maple.surface} />
       </View>
       <View style={styles.flex}>
-        <Text style={[styles.leafName, roomy && styles.leafNameRoomy]} numberOfLines={3}>
+        <Text style={[styles.leafName, roomy && styles.leafNameRoomy]} numberOfLines={leafNameLines(leaf)}>
           {leaf.name}
         </Text>
-        <Text style={[styles.leafPct, { color: t.text }]}>{leafLabel(leaf)}</Text>
+        <Text style={[styles.leafPct, { color: t.text }]} numberOfLines={1}>
+          {leafLabel(leaf)}
+        </Text>
       </View>
     </Pressable>
   );
