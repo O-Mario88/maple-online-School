@@ -4,18 +4,16 @@
  * are the branches with their own skills as key skills, and the last is the capstone the branches lead to.
  */
 import { iconArt } from '@/components/picture';
+import type { SubjectProgressPage } from '@/lib/curriculum/progress';
 import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
 import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
-import type { Leaf, SkillTree, Topic } from '@/lib/progress';
+import type { CbcLevel, Leaf, SkillTree, Topic } from '@/lib/progress';
 
 /** The design's tree has room for four branches between its root and its capstone. */
 const BRANCHES = 4;
-
-/** A topic no one has assessed yet is in progress, not in need of review, so it reads as full accuracy. */
-const UNASSESSED_ACCURACY = 100;
 
 export interface TreeSubject {
   key: string;
@@ -26,44 +24,58 @@ export interface TreeSubject {
   tree: SkillTree;
 }
 
-function leafOf(s: SkillMasteryNode): Leaf {
-  return {
-    id: s.skill_id,
-    name: s.title,
-    mastered: s.status === 'mastered',
-    started: s.status !== 'not_yet_assessed',
-    ...(s.display_mastery_pct == null ? {} : { accuracy: s.display_mastery_pct }),
-  };
+/** A topic's learning outcomes by topic id, each with the CBC level last recorded ("" until assessed). */
+export type TopicOutcomes = Readonly<Record<string, readonly { id: number; description: string; level: string }[]>>;
+
+const LEVELS: readonly string[] = ['demonstrating', 'developing', 'further_practice'] satisfies CbcLevel[];
+const isLevel = (level: string): level is CbcLevel => LEVELS.includes(level);
+
+/** Every topic's learning outcomes from the subjects' progress pages loaded so far. */
+export function topicOutcomes(pages: readonly (SubjectProgressPage | undefined)[]): TopicOutcomes {
+  return Object.fromEntries(
+    pages.flatMap((page) => page?.topics.map((t) => [String(t.id), t.learning_outcomes.map((o) => ({ id: o.id, description: o.description, level: o.level }))]) ?? []),
+  );
 }
 
-function branchOf(t: TopicHeatmapCell, root: string, skills: readonly SkillMasteryNode[]): Topic {
+function leafOf(s: SkillMasteryNode): Leaf {
+  return { id: s.skill_id, name: s.title, percent: s.display_mastery_pct };
+}
+
+function outcomeLeaf(o: { id: number; description: string; level: string }): Leaf {
+  return { id: `outcome-${o.id}`, name: o.description, percent: null, ...(isLevel(o.level) ? { level: o.level } : {}) };
+}
+
+function branchOf(t: TopicHeatmapCell, root: string, skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): Topic {
+  const own = outcomes[t.topic_id] ?? [];
   return {
     id: t.topic_id,
     name: t.topic_name,
     done: t.mastered_skills,
     total: t.total_skills,
-    accuracy: t.weighted_mastery_score ?? UNASSESSED_ACCURACY,
+    percent: t.weighted_mastery_score,
     prereq: [root],
-    // A topic's one skill that only repeats its name adds nothing under it.
-    leaves: skills.filter((s) => s.topic_id === t.topic_id && s.title !== t.topic_name).map(leafOf),
+    // Its key skills are its learning outcomes where it has any; else its own skills, leaving out one that only
+    // repeats the topic's name.
+    leaves: own.length ? own.map(outcomeLeaf) : skills.filter((s) => s.topic_id === t.topic_id && s.title !== t.topic_name).map(leafOf),
   };
 }
 
-function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMasteryNode[]): SkillTree {
+function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): SkillTree {
   const first = topics[0];
   const last = topics[topics.length - 1];
   const branches = topics
     .slice(1, -1)
     .slice(0, BRANCHES)
-    .map((t) => branchOf(t, first.topic_id, skills));
+    .map((t) => branchOf(t, first.topic_id, skills, outcomes));
   return {
-    root: { id: first.topic_id, name: first.topic_name, done: first.mastered_skills, total: first.total_skills },
+    root: { id: first.topic_id, name: first.topic_name, done: first.mastered_skills, total: first.total_skills, percent: first.weighted_mastery_score },
     topics: branches,
     capstone: {
       id: last.topic_id,
       name: last.topic_name,
       done: last.mastered_skills,
       total: last.total_skills,
+      percent: last.weighted_mastery_score,
       prereq: branches.length ? branches.map((b) => b.id) : [first.topic_id],
     },
   };
@@ -74,13 +86,13 @@ const LEAD = ['Mathematics', 'English'];
 const leadRank = (name: string) => (LEAD.includes(name) ? LEAD.indexOf(name) : LEAD.length);
 
 /** The subjects the tree's tabs list, each with its tree; a subject needs two topics for a tree. */
-export function skillTreeSubjects(api: MasteryIntelligence): TreeSubject[] {
+export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutcomes = {}): TreeSubject[] {
   const ordered = [...api.subject_matrix].sort((a, b) => leadRank(a.subject_name) - leadRank(b.subject_name));
   return ordered.flatMap((s) => {
     const topics = api.topics.filter((t) => t.subject_key === s.subject_key);
     if (s.total_skills === 0 || topics.length < 2) return [];
     const skills = api.skills.filter((k) => k.subject_key === s.subject_key);
-    return [{ key: s.subject_key, name: s.subject_name, short: s.subject_name, done: s.mastered_skills, total: s.total_skills, tree: treeOf(topics, skills) }];
+    return [{ key: s.subject_key, name: s.subject_name, short: s.subject_name, done: s.mastered_skills, total: s.total_skills, tree: treeOf(topics, skills, outcomes) }];
   });
 }
 
@@ -149,10 +161,10 @@ function monthGain(api: MasteryIntelligence, now: Date): number {
 /** Everything the Skill Tree workspace draws, from the mastery API and the learner's curriculum. */
 export function skillTreeProgress(
   api: MasteryIntelligence,
-  opts: { curriculum: string | null; now: Date; activity?: readonly ActivityDay[] },
+  opts: { curriculum: string | null; now: Date; activity?: readonly ActivityDay[]; outcomes?: TopicOutcomes },
 ): Progress {
   const chart = opts.activity ? activityChart(opts.activity, opts.now) : { week: NO_TIME, month: NO_TIME };
-  const subjects = skillTreeSubjects(api).map((s) => ({ ...s, color: SUBJECT_COLOR[s.name] ?? Maple.blue, icon: subjectArt(s.name) }));
+  const subjects = skillTreeSubjects(api, opts.outcomes).map((s) => ({ ...s, color: SUBJECT_COLOR[s.name] ?? Maple.blue, icon: subjectArt(s.name) }));
   return {
     learner: '',
     termMastered: subjects.reduce((n, s) => n + s.done, 0),

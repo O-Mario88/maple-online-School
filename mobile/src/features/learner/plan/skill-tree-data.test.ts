@@ -1,7 +1,8 @@
 import type { MasteryIntelligence, SkillMasteryNode, SubjectMatrixRow, TopicHeatmapCell } from '@/lib/mastery/mastery';
 import { nextMilestone, topicState } from '@/lib/progress';
 
-import { activityChart, skillTreeProgress, skillTreeSubjects } from './skill-tree-data';
+import { activityChart, skillTreeProgress, skillTreeSubjects, topicOutcomes } from './skill-tree-data';
+import type { SubjectProgressPage } from '@/lib/curriculum/progress';
 
 const subject = (key: string, name: string, mastered: number, total: number): SubjectMatrixRow =>
   ({ subject_key: key, subject_name: name, mastered_skills: mastered, total_skills: total }) as SubjectMatrixRow;
@@ -45,26 +46,40 @@ describe("the learner's skill tree from the mastery API", () => {
 
   it('roots the tree in the first topic, branches the middle ones and caps it with the last', () => {
     const tree = subjects[0].tree;
-    expect(tree.root).toEqual({ id: '1', name: 'Numbers', done: 2, total: 2 });
+    expect(tree.root).toEqual({ id: '1', name: 'Numbers', done: 2, total: 2, percent: 90 });
     expect(tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio']);
     expect(tree.capstone).toMatchObject({ id: '5', name: 'Graphs', prereq: ['2', '3', '4'] });
   });
 
   it("gives a topic its own skills as key skills, leaving out one that only repeats the topic's name", () => {
     const fractions = subjects[0].tree.topics[0];
-    expect(fractions.leaves.map((l) => [l.name, l.mastered, l.started])).toEqual([
-      ['Equivalent Fractions', true, true],
-      ['Operations with Fractions', false, true],
-      ['Fraction Word Problems', false, false],
+    expect(fractions.leaves.map((l) => [l.name, l.percent])).toEqual([
+      ['Equivalent Fractions', 88],
+      ['Operations with Fractions', 45],
+      ['Fraction Word Problems', null],
     ]);
     expect(subjects[0].tree.topics[1].leaves).toEqual([]);
   });
 
-  it('colours a topic from its mastery: low scores need review, unassessed ones are in progress', () => {
+  it("reads every topic's outcomes from the subject pages loaded so far", () => {
+    const page = { topics: [{ id: 3, learning_outcomes: [{ id: 7, code: '', description: 'Simplify expressions', level: 'developing', evidence: [], practice: null }] }] } as unknown as SubjectProgressPage;
+    expect(topicOutcomes([page, undefined])).toEqual({ '3': [{ id: 7, description: 'Simplify expressions', level: 'developing' }] });
+  });
+
+  it("makes a topic's learning outcomes its key skills where it has any, each with the level last recorded", () => {
+    const outcomes = { '3': [{ id: 7, description: 'Simplify expressions', level: 'developing' }, { id: 8, description: 'Expand brackets', level: '' }] };
+    const algebra = skillTreeSubjects(api, outcomes)[0].tree.topics[1];
+    expect(algebra.leaves).toEqual([
+      { id: 'outcome-7', name: 'Simplify expressions', percent: null, level: 'developing' },
+      { id: 'outcome-8', name: 'Expand brackets', percent: null },
+    ]);
+  });
+
+  it('colours a topic by its mastery percentage, and an unassessed one as not started', () => {
     const tree = subjects[0].tree;
-    expect(topicState(tree, '1')).toBe('mastered');
+    expect(topicState(tree, '1')).toBe('almost');
     expect(topicState(tree, '2')).toBe('review');
-    expect(topicState(tree, '3')).toBe('progress');
+    expect(topicState(tree, '3')).toBe('notStarted');
     expect(topicState(tree, '5')).toBe('locked');
     expect(nextMilestone(tree)).toMatchObject({ unlock: 'Graphs', topic: 'Fractions', left: 2 });
   });

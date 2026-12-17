@@ -5,10 +5,10 @@ import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Bar } from '@/features/learner/dashboard/DashParts';
 import { ProgressRing } from '@/features/learner/exam/ExamNav';
-import { leafState, overall, topicState } from '@/lib/progress';
+import { leafLabel, leafState, overall, topicState } from '@/lib/progress';
 import type { IconName } from '@/lib/icons';
 
-import { TONE } from './SkillTree';
+import { pctText, TONE } from './SkillTree';
 import type { Progress, ProgressState, View as PageView } from './useProgress';
 import { Maple } from '@/constants/maple';
 import { Overlay } from '@/constants/palette';
@@ -95,7 +95,7 @@ export function Milestone({ p, s }: { p: Progress; s: ProgressState }) {
               <Text style={styles.bold}>{m.unlock}</Text>
             </Text>
           ) : (
-            <Text style={styles.milestoneText}>{`Everything in ${s.subject.name} is unlocked. Keep your gold skills fresh.`}</Text>
+            <Text style={styles.milestoneText}>{`Everything in ${s.subject.name} is unlocked. Keep your mastered skills fresh.`}</Text>
           )}
         </View>
       </View>
@@ -261,17 +261,31 @@ export function NodeDialog({ s }: { s: ProgressState }) {
   const name = leaf?.name ?? branch?.name ?? head?.name ?? '';
   const prereq: readonly string[] = branch?.prereq ?? (x.id === tree.capstone.id ? tree.capstone.prereq : []);
   const nameOf = (id: string) => tree.topics.find((tp) => tp.id === id)?.name ?? (id === tree.root.id ? tree.root.name : id);
-  const blockers = prereq.filter((id) => topicState(tree, id) !== 'mastered').map(nameOf);
+  const nodeOf = (id: string) => tree.topics.find((tp) => tp.id === id) ?? (id === tree.root.id ? tree.root : undefined);
+  const blockers = prereq.filter((id) => {
+    const n = nodeOf(id);
+    return !n || n.done < n.total;
+  }).map(nameOf);
   const counts = branch ?? head;
   const leafText = () => {
     if (!leaf) return '';
-    if (st === 'mastered') return 'Mastered. Practise now and then to keep it gold.';
-    if (st === 'review') return leaf.due ? 'Mastered, and due for a quick review so you keep it.' : `Recent accuracy ${leaf.accuracy ?? 0}%. A short review will lift it.`;
-    if (st === 'progress') return `You've started this skill${leaf.accuracy ? ` (accuracy ${leaf.accuracy}%)` : ''}.`;
+    if (leaf.level && st !== 'locked') {
+      const level = leafLabel(leaf);
+      if (st === 'mastered') return `Your teacher assessed this outcome at ${level}. Keep it up.`;
+      if (st === 'developing') return `Your teacher assessed this outcome at ${level}. Keep practising to reach Demonstrating.`;
+      return `Your teacher assessed this outcome at ${level}. Practise it again, and ask your teacher for help.`;
+    }
+    const pct = pctText(leaf.percent);
+    if (st === 'mastered') return `Mastered at ${pct}. Practise now and then to keep it green.`;
+    if (st === 'almost') return `${pct} mastered. A little more practice will master it.`;
+    if (st === 'developing') return `${pct} mastered. Keep practising to lift it.`;
+    if (st === 'review') return `${pct} mastered. A short review will lift it.`;
+    if (st === 'struggling') return `${pct} mastered. Start again from the basics, and ask your teacher for help.`;
+    if (st === 'notStarted') return "You haven't started this skill yet.";
     const before = leaf.after ? topic?.leaves.find((l) => l.id === leaf.after)?.name : undefined;
     return `Unlocks when you master ${before ?? topic?.name}.`;
   };
-  const detail = leaf ? leafText() : counts ? `${counts.done} of ${counts.total} skills mastered.${st === 'locked' && blockers.length ? ` Unlocks when you master ${blockers.join(' and ')}.` : ''}` : '';
+  const detail = leaf ? leafText() : counts ? `${counts.done} of ${counts.total} skills mastered (${pctText(counts.percent)}).${st === 'locked' && blockers.length ? ` Unlocks when you master ${blockers.join(' and ')}.` : ''}` : '';
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => s.pick(null)}>
       <View style={styles.scrim}>
@@ -336,7 +350,7 @@ export function SideView({ p, s }: { p: Progress; s: ProgressState }) {
           <View style={styles.box}>
             <Text style={styles.boxTitleSm}>{`${s.subject.name}: skills by state`}</Text>
             <View style={styles.stateGrid}>
-              {(['mastered', 'review', 'progress', 'locked'] as const).map((k) => (
+              {(['mastered', 'almost', 'developing', 'review', 'struggling', 'notStarted', 'locked'] as const).map((k) => (
                 <View key={k} style={[styles.stateCard, { backgroundColor: TONE[k].fill, borderColor: TONE[k].border }]}>
                   <Text style={styles.stateN}>{s.counts[k]}</Text>
                   <Text style={styles.achSub}>{TONE[k].label}</Text>

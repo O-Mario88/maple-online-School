@@ -28,12 +28,12 @@ import {
 } from '@/features/learner/progress/ProgressParts';
 import { Legend, PhoneTree, SkillTreeCard } from '@/features/learner/progress/SkillTree';
 import { type Progress, useProgress } from '@/features/learner/progress/useProgress';
-import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
+import { useLearnerProgress, useSubjectsProgress } from '@/lib/curriculum/progress-queries';
 import { useLearnerActivity, useLearnerMastery } from '@/lib/mastery/queries';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 
-import { skillTreeProgress } from './skill-tree-data';
+import { skillTreeProgress, topicOutcomes } from './skill-tree-data';
 
 type SubView = 'tree' | 'mastery' | 'overview' | 'subjects' | 'skills' | 'portfolio';
 
@@ -85,7 +85,7 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
         mock ? (
           <SkillTreeWorkspaceInner p={mock.learner.progressMap} phone={phone} />
         ) : (
-          <LiveSkillTree phone={phone} curriculum={progress.data?.curriculum ?? null} />
+          <LiveSkillTree phone={phone} curriculum={progress.data?.curriculum ?? null} subjectKeys={progress.data?.subjects.map((x) => x.subject.key) ?? []} />
         )
       ) : sub === 'portfolio' ? (
         <ProgressPortfolio />
@@ -127,12 +127,13 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
 }
 
 /** The Skill Tree on the learner's mastery from the API. */
-function LiveSkillTree({ phone, curriculum }: { phone: boolean; curriculum: string | null }) {
+function LiveSkillTree({ phone, curriculum, subjectKeys }: { phone: boolean; curriculum: string | null; subjectKeys: readonly string[] }) {
   const mastery = useLearnerMastery();
   const activity = useLearnerActivity();
+  const outcomes = useSubjectsProgress(subjectKeys, topicOutcomes);
   const p = useMemo(
-    () => (mastery.data ? skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data }) : null),
-    [mastery.data, curriculum, activity.data],
+    () => (mastery.data ? skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data, outcomes }) : null),
+    [mastery.data, curriculum, activity.data, outcomes],
   );
   if (mastery.isPending) return <Loading label="Loading your skill tree" />;
   if (mastery.isError) {

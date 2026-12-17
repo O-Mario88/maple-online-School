@@ -3,7 +3,7 @@
  * /api/v1/learner/portfolio/; docs/curriculum-cbc.md 7c). Read-only and always the signed-in learner's own. They are
  * never kept fresh, so opening the Progress page reads them again after work done in a subject.
  */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
@@ -36,11 +36,24 @@ export function useSubjectProgress(key: string | null) {
     queryKey: [...PROGRESS_KEY, 'subjects', key],
     enabled: key !== null,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<SubjectProgressPage> => {
-      const { data, error } = await api.GET('/api/v1/learner/progress/subjects/{key}/', { params: { path: { key: key ?? '' } } });
-      if (error || !data) fail(error, 'Could not load this subject.');
-      return data;
-    },
+    queryFn: () => subjectPage(key ?? ''),
+  });
+}
+
+async function subjectPage(key: string): Promise<SubjectProgressPage> {
+  const { data, error } = await api.GET('/api/v1/learner/progress/subjects/{key}/', { params: { path: { key } } });
+  if (error || !data) fail(error, 'Could not load this subject.');
+  return data;
+}
+
+/**
+ * Several subjects' pages at once, sharing each one's cache with useSubjectProgress, read through `combine` (pages not
+ * yet loaded are undefined). Pass a function that keeps its identity, so the result keeps its own while nothing loads.
+ */
+export function useSubjectsProgress<T>(keys: readonly string[], combine: (pages: readonly (SubjectProgressPage | undefined)[]) => T): T {
+  return useQueries({
+    queries: keys.map((key) => ({ queryKey: [...PROGRESS_KEY, 'subjects', key], queryFn: () => subjectPage(key) })),
+    combine: (results) => combine(results.map((r) => r.data)),
   });
 }
 
