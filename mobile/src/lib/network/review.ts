@@ -12,6 +12,17 @@ import { agoLabel } from './from-api';
 
 export type ApiQuestionReview = components['schemas']['NetQuestionReview'];
 
+/** A voice note or file the teacher sent with their feedback, opened by a link that expires. */
+export interface FeedbackFile {
+  kind: 'voice' | 'file';
+  /** The upload's id, sent back when the teacher edits the feedback and keeps it. */
+  media: string;
+  name: string;
+  url: string;
+  contentType: string;
+  durationMs: number | null;
+}
+
 export interface AnswerReview {
   id: string;
   name: string;
@@ -22,6 +33,9 @@ export interface AnswerReview {
   helpful: boolean;
   /** The feedback the learner sees; empty until the teacher sends some. */
   feedback: string;
+  /** Whether the teacher has sent feedback, in words, a voice note or files. */
+  sent: boolean;
+  files: readonly FeedbackFile[];
   /** Feedback the teacher has started and not sent. */
   draft: string;
 }
@@ -89,6 +103,15 @@ export function reviewFromApi(r: ApiQuestionReview, apiBase: string, now: Date =
       body: a.body,
       helpful: a.helpful,
       feedback: a.feedback,
+      sent: a.feedback_at != null,
+      files: a.feedback_files.map((f) => ({
+        kind: f.kind,
+        media: f.media,
+        name: f.name,
+        url: apiLink(f.url, apiBase),
+        contentType: f.content_type,
+        durationMs: f.duration_ms,
+      })),
       draft: a.feedback_draft,
     })),
   };
@@ -122,7 +145,7 @@ export function percentAnswered(p: ReviewProgress): number | null {
   return p.audience === 0 ? 0 : Math.round((p.answered / p.audience) * 100);
 }
 
-const reviewed = (a: AnswerReview) => a.feedback.trim() !== '';
+const reviewed = (a: AnswerReview) => a.sent;
 
 const IN_TAB: Readonly<Record<AnswerTab, (a: AnswerReview) => boolean>> = {
   all: () => true,
@@ -166,4 +189,11 @@ export function quickReplies(a: AnswerReview, concepts: readonly string[]): stri
     ...(missing ? [`Good explanation, ${who}. What role does ${missing.toLowerCase()} play?`] : []),
     `Good start, ${who}. Can you add an example?`,
   ];
+}
+
+/** A voice note's length, "0:12", or what it is when the recording didn't say. */
+export function voiceLength(ms: number | null): string {
+  if (ms == null) return 'Voice note';
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

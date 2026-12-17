@@ -14,9 +14,8 @@ import { Sheet, SheetButton } from '@/components/ui/Sheet';
 import type { NavSection } from '@/lib/network/feed';
 import { qaNav, qaTabs } from '@/lib/network/qa-frame';
 import type { AnswerReview, AnswerTab, QuestionReview } from '@/lib/network/review';
-import { toast } from '@/lib/toast';
 
-import { AnswerCard, AnswersHeader, type ComposerTools, type QaSize } from './QaAnswers';
+import { AnswerCard, AnswersHeader, type QaSize } from './QaAnswers';
 import { Banner, InsightsCard, ProgressCard, ProgressStrip } from './QaCards';
 import { QaDeskFrame, type QaPerson } from './QaDeskFrame';
 import { QaPhoneFrame } from './QaPhoneFrame';
@@ -30,15 +29,9 @@ export interface QuestionReviewProps {
   nav: readonly NavSection[];
   trialDays: number | null;
   ops?: QaOps;
-  /** Voice notes and attachments on feedback. */
-  tools?: ComposerTools;
 }
 
 const ACTIVE = 'qa';
-const SOON: ComposerTools = {
-  voice: () => toast('Voice notes on feedback are on their way.'),
-  attach: () => toast('Attachments on feedback are on their way.'),
-};
 
 function useQuestion(review: QuestionReview, ops?: QaOps) {
   const [q, setQ] = useState(review);
@@ -115,7 +108,7 @@ function usePage({ review, ops }: QuestionReviewProps, firstTab: AnswerTab) {
         {answerMenu ? (
           <>
             <SheetButton label={answerMenu.helpful ? 'Remove the Helpful mark' : 'Mark helpful'} onPress={() => (setAnswerMenu(null), void qa.toggleHelpful(answerMenu.id))} />
-            {answerMenu.feedback ? <SheetButton label="Edit your feedback" onPress={() => (setAnswerMenu(null), qa.startEdit(answerMenu.id))} /> : null}
+            {answerMenu.sent ? <SheetButton label="Edit your feedback" onPress={() => (setAnswerMenu(null), qa.startEdit(answerMenu.id))} /> : null}
           </>
         ) : null}
       </Sheet>
@@ -124,13 +117,13 @@ function usePage({ review, ops }: QuestionReviewProps, firstTab: AnswerTab) {
   return { q, qa, sheets, openMenu: () => setMenu(true), edit: () => setEditing(true), onAnswerMenu: setAnswerMenu, breakdown, toggleBreakdown: () => setBreakdown((x) => !x) };
 }
 
-function Answers({ page, size, tools }: { page: ReturnType<typeof usePage>; size: QaSize; tools: ComposerTools }) {
+function Answers({ page, size }: { page: ReturnType<typeof usePage>; size: QaSize }) {
   const { qa, q } = page;
   if (!qa.shown.length) return <Text style={s.empty}>{qa.query ? 'No answers match your search.' : 'No answers here yet.'}</Text>;
   return (
     <>
       {qa.shown.map((a) => (
-        <AnswerCard key={a.id} a={a} qa={qa} size={size} concepts={q.keyConcepts} tools={tools} onMenu={page.onAnswerMenu} />
+        <AnswerCard key={a.id} a={a} qa={qa} size={size} concepts={q.keyConcepts} onMenu={page.onAnswerMenu} />
       ))}
     </>
   );
@@ -155,7 +148,7 @@ export function QuestionReviewDesk(props: QuestionReviewProps) {
       <View style={s.columns}>
         <View style={s.main}>
           <AnswersHeader qa={qa} size="desk" />
-          <Answers page={page} size="desk" tools={props.tools ?? SOON} />
+          <Answers page={page} size="desk" />
         </View>
         <View style={s.aside}>
           <ProgressCard p={q.progress} onRemind={() => void qa.remind()} />
@@ -176,7 +169,7 @@ export function QuestionReviewPhone(props: QuestionReviewProps) {
       <Banner q={q} phone onEdit={page.edit} onMenu={page.openMenu} />
       <ProgressStrip p={q.progress} onInsights={() => setInsights(true)} />
       <AnswersHeader qa={qa} size="phone" />
-      <Answers page={page} size="phone" tools={props.tools ?? SOON} />
+      <Answers page={page} size="phone" />
       <Sheet visible={insights} title="Answer insights" onClose={() => setInsights(false)}>
         <InsightsCard q={q} open={page.breakdown} onBreakdown={page.toggleBreakdown} framed={false} />
         {q.progress.notAnswered ? <SheetButton label={`Remind ${q.progress.notAnswered} learners`} onPress={() => void qa.remind()} /> : null}

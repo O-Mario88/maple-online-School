@@ -36168,10 +36168,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents */
+        /**
+         * Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
+         * @description Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio) or kind=document for a PDF or picture of a page.
+         */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    kind?: "image" | "voice" | "document";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -36179,6 +36184,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "image/*": string;
+                    "audio/*": string;
+                    "application/pdf": string;
                     "multipart/form-data": {
                         /** Format: binary */
                         file: string;
@@ -36195,6 +36202,13 @@ export interface paths {
                         "application/json": components["schemas"]["MediaUpload"];
                     };
                 };
+                /** @description Not a kind Maple takes */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 /** @description Sign in first */
                 401: {
                     headers: {
@@ -36209,7 +36223,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Not a JPEG */
+                /** @description Not what the kind takes (an image */
                 415: {
                     headers: {
                         [name: string]: unknown;
@@ -40705,7 +40719,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The asking teacher's feedback on an answer */
+        /** The asking teacher's feedback on an answer, with any voice notes and files (sending again replaces them) */
         post: {
             parameters: {
                 query?: never;
@@ -40723,6 +40737,15 @@ export interface paths {
                     "application/json": {
                         feedback?: string;
                         helpful?: boolean;
+                        /** @description The teacher's own uploads; a voice note is audio, a file is a PDF or image */
+                        attachments?: {
+                            /** Format: uuid */
+                            media: string;
+                            /** @enum {string} */
+                            kind: "voice" | "file";
+                            name?: string;
+                            duration_ms?: number | null;
+                        }[];
                     };
                 };
             };
@@ -40739,6 +40762,13 @@ export interface paths {
                             helpful?: boolean;
                         };
                     };
+                };
+                /** @description An attachment isn't the teacher's own upload of the right kind */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 403: components["responses"]["Forbidden"];
             };
@@ -50721,6 +50751,7 @@ export interface components {
                 feedback_at: string | null;
                 /** @description Feedback the teacher started and hasn't sent */
                 feedback_draft: string;
+                feedback_files: components["schemas"]["NetFeedbackFile"][];
                 /** Format: date-time */
                 created_at: string;
             }[];
@@ -50818,8 +50849,21 @@ export interface components {
             feedback: string;
             /** Format: date-time */
             feedback_at: string | null;
+            /** @description Only on the reader's own answer */
+            feedback_files: components["schemas"]["NetFeedbackFile"][];
             /** Format: date-time */
             created_at: string;
+        };
+        /** @description A voice note or file sent with feedback, by a link that expires */
+        NetFeedbackFile: {
+            /** @enum {string} */
+            kind: "voice" | "file";
+            /** Format: uuid */
+            media: string;
+            name: string;
+            url: string;
+            content_type: string;
+            duration_ms: number | null;
         };
         NetComment: {
             /** Format: int64 */

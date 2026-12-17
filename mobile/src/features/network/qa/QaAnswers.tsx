@@ -11,6 +11,7 @@ import { Tap } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { type AnswerReview, type AnswerSort, type AnswerTab, avatarTone, initials, quickReplies } from '@/lib/network/review';
 
+import { FeedbackFiles, RecordingNow } from './QaFiles';
 import { AVATAR_TONES, Qa } from './qa-style';
 import type { QaState } from './use-qa-review';
 
@@ -122,16 +123,14 @@ function HelpfulPill({ on, onPress, phone }: { on: boolean; onPress: () => void;
   );
 }
 
-export interface ComposerTools {
-  voice: (answer: AnswerReview) => void;
-  attach: (answer: AnswerReview) => void;
-}
-
-function Composer({ a, qa, size, concepts, tools }: { a: AnswerReview; qa: QaState; size: QaSize; concepts: readonly string[]; tools: ComposerTools }) {
+function Composer({ a, qa, size, concepts }: { a: AnswerReview; qa: QaState; size: QaSize; concepts: readonly string[] }) {
   const [replies, setReplies] = useState(false);
   const phone = size === 'phone';
   const first = a.name.split(/\s+/)[0];
   const text = qa.text(a.id);
+  const recording = qa.media.recordingFor === a.id;
+  const uploading = qa.media.busy === a.id;
+  const ready = qa.canSend(a.id) && !recording && !uploading;
   return (
     <>
       <View style={[s.composer, phone && s.composerPhone]}>
@@ -144,22 +143,28 @@ function Composer({ a, qa, size, concepts, tools }: { a: AnswerReview; qa: QaSta
           style={[s.composerInput, phone && s.composerInputPhone]}
           accessibilityLabel={`Feedback for ${a.name}`}
         />
+        <FeedbackFiles files={qa.media.files(a.id)} onRemove={(m) => qa.media.remove(a.id, m)} />
+        {recording ? (
+          <View style={s.recordingRow}>
+            <RecordingNow elapsedMs={qa.media.elapsedMs} />
+          </View>
+        ) : null}
         <View style={[s.tools, phone && s.toolsPhone]}>
           <Tap onPress={() => setReplies(true)} label="Quick replies" style={s.tool}>
             <Icon name="chat" size={phone ? 21 : 19} color={Qa.body} />
           </Tap>
           <View style={s.toolRule} />
-          <Tap onPress={() => tools.voice(a)} label="Record a voice note" style={s.tool}>
-            <Icon name="mic" size={phone ? 21 : 19} color={Qa.body} />
+          <Tap onPress={() => void qa.media.toggleVoice(a.id)} label={recording ? 'Stop recording' : 'Record a voice note'} style={s.tool}>
+            <Icon name={recording ? 'stop' : 'mic'} size={phone ? 21 : 19} color={recording ? Qa.red : Qa.body} />
           </Tap>
           <View style={s.toolRule} />
-          <Tap onPress={() => tools.attach(a)} label="Attach a file" style={s.tool}>
+          <Tap onPress={() => void qa.media.attach(a.id)} label="Attach a PDF or picture" disabled={uploading} style={s.tool}>
             <Icon name="paperclip" size={phone ? 21 : 19} color={Qa.body} />
           </Tap>
           <View style={s.flex} />
-          <Tap onPress={() => void qa.send(a.id)} label="Send feedback" disabled={!text.trim() || qa.sending === a.id} style={[s.send, phone && s.sendPhone, !text.trim() && s.sendOff]} hoverStyle={s.sendHover}>
+          <Tap onPress={() => void qa.send(a.id)} label="Send feedback" disabled={!ready || qa.sending === a.id} style={[s.send, phone && s.sendPhone, !ready && s.sendOff]} hoverStyle={s.sendHover}>
             <Icon name="send" size={phone ? 18 : 16} color={Qa.white} />
-            <Text style={[s.sendText, phone && s.sendTextPhone]}>{qa.sending === a.id ? 'Sending…' : 'Send feedback'}</Text>
+            <Text style={[s.sendText, phone && s.sendTextPhone]}>{uploading ? 'Uploading…' : qa.sending === a.id ? 'Sending…' : 'Send feedback'}</Text>
           </Tap>
         </View>
       </View>
@@ -199,14 +204,17 @@ function FeedbackBox({ a, onEdit, phone }: { a: AnswerReview; onEdit: () => void
           <Text style={s.givenEditText}>Edit</Text>
         </Tap>
       </View>
-      <Text style={s.givenText}>{a.feedback}</Text>
+      {a.feedback ? <Text style={s.givenText}>{a.feedback}</Text> : null}
+      <View style={s.givenFiles}>
+        <FeedbackFiles files={a.files} />
+      </View>
     </View>
   );
 }
 
-export function AnswerCard({ a, qa, size, concepts, tools, onMenu }: { a: AnswerReview; qa: QaState; size: QaSize; concepts: readonly string[]; tools: ComposerTools; onMenu: (a: AnswerReview) => void }) {
+export function AnswerCard({ a, qa, size, concepts, onMenu }: { a: AnswerReview; qa: QaState; size: QaSize; concepts: readonly string[]; onMenu: (a: AnswerReview) => void }) {
   const phone = size === 'phone';
-  const writing = !a.feedback || qa.editing(a.id);
+  const writing = !a.sent || qa.editing(a.id);
   return (
     <View style={[s.card, phone && s.cardPhone]}>
       <View style={s.cardHead}>
@@ -221,13 +229,15 @@ export function AnswerCard({ a, qa, size, concepts, tools, onMenu }: { a: Answer
         </Tap>
       </View>
       <Text style={[s.body, phone && s.bodyPhone]}>{a.body}</Text>
-      {writing ? <Composer a={a} qa={qa} size={size} concepts={concepts} tools={tools} /> : <FeedbackBox a={a} onEdit={() => qa.startEdit(a.id)} phone={phone} />}
+      {writing ? <Composer a={a} qa={qa} size={size} concepts={concepts} /> : <FeedbackBox a={a} onEdit={() => qa.startEdit(a.id)} phone={phone} />}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
+  recordingRow: { flexDirection: 'row', paddingHorizontal: 12, paddingTop: 8 },
+  givenFiles: { marginHorizontal: -12 },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontWeight: '700' },
   count: { minWidth: 24, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: Qa.chip, alignItems: 'center', justifyContent: 'center' },

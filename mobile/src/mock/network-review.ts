@@ -38,6 +38,8 @@ export const questionReview: QuestionReview = {
       body: 'Sunlight gives plants the energy to turn water and carbon dioxide into sugar and oxygen.',
       helpful: false,
       feedback: '',
+      sent: false,
+      files: [],
       draft: 'Good explanation, Grace. What role does chlorophyll play?',
     },
     {
@@ -48,6 +50,8 @@ export const questionReview: QuestionReview = {
       body: 'Plants use sunlight to make their own food through photosynthesis. Chlorophyll in the leaves absorbs light.',
       helpful: true,
       feedback: 'Well explained, Mary. You identified both chlorophyll and photosynthesis.',
+      sent: true,
+      files: [],
       draft: '',
     },
     {
@@ -58,6 +62,8 @@ export const questionReview: QuestionReview = {
       body: 'Plants use sunlight to make their own food through photosynthesis.',
       helpful: true,
       feedback: '',
+      sent: false,
+      files: [],
       draft: '',
     },
   ],

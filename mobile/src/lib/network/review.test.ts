@@ -9,6 +9,7 @@ import {
   percentAnswered,
   quickReplies,
   reviewFromApi,
+  voiceLength,
   reviewHref,
 } from './review';
 
@@ -37,8 +38,13 @@ const api: ApiReview = {
     { concept: 'Chlorophyll', count: 1, answers: [6] },
   ],
   answers: [
-    { id: 5, learner_name: 'Grace N.', photo_url: null, body: 'Sunlight and photosynthesis.', helpful: false, feedback: '', feedback_at: null, feedback_draft: 'Good start, Grace.', created_at: '2026-12-17T09:00:00Z' },
-    { id: 6, learner_name: 'Mary N.', photo_url: null, body: 'Chlorophyll for photosynthesis.', helpful: true, feedback: 'Well explained.', feedback_at: '2026-12-17T09:10:00Z', feedback_draft: '', created_at: '2026-12-17T08:55:00Z' },
+    { id: 5, learner_name: 'Grace N.', photo_url: null, body: 'Sunlight and photosynthesis.', helpful: false, feedback: '', feedback_at: null, feedback_draft: 'Good start, Grace.', feedback_files: [], created_at: '2026-12-17T09:00:00Z' },
+    { id: 6, learner_name: 'Mary N.', photo_url: null, body: 'Chlorophyll for photosynthesis.', helpful: true, feedback: 'Well explained.', feedback_at: '2026-12-17T09:10:00Z', feedback_draft: '',
+      feedback_files: [
+        { kind: 'voice', media: 'm1', name: '', url: '/api/v1/media/m1/?sig=1', content_type: 'audio/mp4', duration_ms: 12400 },
+        { kind: 'file', media: 'm2', name: 'Leaf notes.pdf', url: '/api/v1/media/m2/?sig=2', content_type: 'application/pdf', duration_ms: null },
+      ],
+      created_at: '2026-12-17T08:55:00Z' },
   ],
 };
 
@@ -50,6 +56,8 @@ const answer = (over: Partial<AnswerReview>): AnswerReview => ({
   body: 'Plants use sunlight.',
   helpful: false,
   feedback: '',
+  sent: false,
+  files: [],
   draft: '',
   ...over,
 });
@@ -73,7 +81,7 @@ describe("a teacher's review of the answers to their question", () => {
         { concept: 'Chlorophyll', count: 1, answerIds: ['6'] },
       ],
     });
-    expect(r.answers[0]).toEqual({ id: '5', name: 'Grace N.', at: '2026-12-17T09:00:00Z', ago: '1h ago', body: 'Sunlight and photosynthesis.', helpful: false, feedback: '', draft: 'Good start, Grace.' });
+    expect(r.answers[0]).toEqual({ id: '5', name: 'Grace N.', at: '2026-12-17T09:00:00Z', ago: '1h ago', body: 'Sunlight and photosynthesis.', helpful: false, feedback: '', sent: false, files: [], draft: 'Good start, Grace.' });
   });
 
   it('shows a question without a picture or a level plainly', () => {
@@ -99,7 +107,7 @@ describe("a teacher's review of the answers to their question", () => {
 
   it('filters the answers by tab and search, newest or oldest first', () => {
     const list = [
-      answer({ id: 'old', at: '2026-12-17T07:00:00Z', feedback: 'Good.', body: 'Chlorophyll traps light.' }),
+      answer({ id: 'old', at: '2026-12-17T07:00:00Z', feedback: 'Good.', sent: true, body: 'Chlorophyll traps light.' }),
       answer({ id: 'new', at: '2026-12-17T09:30:00Z', name: 'Mary N.', helpful: true }),
       answer({ id: 'mid', at: '2026-12-17T08:00:00Z', name: 'Samuel N.' }),
     ];
@@ -128,5 +136,27 @@ describe("a teacher's review of the answers to their question", () => {
 
   it('links each question to its review page', () => {
     expect(reviewHref('42')).toBe('/network/questions/42');
+  });
+});
+
+describe('voice notes and files on feedback', () => {
+  it('reads each with a link the app can open, and marks the feedback sent', () => {
+    const mary = reviewFromApi(api, 'http://api.test', NOW).answers[1];
+    expect(mary.sent).toBe(true);
+    expect(mary.files).toEqual([
+      { kind: 'voice', media: 'm1', name: '', url: 'http://api.test/api/v1/media/m1/?sig=1', contentType: 'audio/mp4', durationMs: 12400 },
+      { kind: 'file', media: 'm2', name: 'Leaf notes.pdf', url: 'http://api.test/api/v1/media/m2/?sig=2', contentType: 'application/pdf', durationMs: null },
+    ]);
+  });
+
+  it('counts a voice note sent on its own as feedback', () => {
+    const voiceOnly = answer({ id: 'v', sent: true, files: [{ kind: 'voice', media: 'm', name: '', url: 'u', contentType: 'audio/mp4', durationMs: 4000 }] });
+    expect(answerCounts([voiceOnly, answer({})])).toMatchObject({ reviewed: 1, needs: 1 });
+  });
+
+  it('says how long a voice note is', () => {
+    expect(voiceLength(12_400)).toBe('0:12');
+    expect(voiceLength(75_000)).toBe('1:15');
+    expect(voiceLength(null)).toBe('Voice note');
   });
 });

@@ -10,6 +10,9 @@ import type { QaOps, QuestionChange } from '@/features/network/qa/use-qa-review'
 import { api, API_URL } from '@/lib/api/client';
 import { toast } from '@/lib/toast';
 
+import { toAttachments } from './feedback-files';
+import { uploadFeedbackMedia } from './feedback-media';
+
 import { type ApiQuestionReview, type QuestionReview, reviewFromApi } from './review';
 
 export interface LiveReview {
@@ -54,8 +57,9 @@ export function useLiveReview(id: number | null): LiveReview {
   const answer = (a: string) => ({ path: { id: Number(a) } });
 
   const ops: QaOps = {
-    feedback: async (a, feedback, helpful) => {
-      const ok = await said(() => api.POST('/api/v1/network/answers/{id}/feedback/', { params: { ...answer(a), header: { 'Idempotency-Key': `${a}-${Date.now()}` } }, body: { feedback, helpful } }), 'Could not send your feedback.');
+    feedback: async (a, feedback, helpful, files) => {
+      const body = { feedback, helpful, attachments: toAttachments(files) };
+      const ok = await said(() => api.POST('/api/v1/network/answers/{id}/feedback/', { params: { ...answer(a), header: { 'Idempotency-Key': `${a}-${Date.now()}` } }, body }), 'Could not send your feedback.');
       if (ok) refresh();
       return ok;
     },
@@ -63,6 +67,12 @@ export function useLiveReview(id: number | null): LiveReview {
       const ok = await said(() => api.PUT('/api/v1/network/answers/{id}/helpful/', { params: answer(a), body: { helpful: on } }), 'Could not change the Helpful mark.');
       if (ok) refresh();
       return ok;
+    },
+    upload: async (kind, file) => {
+      const out = await uploadFeedbackMedia(kind, file);
+      if ('id' in out) return out.id;
+      toast(out.detail);
+      return null;
     },
     draft: async (a, draft) => {
       await said(() => api.PUT('/api/v1/network/answers/{id}/draft/', { params: answer(a), body: { draft } }), 'Could not keep your draft.');
