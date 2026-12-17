@@ -77,7 +77,7 @@ export const teacherHome = {
   queue: [
     { title: 'Grade 12 submissions', detail: '12 submissions waiting', phoneDetail: '12 waiting (3 overdue)', tag: '3 overdue', tone: 'red', icon: 'notes', color: Maple.warning, go: '/teach/grading' },
     { title: 'Students needing support', detail: '5 students struggling', phoneDetail: '5 students', tag: 'High Priority', tone: 'red', icon: 'people', color: Maple.error, go: 'analytics' },
-    { title: 'Respond to student questions', phoneTitle: 'Respond to questions', detail: '8 new messages', phoneDetail: '8 new messages', tag: '8 new', tone: 'red', icon: 'chat', color: Maple.warning, go: '/messages' },
+    { title: 'Respond to student questions', phoneTitle: 'Respond to questions', detail: '4 new messages', phoneDetail: '4 new messages', tag: '4 new', tone: 'red', icon: 'chat', color: Maple.warning, go: '/messages' },
     { title: 'Prepare tomorrow’s lesson', detail: 'O-Level Science: Photosynthesis', phoneDetail: 'O-Level Science', tag: 'Due today', tone: 'red', icon: 'notes', color: Maple.successText, go: '/learn/live' },
   ] as QueueItem[],
   flagged: [
