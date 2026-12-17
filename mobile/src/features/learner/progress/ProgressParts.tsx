@@ -255,11 +255,11 @@ export function NodeDialog({ s }: { s: ProgressState }) {
   const topic = x.topic ? tree.topics.find((t) => t.id === x.topic) : undefined;
   const leaf = topic?.leaves.find((l) => l.id === x.id);
   const branch = !leaf ? tree.topics.find((t) => t.id === x.id) : undefined;
-  const head = !leaf && !branch ? (x.id === tree.root.id ? tree.root : x.id === tree.capstone.id ? tree.capstone : undefined) : undefined;
+  const head = !leaf && !branch && x.id === tree.root.id ? tree.root : undefined;
   const st = leaf && topic ? leafState(tree, topic, leaf) : topicState(tree, x.id);
   const t = TONE[st];
   const name = leaf?.name ?? branch?.name ?? head?.name ?? '';
-  const prereq: readonly string[] = branch?.prereq ?? (x.id === tree.capstone.id ? tree.capstone.prereq : []);
+  const prereq: readonly string[] = branch?.prereq ?? [];
   const nameOf = (id: string) => tree.topics.find((tp) => tp.id === id)?.name ?? (id === tree.root.id ? tree.root.name : id);
   const nodeOf = (id: string) => tree.topics.find((tp) => tp.id === id) ?? (id === tree.root.id ? tree.root : undefined);
   const blockers = prereq.filter((id) => {

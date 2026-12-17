@@ -1,9 +1,9 @@
 /**
  * Sample data for the learner's Learning Progress page: Daniel's subjects, each with a skill tree
- * (root, branch topics with key skills, capstone), plus learning time, goals and achievements.
+ * (root, branch topics with key skills) and feedback with what to do next, plus learning time, goals and achievements.
  * Tree colours are worked out by lib/progress.ts from each node's mastery percentage or outcome level.
  */
-import type { CbcLevel, Leaf, SkillTree } from '@/lib/progress';
+import type { CbcLevel, Feedback, Leaf, SkillTree } from '@/lib/progress';
 
 import { photos } from './photos';
 import { Maple } from '@/constants/maple';
@@ -14,7 +14,7 @@ const o = (id: string, name: string, level?: CbcLevel): Leaf => ({ id, name, per
 
 /**
  * Daniel's S3 classes as the real app draws them (plan/skill-tree-data.ts): a subject's first topic is the root, the
- * next four its branches and the last the capstone, none locked. A branch's key skills are its learning outcomes
+ * next four its branches, none locked; a sixth topic (Quadratic Expressions) has no place on the tree but counts. A branch's key skills are its learning outcomes
  * (Maple's own wording), each at the level its teacher recorded; seed-design stores them as marked Activities of
  * Integration. Topic percentages are his mastery from marked work; a topic with none shows a dash. Counts are the
  * outcomes at Demonstrating, or the topic's one mastery skill where it has no outcomes.
@@ -61,14 +61,48 @@ const maths: SkillTree = {
       ],
     },
   ],
-  capstone: { id: 'quadratic-expressions', name: 'Quadratic Expressions', done: 0, total: 1, percent: null, prereq: [] },
 };
 
-/** A subject with two topics: a root and a capstone, no branches. */
+/**
+ * The feedback the tree leads down to, as plan/skill-tree-data.ts writes it: the mastery engine's recommendation
+ * first, then the outcomes his teacher marked as needing work, furthest from Demonstrating first.
+ */
+const mathsFeedback: Feedback = {
+  summary: "You've mastered 3 of 13 key skills in Mathematics. Linear Algebra is going well. Focus next on Quadratic Equations.",
+  recommendations: [
+    {
+      id: 'topic-quadratic-equations',
+      text: 'Complete a fresh independent exercise set for Quadratic Equations with 100% accuracy',
+      detail: 'Quadratic Equations · about 25 min',
+      state: 'struggling',
+      pick: { id: 'quadratic-equations' },
+    },
+    {
+      id: 'outcome-geo-circles',
+      text: 'Practise: Use circle properties to find angles',
+      detail: 'Geometry & Mensuration · Further practice',
+      state: 'struggling',
+      pick: { id: 'geo-circles', topic: 'geometry' },
+    },
+    {
+      id: 'outcome-geo-solids',
+      text: 'Practise: Find surface areas and volumes of solids',
+      detail: 'Geometry & Mensuration · Developing',
+      state: 'developing',
+      pick: { id: 'geo-solids', topic: 'geometry' },
+    },
+  ],
+};
+
+/** A subject with two topics: a root and one branch with no outcomes yet. */
 const pair = (first: string, last: string): SkillTree => ({
   root: { id: 'first', name: first, done: 0, total: 1, percent: null },
-  topics: [],
-  capstone: { id: 'last', name: last, done: 0, total: 1, percent: null, prereq: [] },
+  topics: [{ id: 'last', name: last, done: 0, total: 1, percent: null, prereq: [], leaves: [] }],
+});
+/** Feedback on a subject with no marked work yet. */
+const fresh = (subject: string, first: string): Feedback => ({
+  summary: `You've mastered 0 of 2 key skills in ${subject}. Start with ${first}: your first marked work will show here.`,
+  recommendations: [],
 });
 
 const biology = pair('Respiration', 'Cell Structure');
@@ -81,10 +115,10 @@ export const progressMap = {
   monthGain: 0,
   curricula: ['O-Level Curriculum', 'UNEB UCE Syllabus', 'Cambridge IGCSE'],
   subjects: [
-    { name: 'Mathematics', short: 'Mathematics', done: 3, total: 13, color: Maple.blue, icon: p('subj-maths'), tree: maths },
-    { name: 'Biology', short: 'Biology', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: biology },
-    { name: 'Chemistry', short: 'Chemistry', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: chemistry },
-    { name: 'Physics', short: 'Physics', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: physics },
+    { name: 'Mathematics', short: 'Mathematics', done: 3, total: 13, color: Maple.blue, icon: p('subj-maths'), tree: maths, feedback: mathsFeedback },
+    { name: 'Biology', short: 'Biology', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: biology, feedback: fresh('Biology', 'Respiration') },
+    { name: 'Chemistry', short: 'Chemistry', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: chemistry, feedback: fresh('Chemistry', 'Acids, Bases & Salts') },
+    { name: 'Physics', short: 'Physics', done: 0, total: 2, color: Maple.blue, icon: p('subj-science'), tree: physics, feedback: fresh('Physics', 'Linear & Non-Linear Motion') },
   ],
   /** Hours per day: video lessons, practice questions, assignments, live classes, reading. */
   activity: {

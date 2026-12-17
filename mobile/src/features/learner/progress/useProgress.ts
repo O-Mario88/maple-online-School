@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { Picture } from '@/components/picture';
 
-import { nextMilestone, overall, type SkillTree, treeCounts } from '@/lib/progress';
+import { type Feedback, nextMilestone, overall, type SkillTree, treeCounts } from '@/lib/progress';
 
 /** A bundled picture, a remote one, or an icon tile. */
 type Pic = Picture;
@@ -22,6 +22,8 @@ export interface Progress {
     color: string;
     icon?: Pic;
     tree: SkillTree;
+    /** The card the tree leads down to: how the learner is doing, and what to do next. */
+    feedback: Feedback;
   }[];
   /** Hours per day in each category, for the week and the month. */
   activity: {
@@ -39,7 +41,7 @@ export interface Progress {
 export type Subject = Progress['subjects'][number];
 export type View = 'overview' | 'tree' | 'analytics' | 'history' | 'badges' | 'goals' | 'reports' | 'time';
 export type PhoneTab = 'overview' | 'tree' | 'analytics';
-/** A node on the tree: the root, a topic, the capstone, or a key skill under a topic. */
+/** A node on the tree: the root, a topic, or a key skill under a topic. */
 export type Picked = { id: string; topic?: string };
 
 /** The Learning Progress page: subject, the sidebar view, the chosen node and chart period. */

@@ -44,11 +44,14 @@ describe("the learner's skill tree from the mastery API", () => {
     expect(skillTreeSubjects(more).map((s) => s.name)).toEqual(['Mathematics', 'English', 'Biology']);
   });
 
-  it('roots the tree in the first topic, branches the middle ones and caps it with the last', () => {
+  it('roots the tree in the first topic and branches the next four, which leads down to the feedback card', () => {
     const tree = subjects[0].tree;
     expect(tree.root).toEqual({ id: '1', name: 'Numbers', done: 2, total: 2, percent: 90 });
-    expect(tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio']);
-    expect(tree.capstone).toMatchObject({ id: '5', name: 'Graphs' });
+    expect(tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio', 'Graphs']);
+    // A sixth topic has no place on the tree, but its skills still count.
+    const six = { ...api, topics: [...api.topics, topic('maths', '6', 'Vectors', 0, 1)] } as MasteryIntelligence;
+    expect(skillTreeSubjects(six)[0].tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio', 'Graphs']);
+    expect(skillTreeSubjects(six)[0].total).toBe(10);
   });
 
   it("gives a topic its own skills as key skills, leaving out one that only repeats the topic's name", () => {
@@ -93,9 +96,30 @@ describe("the learner's skill tree from the mastery API", () => {
     expect(topicState(tree, '5')).toBe('notStarted');
   });
 
+  it("gives each subject feedback on the learner's progress with what to do next, from the mastery and outcome records", () => {
+    const outcomes = { '3': [{ id: 7, description: 'Simplify expressions', level: 'further_practice' }, { id: 8, description: 'Expand brackets', level: 'developing' }] };
+    const mastery = {
+      ...api,
+      recommendations: [{ subject_key: 'maths', topic_id: '2', topic_name: 'Fractions', priority: 1, steps: ['Watch the video', 'Complete a fresh exercise set on Fractions'], estimated_minutes: 25 }],
+    } as unknown as MasteryIntelligence;
+    const [maths] = skillTreeSubjects(mastery, outcomes);
+    expect(maths.feedback.summary).toBe("You've mastered 3 of 9 key skills in Mathematics. Numbers is going well. Focus next on Fractions.");
+    expect(maths.feedback.recommendations).toEqual([
+      { id: 'topic-2', text: 'Complete a fresh exercise set on Fractions', detail: 'Fractions · about 25 min', state: 'review', pick: { id: '2' } },
+      { id: 'outcome-7', text: 'Practise: Simplify expressions', detail: 'Algebra · Further practice', state: 'struggling', pick: { id: 'outcome-7', topic: '3' } },
+      { id: 'outcome-8', text: 'Practise: Expand brackets', detail: 'Algebra · Developing', state: 'developing', pick: { id: 'outcome-8', topic: '3' } },
+    ]);
+  });
+
+  it('says so when there is nothing to recommend yet', () => {
+    const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
+    const [maths] = skillTreeSubjects(bare);
+    expect(maths.feedback).toEqual({ summary: "You've mastered 0 of 9 key skills in Mathematics. Start with Numbers: your first marked work will show here.", recommendations: [] });
+  });
+
   it("locks no real topic, since the curriculum records no order between a class's topics", () => {
     const tree = subjects[0].tree;
-    expect([...tree.topics.map((t) => t.prereq), tree.capstone.prereq]).toEqual([[], [], [], []]);
+    expect(tree.topics.map((t) => t.prereq)).toEqual([[], [], [], []]);
     expect(nextMilestone(tree)).toBeNull();
   });
 });

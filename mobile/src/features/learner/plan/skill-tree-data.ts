@@ -1,7 +1,7 @@
 /**
  * The learner's Skill Tree on the mastery API (GET /api/v1/learner/mastery/), in the shape the designed tree draws
- * (lib/progress): for each subject with skills, its first topic is the root, the next ones (up to the design's four)
- * are the branches with their own skills as key skills, and the last is the capstone the branches lead to.
+ * (lib/progress): for each subject with skills, its first topic is the root and the next four are the branches with
+ * their own skills as key skills; the branches lead down to feedback on the learner's progress with what to do next.
  */
 import { iconArt } from '@/components/picture';
 import type { SubjectProgressPage } from '@/lib/curriculum/progress';
@@ -10,9 +10,9 @@ import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
 import { subjectArt } from '@/lib/library/hub-from-api';
 import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
-import type { CbcLevel, Leaf, SkillTree, Topic } from '@/lib/progress';
+import { bandOf, type CbcLevel, type Feedback, LEVEL_BAND, LEVEL_LABEL, type Leaf, type Recommendation, type SkillTree, type Topic } from '@/lib/progress';
 
-/** The design's tree has room for four branches between its root and its capstone. */
+/** The design's tree has room for four branches under its root. */
 const BRANCHES = 4;
 
 export interface TreeSubject {
@@ -22,6 +22,7 @@ export interface TreeSubject {
   done: number;
   total: number;
   tree: SkillTree;
+  feedback: Feedback;
 }
 
 /** A topic's learning outcomes by topic id, each with the CBC level last recorded ("" until assessed). */
@@ -68,14 +69,59 @@ function branchOf(t: TopicHeatmapCell, skills: readonly SkillMasteryNode[], outc
 }
 
 function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): SkillTree {
-  const first = topics[0];
-  const last = topics[topics.length - 1];
-  const branches = topics
-    .slice(1, -1)
-    .slice(0, BRANCHES)
-    .map((t) => branchOf(t, skills, outcomes));
-  const { prereq: _none, ...root } = nodeOf(first, outcomes);
-  return { root, topics: branches, capstone: nodeOf(last, outcomes) };
+  const branches = topics.slice(1, 1 + BRANCHES).map((t) => branchOf(t, skills, outcomes));
+  const { prereq: _none, ...root } = nodeOf(topics[0], outcomes);
+  return { root, topics: branches };
+}
+
+/** The card shows at most three things to do next. */
+const NEXT_STEPS = 3;
+/** Outcomes a teacher marked as needing work, the furthest from Demonstrating first. */
+const NEEDS_WORK: readonly CbcLevel[] = ['further_practice', 'developing'];
+
+/**
+ * Feedback on the learner's progress in a subject: what they have mastered, the topic going best, and what to do
+ * next: the mastery engine's recommendations first, then the learning outcomes a teacher marked as needing work.
+ */
+function feedbackOf(api: MasteryIntelligence, name: string, topics: readonly TopicHeatmapCell[], outcomes: TopicOutcomes, done: number, total: number): Feedback {
+  const inSubject = new Set(topics.map((t) => t.topic_id));
+  const fromEngine: Recommendation[] = [...(api.recommendations ?? [])]
+    .filter((r) => inSubject.has(r.topic_id))
+    .sort((a, b) => a.priority - b.priority)
+    .map((r) => ({
+      id: `topic-${r.topic_id}`,
+      text: r.steps[r.steps.length - 1] ?? `Practise ${r.topic_name}`,
+      detail: `${r.topic_name} · about ${r.estimated_minutes} min`,
+      state: bandOf(topics.find((t) => t.topic_id === r.topic_id)?.weighted_mastery_score ?? null),
+      pick: { id: r.topic_id },
+    }));
+  const fromOutcomes: Recommendation[] = NEEDS_WORK.flatMap((level) =>
+    topics.flatMap((t) =>
+      (outcomes[t.topic_id] ?? [])
+        .filter((o) => o.level === level)
+        .map((o) => ({
+          id: `outcome-${o.id}`,
+          text: `Practise: ${o.description}`,
+          detail: `${t.topic_name} · ${LEVEL_LABEL[level]}`,
+          state: LEVEL_BAND[level],
+          pick: { id: `outcome-${o.id}`, topic: t.topic_id },
+        })),
+    ),
+  );
+  const recommendations = [...fromEngine, ...fromOutcomes].slice(0, NEXT_STEPS);
+  const ratio = (t: TopicHeatmapCell) => {
+    const c = counts(t, outcomes);
+    return c.done > 0 && c.total > 0 ? c.done / c.total : 0;
+  };
+  const best = [...topics].sort((a, b) => ratio(b) - ratio(a))[0];
+  const parts = [`You've mastered ${done} of ${total} key skills in ${name}.`];
+  if (best && ratio(best) >= 0.5) parts.push(`${best.topic_name} is going well.`);
+  const next = recommendations[0]?.pick;
+  const focus = next && topics.find((t) => t.topic_id === (next.topic ?? next.id))?.topic_name;
+  if (focus) parts.push(`Focus next on ${focus}.`);
+  else if (done === 0) parts.push(`Start with ${topics[0].topic_name}: your first marked work will show here.`);
+  else parts.push('Keep practising to keep these skills strong.');
+  return { summary: parts.join(' '), recommendations };
 }
 
 /** The subjects the design's tabs lead with; the rest follow in the API's order. */
@@ -92,7 +138,17 @@ export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutco
     const all = topics.map((t) => counts(t, outcomes));
     const done = all.reduce((n, c) => n + c.done, 0);
     const total = all.reduce((n, c) => n + c.total, 0);
-    return [{ key: s.subject_key, name: s.subject_name, short: s.subject_name, done, total, tree: treeOf(topics, skills, outcomes) }];
+    return [
+      {
+        key: s.subject_key,
+        name: s.subject_name,
+        short: s.subject_name,
+        done,
+        total,
+        tree: treeOf(topics, skills, outcomes),
+        feedback: feedbackOf(api, s.subject_name, topics, outcomes, done, total),
+      },
+    ];
   });
 }
 

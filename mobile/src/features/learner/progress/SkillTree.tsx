@@ -46,11 +46,11 @@ export const pctText = (percent: number | null) => (percent == null ? '–' : `$
 type Box = { x: number; y: number; w: number; h: number };
 const BASE_W = 663;
 const Y0 = 136;
-const BASE_H = 532;
+/** The canvas ends where the dashed lines' arrows meet the feedback card below it. */
+const BASE_H = 450;
 /** Reference proportions kept exported for tests/callers. */
 export const TREE_CARD = { w: BASE_W, h: 672 };
 const ROOT: Box = { x: 253, y: 145, w: 170, h: 64 };
-const CAP: Box = { x: 237, y: 592, w: 199, h: 64 };
 const TOPICS: readonly (Box & { arrow: number })[] = [
   { x: 17, y: 266, w: 150, h: 63, arrow: 93 },
   { x: 199, y: 266, w: 135, h: 63, arrow: 258 },
@@ -132,20 +132,26 @@ function Connectors({ s, sx, sy, width, height }: { s: ProgressState; sx: number
       }
     });
   }
-  // The third branch feeds the fourth branch and the capstone.
+  // The third branch feeds the fourth branch and the feedback card.
   if (t[2]) {
     heads.push({ d: arrowUp(px(423), py(330)), color: TONE[topicState(s.tree, t[2].id)].dot });
     if (has(3, 0)) dashed.push(`M${px(423)},${py(336)} V${py(385)} Q${px(423)},${py(401)} ${px(439)},${py(401)} H${px(453)}`);
     dashed.push(`M${px(423)},${py(336)} V${py(505)} Q${px(423)},${py(535)} ${px(385)},${py(545)} Q${px(342)},${py(556)} ${px(340)},${py(580)}`);
   }
-  // Dashed lines down into the capstone from the bottom of each branch.
+  // Dashed lines down into the feedback card from the bottom of each branch.
   const bottom0 = has(0, 2) ? 501 : 423;
   if (has(0, 0)) dashed.push(`M${px(70)},${py(bottom0)} V${py(515)} Q${px(70)},${py(545)} ${px(120)},${py(548)} H${px(284)} Q${px(306)},${py(550)} ${px(306)},${py(580)}`);
   if (has(0, 1)) dashed.push(`M${px(140)},${py(bottom0)} V${py(512)} Q${px(140)},${py(540)} ${px(175)},${py(546)}`);
   if (has(1, 0)) dashed.push(`M${px(258)},${py(439)} V${py(505)} Q${px(258)},${py(535)} ${px(296)},${py(545)} Q${px(338)},${py(556)} ${px(340)},${py(580)}`);
   if (has(3, 0)) dashed.push(`M${px(has(3, 3) ? 573 : 610)},${py(has(3, 3) ? 507 : 426)} V${py(520)} Q${px(573)},${py(548)} ${px(520)},${py(549)} H${px(398)} Q${px(372)},${py(551)} ${px(372)},${py(580)}`);
+  // A first, second or fourth branch with no key skills yet leads straight down into the card.
+  [0, 1, 3].forEach((i) => {
+    if (!t[i] || has(i, 0)) return;
+    const x = TOPICS[i].arrow;
+    dashed.push(`M${px(x)},${py(336)} V${py(520)} C${px(x)},${py(560)} ${px(340)},${py(550)} ${px(340)},${py(580)}`);
+  });
   if (t.length === 0) {
-    // A subject with no branches yet: the root leads straight to the capstone.
+    // A subject with no branches yet: the root leads straight to the feedback card.
     dashed.push(`M${px(rootX)},${py(ROOT.y + ROOT.h)} V${py(580)}`);
     heads.push({ d: arrowDown(px(rootX), py(586)), color: DASH });
   } else {
@@ -305,25 +311,75 @@ export function SkillTreeCard({ s, onExpand, frameless = false }: { s: ProgressS
         <Legend />
       </View>
 
-      {/* Fluid edge-to-edge skill tree canvas */}
-      <View
-        style={[styles.canvas, { height: canvasH }]}
-        onLayout={(e) => {
-          const w = Math.floor(e.nativeEvent.layout.width);
-          if (w > 0 && Math.abs(w - measuredW) > 2) setMeasuredW(w);
-        }}>
-        <Connectors s={s} sx={sx} sy={sy} width={canvasW} height={canvasH} />
-        <TopicNode s={s} box={fit(ROOT)} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} percent={tree.root.percent} roomy={roomy} />
-        {tree.topics.map((tp, i) => (
-          <TopicNode key={tp.id} s={s} box={fit(TOPICS[i])} id={tp.id} name={tp.name} done={tp.done} total={tp.total} percent={tp.percent} roomy={roomy} />
-        ))}
-        {tree.topics.flatMap((tp, i) =>
-          tp.leaves.slice(0, LEAVES[i].length).map((l, j) => (
-            <LeafNode key={l.id} s={s} box={fit(LEAVES[i][j])} topic={tp} leaf={l} roomy={roomy} />
-          )),
-        )}
-        <TopicNode s={s} box={fit(CAP)} id={tree.capstone.id} name={tree.capstone.name} done={tree.capstone.done} total={tree.capstone.total} percent={tree.capstone.percent} roomy={roomy} />
+      {/* Fluid edge-to-edge skill tree canvas, leading down to the feedback card */}
+      <View>
+        <View
+          style={[styles.canvas, { height: canvasH }]}
+          onLayout={(e) => {
+            const w = Math.floor(e.nativeEvent.layout.width);
+            if (w > 0 && Math.abs(w - measuredW) > 2) setMeasuredW(w);
+          }}>
+          <Connectors s={s} sx={sx} sy={sy} width={canvasW} height={canvasH} />
+          <TopicNode s={s} box={fit(ROOT)} id={tree.root.id} name={tree.root.name} done={tree.root.done} total={tree.root.total} percent={tree.root.percent} roomy={roomy} />
+          {tree.topics.map((tp, i) => (
+            <TopicNode key={tp.id} s={s} box={fit(TOPICS[i])} id={tp.id} name={tp.name} done={tp.done} total={tp.total} percent={tp.percent} roomy={roomy} />
+          ))}
+          {tree.topics.flatMap((tp, i) =>
+            tp.leaves.slice(0, LEAVES[i].length).map((l, j) => (
+              <LeafNode key={l.id} s={s} box={fit(LEAVES[i][j])} topic={tp} leaf={l} roomy={roomy} />
+            )),
+          )}
+        </View>
+        <FeedbackCard s={s} wide />
       </View>
+    </View>
+  );
+}
+
+/**
+ * The card the tree leads down to (owner's request, 17 Dec 2026): how the learner is doing in the subject and what
+ * to do next. Each next step is coloured like the node it is about, and choosing it picks that node.
+ */
+export function FeedbackCard({ s, wide = false }: { s: ProgressState; wide?: boolean }) {
+  const f = s.subject.feedback;
+  return (
+    <View style={[styles.feedback, wide && styles.feedbackWide]}>
+      <View style={styles.feedbackHead}>
+        <View style={styles.feedbackIcon}>
+          <Icon name="target" size={16} color={Maple.surface} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.feedbackTitle}>{`Your progress in ${s.subject.name}`}</Text>
+          <Text style={styles.feedbackSummary}>{f.summary}</Text>
+        </View>
+      </View>
+      {f.recommendations.length ? (
+        <View style={styles.feedbackNext}>
+          <Text style={styles.feedbackLabel}>What to do next</Text>
+          <View style={[styles.feedbackList, wide && styles.feedbackListWide]}>
+            {f.recommendations.map((r) => {
+              const t = TONE[r.state];
+              return (
+                <Pressable
+                  key={r.id}
+                  style={[styles.feedbackRow, wide && styles.flex, { backgroundColor: t.fill, borderColor: t.border }]}
+                  onPress={() => s.pick(r.pick)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.text}. ${r.detail}`}>
+                  <View style={[styles.leafDot, styles.pLeafDot, { backgroundColor: t.dot, borderColor: t.halo }]}>
+                    <Icon name={t.icon} size={10} color={Maple.surface} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.feedbackText}>{r.text}</Text>
+                    <Text style={[styles.feedbackDetail, { color: t.text }]}>{r.detail}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={14} color={NAVY} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -398,7 +454,7 @@ export function PhoneTree({ s }: { s: ProgressState }) {
         </>
       ) : null}
       <View style={styles.pMore}>
-        {[c, s.tree.capstone]
+        {[c]
           .filter((x) => x != null)
           .map((x) => {
             const st = topicState(s.tree, x.id);
@@ -410,6 +466,7 @@ export function PhoneTree({ s }: { s: ProgressState }) {
             );
           })}
       </View>
+      <FeedbackCard s={s} />
     </View>
   );
 }
@@ -478,4 +535,17 @@ const styles = StyleSheet.create({
   pMore: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 12 },
   pChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1 },
   pChipText: { fontSize: 11, color: NAVY },
+  feedback: { width: '100%', marginTop: 14, gap: 10, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: Maple.blueSelected, backgroundColor: Maple.white },
+  feedbackWide: { width: '82%', marginTop: 0, alignSelf: 'center', padding: 14 },
+  feedbackHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  feedbackIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: LINE },
+  feedbackTitle: { fontSize: 13, fontWeight: '800', color: NAVY },
+  feedbackSummary: { marginTop: 3, fontSize: 12, lineHeight: 17, color: BODY },
+  feedbackNext: { gap: 6 },
+  feedbackLabel: { fontSize: 11, fontWeight: '700', color: NAVY, textTransform: 'uppercase', letterSpacing: 0.4 },
+  feedbackList: { gap: 8 },
+  feedbackListWide: { flexDirection: 'row', alignItems: 'stretch' },
+  feedbackRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5 },
+  feedbackText: { fontSize: 11.5, lineHeight: 15, fontWeight: '600', color: NAVY },
+  feedbackDetail: { marginTop: 2, fontSize: 10.5, fontWeight: '700' },
 });

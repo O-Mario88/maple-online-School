@@ -1,6 +1,7 @@
 /**
  * The learner's skill tree for one subject: a root topic, branch topics with skill counts and
- * their key skills, and a capstone. Colours are worked out, not stored, on a six-band mastery scale
+ * their key skills, leading down to a card of feedback on the learner's progress with what to do next (owner's
+ * request, 17 Dec 2026). Colours are worked out, not stored, on a six-band mastery scale
  * (owner's approval, 17 Dec 2026): green mastered 95–100%, light green almost there 70–94%, amber
  * developing 50–69%, orange needs review 30–49%, red struggling below 30%, grey not started or locked.
  * A learning outcome a teacher assessed takes its CBC level's colour instead: Demonstrating green, Developing amber,
@@ -27,8 +28,8 @@ export function bandOf(percent: number | null): Band {
 
 export type CbcLevel = 'demonstrating' | 'developing' | 'further_practice';
 
-const LEVEL_BAND: Record<CbcLevel, Band> = { demonstrating: 'mastered', developing: 'developing', further_practice: 'struggling' };
-const LEVEL_LABEL: Record<CbcLevel, string> = { demonstrating: 'Demonstrating', developing: 'Developing', further_practice: 'Further practice' };
+export const LEVEL_BAND: Record<CbcLevel, Band> = { demonstrating: 'mastered', developing: 'developing', further_practice: 'struggling' };
+export const LEVEL_LABEL: Record<CbcLevel, string> = { demonstrating: 'Demonstrating', developing: 'Developing', further_practice: 'Further practice' };
 
 export interface Leaf {
   id: string;
@@ -56,12 +57,25 @@ export interface Topic {
 export interface SkillTree {
   root: { id: string; name: string; done: number; total: number; percent: number | null };
   topics: readonly Topic[];
-  capstone: { id: string; name: string; done: number; total: number; percent: number | null; prereq: readonly string[] };
+}
+
+/** One thing to do next, coloured like the node it is about; choosing it picks that node on the tree. */
+export interface Recommendation {
+  id: string;
+  text: string;
+  detail: string;
+  state: MapState;
+  pick: { id: string; topic?: string };
+}
+
+/** The card the tree leads down to: how the learner is doing in the subject, and what to do next. */
+export interface Feedback {
+  summary: string;
+  recommendations: readonly Recommendation[];
 }
 
 function node(tree: SkillTree, id: string) {
   if (id === tree.root.id) return { ...tree.root, prereq: [] as readonly string[] };
-  if (id === tree.capstone.id) return tree.capstone;
   return tree.topics.find((t) => t.id === id);
 }
 
@@ -76,7 +90,7 @@ function locked(tree: SkillTree, id: string): boolean {
   });
 }
 
-/** The colour of the root, a topic or the capstone. */
+/** The colour of the root or a topic. */
 export function topicState(tree: SkillTree, id: string): MapState {
   const n = node(tree, id);
   if (!n || locked(tree, id)) return 'locked';
@@ -106,14 +120,12 @@ export function treeCounts(tree: SkillTree): Record<MapState, number> {
     out[topicState(tree, t.id)] += 1;
     for (const l of t.leaves) out[leafState(tree, t, l)] += 1;
   }
-  out[topicState(tree, tree.capstone.id)] += 1;
   return out;
 }
 
 /** The next unlock: the first locked topic and the unfinished topic standing in its way. */
 export function nextMilestone(tree: SkillTree): { unlock: string; topic: string; left: number; done: number; total: number } | null {
-  const ordered = [...tree.topics, tree.capstone];
-  for (const t of ordered) {
+  for (const t of tree.topics) {
     if (!locked(tree, t.id)) continue;
     const blocker = t.prereq.map((p) => node(tree, p)).find((p) => p && !locked(tree, p.id) && !complete(p));
     if (blocker) return { unlock: t.name, topic: blocker.name, left: blocker.total - blocker.done, done: blocker.done, total: blocker.total };

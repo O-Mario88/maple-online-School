@@ -30,7 +30,6 @@ const tree: SkillTree = {
     { id: 'ratio', name: 'Ratio', done: 3, total: 6, percent: 22, prereq: ['root'], leaves: [{ id: 'scale', name: 'Scale', percent: null }] },
     { id: 'algebra', name: 'Algebra Basics', done: 0, total: 8, percent: 40, prereq: ['root', 'percent'], leaves: [{ id: 'expr', name: 'Expressions', percent: null }] },
   ],
-  capstone: { id: 'advanced', name: 'Algebra Advanced', done: 0, total: 12, percent: null, prereq: ['algebra', 'ratio'] },
 };
 const topic = (id: string) => tree.topics.find((t) => t.id === id)!;
 
@@ -112,7 +111,7 @@ describe('learning outcomes as key skills', () => {
 
 describe('treeCounts', () => {
   it('counts every node on the map by state', () => {
-    expect(treeCounts(tree)).toEqual({ mastered: 2, almost: 2, developing: 1, review: 1, struggling: 1, notStarted: 1, locked: 4 });
+    expect(treeCounts(tree)).toEqual({ mastered: 2, almost: 2, developing: 1, review: 1, struggling: 1, notStarted: 1, locked: 3 });
   });
 });
 
@@ -122,7 +121,7 @@ describe('nextMilestone', () => {
   });
 
   it('is null when nothing is locked', () => {
-    const open: SkillTree = { ...tree, topics: [tree.topics[0]], capstone: { ...tree.capstone, prereq: ['fractions'] } };
+    const open: SkillTree = { ...tree, topics: [tree.topics[0]] };
     expect(nextMilestone(open)).toBeNull();
   });
 });
