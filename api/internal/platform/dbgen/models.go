@@ -5295,6 +5295,7 @@ type PracticePaper struct {
 	CurriculumID      pgtype.Int8
 	CurriculumNeutral bool
 	TotalMarks        pgtype.Int4
+	Label             pgtype.Text
 }
 
 type PracticePaperSafe struct {

@@ -1,0 +1,295 @@
+{
+ "subject": "physics",
+ "subject_name": "Physics",
+ "subject_short": "Phys",
+ "exam": "UCE",
+ "section": "Section A",
+ "label": "maple_practice",
+ "board": "maple-ktec",
+ "year": 2025,
+ "paper": "Paper 3",
+ "minutes": 25,
+ "sub": "Maple practice questions based on the Kampala Teachers Education Consultancy 2025 mock Physics Practical (535/3). Not a UNEB paper.",
+ "questions": [
+  {
+   "n": 1,
+   "text": "To test a spring for a motorcycle stand, a learner hangs loads on a laboratory spring and measures how far it stretches. Which variable is the independent variable?",
+   "options": [
+    "The extension of the spring",
+    "The load hung on the spring",
+    "The length of the metre rule",
+    "The spring constant"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "The learner chooses the load, so it is the independent variable; the extension that results is the dependent variable.",
+   "steps": [
+    {
+     "label": "The variable the experimenter changes:",
+     "math": "the load (independent)"
+    },
+    {
+     "label": "The variable measured as a result:",
+     "math": "the extension (dependent)"
+    },
+    {
+     "label": "Kept the same:",
+     "math": "the same spring, the same pointer and scale (controlled)"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "The load",
+    "notes": [
+     "Naming all three kinds of variable earns marks in the full report."
+    ]
+   },
+   "topic": {
+    "title": "Planning an experiment",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 2,
+   "text": "The learner plots load (N) on the vertical axis against extension (m) and gets a straight line through the origin. What does its slope give?",
+   "options": [
+    "The spring's mass",
+    "The spring constant k",
+    "The elastic limit",
+    "The work done"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "By Hooke's law F = ke, so the slope of load against extension is the spring constant k in N/m.",
+   "steps": [
+    {
+     "label": "Hooke's law:",
+     "math": "F = ke"
+    },
+    {
+     "label": "Slope of F against e:",
+     "math": "k = ΔF ÷ Δe"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Spring constant k",
+    "notes": [
+     "A straight line through the origin shows the spring obeyed Hooke's law."
+    ]
+   },
+   "topic": {
+    "title": "Hooke's law",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 3,
+   "text": "Loads of 0.5 N, 1.0 N, 1.5 N, 2.0 N and 2.5 N give extensions of 2.1 cm, 4.2 cm, 6.3 cm, 8.4 cm and 10.5 cm. What is the spring constant of the laboratory spring?",
+   "options": [
+    "0.24 N/m",
+    "4.2 N/m",
+    "23.8 N/m",
+    "42.0 N/m"
+   ],
+   "answer": 2,
+   "domain": "skills",
+   "summary": "k = 0.5 N ÷ 0.021 m ≈ 23.8 N/m.",
+   "steps": [
+    {
+     "label": "Turn the extensions into metres:",
+     "math": "2.1 cm = 0.021 m"
+    },
+    {
+     "label": "Slope of the line:",
+     "math": "k = (2.5 − 0.5) ÷ (0.105 − 0.021) = 2.0 ÷ 0.084 ≈ 23.8 N/m"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "k ≈ 23.8 N/m",
+    "notes": [
+     "Take the slope from two points far apart on the line, not from one reading."
+    ]
+   },
+   "topic": {
+    "title": "Hooke's law",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 4,
+   "text": "The motorcycle's spring is 1,000 times stiffer than the laboratory spring, and the mechanic needs one between 19 kN/m and 27 kN/m. Using k ≈ 23.8 N/m, what should the learner advise?",
+   "options": [
+    "It is suitable: about 23.8 kN/m is within the range",
+    "It is too stiff: about 238 kN/m",
+    "It is too weak: about 2.38 kN/m",
+    "It cannot be decided from the readings"
+   ],
+   "answer": 0,
+   "domain": "skills",
+   "summary": "1,000 × 23.8 N/m = 23,800 N/m, about 23.8 kN/m, which lies between 19 and 27 kN/m.",
+   "steps": [
+    {
+     "label": "Scale up:",
+     "math": "1,000 × 23.8 = 23,800 N/m"
+    },
+    {
+     "label": "Convert:",
+     "math": "23,800 N/m = 23.8 kN/m"
+    },
+    {
+     "label": "Compare:",
+     "math": "19 ≤ 23.8 ≤ 27, so the spring is suitable"
+    }
+   ],
+   "scheme": {
+    "award": "M1 A1",
+    "answer": "Suitable, about 23.8 kN/m",
+    "notes": [
+     "The advice must follow from the comparison."
+    ]
+   },
+   "topic": {
+    "title": "Drawing conclusions",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 5,
+   "text": "Which step best reduces error when reading the pointer against the metre rule?",
+   "options": [
+    "Reading with the eye level with the pointer",
+    "Using the heaviest loads only",
+    "Taking one reading per load",
+    "Holding the spring by hand"
+   ],
+   "answer": 0,
+   "domain": "knowledge",
+   "summary": "Reading with the eye level with the pointer avoids parallax error.",
+   "steps": [
+    {
+     "label": "Source of error:",
+     "math": "parallax when the eye is above or below the pointer"
+    },
+    {
+     "label": "Mitigation:",
+     "math": "read with the eye level with the pointer, and repeat readings"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Eye level with the pointer",
+    "notes": [
+     "Waiting for the spring to stop oscillating also helps."
+    ]
+   },
+   "topic": {
+    "title": "Errors and their mitigation",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 6,
+   "text": "To check a dry cell, a learner plots terminal p.d. V against current I and gets a straight line. What gives the cell's emf?",
+   "options": [
+    "The slope of the line",
+    "The intercept on the V axis",
+    "The intercept on the I axis",
+    "The area under the line"
+   ],
+   "answer": 1,
+   "domain": "knowledge",
+   "summary": "From V = E − Ir, the V-intercept (where I = 0) is the emf E; the slope is −r.",
+   "steps": [
+    {
+     "label": "Terminal p.d.:",
+     "math": "V = E − Ir"
+    },
+    {
+     "label": "When I = 0:",
+     "math": "V = E, the intercept on the V axis"
+    },
+    {
+     "label": "The slope:",
+     "math": "−r, the internal resistance"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Intercept on the V axis",
+    "notes": []
+   },
+   "topic": {
+    "title": "Emf and internal resistance",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 7,
+   "text": "The line meets the V axis at 1.36 V and falls 0.8 V for every 1 A of current. What is the cell's internal resistance?",
+   "options": [
+    "0.36 Ω",
+    "0.8 Ω",
+    "1.25 Ω",
+    "1.36 Ω"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "The internal resistance is the size of the slope: 0.8 V per 1 A is 0.8 Ω.",
+   "steps": [
+    {
+     "label": "Slope of V against I:",
+     "math": "−0.8 V ÷ 1 A = −0.8 Ω"
+    },
+    {
+     "label": "Internal resistance:",
+     "math": "r = 0.8 Ω"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "0.8 Ω",
+    "notes": []
+   },
+   "topic": {
+    "title": "Emf and internal resistance",
+    "meta": "Physics · Practical skills"
+   }
+  },
+  {
+   "n": 8,
+   "text": "A fresh cell should have an emf of 1.40 V to 1.60 V. The tested cell's emf is 1.36 V. What should the learner advise?",
+   "options": [
+    "The cell meets the standard",
+    "The cell falls below the standard, so the complaint is justified",
+    "The cell is above the standard",
+    "The emf cannot be found from the graph"
+   ],
+   "answer": 1,
+   "domain": "skills",
+   "summary": "1.36 V is below 1.40 V, so the cell does not meet the standard and the complaint is justified.",
+   "steps": [
+    {
+     "label": "Compare with the range:",
+     "math": "1.36 V < 1.40 V"
+    },
+    {
+     "label": "Conclusion:",
+     "math": "the cell falls short of the standard"
+    }
+   ],
+   "scheme": {
+    "award": "B1",
+    "answer": "Below standard; the complaint is justified",
+    "notes": [
+     "Repeat the test on more cells before acting on one reading."
+    ]
+   },
+   "topic": {
+    "title": "Drawing conclusions",
+    "meta": "Physics · Practical skills"
+   }
+  }
+ ]
+}
