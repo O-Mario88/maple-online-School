@@ -44,6 +44,8 @@ import {
   downloadTaxStatement,
   useTeacherEarningsApi,
   useWithdrawTeacherEarnings,
+  useSaveEarningsSettings,
+  type EarningsSettingsChange,
 } from './earnings-api';
 import {
   buildEarningsCsv,
@@ -142,6 +144,7 @@ export function LiveTeacherEarningsScreen() {
   const withdraw = useWithdrawTeacherEarnings();
   const addMethod = useAddTeacherPayoutMethod();
   const deleteMethod = useDeleteTeacherPayoutMethod();
+  const saveSettings = useSaveEarningsSettings();
 
   if (query.isPending && !query.data) {
     return (
@@ -190,6 +193,9 @@ export function LiveTeacherEarningsScreen() {
         await deleteMethod.mutateAsync(id);
         toast('Removed payout method.');
       }}
+      onSaveSettings={async (change) => {
+        await saveSettings.mutateAsync(change);
+      }}
     />
   );
 }
@@ -200,6 +206,7 @@ export function SampleTeacherEarningsScreen({ e }: { e: EarningsLedger }) {
   const [methods, setMethods] = useState<SavedPayoutMethod[]>([...base.payoutMethods]);
   const [payouts, setPayouts] = useState<PayoutRecord[]>([...base.payouts]);
   const [extraWithdrawn, setExtraWithdrawn] = useState(0);
+  const [settings, setSettings] = useState(base.settings);
 
   const vm = useMemo<EarningsViewModel>(
     () => ({
@@ -212,8 +219,9 @@ export function SampleTeacherEarningsScreen({ e }: { e: EarningsLedger }) {
       },
       payoutMethods: methods,
       payouts,
+      settings,
     }),
-    [base, extraWithdrawn, methods, payouts, range],
+    [base, extraWithdrawn, methods, payouts, range, settings],
   );
 
   const impact = useMemo(() => buildImpactMetrics(vm, e.classesCount, e.learnersCount), [vm, e]);
@@ -260,6 +268,15 @@ export function SampleTeacherEarningsScreen({ e }: { e: EarningsLedger }) {
         setMethods((prev) => prev.filter((m) => m.id !== id));
         toast('Removed payout method.');
       }}
+      onSaveSettings={async (change) => {
+        setSettings((prev) => ({
+          termTargetMinor:
+            change.term_target_minor === undefined ? prev.termTargetMinor : change.term_target_minor || null,
+          autoWithdraw: change.auto_withdraw ?? prev.autoWithdraw,
+          payoutAlerts: change.payout_alerts ?? prev.payoutAlerts,
+          escrowAlerts: change.escrow_alerts ?? prev.escrowAlerts,
+        }));
+      }}
     />
   );
 }
@@ -283,6 +300,8 @@ interface BoardProps {
     is_primary: boolean;
   }) => Promise<void>;
   onDeleteMethod: (id: number) => Promise<void>;
+  /** Saves the term goal or a payout preference. */
+  onSaveSettings: (change: EarningsSettingsChange) => Promise<void>;
 }
 
 function EarningsBoard({
@@ -294,6 +313,7 @@ function EarningsBoard({
   onWithdraw,
   onAddMethod,
   onDeleteMethod,
+  onSaveSettings,
 }: BoardProps) {
   const contentWidth = useContentWidth();
   const showLeftRail = contentWidth >= 1220;
@@ -327,9 +347,46 @@ function EarningsBoard({
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   // Settings preferences
-  const [autoPayout, setAutoPayout] = useState(false);
-  const [payoutEmailAlerts, setPayoutEmailAlerts] = useState(true);
-  const [escrowAlerts, setEscrowAlerts] = useState(true);
+  const [autoPayout, setAutoPayout] = useState(vm.settings.autoWithdraw);
+  const [payoutEmailAlerts, setPayoutEmailAlerts] = useState(vm.settings.payoutAlerts);
+  const [escrowAlerts, setEscrowAlerts] = useState(vm.settings.escrowAlerts);
+  const [goalSheetOpen, setGoalSheetOpen] = useState(false);
+  const [goalText, setGoalText] = useState('');
+  const [goalError, setGoalError] = useState<string | null>(null);
+  const [goalBusy, setGoalBusy] = useState(false);
+
+  /** Shows a preference switch's new place at once, and puts it back if saving fails. */
+  const savePreference = (
+    set: (on: boolean) => void,
+    key: 'auto_withdraw' | 'payout_alerts' | 'escrow_alerts',
+    on: boolean,
+  ) => {
+    set(on);
+    onSaveSettings({ [key]: on }).catch((err: unknown) => {
+      set(!on);
+      toast(err instanceof Error ? err.message : 'Could not save your earnings settings.');
+    });
+  };
+
+  const openGoalSheet = () => {
+    setGoalText(vm.settings.termTargetMinor ? vm.settings.termTargetMinor.toLocaleString('en-US') : '');
+    setGoalError(null);
+    setGoalSheetOpen(true);
+  };
+
+  const saveGoal = async (amount: number) => {
+    setGoalBusy(true);
+    setGoalError(null);
+    try {
+      await onSaveSettings({ term_target_minor: amount });
+      setGoalSheetOpen(false);
+      toast(amount > 0 ? `Term goal set to ${formatMoney(amount, curr)}.` : 'Term goal cleared.');
+    } catch (err) {
+      setGoalError(err instanceof Error ? err.message : 'Could not save your term goal.');
+    } finally {
+      setGoalBusy(false);
+    }
+  };
 
   // Modals / Sheets & Interactive Popovers
   const [methodSheetOpen, setMethodSheetOpen] = useState(false);
@@ -359,6 +416,7 @@ function EarningsBoard({
   const byosShare = sharePct(vm.summary.byosMinor, vm.summary.totalMinor);
   const marketShare = sharePct(vm.summary.marketplaceMinor + vm.summary.resourcesMinor, vm.summary.totalMinor);
   const mix = useMemo(() => buildRevenueMix(vm), [vm]);
+  const strongCommitment = impact.commitmentPct !== null && impact.commitmentPct >= 75;
 
   const kpiCards = useMemo<readonly KpiCardModel[]>(
     () => [
@@ -1301,7 +1359,7 @@ function EarningsBoard({
                       <Type role="label">{ach.title}</Type>
                       <Type role="meta">{ach.detail}</Type>
                     </View>
-                    <Badge label="Earned" tone="good" />
+                    <Badge label={ach.earned ? 'Earned' : 'In progress'} tone={ach.earned ? 'good' : 'neutral'} />
                   </View>
                 ))}
               </View>
@@ -1321,7 +1379,7 @@ function EarningsBoard({
                 </View>
                 <Switch
                   value={autoPayout}
-                  onValueChange={setAutoPayout}
+                  onValueChange={(on) => savePreference(setAutoPayout, 'auto_withdraw', on)}
                   trackColor={{ true: Maple.blue, false: Maple.border }}
                   accessibilityLabel="Auto-withdraw every Friday"
                 />
@@ -1333,7 +1391,7 @@ function EarningsBoard({
                 </View>
                 <Switch
                   value={payoutEmailAlerts}
-                  onValueChange={setPayoutEmailAlerts}
+                  onValueChange={(on) => savePreference(setPayoutEmailAlerts, 'payout_alerts', on)}
                   trackColor={{ true: Maple.blue, false: Maple.border }}
                   accessibilityLabel="Payout confirmation alerts"
                 />
@@ -1345,7 +1403,7 @@ function EarningsBoard({
                 </View>
                 <Switch
                   value={escrowAlerts}
-                  onValueChange={setEscrowAlerts}
+                  onValueChange={(on) => savePreference(setEscrowAlerts, 'escrow_alerts', on)}
                   trackColor={{ true: Maple.blue, false: Maple.border }}
                   accessibilityLabel="Escrow release notifications"
                 />
@@ -1429,27 +1487,29 @@ function EarningsBoard({
             </View>
 
             <View style={styles.meterBody}>
-              <CommitmentDonut percent={impact.commitmentPct} />
+              <CommitmentDonut percent={impact.commitmentPct ?? 0} />
               <View style={styles.meterCopy}>
                 <View style={styles.meterHeadingRow}>
                   <Text style={[TypeScale.label, styles.meterHeading]}>Teaching Commitment</Text>
                   <SparkleBurstSvg />
                 </View>
-                <View style={styles.excellentPill}>
-                  <Icon name="check" size={11} color={Maple.successText} />
-                  <Text style={[TypeScale.meta, styles.excellentText]}>Excellent!</Text>
+                <View style={[styles.excellentPill, !strongCommitment && styles.attentionPill]}>
+                  <Icon
+                    name={strongCommitment ? 'check' : 'info'}
+                    size={11}
+                    color={strongCommitment ? Maple.successText : Maple.warningText}
+                  />
+                  <Text style={[TypeScale.meta, styles.excellentText, !strongCommitment && styles.attentionText]}>
+                    {impact.band}
+                  </Text>
                 </View>
-                <Text style={[TypeScale.meta, styles.meterSub]}>
-                  You&apos;re in the top 10% of committed teachers this term. Keep it up!
-                </Text>
+                <Text style={[TypeScale.meta, styles.meterSub]}>{impact.standing}</Text>
               </View>
             </View>
 
             {showCommitInfo ? (
               <View style={styles.commitInfoBox}>
-                <Text style={[TypeScale.meta, styles.commitInfoText]}>
-                  Score combines live session attendance (98%), learner engagement (94%), and on-time assignment grading (100%).
-                </Text>
+                <Text style={[TypeScale.meta, styles.commitInfoText]}>{impact.commitInfo}</Text>
               </View>
             ) : null}
           </Panel>
@@ -1599,7 +1659,11 @@ function EarningsBoard({
                 <Icon name="chart" size={16} color={Maple.blue} />
                 <Type role="cardTitle">Term Earnings Goal</Type>
               </View>
-              <Badge label={`${mix.goalProgressPct}%`} tone="info" />
+              {mix.termTargetMinor ? (
+                <Badge label={`${mix.goalProgressPct}%`} tone="info" />
+              ) : (
+                <Badge label="No goal yet" tone="neutral" />
+              )}
             </View>
 
             <View style={styles.goalBlock}>
@@ -1610,9 +1674,14 @@ function EarningsBoard({
                 <Text style={[TypeScale.meta, styles.goalStrong]}>
                   {formatMoney(vm.summary.totalMinor, curr)}
                 </Text>
-                <Text style={[TypeScale.meta, styles.railCardMuted]}>
-                  of {formatMoney(mix.termTargetMinor, curr)} target
-                </Text>
+                <Tap
+                  label={mix.termTargetMinor ? 'Edit term goal' : 'Set a goal'}
+                  onPress={openGoalSheet}>
+                  <Text style={[TypeScale.meta, styles.railCardMuted]}>
+                    {mix.termTargetMinor ? `of ${formatMoney(mix.termTargetMinor, curr)} target · ` : ''}
+                    <Text style={styles.linkBlue}>{mix.termTargetMinor ? 'Edit' : 'Set a goal'}</Text>
+                  </Text>
+                </Tap>
               </View>
             </View>
 
@@ -1717,11 +1786,9 @@ function EarningsBoard({
       <Sheet
         visible={leaderboardOpen}
         onClose={() => setLeaderboardOpen(false)}
-        title="Top Committed Teachers · Term 3">
+        title={impact.boardTitle}>
         <View style={styles.sheetBody}>
-          <Type role="meta">
-            Ranked by live attendance consistency, on-time grading, and learner engagement across Maple Online School.
-          </Type>
+          <Type role="meta">{impact.boardNote}</Type>
           {impact.leaderboard.map((row) => (
             <View key={row.rank} style={[styles.leaderRow, row.isMe && styles.leaderRowMe]}>
               <View style={[styles.rankCircle, row.rank === 1 && styles.rankCircleGold]}>
@@ -1733,14 +1800,53 @@ function EarningsBoard({
                   {row.isMe ? ' (You)' : ''}
                 </Type>
                 <Type role="meta">
-                  {row.subject} · {row.classesCount} classes
+                  {row.subject ? `${row.subject} · ` : ''}
+                  {row.classesCount} classes
                 </Type>
               </View>
-              <Badge label={`${row.commitmentPct}%`} tone={row.isMe ? 'info' : 'good'} />
+              <Badge
+                label={row.commitmentPct === null ? 'No score yet' : `${row.commitmentPct}%`}
+                tone={row.commitmentPct === null ? 'neutral' : row.isMe ? 'info' : 'good'}
+              />
             </View>
           ))}
         </View>
       </Sheet>
+      {/* Sheet 2b: Term Earnings Goal */}
+      <Sheet visible={goalSheetOpen} onClose={() => setGoalSheetOpen(false)} title="Term Earnings Goal">
+        <View style={styles.sheetBody}>
+          <Type role="meta">Set what you aim to earn this term. The goal card measures your earnings against it.</Type>
+          <Field
+            label={`Goal (${curr})`}
+            value={goalText}
+            onChangeText={(t) => {
+              const n = parseNumericAmount(t);
+              setGoalText(n ? n.toLocaleString('en-US') : '');
+              setGoalError(null);
+            }}
+            placeholder="e.g. 8,000,000"
+            keyboardType="number-pad"
+          />
+          <ErrorText message={goalError} />
+          <Button
+            label="Save Goal"
+            icon="check"
+            busy={goalBusy}
+            onPress={() => {
+              const amount = parseNumericAmount(goalText);
+              if (amount <= 0) {
+                setGoalError('Enter a goal above zero.');
+                return;
+              }
+              void saveGoal(amount);
+            }}
+          />
+          {vm.settings.termTargetMinor ? (
+            <Button label="Clear Goal" variant="secondary" busy={goalBusy} onPress={() => void saveGoal(0)} />
+          ) : null}
+        </View>
+      </Sheet>
+
       {/* Sheet 3: Transaction Receipt Inspector */}
       <Sheet
         visible={selectedTx !== null}
@@ -2404,6 +2510,8 @@ const styles = StyleSheet.create({
     backgroundColor: Maple.successSoft,
   },
   excellentText: { color: Maple.successText, fontWeight: '700' },
+  attentionPill: { backgroundColor: Maple.warningSoft },
+  attentionText: { color: Maple.warningText },
   meterSub: { color: Maple.secondary },
 
   /* Achievements */
