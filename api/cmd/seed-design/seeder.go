@@ -84,6 +84,7 @@ func (s *seeder) steps() []step {
 		{"library", s.seedLibrary},
 		{"messages", s.seedMessages},
 		{"notifications", s.seedNotices},
+		{"the teacher's alerts", s.seedTeacherNotices},
 		{"plans and free months", s.seedAccess},
 		{"live classes hub", s.seedHub},
 		// After the hub, which makes the design learner's classes: his classmates post on the network.

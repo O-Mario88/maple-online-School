@@ -46,7 +46,7 @@ export const teacherHome = {
   date: new Date(2026, 9, 26),
   week: 4,
   weeks: 13,
-  me: { name: 'Sarah N.', avatar: p.sarah, notifications: 5, mode: 'Teacher Mode' },
+  me: { name: 'Sarah N.', avatar: p.sarah, notifications: 3, mode: 'Teacher Mode' },
   nextClass: {
     subject: 'O-Level Mathematics',
     startsInMinutes: 25,

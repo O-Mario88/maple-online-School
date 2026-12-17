@@ -11,13 +11,12 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PageScroll } from '@/components/shell/PageScroll';
 import { Body, Button, ErrorText, Loading, useShell } from '@/components/ui';
 import { RefScale } from '@/features/public/home/RefScale';
-import { type TeacherMe, TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
+import { TeacherTopBar } from '@/features/teacher/frame/TeacherFrame';
+import { useTeacherMe } from '@/features/teacher/frame/teacher-me';
 import { CANVAS } from '@/features/teacher/frame/TeacherParts';
 import { apiLink } from '@/lib/api/api-url';
 import { API_URL } from '@/lib/api/client';
-import { useMe } from '@/lib/auth/auth-context';
 import { saveFile } from '@/lib/files/save-file';
-import { useUnreadCount } from '@/lib/inbox/queries';
 
 import { useClassRegister, useRegisterActions } from './attendance-api';
 import { registerChange, registerFromApi } from './attendance-data';
@@ -35,11 +34,9 @@ export function LiveAttendance() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const q = useClassRegister(sessionOf(sessionId));
   const act = useRegisterActions();
-  const me = useMe();
-  const unread = useUnreadCount();
   const { wide } = useShell();
   const { width } = useWindowDimensions();
-  const person: TeacherMe = { name: me.data?.full_name ?? '', notifications: unread.data ?? 0, mode: 'Teacher Mode' };
+  const person = useTeacherMe();
   const base = API_URL.replace(/\/+$/, '');
 
   const page = q.data;
