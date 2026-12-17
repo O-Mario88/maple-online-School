@@ -12,14 +12,15 @@ type Photo = number;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The next time it is this hour in Kampala (today, or tomorrow once it has passed), whenever the sample is opened. */
-function nextAt(hour: number): string {
+export function nextAt(hour: number): string {
   const at = (d: Date) => `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Kampala' }).format(d)}T${String(hour).padStart(2, '0')}:00:00+03:00`;
   const now = new Date();
   const today = at(now);
   return new Date(today) > now ? today : at(new Date(now.getTime() + DAY_MS));
 }
 
-const achieng = { name: 'Ms. Achieng', badge: 'Teacher', context: 'Kampala Hill School', avatar: photos.liveHub['tutor-1'] };
+// Daniel's teacher who asks the plants question and sets the project: Sarah N., the design teacher, as the teacher pages show her.
+const sarah = { name: 'Sarah N.', badge: 'Teacher', context: 'Kampala Hill School', avatar: photos.teacherHome.sarah };
 
 export const networkHome: LearnerNetworkHome = {
   learner: { name: 'Daniel Okello', short: 'Daniel O.', level: 'S3', avatar: require('@/assets/images/mock/pp-daniel.png') as Photo },
@@ -42,7 +43,7 @@ export const networkHome: LearnerNetworkHome = {
     {
       kind: 'question',
       id: 'q-plants',
-      author: achieng,
+      author: sarah,
       ago: '1h ago',
       tag: 'Question (S3 Science)',
       title: 'Why do plants need sunlight to grow?',
@@ -54,7 +55,7 @@ export const networkHome: LearnerNetworkHome = {
     {
       kind: 'project',
       id: 'p-environment',
-      author: achieng,
+      author: sarah,
       ago: '3h ago',
       tag: 'S3 Project',
       title: 'Our School Environment Project',

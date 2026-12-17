@@ -7,10 +7,12 @@ import type { FeedHome } from '@/lib/network/feed';
 import { feedHome, SPACE_FRAMES } from '@/lib/network/frames';
 
 import { img, PROFILE, riverside } from './network-assets';
+import { photos } from './photos';
 
 /** References 5 and 6: the teacher's own space. */
 export const teacherSpace: FeedHome = feedHome(SPACE_FRAMES.teacher, {
-  person: { name: 'Ms. Achieng S.', role: 'Teacher', avatar: img.achieng },
+  // The design teacher, Sarah N., as every other teacher page shows the signed-in teacher.
+  person: { name: 'Sarah N.', role: 'Teacher', avatar: photos.teacherHome.sarah },
   strip: {
     title: 'My Classes',
     link: 'View All',

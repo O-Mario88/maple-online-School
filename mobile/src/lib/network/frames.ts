@@ -281,7 +281,8 @@ const teacherSpace: FeedFrame = {
       items: nav([
         ['home', 'Home', 'home', '/network/teaching'],
         ['classes', 'My Classes', 'people', '/teach/learners'],
-        ['qa', 'Q&A with Learners', 'help', '/network/teaching', 12],
+        // The design teacher's four open questions (the sample said 12).
+        ['qa', 'Q&A with Learners', 'help', '/network/teaching', 4],
         ['projects', 'Projects & Assignments', 'clipboard', '/teach/assignments/new'],
         ['ideas', 'Teaching Ideas', 'sparkle', '/network'],
         ['resources', 'Resources Library', 'book', '/teach/library'],

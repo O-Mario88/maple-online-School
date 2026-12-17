@@ -68,7 +68,13 @@ LEFT JOIN institutions_institution si ON si.id = p.author_school_id
 LEFT JOIN curriculum_classlevel cl ON cl.id = p.level_id
 LEFT JOIN LATERAL (
   SELECT i.name FROM institutions_institutionmembership m JOIN institutions_institution i ON i.id = m.institution_id
-  WHERE m.user_id = p.author_id AND m.status = 'active' ORDER BY m.id LIMIT 1) au ON true
+  WHERE m.user_id = p.author_id AND m.status = 'active'
+  -- A teacher at two schools is named by the one the viewer knows them from (their class's or their own).
+  ORDER BY (EXISTS (SELECT 1 FROM classes_classenrollment e JOIN classes_class vc ON vc.id = e.enrolled_class_id
+                    WHERE e.student_id = sqlc.arg(viewer) AND e.status = 'active' AND vc.institution_id = m.institution_id)
+            OR EXISTS (SELECT 1 FROM institutions_institutionmembership vm
+                       WHERE vm.user_id = sqlc.arg(viewer) AND vm.status = 'active' AND vm.institution_id = m.institution_id)) DESC,
+           m.id LIMIT 1) au ON true
 WHERE (sqlc.arg(only_id)::bigint = 0 OR p.id = sqlc.arg(only_id))
   AND p.status <> 'removed'
   AND (p.status = 'published' OR p.author_id = sqlc.arg(viewer))

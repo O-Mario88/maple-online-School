@@ -1,31 +1,34 @@
 /**
- * Sample data for a teacher's review of the answers to their School Network question: Ms. Achieng's
- * "Why do plants need sunlight to grow?" for P5 Science (the teacher space's first post), with her
- * learners' answers. Illustrative.
+ * Sample data for a teacher's review of the answers to their School Network question: the design teacher's
+ * "Why do plants need sunlight to grow?" for S3 Science, the question Daniel's learning space shows (mock
+ * network-home), with her learners' answers. Daniel hasn't answered it yet there, so his classmates have.
+ * Illustrative.
  */
 import type { QuestionReview } from '@/lib/network/review';
 
+import { nextAt } from './network-home';
+
 export const questionReview: QuestionReview = {
-  id: 'achieng-p5-plants',
-  tag: 'Question (P5 Science)',
+  id: 'sarah-s3-plants',
+  tag: 'Question (S3 Science)',
   title: 'Why do plants need sunlight to grow?',
-  prompt: 'Explain in your own words.',
-  answered: 24,
-  due: null,
+  prompt: 'Write a short explanation in 3–5 sentences.',
+  answered: 32,
+  due: nextAt(18),
   answers: [
     {
-      id: 'a-daniel',
-      name: 'Daniel O.',
-      ago: '40m ago',
-      body: 'Plants use sunlight to make their own food. This is called photosynthesis, and it happens in the green leaves.',
+      id: 'a-mary',
+      name: 'Mary N.',
+      ago: '1h ago',
+      body: 'Plants use sunlight to make their own food in photosynthesis. The leaves trap light with chlorophyll.',
       helpful: true,
-      feedback: 'Well done, Daniel — you named photosynthesis and where it happens.',
+      feedback: 'Well explained — you named chlorophyll and photosynthesis.',
     },
     {
       id: 'a-grace',
       name: 'Grace N.',
       ago: '1h ago',
-      body: 'Sunlight gives the plant energy to turn water and air into sugar. Without it the plant gets weak and the leaves turn yellow.',
+      body: 'Sunlight gives plants energy to turn water and carbon dioxide into sugar and oxygen.',
       helpful: false,
       feedback: '',
     },
@@ -33,7 +36,7 @@ export const questionReview: QuestionReview = {
       id: 'a-samuel',
       name: 'Samuel N.',
       ago: '1h ago',
-      body: 'The leaves have chlorophyll that traps the light. The plant needs the light to grow tall and strong.',
+      body: 'Without sunlight a plant cannot make food, so it grows weak and its leaves turn yellow.',
       helpful: false,
       feedback: '',
     },
