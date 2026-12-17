@@ -93,7 +93,7 @@ func (s *PostgresStore) hostLearners(ctx context.Context, sess Session) ([]HostL
 			return nil, fmt.Errorf("scan learner: %w", err)
 		}
 		if avatar != nil {
-			link := "/api/v1/site/images/" + strings.TrimPrefix(*avatar, "/")
+			link := avatarLink(*avatar)
 			l.Avatar = &link
 		}
 		out = append(out, l)
@@ -132,4 +132,12 @@ func materialKind(mime, url string) string {
 	default:
 		return "other"
 	}
+}
+
+// avatarLink is where the site serves a stored picture (site_assets) by its key; no key, no link.
+func avatarLink(key string) string {
+	if key == "" {
+		return ""
+	}
+	return "/api/v1/site/assets/" + strings.TrimPrefix(key, "/")
 }
