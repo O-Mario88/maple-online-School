@@ -2,6 +2,7 @@
 
 import type { MicState } from '@/lib/classroom';
 
+import { learnerDashboard } from './learner-dashboard';
 import { photos } from './photos';
 import { subjectLibraryResponse } from './subject-library';
 import { bodyOf, teacherApplicationResponse } from './teacher-application';
@@ -618,6 +619,53 @@ interface SampleSummary {
 
 const minsAgo = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
 
+const SAMPLE_INBOX = [
+  {
+    id: 1,
+    title: 'Mathematics live class in 2 hours',
+    body: 'Ms. Sarah N. scheduled O-Level Mathematics at 3:00 PM.',
+    kind: 'lesson',
+    read_at: null,
+    created_at: '2026-10-26T10:00:00Z',
+    link: '/learn/live',
+  },
+  {
+    id: 2,
+    title: 'Assignment graded: Fractions test',
+    body: 'You scored 92% on End of Topic Test – Fractions.',
+    kind: 'grade',
+    read_at: null,
+    created_at: '2026-10-25T14:20:00Z',
+    link: '/learn/assignments',
+  },
+  {
+    id: 3,
+    title: 'Voice note from your teacher',
+    body: 'Ms. Sarah N. shared a 20-second progress update.',
+    kind: 'message',
+    read_at: '2026-10-24T18:00:00Z',
+    created_at: '2026-10-24T09:15:00Z',
+    link: '/messages',
+  },
+];
+
+/**
+ * Daniel's notifications as the design database holds them: his home's notices, newest first, and then the
+ * sample inbox (api cmd/seed-design/learnerhome.go), so the top bar's count matches the real build's.
+ */
+function learnerInbox() {
+  const notices = learnerDashboard.notices.map((n, i) => ({
+    id: 100 + i,
+    title: n.title,
+    body: n.detail,
+    kind: 'announcement',
+    read_at: null as string | null,
+    created_at: minsAgo(60 * (i + 1)),
+    link: n.href,
+  }));
+  return [...notices, ...SAMPLE_INBOX];
+}
+
 const SAMPLE_RECIPIENTS = [
   { id: 201, name: 'Mary N.', class_name: 'O-Level Mathematics', parent_name: 'Grace Namukasa' },
   { id: 202, name: 'Daniel Okello', class_name: 'O-Level Science', parent_name: 'Grace Namukasa' },
@@ -1073,38 +1121,11 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return jsonResponse(getActiveDemoAccount().me);
   }
   if (path === '/api/v1/inbox/summary/') {
-    return jsonResponse({ unread: 3 });
+    const unread = activeDemoKey === 'student' ? learnerInbox().filter((n) => n.read_at === null).length : 3;
+    return jsonResponse({ unread });
   }
   if (path === '/api/v1/inbox/') {
-    return listResponse([
-      {
-        id: 1,
-        title: 'Mathematics live class in 2 hours',
-        body: 'Ms. Sarah N. scheduled O-Level Mathematics at 3:00 PM.',
-        kind: 'lesson',
-        read_at: null,
-        created_at: '2026-10-26T10:00:00Z',
-        link: '/learn/live',
-      },
-      {
-        id: 2,
-        title: 'Assignment graded: Fractions test',
-        body: 'You scored 92% on End of Topic Test – Fractions.',
-        kind: 'grade',
-        read_at: null,
-        created_at: '2026-10-25T14:20:00Z',
-        link: '/learn/assignments',
-      },
-      {
-        id: 3,
-        title: 'Voice note from your teacher',
-        body: 'Ms. Sarah N. shared a 20-second progress update.',
-        kind: 'message',
-        read_at: '2026-10-24T18:00:00Z',
-        created_at: '2026-10-24T09:15:00Z',
-        link: '/messages',
-      },
-    ]);
+    return listResponse(activeDemoKey === 'student' ? learnerInbox() : SAMPLE_INBOX);
   }
   if (path.startsWith('/api/v1/inbox/')) {
     return jsonResponse({ ok: true });
@@ -1543,6 +1564,8 @@ export async function mockApiFetch(input: RequestInfo | URL, init?: RequestInit)
     return jsonResponse(sampleThread(startSampleThread(sent)), 201);
   }
   if (path === '/api/v1/messages/threads/') {
+    // Daniel has no conversations in the design database; the samples are the parents' and teachers'.
+    if (activeDemoKey === 'student') return listResponse([]);
     return listResponse([...startedThreads, ...SAMPLE_THREADS].map(withLatestReply));
   }
   const stateMatch = /^\/api\/v1\/messages\/threads\/(\d+)\/state\/$/.exec(path);

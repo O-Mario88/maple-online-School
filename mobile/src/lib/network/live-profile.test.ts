@@ -98,6 +98,12 @@ describe("a real school's network profile", () => {
     expect(sp.updates[0]).toMatchObject({ title: 'Our Robotics Team wins the National STEM Challenge!', ago: '2h ago' });
   });
 
+  it('names its latest update by the post’s first sentence, keeping an emoji that ends it', () => {
+    const long = post({ body: 'Our Robotics Team Wins National STEM Challenge! 🏆 Thank you to our teachers, parents and partners.' });
+    const withLong = profileFrom(school, [long], { apiBase: 'http://api', now: NOW, art });
+    expect(withLong.updates[0].title).toBe('Our Robotics Team Wins National STEM Challenge! 🏆');
+  });
+
   it('leaves out a pass rate or age the school never published', () => {
     const quiet = profileFrom({ ...school, pass_rate: null, established: null, learners: 0 }, [], { apiBase: '', now: NOW, art });
     expect(quiet.highlights.map((h) => h.label)).toEqual(['Programs']);

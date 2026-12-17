@@ -2,7 +2,8 @@
  {
   "route": "/",
   "url": "/",
-  "role": "STUDENT"
+  "role": "STUDENT",
+  "clock": "2026-12-16T09:00"
  },
  {
   "route": "/",
