@@ -125,7 +125,13 @@ function Connectors({ s, sx, sy, width, height }: { s: ProgressState; sx: number
   if (has(0, 1)) dashed.push(`M${px(140)},${py(bottom0)} V${py(512)} Q${px(140)},${py(540)} ${px(175)},${py(546)}`);
   if (has(1, 0)) dashed.push(`M${px(258)},${py(439)} V${py(505)} Q${px(258)},${py(535)} ${px(296)},${py(545)} Q${px(338)},${py(556)} ${px(340)},${py(580)}`);
   if (has(3, 0)) dashed.push(`M${px(has(3, 3) ? 573 : 610)},${py(has(3, 3) ? 507 : 426)} V${py(520)} Q${px(573)},${py(548)} ${px(520)},${py(549)} H${px(398)} Q${px(372)},${py(551)} ${px(372)},${py(580)}`);
-  [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(px(x), py(586)), color: DASH }));
+  if (t.length === 0) {
+    // A subject with no branches yet: the root leads straight to the capstone.
+    dashed.push(`M${px(rootX)},${py(ROOT.y + ROOT.h)} V${py(580)}`);
+    heads.push({ d: arrowDown(px(rootX), py(586)), color: DASH });
+  } else {
+    [306, 340, 372].forEach((x) => heads.push({ d: arrowDown(px(x), py(586)), color: DASH }));
+  }
   return (
     <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
       {solid.map((d, i) => (
@@ -164,7 +170,7 @@ function TopicNode({ s, box, id, name, done, total, roomy = false }: { s: Progre
         <Text style={[styles.topicName, roomy && styles.topicNameRoomy]} numberOfLines={2}>
           {name}
         </Text>
-        <Text style={[styles.topicCount, roomy && styles.topicCountRoomy]}>{`${done} / ${total} skills`}</Text>
+        <Text style={[styles.topicCount, roomy && styles.topicCountRoomy]}>{`${done} / ${total} skill${total === 1 ? '' : 's'}`}</Text>
       </View>
       {st === 'mastered' ? (
         <View style={styles.check}>
@@ -312,7 +318,7 @@ export function PhoneTree({ s }: { s: ProgressState }) {
           <Text style={styles.pTopicName} numberOfLines={2}>
             {name}
           </Text>
-          <Text style={styles.pTopicCount}>{`${done} / ${total} skills`}</Text>
+          <Text style={styles.pTopicCount}>{`${done} / ${total} skill${total === 1 ? '' : 's'}`}</Text>
         </View>
         {st === 'mastered' ? (
           <View style={styles.pCheck}>

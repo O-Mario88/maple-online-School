@@ -1,0 +1,95 @@
+import type { MasteryIntelligence, SkillMasteryNode, SubjectMatrixRow, TopicHeatmapCell } from '@/lib/mastery/mastery';
+import { nextMilestone, topicState } from '@/lib/progress';
+
+import { skillTreeProgress, skillTreeSubjects } from './skill-tree-data';
+
+const subject = (key: string, name: string, mastered: number, total: number): SubjectMatrixRow =>
+  ({ subject_key: key, subject_name: name, mastered_skills: mastered, total_skills: total }) as SubjectMatrixRow;
+const topic = (key: string, id: string, name: string, mastered: number, total: number, score: number | null = null): TopicHeatmapCell =>
+  ({ subject_key: key, topic_id: id, topic_name: name, mastered_skills: mastered, total_skills: total, weighted_mastery_score: score }) as TopicHeatmapCell;
+const skill = (key: string, topicId: string, id: string, title: string, status: SkillMasteryNode['status'], pct: number | null = null): SkillMasteryNode =>
+  ({ subject_key: key, topic_id: topicId, skill_id: id, title, status, display_mastery_pct: pct }) as SkillMasteryNode;
+
+const api = {
+  subject_matrix: [subject('maths', 'Mathematics', 3, 9), subject('bio', 'Biology', 0, 0)],
+  topics: [
+    topic('maths', '1', 'Numbers', 2, 2, 90),
+    topic('maths', '2', 'Fractions', 1, 3, 40),
+    topic('maths', '3', 'Algebra', 0, 2),
+    topic('maths', '4', 'Ratio', 0, 1),
+    topic('maths', '5', 'Graphs', 0, 1),
+  ],
+  skills: [
+    skill('maths', '1', 'n1', 'Numbers', 'mastered', 92),
+    skill('maths', '2', 'f1', 'Equivalent Fractions', 'mastered', 88),
+    skill('maths', '2', 'f2', 'Operations with Fractions', 'developing', 45),
+    skill('maths', '2', 'f3', 'Fraction Word Problems', 'not_yet_assessed'),
+  ],
+} as unknown as MasteryIntelligence;
+
+describe("the learner's skill tree from the mastery API", () => {
+  const subjects = skillTreeSubjects(api);
+
+  it('has a tab for each subject with skills, counting the skills mastered', () => {
+    expect(subjects.map((s) => [s.name, s.done, s.total])).toEqual([['Mathematics', 3, 9]]);
+  });
+
+  it('leads with Mathematics and English, as the design does, then keeps the API order', () => {
+    const more = {
+      ...api,
+      subject_matrix: [subject('bio', 'Biology', 0, 2), subject('eng', 'English', 0, 2), ...api.subject_matrix],
+      topics: [...api.topics, topic('bio', 'b1', 'Cells', 0, 1), topic('bio', 'b2', 'Respiration', 0, 1), topic('eng', 'e1', 'Reading', 0, 1), topic('eng', 'e2', 'Writing', 0, 1)],
+    } as MasteryIntelligence;
+    expect(skillTreeSubjects(more).map((s) => s.name)).toEqual(['Mathematics', 'English', 'Biology']);
+  });
+
+  it('roots the tree in the first topic, branches the middle ones and caps it with the last', () => {
+    const tree = subjects[0].tree;
+    expect(tree.root).toEqual({ id: '1', name: 'Numbers', done: 2, total: 2 });
+    expect(tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio']);
+    expect(tree.capstone).toMatchObject({ id: '5', name: 'Graphs', prereq: ['2', '3', '4'] });
+  });
+
+  it("gives a topic its own skills as key skills, leaving out one that only repeats the topic's name", () => {
+    const fractions = subjects[0].tree.topics[0];
+    expect(fractions.leaves.map((l) => [l.name, l.mastered, l.started])).toEqual([
+      ['Equivalent Fractions', true, true],
+      ['Operations with Fractions', false, true],
+      ['Fraction Word Problems', false, false],
+    ]);
+    expect(subjects[0].tree.topics[1].leaves).toEqual([]);
+  });
+
+  it('colours a topic from its mastery: low scores need review, unassessed ones are in progress', () => {
+    const tree = subjects[0].tree;
+    expect(topicState(tree, '1')).toBe('mastered');
+    expect(topicState(tree, '2')).toBe('review');
+    expect(topicState(tree, '3')).toBe('progress');
+    expect(topicState(tree, '5')).toBe('locked');
+    expect(nextMilestone(tree)).toMatchObject({ unlock: 'Graphs', topic: 'Fractions', left: 2 });
+  });
+});
+
+describe("the Skill Tree's panels from the mastery API", () => {
+  const withDates = {
+    ...api,
+    skills: api.skills.map((k) => ({ ...k, latest_evidence_date: k.skill_id === 'f1' ? '2026-12-03' : k.skill_id === 'n1' ? '2026-11-20' : null })),
+  } as MasteryIntelligence;
+  const p = skillTreeProgress(withDates, { curriculum: 'Uganda CBC (Lower Secondary)', now: new Date('2026-12-17T09:00:00Z') });
+
+  it("counts this month's gain as the share of skills first mastered on evidence from this month", () => {
+    // One of the nine Mathematics skills was mastered on December's evidence: 11 points.
+    expect(p.monthGain).toBe(11);
+    expect(p.termMastered).toBe(3);
+  });
+
+  it("names the learner's curriculum and draws each subject with its icon tile and colour", () => {
+    expect(p.curricula).toEqual(['Uganda CBC (Lower Secondary)']);
+    expect(p.subjects[0]).toMatchObject({ name: 'Mathematics', icon: { art: { icon: 'calculator', tone: 'blue' } } });
+  });
+
+  it('keeps the activity chart empty until there is learning time to show', () => {
+    expect(p.activity.categories.map((c) => c.label)).toEqual(['Video Lessons', 'Practice Questions', 'Assignments', 'Live Classes', 'Reading']);
+    expect(p.activity.week.flat().every((h) => h === 0)).toBe(true);
+  });
+});

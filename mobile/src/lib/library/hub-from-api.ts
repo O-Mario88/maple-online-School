@@ -66,6 +66,8 @@ const SUBJECT_ICON: Readonly<Record<string, IconArt>> = {
   'Christian Religious Education': FAITH,
 };
 const OTHER_SUBJECT = iconArt('book', 'blue');
+/** A subject's icon tile, as the library and the learner's Skill Tree draw it. */
+export const subjectArt = (name: string): IconArt => SUBJECT_ICON[name] ?? OTHER_SUBJECT;
 const SUBJECT_TAG: Readonly<Record<string, string>> = { 'Religious Education': 'R.E.', 'Christian Religious Education': 'R.E.' };
 /** The curriculum's long subject names, as the library names them. */
 const SUBJECT_NAME: Readonly<Record<string, string>> = { 'Information and Communication Technology': 'ICT' };
@@ -123,7 +125,7 @@ function subjectsOf(books: readonly ShelfBook[], catalogue: LibraryShelf['subjec
   return [...listed.map(([name, before]) => [name, before + (counts.get(name) ?? 0)] as const), ...rest].map(([name, n]) => ({
     name,
     count: plural(n, 'resource'),
-    icon: SUBJECT_ICON[name] ?? OTHER_SUBJECT,
+    icon: subjectArt(name),
   }));
 }
 

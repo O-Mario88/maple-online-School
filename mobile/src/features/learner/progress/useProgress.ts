@@ -1,9 +1,41 @@
 import { useState } from 'react';
 
-import { nextMilestone, overall, treeCounts } from '@/lib/progress';
-import type { MockData } from '@/mock';
+import type { Picture } from '@/components/picture';
 
-export type Progress = MockData['learner']['progressMap'];
+import { nextMilestone, overall, type SkillTree, treeCounts } from '@/lib/progress';
+
+/** A bundled picture, a remote one, or an icon tile. */
+type Pic = Picture;
+
+/** What the Skill Tree and its panels draw: the design build's sample, or a real build's figures from the API. */
+export interface Progress {
+  learner: string;
+  termMastered: number;
+  /** Points the share of skills mastered rose this month. */
+  monthGain: number;
+  curricula: readonly string[];
+  subjects: readonly {
+    name: string;
+    short: string;
+    done: number;
+    total: number;
+    color: string;
+    icon?: Pic;
+    tree: SkillTree;
+  }[];
+  /** Hours per day in each category, for the week and the month. */
+  activity: {
+    categories: readonly { label: string; color: string }[];
+    days: readonly string[];
+    week: readonly (readonly number[])[];
+    month: readonly (readonly number[])[];
+  };
+  goals: readonly { title: string; done: number; total: number; unit: string; icon?: Pic; subject: number; node: string }[];
+  achievements: readonly { title: string; sub: string; when: string; icon?: Pic }[];
+  history: readonly { when: string; subject: string; title: string; score: string; minutes: number }[];
+  trophy?: Pic;
+  milestoneIcon?: Pic;
+}
 export type Subject = Progress['subjects'][number];
 export type View = 'overview' | 'tree' | 'analytics' | 'history' | 'badges' | 'goals' | 'reports' | 'time';
 export type PhoneTab = 'overview' | 'tree' | 'analytics';
