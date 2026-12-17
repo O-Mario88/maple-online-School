@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, ErrorText, Loading, useShell } from '@/components/ui';
+import { viewedProgressHref } from '@/features/learner/progress/ViewedProgressScreen';
 import { useCurrentChild } from '@/features/portal/PortalFrame';
 import { CANVAS } from '@/features/portal/tokens';
 import { API_URL } from '@/lib/api/client';
@@ -39,6 +41,7 @@ export function LiveParentAcademics() {
     );
   }
 
+  const child = query.data.children.find((c) => c.id === query.data.selected_child_id) ?? query.data.children[0];
   const live: ParentAcademicsLive = {
     availableTerms: query.data.available_terms,
     onSelectTerm: (next) => setTerm(next),
@@ -51,6 +54,9 @@ export function LiveParentAcademics() {
         .then(() => toast(`Downloaded ${title}.`))
         .catch((e: Error) => toast(e.message));
     },
+    onSkillTree: child
+      ? () => router.push(viewedProgressHref('parent', child.id, child.name))
+      : undefined,
   };
 
   if (!wide) return <AcademicsPhone p={viewData} live={live} />;

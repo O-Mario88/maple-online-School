@@ -349,7 +349,7 @@ export function FeedbackCard({ s, wide = false }: { s: ProgressState; wide?: boo
           <Icon name="target" size={16} color={Maple.surface} />
         </View>
         <View style={styles.flex}>
-          <Text style={styles.feedbackTitle}>{`Your progress in ${s.subject.name}`}</Text>
+          <Text style={styles.feedbackTitle}>{`${s.readOnly && s.learner ? `${s.learner}'s` : 'Your'} progress in ${s.subject.name}`}</Text>
           <Text style={styles.feedbackSummary}>{f.summary}</Text>
         </View>
       </View>

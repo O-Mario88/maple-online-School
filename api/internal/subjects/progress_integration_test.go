@@ -259,3 +259,33 @@ func TestProgressReadsAnOutcomeStoredWithoutACode(t *testing.T) {
 		t.Errorf("outcomes = %v, want 3 with the uncoded one", o)
 	}
 }
+
+func TestTheLearnersTeacherAndParentReadTheirProgressAndNobodyElse(t *testing.T) {
+	aw := newActivityWorld(t)
+	parent := aw.w.Person("parent", "", 0)
+	aw.w.LinkParent(parent, aw.learner, "approved")
+	t.Cleanup(func() {
+		_, _ = aw.w.Pool.Exec(context.Background(), `DELETE FROM academic_access_audit_logs WHERE target_learner = $1`, aw.learner)
+	})
+	key := fmt.Sprintf("class-%d", aw.class)
+	overview := fmt.Sprintf("/api/v1/learners/%d/progress/", aw.learner)
+	subject := fmt.Sprintf("/api/v1/learners/%d/progress/subjects/%s/", aw.learner, key)
+	_, own := aw.progress(aw.learner)
+	for _, viewer := range []int64{aw.teacher, parent} {
+		code, page := aw.w.Call(viewer, http.MethodGet, overview, nil)
+		if code != http.StatusOK || subjectNamed(page, key) == nil || page["curriculum"] != own["curriculum"] {
+			t.Errorf("viewer %d reading the learner's progress = %d %v", viewer, code, page)
+		}
+		if code, page := aw.w.Call(viewer, http.MethodGet, subject, nil); code != http.StatusOK || page["topics"] == nil {
+			t.Errorf("viewer %d reading the learner's subject = %d %v", viewer, code, page)
+		}
+	}
+	for _, stranger := range []int64{aw.teacher2, aw.outsider, aw.learner} {
+		if code, _ := aw.w.Call(stranger, http.MethodGet, overview, nil); code != http.StatusNotFound {
+			t.Errorf("user %d reading a learner they don't teach or parent = %d", stranger, code)
+		}
+		if code, _ := aw.w.Call(stranger, http.MethodGet, subject, nil); code != http.StatusNotFound {
+			t.Errorf("user %d reading the learner's subject = %d", stranger, code)
+		}
+	}
+}

@@ -14,14 +14,19 @@ import (
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
+	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 )
 
 const (
 	pathLearnerMastery        = "/api/v1/learner/mastery/"
 	pathLearnerSubjectMastery = "/api/v1/learner/mastery/subjects/{key}/"
 	pathTeacherMastery        = "/api/v1/teacher/mastery/"
-	pathMasteryPolicies       = "/api/v1/mastery/policies/"
-	pathMasteryEvents         = "/api/v1/mastery/events/"
+	// A learner's mastery and learning time as their class teacher or verified parent reads them.
+	pathViewedMastery   = "/api/v1/learners/{id}/mastery/"
+	pathViewedActivity  = "/api/v1/learners/{id}/activity/"
+	pathMasteryPolicies = "/api/v1/mastery/policies/"
+	pathMasteryEvents   = "/api/v1/mastery/events/"
 )
 
 // Handler serves Go's authoritative mastery endpoints backed by Postgres and Python analytics.
@@ -44,6 +49,8 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Get(pathLearnerMastery, h.learnerMastery)
 		r.Get(pathLearnerSubjectMastery, h.learnerSubjectMastery)
 		r.Get(pathLearnerActivity, h.learnerActivity)
+		r.Get(pathViewedMastery, h.viewedMastery)
+		r.Get(pathViewedActivity, h.viewedActivity)
 		r.Get(pathTeacherMastery, h.teacherMastery)
 		r.Get(pathMasteryPolicies, h.getPolicies)
 		r.Put(pathMasteryPolicies, h.updatePolicy)
@@ -144,19 +151,30 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 }
 
 func (h *Handler) learnerMastery(w http.ResponseWriter, r *http.Request) {
-	h.serveLearnerMastery(w, r, "")
+	h.serveOwnMastery(w, r, "")
 }
 
 func (h *Handler) learnerSubjectMastery(w http.ResponseWriter, r *http.Request) {
-	h.serveLearnerMastery(w, r, chi.URLParam(r, "key"))
+	h.serveOwnMastery(w, r, chi.URLParam(r, "key"))
 }
 
-func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, subjectFilter string) {
+func (h *Handler) serveOwnMastery(w http.ResponseWriter, r *http.Request, subjectFilter string) {
 	user := h.userFrom(r.Context())
 	if user.ID == 0 {
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "Sign in required.")
 		return
 	}
+	h.serveLearnerMastery(w, r, user, subjectFilter)
+}
+
+// viewedMastery is a learner's Skill Tree mastery read by their class teacher or verified parent (learnerview).
+func (h *Handler) viewedMastery(w http.ResponseWriter, r *http.Request) {
+	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveLearnerMastery(w, r, user, "")
+	}
+}
+
+func (h *Handler) serveLearnerMastery(w http.ResponseWriter, r *http.Request, user identity.User, subjectFilter string) {
 	req, err := h.gatherAuthoritativeSnapshot(r.Context(), user, subjectFilter)
 	if err != nil {
 		slog.Error("mastery gather snapshot failed", "err", err)
@@ -343,7 +361,7 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 	}
 	rowsOut := make([]map[string]any, 0)
 	if h.pool != nil {
-		// §68: Strictly scoped to learners enrolled in classes taught by this teacher (or school admin).
+		// §68: strictly the learners in this teacher's classes, and for a school leader the learners of their schools.
 		rows, err := h.pool.Query(ctxOrBg(r.Context()), `
 			SELECT lsm.skill_code, lsm.subject_key,
 			       COUNT(*) AS learner_count,
@@ -351,10 +369,19 @@ func (h *Handler) teacherMastery(w http.ResponseWriter, r *http.Request) {
 			       COUNT(*) FILTER (WHERE lsm.status IN ('getting_started','foundational','developing')) AS support_needed_count,
 			       COALESCE(ROUND(AVG(lsm.weighted_mastery_score)::numeric, 1), 0)::float8 AS avg_mastery
 			FROM learner_skill_mastery lsm
+			WHERE lsm.learner_id IN (
+				SELECT e.student_id FROM classes_classenrollment e
+				JOIN classes_class c ON c.id = e.enrolled_class_id
+				WHERE c.teacher_id = $1 AND e.status = 'active'
+				UNION
+				SELECT s.user_id FROM institutions_institutionmembership s
+				JOIN institutions_institutionmembership lead ON lead.institution_id = s.institution_id
+				WHERE lead.user_id = $1 AND lead.status = 'active' AND lead.role = ANY($2::text[])
+				  AND s.role = 'student' AND s.status = 'active')
 			GROUP BY lsm.skill_code, lsm.subject_key
 			ORDER BY avg_mastery ASC
 			LIMIT 50
-		`)
+		`, user.ID, roles.Leaders)
 		if err == nil {
 			defer rows.Close()
 			for rows.Next() {

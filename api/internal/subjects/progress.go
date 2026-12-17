@@ -4,7 +4,8 @@ package subjects
 // apart and never added together: curriculum coverage (what of the topics' resources and lessons they opened or
 // attended), learning activities (what they handed in), practice (how their exercises read) and competency achievement
 // (the level a teacher last assessed each outcome at). Opening a book, watching a lesson or practising never counts as
-// competency. Everything is worked out when asked from what earlier phases record, and only for the learner themself.
+// competency. Everything is worked out when asked from what earlier phases record, for the learner themself or, read-only, for
+// their class teacher and verified parent (learnerview; Edwin, 17 Dec 2026).
 
 import (
 	"context"
@@ -18,6 +19,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/activities"
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
 	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 	"github.com/O-Mario88/maple-online-School/api/internal/library"
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 )
@@ -25,6 +27,8 @@ import (
 const (
 	pathProgress  = "/api/v1/learner/progress/"
 	pathPortfolio = "/api/v1/learner/portfolio/"
+	// pathViewedProgress is a learner's progress as their class teacher or verified parent reads it.
+	pathViewedProgress = "/api/v1/learners/{id}/progress/"
 )
 
 // progressInput is everything the learner's progress is worked out from.
@@ -64,10 +68,19 @@ func (s subjectInput) pair() (pair, bool) {
 }
 
 func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
-	user, ok := learner(w, r)
-	if !ok {
-		return
+	if user, ok := learner(w, r); ok {
+		h.serveProgress(w, r, user)
 	}
+}
+
+// viewedProgress is a learner's progress read by their class teacher or verified parent (learnerview).
+func (h *Handler) viewedProgress(w http.ResponseWriter, r *http.Request) {
+	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveProgress(w, r, user)
+	}
+}
+
+func (h *Handler) serveProgress(w http.ResponseWriter, r *http.Request, user identity.User) {
 	lib, viewer, err := h.build(r.Context(), user, false)
 	if err != nil {
 		serverError(w, "progress", err)
@@ -82,7 +95,20 @@ func (h *Handler) progress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) subjectProgress(w http.ResponseWriter, r *http.Request) {
-	user, viewer, s, ok := h.ownSubject(w, r)
+	if user, ok := learner(w, r); ok {
+		h.serveSubjectProgress(w, r, user)
+	}
+}
+
+// viewedSubjectProgress is one of a learner's subjects read by their class teacher or verified parent.
+func (h *Handler) viewedSubjectProgress(w http.ResponseWriter, r *http.Request) {
+	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveSubjectProgress(w, r, user)
+	}
+}
+
+func (h *Handler) serveSubjectProgress(w http.ResponseWriter, r *http.Request, user identity.User) {
+	viewer, s, ok := h.subjectOf(w, r, user)
 	if !ok {
 		return
 	}

@@ -117,6 +117,15 @@ describe("the learner's skill tree from the mastery API", () => {
     expect(maths.feedback).toEqual({ summary: "You've mastered 0 of 9 key skills in Mathematics. Start with Numbers: your first marked work will show here.", recommendations: [] });
   });
 
+  it("names the learner when their teacher or parent reads the feedback", () => {
+    const [maths] = skillTreeSubjects(api, {}, 'Daniel');
+    expect(maths.feedback.summary).toBe('Daniel has mastered 3 of 9 key skills in Mathematics. Numbers is going well. Keep practising to keep these skills strong.');
+    const bare = { ...api, topics: api.topics.map((t) => ({ ...t, mastered_skills: 0, weighted_mastery_score: null })), subject_matrix: [subject('maths', 'Mathematics', 0, 9)] } as MasteryIntelligence;
+    expect(skillTreeSubjects(bare, {}, 'Daniel')[0].feedback.summary).toBe(
+      "Daniel has mastered 0 of 9 key skills in Mathematics. Start with Numbers: Daniel's first marked work will show here.",
+    );
+  });
+
   it("locks no real topic, since the curriculum records no order between a class's topics", () => {
     const tree = subjects[0].tree;
     expect(tree.topics.map((t) => t.prereq)).toEqual([[], [], [], []]);

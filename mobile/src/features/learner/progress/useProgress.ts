@@ -37,6 +37,8 @@ export interface Progress {
   history: readonly { when: string; subject: string; title: string; score: string; minutes: number }[];
   trophy?: Pic;
   milestoneIcon?: Pic;
+  /** Read by the learner's class teacher or parent: their name in the copy, and none of the learner's own actions. */
+  readOnly?: boolean;
 }
 export type Subject = Progress['subjects'][number];
 export type View = 'overview' | 'tree' | 'analytics' | 'history' | 'badges' | 'goals' | 'reports' | 'time';
@@ -56,6 +58,8 @@ export function useProgress(p: Progress) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const subject = p.subjects[subjectIndex];
   return {
+    learner: p.learner,
+    readOnly: Boolean(p.readOnly),
     subjects: p.subjects,
     subject,
     subjectIndex,

@@ -107,9 +107,11 @@ export function Milestone({ p, s }: { p: Progress; s: ProgressState }) {
           <Text style={styles.barText}>{`${m.done} / ${m.total}`}</Text>
         </View>
       ) : null}
-      <Pressable style={styles.primary} onPress={() => router.push('/learn/course')} accessibilityRole="button">
-        <Text style={styles.primaryText}>Continue Learning</Text>
-      </Pressable>
+      {s.readOnly ? null : (
+        <Pressable style={styles.primary} onPress={() => router.push('/learn/course')} accessibilityRole="button">
+          <Text style={styles.primaryText}>Continue Learning</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -271,6 +273,7 @@ export function NodeDialog({ s }: { s: ProgressState }) {
     if (!leaf) return '';
     if (leaf.level && st !== 'locked') {
       const level = leafLabel(leaf);
+      if (s.readOnly) return `A teacher assessed this outcome at ${level}.`;
       if (st === 'mastered') return `Your teacher assessed this outcome at ${level}. Keep it up.`;
       if (st === 'developing') return `Your teacher assessed this outcome at ${level}. Keep practising to reach Demonstrating.`;
       return `Your teacher assessed this outcome at ${level}. Practise it again, and ask your teacher for help.`;
@@ -281,7 +284,7 @@ export function NodeDialog({ s }: { s: ProgressState }) {
     if (st === 'developing') return `${pct} mastered. Keep practising to lift it.`;
     if (st === 'review') return `${pct} mastered. A short review will lift it.`;
     if (st === 'struggling') return `${pct} mastered. Start again from the basics, and ask your teacher for help.`;
-    if (st === 'notStarted') return "You haven't started this skill yet.";
+    if (st === 'notStarted') return s.readOnly ? 'Not started yet.' : "You haven't started this skill yet.";
     const before = leaf.after ? topic?.leaves.find((l) => l.id === leaf.after)?.name : undefined;
     return `Unlocks when you master ${before ?? topic?.name}.`;
   };
@@ -319,7 +322,7 @@ export function NodeDialog({ s }: { s: ProgressState }) {
             </View>
           ) : null}
           <View style={styles.actions}>
-            {st === 'locked' ? (
+            {st === 'locked' || s.readOnly ? (
               <Pressable style={[styles.primary, styles.flex]} onPress={() => s.pick(null)} accessibilityRole="button">
                 <Text style={styles.primaryText}>Got it</Text>
               </Pressable>

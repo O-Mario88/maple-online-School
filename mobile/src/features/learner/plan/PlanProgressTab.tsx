@@ -126,16 +126,35 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
   );
 }
 
-/** The Skill Tree on the learner's mastery from the API. */
-function LiveSkillTree({ phone, curriculum, subjectKeys }: { phone: boolean; curriculum: string | null; subjectKeys: readonly string[] }) {
-  const mastery = useLearnerMastery();
-  const activity = useLearnerActivity();
-  const outcomes = useSubjectsProgress(subjectKeys, topicOutcomes);
+/**
+ * The Skill Tree on the learner's mastery from the API: the signed-in learner's own, or with `viewed` a learner their
+ * class teacher or parent reads, read-only and named in its copy.
+ */
+export function LiveSkillTree({
+  phone,
+  curriculum,
+  subjectKeys,
+  viewed,
+}: {
+  phone: boolean;
+  curriculum: string | null;
+  subjectKeys: readonly string[];
+  viewed?: { id: number; name: string };
+}) {
+  const mastery = useLearnerMastery(undefined, viewed?.id);
+  const activity = useLearnerActivity(true, viewed?.id);
+  const outcomes = useSubjectsProgress(subjectKeys, topicOutcomes, viewed?.id);
   const p = useMemo(
-    () => (mastery.data ? skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data, outcomes }) : null),
-    [mastery.data, curriculum, activity.data, outcomes],
+    () =>
+      mastery.data
+        ? {
+            ...skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data, outcomes, learner: viewed?.name }),
+            readOnly: Boolean(viewed),
+          }
+        : null,
+    [mastery.data, curriculum, activity.data, outcomes, viewed],
   );
-  if (mastery.isPending) return <Loading label="Loading your skill tree" />;
+  if (mastery.isPending) return <Loading label={viewed ? `Loading ${viewed.name}'s skill tree` : 'Loading your skill tree'} />;
   if (mastery.isError) {
     return (
       <View style={st.errorBox}>
@@ -149,14 +168,19 @@ function LiveSkillTree({ phone, curriculum, subjectKeys }: { phone: boolean; cur
   if (!p || p.subjects.length === 0) {
     return (
       <View style={st.errorBox}>
-        <Type role="body">Your skill tree appears once your subjects have topics to master.</Type>
+        <Type role="body">
+          {viewed
+            ? `${viewed.name}'s skill tree appears once their subjects have topics to master.`
+            : 'Your skill tree appears once your subjects have topics to master.'}
+        </Type>
       </View>
     );
   }
   return <SkillTreeWorkspaceInner p={p} phone={phone} />;
 }
 
-function SkillTreeWorkspaceInner({ p, phone }: { p: Progress; phone: boolean }) {
+/** The Skill Tree with its rail: subject tabs, the tree (or the phone's list), milestone, mastery and learning time. */
+export function SkillTreeWorkspaceInner({ p, phone }: { p: Progress; phone: boolean }) {
   const s = useProgress(p);
   return (
     <View style={st.treeWrap}>

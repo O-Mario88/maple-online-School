@@ -150,6 +150,7 @@ type Catalogue interface {
 }
 
 type Handler struct {
+	pool        *pgxpool.Pool
 	q           *dbgen.Queries
 	catalogue   Catalogue
 	activities  *activities.Service
@@ -157,7 +158,7 @@ type Handler struct {
 }
 
 func NewHandler(pool *pgxpool.Pool, catalogue Catalogue, requireUser func(http.Handler) http.Handler) *Handler {
-	return &Handler{q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
+	return &Handler{pool: pool, q: dbgen.New(pool), catalogue: catalogue, activities: activities.New(pool), requireUser: requireUser}
 }
 
 func (h *Handler) Mount(r chi.Router) {
@@ -172,6 +173,8 @@ func (h *Handler) Mount(r chi.Router) {
 		// The learner's progress and portfolio (docs/curriculum-cbc.md, 7c).
 		r.Get(pathProgress, h.progress)
 		r.Get(pathProgress+"subjects/{key}/", h.subjectProgress)
+		r.Get(pathViewedProgress, h.viewedProgress)
+		r.Get(pathViewedProgress+"subjects/{key}/", h.viewedSubjectProgress)
 		r.Get(pathPortfolio, h.portfolio)
 		// A parent's report of each approved child, and a teacher's next steps for a class (7d).
 		r.Get(pathParentProgress, h.parentProgress)
@@ -253,23 +256,29 @@ func (h *Handler) ownSubject(w http.ResponseWriter, r *http.Request) (identity.U
 	if !ok {
 		return user, library.Viewer{}, Subject{}, false
 	}
+	viewer, s, ok := h.subjectOf(w, r, user)
+	return user, viewer, s, ok
+}
+
+// subjectOf is the learner's subject the address's {key} names; else it writes the answer and is false.
+func (h *Handler) subjectOf(w http.ResponseWriter, r *http.Request, user identity.User) (library.Viewer, Subject, bool) {
 	key := chi.URLParam(r, "key")
 	if !keyPattern.MatchString(key) {
 		notFound(w)
-		return user, library.Viewer{}, Subject{}, false
+		return library.Viewer{}, Subject{}, false
 	}
 	lib, viewer, err := h.build(r.Context(), user, false)
 	if err != nil {
 		serverError(w, "subject", err)
-		return user, viewer, Subject{}, false
+		return viewer, Subject{}, false
 	}
 	for _, s := range lib.Subjects {
 		if s.Key == key {
-			return user, viewer, s, true
+			return viewer, s, true
 		}
 	}
 	notFound(w)
-	return user, viewer, Subject{}, false
+	return viewer, Subject{}, false
 }
 
 // place is the learner's subject the address names, for its activities; one with no curriculum subject has none.

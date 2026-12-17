@@ -59,7 +59,7 @@ export function AcademicsDesk({ p, live }: { p: ParentAcademicsPortalData; live?
         <>
           <View style={styles.row}>
             <Card style={[styles.col, styles.colSubjects, styles.gap]}>
-              <CardHead title="Subject Performance" />
+              <CardHead title="Subject Performance" link={live?.onSkillTree ? 'Skill Tree' : undefined} onLink={live?.onSkillTree} />
               <SubjectGrid subjects={a.subjects} size="small" />
             </Card>
             <Card style={[styles.col, styles.colAssign, styles.gap]}>
@@ -134,7 +134,7 @@ export function AcademicsTablet({ p, live }: { p: ParentAcademicsPortalData; liv
           <View style={styles.row}>
             <View style={[styles.col, styles.tCol1]}>
               <Card style={styles.gap}>
-                <CardHead title="Academic Overview" size={20} />
+                <CardHead title="Academic Overview" size={20} link={live?.onSkillTree ? 'Skill Tree' : undefined} onLink={live?.onSkillTree} />
                 <SubjectGrid subjects={a.subjects} />
               </Card>
               <Card style={styles.gap}>
@@ -206,6 +206,11 @@ export function AcademicsPhone({ p, live }: { p: ParentAcademicsPortalData; live
           {tab === 'Overview' ? <TeacherNotesCard notes={a.teacherNotes} layout="phone" /> : null}
           {show('Grades') ? <FeedbackCard f={a.feedback} title="Latest Feedback" layout="phone" /> : null}
           {show('Report Cards') ? <ReportCardsCard a={a} title="Term Report Cards" compact={false} phone live={live} /> : null}
+          {tab === 'Overview' && live?.onSkillTree ? (
+            <Pressable onPress={live.onSkillTree} accessibilityRole="link">
+              <Text style={styles.footLink}>See the Skill Tree and progress</Text>
+            </Pressable>
+          ) : null}
           {tab === 'Overview' ? (
             <Pressable onPress={() => router.push('/messages')} accessibilityRole="link" accessibilityLabel="Message a teacher">
               <Text style={styles.footLink}>Questions about a grade? Message the teacher</Text>

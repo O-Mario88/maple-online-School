@@ -396,10 +396,11 @@ const MOCK_INTELLIGENCE: MasteryIntelligence = {
   ],
 };
 
-export function useLearnerMastery(subjectKey?: string) {
+/** The signed-in learner's mastery, or with a learner id that of a learner their class teacher or parent may read. */
+export function useLearnerMastery(subjectKey?: string, learnerId?: number) {
   const isMock = Boolean(mockData());
   return useQuery({
-    queryKey: ['learner-mastery-intelligence', subjectKey ?? 'all', isMock],
+    queryKey: ['learner-mastery-intelligence', subjectKey ?? 'all', isMock, learnerId ?? 'own'],
     queryFn: async (): Promise<MasteryIntelligence> => {
       if (isMock) {
         if (!subjectKey) return MOCK_INTELLIGENCE;
@@ -412,9 +413,11 @@ export function useLearnerMastery(subjectKey?: string) {
           recommendations: MOCK_INTELLIGENCE.recommendations.filter((r) => r.subject_key === subjectKey),
         };
       }
-      const path = subjectKey
-        ? `/api/v1/learner/mastery/subjects/${encodeURIComponent(subjectKey)}/`
-        : '/api/v1/learner/mastery/';
+      const path = learnerId
+        ? `/api/v1/learners/${learnerId}/mastery/`
+        : subjectKey
+          ? `/api/v1/learner/mastery/subjects/${encodeURIComponent(subjectKey)}/`
+          : '/api/v1/learner/mastery/';
       const res = await session.fetch(new Request(`${API_URL}${path}`, { method: 'GET' }));
       if (!res.ok) {
         throw new Error(`Could not load mastery intelligence (${res.status}).`);
@@ -424,15 +427,19 @@ export function useLearnerMastery(subjectKey?: string) {
   });
 }
 
-/** The signed-in learner's learning time per day for the last month, in their time zone (GET /api/v1/learner/activity/). */
-export function useLearnerActivity(enabled = true) {
+/**
+ * The signed-in learner's learning time per day for the last month, in their time zone (GET /api/v1/learner/activity/),
+ * or with a learner id that of a learner their class teacher or parent may read (GET /api/v1/learners/{id}/activity/).
+ */
+export function useLearnerActivity(enabled = true, learnerId?: number) {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return useQuery({
-    queryKey: ['learner-activity', tz],
+    queryKey: ['learner-activity', tz, learnerId ?? 'own'],
     enabled,
     queryFn: async (): Promise<ActivityDay[]> => {
-      const res = await session.fetch(new Request(`${API_URL}/api/v1/learner/activity/?tz=${encodeURIComponent(tz)}`, { method: 'GET' }));
-      if (!res.ok) throw new Error(`Could not load your learning time (${res.status}).`);
+      const path = learnerId ? `/api/v1/learners/${learnerId}/activity/` : '/api/v1/learner/activity/';
+      const res = await session.fetch(new Request(`${API_URL}${path}?tz=${encodeURIComponent(tz)}`, { method: 'GET' }));
+      if (!res.ok) throw new Error(`Could not load the learning time (${res.status}).`);
       return ((await res.json()) as { days: ActivityDay[] }).days;
     },
   });

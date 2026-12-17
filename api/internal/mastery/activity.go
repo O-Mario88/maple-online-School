@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/O-Mario88/maple-online-School/api/internal/httpx"
+	"github.com/O-Mario88/maple-online-School/api/internal/learnerview"
 )
 
 const pathLearnerActivity = "/api/v1/learner/activity/"
@@ -93,6 +94,17 @@ func (h *Handler) learnerActivity(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "Sign in required.")
 		return
 	}
+	h.serveActivity(w, r, user.ID)
+}
+
+// viewedActivity is a learner's learning time read by their class teacher or verified parent (learnerview).
+func (h *Handler) viewedActivity(w http.ResponseWriter, r *http.Request) {
+	if user, ok := learnerview.FromRequest(w, r, h.pool); ok {
+		h.serveActivity(w, r, user.ID)
+	}
+}
+
+func (h *Handler) serveActivity(w http.ResponseWriter, r *http.Request, learner int64) {
 	loc := time.UTC
 	if tz := r.URL.Query().Get("tz"); tz != "" {
 		l, err := time.LoadLocation(tz)
@@ -111,7 +123,7 @@ func (h *Handler) learnerActivity(w http.ResponseWriter, r *http.Request) {
 		}
 		days = n
 	}
-	out, err := h.activityDays(r.Context(), user.ID, loc, time.Now(), days)
+	out, err := h.activityDays(r.Context(), learner, loc, time.Now(), days)
 	if err != nil {
 		slog.Error("learner activity failed", "err", err)
 		httpx.WriteError(w, http.StatusInternalServerError, "internal_error", "Could not read your learning time.")

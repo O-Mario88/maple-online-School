@@ -83,7 +83,15 @@ const NEEDS_WORK: readonly CbcLevel[] = ['further_practice', 'developing'];
  * Feedback on the learner's progress in a subject: what they have mastered, the topic going best, and what to do
  * next: the mastery engine's recommendations first, then the learning outcomes a teacher marked as needing work.
  */
-function feedbackOf(api: MasteryIntelligence, name: string, topics: readonly TopicHeatmapCell[], outcomes: TopicOutcomes, done: number, total: number): Feedback {
+function feedbackOf(
+  api: MasteryIntelligence,
+  name: string,
+  topics: readonly TopicHeatmapCell[],
+  outcomes: TopicOutcomes,
+  done: number,
+  total: number,
+  learner?: string,
+): Feedback {
   const inSubject = new Set(topics.map((t) => t.topic_id));
   const fromEngine: Recommendation[] = [...(api.recommendations ?? [])]
     .filter((r) => inSubject.has(r.topic_id))
@@ -114,12 +122,12 @@ function feedbackOf(api: MasteryIntelligence, name: string, topics: readonly Top
     return c.done > 0 && c.total > 0 ? c.done / c.total : 0;
   };
   const best = [...topics].sort((a, b) => ratio(b) - ratio(a))[0];
-  const parts = [`You've mastered ${done} of ${total} key skills in ${name}.`];
+  const parts = [`${learner ? `${learner} has` : "You've"} mastered ${done} of ${total} key skills in ${name}.`];
   if (best && ratio(best) >= 0.5) parts.push(`${best.topic_name} is going well.`);
   const next = recommendations[0]?.pick;
   const focus = next && topics.find((t) => t.topic_id === (next.topic ?? next.id))?.topic_name;
   if (focus) parts.push(`Focus next on ${focus}.`);
-  else if (done === 0) parts.push(`Start with ${topics[0].topic_name}: your first marked work will show here.`);
+  else if (done === 0) parts.push(`Start with ${topics[0].topic_name}: ${learner ? `${learner}'s` : 'your'} first marked work will show here.`);
   else parts.push('Keep practising to keep these skills strong.');
   return { summary: parts.join(' '), recommendations };
 }
@@ -128,8 +136,11 @@ function feedbackOf(api: MasteryIntelligence, name: string, topics: readonly Top
 const LEAD = ['Mathematics', 'English'];
 const leadRank = (name: string) => (LEAD.includes(name) ? LEAD.indexOf(name) : LEAD.length);
 
-/** The subjects the tree's tabs list, each with its tree; a subject needs two topics for a tree. */
-export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutcomes = {}): TreeSubject[] {
+/**
+ * The subjects the tree's tabs list, each with its tree; a subject needs two topics for a tree. With the learner's name
+ * the feedback speaks of them, for their teacher or parent; without it, to the learner.
+ */
+export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutcomes = {}, learner?: string): TreeSubject[] {
   const ordered = [...api.subject_matrix].sort((a, b) => leadRank(a.subject_name) - leadRank(b.subject_name));
   return ordered.flatMap((s) => {
     const topics = api.topics.filter((t) => t.subject_key === s.subject_key);
@@ -146,7 +157,7 @@ export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutco
         done,
         total,
         tree: treeOf(topics, skills, outcomes),
-        feedback: feedbackOf(api, s.subject_name, topics, outcomes, done, total),
+        feedback: feedbackOf(api, s.subject_name, topics, outcomes, done, total, learner),
       },
     ];
   });
@@ -217,12 +228,12 @@ function monthGain(api: MasteryIntelligence, now: Date): number {
 /** Everything the Skill Tree workspace draws, from the mastery API and the learner's curriculum. */
 export function skillTreeProgress(
   api: MasteryIntelligence,
-  opts: { curriculum: string | null; now: Date; activity?: readonly ActivityDay[]; outcomes?: TopicOutcomes },
+  opts: { curriculum: string | null; now: Date; activity?: readonly ActivityDay[]; outcomes?: TopicOutcomes; learner?: string },
 ): Progress {
   const chart = opts.activity ? activityChart(opts.activity, opts.now) : { week: NO_TIME, month: NO_TIME };
-  const subjects = skillTreeSubjects(api, opts.outcomes).map((s) => ({ ...s, color: SUBJECT_COLOR[s.name] ?? Maple.blue, icon: subjectArt(s.name) }));
+  const subjects = skillTreeSubjects(api, opts.outcomes, opts.learner).map((s) => ({ ...s, color: SUBJECT_COLOR[s.name] ?? Maple.blue, icon: subjectArt(s.name) }));
   return {
-    learner: '',
+    learner: opts.learner ?? '',
     termMastered: subjects.reduce((n, s) => n + s.done, 0),
     monthGain: monthGain(api, opts.now),
     curricula: opts.curriculum ? [opts.curriculum] : [],
