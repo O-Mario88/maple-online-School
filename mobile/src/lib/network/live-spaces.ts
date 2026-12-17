@@ -38,6 +38,16 @@ function classLine(c: TeacherParts['classes'][number], learners?: number): strin
   return [c.class_level_name, c.subject_name].filter(Boolean).join(' · ');
 }
 
+/**
+ * Participation in the teacher's questions: the answers in, out of one answer from each of their learners to each
+ * question, as a percentage (at most 100); a dash before they have learners and a question.
+ */
+function participation(answers: number, questions: number, learners: number): string {
+  const expected = questions * learners;
+  if (expected === 0) return '–';
+  return `${Math.min(100, Math.round((100 * answers) / expected))}%`;
+}
+
 /** The teacher space's design: Teaching Opportunities, then Upcoming PD & Events, with no trending card. */
 function teacherRail(cards: readonly RailCard[]): RailCard[] {
   const jobs = cards.filter((c) => c.kind === 'jobs');
@@ -50,15 +60,17 @@ export function teacherSpaceFrom(x: TeacherParts): FeedHome {
   const questions = own.filter((p) => p.kind === 'question');
   const open = questions.filter((p) => isOpen(p, x.now));
   const first = x.name.trim().split(/\s+/)[0] ?? '';
+  const learners = Object.values(x.learners).reduce((sum, k) => sum + k, 0);
+  const answers = questions.reduce((sum, p) => sum + p.answers, 0);
   const welcome: RailCard = {
     kind: 'insights',
     title: `Welcome, ${first} 👋`,
     sub: 'Engage your learners, share ideas with fellow teachers, and access classroom resources.',
     stats: [
-      { value: n(x.classes.length), label: 'My Classes', icon: 'people' },
+      { value: n(learners), label: 'My Learners', icon: 'people' },
       { value: n(open.length), label: 'Active Questions', icon: 'help' },
       { value: n(own.filter((p) => p.kind === 'project').length), label: 'Projects', icon: 'calendar' },
-      { value: n(questions.reduce((sum, p) => sum + p.answers, 0)), label: 'Answers In', icon: 'chart' },
+      { value: participation(answers, questions.length, learners), label: 'Participation', icon: 'chart' },
     ],
   };
   const strip = x.classes.length

@@ -64,13 +64,14 @@ describe("a real teacher's space", () => {
     now: NOW,
   });
 
-  it('greets the teacher and counts their own open questions, projects and answers in', () => {
+  it("greets the teacher with the design's tiles: their learners, open questions, projects and participation", () => {
     expect(insights(home)?.title).toBe('Welcome, Achieng 👋');
+    // Participation: the 29 answers to their 2 questions, out of one from each of their 32 learners per question.
     expect(insights(home)?.stats.map((s) => [s.label, s.value])).toEqual([
-      ['My Classes', '2'],
+      ['My Learners', '32'],
       ['Active Questions', '1'],
       ['Projects', '1'],
-      ['Answers In', '29'],
+      ['Participation', '45%'],
     ]);
     expect(home.nav[0].items.find((i) => i.key === 'qa')?.count).toBe(1);
     expect(home.nav[0].items.find((i) => i.key === 'messages')?.count).toBe(2);
@@ -105,6 +106,8 @@ describe("a real teacher's space", () => {
 
   it('has no classes row for a teacher with no classes yet', () => {
     expect(teacherSpaceFrom({ me: ME, name: 'New Teacher', classes: [], learners: {}, posts: [], apiBase: '', now: NOW }).strip).toBeUndefined();
+    const fresh = insights(teacherSpaceFrom({ me: ME, name: 'New Teacher', classes: [], learners: {}, posts: [], apiBase: '', now: NOW }));
+    expect(fresh?.stats.map((s) => s.value)).toEqual(['0', '0', '0', '–']);
   });
 });
 
