@@ -1,0 +1,222 @@
+package mastery
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// maxTopics bounds the topics one snapshot carries: a learner's classes hold far fewer.
+const maxTopics = 300
+
+// maxEvidence bounds each kind of evidence read for one snapshot, newest first.
+const maxEvidence = 300
+
+// learnerSkills is one skill for each topic of the learner's active classes: the topics of each class's subject at
+// its class level, in the curriculum's order. A subject filter (its key or name) narrows them to that subject.
+func (h *Handler) learnerSkills(ctx context.Context, learner int64, subjectFilter string, policyVersion int) ([]SkillPayload, error) {
+	rows, err := h.pool.Query(ctx, `
+		SELECT DISTINCT 'subject-' || s.id, s.name, COALESCE(cl.name, ''), t.id, t.name, COALESCE(t.term, 0), t."order"
+		FROM classes_classenrollment e
+		JOIN classes_class c ON c.id = e.enrolled_class_id
+		JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
+		JOIN curriculum_topic t ON t.subject_id = i.subject_id AND t.class_level_id = c.class_level_id
+		JOIN curriculum_subject s ON s.id = t.subject_id
+		LEFT JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
+		WHERE e.student_id = $1 AND e.status = 'active'
+		  AND ($2 = '' OR 'subject-' || s.id = $2 OR lower(s.name) = lower($2))
+		ORDER BY s.name, t."order", t.id
+		LIMIT $3`, learner, subjectFilter, maxTopics)
+	if err != nil {
+		return nil, fmt.Errorf("learner topics: %w", err)
+	}
+	defer rows.Close()
+	skills := []SkillPayload{}
+	for rows.Next() {
+		var subKey, subName, className, topicName string
+		var topicID int64
+		var term, order int
+		if err := rows.Scan(&subKey, &subName, &className, &topicID, &topicName, &term, &order); err != nil {
+			return nil, fmt.Errorf("learner topic: %w", err)
+		}
+		skills = append(skills, topicSkill(subKey, subName, className, topicID, topicName, term, policyVersion))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("learner topics: %w", err)
+	}
+	return skills, nil
+}
+
+func topicSkill(subKey, subName, className string, topicID int64, topicName string, term, policyVersion int) SkillPayload {
+	skillID := fmt.Sprintf("skill-%s-t%d", subKey, topicID)
+	termLabel := "Term 1"
+	if term > 0 {
+		termLabel = fmt.Sprintf("Term %d", term)
+	}
+	return SkillPayload{
+		SkillID:           skillID,
+		CurriculumID:      "uganda-ncdc",
+		CurriculumVersion: "2020-revised",
+		AcademicClass:     className,
+		SubjectKey:        subKey,
+		SubjectName:       subName,
+		Term:              termLabel,
+		TopicID:           strconv.FormatInt(topicID, 10),
+		TopicName:         topicName,
+		Title:             topicName,
+		Description:       fmt.Sprintf("Demonstrate Uganda CBC competency in %s (%s).", topicName, subName),
+		SourceReference:   fmt.Sprintf("Uganda CBC %s %s", className, subName),
+		EvidencePlan: &EvidencePlanPayload{
+			SkillID:              skillID,
+			RequiredAssignments:  2,
+			PublishedAssignments: 2,
+			RequiredExercises:    2,
+			PublishedExercises:   2,
+			RequiredPastPapers:   2,
+			PublishedPastPapers:  2,
+			PolicyVersion:        policyVersion,
+		},
+	}
+}
+
+// learnerAssignments is the learner's work on assessments set on their topics, each under its own topic; work not
+// yet marked counts as awaiting marking.
+func (h *Handler) learnerAssignments(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]AssignmentPayload, error) {
+	rows, err := h.pool.Query(ctx, `
+		SELECT sub.assessment_id, a.topic_id, gr.score::float8, a.max_score::float8, sub.submitted_at
+		FROM assessments_submission sub
+		JOIN assessments_assessment a ON a.id = sub.assessment_id
+		LEFT JOIN grading_graderecord gr ON gr.submission_id = sub.id
+		WHERE sub.student_id = $1 AND a.topic_id = ANY($2)
+		ORDER BY sub.submitted_at DESC NULLS LAST
+		LIMIT $3`, learner, topics, maxEvidence)
+	if err != nil {
+		return nil, fmt.Errorf("learner assignments: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (AssignmentPayload, error) {
+		var assessment, topic int64
+		var score, maxScore *float64
+		var submittedAt *time.Time
+		if err := row.Scan(&assessment, &topic, &score, &maxScore, &submittedAt); err != nil {
+			return AssignmentPayload{}, fmt.Errorf("learner assignment: %w", err)
+		}
+		marked := score != nil && maxScore != nil && *maxScore > 0
+		status := "awaiting_marking"
+		if marked {
+			status = "marked"
+		}
+		sk := byTopic[topic]
+		return AssignmentPayload{
+			AssignmentID:  strconv.FormatInt(assessment, 10),
+			LearnerID:     learnerKey,
+			SkillID:       sk.SkillID,
+			SubjectKey:    sk.SubjectKey,
+			TopicID:       sk.TopicID,
+			Status:        status,
+			Marks:         score,
+			MaxMarks:      maxScore,
+			Revision:      1,
+			IsRequired:    true,
+			ValidlyMarked: marked,
+			AssessedAt:    rfc3339(submittedAt),
+		}, nil
+	})
+}
+
+// learnerExercises is the learner's latest attempt at each exercise on their topics, scored by marks.
+func (h *Handler) learnerExercises(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]ExercisePayload, error) {
+	rows, err := h.pool.Query(ctx, `
+		SELECT DISTINCT ON (x.id) x.id, x.topic_id, at.score, at.max_score, at.submitted_at
+		FROM exercise_attempts at
+		JOIN exercises x ON x.id = at.exercise_id
+		WHERE at.learner_id = $1 AND x.topic_id = ANY($2)
+		ORDER BY x.id, at.id DESC
+		LIMIT $3`, learner, topics, maxEvidence)
+	if err != nil {
+		return nil, fmt.Errorf("learner exercises: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ExercisePayload, error) {
+		var exercise, topic int64
+		var score, maxScore int
+		var submittedAt time.Time
+		if err := row.Scan(&exercise, &topic, &score, &maxScore, &submittedAt); err != nil {
+			return ExercisePayload{}, fmt.Errorf("learner exercise: %w", err)
+		}
+		sk := byTopic[topic]
+		return ExercisePayload{
+			ExerciseID:         strconv.FormatInt(exercise, 10),
+			LearnerID:          learnerKey,
+			SkillID:            sk.SkillID,
+			SubjectKey:         sk.SubjectKey,
+			TopicID:            sk.TopicID,
+			QuestionsPresented: maxScore,
+			QuestionsAnswered:  maxScore,
+			CorrectResponses:   score,
+			Revision:           1,
+			IsRequired:         true,
+			IsIndependent:      true,
+			Completed:          true,
+			CompletedAt:        rfc3339(&submittedAt),
+		}, nil
+	})
+}
+
+// learnerPastPapers is each past-paper attempt once for every one of the learner's topics its questions test (a
+// question tests the topic its title names, in the paper's subject), with the marks on that topic's questions.
+func (h *Handler) learnerPastPapers(ctx context.Context, learnerKey string, learner int64, topics []int64, byTopic map[int64]SkillPayload) ([]PastPaperPayload, error) {
+	rows, err := h.pool.Query(ctx, `
+		SELECT a.paper_id, t.id, a.correct, a.total, a.completed, a.created_at,
+		       count(*) AS topic_total,
+		       count(*) FILTER (WHERE a.answers ->> q.n::text = q.answer::text) AS topic_correct
+		FROM practice_attempts a
+		JOIN practice_papers p ON p.id = a.paper_id
+		JOIN practice_questions q ON q.paper_id = a.paper_id
+		JOIN curriculum_topic t ON t.id = ANY($2) AND lower(t.name) = lower(q.topic ->> 'title')
+		JOIN curriculum_subject s ON s.id = t.subject_id AND lower(s.name) = lower(p.subject_name)
+		WHERE a.user_id = $1
+		GROUP BY a.id, t.id
+		ORDER BY a.created_at DESC, a.id DESC
+		LIMIT $3`, learner, topics, maxEvidence)
+	if err != nil {
+		return nil, fmt.Errorf("learner past papers: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (PastPaperPayload, error) {
+		var paper, topic int64
+		var correct, total, topicTotal, topicCorrect int
+		var completed bool
+		var at time.Time
+		if err := row.Scan(&paper, &topic, &correct, &total, &completed, &at, &topicTotal, &topicCorrect); err != nil {
+			return PastPaperPayload{}, fmt.Errorf("learner past paper: %w", err)
+		}
+		sk := byTopic[topic]
+		obtained, max := float64(topicCorrect), float64(topicTotal)
+		return PastPaperPayload{
+			PaperID:            strconv.FormatInt(paper, 10),
+			LearnerID:          learnerKey,
+			SkillID:            sk.SkillID,
+			SubjectKey:         sk.SubjectKey,
+			TopicID:            sk.TopicID,
+			MarksObtained:      float64(correct),
+			MaxMarks:           float64(total),
+			TopicMarksObtained: &obtained,
+			TopicMaxMarks:      &max,
+			IsFullPaper:        true,
+			PaperSource:        "authentic_national",
+			Revision:           1,
+			IsRequired:         true,
+			ValidlyMarked:      completed,
+			Completed:          completed,
+			CompletedAt:        rfc3339(&at),
+		}, nil
+	})
+}
+
+func rfc3339(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}

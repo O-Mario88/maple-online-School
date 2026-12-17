@@ -3,7 +3,6 @@ package mastery
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -115,152 +114,30 @@ func (h *Handler) gatherAuthoritativeSnapshot(ctx context.Context, user identity
 		return req, nil
 	}
 
-	// 1. Load curriculum topics for the learner's enrolled subjects / classes.
-	rows, err := h.pool.Query(ctx, `
-		SELECT DISTINCT
-			'subject-' || s.id AS subject_key,
-			s.name AS subject_name,
-			COALESCE(cl.name, 'Senior 3') AS class_name,
-			t.id AS topic_id,
-			t.name AS topic_name,
-			COALESCE('Term ' || NULLIF(t.term, 0)::text, 'Term 1') AS term_label
-		FROM curriculum_topic t
-		JOIN curriculum_subject s ON s.id = t.subject_id
-		LEFT JOIN curriculum_classlevel cl ON cl.id = t.class_level_id
-		WHERE ($1 = '' OR 'subject-' || s.id = $1 OR lower(s.name) = lower($1))
-		ORDER BY s.name, t.id
-		LIMIT 60
-	`, subjectFilter)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var subKey, subName, className, topicName, termLabel string
-			var topicID int64
-			if scanErr := rows.Scan(&subKey, &subName, &className, &topicID, &topicName, &termLabel); scanErr != nil {
-				continue
-			}
-			skillID := fmt.Sprintf("skill-%s-t%d", subKey, topicID)
-			req.Skills = append(req.Skills, SkillPayload{
-				SkillID:           skillID,
-				CurriculumID:      "uganda-ncdc",
-				CurriculumVersion: "2020-revised",
-				AcademicClass:     className,
-				SubjectKey:        subKey,
-				SubjectName:       subName,
-				Term:              termLabel,
-				TopicID:           strconv.FormatInt(topicID, 10),
-				TopicName:         topicName,
-				Title:             topicName,
-				Description:       fmt.Sprintf("Demonstrate Uganda CBC competency in %s (%s).", topicName, subName),
-				SourceReference:   fmt.Sprintf("Uganda CBC %s %s", className, subName),
-				EvidencePlan: &EvidencePlanPayload{
-					SkillID:              skillID,
-					RequiredAssignments:  2,
-					PublishedAssignments: 2,
-					RequiredExercises:    2,
-					PublishedExercises:   2,
-					RequiredPastPapers:   2,
-					PublishedPastPapers:  2,
-					PolicyVersion:        pol.Version,
-				},
-			})
-		}
+	skills, err := h.learnerSkills(ctx, user.ID, subjectFilter, pol.Version)
+	if err != nil {
+		return req, err
 	}
-
-	// 2. Load learner's authoritative graded submissions & pending assignments.
-	if len(req.Skills) > 0 {
-		skillBySub := map[string]SkillPayload{}
-		for _, sk := range req.Skills {
-			if _, ok := skillBySub[sk.SubjectKey]; !ok {
-				skillBySub[sk.SubjectKey] = sk
-			}
-		}
-
-		subRows, subErr := h.pool.Query(ctx, `
-			SELECT sub.assessment_id, sub.status, gr.score::float8, a.max_score::float8, sub.submitted_at
-			FROM assessments_submission sub
-			JOIN assessments_assessment a ON a.id = sub.assessment_id
-			LEFT JOIN grading_graderecord gr ON gr.submission_id = sub.id
-			WHERE sub.student_id = $1
-			ORDER BY sub.submitted_at DESC
-			LIMIT 100
-		`, user.ID)
-		if subErr == nil {
-			defer subRows.Close()
-			firstSkill := req.Skills[0]
-			for subRows.Next() {
-				var asgID int64
-				var status string
-				var score, maxScore *float64
-				var submittedAt *time.Time
-				if subRows.Scan(&asgID, &status, &score, &maxScore, &submittedAt) != nil {
-					continue
-				}
-				atStr := ""
-				if submittedAt != nil {
-					atStr = submittedAt.UTC().Format(time.RFC3339)
-				}
-				validMarked := score != nil && maxScore != nil && *maxScore > 0
-				normStatus := "awaiting_marking"
-				if validMarked {
-					normStatus = "marked"
-				}
-				req.Assignments = append(req.Assignments, AssignmentPayload{
-					AssignmentID:  strconv.FormatInt(asgID, 10),
-					LearnerID:     req.LearnerID,
-					SkillID:       firstSkill.SkillID,
-					SubjectKey:    firstSkill.SubjectKey,
-					TopicID:       firstSkill.TopicID,
-					Status:        normStatus,
-					Marks:         score,
-					MaxMarks:      maxScore,
-					Revision:      1,
-					IsRequired:    true,
-					ValidlyMarked: validMarked,
-					AssessedAt:    atStr,
-				})
-			}
-		}
-
-		// 3. Load learner's authoritative past-paper attempts.
-		ppRows, ppErr := h.pool.Query(ctx, `
-			SELECT paper_id, correct, total, completed, created_at
-			FROM practice_attempts
-			WHERE user_id = $1
-			ORDER BY created_at DESC
-			LIMIT 50
-		`, user.ID)
-		if ppErr == nil {
-			defer ppRows.Close()
-			firstSkill := req.Skills[0]
-			for ppRows.Next() {
-				var paperID int64
-				var correct, total int
-				var completed bool
-				var at time.Time
-				if ppRows.Scan(&paperID, &correct, &total, &completed, &at) != nil || total <= 0 {
-					continue
-				}
-				req.PastPapers = append(req.PastPapers, PastPaperPayload{
-					PaperID:       strconv.FormatInt(paperID, 10),
-					LearnerID:     req.LearnerID,
-					SkillID:       firstSkill.SkillID,
-					SubjectKey:    firstSkill.SubjectKey,
-					TopicID:       firstSkill.TopicID,
-					MarksObtained: float64(correct),
-					MaxMarks:      float64(total),
-					IsFullPaper:   true,
-					PaperSource:   "authentic_national",
-					Revision:      1,
-					IsRequired:    true,
-					ValidlyMarked: completed,
-					Completed:     completed,
-					CompletedAt:   at.UTC().Format(time.RFC3339),
-				})
-			}
-		}
-
-		req.Engagement.TotalTopics = len(req.Skills)
+	req.Skills = skills
+	req.Engagement.TotalTopics = len(skills)
+	if len(skills) == 0 {
+		return req, nil
+	}
+	byTopic := make(map[int64]SkillPayload, len(skills))
+	topics := make([]int64, 0, len(skills))
+	for _, sk := range skills {
+		id, _ := strconv.ParseInt(sk.TopicID, 10, 64)
+		byTopic[id] = sk
+		topics = append(topics, id)
+	}
+	if req.Assignments, err = h.learnerAssignments(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
+		return req, err
+	}
+	if req.Exercises, err = h.learnerExercises(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
+		return req, err
+	}
+	if req.PastPapers, err = h.learnerPastPapers(ctx, req.LearnerID, user.ID, topics, byTopic); err != nil {
+		return req, err
 	}
 	return req, nil
 }

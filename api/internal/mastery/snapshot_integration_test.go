@@ -1,0 +1,109 @@
+package mastery
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/O-Mario88/maple-online-School/api/internal/identity"
+	"github.com/O-Mario88/maple-online-School/api/internal/testkit"
+)
+
+// The snapshot sent to the analytics engine holds the topics of the learner's own classes, and files each mark under
+// the topic it tests: an assignment and an exercise under their topic, a past paper's questions under the topics
+// they test.
+func TestSnapshotFilesEvidenceUnderItsTopic(t *testing.T) {
+	w := testkit.New(t)
+	ctx := context.Background()
+	h := NewHandler(w.Pool, nil, w.Auth.RequireUser)
+	scalar := func(q string, args ...any) int64 {
+		t.Helper()
+		var id int64
+		if err := w.Pool.QueryRow(ctx, q, args...).Scan(&id); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return id
+	}
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := w.Pool.Exec(ctx, q, args...); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+
+	school := w.School("Mastery School")
+	teacher := w.Person("teacher", "teacher", school)
+	learner := w.Person("student", "student", school)
+	name := fmt.Sprintf("Mastery Test %d", learner)
+	subject := scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, name)
+	other := scalar(`INSERT INTO curriculum_subject (name) VALUES ($1) RETURNING id`, name+" Other")
+	offered := scalar(`INSERT INTO institutions_institutionsubject (is_offered, institution_id, subject_id) VALUES (true, $1, $2) RETURNING id`, school, subject)
+	level := w.ClassLevel()
+	track := scalar(`SELECT e.track_id FROM curriculum_classlevel l JOIN curriculum_educationlevel e ON e.id = l.level_id WHERE l.id = $1`, level)
+	version := scalar(`INSERT INTO curriculum_curriculumversion (version_label, is_active, release_date, track_id) VALUES ('mastery-test', false, current_date, $1) RETURNING id`, track)
+	sets := scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Sets', 1, $1, $2) RETURNING id`, level, subject)
+	quadratics := scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Quadratic Equations', 2, $1, $2) RETURNING id`, level, subject)
+	notMine := scalar(`INSERT INTO curriculum_topic (name, "order", class_level_id, subject_id) VALUES ('Not My Class', 1, $1, $2) RETURNING id`, level, other)
+	class := w.Class(school, teacher)
+	exec(`UPDATE classes_class SET class_level_id = $1, institution_subject_id = $2 WHERE id = $3`, level, offered, class)
+	w.Enrol(class, learner)
+
+	assessment := scalar(`INSERT INTO assessments_assessment (type, source, max_score, created_at, instructions, is_published, title, builder_config, topic_id, created_by_id)
+		VALUES ('assignment', 'teacher', 20, now(), '', true, 'Quadratics homework', '{}', $1, $2) RETURNING id`, quadratics, teacher)
+	submission := scalar(`INSERT INTO assessments_submission (status, answers_data, assessment_id, student_id, submitted_at) VALUES ('graded', '{}', $1, $2, now()) RETURNING id`, assessment, learner)
+	exec(`INSERT INTO grading_graderecord (score, graded_at, submission_id, rubric_scores, quick_comments) VALUES (18, now(), $1, '{}', '{}')`, submission)
+	exercise := scalar(`INSERT INTO exercises (title, curriculum_version_id, class_level_id, subject_id, topic_id, difficulty, origin, status, published_at)
+		VALUES ('Sets practice', $1, $2, $3, $4, 'standard', 'maple', 'published', now()) RETURNING id`, version, level, subject, sets)
+	exec(`INSERT INTO exercise_attempts (exercise_id, learner_id, answers, results, score, max_score, checked) VALUES ($1, $2, '{}', '{}', 5, 5, true)`, exercise, learner)
+	paper := scalar(`INSERT INTO practice_papers (board, subject, year, paper, exam, subject_name, subject_short, section, minutes)
+		VALUES ('mastery-test', $1, 2025, 'Paper 1', 'UCE', $2, 'Test', 'Section A', 60) RETURNING id`, fmt.Sprintf("mastery-%d", learner), name)
+	for n, title := range []string{"Sets", "Sets", "Quadratic Equations", "Something Else"} {
+		exec(`INSERT INTO practice_questions (paper_id, n, text, options, answer, domain, scheme, topic)
+			VALUES ($1, $2, 'Q', ARRAY['a', 'b'], 0, 'knowledge', '{}', jsonb_build_object('title', $3::text, 'meta', ''))`, paper, n+1, title)
+	}
+	// Right on questions 1 and 3, wrong on 2, unanswered 4.
+	exec(`INSERT INTO practice_attempts (user_id, paper_id, answers, answered, correct, total, completed) VALUES ($1, $2, '{"1": 0, "2": 1, "3": 0}', 3, 2, 4, true)`, learner, paper)
+
+	t.Cleanup(func() {
+		topics := []int64{sets, quadratics, notMine}
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM practice_papers WHERE id = $1`, paper)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM exercises WHERE id = $1`, exercise)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM grading_graderecord WHERE submission_id = $1`, submission)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_submission WHERE id = $1`, submission)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM assessments_assessment WHERE id = $1`, assessment)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_topic WHERE id = ANY($1)`, topics)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_curriculumversion WHERE id = $1`, version)
+		_, _ = w.Pool.Exec(ctx, `UPDATE classes_class SET institution_subject_id = NULL WHERE institution_subject_id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM institutions_institutionsubject WHERE id = $1`, offered)
+		_, _ = w.Pool.Exec(ctx, `DELETE FROM curriculum_subject WHERE id = ANY($1)`, []int64{subject, other})
+	})
+
+	req, err := h.gatherAuthoritativeSnapshot(ctx, identity.User{ID: learner, Role: "student"}, "")
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	skill := func(topic int64) string { return fmt.Sprintf("skill-subject-%d-t%d", subject, topic) }
+	var topics []string
+	for _, s := range req.Skills {
+		topics = append(topics, s.TopicName)
+	}
+	if fmt.Sprint(topics) != "[Sets Quadratic Equations]" {
+		t.Errorf("the topics of the learner's own classes, in order: %v", topics)
+	}
+	if len(req.Assignments) != 1 || req.Assignments[0].SkillID != skill(quadratics) || *req.Assignments[0].Marks != 18 {
+		t.Errorf("the assignment is filed under its topic: %+v", req.Assignments)
+	}
+	if len(req.Exercises) != 1 || req.Exercises[0].SkillID != skill(sets) || req.Exercises[0].CorrectResponses != 5 || !req.Exercises[0].Completed {
+		t.Errorf("the exercise is filed under its topic: %+v", req.Exercises)
+	}
+	byTopic := map[string]PastPaperPayload{}
+	for _, p := range req.PastPapers {
+		byTopic[p.SkillID] = p
+	}
+	if p, ok := byTopic[skill(sets)]; len(req.PastPapers) != 2 || !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 2 || p.MarksObtained != 2 || p.MaxMarks != 4 {
+		t.Errorf("the paper counts toward Sets by its Sets questions: %+v", req.PastPapers)
+	}
+	if p, ok := byTopic[skill(quadratics)]; !ok || *p.TopicMarksObtained != 1 || *p.TopicMaxMarks != 1 {
+		t.Errorf("and toward Quadratic Equations by its one question: %+v", req.PastPapers)
+	}
+}
