@@ -106,11 +106,28 @@ func (s *PostgresStore) PostDelivered(ctx context.Context, now time.Time) (int, 
 			if err != nil {
 				return err
 			}
-			if created {
-				delivered++
+			if !created {
+				continue
+			}
+			delivered++
+			if err := noteEscrowReleased(ctx, tx, d.TutorID, d.AmountMinor); err != nil {
+				return err
 			}
 		}
 		return nil
 	})
 	return delivered, err
+}
+
+// noteEscrowReleased tells a tutor a session's payment left escrow, unless they switched escrow alerts off on their
+// Earnings page.
+func noteEscrowReleased(ctx context.Context, tx pgx.Tx, tutor, gross int64) error {
+	_, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+		SELECT $1, 'teacher_escrow', 'Escrow released', $2, '/teach/earnings'
+		WHERE coalesce((SELECT s.escrow_alerts FROM teacher_earnings_settings s WHERE s.teacher_id = $1), true)`,
+		tutor, fmt.Sprintf("A tutoring session's payment of UGX %d left escrow; your share is now in your earnings.", gross))
+	if err != nil {
+		return fmt.Errorf("escrow note: %w", err)
+	}
+	return nil
 }

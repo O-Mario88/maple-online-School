@@ -285,7 +285,22 @@ func (h *Handler) sendPayout(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, t
 	if err := payout.post(ctx, tx); err != nil {
 		return err
 	}
-	return post(ctx, q, t.ID, me, entry{kind: "payout", amount: amount, debit: accountPayables, credit: accountBank, reason: ref})
+	if err := post(ctx, q, t.ID, me, entry{kind: "payout", amount: amount, debit: accountPayables, credit: accountBank, reason: ref}); err != nil {
+		return err
+	}
+	return notePayout(ctx, tx, t, amount, ref)
+}
+
+// notePayout tells the teacher their payout was sent, unless they switched payout alerts off on their Earnings page.
+func notePayout(ctx context.Context, tx pgx.Tx, t PayableTeacher, amount int64, ref string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO inbox_notifications (user_id, kind, title, body, link)
+		SELECT $1, 'teacher_payout', 'Payout sent', $2, '/teach/earnings'
+		WHERE coalesce((SELECT s.payout_alerts FROM teacher_earnings_settings s WHERE s.teacher_id = $1), true)`,
+		t.ID, fmt.Sprintf("Maple sent UGX %s to your %s (%s).", grouped(amount), t.Method, ref))
+	if err != nil {
+		return fmt.Errorf("payout note: %w", err)
+	}
+	return nil
 }
 
 // payable refuses a payout to a teacher who can't withdraw.
