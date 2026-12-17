@@ -20,6 +20,10 @@ func TestTeacherRelationalRecordsAndIsolation(t *testing.T) {
 	ctx := context.Background()
 	teacherA := w.Person("teacher", "", 0)
 	teacherB := w.Person("teacher", "", 0)
+	// The short below keeps its fixed slug after its teacher is removed, so a later run would find it taken.
+	t.Cleanup(func() {
+		_, _ = w.Pool.Exec(context.Background(), `DELETE FROM maple_shorts WHERE slug = 'clip-elim-1'`)
+	})
 
 	// Seed real relational host session, studio course, and short for teacherA.
 	if _, err := w.Pool.Exec(ctx, `

@@ -176,11 +176,16 @@ SELECT u.id AS student_id,
         WHERE r.student_id = u.id AND r.institution_id = c.institution_id
           AND r.record_date >= sqlc.arg(since)::date
           AND r.status IN ('present', 'late'))::int AS days_attended,
+       -- Only the work set for this class (assessment_classes), directly or through one of its class spaces.
        (SELECT count(*) FROM assessments_assessment a
-        WHERE a.created_by_id = sqlc.arg(teacher_id) AND a.is_published)::int AS work_set,
+        WHERE a.created_by_id = sqlc.arg(teacher_id) AND a.is_published
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_set,
        (SELECT count(*) FROM assessments_submission s
         JOIN assessments_assessment a ON a.id = s.assessment_id
-        WHERE s.student_id = u.id AND a.created_by_id = sqlc.arg(teacher_id) AND a.is_published)::int AS work_done,
+        WHERE s.student_id = u.id AND a.created_by_id = sqlc.arg(teacher_id) AND a.is_published
+          AND EXISTS (SELECT 1 FROM assessment_classes t LEFT JOIN teacher_class_spaces sp ON sp.id = t.space_id
+                      WHERE t.assessment_id = a.id AND COALESCE(t.class_id, sp.class_id) = c.id))::int AS work_done,
        COALESCE(
            (SELECT sg.total_score::float8 / 100.0
             FROM grading_subjectgrade sg

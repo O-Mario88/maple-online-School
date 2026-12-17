@@ -252,3 +252,37 @@ func TestTeacherHomeFollowsTheChosenSchool(t *testing.T) {
 		t.Fatalf("intervene on school B class from A = %d, want 404", code)
 	}
 }
+
+// TestALearnerIsOnlyFlaggedForWorkSetForTheirClass checks that work set for another class of the teacher's
+// doesn't count as work the learner hasn't handed in.
+func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
+	tw := newWorld(t, false)
+	other := tw.w.Class(tw.school, tw.teacher)
+	classmate := tw.w.Person("student", "student", tw.school)
+	tw.w.Enrol(other, classmate)
+	for i := 1; i <= 4; i++ {
+		a := tw.scalar(`INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, due_at)
+			VALUES ($1, '', 'assignment', 'manual_school_test', 100, true, $2, now(), now() + interval '2 days') RETURNING id`,
+			"Other class quiz "+strconv.Itoa(i), tw.teacher)
+		tw.exec(`INSERT INTO assessment_classes (assessment_id, class_id) VALUES ($1, $2)`, a, other)
+	}
+
+	code, body := tw.w.Call(tw.teacher, http.MethodGet, "/api/v1/teacher/home/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET teacher home = %d %v", code, body)
+	}
+	for _, f := range body["flagged"].([]any) {
+		if row := f.(map[string]any); row["student_id"] == float64(tw.student) {
+			t.Errorf("the learner in the first class has no work set, so nothing to hand in: %v", row)
+		}
+	}
+	found := false
+	for _, f := range body["flagged"].([]any) {
+		if row := f.(map[string]any); row["student_id"] == float64(classmate) {
+			found = row["reason"] == "4 assignments not handed in"
+		}
+	}
+	if !found {
+		t.Errorf("the classmate hasn't handed in the other class's four quizzes: %v", body["flagged"])
+	}
+}
