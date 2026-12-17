@@ -116,3 +116,16 @@ describe('the Speed-Grader sample', () => {
     expect(marking?.detail).toBe(`${waiting} submissions waiting`);
   });
 });
+
+describe('the board and the other teacher samples', () => {
+  const { assignmentBuilder } = jest.requireActual('@/mock/teacher-assignment-new');
+  const card = (title: string) => assignmentBuilder.assignments.find((a: { title: string }) => a.title === title);
+
+  it("gives Problem Set 2 the grader's wording", () => {
+    expect(card(speedGrader.title)?.instructions).toBe(speedGrader.prompt);
+  });
+
+  it("has Problem Set 1 overdue, as the home's overdue marking", () => {
+    expect(card('Quadratic Equations – Problem Set 1')?.dueInDays).toBeLessThan(0);
+  });
+});

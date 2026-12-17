@@ -104,6 +104,7 @@ type teacherHomeSeed struct {
 	ungraded, overdue      int
 	laterUngraded          int                    // the Speed-Grader queue's unmarked papers, seeded after the home
 	currentWork            *teacherAssignmentCard // the board card that holds the home's current ungraded work
+	overdueWork            teacherAssignmentCard  // the home's overdue marking, as the board shows it
 	unreadMessages         int
 	tomorrowSubject        string
 	tomorrowTitle          string
@@ -229,6 +230,9 @@ func seedTeacherHome(ctx context.Context, pool *pgxpool.Pool, pages pagesExport,
 		if c, ok := homeCurrentWork(cards, now, graderTitle, overdueWorkTitle); ok {
 			h.currentWork = &c
 		}
+		h.overdueWork = homeOverdueWork(cards, now)
+	} else {
+		h.overdueWork = homeOverdueWork(nil, now)
 	}
 	picsJSON, err := json.Marshal(h.pictures)
 	if err != nil {
@@ -466,8 +470,9 @@ func storeTeacherUngraded(
 	var overdueAssessment, currentAssessment int64
 	if needOverdue > 0 {
 		if err := tx.QueryRow(ctx, `INSERT INTO assessments_assessment (title, instructions, type, source, max_score, is_published, created_by_id, created_at, term_id, due_at)
-			VALUES ($7, 'Show every factorization step.', $1, $2, 100, true, $3, $4, $5, $6) RETURNING id`,
-			assessmentKind, assessmentSource, teacherID, now.AddDate(0, 0, -6), termID, now.AddDate(0, 0, -2), overdueWorkTitle).Scan(&overdueAssessment); err != nil {
+			VALUES ($7, $8, $1, $2, 100, true, $3, $4, $5, $6) RETURNING id`,
+			assessmentKind, assessmentSource, teacherID, now.AddDate(0, 0, -6), termID, h.overdueWork.dueAt, overdueWorkTitle,
+			h.overdueWork.instructions).Scan(&overdueAssessment); err != nil {
 			return fmt.Errorf("create overdue assessment: %w", err)
 		}
 	}
@@ -631,6 +636,17 @@ func storeTeacherEarnings(ctx context.Context, tx pgx.Tx, h teacherHomeSeed, tea
 
 // overdueWorkTitle is the home's overdue marking: the board's Problem Set 1, which the board's card then dresses.
 const overdueWorkTitle = "Quadratic Equations – Problem Set 1"
+
+// homeOverdueWork is the home's overdue marking: the board's card for it when the board has it past due, else the
+// home's own set, two days overdue.
+func homeOverdueWork(cards []teacherAssignmentCard, now time.Time) teacherAssignmentCard {
+	for _, c := range cards {
+		if c.title == overdueWorkTitle && c.dueAt.Before(now) {
+			return c
+		}
+	}
+	return teacherAssignmentCard{title: overdueWorkTitle, instructions: "Show every factorization step.", dueAt: now.AddDate(0, 0, -2)}
+}
 
 // homeCurrentWork picks the board card that holds the home's current ungraded work: the first published card not
 // yet due and not already another sample's (the Speed-Grader's set, the home's overdue set).

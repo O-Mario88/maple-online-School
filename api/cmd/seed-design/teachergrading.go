@@ -363,14 +363,15 @@ func teacherAssignmentCardsFromExport(raw json.RawMessage, now time.Time) ([]tea
 }
 
 // seedTeacherAssignmentCards gives the teacher the board's cards. A card whose assignment another sample already
-// stored (Problem Sets 1 and 2) only takes the card's format and viva, so that sample's dates and wording stand.
+// stored (Problem Sets 1 and 2) only takes the card's format and viva, so that sample's dates and wording stand, and
+// its place on the board, which lists the newest first.
 func seedTeacherAssignmentCards(ctx context.Context, tx pgx.Tx, teacherID int64, cards []teacherAssignmentCard, now time.Time) error {
 	for i, c := range cards {
 		cfg, _ := json.Marshal(map[string]any{"format": c.format, "require_viva": c.viva})
 		tag, err := tx.Exec(ctx, `
-			UPDATE assessments_assessment SET builder_config = builder_config || $3::jsonb
+			UPDATE assessments_assessment SET builder_config = builder_config || $3::jsonb, created_at = $4
 			WHERE id = (SELECT id FROM assessments_assessment WHERE created_by_id = $1 AND title = $2 ORDER BY id LIMIT 1)
-		`, teacherID, c.title, cfg)
+		`, teacherID, c.title, cfg, now.Add(-time.Duration(i+1)*time.Hour))
 		if err != nil {
 			return fmt.Errorf("update assignment %q: %w", c.title, err)
 		}

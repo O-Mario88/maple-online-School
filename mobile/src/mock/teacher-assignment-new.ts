@@ -205,8 +205,7 @@ export const assignmentBuilder = {
   assignments: [
     {
       title: 'Quadratic Equations – Problem Set 2',
-      instructions:
-        'Solve the following quadratic equations. Show your working clearly and upload a photo or PDF of your solutions. You may also submit a short video explanation (optional).',
+      instructions: 'Solve all 3 quadratic equations showing each factorisation or quadratic formula step clearly.',
       maxScore: 100,
       published: true,
       format: 'homework',
@@ -234,7 +233,7 @@ export const assignmentBuilder = {
       format: 'homework',
       requireViva: true,
       rubricCount: 5,
-      dueInDays: 1,
+      dueInDays: -2,
       dueTime: '23:59',
     },
     {

@@ -92,3 +92,20 @@ func TestHomeCurrentWorkIsABoardCard(t *testing.T) {
 		t.Fatal("no free published card: the home should fall back to its own work")
 	}
 }
+
+// The home's overdue marking is the board's Problem Set 1, in the board's wording and on its date.
+func TestHomeOverdueWork(t *testing.T) {
+	now := time.Date(2026, 12, 17, 9, 0, 0, 0, kampala)
+	past := time.Date(2026, 12, 15, 23, 59, 0, 0, kampala)
+	cards := []teacherAssignmentCard{{title: overdueWorkTitle, instructions: "Solve with factoring.", dueAt: past}}
+	if got := homeOverdueWork(cards, now); got.instructions != "Solve with factoring." || !got.dueAt.Equal(past) {
+		t.Fatalf("got %+v", got)
+	}
+	// A board whose card is not yet due, or no card at all, leaves the home's own two-days-overdue set.
+	cards[0].dueAt = now.AddDate(0, 0, 1)
+	for _, cs := range [][]teacherAssignmentCard{cards, nil} {
+		if got := homeOverdueWork(cs, now); got.instructions != "Show every factorization step." || !got.dueAt.Equal(now.AddDate(0, 0, -2)) {
+			t.Fatalf("got %+v", got)
+		}
+	}
+}
