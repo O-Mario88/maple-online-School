@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 
 import type { FeedOps } from '@/features/network/feed/FeedPage';
 import { api, API_URL } from '@/lib/api/client';
+import { personPhoto } from '@/lib/person-photo';
 import { useMe } from '@/lib/auth/auth-context';
 import { leaderSchools } from '@/lib/roles';
 import { useUnreadMessages } from '@/lib/messages/unread';
@@ -63,7 +64,8 @@ export function useTeacherSpace(): LiveSpace {
   const learners = useClassSizes((classes.data ?? []).slice(0, STRIP_CLASSES).map((c) => c.id));
   const home = useMemo(() => {
     if (!me.data || !feed.data || !classes.data) return null;
-    return teacherSpaceFrom({ me: me.data.id, name: me.data.full_name, classes: classes.data, learners, posts: feed.data, unread, apiBase: API_URL, now: new Date() });
+    const photo = personPhoto(me.data.photo_url, API_URL);
+    return teacherSpaceFrom({ me: me.data.id, name: me.data.full_name, ...(photo ? { photo } : {}), classes: classes.data, learners, posts: feed.data, unread, apiBase: API_URL, now: new Date() });
   }, [me.data, feed.data, classes.data, learners, unread]);
   return { ...status([me, feed, classes]), home, ops };
 }
