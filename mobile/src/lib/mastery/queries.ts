@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { API_URL, session } from '@/lib/api/client';
 import { mockData } from '@/lib/mock';
 
-import type { MasteryIntelligence } from './mastery';
+import type { ActivityDay, MasteryIntelligence } from './mastery';
 
 /**
  * Authoritative Senior 3 Uganda NCDC Python-computed sample snapshot used ONLY in
@@ -420,6 +420,20 @@ export function useLearnerMastery(subjectKey?: string) {
         throw new Error(`Could not load mastery intelligence (${res.status}).`);
       }
       return (await res.json()) as MasteryIntelligence;
+    },
+  });
+}
+
+/** The signed-in learner's learning time per day for the last month, in their time zone (GET /api/v1/learner/activity/). */
+export function useLearnerActivity(enabled = true) {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return useQuery({
+    queryKey: ['learner-activity', tz],
+    enabled,
+    queryFn: async (): Promise<ActivityDay[]> => {
+      const res = await session.fetch(new Request(`${API_URL}/api/v1/learner/activity/?tz=${encodeURIComponent(tz)}`, { method: 'GET' }));
+      if (!res.ok) throw new Error(`Could not load your learning time (${res.status}).`);
+      return ((await res.json()) as { days: ActivityDay[] }).days;
     },
   });
 }

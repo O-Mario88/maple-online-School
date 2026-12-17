@@ -29,7 +29,7 @@ import {
 import { Legend, PhoneTree, SkillTreeCard } from '@/features/learner/progress/SkillTree';
 import { type Progress, useProgress } from '@/features/learner/progress/useProgress';
 import { useLearnerProgress } from '@/lib/curriculum/progress-queries';
-import { useLearnerMastery } from '@/lib/mastery/queries';
+import { useLearnerActivity, useLearnerMastery } from '@/lib/mastery/queries';
 import type { IconName } from '@/lib/icons';
 import { mockData } from '@/lib/mock';
 
@@ -129,7 +129,11 @@ export function PlanProgressTab({ phone }: { phone: boolean }) {
 /** The Skill Tree on the learner's mastery from the API. */
 function LiveSkillTree({ phone, curriculum }: { phone: boolean; curriculum: string | null }) {
   const mastery = useLearnerMastery();
-  const p = useMemo(() => (mastery.data ? skillTreeProgress(mastery.data, { curriculum, now: new Date() }) : null), [mastery.data, curriculum]);
+  const activity = useLearnerActivity();
+  const p = useMemo(
+    () => (mastery.data ? skillTreeProgress(mastery.data, { curriculum, now: new Date(), activity: activity.data }) : null),
+    [mastery.data, curriculum, activity.data],
+  );
   if (mastery.isPending) return <Loading label="Loading your skill tree" />;
   if (mastery.isError) {
     return (

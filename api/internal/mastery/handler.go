@@ -43,6 +43,7 @@ func (h *Handler) Mount(r chi.Router) {
 		r.Use(h.auth)
 		r.Get(pathLearnerMastery, h.learnerMastery)
 		r.Get(pathLearnerSubjectMastery, h.learnerSubjectMastery)
+		r.Get(pathLearnerActivity, h.learnerActivity)
 		r.Get(pathTeacherMastery, h.teacherMastery)
 		r.Get(pathMasteryPolicies, h.getPolicies)
 		r.Put(pathMasteryPolicies, h.updatePolicy)

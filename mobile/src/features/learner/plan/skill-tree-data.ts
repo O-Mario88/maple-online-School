@@ -8,7 +8,7 @@ import { Maple } from '@/constants/maple';
 import { Palette } from '@/constants/palette';
 import type { Progress } from '@/features/learner/progress/useProgress';
 import { subjectArt } from '@/lib/library/hub-from-api';
-import type { MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
+import type { ActivityDay, MasteryIntelligence, SkillMasteryNode, TopicHeatmapCell } from '@/lib/mastery/mastery';
 import type { Leaf, SkillTree, Topic } from '@/lib/progress';
 
 /** The design's tree has room for four branches between its root and its capstone. */
@@ -104,6 +104,38 @@ export const ACTIVITY_CATEGORIES = [
 ] as const;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 const NO_TIME = DAYS.map(() => ACTIVITY_CATEGORIES.map(() => 0));
+const MINUTES_PER_HOUR = 60;
+
+/** Monday 0 … Sunday 6, for a local date. */
+const weekday = (d: Date) => (d.getDay() + 6) % 7;
+const localDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const hours = (d: ActivityDay) =>
+  [d.video_minutes, d.practice_minutes, d.assignment_minutes, d.live_minutes, d.reading_minutes].map((m) => m / MINUTES_PER_HOUR);
+const addRows = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v + b[i]);
+
+/** The chart's bars: this week's hours Monday to Sunday, and this month's average hours for each weekday so far. */
+export function activityChart(days: readonly ActivityDay[], now: Date): { week: number[][]; month: number[][] } {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - weekday(today));
+  const week = DAYS.map(() => ACTIVITY_CATEGORIES.map(() => 0));
+  const monthSum = DAYS.map(() => ACTIVITY_CATEGORIES.map(() => 0));
+  for (const d of days) {
+    const date = localDate(d.date);
+    if (date > today) continue;
+    if (date >= monday) week[weekday(date)] = addRows(week[weekday(date)], hours(d));
+    if (date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear()) {
+      monthSum[weekday(date)] = addRows(monthSum[weekday(date)], hours(d));
+    }
+  }
+  // How many of each weekday this month has had so far, today included.
+  const seen = DAYS.map(() => 0);
+  for (let n = 1; n <= today.getDate(); n += 1) seen[weekday(new Date(today.getFullYear(), today.getMonth(), n))] += 1;
+  const month = monthSum.map((row, i) => row.map((v) => (seen[i] ? v / seen[i] : 0)));
+  return { week, month };
+}
 
 const sameMonth = (iso: string, now: Date) => iso.slice(0, 7) === now.toISOString().slice(0, 7);
 
@@ -115,7 +147,11 @@ function monthGain(api: MasteryIntelligence, now: Date): number {
 }
 
 /** Everything the Skill Tree workspace draws, from the mastery API and the learner's curriculum. */
-export function skillTreeProgress(api: MasteryIntelligence, opts: { curriculum: string | null; now: Date }): Progress {
+export function skillTreeProgress(
+  api: MasteryIntelligence,
+  opts: { curriculum: string | null; now: Date; activity?: readonly ActivityDay[] },
+): Progress {
+  const chart = opts.activity ? activityChart(opts.activity, opts.now) : { week: NO_TIME, month: NO_TIME };
   const subjects = skillTreeSubjects(api).map((s) => ({ ...s, color: SUBJECT_COLOR[s.name] ?? Maple.blue, icon: subjectArt(s.name) }));
   return {
     learner: '',
@@ -123,7 +159,7 @@ export function skillTreeProgress(api: MasteryIntelligence, opts: { curriculum: 
     monthGain: monthGain(api, opts.now),
     curricula: opts.curriculum ? [opts.curriculum] : [],
     subjects,
-    activity: { categories: ACTIVITY_CATEGORIES, days: DAYS, week: NO_TIME, month: NO_TIME },
+    activity: { categories: ACTIVITY_CATEGORIES, days: DAYS, ...chart },
     goals: [],
     achievements: [],
     history: [],

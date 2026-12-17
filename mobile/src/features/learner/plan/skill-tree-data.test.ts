@@ -1,7 +1,7 @@
 import type { MasteryIntelligence, SkillMasteryNode, SubjectMatrixRow, TopicHeatmapCell } from '@/lib/mastery/mastery';
 import { nextMilestone, topicState } from '@/lib/progress';
 
-import { skillTreeProgress, skillTreeSubjects } from './skill-tree-data';
+import { activityChart, skillTreeProgress, skillTreeSubjects } from './skill-tree-data';
 
 const subject = (key: string, name: string, mastered: number, total: number): SubjectMatrixRow =>
   ({ subject_key: key, subject_name: name, mastered_skills: mastered, total_skills: total }) as SubjectMatrixRow;
@@ -91,5 +91,35 @@ describe("the Skill Tree's panels from the mastery API", () => {
   it('keeps the activity chart empty until there is learning time to show', () => {
     expect(p.activity.categories.map((c) => c.label)).toEqual(['Video Lessons', 'Practice Questions', 'Assignments', 'Live Classes', 'Reading']);
     expect(p.activity.week.flat().every((h) => h === 0)).toBe(true);
+  });
+});
+
+describe("the Learning Activity chart from the learner's time per day", () => {
+  // Thursday 17 December 2026.
+  const now = new Date(2026, 11, 17, 12);
+  const day = (date: string, m: Partial<Record<'video' | 'practice' | 'live', number>>) => ({
+    date,
+    video_minutes: m.video ?? 0,
+    practice_minutes: m.practice ?? 0,
+    assignment_minutes: 0,
+    live_minutes: m.live ?? 0,
+    reading_minutes: 0,
+  });
+  const chart = activityChart(
+    [day('2026-12-07', { video: 60 }), day('2026-12-14', { video: 30, live: 45 }), day('2026-12-17', { practice: 90 }), day('2026-11-30', { video: 600 })],
+    now,
+  );
+
+  it("shows this week's hours, Monday to Sunday, in the design's categories", () => {
+    expect(chart.week[0]).toEqual([0.5, 0, 0, 0.75, 0]);
+    expect(chart.week[3]).toEqual([0, 1.5, 0, 0, 0]);
+    expect(chart.week[6]).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it("shows this month's hours as the average for each weekday so far, leaving out last month", () => {
+    // December's Mondays so far are the 7th and the 14th; 30 November belongs to last month.
+    expect(chart.month[0]).toEqual([0.75, 0, 0, 0.375, 0]);
+    // Thursdays: 3, 10 and 17.
+    expect(chart.month[3]).toEqual([0, 0.5, 0, 0, 0]);
   });
 });
