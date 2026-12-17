@@ -316,3 +316,32 @@ func TestASupportPackAlsoGoesBySMSToALearnerWhoAskedForIt(t *testing.T) {
 		t.Errorf("a learner who didn't ask gets no text: %d", n)
 	}
 }
+
+// The home's new messages follow the Messages page: a conversation whose latest message is someone else's
+// counts, unless the teacher has archived it or read it since.
+func TestNewMessagesLeaveOutArchivedAndReadConversations(t *testing.T) {
+	tw := newWorld(t, false)
+	thread := func(subject string) int64 {
+		id := tw.scalar(`INSERT INTO msg_threads (school_id, student_id, staff_id, subject, created_by, created_at, last_message_at, category)
+			VALUES ($1, $2, $3, $4, $2, $5, $5, 'academic') RETURNING id`, tw.school, tw.student, tw.teacher, subject, tw.fixed.Add(-time.Hour))
+		tw.exec(`INSERT INTO msg_messages (thread_id, author_id, body, created_at) VALUES ($1, $2, 'Hello', $3)`, id, tw.student, tw.fixed.Add(-time.Hour))
+		return id
+	}
+	thread("New")
+	archived := thread("Archived")
+	read := thread("Read")
+	tw.exec(`INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, updated_at) VALUES ($1, $2, false, true, now())`, archived, tw.teacher)
+	tw.exec(`INSERT INTO msg_thread_state (thread_id, user_id, starred, archived, last_read_at, updated_at) VALUES ($1, $2, false, false, $3, now())`,
+		read, tw.teacher, tw.fixed.Add(-30*time.Minute))
+	t.Cleanup(func() {
+		_, _ = tw.w.Pool.Exec(context.Background(), `DELETE FROM msg_threads WHERE staff_id = $1`, tw.teacher)
+	})
+
+	code, body := tw.w.Call(tw.teacher, http.MethodGet, "/api/v1/teacher/home/", nil)
+	if code != http.StatusOK {
+		t.Fatalf("GET teacher home = %d %v", code, body)
+	}
+	if got := body["unread_messages"]; got != float64(1) {
+		t.Fatalf("unread_messages = %v, want 1", got)
+	}
+}

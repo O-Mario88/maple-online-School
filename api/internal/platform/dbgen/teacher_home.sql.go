@@ -448,18 +448,22 @@ const teacherUnreadMessages = `-- name: TeacherUnreadMessages :one
 SELECT count(*)::int
 FROM msg_threads t
 JOIN LATERAL (
-    SELECT m.author_id
+    SELECT m.author_id, m.created_at
     FROM msg_messages m
     WHERE m.thread_id = t.id
     ORDER BY m.created_at DESC, m.id DESC
     LIMIT 1
 ) lm ON true
+LEFT JOIN msg_thread_state ts ON ts.thread_id = t.id AND ts.user_id = $1
 WHERE t.staff_id = $1 AND lm.author_id <> $1
+  AND NOT COALESCE(ts.archived, false)
+  AND (ts.last_read_at IS NULL OR ts.last_read_at < lm.created_at)
 `
 
-// Conversations assigned to the teacher whose latest message came from someone else.
-func (q *Queries) TeacherUnreadMessages(ctx context.Context, staffID int64) (int32, error) {
-	row := q.db.QueryRow(ctx, teacherUnreadMessages, staffID)
+// Conversations assigned to the teacher whose latest message came from someone else, by the Messages page's
+// rule: not archived by the teacher, and not read since that message.
+func (q *Queries) TeacherUnreadMessages(ctx context.Context, userID int64) (int32, error) {
+	row := q.db.QueryRow(ctx, teacherUnreadMessages, userID)
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err

@@ -279,10 +279,18 @@ func (s *seeder) writeQuestionAnswers(question int64, sample questionReviewSampl
 
 // questionAudience makes the design teacher's S3 learners the design's number: everyone who answered is
 // in her class, and learners at her other school make up the rest, so her first school's level (the
-// design learner's classmates) keeps its size.
+// design learner's classmates) keeps its size. An answerer joins a class with no work already past due, so
+// joining late leaves nothing missed that would put them on her home's list of learners needing support: none
+// set for it, and none a classmate handed in, which setUnsetWork later sets for the class.
 func (s *seeder) questionAudience(p feedPeople, want int, answerers []int64) error {
-	home, err := s.scalar(`SELECT id FROM classes_class WHERE teacher_id = $1 AND institution_id = $2 AND class_level_id = $3
-		ORDER BY (title ILIKE '%science%') DESC, id LIMIT 1`, p.teacher, p.school, p.level)
+	home, err := s.scalar(`SELECT c.id FROM classes_class c WHERE c.teacher_id = $1 AND c.institution_id = $2 AND c.class_level_id = $3
+		ORDER BY EXISTS (SELECT 1 FROM assessment_classes t JOIN assessments_assessment a ON a.id = t.assessment_id
+		                 WHERE t.class_id = c.id AND a.is_published AND a.due_at < now())
+		      OR EXISTS (SELECT 1 FROM classes_classenrollment e JOIN assessments_submission s ON s.student_id = e.student_id
+		                 JOIN assessments_assessment a ON a.id = s.assessment_id
+		                 WHERE e.enrolled_class_id = c.id AND e.status = 'active' AND a.created_by_id = c.teacher_id
+		                   AND a.is_published AND a.due_at < now()),
+		         (c.title ILIKE '%science%') DESC, c.id LIMIT 1`, p.teacher, p.school, p.level)
 	if err != nil {
 		return fmt.Errorf("the design teacher's science class: %w", err)
 	}
