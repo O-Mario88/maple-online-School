@@ -113,9 +113,9 @@ const SETTINGS = [
 ] as const;
 type SettingKey = (typeof SETTINGS)[number]['key'];
 
-/** Captions, data saver and noise suppression for this class. */
-export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [on, setOn] = useState<Readonly<Record<SettingKey, boolean>>>({ captions: true, saver: false, noise: true });
+/** Captions, data saver and noise suppression for this class; the data saver starts on in low-data mode. */
+export function SettingsSheet({ visible, saver = false, onClose }: { visible: boolean; saver?: boolean; onClose: () => void }) {
+  const [on, setOn] = useState<Readonly<Record<SettingKey, boolean>>>({ captions: true, saver, noise: true });
   return (
     <Sheet visible={visible} title="Class settings" onClose={onClose}>
       {SETTINGS.map((s) => (

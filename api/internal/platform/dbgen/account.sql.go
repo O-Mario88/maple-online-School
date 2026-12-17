@@ -66,6 +66,69 @@ func (q *Queries) LearnerAccount(ctx context.Context, id int64) (LearnerAccountR
 	return i, err
 }
 
+const learnerSettings = `-- name: LearnerSettings :one
+SELECT COALESCE(s.low_data, false)::boolean AS low_data,
+       COALESCE(s.wifi_only_downloads, true)::boolean AS wifi_only_downloads,
+       COALESCE(s.study_reminders, false)::boolean AS study_reminders,
+       COALESCE(s.squad_leaderboard, true)::boolean AS squad_leaderboard,
+       COALESCE(s.sms_from_teachers, false)::boolean AS sms_from_teachers
+FROM accounts_user u
+LEFT JOIN learner_settings s ON s.account_id = u.id
+WHERE u.id = $1
+`
+
+type LearnerSettingsRow struct {
+	LowData           bool
+	WifiOnlyDownloads bool
+	StudyReminders    bool
+	SquadLeaderboard  bool
+	SmsFromTeachers   bool
+}
+
+// The learner's switches, Maple's defaults when they have never changed one.
+func (q *Queries) LearnerSettings(ctx context.Context, id int64) (LearnerSettingsRow, error) {
+	row := q.db.QueryRow(ctx, learnerSettings, id)
+	var i LearnerSettingsRow
+	err := row.Scan(
+		&i.LowData,
+		&i.WifiOnlyDownloads,
+		&i.StudyReminders,
+		&i.SquadLeaderboard,
+		&i.SmsFromTeachers,
+	)
+	return i, err
+}
+
+const queueLearnerSMS = `-- name: QueueLearnerSMS :execrows
+INSERT INTO sms_outbox (school_id, to_phone, body, purpose, sent_by, account_id)
+SELECT $1::bigint, u.phone, $2::text, 'teacher_message', $3::bigint, u.id
+FROM accounts_user u
+JOIN learner_settings s ON s.account_id = u.id AND s.sms_from_teachers
+WHERE u.id = $4::bigint AND u.is_active AND length(COALESCE(u.phone, '')) BETWEEN 3 AND 40
+`
+
+type QueueLearnerSMSParams struct {
+	SchoolID pgtype.Int8
+	Body     string
+	SentBy   pgtype.Int8
+	Learner  int64
+}
+
+// Records a text to a learner who asked for teachers' messages by SMS and has a phone; nothing otherwise.
+// Maple has no SMS provider yet, so the provider is the sandbox and the text never leaves the machine.
+func (q *Queries) QueueLearnerSMS(ctx context.Context, arg QueueLearnerSMSParams) (int64, error) {
+	result, err := q.db.Exec(ctx, queueLearnerSMS,
+		arg.SchoolID,
+		arg.Body,
+		arg.SentBy,
+		arg.Learner,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveAccountName = `-- name: SaveAccountName :exec
 UPDATE accounts_user SET full_name = $2 WHERE id = $1
 `
@@ -94,5 +157,35 @@ type SaveLearnerPreferencesParams struct {
 
 func (q *Queries) SaveLearnerPreferences(ctx context.Context, arg SaveLearnerPreferencesParams) error {
 	_, err := q.db.Exec(ctx, saveLearnerPreferences, arg.AccountID, arg.DailyGoalMinutes, arg.StudyTime)
+	return err
+}
+
+const saveLearnerSettings = `-- name: SaveLearnerSettings :exec
+INSERT INTO learner_settings (account_id, low_data, wifi_only_downloads, study_reminders, squad_leaderboard, sms_from_teachers)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (account_id) DO UPDATE
+SET low_data = EXCLUDED.low_data, wifi_only_downloads = EXCLUDED.wifi_only_downloads,
+    study_reminders = EXCLUDED.study_reminders, squad_leaderboard = EXCLUDED.squad_leaderboard,
+    sms_from_teachers = EXCLUDED.sms_from_teachers, updated_at = now()
+`
+
+type SaveLearnerSettingsParams struct {
+	AccountID         int64
+	LowData           bool
+	WifiOnlyDownloads bool
+	StudyReminders    bool
+	SquadLeaderboard  bool
+	SmsFromTeachers   bool
+}
+
+func (q *Queries) SaveLearnerSettings(ctx context.Context, arg SaveLearnerSettingsParams) error {
+	_, err := q.db.Exec(ctx, saveLearnerSettings,
+		arg.AccountID,
+		arg.LowData,
+		arg.WifiOnlyDownloads,
+		arg.StudyReminders,
+		arg.SquadLeaderboard,
+		arg.SmsFromTeachers,
+	)
 	return err
 }

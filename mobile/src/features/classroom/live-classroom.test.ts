@@ -1,6 +1,6 @@
 import type { LiveSession } from '@/lib/lessons/live';
 
-import { classroomFromSession, sessionIdOf } from './live-classroom';
+import { classroomFromSession, roomOpening, sessionIdOf } from './live-classroom';
 
 const START = '2026-12-08T10:00:00Z';
 const session = (over: Partial<LiveSession> = {}): LiveSession => ({
@@ -69,5 +69,12 @@ describe('the session a classroom address names', () => {
     expect(sessionIdOf('4.1')).toBeNull();
     expect(sessionIdOf('0')).toBeNull();
     expect(sessionIdOf(undefined)).toBeNull();
+  });
+});
+
+describe('opening the live room', () => {
+  it('opens on the whiteboard with the data saver on in low-data mode, and on the teacher otherwise', () => {
+    expect(roomOpening(true)).toEqual({ whiteboard: true, saver: true });
+    expect(roomOpening(false)).toEqual({ whiteboard: false, saver: false });
   });
 });

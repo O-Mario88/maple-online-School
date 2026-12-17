@@ -45,3 +45,8 @@ export function rankMembers<T extends { name: string; scores: Readonly<Record<Pe
     .sort((a, b) => b.scores[period] - a.scores[period] || a.name.localeCompare(b.name))
     .map((m, i) => ({ ...m, rank: i + 1, score: m.scores[period] }));
 }
+
+/** The members the leaderboard shows: everyone but the mates who switched "Show me on squad leaderboards" off. */
+export function onTheBoard<T extends { id: string }>(members: readonly T[], offBoard: readonly string[] | undefined): readonly T[] {
+  return offBoard?.length ? members.filter((m) => !offBoard.includes(m.id)) : members;
+}

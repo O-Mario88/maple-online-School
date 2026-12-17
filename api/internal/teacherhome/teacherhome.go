@@ -28,6 +28,7 @@ import (
 	"github.com/O-Mario88/maple-online-School/api/internal/platform/dbgen"
 	"github.com/O-Mario88/maple-online-School/api/internal/roles"
 	"github.com/O-Mario88/maple-online-School/api/internal/site"
+	"github.com/O-Mario88/maple-online-School/api/internal/sms"
 	"github.com/O-Mario88/maple-online-School/api/internal/teacherscope"
 )
 
@@ -298,6 +299,9 @@ func (h *Handler) intervene(w http.ResponseWriter, r *http.Request) {
 			Link:  "/",
 		}
 		if err := inbox.Notify(ctx, q, in.StudentID, msg); err != nil {
+			return err
+		}
+		if _, err := sms.TeacherMessage(ctx, q, in.StudentID, cls.InstitutionID, user.ID, msg.Title, msg.Body); err != nil {
 			return err
 		}
 		if err := inbox.NotifyParents(ctx, q, in.StudentID, msg); err != nil {

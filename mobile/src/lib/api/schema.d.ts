@@ -13910,6 +13910,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learner/account/settings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the learner's switches
+         * @description All five are sent. Low-data mode opens Maple's own live room on audio and the whiteboard (Teams classes are Teams'); Wi-Fi-only stops the app downloading lessons over mobile data; study reminders send a note at the learner's study time once a day; switching the squad leaderboard off hides the learner's points from squad mates; SMS records teachers' messages as texts to the account's phone (the sandbox provider in development: nothing is sent). Learners only.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LearnerSettings"];
+                };
+            };
+            responses: {
+                /** @description The account with the saved switches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LearnerAccount"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learner/national-ids/{country}/": {
         parameters: {
             query?: never;
@@ -42605,6 +42651,7 @@ export interface components {
         };
         LearnerAccount: {
             full_name: string;
+            settings: components["schemas"]["LearnerSettings"];
             school: string | null;
             learner_id: string | null;
             /** @description An approved guardian, e.g. Grace Nakato (mother) */
@@ -42615,6 +42662,14 @@ export interface components {
             daily_goal_minutes: 15 | 30 | 45 | 60 | null;
             /** @enum {string|null} */
             study_time: "before_school" | "after_school" | "evening" | "weekends" | null;
+        };
+        /** @description The learner's switches; Maple's defaults until they change one. */
+        LearnerSettings: {
+            low_data: boolean;
+            wifi_only_downloads: boolean;
+            study_reminders: boolean;
+            squad_leaderboard: boolean;
+            sms_from_teachers: boolean;
         };
         /** @description The daily goal and study time come together, or both null to save only the name. */
         LearnerAccountChanges: {

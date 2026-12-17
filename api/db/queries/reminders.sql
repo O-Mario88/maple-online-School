@@ -45,3 +45,20 @@ WHERE r.id IN (
   LIMIT sqlc.arg(batch)::int
   FOR UPDATE SKIP LOCKED)
 RETURNING r.id, r.user_id, r.item, r.title, r.starts_at;
+
+-- name: ClaimStudyReminders :many
+-- Marks today's study reminder as sent for every learner who asked for one and whose study time is due,
+-- once a day, and returns them with their daily goal.
+WITH due AS (
+    INSERT INTO study_reminder_sends (account_id, day)
+    SELECT p.account_id, sqlc.arg(day)::date
+    FROM learner_preferences p
+    JOIN learner_settings s ON s.account_id = p.account_id AND s.study_reminders
+    JOIN accounts_user u ON u.id = p.account_id AND u.is_active
+    WHERE p.study_time = ANY(sqlc.arg(study_times)::text[])
+    ON CONFLICT (account_id, day) DO NOTHING
+    RETURNING account_id
+)
+SELECT due.account_id, p.daily_goal_minutes
+FROM due JOIN learner_preferences p ON p.account_id = due.account_id
+ORDER BY due.account_id;

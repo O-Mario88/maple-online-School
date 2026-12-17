@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
-import { MODERATION_HELP, moderate, type Period, rankMembers } from '@/lib/squad';
+import { MODERATION_HELP, moderate, onTheBoard, type Period, rankMembers } from '@/lib/squad';
 import type { MockData } from '@/mock';
 
 export type Room = MockData['learner']['squadRoom'];
-export type Squad = Room['squads'][number];
+/** A squad; the API also names the mates who are off the leaderboard. */
+export type Squad = Room['squads'][number] & { offBoard?: readonly string[] };
 export type Message = Squad['chat'][number];
 export type SquadTab = 'Overview' | 'Chat' | 'Study Sessions' | 'Resources' | 'Tasks' | 'Members' | 'Settings';
 export const TABS: readonly SquadTab[] = ['Overview', 'Chat', 'Study Sessions', 'Resources', 'Tasks', 'Members', 'Settings'];
@@ -39,7 +40,7 @@ export function useSquad(room: Room, squad: Squad) {
     setTab,
     period,
     setPeriod,
-    board: rankMembers(members, period),
+    board: rankMembers(onTheBoard(members, squad.offBoard), period),
     members,
     chat: [...squad.chat, ...sent],
     draft,

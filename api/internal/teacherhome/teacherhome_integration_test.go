@@ -293,3 +293,26 @@ func TestALearnerIsOnlyFlaggedForWorkSetForTheirClass(t *testing.T) {
 		t.Errorf("the classmate hasn't handed in the other class's four quizzes: %v", body["flagged"])
 	}
 }
+
+func TestASupportPackAlsoGoesBySMSToALearnerWhoAskedForIt(t *testing.T) {
+	tw := newWorld(t, true)
+	other := tw.w.Person("student", "student", tw.school)
+	tw.w.Enrol(tw.class, other)
+	tw.exec(`UPDATE accounts_user SET phone = '+256772123418' WHERE id IN ($1, $2)`, tw.student, other)
+	tw.exec(`INSERT INTO learner_settings (account_id, sms_from_teachers) VALUES ($1, true)`, tw.student)
+
+	for _, learner := range []int64{tw.student, other} {
+		code, res := tw.w.Call(tw.teacher, http.MethodPost, "/api/v1/teacher/home/intervene/", map[string]any{"class_id": tw.class, "student_id": learner})
+		if code != http.StatusCreated {
+			t.Fatalf("POST intervene = %d %v", code, res)
+		}
+	}
+	texts := tw.scalar(`SELECT count(*) FROM sms_outbox WHERE account_id = $1 AND purpose = 'teacher_message' AND provider = 'sandbox'
+		AND to_phone = '+256772123418' AND body LIKE 'Maple: Support pack from %'`, tw.student)
+	if texts != 1 {
+		t.Errorf("the learner who asked for SMS gets the teacher's message by text, through the sandbox: %d", texts)
+	}
+	if n := tw.scalar(`SELECT count(*) FROM sms_outbox WHERE account_id = $1`, other); n != 0 {
+		t.Errorf("a learner who didn't ask gets no text: %d", n)
+	}
+}

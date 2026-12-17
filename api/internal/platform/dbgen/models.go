@@ -3008,6 +3008,16 @@ type LearnerSbaRecord struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type LearnerSetting struct {
+	AccountID         int64
+	LowData           bool
+	WifiOnlyDownloads bool
+	StudyReminders    bool
+	SquadLeaderboard  bool
+	SmsFromTeachers   bool
+	UpdatedAt         pgtype.Timestamptz
+}
+
 type LearnerShortFlashcard struct {
 	ID            int64
 	LearnerUserID int64
@@ -6492,6 +6502,7 @@ type SmsOutbox struct {
 	Provider  string
 	SentBy    pgtype.Int8
 	CreatedAt pgtype.Timestamptz
+	AccountID pgtype.Int8
 }
 
 type StudyCreditRefund struct {
@@ -6515,6 +6526,12 @@ type StudyCreditTopup struct {
 	FailureReason     string
 	CreatedAt         pgtype.Timestamptz
 	SettledAt         pgtype.Timestamptz
+}
+
+type StudyReminderSend struct {
+	AccountID int64
+	Day       pgtype.Date
+	SentAt    pgtype.Timestamptz
 }
 
 type StudySquad struct {
