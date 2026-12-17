@@ -246,3 +246,16 @@ func TestThePortfolioHoldsOnlyTheLearnersOwnWork(t *testing.T) {
 		t.Errorf("a teacher reading a learner's portfolio here = %d", code)
 	}
 }
+
+func TestProgressReadsAnOutcomeStoredWithoutACode(t *testing.T) {
+	aw := newActivityWorld(t)
+	aw.exec(`INSERT INTO curriculum_topiccompetency (description, curriculum_version_id, topic_id) VALUES ('Orders fractions', $1, $2)`,
+		aw.version, aw.topics[0])
+	code, page := aw.progress(aw.learner)
+	if code != http.StatusOK {
+		t.Fatalf("progress with an outcome that has no code = %d %v", code, page)
+	}
+	if o := measure(subjectNamed(page, fmt.Sprintf("class-%d", aw.class)), "outcomes"); num(o["of"]) != 3 {
+		t.Errorf("outcomes = %v, want 3 with the uncoded one", o)
+	}
+}

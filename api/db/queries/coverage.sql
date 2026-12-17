@@ -42,7 +42,7 @@ ORDER BY t.subject_id, t."order", t.id;
 
 -- name: CoverageOutcomes :many
 -- Those topics' learning outcomes on the version.
-SELECT tc.id, tc.topic_id, tc.code::text AS code, tc.description::text AS description
+SELECT tc.id, tc.topic_id, COALESCE(tc.code, '')::text AS code, tc.description::text AS description
 FROM curriculum_topiccompetency tc
 JOIN curriculum_topic tp ON tp.id = tc.topic_id
 WHERE tp.class_level_id = sqlc.arg(class_level_id) AND tc.curriculum_version_id = sqlc.arg(version_id)
