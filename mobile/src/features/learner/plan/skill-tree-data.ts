@@ -45,15 +45,22 @@ function outcomeLeaf(o: { id: number; description: string; level: string }): Lea
   return { id: `outcome-${o.id}`, name: o.description, percent: null, ...(isLevel(o.level) ? { level: o.level } : {}) };
 }
 
-function branchOf(t: TopicHeatmapCell, root: string, skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): Topic {
+/** A topic's skills mastered and in all: its outcomes at Demonstrating where it has outcomes, else its mastery skills. */
+function counts(t: TopicHeatmapCell, outcomes: TopicOutcomes): { done: number; total: number } {
+  const own = outcomes[t.topic_id] ?? [];
+  if (!own.length) return { done: t.mastered_skills, total: t.total_skills };
+  return { done: own.filter((o) => o.level === 'demonstrating').length, total: own.length };
+}
+
+/** The tree's node for a topic. The curriculum records no order between a class's topics, so none locks another. */
+function nodeOf(t: TopicHeatmapCell, outcomes: TopicOutcomes) {
+  return { id: t.topic_id, name: t.topic_name, ...counts(t, outcomes), percent: t.weighted_mastery_score, prereq: [] as string[] };
+}
+
+function branchOf(t: TopicHeatmapCell, skills: readonly SkillMasteryNode[], outcomes: TopicOutcomes): Topic {
   const own = outcomes[t.topic_id] ?? [];
   return {
-    id: t.topic_id,
-    name: t.topic_name,
-    done: t.mastered_skills,
-    total: t.total_skills,
-    percent: t.weighted_mastery_score,
-    prereq: [root],
+    ...nodeOf(t, outcomes),
     // Its key skills are its learning outcomes where it has any; else its own skills, leaving out one that only
     // repeats the topic's name.
     leaves: own.length ? own.map(outcomeLeaf) : skills.filter((s) => s.topic_id === t.topic_id && s.title !== t.topic_name).map(leafOf),
@@ -66,19 +73,9 @@ function treeOf(topics: readonly TopicHeatmapCell[], skills: readonly SkillMaste
   const branches = topics
     .slice(1, -1)
     .slice(0, BRANCHES)
-    .map((t) => branchOf(t, first.topic_id, skills, outcomes));
-  return {
-    root: { id: first.topic_id, name: first.topic_name, done: first.mastered_skills, total: first.total_skills, percent: first.weighted_mastery_score },
-    topics: branches,
-    capstone: {
-      id: last.topic_id,
-      name: last.topic_name,
-      done: last.mastered_skills,
-      total: last.total_skills,
-      percent: last.weighted_mastery_score,
-      prereq: branches.length ? branches.map((b) => b.id) : [first.topic_id],
-    },
-  };
+    .map((t) => branchOf(t, skills, outcomes));
+  const { prereq: _none, ...root } = nodeOf(first, outcomes);
+  return { root, topics: branches, capstone: nodeOf(last, outcomes) };
 }
 
 /** The subjects the design's tabs lead with; the rest follow in the API's order. */
@@ -92,7 +89,10 @@ export function skillTreeSubjects(api: MasteryIntelligence, outcomes: TopicOutco
     const topics = api.topics.filter((t) => t.subject_key === s.subject_key);
     if (s.total_skills === 0 || topics.length < 2) return [];
     const skills = api.skills.filter((k) => k.subject_key === s.subject_key);
-    return [{ key: s.subject_key, name: s.subject_name, short: s.subject_name, done: s.mastered_skills, total: s.total_skills, tree: treeOf(topics, skills, outcomes) }];
+    const all = topics.map((t) => counts(t, outcomes));
+    const done = all.reduce((n, c) => n + c.done, 0);
+    const total = all.reduce((n, c) => n + c.total, 0);
+    return [{ key: s.subject_key, name: s.subject_name, short: s.subject_name, done, total, tree: treeOf(topics, skills, outcomes) }];
   });
 }
 

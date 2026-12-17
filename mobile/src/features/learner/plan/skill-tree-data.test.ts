@@ -48,7 +48,7 @@ describe("the learner's skill tree from the mastery API", () => {
     const tree = subjects[0].tree;
     expect(tree.root).toEqual({ id: '1', name: 'Numbers', done: 2, total: 2, percent: 90 });
     expect(tree.topics.map((t) => t.name)).toEqual(['Fractions', 'Algebra', 'Ratio']);
-    expect(tree.capstone).toMatchObject({ id: '5', name: 'Graphs', prereq: ['2', '3', '4'] });
+    expect(tree.capstone).toMatchObject({ id: '5', name: 'Graphs' });
   });
 
   it("gives a topic its own skills as key skills, leaving out one that only repeats the topic's name", () => {
@@ -68,11 +68,21 @@ describe("the learner's skill tree from the mastery API", () => {
 
   it("makes a topic's learning outcomes its key skills where it has any, each with the level last recorded", () => {
     const outcomes = { '3': [{ id: 7, description: 'Simplify expressions', level: 'developing' }, { id: 8, description: 'Expand brackets', level: '' }] };
-    const algebra = skillTreeSubjects(api, outcomes)[0].tree.topics[1];
+    const [maths] = skillTreeSubjects(api, outcomes);
+    const algebra = maths.tree.topics[1];
+    expect([algebra.done, algebra.total]).toEqual([0, 2]);
+    expect([maths.done, maths.total]).toEqual([3, 9]);
     expect(algebra.leaves).toEqual([
       { id: 'outcome-7', name: 'Simplify expressions', percent: null, level: 'developing' },
       { id: 'outcome-8', name: 'Expand brackets', percent: null },
     ]);
+  });
+
+  it('counts a topic with outcomes by its outcomes at Demonstrating, in the topic and its subject', () => {
+    const outcomes = { '2': ['demonstrating', 'demonstrating', 'developing', ''].map((level, i) => ({ id: i, description: `O${i}`, level })) };
+    const [maths] = skillTreeSubjects(api, outcomes);
+    expect([maths.tree.topics[0].done, maths.tree.topics[0].total]).toEqual([2, 4]);
+    expect([maths.done, maths.total]).toEqual([4, 10]);
   });
 
   it('colours a topic by its mastery percentage, and an unassessed one as not started', () => {
@@ -80,8 +90,13 @@ describe("the learner's skill tree from the mastery API", () => {
     expect(topicState(tree, '1')).toBe('almost');
     expect(topicState(tree, '2')).toBe('review');
     expect(topicState(tree, '3')).toBe('notStarted');
-    expect(topicState(tree, '5')).toBe('locked');
-    expect(nextMilestone(tree)).toMatchObject({ unlock: 'Graphs', topic: 'Fractions', left: 2 });
+    expect(topicState(tree, '5')).toBe('notStarted');
+  });
+
+  it("locks no real topic, since the curriculum records no order between a class's topics", () => {
+    const tree = subjects[0].tree;
+    expect([...tree.topics.map((t) => t.prereq), tree.capstone.prereq]).toEqual([[], [], [], []]);
+    expect(nextMilestone(tree)).toBeNull();
   });
 });
 
