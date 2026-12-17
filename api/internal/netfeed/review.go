@@ -67,7 +67,7 @@ type Review struct {
 	Answers  []dbgen.AnswersForRow
 }
 
-func reviewed(a dbgen.AnswersForRow) bool { return a.Feedback != "" }
+func reviewed(a dbgen.AnswersForRow) bool { return a.FeedbackAt.Valid }
 
 // asker loads a question the viewer asked; anyone else is refused.
 func (s *PostgresStore) asker(ctx context.Context, v Viewer, post int64) (dbgen.VisiblePostsRow, error) {
@@ -257,8 +257,10 @@ type reviewAnswerJSON struct {
 	Feedback    string     `json:"feedback"`
 	FeedbackAt  *time.Time `json:"feedback_at"`
 	// FeedbackDraft is the feedback the teacher started and hasn't sent; only they see it.
-	FeedbackDraft string    `json:"feedback_draft"`
-	CreatedAt     time.Time `json:"created_at"`
+	FeedbackDraft string `json:"feedback_draft"`
+	// FeedbackFiles are the voice notes and files sent with the feedback.
+	FeedbackFiles []feedbackFileJSON `json:"feedback_files"`
+	CreatedAt     time.Time          `json:"created_at"`
 }
 
 type reviewQuestionJSON struct {
@@ -340,10 +342,14 @@ func (h *Handler) reviewAnswers(ctx context.Context, rows []dbgen.AnswersForRow)
 	if err != nil {
 		return nil, err
 	}
+	files, err := h.attachmentsOf(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]reviewAnswerJSON, 0, len(rows))
 	for _, a := range rows {
 		x := reviewAnswerJSON{ID: a.ID, LearnerName: a.LearnerName, Body: a.Body, Helpful: a.Helpful, Feedback: a.Feedback, FeedbackAt: timePtr(a.FeedbackAt),
-			FeedbackDraft: a.FeedbackDraft, CreatedAt: a.CreatedAt.Time}
+			FeedbackDraft: a.FeedbackDraft, FeedbackFiles: files[a.ID], CreatedAt: a.CreatedAt.Time}
 		if u, ok := photos[a.LearnerID]; ok {
 			x.PhotoURL = &u
 		}

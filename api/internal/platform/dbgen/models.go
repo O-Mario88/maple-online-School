@@ -4573,6 +4573,17 @@ type NetComment struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type NetFeedbackFile struct {
+	ID         int64
+	AnswerID   int64
+	MediaID    pgtype.UUID
+	Kind       string
+	Name       string
+	DurationMs pgtype.Int4
+	Position   int16
+	CreatedAt  pgtype.Timestamptz
+}
+
 type NetFollow struct {
 	UserID    int64
 	SchoolID  int64

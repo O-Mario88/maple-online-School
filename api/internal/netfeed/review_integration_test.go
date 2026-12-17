@@ -181,3 +181,74 @@ func TestAQuestionToAllOfMapleCountsTheTeachersOwnLearnersAtThatLevel(t *testing
 		t.Errorf("only their own learner who hasn't answered is reminded: %d %v", code, out)
 	}
 }
+
+// upload stores a file of the given type as the person's own, as the media upload would.
+func upload(t *testing.T, x *world, owner int64, contentType string) string {
+	t.Helper()
+	var media string
+	err := x.Pool.QueryRow(context.Background(), `INSERT INTO media_files (owner_id, content_type, size_bytes, sha256, storage_key)
+		VALUES ($1, $2, 1, 'x', 'test/' || gen_random_uuid()) RETURNING id::text`, owner, contentType).Scan(&media)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = x.Pool.Exec(context.Background(), `DELETE FROM net_feedback_files WHERE media_id = $1::uuid`, media)
+		_, _ = x.Pool.Exec(context.Background(), `DELETE FROM media_files WHERE id = $1::uuid`, media)
+	})
+	return media
+}
+
+func TestFeedbackCarriesAVoiceNoteAndFilesOnlyTheLearnerAndTeacherSee(t *testing.T) {
+	x := newWorld(t)
+	q, _, _ := x.classQuestion()
+	a := x.answerAs(x.learner, q, "Photosynthesis needs light.")
+	voice := upload(t, x, x.teacher, "audio/mp4")
+	sheet := upload(t, x, x.teacher, "application/pdf")
+	url := fmt.Sprintf("/api/v1/network/answers/%d/feedback/", a)
+	send := func(attachments ...map[string]any) int {
+		code, _ := x.Call(x.teacher, http.MethodPost, url, map[string]any{"feedback": "", "attachments": attachments})
+		return code
+	}
+	if code := send(map[string]any{"media": voice, "kind": "voice", "duration_ms": 12000},
+		map[string]any{"media": sheet, "kind": "file", "name": "Photosynthesis notes.pdf"}); code != http.StatusOK {
+		t.Fatalf("a voice note and a PDF go with the feedback: %d", code)
+	}
+	_, rv := x.review(x.teacher, q)
+	got := rv["answers"].([]any)[0].(map[string]any)
+	files := got["feedback_files"].([]any)
+	if len(files) != 2 {
+		t.Fatalf("the review lists both: %v", got)
+	}
+	first := files[0].(map[string]any)
+	if first["kind"] != "voice" || num(first, "duration_ms") != 12000 || first["url"] == "" {
+		t.Errorf("the voice note comes first, with its length and a link: %v", first)
+	}
+	if files[1].(map[string]any)["name"] != "Photosynthesis notes.pdf" {
+		t.Errorf("the file keeps its name: %v", files[1])
+	}
+	if num(rv["progress"].(map[string]any), "reviewed") != 1 {
+		t.Errorf("a voice note alone counts as feedback: %v", rv["progress"])
+	}
+	_, mine := x.Call(x.learner, http.MethodGet, fmt.Sprintf("/api/v1/network/posts/%d/answers/", q), nil)
+	if own := mine["results"].([]any)[0].(map[string]any); len(own["feedback_files"].([]any)) != 2 {
+		t.Errorf("the learner hears and opens their own feedback: %v", own)
+	}
+
+	theirs := upload(t, x, x.learner, "audio/mp4")
+	if code := send(map[string]any{"media": theirs, "kind": "voice"}); code != http.StatusBadRequest {
+		t.Errorf("only the teacher's own uploads go with their feedback: %d", code)
+	}
+	if code := send(map[string]any{"media": sheet, "kind": "voice"}); code != http.StatusBadRequest {
+		t.Errorf("a voice note has to be audio: %d", code)
+	}
+	if code := send(map[string]any{"media": voice, "kind": "file", "name": "x"}); code != http.StatusBadRequest {
+		t.Errorf("a file has to be a PDF or a picture: %d", code)
+	}
+	if code := send(map[string]any{"media": sheet, "kind": "file", "name": "Notes.pdf"}); code != http.StatusOK {
+		t.Fatalf("sending again replaces the attachments: %d", code)
+	}
+	_, rv = x.review(x.teacher, q)
+	if files := rv["answers"].([]any)[0].(map[string]any)["feedback_files"].([]any); len(files) != 1 {
+		t.Errorf("the feedback keeps only what was sent last: %v", files)
+	}
+}

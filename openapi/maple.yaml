@@ -13172,10 +13172,15 @@ paths:
   /api/v1/media/:
     post:
       summary: Upload an image (JPEG, PNG or WebP, up to 5 MB), as the body or a form's "file"; checked by its contents
+      description: Ask for kind=voice to upload a voice note (MP4/AAC, WebM, Ogg or MP3 audio) or kind=document for a PDF or picture of a page.
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string, enum: [image, voice, document], default: image } }
       requestBody:
         required: true
         content:
           image/*: { schema: { type: string, format: binary } }
+          audio/*: { schema: { type: string, format: binary } }
+          application/pdf: { schema: { type: string, format: binary } }
           multipart/form-data:
             schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
       responses:
@@ -13186,7 +13191,8 @@ paths:
               schema: { $ref: "#/components/schemas/MediaUpload" }
         "401": { description: Sign in first }
         "413": { description: Over 5 MB }
-        "415": { description: Not a JPEG, PNG or WebP image }
+        "400": { description: Not a kind Maple takes }
+        "415": { description: Not what the kind takes (an image, a voice note, or a PDF or image) }
   /api/v1/media/{id}/:
     get:
       summary: An image, by its signed link (the API hands these out; they expire)
@@ -14661,10 +14667,31 @@ paths:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
     post:
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
-      summary: The asking teacher's feedback on an answer
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { feedback: { type: string }, helpful: { type: boolean } } } } } }
+      summary: The asking teacher's feedback on an answer, with any voice notes and files (sending again replaces them)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feedback: { type: string, maxLength: 2000 }
+                helpful: { type: boolean }
+                attachments:
+                  type: array
+                  maxItems: 4
+                  description: The teacher's own uploads; a voice note is audio, a file is a PDF or image
+                  items:
+                    type: object
+                    required: [media, kind]
+                    properties:
+                      media: { type: string, format: uuid }
+                      kind: { type: string, enum: [voice, file] }
+                      name: { type: string, maxLength: 200 }
+                      duration_ms: { type: [integer, "null"], minimum: 0, maximum: 600000 }
       responses:
         "200": { description: Saved, content: { application/json: { schema: { type: object, properties: { id: { type: integer, format: int64 }, helpful: { type: boolean } } } } } }
+        "400": { description: An attachment isn't the teacher's own upload of the right kind }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/v1/network/answers/{id}/helpful/:
     parameters: [{ name: id, in: path, required: true, schema: { type: integer, format: int64 } }]
@@ -23494,7 +23521,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, learner_name, photo_url, body, helpful, feedback, feedback_at, feedback_draft, created_at]
+            required: [id, learner_name, photo_url, body, helpful, feedback, feedback_at, feedback_draft, feedback_files, created_at]
             properties:
               id: { type: integer, format: int64 }
               learner_name: { type: string }
@@ -23504,6 +23531,7 @@ components:
               feedback: { type: string }
               feedback_at: { type: [string, "null"], format: date-time }
               feedback_draft: { type: string, description: Feedback the teacher started and hasn't sent }
+              feedback_files: { type: array, items: { $ref: "#/components/schemas/NetFeedbackFile" } }
               created_at: { type: string, format: date-time }
     NetworkLearning:
       type: object
@@ -23603,7 +23631,7 @@ components:
               tone: { type: string, enum: [blue, amber, green, teal, rose] }
     NetAnswer:
       type: object
-      required: [id, learner_name, mine, body, helpful, feedback, feedback_at, created_at]
+      required: [id, learner_name, mine, body, helpful, feedback, feedback_at, feedback_files, created_at]
       properties:
         id: { type: integer, format: int64 }
         learner_name: { type: string }
@@ -23612,7 +23640,19 @@ components:
         helpful: { type: boolean }
         feedback: { type: string }
         feedback_at: { type: [string, "null"], format: date-time }
+        feedback_files: { type: array, items: { $ref: "#/components/schemas/NetFeedbackFile" }, description: Only on the reader's own answer, or to the asking teacher }
         created_at: { type: string, format: date-time }
+    NetFeedbackFile:
+      type: object
+      description: A voice note or file sent with feedback, by a link that expires
+      required: [kind, media, name, url, content_type, duration_ms]
+      properties:
+        kind: { type: string, enum: [voice, file] }
+        media: { type: string, format: uuid }
+        name: { type: string }
+        url: { type: string }
+        content_type: { type: string }
+        duration_ms: { type: [integer, "null"] }
     NetComment:
       type: object
       required: [id, author_name, author_role, body, status, created_at]

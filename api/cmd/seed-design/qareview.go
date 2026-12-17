@@ -268,6 +268,10 @@ func (s *seeder) writeQuestionAnswers(question int64, sample questionReviewSampl
 			r.id, a.body, a.helpful, a.feedback, feedbackAt, a.draft, at); err != nil {
 			return nil, fmt.Errorf("an answer: %w", err)
 		}
+		// The sample's feedback is words only; a voice note or file sent while trying the page goes.
+		if err := s.exec(`DELETE FROM net_feedback_files WHERE answer_id = $1`, r.id); err != nil {
+			return nil, fmt.Errorf("an answer's feedback files: %w", err)
+		}
 		learners = append(learners, r.learner)
 	}
 	return learners, nil

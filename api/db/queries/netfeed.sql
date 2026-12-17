@@ -213,3 +213,21 @@ RETURNING reminded_at;
 
 -- name: SetFeedbackDraft :exec
 UPDATE net_answers SET feedback_draft = $2 WHERE id = $1;
+
+-- name: FeedbackFilesFor :many
+-- The voice notes and files sent with the feedback on these answers, in the order the teacher added them.
+SELECT f.answer_id, f.media_id, f.kind, f.name, f.duration_ms, m.content_type
+FROM net_feedback_files f JOIN media_files m ON m.id = f.media_id
+WHERE f.answer_id = ANY(sqlc.arg(answers)::bigint[])
+ORDER BY f.answer_id, f.position;
+
+-- name: ClearFeedbackFiles :exec
+DELETE FROM net_feedback_files WHERE answer_id = $1;
+
+-- name: AddFeedbackFile :exec
+INSERT INTO net_feedback_files (answer_id, media_id, kind, name, duration_ms, position)
+VALUES ($1, $2, $3, $4, sqlc.narg(duration_ms), $5);
+
+-- name: MediaKind :one
+-- Whose an upload is and what it is, to check it before it goes with something.
+SELECT owner_id, content_type FROM media_files WHERE id = $1;

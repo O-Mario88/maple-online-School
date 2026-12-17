@@ -230,8 +230,9 @@ func (s *PostgresStore) Answers(ctx context.Context, v Viewer, post int64) (Show
 	return show, rows, nil
 }
 
-// Feedback is the asking teacher's word on one answer.
-func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, text string, helpful bool) error {
+// Feedback is the asking teacher's word on one answer, with any voice notes and files; sending it again
+// replaces what went before.
+func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, text string, helpful bool, files []Attachment) error {
 	a, err := s.q.AnswerPost(ctx, answer)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
@@ -242,10 +243,25 @@ func (s *PostgresStore) Feedback(ctx context.Context, v Viewer, answer int64, te
 	if a.AuthorID != v.ID {
 		return ErrForbidden
 	}
-	if err := s.q.SetFeedback(ctx, dbgen.SetFeedbackParams{ID: answer, Feedback: text, Helpful: helpful}); err != nil {
-		return fmt.Errorf("feedback: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		rows, err := s.checkAttachments(ctx, q, v, answer, files)
+		if err != nil {
+			return err
+		}
+		if err := q.SetFeedback(ctx, dbgen.SetFeedbackParams{ID: answer, Feedback: text, Helpful: helpful}); err != nil {
+			return fmt.Errorf("feedback: %w", err)
+		}
+		if err := q.ClearFeedbackFiles(ctx, answer); err != nil {
+			return fmt.Errorf("clear feedback files: %w", err)
+		}
+		for _, r := range rows {
+			if err := q.AddFeedbackFile(ctx, r); err != nil {
+				return fmt.Errorf("feedback file: %w", err)
+			}
+		}
+		return nil
+	})
 }
 
 // React likes, marks helpful, saves or (for a project) joins a post the viewer can see, or takes that back.

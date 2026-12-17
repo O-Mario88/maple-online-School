@@ -34,6 +34,32 @@ func (q *Queries) AddComment(ctx context.Context, arg AddCommentParams) (int64, 
 	return id, err
 }
 
+const addFeedbackFile = `-- name: AddFeedbackFile :exec
+INSERT INTO net_feedback_files (answer_id, media_id, kind, name, duration_ms, position)
+VALUES ($1, $2, $3, $4, $6, $5)
+`
+
+type AddFeedbackFileParams struct {
+	AnswerID   int64
+	MediaID    pgtype.UUID
+	Kind       string
+	Name       string
+	Position   int16
+	DurationMs pgtype.Int4
+}
+
+func (q *Queries) AddFeedbackFile(ctx context.Context, arg AddFeedbackFileParams) error {
+	_, err := q.db.Exec(ctx, addFeedbackFile,
+		arg.AnswerID,
+		arg.MediaID,
+		arg.Kind,
+		arg.Name,
+		arg.Position,
+		arg.DurationMs,
+	)
+	return err
+}
+
 const addReaction = `-- name: AddReaction :exec
 INSERT INTO net_reactions (post_id, user_id, kind) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING
 `
@@ -130,6 +156,15 @@ func (q *Queries) AnswersFor(ctx context.Context, postID int64) ([]AnswersForRow
 		return nil, err
 	}
 	return items, nil
+}
+
+const clearFeedbackFiles = `-- name: ClearFeedbackFiles :exec
+DELETE FROM net_feedback_files WHERE answer_id = $1
+`
+
+func (q *Queries) ClearFeedbackFiles(ctx context.Context, answerID int64) error {
+	_, err := q.db.Exec(ctx, clearFeedbackFiles, answerID)
+	return err
 }
 
 const closeReports = `-- name: CloseReports :exec
@@ -298,6 +333,50 @@ func (q *Queries) EditQuestion(ctx context.Context, arg EditQuestionParams) erro
 	return err
 }
 
+const feedbackFilesFor = `-- name: FeedbackFilesFor :many
+SELECT f.answer_id, f.media_id, f.kind, f.name, f.duration_ms, m.content_type
+FROM net_feedback_files f JOIN media_files m ON m.id = f.media_id
+WHERE f.answer_id = ANY($1::bigint[])
+ORDER BY f.answer_id, f.position
+`
+
+type FeedbackFilesForRow struct {
+	AnswerID    int64
+	MediaID     pgtype.UUID
+	Kind        string
+	Name        string
+	DurationMs  pgtype.Int4
+	ContentType string
+}
+
+// The voice notes and files sent with the feedback on these answers, in the order the teacher added them.
+func (q *Queries) FeedbackFilesFor(ctx context.Context, answers []int64) ([]FeedbackFilesForRow, error) {
+	rows, err := q.db.Query(ctx, feedbackFilesFor, answers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FeedbackFilesForRow{}
+	for rows.Next() {
+		var i FeedbackFilesForRow
+		if err := rows.Scan(
+			&i.AnswerID,
+			&i.MediaID,
+			&i.Kind,
+			&i.Name,
+			&i.DurationMs,
+			&i.ContentType,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const follow = `-- name: Follow :exec
 INSERT INTO net_follows (user_id, school_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 `
@@ -384,6 +463,23 @@ func (q *Queries) MarkReminded(ctx context.Context, id int64) (pgtype.Timestampt
 	var reminded_at pgtype.Timestamptz
 	err := row.Scan(&reminded_at)
 	return reminded_at, err
+}
+
+const mediaKind = `-- name: MediaKind :one
+SELECT owner_id, content_type FROM media_files WHERE id = $1
+`
+
+type MediaKindRow struct {
+	OwnerID     pgtype.Int8
+	ContentType string
+}
+
+// Whose an upload is and what it is, to check it before it goes with something.
+func (q *Queries) MediaKind(ctx context.Context, id pgtype.UUID) (MediaKindRow, error) {
+	row := q.db.QueryRow(ctx, mediaKind, id)
+	var i MediaKindRow
+	err := row.Scan(&i.OwnerID, &i.ContentType)
+	return i, err
 }
 
 const memberSchools = `-- name: MemberSchools :many
