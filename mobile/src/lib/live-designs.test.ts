@@ -95,6 +95,12 @@ describe('isLiveDesign', () => {
     expect(isLiveDesign('/admin/report-cards')).toBe(true);
   });
 
+  // Its design draws the parent's own top bar and sidebar on the API's parent and children, so the app's sidebar
+  // left beside it squeezed the page until its tables wrapped a letter at a time (Edwin, 17 Dec 2026).
+  it("includes the parent's Academics", () => {
+    expect(isLiveDesign('/family/academics', 'parent')).toBe(true);
+  });
+
   it('is false for pages still on the plain layout or still design-only', () => {
     expect(isLiveDesign('/fees')).toBe(false);
     expect(isLiveDesign('/admin/community')).toBe(false);
