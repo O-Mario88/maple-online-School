@@ -19,6 +19,7 @@ func newWorld(t *testing.T) *testkit.World {
 	h.Mount(r)
 	h.MountEditor(r, w.Auth.RequireUser)
 	h.MountFollow(r, w.Auth.RequireUser)
+	h.MountPresence(r, w.Auth.RequireUser)
 	w.Router = r
 	t.Cleanup(func() {
 		ctx := context.Background()
@@ -277,5 +278,47 @@ func TestAVisitorFollowsATeacher(t *testing.T) {
 	}
 	if code, _ := w.Call(learner, http.MethodPut, "/api/v1/storefronts/no-such-teacher-x/follow/", nil); code != http.StatusNotFound {
 		t.Errorf("an unknown teacher: want 404, got %d", code)
+	}
+}
+
+// Online now (Edwin, 18 Dec 2026): only while the teacher has Maple open. The app reports every 30 seconds while
+// it is open and in front, and says it is leaving when it goes to the background or the teacher signs out.
+func TestTheTeachersPageSaysOnlineOnlyWhileTheyHaveMapleOpen(t *testing.T) {
+	w := newWorld(t)
+	teacher := w.Person("teacher", "", 0)
+	handle := fmt.Sprintf("teststore-%d", teacher)
+	exec(t, w, `INSERT INTO teacher_storefronts (user_id, handle, title) VALUES ($1, $2, 'Mathematics Teacher')`, teacher, handle)
+	page, presence := "/api/v1/storefronts/"+handle+"/", "/api/v1/storefronts/"+handle+"/presence/"
+	online := func() (any, any) {
+		_, s := w.Call(0, http.MethodGet, page, nil)
+		_, p := w.Call(0, http.MethodGet, presence, nil)
+		return s["online"], p["online"]
+	}
+
+	if s, p := online(); s != false || p != false {
+		t.Errorf("before the teacher opens Maple: %v %v", s, p)
+	}
+	if code, _ := w.Call(0, http.MethodPut, "/api/v1/presence/", nil); code != http.StatusUnauthorized {
+		t.Errorf("only a signed-in person reports: %d", code)
+	}
+	if code, _ := w.Call(teacher, http.MethodPut, "/api/v1/presence/", nil); code != http.StatusNoContent {
+		t.Fatalf("the app reports: %d", code)
+	}
+	if s, p := online(); s != true || p != true {
+		t.Errorf("while Maple is open: %v %v", s, p)
+	}
+	exec(t, w, `UPDATE user_presence SET seen_at = now() - interval '76 seconds' WHERE user_id = $1`, teacher)
+	if s, p := online(); s != false || p != false {
+		t.Errorf("no report for over 75 seconds: %v %v", s, p)
+	}
+	w.Call(teacher, http.MethodPut, "/api/v1/presence/", nil)
+	if code, _ := w.Call(teacher, http.MethodDelete, "/api/v1/presence/", nil); code != http.StatusNoContent {
+		t.Fatalf("the app leaves: %d", code)
+	}
+	if s, p := online(); s != false || p != false {
+		t.Errorf("after leaving: %v %v", s, p)
+	}
+	if code, _ := w.Call(0, http.MethodGet, "/api/v1/storefronts/teststore-nobody/presence/", nil); code != http.StatusNotFound {
+		t.Errorf("no such teacher: %d", code)
 	}
 }

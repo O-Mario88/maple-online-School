@@ -14416,6 +14416,25 @@ paths:
         "200": { description: Not following, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontFollow" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { description: No published storefront with this handle }
+  /api/v1/storefronts/{handle}/presence/:
+    parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+    get:
+      summary: Whether the teacher has Maple open now (no sign-in); the page asks again every 30 seconds
+      security: []
+      responses:
+        "200": { description: Online now, content: { application/json: { schema: { $ref: "#/components/schemas/StorefrontPresence" } } } }
+        "404": { description: No published storefront with this handle }
+  /api/v1/presence/:
+    put:
+      summary: The app is open and in front; it reports every 30 seconds
+      responses:
+        "204": { description: Noted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      summary: The app went to the background or the person signed out; they show offline at once
+      responses:
+        "204": { description: Gone }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/storefronts/{handle}/messages/:
     parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
     post:
@@ -15835,6 +15854,11 @@ components:
                   title: { type: string }
                   price_minor: { type: integer, format: int64 }
                   minutes: { type: integer }
+    StorefrontPresence:
+      type: object
+      required: [online]
+      properties:
+        online: { type: boolean }
     StorefrontFollow:
       type: object
       required: [following]
@@ -15842,8 +15866,9 @@ components:
         following: { type: boolean }
     Storefront:
       type: object
-      required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses]
+      required: [handle, name, title, banner_url, avatar_url, intro_video_url, quotes, tags, about, highlights, badges, credentials, tutoring, figures, reviews, courses, online]
       properties:
+        online: { type: boolean, description: "The teacher has Maple open now: they reported in within the last 75 seconds" }
         handle: { type: string }
         name: { type: string }
         title: { type: string }

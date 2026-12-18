@@ -7,9 +7,11 @@ import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native
 import { Icon } from '@/components/icon';
 import { lengthSeconds, VideoSheet } from '@/features/shared/VideoSheet';
 import { mockData } from '@/lib/mock';
+import { useTeacherOnline } from '@/lib/presence';
 
 import { Brand } from '../palette';
 import { useTeacherFollow } from './follow';
+
 import { MessageSheet } from './MessageSheet';
 import type { TeacherPage } from './types';
 import { Maple } from '@/constants/maple';
@@ -20,6 +22,7 @@ const SCRIPT_FONT = Platform.select({ web: '"Segoe Print", "Bradley Hand", cursi
 /** Intro-video banner, then the profile card: photo, name, badges, tags, stats and Follow, Share, Message. */
 export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
   const follow = useTeacherFollow(t.handle, mockData() == null);
+  const online = useTeacherOnline(t.handle, t.online === true, mockData() == null);
   const [shared, setShared] = useState(false);
   const [watching, setWatching] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -81,7 +84,7 @@ export function TeacherHeader({ t, wide }: { t: TeacherPage; wide: boolean }) {
                 </Text>
               )}
             </View>
-            {t.online ? <Text style={styles.online}>● Online now</Text> : null}
+            {online ? <Text style={styles.online}>● Online now</Text> : null}
           </View>
           <View style={styles.flex}>
             <Text style={styles.name} accessibilityRole="header">{`${t.name}  ✓`}</Text>

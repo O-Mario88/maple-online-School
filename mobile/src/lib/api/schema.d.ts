@@ -40011,6 +40011,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{handle}/presence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        /** Whether the teacher has Maple open now (no sign-in); the page asks again every 30 seconds */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    handle: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Online now */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StorefrontPresence"];
+                    };
+                };
+                /** @description No published storefront with this handle */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/presence/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The app is open and in front; it reports every 30 seconds */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Noted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        /** The app went to the background or the person signed out; they show offline at once */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Gone */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefronts/{handle}/messages/": {
         parameters: {
             query?: never;
@@ -43789,10 +43890,15 @@ export interface components {
                 };
             }[];
         };
+        StorefrontPresence: {
+            online: boolean;
+        };
         StorefrontFollow: {
             following: boolean;
         };
         Storefront: {
+            /** @description The teacher has Maple open now: they reported in within the last 75 seconds */
+            online: boolean;
             handle: string;
             name: string;
             title: string;

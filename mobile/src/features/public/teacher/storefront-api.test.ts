@@ -6,6 +6,7 @@ type Storefront = components['schemas']['Storefront'];
 
 const storefront = (extra: Partial<Storefront> = {}): Storefront => ({
   handle: 'sarah-kimani',
+  online: false,
   name: 'Ms. Sarah Kimani',
   title: 'Mathematics Teacher',
   banner_url: '/api/v1/site/assets/storefront/teacher-banner.jpg',
@@ -120,9 +121,13 @@ describe('a teacher storefront from the API', () => {
     expect(t.shorts).toEqual([]);
   });
 
-  it('offers Follow and Message, and hides what the real platform has not got yet: presence and an intro without a video', () => {
+  it('shows Online now only while the API says the teacher has Maple open', () => {
+    expect(pageFromStorefront({ ...storefront(), online: true }).online).toBe(true);
+    expect(pageFromStorefront({ ...storefront(), online: false }).online).toBe(false);
+  });
+
+  it('offers Follow and Message, and hides an intro without a video', () => {
     const t = pageFromStorefront(storefront());
-    expect(t.online).toBe(false);
     expect(t.introLength).toBeUndefined();
     expect(t.canFollow).toBe(true);
     expect(t.canMessage).toBe(true);

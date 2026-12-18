@@ -108,25 +108,27 @@ type Course struct {
 
 // Storefront is a teacher's public page as a visitor sees it.
 type Storefront struct {
-	Handle        string          `json:"handle"`
-	Name          string          `json:"name"`
-	Title         string          `json:"title"`
-	BannerURL     *string         `json:"banner_url"`
-	AvatarURL     *string         `json:"avatar_url"`
-	IntroVideoURL *string         `json:"intro_video_url"`
-	Quotes        []string        `json:"quotes"`
-	Tags          []string        `json:"tags"`
-	About         []string        `json:"about"`
-	Highlights    []string        `json:"highlights"`
-	Badges        []Badge         `json:"badges"`
-	Credentials   []Credential    `json:"credentials"`
-	Tutoring      *Tutoring       `json:"tutoring"`
-	Figures       Figures         `json:"figures"`
-	Reviews       []Review        `json:"reviews"`
-	Courses       []Course        `json:"courses"`
-	Published     *bool           `json:"published,omitempty"`
-	EditorConfig  json.RawMessage `json:"editor_config,omitempty"`
-	UpdatedAt     *time.Time      `json:"updated_at,omitempty"`
+	Handle        string       `json:"handle"`
+	Name          string       `json:"name"`
+	Title         string       `json:"title"`
+	BannerURL     *string      `json:"banner_url"`
+	AvatarURL     *string      `json:"avatar_url"`
+	IntroVideoURL *string      `json:"intro_video_url"`
+	Quotes        []string     `json:"quotes"`
+	Tags          []string     `json:"tags"`
+	About         []string     `json:"about"`
+	Highlights    []string     `json:"highlights"`
+	Badges        []Badge      `json:"badges"`
+	Credentials   []Credential `json:"credentials"`
+	Tutoring      *Tutoring    `json:"tutoring"`
+	Figures       Figures      `json:"figures"`
+	Reviews       []Review     `json:"reviews"`
+	Courses       []Course     `json:"courses"`
+	// Online is whether the teacher has Maple open now (presence.go).
+	Online       bool            `json:"online"`
+	Published    *bool           `json:"published,omitempty"`
+	EditorConfig json.RawMessage `json:"editor_config,omitempty"`
+	UpdatedAt    *time.Time      `json:"updated_at,omitempty"`
 }
 
 // EditorSaveInput is what a teacher submits from /teach/storefront.
@@ -148,6 +150,9 @@ type Store interface {
 	Save(ctx context.Context, userID int64, in EditorSaveInput) (Storefront, error)
 	Following(ctx context.Context, user int64, handle string) (bool, error)
 	SetFollow(ctx context.Context, user int64, handle string, on bool) error
+	TeacherOnline(ctx context.Context, handle string) (Presence, error)
+	Report(ctx context.Context, user int64) error
+	Leave(ctx context.Context, user int64) error
 }
 
 type PostgresStore struct {
@@ -242,6 +247,9 @@ func (s *PostgresStore) ByHandle(ctx context.Context, handle string) (Storefront
 		if out.Tutoring.Days, err = tutoring.OpenDays(ctx, s.pool, row.UserID, time.Now(), bookingDays); err != nil {
 			return Storefront{}, err
 		}
+	}
+	if out.Online, err = s.online(ctx, row.UserID); err != nil {
+		return Storefront{}, err
 	}
 	if out.Figures, out.Reviews, err = s.counted(ctx, row.UserID); err != nil {
 		return Storefront{}, err
