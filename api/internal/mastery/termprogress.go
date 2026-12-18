@@ -1,9 +1,9 @@
 package mastery
 
 // The parent's Fees & learning progress page (Edwin, 18 Dec 2026) shows what their child did with the term the
-// fees pay for, from the child's records: the live classes held for them and those they came to, the Skill Tree
-// skills they mastered in the term, the marked work they passed, the books they finished, and the subject whose mark
-// rose most this term with a topic to ask them about. Figures the records don't hold are left out, never made up.
+// fees pay for, from the child's records: the live classes held for them and those they came to, the skills they
+// have mastered (in a past term: came to master in it), the marked work they passed, the books they finished, and
+// the subject whose mark rose most this term with a topic to ask them about. Figures the records don't hold are left out, never made up.
 
 import (
 	"context"
@@ -113,6 +113,12 @@ func (h *Handler) termProgressOf(ctx context.Context, child, term int64, now tim
 	if p.AssignmentsMarked, p.SkillsMastered, err = h.termCounts(ctx, child, since, until); err != nil {
 		return p, err
 	}
+	// While the term is under way its mastered skills are the Skill Tree's own, as the child's Skill Tree shows them.
+	if until.Equal(now) {
+		if p.SkillsMastered, err = h.masteredNow(ctx, child); err != nil {
+			return p, err
+		}
+	}
 	var subject int64
 	if p.Highlight, subject, err = h.termHighlight(ctx, child, p.Term.ID); err != nil {
 		return p, err
@@ -187,7 +193,22 @@ func termWindow(t termRef, now time.Time) (time.Time, time.Time, error) {
 	return start, until, nil
 }
 
-// termCounts are the child's pieces of work marked in the window, and the Skill Tree skills they mastered in it.
+// masteredNow is how many skills the child's Skill Tree shows mastered.
+func (h *Handler) masteredNow(ctx context.Context, child int64) (int, error) {
+	states, err := h.skillStates(ctx, child)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, s := range states {
+		if s.Status == "mastered" {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// termCounts are the child's pieces of work marked in the window, and the skills they came to master in it.
 func (h *Handler) termCounts(ctx context.Context, child int64, since, until time.Time) (marked, mastered int, err error) {
 	err = h.pool.QueryRow(ctx, `
 		SELECT
@@ -195,8 +216,9 @@ func (h *Handler) termCounts(ctx context.Context, child int64, since, until time
 		   JOIN assessments_assessment a ON a.id = s.assessment_id
 		   JOIN grading_graderecord g ON g.submission_id = s.id
 		   WHERE s.student_id = $1 AND g.graded_at BETWEEN $2 AND $3 AND a.max_score > 0),
-		  (SELECT count(*) FROM learner_skill_mastery
-		   WHERE learner_id = $1 AND status = 'mastered' AND latest_evidence_at BETWEEN $2 AND $3)`,
+		  (SELECT count(DISTINCT skill_code) FROM learner_mastery_history
+		   WHERE learner_id = $1 AND updated_status = 'mastered' AND coalesce(previous_status, '') <> 'mastered'
+		     AND recorded_at BETWEEN $2 AND $3)`,
 		child, since, until).Scan(&marked, &mastered)
 	if err != nil {
 		return 0, 0, fmt.Errorf("term counts: %w", err)
@@ -204,8 +226,8 @@ func (h *Handler) termCounts(ctx context.Context, child int64, since, until time
 	return marked, mastered, nil
 }
 
-// termHighlight is the subject whose term mark rose most, from its first mark this term to its mark now; nil when
-// none rose.
+// termHighlight is the subject whose term mark rose most (of equal rises, the higher mark), from its first mark this
+// term to its mark now; nil when none rose. A mark's subject is its own, else its class's.
 func (h *Handler) termHighlight(ctx context.Context, child, term int64) (*termHighlight, int64, error) {
 	var hl termHighlight
 	var subject int64
@@ -214,11 +236,14 @@ func (h *Handler) termHighlight(ctx context.Context, child, term int64) (*termHi
 		  SELECT s.id, s.name, g.total_score::float8 AS now_pct,
 		         (SELECT x.total_score FROM grading_subjectgrade_history x
 		          WHERE x.subjectgrade_id = g.id ORDER BY x.recorded_at, x.id LIMIT 1)::float8 AS first_pct
-		  FROM grading_subjectgrade g JOIN curriculum_subject s ON s.id = g.subject_id
+		  FROM grading_subjectgrade g
+		  JOIN classes_class c ON c.id = g.assigned_class_id
+		  LEFT JOIN institutions_institutionsubject i ON i.id = c.institution_subject_id
+		  JOIN curriculum_subject s ON s.id = coalesce(g.subject_id, i.subject_id)
 		  WHERE g.student_id = $1 AND g.term_id = $2 AND g.total_score IS NOT NULL)
 		SELECT id, name, first_pct, now_pct FROM marks
 		WHERE first_pct IS NOT NULL AND now_pct > first_pct
-		ORDER BY now_pct - first_pct DESC, name LIMIT 1`, child, term).Scan(&subject, &hl.Subject, &hl.FromPct, &hl.ToPct)
+		ORDER BY now_pct - first_pct DESC, now_pct DESC, name LIMIT 1`, child, term).Scan(&subject, &hl.Subject, &hl.FromPct, &hl.ToPct)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, nil
 	}
