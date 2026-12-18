@@ -1,4 +1,5 @@
 import {
+  checkedLevelPage,
   checkMappingDraft,
   describeEvent,
   emptyDraft,
@@ -149,5 +150,27 @@ describe('review levels', () => {
     } as unknown as Programme;
     expect(reviewLevels(programme)).toEqual([{ id: 2, name: 'Lower Secondary', curriculum: 'Uganda Lower Secondary CBC' }]);
     expect(reviewLevels(undefined)).toEqual([]);
+  });
+});
+
+describe('checkedLevelPage', () => {
+  const good = {
+    level: { id: 2, name: 'Lower Secondary', curriculum: { id: 1, name: 'Uganda Lower Secondary CBC', short_name: 'Uganda Lower Secondary CBC' } },
+    counts: { aligned: 1 },
+    total: 1,
+    page: 1,
+    page_size: 20,
+    resources: [],
+  };
+
+  it('passes a whole review page through', () => {
+    expect(checkedLevelPage(good)).toBe(good);
+  });
+
+  it('refuses an answer without its level or curriculum, so the page shows an error instead of crashing', () => {
+    expect(() => checkedLevelPage({ count: 0, results: [] })).toThrow('The review came back incomplete.');
+    expect(() => checkedLevelPage({ ...good, level: { id: 2, name: 'Lower Secondary' } })).toThrow('The review came back incomplete.');
+    expect(() => checkedLevelPage({ ...good, resources: undefined })).toThrow('The review came back incomplete.');
+    expect(() => checkedLevelPage(null)).toThrow('The review came back incomplete.');
   });
 });
